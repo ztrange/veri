@@ -1,5 +1,4 @@
 """queued-merge.sh through the real /bin/sh shim, with gh and git faked on PATH."""
-import json
 import os
 import shutil
 import signal
@@ -470,7 +469,7 @@ def test_queued_merge_run_from_the_scripts_of_the_worktree_it_removes_fast_forwa
                               check=True, capture_output=True, text=True).stdout.strip()
     worktree = tmp_path / "wt"
     (primary / ".git" / "info" / "exclude").write_text("scripts-copy/\n.tdd/\n")
-    (primary / ".tdd").mkdir()  # the main clone's run state, where the merge's stage lines go
+    (primary / ".tdd").mkdir()  # the main clone's run state, which the merge's stage lines never reach
     copied = worktree / "scripts-copy"
     shutil.copytree(SCRIPTS, copied, ignore=shutil.ignore_patterns("tests", "__pycache__"))
     bin_dir = tmp_path / "bin"
@@ -487,9 +486,9 @@ def test_queued_merge_run_from_the_scripts_of_the_worktree_it_removes_fast_forwa
                               capture_output=True, text=True).stdout.strip()
 
     assert (run.returncode, main_tip) == (0, upstream), run.stderr
-    marks = [json.loads(line) for line in (primary / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert ([(m["event"], m["stage"], m.get("status")) for m in marks], worktree.exists()) == (
-        [("stage-start", "merge", None), ("stage-end", "merge", "0")], False)
+    # a main working tree's stage lines go to the issue's journal alone, and branch `feature` names no issue (#4866)
+    journals = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.glob("runs/**/*.jsonl"))
+    assert ((primary / ".tdd" / "events.jsonl").exists(), journals, worktree.exists()) == (False, [], False)
 
 
 FAKE_GIT_LOSING_RELEASE_SCRIPT = FAKE_GIT.replace(

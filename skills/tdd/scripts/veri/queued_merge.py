@@ -1153,12 +1153,14 @@ def main(argv):
     if clone is None:
         return _merge(pr, worktree, branch, message, skip)
     return event.stage("merge", lambda: _merge(pr, worktree, branch, message, skip), clone,
-                       event.context(tunables.with_values(VERI_ISSUE=issue)) if issue else None)
+                       event.context(tunables.with_values(VERI_ISSUE=issue)) if issue else None,
+                       journal_only_on_main=True)
 
 
 def _main_clone(worktree):
     """The main working tree <worktree> belongs to, read from its `.git` as git reads it, with no process: the merge's
-    stage lines go there, never to the worktree the merge removes. None when it cannot be read."""
+    stage is run there, never in the worktree the merge removes, and its lines reach only the issue's journal, never
+    the main clone's `.tdd/events.jsonl` (event.stage's journal_only_on_main). None when it cannot be read."""
     try:
         return os.path.dirname(os.path.normpath(os.path.abspath(event.common_dir(worktree))))
     except (OSError, UnicodeDecodeError):
