@@ -53,7 +53,7 @@ def main(argv):
 def released(number):
     """release(<number>) run as stage `release` carrying the issue: the exit code release-issue.sh <number> gives."""
     return event.stage("release", lambda: release(number), "",
-                       event.context(tunables.with_values(VERI_ISSUE=number)))
+                       event.context(tunables.with_values(VERI_ISSUE=number)), journal_only_on_main=True)
 
 
 def release(number):
