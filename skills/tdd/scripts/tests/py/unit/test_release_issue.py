@@ -365,6 +365,21 @@ def test_4232_release_issue_runs_as_stage_release_carrying_the_issue_ending_with
                                          ("stage-end", "release", str(code), "3284")])
 
 
+def test_4866_release_issue_run_from_a_main_working_tree_writes_its_release_stage_to_the_journal_only(
+        release, run_cli, tmp_path):
+    release_issue, calls, labels = release
+    labels[:] = ["taken:main", "parked"]
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+    returned, _, err = run_cli(release_issue, ["3284"], cwd=tmp_path)
+
+    journal = tmp_path / "runs" / "acme-widgets" / "3284.jsonl"
+    stages = [(r["event"], r["stage"]) for r in map(json.loads, journal.read_text().splitlines())]
+    assert (returned, (tmp_path / ".tdd" / "events.jsonl").exists(), stages, "cannot write" in err) == (
+        0, False, [("stage-start", "release"), ("stage-end", "release")], False), err
+
+
 def test_a_successful_release_turns_the_runs_unwired_pending_record_into_its_accepted_one_and_a_refused_one_does_not_4121(
         release, run_cli, tmp_path):
     release_issue, calls, labels = release
