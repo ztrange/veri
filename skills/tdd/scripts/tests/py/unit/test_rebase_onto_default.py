@@ -580,6 +580,53 @@ def test_4232_rebase_onto_default_runs_as_stage_rebase_carrying_the_runs_issue_e
     assert (returned, stages) == (code, [("stage-start", "rebase", None, "12"), ("stage-end", "rebase", str(code), "12")])
 
 
+def _origin(git_dir):
+    git_dir.mkdir(parents=True, exist_ok=True)
+    (git_dir / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+
+def _journal_stages(tmp_path):
+    import json
+    journal = tmp_path / "runs" / "acme-widgets" / "12.jsonl"
+    return [(r["event"], r["stage"]) for r in map(json.loads, journal.read_text().splitlines())]
+
+
+def test_4866_rebase_onto_default_run_from_a_main_working_tree_writes_its_rebase_stage_to_the_journal_only(
+        monkeypatch, tmp_path, cli, fake_processes):
+    _origin(tmp_path / ".git")
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "12")
+    git_answers(fake_processes)
+
+    returned, captured = cli.main([]), cli.readouterr()
+
+    assert (returned, (tmp_path / ".tdd" / "events.jsonl").exists(), _journal_stages(tmp_path),
+            "cannot write" in captured.err) == (
+        0, False, [("stage-start", "rebase"), ("stage-end", "rebase")], False), captured.err
+
+
+def test_4866_rebase_onto_default_run_from_a_run_worktree_still_writes_its_rebase_stage_to_the_worktrees_events_file(
+        monkeypatch, tmp_path, cli, fake_processes, events):
+    main = tmp_path / "main"
+    _origin(main / ".git")
+    admin = main / ".git" / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (admin / "commondir").write_text("../..\n")
+    worktree = main / ".tdd" / "wt" / "12"
+    (worktree / ".tdd").mkdir(parents=True)
+    (worktree / ".git").write_text("gitdir: %s\n" % admin)
+    monkeypatch.chdir(worktree)
+    monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "12")
+    git_answers(fake_processes)
+
+    returned = cli.main([])
+
+    local = [(r["event"], r["stage"]) for r in events.records(worktree) if "stage" in r]
+    assert (returned, local, _journal_stages(tmp_path)) == (
+        0, [("stage-start", "rebase"), ("stage-end", "rebase")], [("stage-start", "rebase"), ("stage-end", "rebase")])
+
+
 @pytest.mark.parametrize("case", ["rebased", "up to date", "not a run branch", "record unwritable",
                                   "up to date, record unwritable"])
 def test_a_rebase_of_a_run_branch_re_records_its_branch_base_as_the_onto_sha_and_nothing_else_does_4374(
