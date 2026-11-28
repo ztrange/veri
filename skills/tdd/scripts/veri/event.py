@@ -232,14 +232,15 @@ def write_journal(top, context, text):
     return None
 
 
-def write_metrics(top, issue, journal):
-    """Rewrite `<issue>.metrics.json` beside the journal with `metrics.sh <issue> --json`'s object of the journal. A
-    failure to compute or write it is one stderr line, never the event's: telemetry never bails a run."""
+def write_metrics(top, issue, journal, run=True):
+    """Rewrite `<issue>.metrics.json` beside the journal with `metrics.sh <issue> --json`'s object of the journal, read
+    with `top` as its run directory, or alone when not `run` (no events file of `top`'s to read). A failure to compute
+    or write it is one stderr line, never the event's: telemetry never bails a run."""
     target = journal.removesuffix(".jsonl") + ".metrics.json"
     try:
         import metrics
         import run_dir
-        metrics.publish(target, issue, journal, run_dir.ledger(top, issue), top)
+        metrics.publish(target, issue, journal, run_dir.ledger(top, issue), top if run else None)
     except Exception as exc:
         sys.stderr.write("event: cannot write metrics file %s: %s\n" % (target, " ".join(str(exc).split())))
 
@@ -272,7 +273,15 @@ def strict_refusal(args, context=None):
     return None
 
 
-def append(directory, context, event, fields=(), ts=None):
+def main_working_tree(top):
+    """Whether `top` is a main working tree: its `.git` a directory, where a linked run worktree's is a file."""
+    return os.path.isdir(os.path.join(top, ".git"))
+
+
+def append(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
+    """Append the event's line to `<directory>/.tdd/events.jsonl` (the cwd's toplevel when `directory` is empty) and to
+    its issue's journal. With `journal_only_on_main` and that directory a main working tree, the journal alone: a
+    merge-time stage never dirties the main clone, whose `.tdd/events.jsonl` a target may track; no issue, nowhere."""
     args = [os.fsencode(event)] + [os.fsencode(field) for field in fields]
     context = {os.fsencode(key): os.fsencode(value) for key, value in context.items()}
     if not args[0]:
@@ -289,7 +298,9 @@ def append(directory, context, event, fields=(), ts=None):
         return 2
     top = os.fspath(directory) or toplevel()
     tdd = os.path.join(top, ".tdd")
-    os.makedirs(tdd, exist_ok=True)
+    local = not (journal_only_on_main and main_working_tree(top))
+    if local:
+        os.makedirs(tdd, exist_ok=True)
     ts = int(time.time()) if ts is None else ts
     awake = awake_reading()
     if isinstance(awake, int):
@@ -297,10 +308,11 @@ def append(directory, context, event, fields=(), ts=None):
     if args[0] in (b"done", b"metrics-cut"):
         args += done_fields(tdd + "/events.jsonl", ts, awake.decode())
     text = line(args, context, ts, awake)
-    append_once(tdd + "/events.jsonl", text)
+    if local:
+        append_once(tdd + "/events.jsonl", text)
     journal = write_journal(top, context, text)
     if journal and args[0] in METRICS_EVENTS:
-        write_metrics(top, os.fsdecode(context[b"issue"]), journal)
+        write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
     state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0
 
@@ -347,9 +359,9 @@ def context(environ):
     return {os.fsdecode(key): environ.get(os.fsdecode(name), "") for key, name in CONTEXT if name}
 
 
-def mark(directory, context, event, fields=(), ts=None):
+def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
     try:
-        return append(directory, context, event, fields, ts)
+        return append(directory, context, event, fields, ts, journal_only_on_main)
     except Exception as exc:
         sys.stderr.flush()
         os.write(2, entry.refusal(main, exc).encode())
@@ -358,16 +370,16 @@ def mark(directory, context, event, fields=(), ts=None):
         sys.stderr.flush()
 
 
-def stage_mark(directory, run_context, name, fields):
+def stage_mark(directory, run_context, name, fields, journal_only_on_main=False):
     """`mark`, and a SystemExit it lets through (append_once's short write exits 2) kept from ending the stage's caller:
     inside `stage`'s finally it would replace the body's exit code. Its stderr line is already written."""
     try:
-        mark(directory, run_context, name, fields)
+        mark(directory, run_context, name, fields, journal_only_on_main=journal_only_on_main)
     except SystemExit:
         pass
 
 
-def stage(name, body, directory="", run_context=None):
+def stage(name, body, directory="", run_context=None, journal_only_on_main=False):
     """Run `body()`, which returns an exit code, as stage `name` (D13): `stage-start stage=<name>` before it and
     `stage-end stage=<name> status=<code> secs=<whole seconds>` after it, on every exit; a body that raises ends its
     stage with status 2 and its error is raised on, and so does a code outside the four exit codes (a script's 4, git's
@@ -375,13 +387,15 @@ def stage(name, body, directory="", run_context=None):
     cannot be written is one stderr line and never changes what the body returns: telemetry never bails a run. With no
     `run_context`, the environment's, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset: the conductor
     exports that to every command it runs, so a script's stage reaches its issue's journal. A directory with no `.tdd/`
-    runs the body unmarked: a stage never creates it, as its absence is state a body may read (wait-ci.sh's marks)."""
+    runs the body unmarked: a stage never creates it, as its absence is state a body may read (wait-ci.sh's marks).
+    `journal_only_on_main` (the merge-time stages: ci-wait, release, rebase, merge) writes both lines to the issue's
+    journal alone when the directory is a main working tree (`append`), never to its `.tdd/events.jsonl`."""
     if not os.path.isdir(os.path.join(os.fspath(directory) or toplevel(), ".tdd")):
         return body()
     if run_context is None:
         run_context = context(os.environ)
         run_context["issue"] = run_context["issue"] or tunables.read("VERI_STATE_LABEL_ISSUE")
-    stage_mark(directory, run_context, "stage-start", ["stage=" + name])
+    stage_mark(directory, run_context, "stage-start", ["stage=" + name], journal_only_on_main)
     began = time.monotonic()
     status = 2
     try:
@@ -390,7 +404,7 @@ def stage(name, body, directory="", run_context=None):
     finally:
         stage_mark(directory, run_context, "stage-end",
              ["stage=" + name, "status=%d" % (status if status in (0, 1, 2, 3) else 2),
-              "secs=%d" % (time.monotonic() - began)])
+              "secs=%d" % (time.monotonic() - began)], journal_only_on_main)
 
 
 def main(argv):
