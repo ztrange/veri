@@ -1813,9 +1813,10 @@ def linked_worktree(tmp_path, n):
 
 
 @pytest.mark.parametrize("take, code", [(0, 0), (2, 2)], ids=["merged", "lock refused"])
-def test_4232_queued_merge_runs_as_stage_merge_carrying_the_branchs_issue_in_the_main_clone_ending_with_its_exit_code(
+def test_4866_queued_merge_runs_as_stage_merge_carrying_the_branchs_issue_in_its_journal_alone_ending_with_its_exit_code(
         fake_processes, run_cli, tmp_path, events, take, code):
     main, worktree = linked_worktree(tmp_path, "12")
+    (main / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
 
     def world(answer):  # the scenario's world, its worktree /wt and branch feature here a run's
         return fake_processes(lambda line, **kwargs: answer(
@@ -1825,10 +1826,12 @@ def test_4232_queued_merge_runs_as_stage_merge_carrying_the_branchs_issue_in_the
 
     returned, _, err = run_cli(queued_merge, [PR, str(worktree), "tdd/12-a-run", "-"], cwd=tmp_path)
 
-    stages = [(r["event"], r["stage"], r.get("status"), r["issue"]) for r in events.records(main) if "stage" in r]
+    journal = tmp_path / "runs" / "acme-widgets" / "12.jsonl"
+    stages = [(r["event"], r["stage"], r.get("status"), r["issue"])
+              for r in map(json.loads, journal.read_text().splitlines()) if "stage" in r]
     in_worktree = [r for r in events.records(worktree) if "stage" in r]  # the worktree a merge removes holds none
-    assert (returned, stages, in_worktree) == (
-        code, [("stage-start", "merge", None, "12"), ("stage-end", "merge", str(code), "12")], []), err
+    assert (returned, stages, (main / ".tdd" / "events.jsonl").exists(), in_worktree, "cannot write" in err) == (
+        code, [("stage-start", "merge", None, "12"), ("stage-end", "merge", str(code), "12")], False, [], False), err
 
 
 def test_4471_queued_merge_reads_the_ci_on_pr_line_from_the_merge_worktrees_claude_md_not_the_launch_directorys(
