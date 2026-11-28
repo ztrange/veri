@@ -1,6 +1,7 @@
 """In-process cases for veri/wait_ci.py, the module wait-ci.sh is a shim over."""
 import importlib
 import json
+import os
 import re
 import sys
 
@@ -3051,6 +3052,23 @@ def test_4230_wait_ci_runs_as_stage_ci_wait_of_the_runs_issue_ending_with_its_ex
     stages = [(r["event"], r["stage"], r.get("status"), r["issue"]) for r in events.records(tmp_path) if "stage" in r]
     assert (returned, stages) == (code, [("stage-start", "ci-wait", None, "12"),
                                          ("stage-end", "ci-wait", str(code), "12")])
+
+
+def test_4866_wait_ci_run_from_a_main_working_tree_writes_its_ci_wait_stage_to_the_journal_only(
+        monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    os.mkdir(tmp_path / ".git")
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "12")
+
+    returned, _, err, _ = one_poll(fake_processes, capsys, wait_ci, {"mergeable": True, "head": {"sha": SHA}},
+                                   ["success"], [])
+
+    journal = tmp_path / "runs" / "acme-widgets" / "12.jsonl"
+    stages = [(r["event"], r["stage"]) for r in map(json.loads, journal.read_text().splitlines())]
+    assert (returned, (tmp_path / ".tdd" / "events.jsonl").exists(), stages, "cannot write" in err) == (
+        0, False, [("stage-start", "ci-wait"), ("stage-end", "ci-wait")], False), err
 
 
 def test_4230_wait_ci_fresh_window_is_no_wait_and_marks_no_stage(monkeypatch, wait_ci, fake_processes, tmp_path, events):

@@ -255,7 +255,7 @@ def main(argv):
             warn("%s '%s' is not a non-negative whole number" % (which, given))
             return 2
         numbers.append(value)
-    return event.stage("ci-wait", lambda: wait(argv[0], want, *numbers))
+    return event.stage("ci-wait", lambda: wait(argv[0], want, *numbers), journal_only_on_main=True)
 
 
 def wait(pr, want, slice_arg, total):
