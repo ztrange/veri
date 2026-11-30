@@ -177,7 +177,14 @@ def tier_run_row(tier, command, wt, deadline, state):
     elif deadline - time.monotonic() <= 0:
         return NOT_STARTED
     else:
-        why = start_tier_run(tier, command, wt, tip, state)
+        why = added_worktree(wt, tip)
+        if why is None:
+            state[wt] = "added"
+            os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
+            with open(record_path(wt, tier), "w") as record:
+                record.write(f"{time.time()!r}\n{tip}\n{command}\n")
+            subprocess.run([script("detach-command.sh"), "start", "ready-" + tier, "sh", "-c", command], cwd=wt,
+                           capture_output=True, text=True)
     if why:
         return row, why
     return waited_row(tier, wt, deadline, state)
@@ -194,19 +201,13 @@ def lost_run(wt, tier):
     return None
 
 
-def start_tier_run(tier, command, wt, tip, state):
-    """Add <wt> at <tip>, record the run and start <command> there, detached; why no worktree was added, else None."""
+def added_worktree(wt, tip):
+    """Add <wt>, detached at <tip>; why it could not be added, else None."""
     added = git.git("worktree", "add", "--detach", wt, tip, capture_output=True, text=True)
-    if added.returncode != 0:
-        said = [line.strip() for line in (added.stderr or "").splitlines() if line.strip()]
-        return "no answer was obtained: " + (said[-1] if said else f"git worktree add exited {added.returncode}")
-    state[wt] = "added"
-    os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
-    with open(record_path(wt, tier), "w") as record:
-        record.write(f"{time.time()!r}\n{tip}\n{command}\n")
-    subprocess.run([script("detach-command.sh"), "start", "ready-" + tier, "sh", "-c", command], cwd=wt,
-                   capture_output=True, text=True)
-    return None
+    if added.returncode == 0:
+        return None
+    said = [line.strip() for line in (added.stderr or "").splitlines() if line.strip()]
+    return "no answer was obtained: " + (said[-1] if said else f"git worktree add exited {added.returncode}")
 
 
 def waited_row(tier, wt, deadline, state):
