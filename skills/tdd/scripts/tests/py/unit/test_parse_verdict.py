@@ -287,3 +287,25 @@ def test_verdict_answers_code_2_with_the_stderr_line_as_text_when_no_verdict_lin
     assert parse_verdict.verdict(NO_VERDICT_TEXT) == (2, "", "parse-verdict: no VERDICT: line found\n")
     assert parse_verdict.verdict("VERDICT: MAYBE\n") == (2, "", "parse-verdict: unrecognised verdict word 'MAYBE'\n")
     assert capsys.readouterr() == ("", "")
+
+
+def test_issue_4885_a_test_text_line_before_a_reason_after_the_verdict_is_printed_with_it(run_cli, parse_verdict):
+    text = ("TEST_TEXT: tests/test_slug.py:12\n"
+            "VERDICT: REJECT\n"
+            "the comment explains the implementation.\n")
+
+    code, out, err = run_cli(parse_verdict, [], stdin=text)
+
+    assert (code, err) == (1, "")
+    assert out.splitlines() == ["TEST_TEXT: tests/test_slug.py:12", "the comment explains the implementation."]
+
+
+def test_issue_4885_a_test_text_line_before_the_reason_block_is_printed_with_it(run_cli, parse_verdict):
+    text = ("TEST_TEXT: tests/test_slug.py:12\n"
+            "REASON: the comment explains the implementation.\n"
+            "VERDICT: REJECT")
+
+    code, out, err = run_cli(parse_verdict, [], stdin=text)
+
+    assert (code, err) == (1, "")
+    assert out.splitlines() == ["TEST_TEXT: tests/test_slug.py:12", "the comment explains the implementation."]
