@@ -222,3 +222,16 @@ def test_4605_a_malformed_logged_line_is_no_mark_and_the_call_records_one(dispat
     state, code = dispatch.step(dispatch.State(target=0), world)
 
     assert (code, world.said, world.notified_lines[:2]) == (None, [], ["logged x", "logged 1"])
+
+
+def test_4838_an_empty_queue_with_a_just_ended_pending_run_keeps_watching_until_that_runs_exit_line(dispatch):
+    unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable("")
+    world = FakeWorld({"queue": unreadable, "clock": 1000}, {"queue": unreadable, "clock": 1030})
+    state = dispatch.State(target=2)
+    state.seen = ["7"]
+
+    state, held = dispatch.step(state, world)
+    world.wait()
+    state, code = dispatch.step(state, world)
+
+    assert (held, code, world.said) == (None, 0, ["silent-exit 7\n"])

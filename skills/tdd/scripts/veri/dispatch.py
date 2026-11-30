@@ -266,7 +266,7 @@ def _launch_into_a_free_slot(state, world, live):
         elif str(failure):
             world.complain(str(failure))
             return 2
-        elif not live:
+        elif not live and not state.pending:
             world.say("queue-empty\n")
             return 3
         return None
