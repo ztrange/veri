@@ -1045,19 +1045,19 @@ def test_exhausted_author_attempts_exit_1_with_the_tree_as_before_the_run_requir
 
 def test_a_guard_refusal_never_deletes_a_tdd_file_the_guard_names_that_it_holds_no_snapshot_for_2281(tmp_path, skill_edit, run_cli):
     def guard(unit, base, pins):
-        return [".tdd/issue-9-added.md", ".tdd/issue-9.md"]
+        return [".tdd/issue-9-added.md", ".tdd/issue-9.md"] if case.launched else []
 
-    skill_edit_step = skill_edit(unit="The widget is blue.\n", listing=HUMS_LISTING,
-                                 grade=(1, "A1: FAIL - silent\n"), guard=guard).step
+    case = skill_edit(unit="The widget is blue.\n", listing=HUMS_LISTING,
+                      grade=(1, "A1: FAIL - silent\n"), guard=guard)
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-9-added.md").write_text("an untracked added ledger\n")
     (tmp_path / ".tdd" / "issue-9.md").write_text("a dirty ledger\n")
     before = {p.name: p.read_bytes() for p in (tmp_path / ".tdd").iterdir()}
 
-    run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
+    run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
 
     after = {p.name: p.read_bytes() for p in (tmp_path / ".tdd").iterdir()}
-    assert after == before, after
+    assert (after, len(case.launched)) == (before, 1), after
 
 
 def test_a_guard_refusal_removes_a_new_file_the_author_created_and_the_guard_named_beside_a_surviving_tdd_file_2281(tmp_path, skill_edit, run_cli):
