@@ -3,7 +3,6 @@
 import importlib
 
 import pytest
-
 from test_verify import BRANCH, answering_leaf, write_inputs
 
 STEP = "the zorblat is frobbed ⟦criterion 7⟧"
@@ -182,6 +181,7 @@ def test_4891_python_pin_ids_a_function_a_class_method_and_a_parametrized_case_a
 
 
 @pytest.mark.parametrize("case", [
+    "the existing case already covers it",
     "%s > %s" % ("the existing case already covers it", GS_TITLE),
     "%s > %s" % (GS_DESCRIBE, "a title the file never defines"),
     GS_TITLE + " because it already covers the criterion",
@@ -200,7 +200,8 @@ def test_4891_a_vitest_pin_id_naming_no_case_of_its_file_is_refused_with_2_launc
 
     prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
     assert (code, len(prompts)) == (2, 0)
-    assert "does not define" in capfdbinary.readouterr().err.decode()
+    refusal = "pin test id '%s::%s': %s does not define %s" % (GS_FILE, case, GS_FILE, case)
+    assert refusal in capfdbinary.readouterr().err.decode()
 
 
 def test_4891_a_python_pin_id_naming_no_case_of_its_file_is_refused_with_2_launching_no_verifier(
@@ -234,3 +235,18 @@ def test_4891_a_pin_id_spanning_two_lines_is_refused_with_2_though_its_first_lin
     prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
     assert (code, len(prompts)) == (2, 0)
     assert "is not a test id" in capfdbinary.readouterr().err.decode()
+
+
+def test_4891_a_pin_id_holding_whitespace_over_a_file_kind_case_reader_cannot_read_is_still_free_text(
+        tmp_path, monkeypatch, fake_processes):
+    """Only a file case_reader reads can show an id's spaces name a case; over any other the shape rule stands."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "zorblat.test.sh").write_text("@test 'frobs a nitz' { true; }\n")
+    fake_processes.answers({"git ls-files": _git_ls_files(["tests/zorblat.test.sh"], [])})
+    build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
+
+    refusals = [build_verify_prompt.pin_ids_refusal((test_id,))
+                for test_id in ("tests/zorblat.test.sh::frobs a nitz", "tests/zorblat.test.sh::frobs_a_nitz")]
+
+    assert refusals == ["build-verify-prompt: pin argument 'tests/zorblat.test.sh::frobs a nitz' is not a test id", ""]
