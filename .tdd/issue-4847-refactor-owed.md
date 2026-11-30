@@ -1,0 +1,3 @@
+### skill-edit-step.sh given an issue row `<ID><reword>` whose Requirement and Why cells equal what the unit's REQUIREMENTS.md section holds under that same `<ID>` prints no `already holds` line and does not exit 2 on it, the unit's REQUIREMENTS.md row staying byte-identical; a small case in skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `<reword>` suffix as one module constant in skills/tdd/scripts/veri/skill_edit_step.py and use it in `_duplicated_rewords`, `apply` and the two `_complaints` messages; left because it is not duplication removal
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py is over 400 lines; split its cases by behaviour
