@@ -1,0 +1,1 @@
+not-done | out-of-bounds | Magic Literal: Replace Magic Literal — give the literal "skills/tdd/scripts/tests/py", written out as _VERI_PY_TESTS, PYTEST_DIR, PY_ROOT and PY_TESTS, one shared constant the four modules read
