@@ -288,3 +288,13 @@ def test_step_1_still_refuses_an_untracked_directory_that_is_no_registered_workt
     code = step_one_in(repo, monkeypatch)
 
     assert (code, capsys.readouterr().out.splitlines()[-1]) == (1, "stopped at 1 git status --porcelain")
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then preflight step 1's git"
+                     " calls in a subdirectory of it")
+def test_step_1_run_from_a_subdirectory_passes_a_worktree_registered_under_the_root_4840(tmp_path, monkeypatch):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "base", **{"src__main.py": "x\n"})
+    git(repo, "worktree", "add", "-q", ".claude-wt-x", "-b", "x")
+
+    assert step_one_in(repo / "src", monkeypatch) is None
