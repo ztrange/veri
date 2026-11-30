@@ -1131,3 +1131,18 @@ def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_r
 
     assert len(messages) >= 12, messages
     assert [m for m in messages if not run_step.REFUSAL.match(m)] == []
+
+
+def test_4885_a_revise_green_stop_on_test_text_calls_reroute_on_verify_greens_reason_never_the_revise_report(step):
+    """#4885: a re-verify REJECT naming only frozen test-file text is reroute.sh's, on the verifier's reason; the
+    revise-green report holds Green's account, not the finding."""
+    (step.wt / ".tdd" / "verdict-green.exit").write_text("1\n")
+    stages = Sequenced({"revise.sh": (1, "stopped at 5 TEST_TEXT: .tdd/verify-green.reason\n")},
+                       sequence={"green-half.sh": [(1, REJECTED_GREEN), (0, "green-half settled\n")],
+                                 "reroute.sh": [(1, "route=revise phase=green\n"), (0, "")]})
+    code, out, err, stages = step(stages=stages)
+
+    assert (code, out.splitlines()[-1]) == (0, "next=cycle"), err
+    assert stages.names() == ["red-half.sh", "green-half.sh", "reroute.sh", "revise.sh", "reroute.sh",
+                              "green-half.sh", "refactor-half.sh", "step-close.sh"]
+    assert stages.calls[4][1] == ("12", ".tdd/verify-green.reason")

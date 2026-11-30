@@ -47,6 +47,8 @@ PHASES = {"red-half": "red", GREEN_HALF: "green", "refactor-half": "refactor", "
 # A green-half stop on a report line wrong-test-route.sh answers (two of green_half.ROUTES; SPLIT and TIDY_FIRST keep
 # their seam), and the green report reroute.sh is then handed (PRD 038.10 RRT8).
 ROUTED = re.compile(r"stopped at \d+ (WRONG_TEST|SUPERSEDED): ")
+# revise.sh green's stop on a re-verify REJECT of frozen test text (#4885): reroute.sh routes verify-green's reason.
+TEXT_ROUTED = re.compile(r"stopped at \d+ TEST_TEXT: ")
 GREEN_REPORT = ".tdd/develop-green.out"
 # The reason a verify-green REJECT leaves, which reroute.sh routes before any revise (PRD 038.9 RVS9).
 VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
@@ -319,6 +321,8 @@ def revise(at, stage, hand):
     if code == 1 and stage == GREEN_HALF and ROUTED.match((out.splitlines() or [""])[-1]):
         # A revise-green route (PRD 038.9 RVS7) is reroute.sh's, on the report of the attempt that stopped.
         return ("reroute", REVISE_GREEN_REPORT % revise_stage.spent(wt, step, "green"))
+    if code == 1 and stage == GREEN_HALF and TEXT_ROUTED.match((out.splitlines() or [""])[-1]):
+        return ("reroute", VERIFY_GREEN_REASON)
     record(wt, n, stage, step)
     sys.stdout.write("seam=revise code=%d next=%s\n" % (code, NEXT_SCRIPTS[0] + " " + n if code == 3 else REVISE))
     return code
