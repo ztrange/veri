@@ -36,7 +36,8 @@ def _files():
     for root, dirs, files in os.walk("."):
         dirs[:] = [d for d in dirs if d not in SKIPPED]
         for name in files:
-            yield root, name
+            if os.path.isfile(os.path.join(root, name)):
+                yield root, name
 
 
 def _test_files():

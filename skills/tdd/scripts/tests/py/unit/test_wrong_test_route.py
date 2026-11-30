@@ -320,6 +320,23 @@ def test_main_1621_prints_repair_of_its_own_case_when_a_wrong_test_quotes_a_stri
     assert (code, stdout) == (0, "repair test_main_returns_zero\n")
 
 
+def test_main_4874_prints_repair_of_its_own_case_when_the_searched_tree_holds_a_dangling_symlink(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    skills = tmp_path / ".claude" / "skills"
+    skills.mkdir(parents=True)
+    (skills / "gone").symlink_to("does-not-exist")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: the case `answers as in place` asserts the opposite of the criterion\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "repair test_main_returns_zero\n")
+
+
 def test_main_1621_routes_a_wrong_test_naming_a_case_in_a_repo_whose_tests_live_under_test_or_spec_to_red(
         run_cli, tmp_path):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
