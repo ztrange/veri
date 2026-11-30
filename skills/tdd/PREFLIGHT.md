@@ -12,7 +12,10 @@ resume alike, so a fresh run and a resume both continue from the step the script
 by the steps below. Steps 1 to 7 stay stated here.
 
 1. **Git repo & clean tree.** `git rev-parse --is-inside-work-tree` succeeds and
-   `git status --porcelain` is empty.
+   `git status --porcelain` is empty, save for registered worktrees: a worktree nested in this
+   checkout is not dirt of it. Every path that status lists must be untracked and, its untracked
+   directories expanded by `git status --porcelain -z --untracked-files=all` (which must succeed),
+   a worktree `git worktree list` names; anything else refuses.
    The run no longer commits in this checkout — step 1.2 moves into a worktree that is clean
    by construction — but the check **stays**: the conductor still reads the issue and the
    default branch from here, and a dirty caller's checkout means something else is mid-work
