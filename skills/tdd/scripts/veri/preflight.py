@@ -153,11 +153,12 @@ def only_registered_worktrees(status):
     refuses with no further call."""
     if any(not line.startswith("?? ") for line in status.splitlines()):
         return False
-    expanded = run_script("git", "status", "--porcelain", "-z", "--untracked-files=all")[1]
+    code, expanded, _ = run_script("git", "status", "--porcelain", "-z", "--untracked-files=all")
     top = run_script("git", "rev-parse", "--show-toplevel")[1].strip()
     listed = run_script("git", "worktree", "list", "--porcelain")[1]
     worktrees = {os.path.realpath(path) for path in re.findall(r"^worktree (.*)$", listed, re.M)}
-    return all(os.path.realpath(os.path.join(top, entry[3:])) in worktrees for entry in expanded.split("\0") if entry)
+    paths = (os.path.realpath(os.path.join(top, entry[3:])) for entry in expanded.split("\0") if entry)
+    return code == 0 and all(path in worktrees for path in paths)
 
 
 def refusing_rows():
