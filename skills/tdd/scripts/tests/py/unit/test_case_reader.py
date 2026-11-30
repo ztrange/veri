@@ -191,3 +191,14 @@ def test_is_test_path_reads_the_pytest_leg_as_production_only_where_the_veri_tes
 
     assert outside == (True, True)
     assert inside == (True, False)
+
+
+def test_is_test_path_reads_a_test_named_veri_module_as_production_in_the_veri_tree_4846(tmp_path, monkeypatch):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "skills/tdd/scripts/tests/py").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    modules = ("skills/tdd/scripts/veri/test_budget.py", "skills/tdd/scripts/veri/budget_test.py")
+
+    answers = {path: case_reader.is_test_path(path) for name in modules for path in (name, name.encode())}
+
+    assert answers == {path: False for path in answers}
