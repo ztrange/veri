@@ -80,6 +80,12 @@ REFUSAL = re.compile(
     r"|## Requirements table for .* lacks its header: "
     r"|Requirement row .* splits into \d+ cells, not ID, Requirement and Why"
     r"|Requirement row .*<reword> states the full text the unit already holds under "
+    r"|Requirement row ID is none of <prefix><digits>, "
+    r"|Requirement rows resolve to the same ID twice: "
+    r"|Requirement row ID already held with different text: "
+    r"|VERI_SKILL_EDIT_BUDGET must be a whole number >= 1: "
+    r"|added step names a unit no requirements list claims, so nothing would change: "
+    r"|added step graded PASS before any author ran, so no prose would change: "
     r"|skill-edit-guard.sh: ")
 
 
