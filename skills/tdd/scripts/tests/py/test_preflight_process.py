@@ -234,3 +234,30 @@ def test_a_resume_whose_local_record_is_unreadable_stops_with_exit_2_never_resto
     answer = set_up_in(repo, monkeypatch)
 
     assert (answer, answer[0] and str(path) in set_up_in.stop.what, path.is_dir()) == ((2, None), True, True)
+
+
+def step_one_in(repo, monkeypatch):
+    """preflight.check_environment run from <repo>: git really runs there, every other call answers 0; returns its result,
+    None when steps 1 and 2 passed."""
+    preflight = importlib.import_module("veri.preflight")
+
+    def run_script(name, *args, cwd=None, env=None):
+        if os.path.basename(name) != "git":
+            return 0, "", ""
+        proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
+        return proc.returncode, proc.stdout, proc.stderr
+
+    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.chdir(repo)
+    return preflight.check_environment()
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then preflight step 1's git"
+                     " calls in it")
+def test_step_1_passes_when_the_only_untracked_path_is_a_worktree_registered_directly_under_the_root_4840(
+        tmp_path, monkeypatch):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "base", **{"README": "x\n"})
+    git(repo, "worktree", "add", "-q", ".claude-wt-x", "-b", "x")
+
+    assert step_one_in(repo, monkeypatch) is None
