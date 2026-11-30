@@ -1222,6 +1222,22 @@ def test_4841_run_from_a_skill_snapshot_the_subagent_permissions_row_advises_the
     assert snapshot_scripts not in rows[0], rows
 
 
+def test_4841_run_from_a_skill_snapshot_the_installed_skills_scripts_rule_alone_makes_the_subagent_permissions_row_ok(ready_check, run_cli, fake_processes, tmp_path):
+    fake_processes.answers(holding(**TIERS))
+    home = tmp_path / "scratch-home"
+    (home / ".claude").mkdir(parents=True)
+    installed = tmp_path / "installed-skill"
+    (installed / "scripts").mkdir(parents=True)
+    allow = ["Bash(git *)", "Bash(make test)", f"Bash({installed}/scripts/*)"]
+    (home / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": allow}}))
+    _, out, _ = run_cli(ready_check, [str(tmp_path)],
+                        env={"VERI_BASH_MAJOR": "5", "HOME": str(home), "VERI_SKILL_CLONE": str(installed)})
+
+    lines = out.splitlines()
+    assert "ok    subagent permissions" in lines, out
+    assert not [line for line in lines if line.startswith("fail  subagent permissions")], out
+
+
 def test_issue_4532_the_permissions_check_version_is_2_so_every_clones_permissions_checked_record_goes_stale(ready_check):
     assert ready_check.PERMISSIONS_CHECK_VERSION == 2
 
