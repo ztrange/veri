@@ -305,12 +305,12 @@ def missing_reroutes(step):
 
 
 def _test_text(report, step):
-    """Every `TEST_TEXT: <path>:<line>` value of <report> when there is one and each names a test path the step's
+    """Every `TEST_TEXT: <path>:<line>` value of <report> when each names a test path the step's
     frozen record holds; else [] (#4885)."""
     cited = [claim.strip() for claim in _claims(report, "TEST_TEXT")]
     frozen = frozen_record.recorded_paths(step)
     paths = [re.match(r"^(\S+):\d+$", claim) for claim in cited]
-    if not cited or not all(m and os.path.normpath(m.group(1)) in frozen for m in paths):
+    if not all(m and os.path.normpath(m.group(1)) in frozen for m in paths):
         return []
     return cited
 

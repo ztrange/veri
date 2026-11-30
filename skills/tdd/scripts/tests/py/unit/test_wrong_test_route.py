@@ -4325,3 +4325,16 @@ def test_main_4885_routes_a_reason_whose_only_findings_are_frozen_test_text_to_t
         run_cli, tmp_path, monkeypatch):
     assert _test_text_case(run_cli, tmp_path, monkeypatch, ["tests/test_slug.py:1", "./tests/test_slug.py:2"]) == (
         0, "test-text tests/test_slug.py:1 ./tests/test_slug.py:2\n")
+
+
+def test_main_4885_a_test_text_line_naming_a_production_file_is_revised_as_today(run_cli, tmp_path, monkeypatch):
+    assert _test_text_case(run_cli, tmp_path, monkeypatch, ["tests/test_slug.py:1", "slug.py:2"]) == (3, "revise\n")
+
+
+def test_main_4885_a_test_text_line_without_a_line_number_is_revised_as_today(run_cli, tmp_path, monkeypatch):
+    assert _test_text_case(run_cli, tmp_path, monkeypatch, ["tests/test_slug.py"]) == (3, "revise\n")
+
+
+def test_main_4885_a_reason_citing_the_frozen_test_file_in_prose_only_is_revised_as_today(
+        run_cli, tmp_path, monkeypatch):
+    assert _test_text_case(run_cli, tmp_path, monkeypatch, []) == (3, "revise\n")
