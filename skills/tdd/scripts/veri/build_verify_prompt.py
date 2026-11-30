@@ -155,14 +155,16 @@ def pin_ids(words):
 
 def pin_ids_refusal(test_ids):
     """Why the pin phase's <test_ids> cannot be judged, or "" when they can: more than covering_tests.MOST of them, or
-    one that is not a single line `<path>::<case>` (free text, not a test id), or one whose path is neither tracked nor
-    an untracked, unignored file of the worktree (Red never stages the test it writes, and verify-pin runs before the
-    step's `test: pin` commit, so a test in a new file is still a test id), or one naming a case its file does not
-    define (#4891): spaces are no refusal, since a Vitest id `<path>::<describe> > <title>` holds them, so prose is
-    kept out by matching every part of the id against the file, never by its shape."""
+    one that is empty or spans lines (free text, not a test id), or one whose path (the part before `::`) is neither
+    tracked nor an untracked, unignored file of the worktree (Red never stages the test it writes, and verify-pin runs
+    before the step's `test: pin` commit, so a test in a new file is still a test id), or a `<path>::<case>` whose
+    case is not one its file defines (#4891). Spaces are no refusal over a test file case_reader reads, since a Vitest
+    id `<path>::<describe> > <title>` holds them: prose is kept out there by matching every part of the id against the
+    file. Over a file it cannot read, an id holding whitespace is still free text."""
     if len(test_ids) > covering_tests.MOST:
         return f"build-verify-prompt: pin takes at most {covering_tests.MOST} test ids, got {len(test_ids)}"
-    free_text = [test_id for test_id in test_ids if "::" not in test_id or len(test_id.splitlines()) != 1]
+    free_text = [test_id for test_id in test_ids if len(test_id.splitlines()) != 1 or not test_id.strip()
+                 or _case_reader_reads(test_id) is None and test_id != "".join(test_id.split())]
     if free_text:
         return f"build-verify-prompt: pin argument '{free_text[0]}' is not a test id"
     if not test_ids:
@@ -175,20 +177,35 @@ def pin_ids_refusal(test_ids):
         path, _, case = test_id.partition("::")
         if path not in tracked:
             return f"build-verify-prompt: pin test id '{test_id}': {path} is not tracked or in the worktree"
-        if not _defines(path, case):
+        if _case_reader_reads(test_id) and not _defines(path, case):
             return f"build-verify-prompt: pin test id '{test_id}': {path} does not define {case}"
     return ""
+
+
+def _case_reader_reads(test_id):
+    """For a `<path>::<case>` <test_id>, whether case_reader reads its path's kind of test file: "py", "go" or "js",
+    or None (a bare path, or a kind it cannot read)."""
+    path, sep, _ = test_id.partition("::")
+    root, name = os.path.split(path)
+    if not sep:
+        return None
+    if case_reader.is_test_file(name):
+        return "py"
+    if case_reader.is_go_test_file(name):
+        return "go"
+    return "js" if case_reader.is_js_test_file(name, root) else None
 
 
 def _defines(path, case):
     """True when the test file at <path> defines <case>, by case_reader.file_defines: a Python `<class>::…::<name>`
     with its `[param]` cut, a Go `<Test>/<subtest>` by its Test function, a JS `<describe> > … > <title>` by its
     title, each of its describes a `describe(` title the file opens."""
+    kind = _case_reader_reads(path + "::" + case)
     *outer, name = case.split("::")
     describes = []
-    if case_reader.is_go_test_file(os.path.basename(path)):
+    if kind == "go":
         name = name.partition("/")[0]
-    elif case_reader.is_js_test_file(os.path.basename(path), os.path.dirname(path)):
+    elif kind == "js":
         *describes, name = case.split(" > ")
         outer = []
     try:

@@ -18,6 +18,8 @@ def test_each_verify_phase_renders_with_exit_0_its_issue_spec_text_and_no_unfill
     spec.write_text(SPEC_TEXT)
     ledger = tmp_path / "ledger.md"
     ledger.write_text("- [ ] a step ⟦criterion 1⟧\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_x.py").write_text("def test_x(): pass\n")  # a pin id names a case its file defines
     step = ["--step", "pin the slug", "--fast-cmd", "make unit"]
     argvs = {
         "red": [*step, "red", str(spec), "tests/test_x.py", "test_x"],
@@ -32,7 +34,7 @@ def test_each_verify_phase_renders_with_exit_0_its_issue_spec_text_and_no_unfill
 
     results = {}
     for phase, argv in argvs.items():
-        code, out, _ = run_cli(build_verify_prompt, argv)
+        code, out, _ = run_cli(build_verify_prompt, argv, cwd=str(tmp_path))
         results[phase] = (code, 'slugify("Hello & World/Foo")' in out, "{{" in out)
 
     assert results == dict.fromkeys(argvs, (0, True, False))
