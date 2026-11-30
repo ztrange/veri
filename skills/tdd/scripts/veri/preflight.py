@@ -148,14 +148,16 @@ def check_environment(answered=None):
 
 
 def only_registered_worktrees(status):
-    """True when every path step 1's <status> lists is a worktree `git worktree list` registers (#4840): a worktree
-    nested in the caller checkout is no dirt of it. Any line but an untracked one refuses with no further call."""
+    """True when every path step 1's <status> lists, its untracked directories expanded, is a worktree `git worktree
+    list` registers (#4840): a worktree nested in the caller checkout is no dirt of it. Any line but an untracked one
+    refuses with no further call."""
     if any(not line.startswith("?? ") for line in status.splitlines()):
         return False
+    expanded = run_script("git", "status", "--porcelain", "-z", "--untracked-files=all")[1]
     top = run_script("git", "rev-parse", "--show-toplevel")[1].strip()
     listed = run_script("git", "worktree", "list", "--porcelain")[1]
     worktrees = {os.path.realpath(path) for path in re.findall(r"^worktree (.*)$", listed, re.M)}
-    return all(os.path.realpath(os.path.join(top, line[3:])) in worktrees for line in status.splitlines())
+    return all(os.path.realpath(os.path.join(top, entry[3:])) in worktrees for entry in expanded.split("\0") if entry)
 
 
 def refusing_rows():
