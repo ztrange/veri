@@ -4338,3 +4338,28 @@ def test_main_4885_a_test_text_line_without_a_line_number_is_revised_as_today(ru
 def test_main_4885_a_reason_citing_the_frozen_test_file_in_prose_only_is_revised_as_today(
         run_cli, tmp_path, monkeypatch):
     assert _test_text_case(run_cli, tmp_path, monkeypatch, []) == (3, "revise\n")
+
+
+def test_main_4885_a_test_text_reroute_in_the_step_log_leaves_a_later_wrong_test_routed_as_on_a_step_not_yet_rerouted(
+        run_cli, tmp_path, monkeypatch):
+    """#4885: a test-text reroute sends a REJECT to a red revise and reroutes no case, so it is not the one reroute a
+    step gets: a later WRONG_TEST is still repaired."""
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    older, added = "test_main_totals_an_invoice", "test_main_returns_zero"
+    (suite / "test_ledger.py").write_text("def %s():\n    pass\n\ndef %s():\n    pass\n" % (older, added))
+    (tmp_path / ".tdd").mkdir()
+    step = "wrong-test-route.sh does not count a test-text reroute"
+    monkeypatch.setenv("VERI_STEP", step)
+    _, record_path, _ = run_cli(tests_frozen, ["path", step], cwd=tmp_path)
+    (tmp_path / record_path.rstrip("\n")).write_text("case: %s\n" % added)
+    wrong = tmp_path / "wrong-report.txt"
+    wrong.write_text("SUITE: make test\nWRONG_TEST: %s and %s contradict the criterion\n" % (older, added))
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event": "reroute", "step": "%s", "kind": "test-text"}\n' % step)
+
+    code, stdout, _ = run_cli(wrong_test_route, SPEC + [str(wrong), "test_other"], cwd=tmp_path)
+
+    assert (code, bare_route(stdout)) == (0, "repair %s\n" % added)

@@ -295,7 +295,9 @@ def _reroutes(step):
 
 
 def _rerouted(step):
-    return bool(_reroutes(step))
+    # A test-text reroute (#4885) sends a verify-green REJECT of frozen test text to a red revise; it is
+    # not the step's one free reroute, so it leaves the red, repair, supersede and fixture routes free.
+    return any(e.get("kind") != "test-text" for e in _reroutes(step))
 
 
 def missing_reroutes(step):

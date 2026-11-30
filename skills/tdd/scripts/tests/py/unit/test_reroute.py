@@ -662,3 +662,23 @@ def test_4496_an_answer_it_does_not_run_calls_no_restore_production_leaving_the_
 
     assert (code, fake.launched(), "restore-production.sh" in fake.names()) == (1, [], False)
     assert prod.read_text() == "green's edit\n"
+
+
+def test_4885_a_test_text_answer_is_exit_1_route_revise_red_with_the_reason_and_red_halfs_record_spending_no_green(
+        reroute):
+    """#4885: a verify-green REJECT whose only findings are frozen test-file text goes to a red revise, the reroute
+    event of kind test-text written, the reason left for revise.sh <n> red, and no green-half rejected record."""
+    reason = "TEST_TEXT: tests/test_a.py:3\nVERDICT: REJECT\nthe comment states the rationale\n"
+    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, "test-text tests/test_a.py:3\n")},
+                                   argv=("12", ".tdd/verify-green.reason"), files={"verify-green.reason": reason})
+
+    assert (code, out.splitlines()[-1]) == (1, "route=revise phase=red"), out + err
+    assert [c[1] for c in fake.all("event.sh")] == [
+        ("reroute", "kind=test-text", "case=tests/test_a.py:3")]
+    assert fake.launched() == []
+    assert (reroute.wt / ".tdd" / "verify-red.reason").read_text() == reason
+    record = json.loads((reroute.wt / ".tdd" / "issue-12-red-half-rejected-wait").read_text())
+    assert (record["step"], record["at"], record["values"]) == (
+        STEP, "verdict-red", {"test_path": "tests/test_a.py", "target_test": OWN})
+    assert not (reroute.wt / ".tdd" / "issue-12-green-half-rejected-wait").exists()
+    assert "revise" not in [c[1][0] for c in fake.all("event.sh")]

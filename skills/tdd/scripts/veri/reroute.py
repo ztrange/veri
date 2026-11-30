@@ -188,6 +188,18 @@ def answered(wt, n):
             os.remove(path)
 
 
+def revise_test_text(step_at, report, cited, red):
+    """wrong-test-route.sh's `test-text` (#4885): every finding of the verify-green REJECT is text in the step's frozen
+    test files, which Green may not edit, so the REJECT is a red revise's: the `reroute` event of kind `test-text`,
+    the reason left in `.tdd/verify-red.reason` and red-half's rejected record naming the step, so run-step.sh sends
+    it to revise.sh <n> red and no attempt of Green's REVISE_BUDGET is spent."""
+    wt, n, step = step_at
+    fused.mark("route", wt, n, step, "reroute", "kind=test-text", "case=" + cited)
+    shutil.copyfile(os.path.join(wt, report), os.path.join(wt, REASON % "red"))
+    reject(step_at, "red-half", VERDICT_RED, red)
+    raise Revise("red")
+
+
 def revise_red(step_at, red, values):
     """A verify-red REJECT of the rerouted red (RRT5): its reason left in `.tdd/verify-red.reason`, red-half's rejected
     record naming the step, so run-step.sh sends it to revise.sh <n> red as it does red-half's own REJECT. The record
@@ -218,6 +230,8 @@ def launch(step_at, settled, report, own, red):
     kind, _, rest = said.strip().partition(" ")
     if code == 3:
         revise_green(step_at, report, red)
+    if code == 0 and kind == "test-text":
+        revise_test_text(step_at, report, rest, red)
     if code in (0, 1) and kind in STOPS:
         raise fused.Stop("route", said.strip(), 1)
     if code != 0 or kind not in RUNS:
