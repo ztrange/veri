@@ -273,7 +273,7 @@ def _launch_into_a_free_slot(state, world, live):
     if state.auto:
         state.target = max(1, min(state.target, len(live) + len(free)))
     state.held_at = world.clock() if not free and (queue or live) else None
-    if queue and not free and not live:
+    if queue and not free and not live and not state.pending:
         line = BLOCKED_LINE + " ".join(sorted({world.overlap(issue, changed)[1] for issue in queue}))
         lines = world.notified()
         if line not in lines:
