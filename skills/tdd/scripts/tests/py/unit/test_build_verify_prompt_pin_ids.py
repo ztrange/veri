@@ -117,3 +117,35 @@ def test_4779_a_failing_git_ls_files_refuses_the_pin_ids_naming_the_listing(tmp_
     refusal = build_verify_prompt.pin_ids_refusal(("tests/test_1.py::test_case",))
 
     assert refusal.startswith("build-verify-prompt: pin cannot list the tracked files: ")
+
+
+GS_FILE = "backend/src/routes/admin-gs-history.test.ts"
+GS_DESCRIBE = "GET /admin/gs-history (PRD 024.3)"
+GS_TITLE = ("?q= with a product-scoped user fills the page from that product's rows only, beyond its first 50, "
+            "each Hospitalización row with its parentesco from its columns")
+
+
+def _write_gs_file(directory):
+    path = directory / GS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('describe("%s", () => {\n  it("%s", async () => {\n    expect(1).toBe(1);\n  });\n});\n'
+                    % (GS_DESCRIBE, GS_TITLE.replace('"', '\\"')))
+
+
+def test_4891_a_vitest_pin_id_naming_a_case_under_its_describe_is_judged_spaces_and_all(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    """gs-marketplace #2723 bailed no-verdict: a Vitest id is `<file>::<describe> > <title>`, spaces, parentheses, `?`
+    and `=` included, and the case it names exists in the file, so it is a test id, not free text."""
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _write_gs_file(tmp_path)
+    test_id = "%s::%s > %s" % (GS_FILE, GS_DESCRIBE, GS_TITLE)
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\ncovered")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--step", STEP, "pin", "spec.md", test_id])
+
+    prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
+    assert (code, len(prompts)) == (0, 1), capfdbinary.readouterr().err
+    assert test_id in prompts[0]
