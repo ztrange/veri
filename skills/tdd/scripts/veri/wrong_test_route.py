@@ -25,8 +25,8 @@ from report import report_values
 
 USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test-id> (prints red <case>, missing"
          " <behaviour>, later <step>, fixture <path> <name>, repair <case> <superseded>…, supersede <cases>,"
-         " supersede-diff <cases>, prep <cases> or revise; repair-exhausted <case> on exit 1; a WRONG_TEST naming no"
-         " case gets one extra repair after the free reroute, then repair-exhausted and exit 1)")
+         " supersede-diff <cases>, prep <cases>, test-text <path>:<line>… or revise; repair-exhausted <case> on exit 1;"
+         " a WRONG_TEST naming no case gets one extra repair after the free reroute, then repair-exhausted and exit 1)")
 
 
 SKIPPED = (".git", ".tdd", ".venv", "node_modules")
@@ -304,6 +304,17 @@ def missing_reroutes(step):
     return sum(1 for e in _reroutes(step) if e.get("kind") == "missing")
 
 
+def _test_text(report, step):
+    """Every `TEST_TEXT: <path>:<line>` value of <report> when there is one and each names a test path the step's
+    frozen record holds; else [] (#4885)."""
+    cited = [claim.strip() for claim in _claims(report, "TEST_TEXT")]
+    frozen = frozen_record.recorded_paths(step)
+    paths = [re.match(r"^(\S+):\d+$", claim) for claim in cited]
+    if not cited or not all(m and os.path.normpath(m.group(1)) in frozen for m in paths):
+        return []
+    return cited
+
+
 def _missing(report):
     claims = _claims(report, "MISSING_TEST")
     for claim in claims:
@@ -410,6 +421,10 @@ def main(argv):
             write(sys.stdout, "missing-exhausted " + missing)
             return 1
         write(sys.stdout, "missing " + missing)
+        return 0
+    test_text = _test_text(argv[0], step)
+    if test_text:
+        write(sys.stdout, "test-text " + " ".join(test_text))
         return 0
     repair = None if rerouted else _recorded(argv[0], step, argv[1])
     if repair is not None:

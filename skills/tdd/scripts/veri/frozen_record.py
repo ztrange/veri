@@ -24,6 +24,16 @@ def recorded_cases(step):
         return set()
 
 
+def recorded_paths(step):
+    """The test paths the step's record holds a digest for, normalised."""
+    try:
+        with open(record_path(step), encoding="utf-8", errors="replace") as handle:
+            entries = [digest_entry(line) for line in handle.read().splitlines()]
+    except OSError:
+        return set()
+    return {os.path.normpath(entry[1]) for entry in entries if entry is not None and len(entry) == 2}
+
+
 def body_digest(body):
     return hashlib.sha256(body.encode()).hexdigest()
 
