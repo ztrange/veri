@@ -258,7 +258,7 @@ def hermetic_environment(request, monkeypatch, tmp_path, tmp_path_factory):
             doomed.append(name)
         elif name == "LANG" or name.startswith("LC_"):
             doomed.append(name)
-        elif name in ("PYTEST_PLUGINS", "PYTEST_XDIST_WORKER"):
+        elif name in ("PYTEST_PLUGINS", "PYTEST_XDIST_WORKER", "PYTEST_LEG_LOCK_WAIT_MARKER"):
             doomed.append(name)
     for name in doomed:
         monkeypatch.delenv(name)
