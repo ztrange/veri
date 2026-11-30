@@ -4295,3 +4295,33 @@ def test_resolves_4305_accepts_a_definition_a_whole_title_and_a_cut_name_of_a_lo
     assert answers == {"test_main_returns_zero": True, "TestFoo": True,
                        "rejects an empty name with a clear message": True,
                        "rejects an empty n…": True, "accepts a name": False}
+
+
+def _test_text_case(run_cli, tmp_path, monkeypatch, cited):
+    """A step whose frozen record holds tests/test_slug.py, and a verify-green reason whose only findings are the
+    `TEST_TEXT:` lines <cited>: (code, bare route)."""
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_slug.py").write_text(
+        "# slugify lowercases first, since the table is ASCII\ndef test_slug_lowers():\n    pass\n")
+    (tmp_path / "slug.py").write_text("def slug(s):\n    return s.lower()\n")
+    (tmp_path / ".tdd").mkdir()
+    step = "slug lowers its input ⟦criterion 1⟧"
+    monkeypatch.setenv("VERI_STEP", step)
+    _, record_path, _ = run_cli(tests_frozen, ["path", step], cwd=tmp_path)
+    (tmp_path / record_path.rstrip("\n")).write_text(
+        "format: 2\n%s  tests/test_slug.py\ncase: test_slug_lowers\n" % ("0" * 64))
+    reason = tmp_path / ".tdd" / "verify-green.reason"
+    reason.write_text("".join("TEST_TEXT: %s\n" % c for c in cited)
+                      + "the comment in the test file explains the implementation.\n")
+
+    code, stdout, _ = run_cli(wrong_test_route, SPEC + [".tdd/verify-green.reason", "tests/test_slug.py::test_slug_lowers"],
+                              cwd=tmp_path)
+    return code, bare_route(stdout)
+
+
+def test_main_4885_routes_a_reason_whose_only_findings_are_frozen_test_text_to_test_text(
+        run_cli, tmp_path, monkeypatch):
+    assert _test_text_case(run_cli, tmp_path, monkeypatch, ["tests/test_slug.py:1", "./tests/test_slug.py:2"]) == (
+        0, "test-text tests/test_slug.py:1 ./tests/test_slug.py:2\n")

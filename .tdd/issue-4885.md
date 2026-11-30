@@ -1,7 +1,7 @@
 # Plan for #4885 — verify-green REJECT naming only frozen test-file text is charged to Green, which cannot fix it
 
 - [x] parse-verdict.sh keeps every `TEST_TEXT:` line a REJECT writes before `VERDICT:` in the reason it prints, whether the reason follows the verdict or precedes it, as it keeps `MISSING_TEST:` ⟦criterion 1⟧
-- [ ] wrong-test-route.sh, given a verify-green reason with no `MISSING_TEST:` line and one or more `TEST_TEXT: <path>:<line>` lines, every path a test path in the step's frozen record, prints `test-text <path>:<line>…` and exits 0 ⟦criterion 1⟧
+- [x] wrong-test-route.sh, given a verify-green reason with no `MISSING_TEST:` line and one or more `TEST_TEXT: <path>:<line>` lines, every path a test path in the step's frozen record, prints `test-text <path>:<line>…` and exits 0 ⟦criterion 1⟧
 - [ ] wrong-test-route.sh, given a verify-green reason whose `TEST_TEXT:` line names a path the step's frozen record does not hold (a production file), or with no `TEST_TEXT:` line, prints `revise` and exits 3, as today ⟦criterion 2⟧
 - [ ] reroute.sh, on wrong-test-route.sh's `test-text`, writes the `reroute` event of kind `test-text`, copies the reason to `.tdd/verify-red.reason`, leaves red-half's rejected record naming the step and no green-half rejected record, and prints `route=revise phase=red` (exit 1), so the REJECT goes to a red revise and spends no `REVISE_BUDGET` attempt of Green ⟦criterion 1⟧
 - [ ] revise.sh <n> green, when a revise-green attempt's re-verify REJECTs with a reason carrying a `TEST_TEXT:` line, launches no further attempt and exits 1 with the last line `stopped at 5 TEST_TEXT: .tdd/verify-green.reason`; one carrying none launches attempt k+1 as today ⟦criterion 1⟧ ⟦criterion 2⟧
