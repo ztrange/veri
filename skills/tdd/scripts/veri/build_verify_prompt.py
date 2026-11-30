@@ -160,7 +160,8 @@ def pin_ids_refusal(test_ids):
     step's `test: pin` commit, so a test in a new file is still a test id."""
     if len(test_ids) > covering_tests.MOST:
         return f"build-verify-prompt: pin takes at most {covering_tests.MOST} test ids, got {len(test_ids)}"
-    free_text = [test_id for test_id in test_ids if not test_id or test_id != "".join(test_id.split())]
+    free_text = [test_id for test_id in test_ids
+                 if not test_id or test_id != "".join(test_id.split()) and not _names_a_case(test_id)]
     if free_text:
         return f"build-verify-prompt: pin argument '{free_text[0]}' is not a test id"
     if not test_ids:
@@ -174,6 +175,18 @@ def pin_ids_refusal(test_ids):
         if path not in tracked:
             return f"build-verify-prompt: pin test id '{test_id}': {path} is not tracked or in the worktree"
     return ""
+
+
+def _names_a_case(test_id):
+    """True when <test_id>, `<path>::<case>`, names a case the file at <path> defines: the last ` > ` part of <case>
+    is a title case_reader cuts from it."""
+    path, _, case = test_id.partition("::")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            titles = {title for title, _ in case_reader.cut_cases(handle.read())}
+    except (OSError, case_reader.UnclosedCase):
+        return False
+    return case.rpartition(" > ")[2] in titles
 
 
 TOUCHING_HEADING = b"### Test cases touching the files the plan names"
