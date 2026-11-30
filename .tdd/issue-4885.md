@@ -1,0 +1,5 @@
+# Plan for #4885 — verify-green REJECT naming only frozen test-file text is charged to Green, which cannot fix it
+
+- [ ] wrong-test-route.sh, given a verify-green reason (no MISSING_TEST:, WRONG_TEST:, CONTRADICTS: or SUPERSEDED: line) whose every `<path>:<line>` reference names a test file in the step's frozen record, holding at least one such reference, prints `repair <the step's own red case>` and exits 0, so reroute.sh sends the REJECT to a red repair and spends no REVISE_BUDGET attempt of Green ⟦criterion 1⟧
+- [ ] wrong-test-route.sh, given a verify-green reason that names a line of a file in the step's frozen record and also a `<path>:<line>` of a production file, prints `revise` and exits 3, as today, so it still goes to revise-green and spends REVISE_BUDGET ⟦criterion 2⟧
+- [ ] wrong-test-route.sh, given a verify-green reason whose every `<path>:<line>` reference names a file in the step's frozen record, once the step's `reroute` events after its first already hold a `kind=repair` one, prints `repair-exhausted <the step's own red case>` and exits 1, so a verifier that keeps rejecting the test file's text cannot loop forever
