@@ -477,7 +477,7 @@ def main(argv):
     if authored:
         stray, named = guard()
         if stray:
-            sys.stderr.write(named)
+            sys.stderr.write("".join("skill-edit-step.sh: stray path: " + p for p in named.splitlines(True)))
             undo()
             return 2
     _change[0] = change

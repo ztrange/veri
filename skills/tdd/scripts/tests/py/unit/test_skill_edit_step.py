@@ -1785,6 +1785,17 @@ def test_a_stray_path_present_when_an_author_attempt_would_run_exits_2_naming_it
     assert {p: p.read_bytes() for p in (unit, listed, graded)} == before
 
 
+def test_each_stray_path_found_before_an_author_attempt_is_printed_behind_the_fixed_stray_path_prefix_4839(tmp_path, skill_edit, run_cli):
+    case = skill_edit(issue=(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A<next> | The widget is round. | shape |\n"),
+        grade=(1, "A2: FAIL - not round\n"), guard=lambda unit, base, pins: ["stray.txt", "sub/stray.md"])
+
+    code, _, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    assert (code, err.splitlines(), case.launched) == (
+        2, ["skill-edit-step.sh: stray path: stray.txt", "skill-edit-step.sh: stray path: sub/stray.md"], []), err
+
+
 def test_the_issue_body_file_given_reported_changed_does_not_stop_the_step_whose_author_attempts_run_as_before_4058(tmp_path, skill_edit, run_cli):
     case = skill_edit(grade=(1, "A1: FAIL - no\n"), guard=lambda unit, base, pins: ["issue.md"])
     skill_edit_step, authors = case.step, case.launched
