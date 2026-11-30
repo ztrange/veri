@@ -70,6 +70,11 @@ the `VERDICT:` line. A rejection for a product defect carries no such line. Nor 
 code outside the step's criterion: that code is not named on a `MISSING_TEST:` line, since
 it is rejected by asking for its removal, not by a test.
 
+When every finding of a REJECT is text in the step's test files (a comment, docstring, name
+or message there), which this step's developer may not edit, put one
+`TEST_TEXT: <path>:<line>` line per finding, naming the test file and the line, before the
+`VERDICT:` line. When any finding is in production code, put no `TEST_TEXT:` line.
+
 When the step above is followed by a list of the ledger's later unchecked steps and the
 `MISSING_TEST:` behaviour is one of them, also put one `LATER_STEP: <step text>` line, copying
 that step's text from the list, before the `VERDICT:` line.
