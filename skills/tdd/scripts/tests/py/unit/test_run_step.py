@@ -923,6 +923,21 @@ def test_4839_a_skill_edit_half_exit_2_with_an_out_file_holding_a_prefixed_skill
             "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
 
 
+@pytest.mark.parametrize("held, refusal", [
+    ("skill-edit-step.sh: stray path: stray.txt\n", "yes"),
+    ('Traceback (most recent call last):\n  File "/x/veri/skill_edit_step.py", line 1, in <module>\n', "no"),
+    ("fatal: not a git repository (or any of the parent directories): .git\n", "no"),
+    ("stray.txt\nsub/stray.md\n", "no"),
+])
+def test_4839_a_skill_edit_half_exit_2_reads_refusal_yes_only_for_the_prefixed_stray_path_line(step, held, refusal):
+    (step.wt / ".tdd" / "skill-edit-12.out").write_text(held)
+
+    code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
+                                  answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
+
+    assert (code, out.splitlines()[-2]) == (2, "out=.tdd/skill-edit-12.out refusal=" + refusal), err
+
+
 def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_a_guard_refusal_line_prints_refusal_yes(step):
     (step.wt / ".tdd" / "skill-edit-12.out").write_text("skill-edit-guard.sh: refusing to edit skills/tdd/SKILL.md\n")
 
