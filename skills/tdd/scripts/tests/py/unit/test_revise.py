@@ -1262,3 +1262,33 @@ def test_4734_a_red_revise_opened_while_a_steps_refactor_is_pending_names_that_s
     mark = fake.call("event.sh")
     assert (mark[1][0], mark[3]["VERI_PHASE"], mark[3]["VERI_STEP"]) == ("revise", "red", STEP)
 
+
+
+class _Reverified(Fake):
+    """A Fake whose verdict-green wait, like the re-verify it stands for, writes <reason> to `.tdd/verify-green.reason`."""
+
+    def __init__(self, wt, reason, **kw):
+        super().__init__(**kw)
+        self.wt, self.reason = wt, reason
+
+    def __call__(self, name, *args, **kw):
+        if os.path.basename(name) == "wait-leaf.sh" and args[:1] == ("verdict-green",):
+            (self.wt / ".tdd" / "verify-green.reason").write_text(self.reason)
+        return super().__call__(name, *args, **kw)
+
+
+@pytest.mark.parametrize("reason, last, launched", [
+    ("TEST_TEXT: tests/test_a.py:3\nVERDICT: REJECT\nthe comment states the rationale\n",
+     (1, "stopped at 5 TEST_TEXT: .tdd/verify-green.reason"), ["revise-green-1", "verdict-green"]),
+    ("VERDICT: REJECT\nthe green still hardcodes the answer\n",
+     (3, "waiting on revise-green-2"), ["revise-green-1", "verdict-green", "revise-green-2"])])
+def test_4885_a_reverify_reject_carrying_test_text_stops_for_the_route_and_one_carrying_none_launches_k_plus_1(
+        revise, reason, last, launched):
+    """#4885: a revise-green attempt's re-verify REJECT whose reason names frozen test-file text is not Green's to
+    fix, so no further attempt of REVISE_BUDGET is spent on it; run-step.sh routes it."""
+    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
+                                                   ("wait-leaf.sh", "revise-green-2"): (3, "")})
+    code, out, err, fake = revise(fake=fake)
+
+    assert (code, out.splitlines()[-1]) == last, out + err
+    assert fake.launched() == launched

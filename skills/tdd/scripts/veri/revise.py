@@ -88,8 +88,22 @@ def run(n, phase):
                 return finish(n, wt, step, values, at)
             if code == 1 and at == "verdict-pin":
                 carry_pin_reason(wt)
+            if code == 1 and values["phase"] == "green" and test_text(wt):
+                raise fused.Stop("5", "TEST_TEXT: " + VERIFY_GREEN_REASON, 1)
         values = dict(values, k=values["k"] + 1)
         at = attempt(n, wt, settled, step, values)
+
+
+VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
+
+
+def test_text(wt):
+    """A re-verify REJECT naming only frozen test text (#4885): no revise-green attempt can fix it, so the loop stops
+    and run-step.sh hands the reason to reroute.sh, which routes it to a red revise."""
+    try:
+        return re.search(r"^TEST_TEXT:", read(wt, VERIFY_GREEN_REASON), re.M) is not None
+    except OSError:
+        return False
 
 
 def carry_pin_reason(wt):
