@@ -86,6 +86,7 @@ REFUSAL = re.compile(
     r"|VERI_SKILL_EDIT_BUDGET must be a whole number >= 1: "
     r"|added step names a unit no requirements list claims, so nothing would change: "
     r"|added step graded PASS before any author ran, so no prose would change: "
+    r"|skill-edit-step.sh: stray path: "
     r"|skill-edit-guard.sh: ")
 
 
