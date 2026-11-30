@@ -546,7 +546,9 @@ def subagent_permissions_row():
     command = resolved_tier("all")[1]
     if command:
         wanted.append(f"Bash({command})")
-    wanted.append(f"Bash({paths.resolved_scripts_of(__file__)}/*)")
+    clone = tunables.read("VERI_SKILL_CLONE")
+    scripts = os.path.join(clone, "scripts") if clone else paths.resolved_scripts_of(__file__)
+    wanted.append(f"Bash({scripts}/*)")
     missing = [rule for rule in wanted if rule not in allowed]
     if not missing:
         return "subagent permissions", None
