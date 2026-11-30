@@ -2,6 +2,8 @@
 5 test ids after the spec file (PRD 044.2, D8, SC650)."""
 import importlib
 
+import pytest
+
 from test_verify import BRANCH, answering_leaf, write_inputs
 
 STEP = "the zorblat is frobbed ⟦criterion 7⟧"
@@ -86,10 +88,18 @@ def _git_ls_files(tracked, untracked):
     return answer
 
 
+def _write_cases(directory, *files):
+    """Each of <files> under <directory>, defining `test_case`: a pin id must name a case its file defines (#4891)."""
+    for name in files:
+        (directory / name).parent.mkdir(parents=True, exist_ok=True)
+        (directory / name).write_text("def test_case(): pass\n")
+
+
 def test_4779_a_pin_test_id_in_a_new_file_red_never_staged_is_judged_not_refused(tmp_path, monkeypatch, fake_processes):
     """PRD 044.2: Red writes a PASSES test in a new file and never stages it, and verify-pin runs before the step's
     `test: pin` commit, so an id whose file is untracked but present in the worktree is a test id, not a refusal."""
     monkeypatch.chdir(tmp_path)
+    _write_cases(tmp_path, "tests/test_1.py", "tests/test_new.py")
     fake_processes.answers({"git ls-files": _git_ls_files(["spec.md", "tests/test_1.py"], ["tests/test_new.py"])})
     build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
 
@@ -100,6 +110,7 @@ def test_4779_a_pin_test_id_in_a_new_file_red_never_staged_is_judged_not_refused
 
 def test_4779_a_pin_test_id_whose_file_is_neither_tracked_nor_in_the_worktree_is_still_refused(tmp_path, monkeypatch, fake_processes):
     monkeypatch.chdir(tmp_path)
+    _write_cases(tmp_path, "tests/test_1.py", "tests/test_new.py")
     fake_processes.answers({"git ls-files": _git_ls_files(["spec.md", "tests/test_1.py"], ["tests/test_new.py"])})
     build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
 
@@ -168,3 +179,41 @@ def test_4891_python_pin_ids_a_function_a_class_method_and_a_parametrized_case_a
     prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
     assert (code, len(prompts)) == (0, 1), capfdbinary.readouterr().err
     assert " ".join(ids) in prompts[0]
+
+
+@pytest.mark.parametrize("case", [
+    "%s > %s" % ("the existing case already covers it", GS_TITLE),
+    "%s > %s" % (GS_DESCRIBE, "a title the file never defines"),
+    GS_TITLE + " because it already covers the criterion",
+])
+def test_4891_a_vitest_pin_id_naming_no_case_of_its_file_is_refused_with_2_launching_no_verifier(
+        case, tmp_path, monkeypatch, capfdbinary, fake_processes):
+    """The id is checked against the file, every ` > ` part of it: a describe the file does not open is free text."""
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _write_gs_file(tmp_path)
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\ncovered")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--step", STEP, "pin", "spec.md", "%s::%s" % (GS_FILE, case)])
+
+    prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
+    assert (code, len(prompts)) == (2, 0)
+    assert "does not define" in capfdbinary.readouterr().err.decode()
+
+
+def test_4891_a_python_pin_id_naming_no_case_of_its_file_is_refused_with_2_launching_no_verifier(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "tests" / "test_1.py").write_text("def test_case(): pass\n")
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\ncovered")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--step", STEP, "pin", "spec.md", "tests/test_1.py::test_ghost"])
+
+    prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
+    assert (code, len(prompts)) == (2, 0)
+    assert "tests/test_1.py does not define test_ghost" in capfdbinary.readouterr().err.decode()
