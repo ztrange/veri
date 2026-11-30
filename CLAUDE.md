@@ -219,9 +219,10 @@ The signature is a sha256 over the unit's text, its requirement rows and the gra
 the grader's effort level when `skills/tdd/grader.conf` sets one), so a change to any of them
 makes the unit owe a grade, however unrelated the edit looks.
 
-A unit's rows live in the `REQUIREMENTS.md` beside its `GRADED` file, under a heading naming the
-unit (`## <unit path>`). A unit under `skills/<x>/` is signed in `skills/<x>/GRADED`; any other
-unit in its own directory's `GRADED`.
+A unit's rows live under `## <unit path>` in whichever tracked `REQUIREMENTS.md` lists it, not
+beside its `GRADED` file: usually beside the unit's file, the only place a `⟦skill-edit⟧` step and
+`grade-prose.sh --signed` read. A unit under `skills/<x>/` is signed in `skills/<x>/GRADED`; any
+other unit in its own directory's `GRADED`.
 
 A unit may be one section of a file, a heading unit named `<file>#<heading>`, with its rows under
 `## <file>#<heading>` in the `REQUIREMENTS.md` beside the file. Its text is its own text: its
