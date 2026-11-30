@@ -1,0 +1,1 @@
+not-done | transform-rejected | in-step | skills/tdd/scripts/veri/ready_check.py | Large Module: Move Function — `ready_check.py` is longer than 400 lines; move the bypassPermissions probe and the permission settings reading into their own module
