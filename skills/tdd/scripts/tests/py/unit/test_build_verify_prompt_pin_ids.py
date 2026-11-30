@@ -217,3 +217,20 @@ def test_4891_a_python_pin_id_naming_no_case_of_its_file_is_refused_with_2_launc
     prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
     assert (code, len(prompts)) == (2, 0)
     assert "tests/test_1.py does not define test_ghost" in capfdbinary.readouterr().err.decode()
+
+
+def test_4891_a_pin_id_spanning_two_lines_is_refused_with_2_though_its_first_line_names_a_real_case(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _write_gs_file(tmp_path)
+    test_id = "%s::%s > %s\nit already covers the criterion" % (GS_FILE, GS_DESCRIBE, GS_TITLE)
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\ncovered")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--step", STEP, "pin", "spec.md", test_id])
+
+    prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
+    assert (code, len(prompts)) == (2, 0)
+    assert "is not a test id" in capfdbinary.readouterr().err.decode()
