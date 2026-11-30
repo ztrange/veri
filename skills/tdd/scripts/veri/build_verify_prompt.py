@@ -155,13 +155,14 @@ def pin_ids(words):
 
 def pin_ids_refusal(test_ids):
     """Why the pin phase's <test_ids> cannot be judged, or "" when they can: more than covering_tests.MOST of them, or
-    one holding whitespace (free text, not a test id), or one whose path (the part before `::`) is neither tracked nor
-    an untracked, unignored file of the worktree: Red never stages the test it writes, and verify-pin runs before the
-    step's `test: pin` commit, so a test in a new file is still a test id."""
+    one that is not a single line `<path>::<case>` (free text, not a test id), or one whose path is neither tracked nor
+    an untracked, unignored file of the worktree (Red never stages the test it writes, and verify-pin runs before the
+    step's `test: pin` commit, so a test in a new file is still a test id), or one naming a case its file does not
+    define (#4891): spaces are no refusal, since a Vitest id `<path>::<describe> > <title>` holds them, so prose is
+    kept out by matching every part of the id against the file, never by its shape."""
     if len(test_ids) > covering_tests.MOST:
         return f"build-verify-prompt: pin takes at most {covering_tests.MOST} test ids, got {len(test_ids)}"
-    free_text = [test_id for test_id in test_ids
-                 if not test_id or test_id != "".join(test_id.split()) and not _names_a_case(test_id)]
+    free_text = [test_id for test_id in test_ids if "::" not in test_id or len(test_id.splitlines()) != 1]
     if free_text:
         return f"build-verify-prompt: pin argument '{free_text[0]}' is not a test id"
     if not test_ids:
@@ -171,22 +172,34 @@ def pin_ids_refusal(test_ids):
     except git.GitFailed as failed:
         return f"build-verify-prompt: pin cannot list the tracked files: {failed}"
     for test_id in test_ids:
-        path = test_id.split("::", 1)[0]
+        path, _, case = test_id.partition("::")
         if path not in tracked:
             return f"build-verify-prompt: pin test id '{test_id}': {path} is not tracked or in the worktree"
+        if not _defines(path, case):
+            return f"build-verify-prompt: pin test id '{test_id}': {path} does not define {case}"
     return ""
 
 
-def _names_a_case(test_id):
-    """True when <test_id>, `<path>::<case>`, names a case the file at <path> defines: the last ` > ` part of <case>
-    is a title case_reader cuts from it."""
-    path, _, case = test_id.partition("::")
+def _defines(path, case):
+    """True when the test file at <path> defines <case>, by case_reader.file_defines: a Python `<class>::…::<name>`
+    with its `[param]` cut, a Go `<Test>/<subtest>` by its Test function, a JS `<describe> > … > <title>` by its
+    title, each of its describes a `describe(` title the file opens."""
+    *outer, name = case.split("::")
+    describes = []
+    if case_reader.is_go_test_file(os.path.basename(path)):
+        name = name.partition("/")[0]
+    elif case_reader.is_js_test_file(os.path.basename(path), os.path.dirname(path)):
+        *describes, name = case.split(" > ")
+        outer = []
     try:
+        if not case_reader.file_defines(path, case_reader.strip_param_suffix(name), tuple(outer)):
+            return False
         with open(path, encoding="utf-8", errors="replace") as handle:
-            titles = {title for title, _ in case_reader.cut_cases(handle.read())}
-    except (OSError, case_reader.UnclosedCase):
+            text = handle.read()
+    except OSError:
         return False
-    return case.rpartition(" > ")[2] in titles
+    return all(re.search(r"\bdescribe(?:\.\w+)*\(\s*(['\"`])%s\1" % re.escape(describe), text)
+               for describe in describes)
 
 
 TOUCHING_HEADING = b"### Test cases touching the files the plan names"
