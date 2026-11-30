@@ -706,7 +706,7 @@ Every query runs in the current directory through `git.git`; a git failure becom
 ## frozen_record
 The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its pass marker.
 - `record_path(step)`: the step's record file under `.tdd/`. The marker's path and the step's 16-hex key are this module's own; only tests read the marker's path, at this module.
-- `recorded_cases(step)`: the case names recorded, an empty set when the record is unreadable. `is_marked(records)`: True for a `format: 2` record.
+- `recorded_cases(step)`: the case names recorded, an empty set when the record is unreadable. `recorded_paths(step)`: the test paths the record holds a digest for, normalised, an empty set when unreadable. `is_marked(records)`: True for a `format: 2` record.
 - `body_digest(body)`, `body_line(name, case, body)`, `helpers_line(name, case, digest)`, `case_lines(name, case, body)`, `format_line()`: build record lines.
 - `body_record(line)`, `digest_entry(line)`, `helper_records(records)`: parse them (`None` for a line of another kind).
 - `write_record(path, out, opener=open)`: True, or False after a stderr message on OSError. `rewrite_records(earlier, rewrite, opener=open)`: rewrites earlier steps' records through `rewrite`.
