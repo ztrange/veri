@@ -187,7 +187,14 @@ def tier_run_row(tier, command, wt, deadline, state):
                            capture_output=True, text=True)
     if why:
         return row, why
-    return waited_row(tier, wt, deadline, state)
+    state[wt] = "started"
+    bound = str(max(0, int(deadline - time.monotonic())))
+    waited = subprocess.run([script("detach-command.sh"), "wait", "ready-" + tier, bound], cwd=wt,
+                            capture_output=True, text=True)
+    if waited.returncode == 3:
+        return None
+    state[wt] = "done"
+    return finished_row(tier, wt, waited)
 
 
 def lost_run(wt, tier):
@@ -208,18 +215,6 @@ def added_worktree(wt, tip):
         return None
     said = [line.strip() for line in (added.stderr or "").splitlines() if line.strip()]
     return "no answer was obtained: " + (said[-1] if said else f"git worktree add exited {added.returncode}")
-
-
-def waited_row(tier, wt, deadline, state):
-    """The row of ready-<tier>'s started run in <wt>, waited on until <deadline>; None while it still runs."""
-    state[wt] = "started"
-    bound = str(max(0, int(deadline - time.monotonic())))
-    waited = subprocess.run([script("detach-command.sh"), "wait", "ready-" + tier, bound], cwd=wt,
-                            capture_output=True, text=True)
-    if waited.returncode == 3:
-        return None
-    state[wt] = "done"
-    return finished_row(tier, wt, waited)
 
 
 def finished_row(tier, wt, waited):
