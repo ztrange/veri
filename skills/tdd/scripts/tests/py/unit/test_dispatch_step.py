@@ -235,3 +235,18 @@ def test_4838_an_empty_queue_with_a_just_ended_pending_run_keeps_watching_until_
     state, code = dispatch.step(state, world)
 
     assert (held, code, world.said) == (None, 0, ["silent-exit 7\n"])
+
+
+def test_4838_a_blocked_queue_with_a_pending_run_and_a_free_slot_prints_no_queue_blocked_before_that_runs_exit_line(
+        dispatch):
+    blocked = {"queue": ["12"], "overlaps": {"12": ("skills/tdd/scripts/veri/dispatch.py", "https://github.com/o/r/pull/90")}}
+    world = FakeWorld({**blocked, "clock": 1000}, {**blocked, "clock": 1030})
+    state = dispatch.State(target=2)
+    state.seen = ["7"]
+
+    state, held = dispatch.step(state, world)
+    world.wait()
+    state, code = dispatch.step(state, world)
+
+    closing = [line for line in world.said if not line.startswith("skip ")]
+    assert (held, code, closing) == (None, 0, ["silent-exit 7\n"])
