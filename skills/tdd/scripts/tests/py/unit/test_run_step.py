@@ -904,6 +904,25 @@ def test_4752_a_skill_edit_half_exit_2_with_an_out_file_holding_a_requirement_ro
             "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
 
 
+@pytest.mark.parametrize("refusal", [
+    "Requirement row ID is none of <prefix><digits>, <prefix><next> or <prefix><digits><letters><reword>: SC-1",
+    "Requirement rows resolve to the same ID twice: SC1",
+    "Requirement row ID already held with different text: SC1 (existing: a | b) (incoming: c | d)",
+    "VERI_SKILL_EDIT_BUDGET must be a whole number >= 1: 0",
+    "added step names a unit no requirements list claims, so nothing would change: reword the rows of `unit.md`",
+    "added step graded PASS before any author ran, so no prose would change: reword the rows of `unit.md`",
+])
+def test_4839_a_skill_edit_half_exit_2_with_an_out_file_holding_a_prefixed_skill_edit_step_refusal_prints_refusal_yes(step, refusal):
+    (step.wt / ".tdd" / "skill-edit-12.out").write_text(refusal + "\n")
+
+    code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
+                                  answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
+
+    assert (code, out.splitlines()[-2:]) == (
+        2, ["out=.tdd/skill-edit-12.out refusal=yes",
+            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+
+
 def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_a_guard_refusal_line_prints_refusal_yes(step):
     (step.wt / ".tdd" / "skill-edit-12.out").write_text("skill-edit-guard.sh: refusing to edit skills/tdd/SKILL.md\n")
 
