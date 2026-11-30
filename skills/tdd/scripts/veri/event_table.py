@@ -82,7 +82,7 @@ EVENTS = {
                 " stopped:(nothing-left|budget|malformed|nothing-structural|structural-owed) pass:whole",
     "relaunch": "cause:(tree-change|no-verdict)",
     "report-missing": "name:text missing:(SUITE)",
-    "reroute": "case?:text kind:(red|repair|supersede|supersede-diff|fixture|missing|later|prep) at?:(exhausted)",
+    "reroute": "case?:text kind:(red|repair|supersede|supersede-diff|fixture|missing|later|prep|test-text) at?:(exhausted)",
     "resume": "",
     "resume-rebase": "from:sha rebased:sha",
     "retry": "cause:text name?:text",
