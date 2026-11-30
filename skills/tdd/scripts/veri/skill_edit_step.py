@@ -20,6 +20,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
+REWORD = "<reword>"
 
 
 def row_id(row):
@@ -206,14 +207,14 @@ def _duplicated_rewords(issue_rows, path, unit):
     lines = requirements.read_lines(path)
     holders = _holders(lines, unit)
     held = {(row_id(line), _full_text(line)) for _, line in _section_table_lines(lines, unit)}
-    rewords = [(row_id(r)[:-len("<reword>")], _full_text(r)) for r in issue_rows if row_id(r).endswith("<reword>")]
+    rewords = [(row_id(r)[:-len(REWORD)], _full_text(r)) for r in issue_rows if row_id(r).endswith(REWORD)]
     return [(own, holders[text]) for own, text in rewords if text in holders and (own, text) not in held]
 
 
 def apply(issue, unit):
     path = requirements.list_path(unit)
     moved = not _claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
-    rows = [r.replace("<reword>", "", 1) if row_id(r).endswith("<reword>") else r
+    rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
     if rows and not os.path.exists(unit_file(unit)):
         _create(unit, path, rows)
@@ -388,13 +389,13 @@ def _complaints(argv):
     for row in issue_rows:
         if not requirements.well_formed_row_id(row_id(row)):
             return ["Requirement row ID is none of <prefix><digits>, <prefix><next>"
-                    " or <prefix><digits><letters><reword>: " + row_id(row)]
+                    " or <prefix><digits><letters>" + REWORD + ": " + row_id(row)]
     explicit = [row_id(r) for r in issue_rows if not row_id(r).endswith("<next>")]
     for dup in explicit:
         if explicit.count(dup) > 1:
             return ["Requirement rows resolve to the same ID twice: " + dup]
     path = requirements.list_path(unit)
-    duplicated = ["Requirement row %s<reword> states the full text the unit already holds under %s" % pair
+    duplicated = [("Requirement row %s" + REWORD + " states the full text the unit already holds under %s") % pair
                   for pair in _duplicated_rewords(issue_rows, path, unit)]
     if duplicated:
         return duplicated
