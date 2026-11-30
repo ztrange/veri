@@ -392,6 +392,17 @@ def test_every_case_starts_under_lc_all_c_with_every_other_lc_variable_and_lang_
     assert json.loads(seen.read_text()) == {"LC_ALL": "C"}
 
 
+@pytest.fixture(scope="class")
+def ambient_lock_wait_marker():
+    with pytest.MonkeyPatch.context() as ambient:
+        ambient.setenv("PYTEST_LEG_LOCK_WAIT_MARKER", "/tmp/ambient-marker")
+        yield
+
+
+def test_4845_a_case_starts_without_the_ambient_pytest_leg_lock_wait_marker_set_before_hermetic_environment_ran(ambient_lock_wait_marker):
+    assert os.environ.get("PYTEST_LEG_LOCK_WAIT_MARKER") is None
+
+
 @pytest.mark.process("a child pytest session whose case runs a real git against an https remote")
 def test_a_medium_cases_git_still_refuses_a_remote_url_after_the_fixture_clears_git_variables_because_it_restores_the_offline_git_settings(tmp_path):
     probe = tmp_path / "test_probe.py"
