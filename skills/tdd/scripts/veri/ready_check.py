@@ -164,38 +164,57 @@ def tier_run_row(tier, command, wt, deadline, state):
     """Run <command> once in <wt>, a detached worktree of the default branch's tip, through detach-command.sh; a run
     an earlier call started there for this tip and command is waited on, not started again. None while it is still
     running at wait's bound. <state>[wt] says how far this call got: added, started, or done."""
-    name = "ready-" + tier
-    detach = script("detach-command.sh")
+    row = f"{tier} tier run"
     tip, why = tip_commit()
     if tip is None:
-        return f"{tier} tier run", f"no answer was obtained: {why}"
+        return row, f"no answer was obtained: {why}"
     how = placed(tier, wt, tip, command)
     if how not in ("reuse", "fresh"):
-        return f"{tier} tier run", how
+        return row, how
     if how == "reuse":
         state[wt] = "started"
-        known = run_state(wt, tier)
-        if known == "unknown":
-            return f"{tier} tier run", (f"no answer was obtained: a run started in {wt} left no pid file and no exit, "
-                                        "so it may still run; wait for it to end")
-        if known == "dead":
-            return f"{tier} tier run", f"no answer was obtained: the run in {wt} ended without recording an exit"
-    if how == "fresh" and deadline - time.monotonic() <= 0:
+        why = lost_run(wt, tier)
+    elif deadline - time.monotonic() <= 0:
         return NOT_STARTED
-    if how == "fresh":
-        added = git.git("worktree", "add", "--detach", wt, tip, capture_output=True, text=True)
-        if added.returncode != 0:
-            said = [line.strip() for line in (added.stderr or "").splitlines() if line.strip()]
-            return f"{tier} tier run", "no answer was obtained: " + (
-                said[-1] if said else f"git worktree add exited {added.returncode}")
-        state[wt] = "added"
-        os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
-        with open(record_path(wt, tier), "w") as record:
-            record.write(f"{time.time()!r}\n{tip}\n{command}\n")
-        subprocess.run([detach, "start", name, "sh", "-c", command], cwd=wt, capture_output=True, text=True)
+    else:
+        why = start_tier_run(tier, command, wt, tip, state)
+    if why:
+        return row, why
+    return waited_row(tier, wt, deadline, state)
+
+
+def lost_run(wt, tier):
+    """Why an earlier call's run of ready-<tier> in <wt> can yield no result, or None when it can be waited on."""
+    known = run_state(wt, tier)
+    if known == "unknown":
+        return (f"no answer was obtained: a run started in {wt} left no pid file and no exit, "
+                "so it may still run; wait for it to end")
+    if known == "dead":
+        return f"no answer was obtained: the run in {wt} ended without recording an exit"
+    return None
+
+
+def start_tier_run(tier, command, wt, tip, state):
+    """Add <wt> at <tip>, record the run and start <command> there, detached; why no worktree was added, else None."""
+    added = git.git("worktree", "add", "--detach", wt, tip, capture_output=True, text=True)
+    if added.returncode != 0:
+        said = [line.strip() for line in (added.stderr or "").splitlines() if line.strip()]
+        return "no answer was obtained: " + (said[-1] if said else f"git worktree add exited {added.returncode}")
+    state[wt] = "added"
+    os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
+    with open(record_path(wt, tier), "w") as record:
+        record.write(f"{time.time()!r}\n{tip}\n{command}\n")
+    subprocess.run([script("detach-command.sh"), "start", "ready-" + tier, "sh", "-c", command], cwd=wt,
+                   capture_output=True, text=True)
+    return None
+
+
+def waited_row(tier, wt, deadline, state):
+    """The row of ready-<tier>'s started run in <wt>, waited on until <deadline>; None while it still runs."""
     state[wt] = "started"
     bound = str(max(0, int(deadline - time.monotonic())))
-    waited = subprocess.run([detach, "wait", name, bound], cwd=wt, capture_output=True, text=True)
+    waited = subprocess.run([script("detach-command.sh"), "wait", "ready-" + tier, bound], cwd=wt,
+                            capture_output=True, text=True)
     if waited.returncode == 3:
         return None
     state[wt] = "done"
@@ -497,28 +516,38 @@ def probe_bypass(scratch):
         denials = json.loads(ran.stdout).get("permission_denials") or []
     except (ValueError, AttributeError):
         denials = []
-    written = []
+    missing = missing_probe_files(scratch, nonce)
+    if not missing and not denials:
+        return "bypassPermissions", None
+    return "bypassPermissions", probe_failure(denials, missing, ran.stderr)
+
+
+def missing_probe_files(scratch, nonce):
+    """The PROBE_FILES under <scratch> that are absent or do not hold <nonce>; the shape probe by its first line."""
+    missing = []
     for name in PROBE_FILES:
         path = os.path.join(scratch, name)
+        content = None
         if os.path.exists(path):
             with open(path) as probe:
-                content = (probe.read().strip().split("\n")[0].strip() if name == PROBE_FILES[2]
-                           else probe.read().strip())
-                written.append(content == nonce)
-        else:
-            written.append(False)
-    if all(written) and not denials:
-        return "bypassPermissions", None
+                content = probe.read().strip()
+            if name == PROBE_FILES[2]:
+                content = content.split("\n")[0].strip()
+        if content != nonce:
+            missing.append(name)
+    return missing
+
+
+def probe_failure(denials, missing, stderr):
+    """Why the probe failed: the denied tools, the <missing> nonce files, what claude printed and where to look."""
     tools = sorted({str(denial.get("tool_name")) for denial in denials if isinstance(denial, dict)})
     said = ", ".join(f"`{tool}`" for tool in tools) or "none listed"
-    missing = [name for name, held in zip(PROBE_FILES, written, strict=True) if not held]
     places = DENY_PLACES
     if PROBE_FILES[2] in missing:
         places += (", and permissions.ask and permissions.blockReadsOutsideWorkingDirectories, since Claude Code "
                    f"refused or asked on {PROBE_FILES[2]}'s command, which it could not statically analyze")
-    return "bypassPermissions", (
-        f"denied tools: {said}; nonce files missing or wrong: {', '.join(missing) or 'none'}; "
-        f"claude printed: {ran.stderr.strip()}; look in {places}")
+    return (f"denied tools: {said}; nonce files missing or wrong: {', '.join(missing) or 'none'}; "
+            f"claude printed: {stderr.strip()}; look in {places}")
 
 
 SETTINGS_FILES = ("~/.claude/settings.json", ".claude/settings.json", ".claude/settings.local.json")
@@ -606,15 +635,19 @@ def main(argv):
         call_deadline = None
 
 
-def checked(argv):
+def parsed_arguments(argv):
+    """(suites, permissions, the arguments after the leading flags), or None when those break USAGE."""
     flags = []
     while argv and argv[0] in ("--no-suites", "--no-permissions") and argv[0] not in flags:
         flags.append(argv[0])
         argv = argv[1:]
-    suites, permissions = "--no-suites" not in flags, "--no-permissions" not in flags
     if len(argv) > 1 or any(a.startswith("-") for a in argv):
-        print(USAGE, file=sys.stderr)
-        return 2
+        return None
+    return "--no-suites" not in flags, "--no-permissions" not in flags, argv
+
+
+def entered_root(argv):
+    """chdir to <argv>'s root, else to the first listed worktree, and return it absolute; with neither, the cwd."""
     root = None
     if argv:
         root = argv[0]
@@ -624,7 +657,16 @@ def checked(argv):
             root = listing[len("worktree "):]
     if root is not None:
         os.chdir(root)
-    root = os.path.abspath(root) if root is not None else os.getcwd()
+    return os.path.abspath(root) if root is not None else os.getcwd()
+
+
+def checked(argv):
+    parsed = parsed_arguments(argv)
+    if parsed is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    suites, permissions, positional = parsed
+    root = entered_root(positional)
     inside = git.git("rev-parse", "--git-dir", capture_output=True, text=True)
     if inside.returncode != 0:
         print(f"ready-check.sh: not a git repository\n{USAGE}", file=sys.stderr)
