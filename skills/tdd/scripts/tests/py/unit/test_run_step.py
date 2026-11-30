@@ -1052,3 +1052,82 @@ def test_4707_a_branch_repair_step_without_diff_checked_runs_the_red_green_serie
     code, out, err, stages = step(ledger=LEDGER % text)
 
     assert (code, stages.names()) == (0, list(STAGES)), out + err
+
+
+def _stderr_messages(tree):
+    """Each message skill_edit_step.py prints on stderr or returns as a complaint (from _complaints and every module
+    function it calls, transitively, a returned local read from its assignment), rendered with its literal text kept,
+    each number it splices in as 0 and each other value as \\0; a message with no literal text at all (a bare
+    variable) is not a literal and is left out."""
+    import ast
+    import re
+
+    strings, functions = {}, {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            functions[node.name] = node
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError:
+                continue
+            if isinstance(value, str):
+                strings[node.targets[0].id] = value
+
+    def render(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name):
+            return strings.get(node.id, "\0")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return render(node.left) + render(node.right)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            return re.sub(r"%[sd]", lambda m: "0" if m.group() == "%d" else "\0", render(node.left))
+        if isinstance(node, ast.JoinedStr):
+            return "".join(render(v) if isinstance(v, ast.Constant) else "\0" for v in node.values)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "join":
+            return render(node.args[0])
+        if isinstance(node, (ast.GeneratorExp, ast.ListComp)):
+            return render(node.elt)
+        return "\0"
+
+    def stderr(call):
+        func = call.func
+        if isinstance(func, ast.Name) and func.id == "print":
+            return any(k.arg == "file" and ast.unparse(k.value) == "sys.stderr" for k in call.keywords)
+        return isinstance(func, ast.Attribute) and func.attr == "write" and ast.unparse(func.value) == "sys.stderr"
+
+    found = [call.args[0] for call in ast.walk(tree) if isinstance(call, ast.Call) and stderr(call) and call.args]
+    complaining, pending = set(), ["_complaints"]
+    while pending:
+        name = pending.pop()
+        if name in complaining or name not in functions:
+            continue
+        complaining.add(name)
+        assigned = {node.targets[0].id: node.value for node in ast.walk(functions[name])
+                    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+        for node in ast.walk(functions[name]):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                pending.append(node.func.id)
+            if isinstance(node, ast.Return) and node.value is not None:
+                value = assigned.get(node.value.id, node.value) if isinstance(node.value, ast.Name) else node.value
+                found.extend(value.elts if isinstance(value, ast.List) else [value])
+    rendered = [render(node) for node in found]
+    return [m for m in rendered if m.replace("\0", "").strip()]
+
+
+def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_run_step_matches():
+    """Criterion 2: a refusal added to skill_edit_step.py without a REFUSAL pattern turns this red. The three stderr
+    lines that are not refusals are named: the usage line (the conductor's own call is malformed, a plumbing failure),
+    the no-verdict line (no answer could be obtained) and the row-untraced line (exit 1, a clean negative)."""
+    import ast
+
+    from conftest import SCRIPTS
+
+    run_step = importlib.import_module("veri.run_step")
+    source = (SCRIPTS / "veri" / "skill_edit_step.py").read_text()
+    not_refusals = ("usage: ", "skill-edit-step.sh: no-verdict: ", "skill-edit-step.sh: row-untraced: ")
+    messages = [m for m in _stderr_messages(ast.parse(source)) if not m.startswith(not_refusals)]
+
+    assert len(messages) >= 12, messages
+    assert [m for m in messages if not run_step.REFUSAL.match(m)] == []
