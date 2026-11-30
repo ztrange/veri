@@ -138,13 +138,24 @@ def check_environment(answered=None):
         code, out, _ = call(*cmd)
         if answered is not None and cmd[0] == "gh":
             answered["user"] = out if code == 0 else ""
-        if cmd[1:] == ["status", "--porcelain"] and code == 0 and out.strip():
+        if cmd[1:] == ["status", "--porcelain"] and code == 0 and out.strip() and not only_registered_worktrees(out):
             code = 1
         if cmd[1:] == ["auth", "status"] and '"loggedIn": false' in out:
             code = 1
         if code != 0:
             return stopped(step, label(*cmd), code)
     return None
+
+
+def only_registered_worktrees(status):
+    """True when every path step 1's <status> lists is a worktree `git worktree list` registers (#4840): a worktree
+    nested in the caller checkout is no dirt of it. Any line but an untracked one refuses with no further call."""
+    if any(not line.startswith("?? ") for line in status.splitlines()):
+        return False
+    top = run_script("git", "rev-parse", "--show-toplevel")[1].strip()
+    listed = run_script("git", "worktree", "list", "--porcelain")[1]
+    worktrees = {os.path.realpath(path) for path in re.findall(r"^worktree (.*)$", listed, re.M)}
+    return all(os.path.realpath(os.path.join(top, line[3:])) in worktrees for line in status.splitlines())
 
 
 def refusing_rows():
