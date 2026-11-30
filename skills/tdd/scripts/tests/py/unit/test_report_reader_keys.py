@@ -38,6 +38,7 @@ READERS = {
 # (reader, key) read only off a verifier's report, which declares no REPORT-FORMAT.
 VERIFIER_KEYS = {
     ("wrong_test_route", "LATER_STEP"): "verify-green's REJECT names the later step",
+    ("wrong_test_route", "TEST_TEXT"): "verify-green's REJECT names frozen test text (#4885)",
 }
 
 # (reader, key) gaps this case found when it landed, each owed in graded prose (no Requirements row
