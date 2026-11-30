@@ -149,3 +149,22 @@ def test_4891_a_vitest_pin_id_naming_a_case_under_its_describe_is_judged_spaces_
     prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
     assert (code, len(prompts)) == (0, 1), capfdbinary.readouterr().err
     assert test_id in prompts[0]
+
+
+def test_4891_python_pin_ids_a_function_a_class_method_and_a_parametrized_case_are_still_judged(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "tests" / "test_py.py").write_text(
+        "import pytest\n\n\ndef test_x(): pass\n\n\nclass TestClass:\n    def test_y(self): pass\n\n\n"
+        "@pytest.mark.parametrize('v', ['a-b'])\ndef test_z(v): pass\n")
+    ids = ["tests/test_py.py::test_x", "tests/test_py.py::TestClass::test_y", "tests/test_py.py::test_z[a-b]"]
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\ncovered")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--step", STEP, "pin", "spec.md", *ids])
+
+    prompts = [prompt for leaf, prompt in launches if leaf == "verify-pin"]
+    assert (code, len(prompts)) == (0, 1), capfdbinary.readouterr().err
+    assert " ".join(ids) in prompts[0]
