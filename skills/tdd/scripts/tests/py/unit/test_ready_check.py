@@ -1132,7 +1132,8 @@ def test_issue_4529_a_repo_whose_settings_neither_bypass_permissions_nor_allow_g
     rows = [line for line in out.splitlines() if line.startswith("fail  subagent permissions")]
     assert code == 1, out
     assert len(rows) == 1, out
-    assert "Bash(git *)" in rows[0] and "Bash(make test)" in rows[0] and "scripts" in rows[0], rows
+    scripts = Path(__file__).resolve().parents[3]
+    assert "Bash(git *)" in rows[0] and "Bash(make test)" in rows[0] and f"Bash({scripts}/*)" in rows[0], rows
 
 
 def test_issue_4529_allow_rules_spread_over_the_user_and_project_and_local_settings_make_the_subagent_permissions_row_ok_with_no_rule_owed_for_an_unresolved_test_command(ready_check, run_cli, fake_processes, tmp_path):
