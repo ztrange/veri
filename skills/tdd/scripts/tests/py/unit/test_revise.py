@@ -1292,3 +1292,17 @@ def test_4885_a_reverify_reject_carrying_test_text_stops_for_the_route_and_one_c
 
     assert (code, out.splitlines()[-1]) == last, out + err
     assert fake.launched() == launched
+
+
+def test_4885_a_red_revise_reverify_reject_beside_a_stale_test_text_green_reason_launches_k_plus_1(revise):
+    """#4885: after a test-text reroute `.tdd/verify-green.reason` still holds its `TEST_TEXT:` line while the red
+    revise runs; only green's loop stops on it, so verify-red's REJECT spends attempt k+1."""
+    _red(revise)
+    (revise.wt / ".tdd" / "verify-green.reason").write_text("TEST_TEXT: tests/test_a.py:3\nVERDICT: REJECT\nstale\n")
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, ""),
+                                             ("wait-leaf.sh", "verdict-red"): (1, ""),
+                                             ("wait-leaf.sh", "revise-red-2"): (3, "")}, report=RED_REPORT),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on revise-red-2"), out + err
+    assert fake.launched() == ["revise-red-1", "verdict-red", "revise-red-2"]
