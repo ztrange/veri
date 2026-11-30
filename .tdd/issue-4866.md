@@ -5,4 +5,4 @@
 - [x] queued-merge's `merge` stage writes to the journal only, never to the main clone's `.tdd/events.jsonl` ⟦criterion 3⟧
 - [x] rebase-onto-default's `rebase` stage run from a main working tree writes to the journal only, and still writes a run worktree's events file ⟦criterion 4⟧
 - [x] SCRIPTS.md and REQUIREMENTS.md say where merge-time stage lines go; prose-owed.sh exits 0 ⟦criterion 5⟧
-- [ ] make test exits 0 ⟦full-suite⟧ ⟦criterion 5⟧
+- [x] make test exits 0 ⟦full-suite⟧ ⟦criterion 5⟧
