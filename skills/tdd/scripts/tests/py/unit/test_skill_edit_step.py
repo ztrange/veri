@@ -1986,6 +1986,18 @@ def test_an_id_reword_row_whose_requirement_and_why_the_unit_holds_under_that_sa
         == (3, False, listing), (code, out, err)
 
 
+def test_an_added_step_on_a_unit_with_an_applied_id_reword_row_and_a_row_the_prose_does_not_meet_launches_the_author_4847(tmp_path, skill_edit, run_cli):
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    case = skill_edit(listing="## unit.md\n\n" + head + "| A1 | The widget is blue. | because |\n", issue=(
+        "## Problem\n\nText.\n\n## Requirements\n\n### unit.md\n\n" + head
+        + "| A1<reword> | The widget is blue. | because |\n| A2 | The widget is round. | shape |\n"),
+        grade=[(1, "A2: FAIL - not round\n"), (0, "")], guard=lambda unit, base, pins: [])
+
+    code, out, err = run_cli(case.step, ["--added", "make it round", str(tmp_path / "issue.md"), "unit.md"])
+
+    assert (code, len(case.launched), "already holds" in err) == (0, 1, False), (code, out, err, case.launched)
+
+
 def test_a_change_step_whose_author_drops_a_requirements_row_and_leaves_the_prose_byte_identical_grades_the_attempt_and_commits_after_one_author_4689(tmp_path, monkeypatch, skill_edit, run_cli):
     commits = []
     authors = []
