@@ -203,9 +203,11 @@ def _holders(lines, unit):
 def _duplicated_rewords(issue_rows, path, unit):
     if not os.path.exists(path):
         return []
-    holders = _holders(requirements.read_lines(path), unit)
-    return [(row_id(r)[:-len("<reword>")], holders[_full_text(r)]) for r in issue_rows
-            if row_id(r).endswith("<reword>") and _full_text(r) in holders]
+    lines = requirements.read_lines(path)
+    holders = _holders(lines, unit)
+    held = {(row_id(line), _full_text(line)) for _, line in _section_table_lines(lines, unit)}
+    rewords = [(row_id(r)[:-len("<reword>")], _full_text(r)) for r in issue_rows if row_id(r).endswith("<reword>")]
+    return [(own, holders[text]) for own, text in rewords if text in holders and (own, text) not in held]
 
 
 def apply(issue, unit):

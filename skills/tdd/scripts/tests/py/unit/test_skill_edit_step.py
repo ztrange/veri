@@ -1973,6 +1973,19 @@ def test_a_row_whose_text_the_unit_holds_under_another_id_though_its_own_id_hold
     assert (code, (tmp_path / "REQUIREMENTS.md").read_text()) == (3, listing), (code, out, err)
 
 
+def test_an_id_reword_row_whose_requirement_and_why_the_unit_holds_under_that_same_id_is_not_refused_and_leaves_the_list_byte_identical_4847(tmp_path, skill_edit, run_cli):
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    listing = "## unit.md\n\n" + head + "| A1 | The widget is blue. | because |\n"
+    skill_edit_step = skill_edit(listing=listing, issue=(
+        "## Problem\n\nText.\n\n## Requirements\n\n### unit.md\n\n" + head
+        + "| A1<reword> | The widget is blue. | because |\n"), grade=(0, "")).step
+
+    code, out, err = run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    assert (code, "already holds" in err, (tmp_path / "REQUIREMENTS.md").read_text()) \
+        == (3, False, listing), (code, out, err)
+
+
 def test_a_change_step_whose_author_drops_a_requirements_row_and_leaves_the_prose_byte_identical_grades_the_attempt_and_commits_after_one_author_4689(tmp_path, monkeypatch, skill_edit, run_cli):
     commits = []
     authors = []
