@@ -1636,3 +1636,19 @@ def test_4856_a_compound_fast_and_full_command_starts_through_sh_c_so_and_and_ne
 
     assert starts == [("preflight-fast-12", "sh", "-c", "npm run lint && npm test"),
                       ("preflight-full-12", "sh", "-c", "npm run lint && npm run all")]
+
+
+def test_step_1_refuses_the_dirty_caller_when_the_call_expanding_its_untracked_directories_fails_4840(monkeypatch):
+    preflight = importlib.import_module("veri.preflight")
+    answers = {("status", "--porcelain"): (0, "?? .claude-wt-x/\n"),
+               ("status", "--porcelain", "-z", "--untracked-files=all"): (128, ""),
+               ("rev-parse", "--show-toplevel"): (0, "/repo\n"),
+               ("worktree", "list", "--porcelain"): (0, "worktree /repo\n\nworktree /repo/.claude-wt-x\n")}
+
+    def run_script(name, *args, **kwargs):
+        code, out = answers.get(args, (0, "")) if name == "git" else (0, "")
+        return code, out, ""
+
+    monkeypatch.setattr(preflight, "run_script", run_script)
+
+    assert preflight.check_environment() == 1
