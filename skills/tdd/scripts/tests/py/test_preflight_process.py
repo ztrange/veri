@@ -261,3 +261,15 @@ def test_step_1_passes_when_the_only_untracked_path_is_a_worktree_registered_dir
     git(repo, "worktree", "add", "-q", ".claude-wt-x", "-b", "x")
 
     assert step_one_in(repo, monkeypatch) is None
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then preflight step 1's git"
+                     " calls in it")
+def test_step_1_passes_when_the_only_untracked_content_is_a_registered_worktree_below_an_untracked_parent_4840(
+        tmp_path, monkeypatch):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "base", **{"README": "x\n"})
+    (repo / "sub").mkdir()
+    git(repo, "worktree", "add", "-q", "sub/wt", "-b", "x")
+
+    assert step_one_in(repo, monkeypatch) is None
