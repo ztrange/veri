@@ -173,6 +173,7 @@ def main(argv):
                     restart_marker.claim(_run_dir(run), os.getpid())
                     stop_run("at-ledger", run)
                     asked = True
+                    asked_growth = g
                     mark = _stop_mark(run)
             sleep(5)
         for reason in reasons:
@@ -186,7 +187,7 @@ def main(argv):
         detach_leaf(run)
         restarts += 1
         event.mark(_run_dir(run), event.context(tunables.environment()), "conductor-restart",
-                   [f"growth={g}", f"knob={knob}"])
+                   [f"growth={asked_growth}", f"knob={knob}"])
         appeared = _new_conductor_appears(run)
         restart_marker.clear(_run_dir(run))
         if not appeared:
