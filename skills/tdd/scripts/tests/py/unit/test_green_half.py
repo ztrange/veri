@@ -689,3 +689,121 @@ def test_4803_during_an_incident_with_no_outage_file_it_attempts_no_pr_read_and_
 
     assert code == 0, err
     assert _deferred(fake) == [("event.sh", ("pr-body-deferred",), STEP), ("stop-requested.sh", (), None)]
+
+
+class Writes(Fake):
+    """A Fake that writes a call's answer to its `out` file under its cwd, as a real redirection would."""
+
+    def __call__(self, name, *args, cwd=None, env=None, **kw):
+        code, out, err = super().__call__(name, *args, cwd=cwd, env=env, **kw)
+        if kw.get("out") and os.path.basename(name) in PRE_RUN:
+            with open(os.path.join(cwd, kw["out"]), "w") as f:
+                f.write(out)
+            return code, "", err
+        return code, out, err
+
+
+def _pre_runs(fake):
+    """The (args, cwd, out) of each timed-test-run.sh call made before verdict-green's launch."""
+    at = fake.launched().index("verdict-green")
+    launch = [c for c in fake.calls if c[0] == "detach-leaf.sh"][at]
+    return [(c[1], c[2], c[4]["out"]) for c in fake.calls[:fake.calls.index(launch)] if c[0] == "timed-test-run.sh"]
+
+
+def _lines(monkeypatch, lines):
+    run_line = importlib.import_module("veri.run_line")
+
+    def answer(root=".", branch_base=""):
+        if isinstance(lines, Exception):
+            raise lines
+        return lines
+    monkeypatch.setattr(run_line, "run_lines", answer)
+
+
+VERDICT_LAUNCH = ("supervise.sh", "verdict-green", "run-verdict.sh", "--step", STEP, "--fast-cmd", "make unit",
+                  "--branch-base", BRANCH_BASE, "green", ".tdd/issue-12-spec.md", "tests/test_a.py",
+                  "tests/test_a.py::test_one")
+
+
+def _verdict_launch(fake):
+    return _short([c for c in fake.calls if c[0] == "detach-leaf.sh"][fake.launched().index("verdict-green")][1])
+
+
+def test_4860_before_verify_green_it_runs_the_fast_tier_on_the_worktree_through_timed_test_run(green, monkeypatch):
+    _lines(monkeypatch, run_line_own())
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (3, "")}))
+
+    assert code == 0, out
+    assert _pre_runs(fake)[0] == (("fast", "", "make", "unit"), str(green.wt), ".tdd/green-pre-run-fast.out")
+    assert fake.call("timed-test-run.sh")[3]["VERI_ISSUE"] == "12"
+
+
+def run_line_own():
+    return importlib.import_module("veri.run_line").OWN
+
+
+@pytest.mark.parametrize("lines, command", [
+    (None, ["make", "test", "TESTS=tests/a.py tests/b c.py"]),
+    ((b"pytest -q --x <those paths>", b"single"), ["pytest", "-q", "--x", "tests/a.py", "tests/b c.py"]),
+    ((b"sh -c 'for f; do t \"$f\"; done' sh <those paths>", b"single"),
+     ["sh", "-c", 'for f; do t "$f"; done', "sh", "tests/a.py", "tests/b c.py"])])
+def test_4860_after_the_fast_run_it_runs_the_changed_tier_over_what_affected_suites_head_prints_with_the_leafs_command(
+        green, monkeypatch, lines, command):
+    _lines(monkeypatch, lines or run_line_own())
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (0, "tests/a.py\ntests/b c.py\n")}))
+
+    assert code == 0, out
+    assert fake.call("affected-suites.sh")[1:3] == (("HEAD",), str(green.wt))
+    assert _pre_runs(fake)[1] == (("changed", "tests/a.py tests/b c.py", *command), str(green.wt),
+                                  ".tdd/green-pre-run-changed.out")
+    names = [c[0] for c in fake.calls]
+    assert names.index("timed-test-run.sh") < names.index("affected-suites.sh")
+    assert _verdict_launch(fake) == VERDICT_LAUNCH
+
+
+@pytest.mark.parametrize("affected", [(3, ""), (2, "tests/a.py\n"), (1, "tests/a.py\n"), (127, ""),
+                                      (-9, "tests/a.py\n"), OSError("no such file")])
+def test_4860_an_affected_suites_exit_other_than_0_makes_no_changed_run_and_verify_green_launches_unchanged(
+        green, monkeypatch, affected):
+    _lines(monkeypatch, run_line_own())
+    fake = (Unstartable() if isinstance(affected, Exception)
+            else Writes({("affected-suites.sh", None): affected}))
+    code, out, err, fake = green(fake=fake)
+
+    assert code == 0, out
+    assert [args[0] for args, _, _ in _pre_runs(fake)] == ["fast"]
+    assert _verdict_launch(fake) == VERDICT_LAUNCH
+
+
+class Unstartable(Writes):
+    """affected-suites.sh cannot start: its run raises OSError, as subprocess.run does for a missing file."""
+
+    def __call__(self, name, *args, **kw):
+        if os.path.basename(name) == "affected-suites.sh":
+            self.calls.append(("affected-suites.sh", args, kw.get("cwd"), kw.get("env"), kw))
+            raise OSError("no such file")
+        return super().__call__(name, *args, **kw)
+
+
+@pytest.mark.parametrize("lines", ["undeclared", "unresolved"])
+def test_4860_a_project_with_no_test_command_or_an_unresolved_base_makes_no_changed_run(green, monkeypatch, lines):
+    run_line = importlib.import_module("veri.run_line")
+    _lines(monkeypatch, (run_line.UNDECLARED, run_line.UNDECLARED) if lines == "undeclared"
+           else run_line.BaseUnresolved(BRANCH_BASE))
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (0, "tests/a.py\n")}))
+
+    assert code == 0, out
+    assert [args[0] for args, _, _ in _pre_runs(fake)] == ["fast"]
+    assert _verdict_launch(fake) == VERDICT_LAUNCH
+
+
+@pytest.mark.parametrize("status", [1, 2, 127, -9])
+def test_4860_a_non_zero_pre_run_does_not_stop_the_half_and_verify_green_launches_unchanged(green, monkeypatch,
+                                                                                           status):
+    _lines(monkeypatch, run_line_own())
+    code, out, err, fake = green(fake=Writes({("timed-test-run.sh", None): (status, "red\n"),
+                                              ("affected-suites.sh", None): (0, "tests/a.py\n")}))
+
+    assert code == 0, out
+    assert [args[0] for args, _, _ in _pre_runs(fake)] == ["fast", "changed"]
+    assert _verdict_launch(fake) == VERDICT_LAUNCH
