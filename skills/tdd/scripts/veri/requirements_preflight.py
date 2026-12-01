@@ -14,6 +14,12 @@ import skill_edit_step
 USAGE = "usage: requirements-preflight.sh <issue-body-file> [<ledger>]\n"
 
 
+def names_path(line, path):
+    """Whether line names path as a whole word: not inside a longer path or word. A following `#` or
+    sentence-ending `.` still ends it, so `CLAUDE.md#Commands.` names `CLAUDE.md`."""
+    return re.search(r"(?<![\w./-])%s(?![\w/-]|\.\w)" % re.escape(path), line) is not None
+
+
 def main(argv):
     if not argv:
         sys.stderr.write(USAGE)
@@ -64,8 +70,7 @@ def main(argv):
     headed = units + [skill_edit_step.unit_file(h) for h in units]
     unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
                 for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
-                for unit in graded
-                if re.search(r"(?<![\w./-])%s(?![\w/-]|\.\w)" % re.escape(unit), line) and unit not in headed]
+                for unit in graded if names_path(line, unit) and unit not in headed]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
