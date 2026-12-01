@@ -344,3 +344,13 @@ def test_status_with_pid_tells_the_callers_own_claims_from_a_live_other_sessions
 
     assert (code, shown) == (0, ["mode off", "merging %s mine" % (U % 1), "merging %s live" % (U % 2),
                                  "merging %s orphan" % (U % 3), "wait none"])
+
+
+def test_components_lists_each_name_in_the_status_lines_once_in_first_seen_order_and_none_from_urls_or_marker(tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / outage.FILE).write_text(
+        "Incident one\tPull Requests, Git Operations\t2026-11-16 05:59\t42\n"
+        "Incident two\tGit Operations, Actions\t2026-11-16 06:10\t31\n"
+        "%s\n%s\n%s\n" % (U % 1, outage.MARKER, U % 2))
+
+    assert outage.run(["components"], str(tmp_path), Fake()) == (0, ["Pull Requests", "Git Operations", "Actions"])

@@ -5,7 +5,7 @@ git's common directory): GitHub status lines, then the held PR urls, then the ma
 the marker are PRs held because their merge failed, in the order they failed; below it, reviewed runs' PRs, in the
 order they were held. A PR url is a line that is exactly `https://…/pull/<digits>`; a trailing `\\r` is stripped and a
 last line without a newline counts. `.tdd/github-outage-merging` lists the PRs taken off the file whose merge has not
-been settled, each with its claimer's pid and start time. Every verb takes an exclusive lock on
+been settled, each with its claimer's pid and start time. Every verb but `components` takes an exclusive lock on
 `.tdd/github-outage.lock`, a file never removed, then reads both files afresh, so a file removed and re-created while
 a verb waits on the lock is the file it acts on; each file is replaced by renaming a temporary file. The status read
 runs in-process through `github_status`; the one wait per main working tree is `github-status.sh wait 3600`, started
@@ -109,6 +109,18 @@ def locked(root):
 
 def held(lines):
     return [line for line in lines if is_pr(line)]
+
+
+def components_named(root):
+    """The components the file's status lines name, each once, in first-seen order."""
+    named = []
+    for line in lines_of(os.path.join(root, FILE)):
+        fields = line.split("\t")
+        if len(fields) > 1:
+            for name in fields[1].split(", "):
+                if name not in named:
+                    named.append(name)
+    return named
 
 
 def merging_of(root):
@@ -305,6 +317,8 @@ def run(argv, root, world):
         return status(root, world, rest[1])
     if verb in ("wait-start", "wait-status", "status") and not rest:
         return {"wait-start": wait_start, "wait-status": wait_status, "status": status}[verb](root, world)
+    if verb == "components":
+        return 0, components_named(root)
     if verb == "wait" and len(rest) <= 1 and (not rest or entry.whole_number(rest[0])):
         return wait(root, int(rest[0]) if rest else WAIT_SECONDS + 60, POLL_SECONDS, world)
     return None
