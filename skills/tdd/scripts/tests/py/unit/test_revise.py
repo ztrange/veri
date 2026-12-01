@@ -322,6 +322,18 @@ def test_a_tests_frozen_check_exit_1_spends_the_attempt_without_a_verifier_and_i
         assert (code, out.splitlines()[-1]) == (2, "stopped at 4 tests-frozen.sh check --step %s exit 2" % STEP)
 
 
+def test_a_refused_revise_green_attempt_is_reverted_to_its_frozen_content_and_its_reason_says_so_4898(revise):
+    """#4898 criterion 2: a refused attempt's frozen-file change is restored, so the next attempt and
+    develop-exhausted do not inherit a tree the freeze refuses."""
+    code, out, err, fake = revise(answers={("tests-frozen.sh", "check"): (1, "tests/test_a.py\n"),
+                                           ("wait-leaf.sh", "revise-green-2"): (3, "")})
+
+    assert (revise.wt / ".tdd" / "verify-green-2.reason").read_text() == (
+        "REASON: the revise changed a frozen test file, reverted to its frozen content: tests/test_a.py\n")
+    restore = fake.call("tests-frozen.sh", "restore")
+    assert (restore[1], str(restore[2])) == (("restore", "--step", STEP), str(revise.wt))
+
+
 def test_with_the_phase_switched_off_it_marks_the_skip_writes_skipped_and_goes_on_as_on_a_pass(revise):
     """PRD 038.9 criterion 4 (ADR-0033): no verifier; the stage's record is re-saved past its verdict (at `skipped`,
     its verify comment `posted`), since wait-leaf.sh reads a `skipped` exit file as 2 and the stage's own switched-off
