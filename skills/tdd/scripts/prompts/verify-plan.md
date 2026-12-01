@@ -140,6 +140,8 @@ REJECT a plan that leaves to no step a site of a criterion's goal lying outside 
 
 REJECT a plan holding a step whose text names more than one observable outcome: a behaviour plus each distinct refusal, exit code or fail-closed branch. The Red adds one case, so a second outcome is a guard no case pins, and verify-green rejects it until the revise budget runs out. Your reason names the step and the split it needs, one outcome per step. A step naming exactly one outcome, a behaviour alone or one guard alone, is accepted: count the named outcomes, and never refuse a step for merely mentioning a guard.
 
+REJECT a plan in which a `⟦skill-edit⟧` step precedes a step that builds behaviour (what a script, a leaf or a run does) that a row of that step's unit states in the issue's `## Requirements`: the prose would describe behaviour not yet built, and it is graded against rows the code does not yet meet. Your reason names the skill-edit step and the later step it must follow.
+
 {{REFACTOR_PLAN}}
 
 {{LEGACY_PLAN}}
