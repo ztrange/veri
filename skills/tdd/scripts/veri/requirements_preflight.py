@@ -61,7 +61,7 @@ def main(argv):
                 taken += ["%s: number taken by %s" % (named.group(), other)
                           for other in glob.glob(named.group(1) + named.group(2) + "*")]
     graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
-    unheaded = ["## Requirements has no ### heading for unit: %s, named by criterion: %s" % (unit, line)
+    unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
                 for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
                 for unit in graded if unit in line]
     for defect in malformed:
@@ -69,7 +69,7 @@ def main(argv):
     for step in unitless:
         sys.stderr.write("no path-shaped unit for skill-edit step: %s\n" % step)
     for unit in missing:
-        sys.stderr.write("## Requirements has no ### heading for unit: %s\n" % unit)
+        sys.stderr.write(skill_edit_step.NO_HEADING + unit + "\n")
     for row_id in clashing:
         sys.stderr.write("Requirement row ID already held with different text: %s\n" % row_id)
     for defect in measured + taken + unheaded:
