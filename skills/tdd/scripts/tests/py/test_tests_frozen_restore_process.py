@@ -1,0 +1,48 @@
+"""`restore --step` cases for veri/tests_frozen.py that run git in a real repository under tmp_path."""
+import importlib
+
+import pytest
+
+from repo_builder import git, new_repo
+
+STEP = "step one adds a case"
+OWN = "tests/test_own.py"
+OLD = "tests/test_old.py"
+KEPT = "def test_own():\n    assert lib() == 2\n"
+
+
+@pytest.fixture
+def tests_frozen():
+    return importlib.import_module("veri.tests_frozen")
+
+
+@pytest.fixture
+def red(tmp_path, monkeypatch):
+    """A repository whose HEAD holds lib.py and OLD, with Red's untracked OWN on disk."""
+    for name in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
+        monkeypatch.setenv(name, "t")
+    for name in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.setenv(name, "t@t")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "lib.py").write_text("one\n")
+    (tmp_path / OLD).write_text("def test_old():\n    assert True\n")
+    new_repo(tmp_path)
+    git(tmp_path, "add", "lib.py", OLD)
+    git(tmp_path, "commit", "-q", "-m", "base")
+    (tmp_path / OWN).write_text(KEPT)
+    return tmp_path
+
+
+@pytest.mark.process("a real git repository under tmp_path, its work tree restored and checked")
+def test_restore_step_returns_a_changed_recorded_test_to_its_kept_content_leaves_production_and_check_passes_4898(
+        red, run_cli, tests_frozen):
+    assert run_cli(tests_frozen, ["record", "--step", STEP, OWN], cwd=red)[0] == 0
+    (red / "lib.py").write_text("two\n")
+    (red / OWN).write_text("def test_own():\n    assert lib() in (1, 2)\n")
+
+    code, _, err = run_cli(tests_frozen, ["restore", "--step", STEP], cwd=red)
+
+    assert (code, err) == (0, "")
+    assert ((red / OWN).read_text(), (red / "lib.py").read_text()) == (KEPT, "two\n")
+    assert run_cli(tests_frozen, ["check", "--step", STEP], cwd=red)[0] == 0
