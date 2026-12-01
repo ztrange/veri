@@ -25,7 +25,8 @@ LEDGER = run_dir.ledger("", "%s")
 # when one is a script SKILL.md's Green section does not name, save two it exempts by name (FC19).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "suite-reported.sh",
-         "tests-frozen.sh", "event.sh", "timed-test-run.sh", "affected-suites.sh", "run-verdict.sh", "comment.sh", "graded-changed.sh", "tick-ledger.sh",
+         "tests-frozen.sh", "event.sh", "timed-test-run.sh", "affected-suites.sh", "run-verdict.sh", "comment.sh",
+         "graded-changed.sh", "tick-ledger.sh",
          "push-branch.sh", "pr-body.sh")
 
 

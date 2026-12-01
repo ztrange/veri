@@ -11,9 +11,9 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 
+import git
 import run_dir
 
 DIRECTORY = os.path.join(".tdd", "test-records")
@@ -34,8 +34,8 @@ def lock(top):
         return None
 
 
-def _git(top, env, *args):
-    answer = subprocess.run(["git", *args], cwd=top, env=env, capture_output=True, text=True)
+def _run_git(top, env, *args):
+    answer = git.git(*args, cwd=top, env=env, capture_output=True, text=True)
     if answer.returncode != 0:
         raise OSError(f"git {args[0]} exited {answer.returncode}")
     return answer.stdout.strip()
@@ -47,12 +47,12 @@ def tree(top):
     try:
         with tempfile.TemporaryDirectory() as scratch:
             index = os.path.join(scratch, "index")
-            own = os.path.join(top, _git(top, None, "rev-parse", "--git-path", "index"))
+            own = os.path.join(top, _run_git(top, None, "rev-parse", "--git-path", "index"))
             if os.path.exists(own):
                 shutil.copyfile(own, index)
             env = dict(os.environ, GIT_INDEX_FILE=index)
-            _git(top, env, "add", "-A")
-            return _git(top, env, "write-tree") or None
+            _run_git(top, env, "add", "-A")
+            return _run_git(top, env, "write-tree") or None
     except OSError:
         return None
 

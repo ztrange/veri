@@ -6,18 +6,14 @@ import subprocess
 
 import pytest
 
+from repo_builder import commit_all, new_repo
+
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """A committed repository ignoring `.tdd/` and `*.log`, with one tracked file, as the working directory."""
-    root = tmp_path / "repo"
-    root.mkdir()
-    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
-    subprocess.run(["git", "init", "-q", str(root)], cwd=tmp_path, check=True)
-    (root / ".gitignore").write_text(".tdd/\n*.log\n")
-    (root / "a.txt").write_text("a\n")
-    subprocess.run(git + ["add", "-A"], cwd=root, check=True)
-    subprocess.run(git + ["commit", "-q", "-m", "c"], cwd=root, check=True)
+    root = new_repo(tmp_path / "repo")
+    commit_all(root, "c", **{".gitignore": ".tdd/\n*.log\n", "a.txt": "a\n"})
     monkeypatch.chdir(root)
     monkeypatch.delenv("VERI_AWAKE_CLOCK", raising=False)
     return root
