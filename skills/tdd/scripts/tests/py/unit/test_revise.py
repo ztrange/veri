@@ -334,6 +334,15 @@ def test_a_refused_revise_green_attempt_is_reverted_to_its_frozen_content_and_it
     assert (restore[1], str(restore[2])) == (("restore", "--step", STEP), str(revise.wt))
 
 
+def test_a_tests_frozen_restore_exit_2_after_a_refused_revise_green_attempt_is_exit_2_4898(revise):
+    """#4898 criterion 2: a restore that gives no answer leaves the tree unknown, so no next attempt is launched."""
+    code, out, err, fake = revise(answers={("tests-frozen.sh", "check"): (1, "tests/test_a.py\n"),
+                                           ("tests-frozen.sh", "restore"): (2, ""),
+                                           ("wait-leaf.sh", "revise-green-2"): (3, "")})
+
+    assert (code, out.splitlines()[-1]) == (2, "stopped at 4 tests-frozen.sh restore --step %s exit 2" % STEP)
+
+
 def test_with_the_phase_switched_off_it_marks_the_skip_writes_skipped_and_goes_on_as_on_a_pass(revise):
     """PRD 038.9 criterion 4 (ADR-0033): no verifier; the stage's record is re-saved past its verdict (at `skipped`,
     its verify comment `posted`), since wait-leaf.sh reads a `skipped` exit file as 2 and the stage's own switched-off

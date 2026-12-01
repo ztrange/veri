@@ -225,7 +225,7 @@ def checks(n, wt, settled, step, values):
         with open(os.path.join(wt, ".tdd", "verify-%s.reason" % values["phase"]), "w") as f:
             f.write("REASON: the revise changed a frozen test file, reverted to its frozen content: %s\n"
                     % " ".join(said.split()))
-        fused.call(fused.script("tests-frozen.sh"), "restore", "--step", step, cwd=wt)
+        fused.checked("4", fused.script("tests-frozen.sh"), "restore", "--step", step, cwd=wt)
         return None
     check_earlier(n, wt, step, list(dict.fromkeys(green_half.rerouted_cases(wt, step)
                                                   + (replaces_case.parse(step) or ([], ""))[0])))
