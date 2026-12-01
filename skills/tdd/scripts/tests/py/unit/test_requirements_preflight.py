@@ -327,3 +327,40 @@ def test_4852_a_named_numbered_path_that_exists_beside_another_file_with_its_num
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_4852_an_acceptance_criterion_naming_a_graded_unit_with_no_requirements_heading_exits_2_naming_criterion_and_unit(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## CLAUDE.md\n\n" + head + "| C1 | The notes name the tiers. | because |\n")
+    (tmp_path / "skills" / "vfile").mkdir(parents=True)
+    (tmp_path / "skills" / "vfile" / "SKILL.md").write_text("Filing procedure.\n")
+    (tmp_path / "skills" / "vfile" / "REQUIREMENTS.md").write_text(
+        "## skills/vfile/SKILL.md\n\n" + head + "| F1 | The draft is filed. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n\n"
+        "## Requirements\n\n### skills/vfile/SKILL.md\n\n" + head + "| F1 | The draft is filed. | because |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert code == 2 and "states the widget rule" in err and "CLAUDE.md" in err, (code, out, err)
+
+
+def test_4852_the_missing_heading_refusal_names_the_unit_beside_the_quoted_criterion_and_no_graded_unit_the_criterion_does_not_name(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
+    (tmp_path / "gadget.md").write_text("Gadget notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## CLAUDE.md\n\n" + head + "| C1 | The notes name the tiers. | because |\n\n"
+        "## gadget.md\n\n" + head + "| G1 | The gadget is named. | because |\n")
+    criterion = "`CLAUDE.md` states the widget rule."
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Acceptance criteria\n\n- [ ] " + criterion + "\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    beside_the_quote = err.replace(criterion, "")
+    assert (code, criterion in err, "CLAUDE.md" in beside_the_quote, "gadget.md" in err) == (2, True, True, False), (code, out, err)

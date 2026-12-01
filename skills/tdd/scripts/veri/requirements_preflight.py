@@ -6,6 +6,7 @@ import re
 import sys
 
 import entry
+import issue_body
 import ledger
 import requirements
 import skill_edit_step
@@ -59,6 +60,10 @@ def main(argv):
             if not os.path.exists(named.group()):
                 taken += ["%s: number taken by %s" % (named.group(), other)
                           for other in glob.glob(named.group(1) + named.group(2) + "*")]
+    graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
+    unheaded = ["## Requirements has no ### heading for unit: %s, named by criterion: %s" % (unit, line)
+                for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
+                for unit in graded if unit in line]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
@@ -67,9 +72,9 @@ def main(argv):
         sys.stderr.write("## Requirements has no ### heading for unit: %s\n" % unit)
     for row_id in clashing:
         sys.stderr.write("Requirement row ID already held with different text: %s\n" % row_id)
-    for defect in measured + taken:
+    for defect in measured + taken + unheaded:
         sys.stderr.write(defect + "\n")
-    return 2 if malformed or clashing or missing or unitless or measured or taken else 0
+    return 2 if malformed or clashing or missing or unitless or measured or taken or unheaded else 0
 
 
 if __name__ == "__main__":
