@@ -33,6 +33,7 @@ sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
 import event
 import event_log
 import github
+import github_outage
 import launch_floor
 import leaf_timeout
 import run_end
@@ -141,8 +142,9 @@ def preflight_and_launch(argv, claim=None):
     if not resuming:
         update_veri(here)
     head_rev = "HEAD"
-    if git(base, "remote", "get-url", "origin",
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+    git_down = github_outage.git_operations_down(event.toplevel() or ".")
+    if not git_down and git(base, "remote", "get-url", "origin",
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
         fetches = 0
         while True:
             fetch = git(base, "fetch", "-q", "origin",
