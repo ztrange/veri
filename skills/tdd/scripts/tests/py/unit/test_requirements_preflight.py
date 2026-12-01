@@ -314,3 +314,16 @@ def test_4852_the_taken_number_check_reports_a_taken_numbered_path_but_neither_a
     assert (untaken_code, untaken_err) == (0, ""), (untaken_code, untaken_out, untaken_err)
     assert taken_code == 2 and "docs/adr/0039-new.md" in taken_err and "docs/adr/0039-other.md" in taken_err, (
         taken_code, taken_out, taken_err)
+
+
+def test_4852_a_named_numbered_path_that_exists_beside_another_file_with_its_number_exits_0(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    (tmp_path / "docs" / "adr" / "0039-new.md").write_text("The decision.\n")
+    (tmp_path / "docs" / "adr" / "0039-other.md").write_text("Another decision.\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Problem\n\nAmend the decision in `docs/adr/0039-new.md`.\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)

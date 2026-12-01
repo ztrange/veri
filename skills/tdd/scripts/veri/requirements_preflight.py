@@ -56,8 +56,9 @@ def main(argv):
     taken = []
     for line in requirements.read_lines(issue):
         for named in re.finditer(r"([\w./-]*/)(\d+-)[\w.-]*\.\w+", line):
-            taken += ["%s: number taken by %s" % (named.group(), other)
-                      for other in glob.glob(named.group(1) + named.group(2) + "*")]
+            if not os.path.exists(named.group()):
+                taken += ["%s: number taken by %s" % (named.group(), other)
+                          for other in glob.glob(named.group(1) + named.group(2) + "*")]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
