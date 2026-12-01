@@ -27,5 +27,5 @@
 - [x] `revise.sh`'s re-verify of a revised green also runs the fast and `changed` tiers through `timed-test-run.sh` before it relaunches verdict-green ⟦criterion 9⟧
 - [x] `revise.sh`'s re-verify of a revised red, refactor or diff step runs no tier through `timed-test-run.sh` before relaunching its verifier ⟦criterion 9⟧
 - [x] Update `skills/tdd/SCRIPTS.md`: the `affected-suites.sh` entry describes the record, its reuse and its drop on a non-verifier leaf's exit (SC662) ⟦skill-edit⟧ ⟦criterion 10⟧
-- [ ] `skills/tdd/scripts/tests/py/unit/test_claude_md_byte_cap.py`'s `CAP` is raised from `19215 + 1000` to `19215 + 1800`, its comment saying why (#4860's CM318 text), and nothing else in the file changed; test files only, no production change ⟦diff-checked⟧ ⟦criterion 10⟧
+- [x] `skills/tdd/scripts/tests/py/unit/test_claude_md_byte_cap.py`'s `CAP` is raised from `19215 + 1000` to `19215 + 1800`, its comment saying why (#4860's CM318 text), and nothing else in the file changed; test files only, no production change ⟦diff-checked⟧ ⟦criterion 10⟧
 - [ ] Update `CLAUDE.md`: the Testing idiom paragraph on `timed-test-run.sh` describes the record, its reuse, its blindness and why it is trusted (CM318) ⟦skill-edit⟧ ⟦criterion 10⟧

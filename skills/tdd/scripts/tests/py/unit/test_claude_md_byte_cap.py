@@ -2,8 +2,9 @@
 
 from conftest import ROOT
 
-# Root CLAUDE.md at 8cc6b5d1bc plus 1,000 B headroom; raise it here, as a reviewed change.
-CAP = 19215 + 1000
+# Root CLAUDE.md at 8cc6b5d1bc plus 1,800 B headroom; raise it here, as a reviewed change. Raised from 1,000 B by
+# #4860, whose CM318 text (the green-run record in the Testing idiom) would not fit the old headroom.
+CAP = 19215 + 1800
 
 # The entry for the text above the first `##` heading.
 PREAMBLE = "(above the first ##)"
