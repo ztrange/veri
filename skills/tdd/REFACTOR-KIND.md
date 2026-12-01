@@ -8,8 +8,15 @@
    `⟦diff-checked⟧` or pin steps for its test-only criteria. In a
    refactor-kind plan, fold a deletion into the step that makes the code dead: never leave a
    no-op in place for a later step to delete, whose Cover would run on code nothing reaches.
-   Each refactoring step opens with a cover leaf, which mutates the code the step will move, runs the suite,
-   expects red, restores and reports `COVERED:` and `CAUGHT_BY:`. If
+   Each refactoring step opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
+   expects red, restores and reports `COVERED:` and `CAUGHT_BY:`:
+
+   ```
+   $S/build-develop-prompt.sh cover .tdd/issue-<n>-spec.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" '<test-cmd>' > .tdd/develop-cover.prompt
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$(cat .tdd/issue-<n>.md | $S/next-unchecked.sh)" $S/detach-leaf.sh $S/supervise.sh develop-cover $S/run-leaf.sh .tdd/develop-cover.prompt --permission-mode bypassPermissions > .tdd/develop-cover.out 2> .tdd/develop-cover.err
+   ```
+
+   If
    `git status --porcelain` prints anything once it exits, refuse to continue — stop the
    run: the transform would otherwise commit the leftover mutation as a refactoring.
    Read its report through `$S/cover-outcome.sh`: exit 2 bails as a **system** failure
@@ -32,8 +39,15 @@
    so the queue cannot retake it only to refuse again (`Read` `<base directory>/BAIL.md`).
    A refactor-kind step therefore runs **Cover → Transform → Verify**, not Red → Green →
    Refactor, unless it is `⟦diff-checked⟧`, which runs develop-diff then verify-diff and never
-   Cover or Transform. After Cover, a transform leaf applies the step's one named refactoring and
-   commits it; after its wait exits 0 and before the transform verifier is launched, run
+   Cover or Transform. After Cover, a transform leaf, launched as below, applies the step's one named refactoring and
+   commits it:
+
+   ```
+   $S/build-develop-prompt.sh transform .tdd/issue-<n>-spec.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" '<test-cmd>' > .tdd/develop-transform.prompt
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$(cat .tdd/issue-<n>.md | $S/next-unchecked.sh)" $S/detach-leaf.sh $S/supervise.sh develop-transform $S/run-leaf.sh .tdd/develop-transform.prompt --permission-mode bypassPermissions > .tdd/develop-transform.out 2> .tdd/develop-transform.err
+   ```
+
+   After its wait exits 0 and before the transform verifier is launched, run
    `$S/suite-reported.sh develop-transform 2> .tdd/suite-reported.err`: exit 2 means the report carries no `SUITE:` line,
    so launch no transform verifier; if `$S/adjudicate.sh left <n>` exits 0, launch `adjudicate-report-missing` through `supervise.sh` with `.tdd/suite-reported.err` as the stderr file, its prompt built by `$S/build-adjudicate-prompt.sh <n> report-missing 2 .tdd/suite-reported.err suite-reported.sh develop-transform` (`Read` `<base directory>/ADJUDICATE.md`); on that `left` call's exit 3, or on any answer, `retry` included, **bail** as a system failure with cause `report-missing`, with no verifier, no second `suite-reported.sh` call and no relaunch, the bail event written by `BAIL.md`'s step 3 command with that cause, never a line guarded by a shell variable (`Read` `<base directory>/BAIL.md`). Then
    `$S/transform-touches-tests.sh <base-sha>` reads every commit since the
