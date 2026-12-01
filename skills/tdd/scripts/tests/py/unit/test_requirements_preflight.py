@@ -575,3 +575,25 @@ def test_4852_the_contradiction_grader_gets_the_effort_and_python_grade_prose_ha
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, handed) == (0, [(("--effort", "low"), True)]), (code, out, err)
+
+
+def test_4852_a_unit_adding_only_identical_or_reword_marked_rows_launches_no_grader_and_exits_0(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    launched = []
+    monkeypatch.setattr(leaf, "launch", lambda name, prompt, *args, env=None: launched.append(name))
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| F7 | The widget is blue. | because |\n"
+        "| F8 | The widget is round. | shape |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| F7 | The widget is blue. | because |\n"
+        "| F8<reword> | The widget is square. | corners |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err, launched) == (0, "", []), (code, out, err, launched)
