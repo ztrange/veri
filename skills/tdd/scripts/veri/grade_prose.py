@@ -152,6 +152,18 @@ def grader_model():
     return grader_conf().get("model", "")
 
 
+def grader_env(model):
+    """The environment a grader leaf is launched with: a 3.12+ python3 first on PATH, VERI_MODEL set to model (so
+    VERI_MODEL_GRADER cannot override it), no tools and no project CLAUDE.md."""
+    env = dict(os.environ)
+    env["PATH"] = modern_python_dir() + env.get("PATH", "")
+    env.pop("VERI_MODEL_GRADER", None)
+    env["VERI_MODEL"] = model
+    env["VERI_LEAF_TOOLS"] = ""
+    env["VERI_LEAF_SKIP_PROJECT_CLAUDE_MD"] = "1"
+    return env
+
+
 def read(file):
     with open(file, encoding="utf-8") as f:
         return f.read()
@@ -475,12 +487,7 @@ def grade_unit(path, unit, read=None):
         return no_verdict("%s has no requirements list for %s" % (path, unit))
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(prompt(unit, shown, claims))
-    env = dict(os.environ)
-    env["PATH"] = modern_python_dir() + env.get("PATH", "")
-    env.pop("VERI_MODEL_GRADER", None)
-    env["VERI_MODEL"] = model
-    env["VERI_LEAF_TOOLS"] = ""
-    env["VERI_LEAF_SKIP_PROJECT_CLAUDE_MD"] = "1"
+    env = grader_env(model)
     raw_retries = tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True)
     try:
         retries = tunables.tokens(raw_retries)
