@@ -228,7 +228,7 @@ def test_redact_replaces_a_secret_split_by_a_wrap_with_indentation_or_trailing_b
     assert github.redact("a %s%s%s b" % (secret[:12], wrap, secret[12:])) == "a [redacted] b"
 
 
-@pytest.mark.parametrize("mark", ["​", "‌", "‍", "﻿", "­"])
+@pytest.mark.parametrize("mark", ["\u200B", "‌", "‍", "﻿", "­"])
 @pytest.mark.parametrize("secret", SHAPES)
 def test_redact_replaces_a_secret_holding_a_zero_width_character_issue_3960(github, monkeypatch, secret, mark):
     monkeypatch.setenv("GH_TOKEN", "fake-gh-token-value")
@@ -245,7 +245,7 @@ def test_redact_replaces_a_listed_value_in_its_json_escaped_form_issue_3960(gith
 
 
 @pytest.mark.timeout(10)
-@pytest.mark.parametrize("body", [" " * 1048576, "\t \n" * 349525, "\\n " * 349525, "​" * 1048576])
+@pytest.mark.parametrize("body", [" " * 1048576, "\t \n" * 349525, "\\n " * 349525, "\u200B" * 1048576])
 def test_redact_answers_1_mb_of_blanks_and_breaks_within_the_case_timeout_issue_3960(github, body):
     assert github.redact(body) == body
 

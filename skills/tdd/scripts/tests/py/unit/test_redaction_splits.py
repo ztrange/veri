@@ -29,7 +29,7 @@ SECRETS = {
 BREAKS = {
     "LF": "\n", "CRLF": "\r\n", "JSON \\n": "\\n", "indent 1": "\n ", "indent 4": "\n    ", "indent 40": "\n" + " " * 40,
     "tab": "\n\t", "two trailing spaces": "  \n", "trailing backslash": "\\\n", "> ": "\n> ", "- ": "\n- ",
-    "* ": "\n* ", "# ": "\n# ", "  > ": "\n  > ", "> > ": "\n> > ", "zero-width": "​",
+    "* ": "\n* ", "# ": "\n# ", "  > ": "\n  > ", "> > ": "\n> > ", "zero-width": "\u200B",
     "gh CI log line": "\nbuild\tRun make test\t2026-11-16T10:20:30.1234567Z ",
     "ISO timestamp": "\n2026-11-16T10:20:30Z ",
 }
@@ -65,7 +65,7 @@ def test_a_secret_split_three_ways_at_two_fixed_positions_is_redacted_whole_issu
     secret = SECRETS[shape]
     first, second = len(secret) // 3, 2 * len(secret) // 3 + 1
     failures = []
-    for one, two in [("\n> ", "\n  - "), ("\\\n", "​"), ("  \n", "\\n    "), ("\r\n# ", "\n\t")]:
+    for one, two in [("\n> ", "\n  - "), ("\\\n", "\u200B"), ("  \n", "\\n    "), ("\r\n# ", "\n\t")]:
         output = redaction.redact("x %s%s%s%s%s y" % (secret[:first], one, secret[first:second], two, secret[second:]))
         if leaked(secret, output):
             failures.append((one, two, leaked(secret, output)))
