@@ -29,7 +29,7 @@ import pid_file
 
 USAGE = ("usage: github-outage.sh enter <pr-url> | hold <pr-url> | take --pid <pid> | adopt --pid <pid>\n"
          "       github-outage.sh settle <pr-url> merged|failed|released | wait-start | wait-status\n"
-         "       github-outage.sh wait [<max-seconds>] | status [--pid <pid>]")
+         "       github-outage.sh wait [<max-seconds>] | status [--pid <pid>] | components")
 PR = re.compile(r"https://\S+/pull/[0-9]+")
 MARKER = "-- held after review --"
 FILE, MERGING, LOCK = ".tdd/github-outage", ".tdd/github-outage-merging", ".tdd/github-outage.lock"
@@ -339,7 +339,7 @@ def run(argv, root, world):
         return status(root, world, rest[1])
     if verb in ("wait-start", "wait-status", "status") and not rest:
         return {"wait-start": wait_start, "wait-status": wait_status, "status": status}[verb](root, world)
-    if verb == "components":
+    if verb == "components" and not rest:
         named = components_named(root)
         return (3, []) if named is None else (0, named)
     if verb == "wait" and len(rest) <= 1 and (not rest or entry.whole_number(rest[0])):
