@@ -6066,9 +6066,10 @@ def talks_to_origin(args):
     return args[:1] == ["git"] and any(word in args for word in ("fetch", "ls-remote", "push"))
 
 
-def fake_refusing_origin(monkeypatch, commit):
+def fake_refusing_origin(monkeypatch, commit, carried=None):
     """git faked as a process: origin exists and refuses every connection (fetch, ls-remote, push, run or
-    Popen); `rev-parse` resolves `commit`, `cat-file -e` accepts it; whatever else is launched exits 0."""
+    Popen); `rev-parse` resolves `commit`, `cat-file -e` accepts it; the local refs/veri/runs/4242 carries the
+    skill commit `carried`, never an ancestor (None: no such ref); whatever else is launched exits 0."""
     calls = []
 
     def answer(args, *_, **kwargs):
@@ -6081,8 +6082,10 @@ def fake_refusing_origin(monkeypatch, commit):
             out = "https://example.invalid/skill.git\n"
         elif args[:1] == ["git"] and "rev-parse" in args:
             out = commit + "\n"
-        elif args[:1] == ["git"] and "show" in args:
-            code = 128
+        elif args[:2] == ["git", "show"] and args[2:] == ["refs/veri/runs/4242:.tdd/issue-4242-skill-commit"]:
+            code, out = (0, carried + "\n") if carried else (128, "")
+        elif args[:1] == ["git"] and ("show" in args or "--is-ancestor" in args):
+            code = 128 if "show" in args else 1
         elif args[:1] == ["git"] and "for-each-ref" in args:
             out = "refs/heads/tdd/4242-run\n"
         if not (kwargs.get("text") or kwargs.get("universal_newlines") or kwargs.get("encoding")):
@@ -6107,7 +6110,7 @@ def fake_refusing_origin(monkeypatch, commit):
     return calls
 
 
-def outage_launch(tmp_path, monkeypatch, components):
+def outage_launch(tmp_path, monkeypatch, components, carried=None):
     """A launch of run 4242 with `.tdd/github-outage` naming `components` and an origin refusing every connection:
     the calls made, and the conductor launches."""
     past_the_guards(monkeypatch)
@@ -6116,7 +6119,7 @@ def outage_launch(tmp_path, monkeypatch, components):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "github-outage").write_text(
         "Incident with Git\t%s\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n" % ", ".join(components))
-    calls = fake_refusing_origin(monkeypatch, "1" * 40)
+    calls = fake_refusing_origin(monkeypatch, "1" * 40, carried)
     _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
     monkeypatch.chdir(tmp_path)
     run_conductor = importlib.import_module("veri.run_conductor")
@@ -6139,3 +6142,22 @@ def test_a_git_operations_outage_fresh_launch_runs_no_update_veri_self_update(tm
     capfdbinary.readouterr()
 
     assert ([call for call in calls if runs_update_veri(call)], len(launches)) == ([], 1)
+
+
+def test_a_git_operations_outage_launch_reads_the_carried_records_from_the_local_run_ref_without_fetching_it(
+        tmp_path, monkeypatch, capfdbinary):
+    calls, launches = outage_launch(tmp_path, monkeypatch, ["Git Operations"])
+    capfdbinary.readouterr()
+
+    run_ref = [call for call in calls if call[:1] == ["git"] and "refs/veri/runs/4242" in " ".join(call)]
+    assert ([call for call in run_ref if talks_to_origin(call)],
+            ["show", "refs/veri/runs/4242:.tdd/issue-4242-skill-commit"] in [call[1:] for call in run_ref],
+            len(launches)) == ([], True, 1)
+
+
+def test_a_git_operations_outage_launch_whose_local_carried_pin_is_rejected_runs_no_update_veri_self_update(
+        tmp_path, monkeypatch, capfdbinary):
+    calls, launches = outage_launch(tmp_path, monkeypatch, ["Git Operations"], carried="3" * 40)
+    err = capfdbinary.readouterr().err.decode()
+
+    assert ("3" * 40 in err, [call for call in calls if runs_update_veri(call)], len(launches)) == (True, [], 1)
