@@ -100,3 +100,20 @@ def test_4852_a_grader_reply_with_no_contradiction_line_exits_2_saying_the_grade
                          capture_output=True, text=True, cwd=tmp_path, env=env)
 
     assert (ran.returncode, "grader gave no answer" in ran.stderr) == (2, True), (ran.returncode, ran.stdout, ran.stderr)
+
+
+@pytest.mark.process("requirements-preflight.sh launching a stub claude grader and running a measured command for real")
+def test_4852_a_contradiction_and_a_measured_mismatch_exit_2_once_naming_both(tmp_path):
+    line = "Measured: `printf 46` prints `44`"
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(HELD)
+    (tmp_path / "issue.md").write_text("## Problem\n\n" + line + "\n\n" + ADDING_F9)
+    env = grader_stub(tmp_path, "F9 makes the widget red where F7 holds it blue.\nCONTRADICTION: F9 F7")
+
+    ran = subprocess.run([str(SCRIPTS / "requirements-preflight.sh"), "issue.md"], stdin=subprocess.DEVNULL,
+                         capture_output=True, text=True, cwd=tmp_path, env=env)
+
+    beyond_the_line = ran.stderr.replace(line, "")
+    named = ("new row F9 contradicts held row F7" in ran.stderr, line in ran.stderr,
+             "44" in beyond_the_line and "46" in beyond_the_line)
+    assert (ran.returncode, named) == (2, (True, True, True)), (ran.returncode, ran.stdout, ran.stderr)
