@@ -5,6 +5,7 @@ import os
 import pytest
 
 STACK_TIP = "5555555555555555555555555555555555555555"
+LOCAL_STACK_TIP = "6666666666666666666666666666666666666666"
 
 
 @pytest.fixture(autouse=True)
@@ -30,10 +31,10 @@ class Origin:
 
 
 def stacked_world(fake_processes, tmp_path, origin, stack_line="veri: stack branch: stack\n",
-                  stack_sha=(0, STACK_TIP + "\n", "")):
+                  stack_sha=(0, STACK_TIP + "\n", ""), local_stack_sha=(0, LOCAL_STACK_TIP + "\n", "")):
     """A main clone at <tmp_path>/repo whose CLAUDE.md holds <stack_line>, origin/HEAD naming trunk, no branch for
     issue 7 anywhere, <origin> answering the stack's ls-remote, push and fetch, and `git rev-parse` of origin/stack
-    answering <stack_sha>. Returns (fake, worktree path)."""
+    answering <stack_sha>, and of the local stack <local_stack_sha>. Returns (fake, worktree path)."""
     main_tree = tmp_path / "repo"
     main_tree.mkdir()
     (main_tree / "CLAUDE.md").write_text(stack_line)
@@ -72,6 +73,7 @@ def stacked_world(fake_processes, tmp_path, origin, stack_line="veri: stack bran
         "git worktree add": (0, "", ""),
         "git fetch -q origin trunk": (0, "", ""),
         "git rev-parse --verify --quiet refs/remotes/origin/stack^{commit}": stack_sha,
+        "git rev-parse --verify --quiet refs/heads/stack^{commit}": local_stack_sha,
     })
     return fake, path
 
@@ -195,3 +197,48 @@ def test_a_stacked_cut_whose_read_of_origin_stack_gets_no_answer_exits_2_with_no
     code = issue_worktree.main(["7", "slug"])
 
     assert (code, added(fake), os.path.exists(path)) == (2, [], False)
+
+
+def git_operations_outage(tmp_path, components="Git Operations, Pull Requests"):
+    """The main clone's `.tdd/github-outage`, naming <components> in its status line's second field."""
+    (tmp_path / "repo" / ".tdd").mkdir(exist_ok=True)
+    (tmp_path / "repo" / ".tdd" / "github-outage").write_text(
+        "Incident with Git\t%s\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n" % components)
+
+
+def talks_to_origin(fake):
+    return [c for c in fake.calls if c.startswith(("git ls-remote", "git fetch", "git push"))]
+
+
+def test_a_git_operations_outage_cut_runs_no_ls_remote_or_fetch_and_cuts_from_the_local_stack(
+        fake_processes, tmp_path, capsys, issue_worktree):
+    fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=True))
+    git_operations_outage(tmp_path)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    assert (code, capsys.readouterr().out, talks_to_origin(fake), added(fake)) == (
+        0, path + "\n", [], ["git worktree add -q --no-track -b tdd/7-slug %s stack" % path])
+
+
+def test_a_git_operations_outage_cut_records_the_local_stacks_sha_as_its_base_sha(
+        fake_processes, tmp_path, capsys, issue_worktree):
+    fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=True))
+    git_operations_outage(tmp_path)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    with open(path + "/.tdd/issue-7-base-sha") as sha, open(path + "/.tdd/issue-7-base") as name:
+        assert (code, sha.read(), name.read()) == (0, LOCAL_STACK_TIP + "\n", "stack\n")
+
+
+def test_a_git_operations_outage_cut_with_no_local_stack_exits_2_naming_it_with_no_worktree(
+        fake_processes, tmp_path, capsys, issue_worktree):
+    fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=True), local_stack_sha=(1, "", ""))
+    git_operations_outage(tmp_path)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    err = capsys.readouterr().err
+    assert (code, added(fake), talks_to_origin(fake), "Git Operations" in err, "local stack" in err) == (
+        2, [], [], True, True)
