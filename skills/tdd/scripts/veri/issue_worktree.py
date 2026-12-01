@@ -12,6 +12,7 @@ import entry
 import event_log
 import git as git_module
 import github
+import github_outage
 import paths
 import pinned_scripts
 import run_dir
@@ -307,6 +308,21 @@ def stack_cut(path, branch, stack):
     return code
 
 
+def local_stack_cut(path, branch, stack):
+    """Cut <branch> at <path> from the local <stack> branch, asking origin nothing: `.tdd/github-outage` names Git
+    Operations and neither Issues nor API Requests, so a fetch or ls-remote of origin would get no answer."""
+    read = git_module.git("rev-parse", "--verify", "--quiet", "refs/heads/%s^{commit}" % stack,
+                          capture_output=True, text=True)
+    base_sha = read.stdout.strip() if read.returncode == 0 else ""
+    if not base_sha:
+        return entry.refuse("GitHub reports a Git Operations outage and this clone holds no local %s branch to cut"
+                            " from — no branch and no worktree made" % stack, prefix=PREFIX)
+    code = worktree_add("--no-track", "-b", branch, path, stack)
+    if code == 0:
+        record_base(path, issue_of(branch), stack, base_sha)
+    return code
+
+
 def record_base(path, issue, stack, base_sha):
     """Record in the run's own state the base its branch was cut from: `.tdd/issue-<n>-base`, the stack's name, written
     once at the cut, never rewritten, read by stack_branch.run_base; and `.tdd/issue-<n>-base-sha`, origin/<stack>'s sha
@@ -339,7 +355,8 @@ def cut(path, branch, take_over=False, root="."):
         if len(names) > 1:
             return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
                                 % (", ".join(names), branch), prefix=PREFIX)
-        if on_origin and remote_issue_branch("tdd/" + issue_of(branch)):
+        git_down = github_outage.git_operations_down(root)
+        if on_origin and not git_down and remote_issue_branch("tdd/" + issue_of(branch)):
             sys.stderr.write("issue-worktree: %s is already on origin — another run holds it;"
                              " to take it over run: issue-worktree.sh --take-over %s\n"
                              % (branch, " ".join(branch.removeprefix("tdd/").split("-", 1))))
@@ -348,7 +365,7 @@ def cut(path, branch, take_over=False, root="."):
         origin = url is not None
         if origin:
             issue = issue_of(branch)
-            claimed = remote_issue_branch("tdd/" + issue)
+            claimed = "" if git_down else remote_issue_branch("tdd/" + issue)
             if claimed is None:
                 return entry.refuse("git ls-remote origin got no answer"
                                     " — cannot tell whether another run claimed the issue", prefix=PREFIX)
@@ -362,7 +379,7 @@ def cut(path, branch, take_over=False, root="."):
             if pr:
                 return entry.refuse("%s claims the issue (Closes #%s)" % (pr, issue), prefix=PREFIX)
         try:
-            stack = stack_branch.named(root)
+            stack = stack_branch.named(root, remote=not git_down)
         except stack_branch.Refused as refused:
             return entry.refuse(str(refused), prefix=PREFIX)
         if stack and origin:
@@ -375,7 +392,7 @@ def cut(path, branch, take_over=False, root="."):
                                     " its run has joined and the issue stays claimed until it lands"
                                     % (stack, issue_of(branch)), prefix=PREFIX)
         if stack:
-            code = stack_cut(path, branch, stack)
+            code = (local_stack_cut if git_down else stack_cut)(path, branch, stack)
             if code != 0:
                 return entry.to_contract(code)
             sys.stdout.write(path + "\n")
