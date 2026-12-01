@@ -258,3 +258,15 @@ def test_an_outage_naming_issues_or_api_requests_beside_git_operations_keeps_eve
         "git ls-remote --heads origin refs/heads/stack",
         "git fetch -q origin +refs/heads/stack:refs/remotes/origin/stack"],
         ["git worktree add -q --no-track -b tdd/7-slug %s origin/stack" % path])
+
+
+def test_a_git_operations_outage_cut_with_no_stack_branch_named_exits_2_naming_both_with_no_worktree(
+        fake_processes, tmp_path, capsys, issue_worktree):
+    fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=False), stack_line="# no stack named here\n")
+    git_operations_outage(tmp_path)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    err = capsys.readouterr().err
+    assert (code, added(fake), talks_to_origin(fake), "Git Operations" in err, "no stack branch" in err) == (
+        2, [], [], True, True)
