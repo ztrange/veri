@@ -124,22 +124,11 @@ class Offline:
             return 0, self.head[-1] + "\n", ""
         if line == wt + "status --porcelain":
             return 0, "", ""
-        if line.startswith("detect-test-command.sh --tier fast"):
-            return 0, "make unit\n", ""
-        if line.startswith("detect-test-command.sh --tier all"):
-            if isinstance(self.all_tier, int):
-                return self.all_tier, "", "detect-test-command: no answer\n"
-            return (0, self.all_tier, "") if self.all_tier else (3, "", "")
-        if line == "sh -c make unit":
-            return self.fast, "", ""
-        if line == "sh -c make test":
-            if self.gate_commits:
-                self.head.append("9999999")
-            return self.full, self.full_out, ""
+        gate = self._answer_gate(line)
+        if gate is not None:
+            return gate
         if line.startswith(wt + "log "):
             return (0, self.suites, "") if isinstance(self.suites, str) else (self.suites, "", "fatal: injected\n")
-        if line.startswith("prose-owed.sh"):
-            return self.owed, "", ""
         if line.startswith(wt + "commit --amend"):
             if self.amend:
                 return self.amend, "", "fatal: amend refused\n"
@@ -155,6 +144,23 @@ class Offline:
         if line.endswith("--git-common-dir"):
             return 0, self.clone + "/.git\n", ""
         return 0, "", ""
+
+    def _answer_gate(self, line):
+        if line.startswith("detect-test-command.sh --tier fast"):
+            return 0, "make unit\n", ""
+        if line.startswith("detect-test-command.sh --tier all"):
+            if isinstance(self.all_tier, int):
+                return self.all_tier, "", "detect-test-command: no answer\n"
+            return (0, self.all_tier, "") if self.all_tier else (3, "", "")
+        if line == "sh -c make unit":
+            return self.fast, "", ""
+        if line == "sh -c make test":
+            if self.gate_commits:
+                self.head.append("9999999")
+            return self.full, self.full_out, ""
+        if line.startswith("prose-owed.sh"):
+            return self.owed, "", ""
+        return None
 
     @property
     def calls(self):
