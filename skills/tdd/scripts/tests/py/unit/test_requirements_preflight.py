@@ -487,3 +487,29 @@ def test_4852_a_body_with_a_taken_number_an_unheaded_criterion_unit_and_a_skill_
              "## Requirements has no ### heading for unit: CLAUDE.md, named by criterion" in err,
              "## Requirements has no ### heading for unit: gadget.md" in err)
     assert (code, named) == (2, (True, True, True)), (code, out, err)
+
+
+def test_4852_the_contradiction_grader_runs_on_the_model_grader_conf_names(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    grade_prose = importlib.import_module("veri.grade_prose")
+    leaf = importlib.import_module("veri.leaf")
+    handed = []
+
+    def launch(name, prompt, *args, env=None):
+        handed.append(env)
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F9 | The widget is round. | shape |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path, env={"VERI_MODEL": "claude-haiku-5-5"})
+
+    assert (code, [(env or {}).get("VERI_MODEL") for env in handed]) == (0, [grade_prose.grader_model()]), (code, out, err)
