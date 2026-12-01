@@ -202,3 +202,10 @@ def test_is_test_path_reads_a_test_named_veri_module_as_production_in_the_veri_t
     answers = {path: case_reader.is_test_path(path) for name in modules for path in (name, name.encode())}
 
     assert answers == {path: False for path in answers}
+
+
+def test_is_test_path_still_reads_a_test_named_veri_module_as_a_test_in_a_foreign_tree_4846(tmp_path, monkeypatch):
+    case_reader = importlib.import_module("veri.case_reader")
+    monkeypatch.chdir(tmp_path)
+
+    assert case_reader.is_test_path("skills/tdd/scripts/veri/test_budget.py") is True
