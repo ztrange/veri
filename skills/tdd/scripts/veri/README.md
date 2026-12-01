@@ -970,6 +970,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## green_half
 - `run(n)`: green-half.sh's stage, which `seam-settle.sh green-half` runs through `fused.entry` to finish Green 3 from the wait record a revise.sh PASS re-saved with `revised` (#4551).
 - `launch_verdict(where, n, wt, settled, step, values)`: verdict-green's launch, the one set of `run-verdict.sh` arguments green-half.sh and `revise.sh`'s re-verify share (PRD 038.9 RVS13).
+  Before the launch it calls `pre_run` with the issue, worktree, step, fast tier and branch base, which makes verify-green's fast run and, when `affected-suites.sh HEAD` prints test files, its changed run through `timed-test-run.sh` outside any leaf (#4860), their output in `.tdd/green-pre-run-fast.out`, `.tdd/green-pre-run-affected.out` and `.tdd/green-pre-run-changed.out`, so a green run is on record for the verifier's matching runs to reuse; no exit of theirs stops it. `changed_command` builds the changed run's argv from the line `run_line.run_lines` gives for the branch base, `<those paths>` replaced by the paths (space-joined in veri's own tree, shell-quoted elsewhere), and gives `None`, no changed run, when the base does not resolve or the repository declares no one-file command.
 - `rerouted_cases(wt, step)`: the cases the step's reroute events name, once each, in journal order, each event's `case` split into its cases, for `revise.sh`'s tests-frozen exemptions.
 
 ## red_half
