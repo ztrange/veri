@@ -472,7 +472,10 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   fetched, the branch is cut from the local
   `<stack>` branch, never `origin/<stack>`, and `.tdd/issue-<n>-base-sha` holds the local `<stack>`'s sha at the cut.
   It exits **2**, no branch and no worktree made, with stderr naming the outage and the missing branch, when no stack
-  branch is named (`stack-branch.sh` exits 3) or this clone holds no local `<stack>` branch; and `--take-over` exits
+  branch is named (`stack-branch.sh` exits 3) or this clone holds no local `<stack>` branch. It also exits **2**, no
+  branch and no worktree made, with stderr naming the outage and the branch, when this clone already holds a
+  `refs/remotes/origin/tdd/<n>-*` ref the run would not reuse: that ref, as last fetched, is evidence another run holds
+  the issue, and origin cannot be asked whether it still does. And `--take-over` exits
   **2** naming the outage, since origin's branch can be neither listed nor fetched. The open-PR and claim reads go
   through GitHub's API, which is up, and still run. A file that also names Issues or API Requests changes nothing.
   There an open issue named by `Closes #<n>` in a pull request merged into the stack branch counts as claimed, as an

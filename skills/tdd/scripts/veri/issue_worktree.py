@@ -359,6 +359,10 @@ def cut(path, branch, take_over=False, root="."):
             return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
                                 % (", ".join(names), branch), prefix=PREFIX)
         git_down = github_outage.git_operations_down(root)
+        if git_down and (held := (names or [branch]) if on_origin else names):
+            return entry.refuse("GitHub reports a Git Operations outage and this clone already tracks origin/%s"
+                                " — another run holds the issue; origin cannot be asked until the outage ends"
+                                % held[0], prefix=PREFIX)
         if on_origin and not git_down and remote_issue_branch("tdd/" + issue_of(branch)):
             sys.stderr.write("issue-worktree: %s is already on origin — another run holds it;"
                              " to take it over run: issue-worktree.sh --take-over %s\n"

@@ -223,19 +223,21 @@ def test_a_git_operations_outage_cut_runs_no_ls_remote_or_fetch_and_cuts_from_th
         0, path + "\n", [], ["git worktree add -q --no-track -b tdd/7-slug %s stack" % path])
 
 
-def test_a_git_operations_outage_cut_with_origins_issue_branch_held_by_another_lane_asks_origin_nothing(
+def test_a_git_operations_outage_cut_with_origins_issue_branch_held_by_another_lane_asks_origin_nothing_and_exits_2(
         fake_processes, tmp_path, capsys, monkeypatch, issue_worktree):
     monkeypatch.setattr(importlib.import_module("github"), "gh_issue_view", lambda number, field: "taken:other\n",
                         raising=False)
     fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=True), extra={
         "git show-ref --verify --quiet refs/remotes/origin/tdd/7-slug": (0, "", ""),
+        "git for-each-ref --format=%(refname) refs/remotes/origin/tdd/7-*": (0, "refs/remotes/origin/tdd/7-slug\n", ""),
         "git ls-remote --heads origin refs/heads/tdd/7-*": (0, "1234\trefs/heads/tdd/7-slug\n", "")})
     git_operations_outage(tmp_path)
 
     code = issue_worktree.main(["7", "slug"])
 
-    assert (code, talks_to_origin(fake), added(fake)) == (
-        0, [], ["git worktree add -q --no-track -b tdd/7-slug %s stack" % path])
+    err = capsys.readouterr().err
+    assert (code, talks_to_origin(fake), added(fake), "Git Operations" in err, "origin/tdd/7-slug" in err) == (
+        2, [], [], True, True)
 
 
 def test_a_git_operations_outage_cut_records_the_local_stacks_sha_as_its_base_sha(
