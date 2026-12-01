@@ -1405,7 +1405,7 @@ def test_4331_a_conductor_that_consumed_only_the_restarters_own_stop_is_relaunch
     run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
 
     def on_sleep(n):
-        if n == 2:  # the conductor honours the restarter's own stop and clears it before exiting
+        if n == 2:
             (run_tdd / "stop").unlink()
 
     restart_conductor, launches = _growth_stop_setup(tmp_path, monkeypatch, [True, True, True, True, False, False, False, True], on_sleep)
@@ -1474,3 +1474,22 @@ def test_4599_with_the_default_knob_a_one_session_log_rising_from_78446_gets_an_
     run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert [mode for mode, _ in stops] == ["at-ledger"] and stops[0][1] < 110000, stops
+
+
+def test_4848_the_conductor_restart_event_records_the_growth_read_when_the_stop_was_requested_not_a_later_negative_reading(tmp_path, run_cli, monkeypatch):
+    monkeypatch.delenv("VERI_EVENT_STRICT")
+    run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
+
+    def on_sleep(n):
+        if n == 1:
+            usage = {"input_tokens": 500, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
+            with open(tmp_path / ".tdd" / "conductor-7.log", "a") as f:
+                f.write(json.dumps({"type": "assistant", "message": {"id": "shrunk", "usage": usage}}) + "\n")
+        if n == 2:
+            (run_tdd / "stop").unlink()
+
+    restart_conductor, _ = _growth_stop_setup(tmp_path, monkeypatch, [True, True, True, False, False, False, True], on_sleep)
+
+    run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert [e.get("growth") for e in _restart_events(run_tdd)] == ["59500"]
