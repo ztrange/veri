@@ -323,6 +323,13 @@ def status(root, world, pid=None):
     return (0 if lines is not None or merging else 3), out
 
 
+def git_operations_down(root):
+    """True when the file under <root> names Git Operations and neither Issues nor API Requests: origin cannot be
+    reached by git, while GitHub's API still could be."""
+    named = components_named(root) or []
+    return "Git Operations" in named and not {"Issues", "API Requests"} & set(named)
+
+
 def main_tree():
     return os.path.dirname(git.out("rev-parse", "--path-format=absolute", "--git-common-dir"))
 

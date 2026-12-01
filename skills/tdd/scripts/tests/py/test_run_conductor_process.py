@@ -6043,3 +6043,92 @@ def test_cli_takes_the_bailed_and_pr_ready_labels_off_the_issue_before_the_condu
 
     deletes = [["api", "-X", "DELETE", "repos/{owner}/{repo}/issues/4242/labels/" + name] for name in ("bailed", "pr-ready")]
     assert (code, [call for call in order if call in deletes or call == "conductor"]) == (0, deletes + ["conductor"]), stderr
+
+
+class RefusedProcess(FakeProcess):
+    """A started git that could not reach origin."""
+
+    def __init__(self, args):
+        super().__init__(args)
+        self.returncode = 128
+
+    def communicate(self, *_, **__):
+        return "", "fatal: unable to access 'origin': connection refused\n"
+
+    def wait(self, *_, **__):
+        return 128
+
+    def poll(self):
+        return 128
+
+
+def talks_to_origin(args):
+    return args[:1] == ["git"] and any(word in args for word in ("fetch", "ls-remote", "push"))
+
+
+def fake_refusing_origin(monkeypatch, commit):
+    """git faked as a process: origin exists and refuses every connection (fetch, ls-remote, push, run or
+    Popen); `rev-parse` resolves `commit`, `cat-file -e` accepts it; whatever else is launched exits 0."""
+    calls = []
+
+    def answer(args, *_, **kwargs):
+        args = list(args)
+        calls.append(args)
+        code, out, err = 0, "", ""
+        if talks_to_origin(args):
+            code, err = 128, "fatal: unable to access 'origin': connection refused\n"
+        elif args[:1] == ["git"] and "remote" in args and "get-url" in args:
+            out = "https://example.invalid/skill.git\n"
+        elif args[:1] == ["git"] and "rev-parse" in args:
+            out = commit + "\n"
+        elif args[:1] == ["git"] and "show" in args:
+            code = 128
+        elif args[:1] == ["git"] and "for-each-ref" in args:
+            out = "refs/heads/tdd/4242-run\n"
+        if not (kwargs.get("text") or kwargs.get("universal_newlines") or kwargs.get("encoding")):
+            out, err = out.encode(), err.encode()
+        return subprocess.CompletedProcess(args, code, out, err)
+
+    def check_output(args, *a, **kwargs):
+        done = answer(args, *a, **kwargs)
+        if done.returncode:
+            raise subprocess.CalledProcessError(done.returncode, done.args, done.stdout, done.stderr)
+        return done.stdout
+
+    def popen(args, *_, **__):
+        calls.append(list(args))
+        return RefusedProcess(list(args)) if talks_to_origin(list(args)) else FakeProcess(list(args))
+
+    patch_process_boundary(
+        monkeypatch,
+        {"run": answer, "call": lambda *a, **k: answer(*a, **k).returncode,
+         "check_call": lambda *a, **k: answer(*a, **k).returncode, "check_output": check_output, "Popen": popen},
+        lambda _name, *args, **__: calls.append(list(args)))
+    return calls
+
+
+def outage_launch(tmp_path, monkeypatch, components):
+    """A launch of run 4242 with `.tdd/github-outage` naming `components` and an origin refusing every connection:
+    the calls made, and the conductor launches."""
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Git\t%s\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n" % ", ".join(components))
+    calls = fake_refusing_origin(monkeypatch, "1" * 40)
+    _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
+    monkeypatch.chdir(tmp_path)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    run_conductor.main(["4242"])
+    return calls, launches
+
+
+def test_a_git_operations_outage_launch_runs_no_fetch_and_reaches_preflight(tmp_path, monkeypatch, capfdbinary):
+    base = str(SCRIPTS.parent)
+
+    calls, launches = outage_launch(tmp_path, monkeypatch, ["Git Operations", "Pull Requests"])
+    capfdbinary.readouterr()
+
+    launch_network = [call for call in calls if talks_to_origin(call) and call[1:3] == ["-C", base]]
+    assert (launch_network, len(launches)) == ([], 1)
