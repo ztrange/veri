@@ -33,12 +33,14 @@ def test_4852_a_measured_line_whose_command_prints_the_value_and_a_trailing_newl
     assert ran.returncode == 0, (ran.returncode, ran.stdout, ran.stderr)
 
 
-def grader_stub(tmp_path, reply):
-    """A stub claude that answers reply as its result record, recording its argv and prompt in record.txt."""
+def grader_stub(tmp_path, reply, status=0):
+    """A stub claude that answers reply as its result record and exits status, recording its argv and prompt in
+    record.txt."""
     claude = tmp_path / "claude"
     claude.write_text("#!/bin/sh\n{ printf '%s\\n' \"$@\"; cat; } > \"$VERI_TEST_STUB_RECORD\"\n"
                       "printf '%s\\n' " + shlex.quote(json.dumps(
-                          {"type": "result", "subtype": "success", "is_error": False, "result": reply})) + "\n")
+                          {"type": "result", "subtype": "success", "is_error": False, "result": reply}))
+                          + "\nexit %d\n" % status)
     claude.chmod(0o755)
     return {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
             "CLAUDE_BIN": str(claude), "VERI_TEST_STUB_RECORD": str(tmp_path / "record.txt")}
@@ -72,3 +74,16 @@ def test_4852_a_grader_answering_no_contradiction_exits_0(tmp_path):
                          capture_output=True, text=True, cwd=tmp_path, env=env)
 
     assert (ran.returncode, (tmp_path / "record.txt").exists()) == (0, True), (ran.returncode, ran.stdout, ran.stderr)
+
+
+@pytest.mark.process("requirements-preflight.sh launching a stub claude grader through supervise.sh")
+def test_4852_a_grader_whose_leaf_exits_non_zero_exits_2_saying_the_grader_gave_no_answer(tmp_path):
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(HELD)
+    (tmp_path / "issue.md").write_text(ADDING_F9)
+    env = grader_stub(tmp_path, "CONTRADICTION: none", status=1)
+
+    ran = subprocess.run([str(SCRIPTS / "requirements-preflight.sh"), "issue.md"], stdin=subprocess.DEVNULL,
+                         capture_output=True, text=True, cwd=tmp_path, env=env)
+
+    assert (ran.returncode, "grader gave no answer" in ran.stderr) == (2, True), (ran.returncode, ran.stdout, ran.stderr)
