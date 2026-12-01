@@ -139,10 +139,10 @@ def preflight_and_launch(argv, claim=None):
         carried = carried_pin(argv[0])
     if carried:
         mode, resuming = "resume", True
-    if not resuming:
+    git_down = github_outage.git_operations_down(event.toplevel() or ".")
+    if not resuming and not git_down:
         update_veri(here)
     head_rev = "HEAD"
-    git_down = github_outage.git_operations_down(event.toplevel() or ".")
     if not git_down and git(base, "remote", "get-url", "origin",
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
         fetches = 0
@@ -181,7 +181,7 @@ def preflight_and_launch(argv, claim=None):
             # The timeout travels with the pin it was settled under:
             # a rejected carry is a fresh launch in every respect.
             restore_carried_timeout(argv[0])
-        if mode == "first":
+        if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
     snap = skill_snapshot(base, head_rev, record, mode)
