@@ -33,7 +33,7 @@ from ledger import ITEM_RE, KIND_RE, carries_mark, trailing_markers
 
 USAGE = ("usage: tests-frozen.sh record <record-file>|--step <step-text> [--red-case <red-test-id>] <test-file>... | "
          "check <record-file>|--step <step-text> | diff --step <step-text> | snapshot --step <step-text> | "
-         "check-earlier <ledger> --step <step-text> [--except <case>]... | "
+         "restore --step <step-text> | check-earlier <ledger> --step <step-text> [--except <case>]... | "
          "rerecord-earlier <ledger> --step <step-text> | "
          "rerecord-refactored <ledger> <green-sha> | "
          "rerecord-rebased <ledger> <pre-rebase-sha> | "
@@ -902,6 +902,24 @@ def snapshot(record_file, step):
     return 0
 
 
+def restore(record_file, step):
+    """`restore --step`: return each file `check --step` would name to the content `diff --step` diffs it from,
+    touching no other file; the exit code, 2 where `check` gives no answer or a file cannot be written."""
+    record_file = os.path.abspath(record_file)
+    changed = _changed(record_file, step)
+    if changed is None:
+        return 2
+    try:
+        for name, expected in changed:
+            base = _base_text(record_file, name, expected, probe_head=True)
+            if base is not None:
+                with open(name, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
+                    handle.write(base)
+    except OSError as error:
+        return _no_answer(error)
+    return 0
+
+
 def _stage(env, name, content):
     """Set `name` in the scratch index `env` names to `content`, or remove it when `content` is None."""
     if content is None:
@@ -970,6 +988,8 @@ def _main(argv):
         return diff(record_file, step)
     if mode == "snapshot" and step is not None:
         return snapshot(record_file, step)
+    if mode == "restore" and step is not None:
+        return restore(record_file, step)
     write(sys.stderr, USAGE)
     return 2
 
