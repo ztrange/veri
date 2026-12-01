@@ -60,3 +60,27 @@ def test_restore_step_removes_an_untracked_test_outside_the_record_then_exits_0_
 
     assert (first[0], first[2], gone, second[0], second[2]) == (0, "", True, 0, "")
     assert ((red / OWN).read_text(), (red / OLD).read_text()) == (KEPT, "def test_old():\n    assert True\n")
+
+
+@pytest.mark.process("a real git repository under tmp_path, a changed recorded test whose write is refused")
+def test_restore_step_exits_2_naming_the_error_when_a_changed_recorded_test_cannot_be_written_4898(
+        red, run_cli, tests_frozen, monkeypatch):
+    assert run_cli(tests_frozen, ["record", "--step", STEP, OWN], cwd=red)[0] == 0
+    (red / OWN).write_text("def test_own():\n    pass\n")
+
+    def refuse_writes(name, mode="r", *args, **kwargs):
+        if "w" in mode:
+            raise PermissionError(13, "Permission denied", name)
+        return open(name, mode, *args, **kwargs)
+    monkeypatch.setattr(tests_frozen, "open", refuse_writes, raising=False)
+
+    code, _, err = run_cli(tests_frozen, ["restore", "--step", STEP], cwd=red)
+
+    assert (code, OWN in err) == (2, True)
+
+
+@pytest.mark.process("a real git repository under tmp_path with no record for the step")
+def test_restore_step_exits_2_when_the_step_has_no_record_4898(red, run_cli, tests_frozen):
+    code, _, err = run_cli(tests_frozen, ["restore", "--step", STEP], cwd=red)
+
+    assert (code, err != "", (red / OWN).read_text()) == (2, True, KEPT)
