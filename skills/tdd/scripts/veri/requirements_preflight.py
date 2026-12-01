@@ -63,7 +63,7 @@ def main(argv):
     graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
     unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
                 for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
-                for unit in graded if unit in line]
+                for unit in graded if unit in line and unit not in units]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:

@@ -364,3 +364,18 @@ def test_4852_the_missing_heading_refusal_names_the_unit_beside_the_quoted_crite
 
     beside_the_quote = err.replace(criterion, "")
     assert (code, criterion in err, "CLAUDE.md" in beside_the_quote, "gadget.md" in err) == (2, True, True, False), (code, out, err)
+
+
+def test_4852_an_acceptance_criterion_naming_a_graded_unit_whose_requirements_heading_the_body_holds_exits_0(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    table = "| ID | Requirement | Why |\n|---|---|---|\n| C1 | The notes name the tiers. | because |\n"
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## CLAUDE.md\n\n" + table)
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n\n"
+        "## Requirements\n\n### CLAUDE.md\n\n" + table)
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)
