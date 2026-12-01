@@ -108,7 +108,8 @@ For attempt `k = 1 … REVISE_BUDGET`:
 
    When `<phase>` is green, run `$S/tests-frozen.sh check --step "$($S/ledger-steps.sh open < .tdd/issue-<n>.md)"` here, before the re-verify.
    Then run `$S/tests-frozen.sh check-earlier` with the step's `--except` cases, as Green's own sub-step does; its exit 1 is handled as a tests-frozen exit 1 above.
-   On tests-frozen exit 1 write a reason naming the changed file to `.tdd/verify-green.reason`, then run
+   On tests-frozen exit 1 write a reason naming the changed file and saying it was reverted to its frozen
+   content to `.tdd/verify-green.reason`, then run
    `$S/tests-frozen.sh restore --step "$($S/ledger-steps.sh open < .tdd/issue-<n>.md)"`, which returns every file the check named to its
    frozen content, so attempt `k+1` and `develop-exhausted` start from the frozen tests: a revise leaf cannot check
    out Red's uncommitted content, and a change left in the tree would refuse every later attempt (#4898). Spend attempt `k`
