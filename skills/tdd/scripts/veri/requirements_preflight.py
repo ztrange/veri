@@ -1,5 +1,6 @@
 """requirements-preflight.sh's check of an issue's requirements rows, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
 import re
 import sys
 
@@ -43,6 +44,12 @@ def main(argv):
                 unitless.append(step)
             if unit and not any(skill_edit_step.names_unit(h, unit) for h in units):
                 missing.append(unit)
+    measured = []
+    for line in requirements.read_lines(issue):
+        found = re.fullmatch(r"Measured: `(.+)` prints `(.+)`", line)
+        if found:
+            command, value = found.groups()
+            measured.append("%s: expected %s, printed %s" % (line, value, os.popen(command).read()))
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
@@ -51,7 +58,9 @@ def main(argv):
         sys.stderr.write("## Requirements has no ### heading for unit: %s\n" % unit)
     for row_id in clashing:
         sys.stderr.write("Requirement row ID already held with different text: %s\n" % row_id)
-    return 2 if malformed or clashing or missing or unitless else 0
+    for defect in measured:
+        sys.stderr.write(defect + "\n")
+    return 2 if malformed or clashing or missing or unitless or measured else 0
 
 
 if __name__ == "__main__":
