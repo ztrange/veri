@@ -1,0 +1,1 @@
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_requirement_ids_unique.py — FAILED test_no_requirement_row_id_appears_twice_in_one_requirements_list_across_its_units (skills/tdd/REQUIREMENTS.md PL266 and PL267, the REFACTOR-KIND.md rows, reuse IDs SKILL.md heading units already hold) ⟦ci-repair⟧ ⟦criterion 1⟧
