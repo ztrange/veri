@@ -415,3 +415,16 @@ def test_4852_an_acceptance_criterion_naming_a_heading_unit_whose_exact_requirem
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_4852_an_acceptance_criterion_holding_a_graded_unit_path_only_inside_a_longer_path_exits_0(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## CLAUDE.md\n\n" + head + "| C1 | The notes name the tiers. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Acceptance criteria\n\n- [ ] `docs/CLAUDE.md` and `MY_CLAUDE.md` state the widget rule.\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)
