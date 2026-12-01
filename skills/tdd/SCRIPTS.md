@@ -764,6 +764,16 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   `idle <tier> <seconds>` line of the ceiling record (`VERI_TEST_CEILING_FILE`), it writes a `test-stretch` event
   (tier, seconds, idle) after the run's `test-run` event (PRD 036.10); another tier, a record without the line, or one
   it cannot read writes none, and the warning never changes its exit code.
+  A run exiting 0 is recorded (#4860) in `.tdd/test-records/<worktree directory name>.json` under the main working
+  tree, keyed on the worktree's tree (`git write-tree` of a temporary copy of its index, uncommitted and untracked,
+  not-ignored files included, the worktree's own index left unchanged), the tier, the command and the sha256 of the
+  main checkout's `requirements-dev.txt` (null without one), holding the exit code and the printed text only; a run
+  during which the tree changed, or whose key a git call could not compute, records nothing, and a record for a new tree
+  drops the other trees'. The same tier and command on a matching key print the recorded text and a
+  `timed-test-run.sh: reused the green run recorded for tree <sha>` line without running, exit 0, and write the
+  `test-run` event with `reused=1`. `supervise.sh` deletes the worktree's record file when any leaf not named `verify-*`
+  exits, whatever its status, writing a `test-records-dropped` event, so no record a developer leaf leaves survives it;
+  `green-half.sh` makes verify-green's `fast` and `changed` runs itself, outside any leaf, before launching it.
 - `$S/record-test-commands.sh [--one-file <cmd>] [--quiet <cmd>] <fast-cmd> <all-cmd> [repo-root]` — `/vinstall`'s writer of the
   target repo's test commands (default: the current repository): on the default branch's tip as freshly fetched, it
   writes the `veri: fast tests:` and `veri: all tests:` lines of the root `CLAUDE.md` (with `--one-file` the
