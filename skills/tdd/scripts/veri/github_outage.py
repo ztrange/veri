@@ -141,6 +141,16 @@ def write_merging(root, entries):
         os.unlink(path)
 
 
+def while_on(root, act):
+    """`act(path, lines)` on the outage file, under the lock; 3 when local mode is off."""
+    with locked(root):
+        path = os.path.join(root, FILE)
+        lines = lines_of(path)
+        if lines is None:
+            return 3, []
+        return act(path, lines)
+
+
 def hold_first(lines, url):
     """`lines` with `url` held after the PRs already held because their merge failed (just above the marker)."""
     if url in lines:
@@ -172,23 +182,19 @@ def hold(root, url):
     """A reviewed run's PR, held at the end; 3 when local mode is off."""
     if not is_pr(url):
         return 2, ["not a PR url: %s" % url]
-    with locked(root):
-        path = os.path.join(root, FILE)
-        lines = lines_of(path)
-        if lines is None:
-            return 3, []
+
+    def add(path, lines):
         if url not in lines:
             write(path, lines + [url])
-    return 0, ["held"]
+        return 0, ["held"]
+
+    return while_on(root, add)
 
 
 def take(root, pid, world):
     """The claim: the first held PR moves to the merging list under <pid>; `ended` once nothing is held or merging."""
-    with locked(root):
-        path = os.path.join(root, FILE)
-        lines = lines_of(path)
-        if lines is None:
-            return 3, []
+
+    def claim(path, lines):
         merging = merging_of(root)
         busy = {entry_[0] for entry_ in merging}
         urls = [url for url in held(lines) if url not in busy]
@@ -203,7 +209,9 @@ def take(root, pid, world):
         if merging:
             return 3, []
         os.unlink(path)
-    return 0, ["ended"]
+        return 0, ["ended"]
+
+    return while_on(root, claim)
 
 
 def settle(root, url, how):
