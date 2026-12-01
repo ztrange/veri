@@ -53,10 +53,12 @@ def contradictions(unit, rows):
         f.write(contradiction_prompt(unit, ["%s: %s" % item for item in held.items()], added))
     effort = grade_prose.grader_conf().get("effort")
     try:
-        leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
-                    env=grade_prose.grader_env(grade_prose.grader_model()))
+        ran = leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
+                          env=grade_prose.grader_env(grade_prose.grader_model()))
     finally:
         os.unlink(f.name)
+    if ran.returncode:
+        return ["%s: the contradiction grader gave no answer: its leaf exited %d" % (unit, ran.returncode)]
     with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
         reply = extract(log.read())
     return ["%s: new row %s contradicts held row %s" % (unit, new, old)
