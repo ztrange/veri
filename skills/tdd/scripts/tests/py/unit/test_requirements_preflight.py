@@ -1,8 +1,30 @@
 """In-process cases for veri/requirements_preflight.py, the module requirements-preflight.sh is a shim over."""
 import importlib
+import os
+import subprocess
+
+import pytest
+
+NO_CONTRADICTION = ('{"type":"result","subtype":"success","is_error":false,"result":'
+                    '"No new row contradicts a held row.\\nCONTRADICTION: none"}\n')
 
 
-def test_3567_an_issue_whose_requirements_rows_are_all_new_identical_or_reword_marked_exits_0(tmp_path, run_cli):
+@pytest.fixture
+def grader_finds_no_contradiction(monkeypatch):
+    """Swaps veri.leaf's launch for an in-process grader that leaves a reply ending `CONTRADICTION: none` in the
+    `.tdd/<name>.log` stream log the launch name gives, where grade-prose.sh reads its grader's reply."""
+    leaf = importlib.import_module("veri.leaf")
+
+    def launch(name, prompt, *args, env=None):
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+
+
+def test_3567_an_issue_whose_requirements_rows_are_all_new_identical_or_reword_marked_exits_0(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
@@ -22,7 +44,7 @@ def test_3567_an_issue_whose_requirements_rows_are_all_new_identical_or_reword_m
     assert (code, err) == (0, ""), (code, out, err)
 
 
-def test_3567_an_issue_with_rows_clashing_across_tables_exits_2_naming_every_clashing_id(tmp_path, run_cli):
+def test_3567_an_issue_with_rows_clashing_across_tables_exits_2_naming_every_clashing_id(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     (tmp_path / "other.md").write_text("Other text.\n")
@@ -49,7 +71,7 @@ def test_3567_an_issue_with_rows_clashing_across_tables_exits_2_naming_every_cla
     assert code == 2 and "A1" in err and "B1" in err and "A2" not in err and "B2" not in err, (code, out, err)
 
 
-def test_3567_a_unit_whose_heading_repeats_in_the_issue_names_each_clashing_id_once(tmp_path, run_cli):
+def test_3567_a_unit_whose_heading_repeats_in_the_issue_names_each_clashing_id_once(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
@@ -66,7 +88,7 @@ def test_3567_a_unit_whose_heading_repeats_in_the_issue_names_each_clashing_id_o
     assert code == 2 and err.count("A1") == 1 and "A2" not in err, (code, out, err)
 
 
-def test_3567_a_ledger_skill_edit_step_whose_unit_has_no_issue_table_is_named_with_the_clashing_ids_in_one_exit_2(tmp_path, run_cli):
+def test_3567_a_ledger_skill_edit_step_whose_unit_has_no_issue_table_is_named_with_the_clashing_ids_in_one_exit_2(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
@@ -129,7 +151,7 @@ def test_3567_a_ledger_line_with_the_skill_edit_marker_that_is_not_a_checkbox_is
     assert code == 2 and "missing/NOTES.md" in err and "notes/PROSE.md" not in err and "notes/INDENT.md" not in err, (code, out, err)
 
 
-def test_3567_a_missing_unit_heading_prints_no_clash_line_while_a_real_clashing_id_does(tmp_path, run_cli):
+def test_3567_a_missing_unit_heading_prints_no_clash_line_while_a_real_clashing_id_does(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
@@ -148,7 +170,7 @@ def test_3567_a_missing_unit_heading_prints_no_clash_line_while_a_real_clashing_
     assert code == 2 and "missing/NOTES.md" in err and len(clash_lines) == 1 and clash_lines[0].endswith(": A1"), (code, out, err)
 
 
-def test_3567_two_missing_skill_edit_units_and_two_clashing_ids_in_one_unit_are_all_named_in_one_exit_2(tmp_path, run_cli):
+def test_3567_two_missing_skill_edit_units_and_two_clashing_ids_in_one_unit_are_all_named_in_one_exit_2(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
@@ -236,7 +258,7 @@ def test_3686_a_skill_edit_step_with_no_path_shaped_backticked_token_exits_2_nam
     assert code == 2 and "no path-shaped unit for skill-edit step: " in err and "route the `missing` case" in err, (code, out, err)
 
 
-def test_4588_a_row_whose_text_the_unit_holds_under_another_id_is_no_clash_though_its_own_id_holds_other_text(tmp_path, run_cli):
+def test_4588_a_row_whose_text_the_unit_holds_under_another_id_is_no_clash_though_its_own_id_holds_other_text(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
@@ -270,7 +292,7 @@ def test_an_issue_row_that_does_not_split_into_id_requirement_and_why_exits_2_na
     assert code == 2 and "SC1" in err, (code, out, err)
 
 
-def test_malformed_rows_and_a_clashing_id_are_all_named_in_one_exit_2_4752(tmp_path, run_cli):
+def test_malformed_rows_and_a_clashing_id_are_all_named_in_one_exit_2_4752(tmp_path, run_cli, grader_finds_no_contradiction):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     (tmp_path / "unit.md").write_text("Unit text.\n")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
