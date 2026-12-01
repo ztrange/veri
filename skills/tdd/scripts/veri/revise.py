@@ -223,7 +223,9 @@ def checks(n, wt, settled, step, values):
         raise fused.Stop("4", fused.label("tests-frozen.sh", "check", "--step", step) + " exit %d" % code, code)
     if code == 1:
         with open(os.path.join(wt, ".tdd", "verify-%s.reason" % values["phase"]), "w") as f:
-            f.write("REASON: the revise changed a frozen test file: %s\n" % " ".join(said.split()))
+            f.write("REASON: the revise changed a frozen test file, reverted to its frozen content: %s\n"
+                    % " ".join(said.split()))
+        fused.call(fused.script("tests-frozen.sh"), "restore", "--step", step, cwd=wt)
         return None
     check_earlier(n, wt, step, list(dict.fromkeys(green_half.rerouted_cases(wt, step)
                                                   + (replaces_case.parse(step) or ([], ""))[0])))
