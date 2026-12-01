@@ -28,6 +28,7 @@ MECHANICAL_READERS = (
     "test_2220_sweep_flags_a_case_reading_a_phrase_only_the_preflight_section",
 )
 NAMES_PREFLIGHT = re.compile(r"^PREFLIGHT$|#+ .*[Pp]reflight|#+ 0\.|Preflight —")
+NAMES_SKILL = re.compile(r"(?<!VERI_)SKILL")
 
 
 def plain(text):
@@ -98,7 +99,7 @@ def stray_cases(entries, allowed):
     strays = []
     for entry in entries:
         path = entry.path
-        if "SKILL" not in entry.text:
+        if not NAMES_SKILL.search(entry.text):
             continue
         for name in preflight_readers(entry.walk, preflight, rest):
             if not any(key in name for key in allowed):
