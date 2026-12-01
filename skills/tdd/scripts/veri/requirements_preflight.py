@@ -4,12 +4,15 @@ import glob
 import os
 import re
 import sys
+import tempfile
 
 import entry
 import issue_body
+import leaf
 import ledger
 import requirements
 import skill_edit_step
+from extract_result import extract
 
 USAGE = "usage: requirements-preflight.sh <issue-body-file> [<ledger>]\n"
 
@@ -18,6 +21,39 @@ def names_path(line, path):
     """Whether line names path as a whole word: not inside a longer path or word. A following `#` or
     sentence-ending `.` still ends it, so `CLAUDE.md#Commands.` names `CLAUDE.md`."""
     return re.search(r"(?<![\w./-])%s(?![\w/-]|\.\w)" % re.escape(path), line) is not None
+
+
+GRADER = "requirements-preflight"
+
+
+def contradiction_prompt(unit, held, added):
+    """The grader's prompt: the unit's held rows, the issue's new rows, and the CONTRADICTION reply protocol."""
+    return ("An issue adds requirement rows to the unit %s. Say whether any new row contradicts a held row: "
+            "both cannot be true of the unit at once.\n\nHeld rows:\n%s\nNew rows:\n%s\n"
+            "End your reply with one line per contradiction, `CONTRADICTION: <new-row-id> <held-row-id>`, "
+            "or the single line `CONTRADICTION: none`.\n"
+            % (unit, "".join(r + "\n" for r in held), "".join(r + "\n" for r in added)))
+
+
+def contradictions(unit, rows):
+    """`<new-row-id> contradicts held row <held-row-id>` for each contradiction the grader names between the unit's
+    held rows and the issue's rows that are neither <reword>-marked nor held with the same text."""
+    path = requirements.list_path(unit)
+    held = skill_edit_step.listed_texts(path, unit)
+    added = [r for r in rows if not skill_edit_step.row_id(r).endswith(skill_edit_step.REWORD)
+             and held.get(skill_edit_step.row_id(r)) != requirements.split_cells(r)[2]]
+    if not held or not added:
+        return []
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
+        f.write(contradiction_prompt(unit, ["%s: %s" % item for item in held.items()], added))
+    try:
+        leaf.launch(GRADER, f.name)
+    finally:
+        os.unlink(f.name)
+    with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
+        reply = extract(log.read())
+    return ["%s: new row %s contradicts held row %s" % (unit, new, old)
+            for new, old in re.findall(r"^CONTRADICTION: (\S+) (\S+)$", reply, re.M)]
 
 
 def main(argv):
@@ -31,6 +67,7 @@ def main(argv):
             units.append(heading)
     malformed = []
     clashing = []
+    contradicted = []
     for unit in units:
         rows = []
         for row in skill_edit_step.unit_rows(issue, unit):
@@ -41,6 +78,7 @@ def main(argv):
                 rows.append(row)
         clashing += [skill_edit_step.row_id(r)
                      for r in skill_edit_step.clashes(rows, requirements.list_path(unit), unit)]
+        contradicted += contradictions(unit, rows)
     missing = []
     unitless = []
     if len(argv) > 1:
@@ -79,9 +117,9 @@ def main(argv):
         sys.stderr.write(skill_edit_step.NO_HEADING + unit + "\n")
     for row_id in clashing:
         sys.stderr.write("Requirement row ID already held with different text: %s\n" % row_id)
-    for defect in measured + taken + unheaded:
+    for defect in contradicted + measured + taken + unheaded:
         sys.stderr.write(defect + "\n")
-    return 2 if malformed or clashing or missing or unitless or measured or taken or unheaded else 0
+    return 2 if malformed or clashing or missing or unitless or contradicted or measured or taken or unheaded else 0
 
 
 if __name__ == "__main__":
