@@ -413,6 +413,35 @@ def printed(grading):
     return grading.code
 
 
+def read_block(reply, wanted):
+    """`(fault, failed grade lines, verdict words)` of a GRADES reply that must grade exactly the `wanted` ids;
+    `fault` is why the reply is no verdict, and the other two are then None; else `fault` is None."""
+    block, _, after = reply.partition("END GRADES")
+    trailing = "\n".join(line for line in after.splitlines() if line.strip())
+    if trailing:
+        return "text after END GRADES: %s" % trailing, None, None
+    for word in re.findall(GRADE_KEY + r"(\S+)", block, re.M):
+        if word not in ("PASS", "FAIL"):
+            return "grade word %s is neither PASS nor FAIL" % word, None, None
+    got = graded_ids(block)
+    if sorted(got) != sorted(wanted):
+        missing = [i for i in wanted if i not in got]
+        if missing:
+            return "GRADES block is missing requirement IDs %s" % ", ".join(missing), None, None
+        repeated = sorted({i for i in got if got.count(i) > 1})
+        if repeated:
+            return "GRADES block names requirement IDs repeated: %s" % ", ".join(repeated), None, None
+        return ("GRADES block IDs %s do not match requirement IDs %s" % (", ".join(got), ", ".join(wanted)),
+                None, None)
+    failed = re.findall(r"^(?!VERDICT)\S+: FAIL\b.*$", reply, re.M)
+    said = re.findall(r"^VERDICT: (\S+)", reply, re.M)
+    if not said:
+        return "the GRADES block has no VERDICT line", None, None
+    if said[-1] != ("REJECT" if failed else "PASS"):
+        return "VERDICT %s disagrees with the GRADES lines" % said[-1], None, None
+    return None, failed, said
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -516,29 +545,9 @@ def grade_unit(path, unit, read=None):
         if still:
             return no_verdict("GRADES block is missing requirement IDs %s; the follow-up for them was tried"
                               % ", ".join(still))
-    block, _, after = reply.partition("END GRADES")
-    trailing = "\n".join(line for line in after.splitlines() if line.strip())
-    if trailing:
-        return no_verdict("text after END GRADES: %s" % trailing)
-    for word in re.findall(GRADE_KEY + r"(\S+)", block, re.M):
-        if word not in ("PASS", "FAIL"):
-            return no_verdict("grade word %s is neither PASS nor FAIL" % word)
-    got = graded_ids(block)
-    if sorted(got) != sorted(wanted):
-        missing = [i for i in wanted if i not in got]
-        if missing:
-            return no_verdict("GRADES block is missing requirement IDs %s" % ", ".join(missing))
-        repeated = sorted({i for i in got if got.count(i) > 1})
-        if repeated:
-            return no_verdict("GRADES block names requirement IDs repeated: %s" % ", ".join(repeated))
-        return no_verdict("GRADES block IDs %s do not match requirement IDs %s"
-                          % (", ".join(got), ", ".join(wanted)))
-    failed = re.findall(r"^(?!VERDICT)\S+: FAIL\b.*$", reply, re.M)
-    said = re.findall(r"^VERDICT: (\S+)", reply, re.M)
-    if not said:
-        return no_verdict("the GRADES block has no VERDICT line")
-    if said[-1] != ("REJECT" if failed else "PASS"):
-        return no_verdict("VERDICT %s disagrees with the GRADES lines" % said[-1])
+    fault, failed, said = read_block(reply, wanted)
+    if fault:
+        return no_verdict(fault)
     if failed:
         asked = {line.split(":")[0] for line in failed}
         counted = set(asked)
