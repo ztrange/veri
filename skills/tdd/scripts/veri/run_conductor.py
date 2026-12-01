@@ -257,7 +257,7 @@ def restore_carried_timeout(issue):
     pin = leaf_timeout.pin_path(run_worktree(issue), issue)
     if os.path.lexists(pin):
         return
-    carried = run_records.read(issue, "issue-%s-timeout" % issue, event.toplevel() or ".")
+    carried = carried_record(issue, "issue-%s-timeout" % issue)
     if carried is None:
         return
     if not leaf_timeout.valid_pin(carried):
@@ -271,8 +271,14 @@ def restore_carried_timeout(issue):
 
 def carried_pin(issue):
     """The skill commit origin's refs/veri/runs/<issue> carries, when it carries a commit name; None otherwise."""
-    carried = (run_records.read(issue, "issue-%s-skill-commit" % issue, event.toplevel() or ".") or "").strip()
+    carried = (carried_record(issue, "issue-%s-skill-commit" % issue) or "").strip()
     return carried if re.fullmatch(r"[0-9a-f]{7,40}", carried) else None
+
+
+def carried_record(issue, name):
+    """run_records.read from the main tree, the local ref read unfetched while git cannot reach origin."""
+    root = event.toplevel() or "."
+    return run_records.read(issue, name, root, fetch=not github_outage.git_operations_down(root))
 
 
 def adopt_carried_pin(base, head_rev, carried, record):

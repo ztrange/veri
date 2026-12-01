@@ -292,17 +292,19 @@ def push(run, issue):
         raise git.GitFailed(args, done.returncode, done.stderr or "")
 
 
-def read(issue, name, cwd):
+def read(issue, name, cwd, fetch=True):
     """The text of `.tdd/<name>` in origin's `refs/veri/runs/<issue>`, fetched into the clone at <cwd> under the same
     ref; None when origin has no such ref or file, or cannot be reached. A fetch ended at VERI_GIT_NETWORK_TIMEOUT is
-    no answer too, said in one stderr line."""
+    no answer too, said in one stderr line. With <fetch> false nothing is fetched: the clone's ref is read as it
+    stands, None without one."""
     if not git.ok("remote", "get-url", "origin", cwd=cwd):
         return None
-    fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
-    if isinstance(fetched, git.TimedOut):
-        sys.stderr.write("%s not read: %s\n" % (ref(issue), " ".join((fetched.stderr or "").split())))
-    if fetched.returncode:
-        return None
+    if fetch:
+        fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
+        if isinstance(fetched, git.TimedOut):
+            sys.stderr.write("%s not read: %s\n" % (ref(issue), " ".join((fetched.stderr or "").split())))
+        if fetched.returncode:
+            return None
     shown = git.git("show", "%s:.tdd/%s" % (ref(issue), name), cwd=cwd, capture_output=True)
     return os.fsdecode(shown.stdout) if shown.returncode == 0 else None
 
