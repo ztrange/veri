@@ -1214,10 +1214,11 @@ def test_4841_run_from_a_skill_snapshot_the_subagent_permissions_row_advises_the
     installed = tmp_path / "installed-skill"
     (installed / "scripts").mkdir(parents=True)
     snapshot_scripts = ready_check.paths.resolved_scripts_of(ready_check.__file__)
-    _, out, _ = run_cli(ready_check, [str(tmp_path)],
-                        env={"VERI_BASH_MAJOR": "5", "HOME": str(home), "VERI_SKILL_CLONE": str(installed)})
+    code, out, _ = run_cli(ready_check, [str(tmp_path)],
+                           env={"VERI_BASH_MAJOR": "5", "HOME": str(home), "VERI_SKILL_CLONE": str(installed)})
 
     rows = [line for line in out.splitlines() if line.startswith("fail  subagent permissions")]
+    assert code == 1, out
     assert len(rows) == 1, out
     assert f"Bash({installed}/scripts/*)" in rows[0], rows
     assert snapshot_scripts not in rows[0], rows
@@ -1231,10 +1232,11 @@ def test_4841_run_from_a_skill_snapshot_the_installed_skills_scripts_rule_alone_
     (installed / "scripts").mkdir(parents=True)
     allow = ["Bash(git *)", "Bash(make test)", f"Bash({installed}/scripts/*)"]
     (home / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": allow}}))
-    _, out, _ = run_cli(ready_check, [str(tmp_path)],
-                        env={"VERI_BASH_MAJOR": "5", "HOME": str(home), "VERI_SKILL_CLONE": str(installed)})
+    code, out, _ = run_cli(ready_check, [str(tmp_path)],
+                           env={"VERI_BASH_MAJOR": "5", "HOME": str(home), "VERI_SKILL_CLONE": str(installed)})
 
     lines = out.splitlines()
+    assert code == 0, out
     assert "ok    subagent permissions" in lines, out
     assert not [line for line in lines if line.startswith("fail  subagent permissions")], out
 
