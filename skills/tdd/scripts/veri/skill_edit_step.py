@@ -21,6 +21,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
+NO_HEADING = "## Requirements has no ### heading for unit: "
 
 
 def row_id(row):
@@ -86,7 +87,7 @@ def _refusal(issue, unit):
         return "a ## Requirements row is under no ### unit heading"
     if (any(line.strip() == "## Requirements" for line in requirements.read_lines(issue))
             and not any(names_unit(h, unit) for h, _ in issue_requirements_lines(issue))):
-        return "## Requirements has no ### heading for unit: " + unit
+        return NO_HEADING + unit
     if _headerless(issue, unit):
         return "## Requirements table for %s lacks its header: %s" % (unit, " / ".join(TABLE_HEAD))
     return malformed_row(unit_rows(issue, unit))
