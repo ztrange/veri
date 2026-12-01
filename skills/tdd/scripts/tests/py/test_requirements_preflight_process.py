@@ -59,3 +59,16 @@ def test_4852_a_grader_naming_a_new_row_contradicting_a_held_row_exits_2_naming_
                          capture_output=True, text=True, cwd=tmp_path, env=env)
 
     assert (ran.returncode, "F9" in ran.stderr, "F7" in ran.stderr) == (2, True, True), (ran.returncode, ran.stdout, ran.stderr)
+
+
+@pytest.mark.process("requirements-preflight.sh launching a stub claude grader through supervise.sh")
+def test_4852_a_grader_answering_no_contradiction_exits_0(tmp_path):
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(HELD)
+    (tmp_path / "issue.md").write_text(ADDING_F9)
+    env = grader_stub(tmp_path, "F9 and F7 can both hold.\nCONTRADICTION: none")
+
+    ran = subprocess.run([str(SCRIPTS / "requirements-preflight.sh"), "issue.md"], stdin=subprocess.DEVNULL,
+                         capture_output=True, text=True, cwd=tmp_path, env=env)
+
+    assert (ran.returncode, (tmp_path / "record.txt").exists()) == (0, True), (ran.returncode, ran.stdout, ran.stderr)
