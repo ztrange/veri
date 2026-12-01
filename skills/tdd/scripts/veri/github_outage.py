@@ -118,9 +118,12 @@ def names_on(line):
 
 
 def components_named(root):
-    """The components the file's status lines name, each once, in first-seen order."""
+    """The components the file's status lines name, each once, in first-seen order; None when there is no file."""
+    lines = lines_of(os.path.join(root, FILE))
+    if lines is None:
+        return None
     named = []
-    for name in (name for line in lines_of(os.path.join(root, FILE)) for name in names_on(line)):
+    for name in (name for line in lines for name in names_on(line)):
         if name not in named:
             named.append(name)
     return named
@@ -337,7 +340,8 @@ def run(argv, root, world):
     if verb in ("wait-start", "wait-status", "status") and not rest:
         return {"wait-start": wait_start, "wait-status": wait_status, "status": status}[verb](root, world)
     if verb == "components":
-        return 0, components_named(root)
+        named = components_named(root)
+        return (3, []) if named is None else (0, named)
     if verb == "wait" and len(rest) <= 1 and (not rest or entry.whole_number(rest[0])):
         return wait(root, int(rest[0]) if rest else WAIT_SECONDS + 60, POLL_SECONDS, world)
     return None

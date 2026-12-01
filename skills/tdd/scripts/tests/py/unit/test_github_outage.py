@@ -354,3 +354,7 @@ def test_components_lists_each_name_in_the_status_lines_once_in_first_seen_order
         "%s\n%s\n%s\n" % (U % 1, outage.MARKER, U % 2))
 
     assert outage.run(["components"], str(tmp_path), Fake()) == (0, ["Pull Requests", "Git Operations", "Actions"])
+
+
+def test_components_exits_3_printing_nothing_when_the_outage_file_does_not_exist(tmp_path):
+    assert outage.run(["components"], str(tmp_path), Fake()) == (3, [])
