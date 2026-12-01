@@ -1,0 +1,105 @@
+"""timed-test-run.sh's record of green runs: one JSON file per worktree, under the main working tree's
+`.tdd/test-records/`, outside the worktree's tree, so it is never in the key, never committed.
+
+    {"tree": <sha>, "records": {json [tier, command, lock]: {"exit": 0, "text": <printed text>}}}
+
+The tree is `git write-tree` of a temporary index, copied from the worktree's own (left unchanged), staging every
+tracked and every untracked, not-ignored file; the lock the sha256 of the main checkout's `requirements-dev.txt`, None
+when it has none. A record holds the exit code and the printed text only, so it carries no rationale. No record a leaf
+leaves is trusted: `supervise.sh` drops the file whenever a leaf not named `verify-*` exits (drop())."""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+
+import run_dir
+
+DIRECTORY = os.path.join(".tdd", "test-records")
+
+
+def path(top):
+    """The record file of the worktree `top`: `<main>/.tdd/test-records/<worktree directory name>.json`."""
+    main = run_dir.main_tree_from_files(top)
+    return os.path.join(main, DIRECTORY, os.path.basename(os.path.normpath(top)) + ".json")
+
+
+def lock(top):
+    """The sha256 of the main checkout's `requirements-dev.txt`, or None when it has none."""
+    try:
+        with open(os.path.join(run_dir.main_tree_from_files(top), "requirements-dev.txt"), "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except FileNotFoundError:
+        return None
+
+
+def _git(top, env, *args):
+    answer = subprocess.run(["git", *args], cwd=top, env=env, capture_output=True, text=True)
+    if answer.returncode != 0:
+        raise OSError(f"git {args[0]} exited {answer.returncode}")
+    return answer.stdout.strip()
+
+
+def tree(top):
+    """The worktree's tree, uncommitted and untracked, not-ignored files included, through a temporary copy of its
+    index, so its own index is untouched; None when any git call fails."""
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            index = os.path.join(scratch, "index")
+            own = os.path.join(top, _git(top, None, "rev-parse", "--git-path", "index"))
+            if os.path.exists(own):
+                shutil.copyfile(own, index)
+            env = dict(os.environ, GIT_INDEX_FILE=index)
+            _git(top, env, "add", "-A")
+            return _git(top, env, "write-tree") or None
+    except OSError:
+        return None
+
+
+def _key(tier, command, digest):
+    return json.dumps([tier, list(command), digest])
+
+
+def _read(file):
+    """The file's {"tree", "records"}; {} when it is absent or not that shape (fail closed: nothing is reused)."""
+    try:
+        with open(file) as f:
+            held = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(held, dict) or not isinstance(held.get("records"), dict):
+        return {}
+    return held
+
+
+def find(top, tier, command, sha, digest):
+    """The text recorded for this tier, command, tree and lock hash, or None."""
+    held = _read(path(top))
+    record = held.get("records", {}).get(_key(tier, command, digest)) if held.get("tree") == sha else None
+    if isinstance(record, dict) and record.get("exit") == 0 and isinstance(record.get("text"), str):
+        return record["text"]
+    return None
+
+
+def write(top, tier, command, sha, digest, text):
+    """Records a green run: drops every other tree's records, keeps this tree's other tiers and commands."""
+    file = path(top)
+    held = _read(file)
+    records = held.get("records", {}) if held.get("tree") == sha else {}
+    records[_key(tier, command, digest)] = {"exit": 0, "text": text}
+    os.makedirs(os.path.dirname(file), exist_ok=True)
+    partial = f"{file}.{os.getpid()}.tmp"
+    with open(partial, "w") as f:
+        json.dump({"tree": sha, "records": records}, f)
+    os.replace(partial, file)
+
+
+def drop(top):
+    """Deletes the worktree's record file; its path when one existed, else None."""
+    file = path(top)
+    try:
+        os.remove(file)
+    except FileNotFoundError:
+        return None
+    return file
