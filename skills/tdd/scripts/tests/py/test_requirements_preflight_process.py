@@ -117,3 +117,16 @@ def test_4852_a_contradiction_and_a_measured_mismatch_exit_2_once_naming_both(tm
     named = ("new row F9 contradicts held row F7" in ran.stderr, line in ran.stderr,
              "44" in beyond_the_line and "46" in beyond_the_line)
     assert (ran.returncode, named) == (2, (True, True, True)), (ran.returncode, ran.stdout, ran.stderr)
+
+
+@pytest.mark.process("requirements-preflight.sh launching a stub claude grader through supervise.sh")
+def test_4852_the_contradiction_grader_launches_under_a_leaf_name_leaf_role_knows(tmp_path):
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(HELD)
+    (tmp_path / "issue.md").write_text(ADDING_F9)
+    env = grader_stub(tmp_path, "F9 and F7 can both hold.\nCONTRADICTION: none")
+
+    ran = subprocess.run([str(SCRIPTS / "requirements-preflight.sh"), "issue.md"], stdin=subprocess.DEVNULL,
+                         capture_output=True, text=True, cwd=tmp_path, env=env)
+
+    assert (ran.returncode, "leaf-role:" in ran.stderr) == (0, False), (ran.returncode, ran.stdout, ran.stderr)

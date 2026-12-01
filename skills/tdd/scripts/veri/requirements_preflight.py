@@ -24,7 +24,7 @@ def names_path(line, path):
     return re.search(r"(?<![\w./-])%s(?![\w/-]|\.\w)" % re.escape(path), line) is not None
 
 
-GRADER = "requirements-preflight"
+GRADER = "grade-contradiction"
 
 
 def contradiction_prompt(unit, held, added):
