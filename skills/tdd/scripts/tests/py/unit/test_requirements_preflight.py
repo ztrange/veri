@@ -379,3 +379,21 @@ def test_4852_an_acceptance_criterion_naming_a_graded_unit_whose_requirements_he
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_4852_an_acceptance_criterion_naming_a_graded_unit_whose_only_requirements_heading_is_a_heading_unit_of_it_exits_0(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    commands = head + "| K1 | The commands are listed. | because |\n"
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n\n## Commands\n\nmake test\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## CLAUDE.md\n\n" + head + "| C1 | The notes name the tiers. | because |\n\n"
+        "## CLAUDE.md#Commands\n\n" + commands)
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n\n"
+        "## Requirements\n\n### CLAUDE.md#Commands\n\n" + commands)
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)

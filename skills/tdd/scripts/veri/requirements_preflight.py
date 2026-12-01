@@ -61,9 +61,10 @@ def main(argv):
                 taken += ["%s: number taken by %s" % (named.group(), other)
                           for other in glob.glob(named.group(1) + named.group(2) + "*")]
     graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
+    headed = units + [skill_edit_step.unit_file(h) for h in units]
     unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
                 for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
-                for unit in graded if unit in line and unit not in units]
+                for unit in graded if unit in line and unit not in headed]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
