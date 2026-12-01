@@ -1156,7 +1156,7 @@ that push; else the ending call's code (a bail's too).
    answered `COVERED: no`, and no other in-step candidate.
    `$touched` is the step's bounds: when all are test files, a structural candidate is
    recorded test-only — "test file" being `transform-touches-tests.sh`'s rule, which is
-   `case_reader.is_test_path`'s: `tests/` directories, `*.test.*`, JS/TS `*.spec.*`, Go `*_test.go`, and Python `test_*.py` or `*_test.py` anywhere, so no transform could land it.
+   `case_reader.is_test_path`'s, so no transform could land it.
    - **PASS:** after a hand loop's `seam-settle.sh`, run `$S/run-step.sh <n> --from step-close`; only at its `seam=step-close` stop go on here. The step's cycle is complete — the step is tidied, not merely green, so **grow the plan with the behaviours of the leaf's `uncovered-spec` flags (4 above) and of
      the passing verify-refactor verdict's own `uncovered-spec` flags, then clear the refactor-pending mark and commit the grown, cleared
      ledger first**, before anything outside the repository says the step is done. The verifier's are the `FLAGS:` lines before the final `VERDICT:`/`REASON:` pair in

@@ -1,7 +1,8 @@
 """test-quality.sh, run in-process: the test files a run's range touched (files), and the develop-test-quality leaf's
 FINDING: lines, checked and recorded (record).
 
-Named quality_findings, not test_quality: a module named test_*.py would read as a test file (case_reader.is_test_path).
+Named quality_findings, not test_quality; in veri's own tree case_reader.is_test_path counts no veri/ module as a
+test file either way (#4846).
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
