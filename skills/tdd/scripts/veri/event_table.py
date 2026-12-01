@@ -73,6 +73,7 @@ EVENTS = {
     "prediction-diverged": "",
     "preflight-refused": "check:text cause:(preflight-refused) classification:(system) detail?:text",
     "production-file-restored": "name:text file:text",
+    "test-records-dropped": "name:text file:text",
     "prose-owed-waived": "unit:text step:text",
     "push-failed": "error:text,empty attempts:whole",
     "push-rejected": "remote_sha:sha,empty error:text,empty",

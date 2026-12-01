@@ -5293,3 +5293,53 @@ def test_3989_a_lock_wait_marker_whose_waiters_start_time_cannot_be_read_is_igno
         monkeypatch, tmp_path, supervise):
     assert outcome_with_lock_wait_marker(monkeypatch, tmp_path, supervise, "4343\n", alive={4343}, started=None) == (
         "killed-stuck", "hard timeout 600s exceeded")
+
+
+def _records_worktree(tmp_path):
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+           "VERI_POLL": "0.05", "VERI_ISSUE": "4860", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    return work, work / ".tdd" / "test-records" / "work.json", env
+
+
+def _dropped(work):
+    events = work / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in events.read_text().splitlines()] if events.exists() else []
+    return [(line["name"], line["file"]) for line in lines if line["event"] == "test-records-dropped"]
+
+
+WRITES_RECORD = 'mkdir -p .tdd/test-records && echo "{}" > .tdd/test-records/work.json; exit %d'
+
+
+@pytest.mark.process("supervise.sh and git run for real: a stub developer leaf writes its worktree's record file, then exits 0 or 1")
+@pytest.mark.parametrize("status", [0, 1])
+def test_issue_4860_a_leaf_not_named_verify_has_its_worktrees_record_file_deleted_on_exit_with_one_test_records_dropped_event(
+        status, tmp_path):
+    work, file, env = _records_worktree(tmp_path)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-green-1", "sh", "-c", WRITES_RECORD % status],
+                         cwd=work, capture_output=True, text=True, env=env)
+
+    assert (ran.returncode, file.exists(), _dropped(work)) == (status, False, [("develop-green-1", str(file))]), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: a stub verifier leaf writes its worktree's record file")
+def test_issue_4860_a_verify_leafs_record_file_is_left_in_place_with_no_test_records_dropped_event(tmp_path):
+    work, file, env = _records_worktree(tmp_path)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verify-refactor-1", "sh", "-c", WRITES_RECORD % 0],
+                         cwd=work, capture_output=True, text=True, env=env)
+
+    assert (ran.returncode, file.read_text(), _dropped(work)) == (0, "{}\n", []), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: a stub developer leaf in a worktree with no record file")
+def test_issue_4860_a_leaf_exiting_with_no_record_file_writes_no_test_records_dropped_event(tmp_path):
+    work, file, env = _records_worktree(tmp_path)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-green-1", "sh", "-c", "exit 0"],
+                         cwd=work, capture_output=True, text=True, env=env)
+
+    assert (ran.returncode, file.exists(), _dropped(work)) == (0, False, []), ran.stderr

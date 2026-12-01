@@ -14,6 +14,7 @@ import entry
 import event
 import event_log
 import full_run_lock
+import green_record
 import harvest_usage
 import leaf_timeout
 import paths
@@ -324,6 +325,21 @@ def restore_production_files(before, role, env, name):
         with open(path, "wb") as f:
             f.write(content)
         mark(role, env, "production-file-restored", f"name={name}", f"file={path}")
+
+
+def drop_records(role, env, name):
+    """Deletes the worktree's green-run record file (#4860) when a leaf not named `verify-*` exits, whatever its
+    status: a developer leaf can write any record, so none it leaves is trusted; a verifier's run is kept for the
+    next verifier. A failed delete is said on stderr and writes no event."""
+    if name.startswith("verify-") or not (top := event.toplevel()):
+        return
+    try:
+        file = green_record.drop(top)
+    except OSError as error:
+        print(f"supervise[{name}]: could not drop the test records: {error}", file=sys.stderr)
+        return
+    if file:
+        mark(role, env, "test-records-dropped", f"name={name}", f"file={file}")
 
 
 class Refusal:
@@ -772,6 +788,7 @@ def main(argv):
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
     if production is not None:
         restore_production_files(production, role, leaf_env, name)
+    drop_records(role, leaf_env, name)
     ec = {"success": 0, "failure": 1, "killed-stuck": 2, "killed-external": 2}[status]
     if rc == "2":
         ec = 2
