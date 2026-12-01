@@ -637,6 +637,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `branch-suite.sh`: print `ci` or `local`: where the branch's full suite runs.
 - `detect-test-command.sh`: find the project's test commands.
 - `full-tier-time.sh`: how long the full tier takes, from recorded runs.
+- `green_record`: `timed-test-run.sh`'s record of green runs, one JSON file per worktree under the main working tree's `.tdd/test-records/`, keyed on the worktree's tree, the tier, the command and the venv lock's hash (#4860).
 - `mutation-parity.sh`: check the pairs of recorded mutations.
 - `mutation-probe.sh`: apply a mutation, run a command, restore.
 - `pin-fast-tier.sh`: run the fast tier over the tree a pin would commit.
@@ -659,7 +660,15 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `Answer(command)`: the exception that carries a found command out of the search; `answer_from_file(path, marker)` raises it from a file's lines.
 - `unwrapped(text)`, `SPACE`: the command a marker's rest names (a leading backtick span unwrapped), and the whitespace stripped before it; `answer_from(line, marker)`: raises `Answer` with the command one line declares after `marker`. `record_test_commands` reads a CLAUDE.md line as the detector does.
 
+## green_record
+- `lock(top)`: the sha256 of the main checkout's `requirements-dev.txt`, `None` when it has none.
+- `tree(top)`: the worktree's tree, uncommitted and untracked, not-ignored files included, through a temporary copy of its index (its own left unchanged); `None` when any git call fails.
+- `find(top, tier, command, sha, digest)`: the text recorded green for that tier, command, tree and lock hash, or `None`.
+- `write(top, tier, command, sha, digest, text)`: records a green run, dropping every other tree's records.
+- `drop(top)`: deletes the worktree's record file, `<main>/.tdd/test-records/<worktree directory name>.json`; its path when one existed, else `None`. `supervise` calls it when a leaf not named `verify-*` exits.
+
 ## run_line
+- `OWN`: the `(changed, one)` lines `run_lines` gives in veri's own tree; `UNDECLARED`: the line it gives when the repo declares no test command. `green_half` reads both to build verify-green's `changed` pre-run.
 - `own_tree(root=".")`: whether `root` is veri's own tree (`skills/tdd/scripts/tests/py` is a directory there).
 - `own_tree_at(commit, root=".")`: whether `commit` is veri's own tree (it holds `skills/tdd/scripts/tests/py` as a directory); what `affected-suites.sh` decides by, at its range's base, and `run_lines` at its `branch_base` (#4263).
 - `base_claude_md(root=".", branch_base="")`: `CLAUDE.md`'s bytes at `branch_base` (`b""` when that commit holds none), or `None` when nothing is read there; where `build-verify-prompt.sh` reads a lint-repair step's `veri: lint:` line (#4263).

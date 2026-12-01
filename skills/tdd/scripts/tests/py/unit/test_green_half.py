@@ -762,7 +762,7 @@ def test_4860_after_the_fast_run_it_runs_the_changed_tier_over_what_affected_sui
 
 
 @pytest.mark.parametrize("affected", [(3, ""), (2, "tests/a.py\n"), (1, "tests/a.py\n"), (127, ""),
-                                      (-9, "tests/a.py\n"), OSError("no such file")])
+                                      (-9, "tests/a.py\n"), OSError("cannot start")])
 def test_4860_an_affected_suites_exit_other_than_0_makes_no_changed_run_and_verify_green_launches_unchanged(
         green, monkeypatch, affected):
     _lines(monkeypatch, run_line_own())
@@ -781,7 +781,7 @@ class Unstartable(Writes):
     def __call__(self, name, *args, **kw):
         if os.path.basename(name) == "affected-suites.sh":
             self.calls.append(("affected-suites.sh", args, kw.get("cwd"), kw.get("env"), kw))
-            raise OSError("no such file")
+            raise OSError("cannot start")
         return super().__call__(name, *args, **kw)
 
 
