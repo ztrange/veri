@@ -358,3 +358,10 @@ def test_components_lists_each_name_in_the_status_lines_once_in_first_seen_order
 
 def test_components_exits_3_printing_nothing_when_the_outage_file_does_not_exist(tmp_path):
     assert outage.run(["components"], str(tmp_path), Fake()) == (3, [])
+
+
+def test_components_with_an_extra_argument_is_a_usage_error_and_the_usage_line_names_components(tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / outage.FILE).write_text(INCIDENT + "\n")
+
+    assert (outage.run(["components", "extra"], str(tmp_path), Fake()), "| components" in outage.USAGE) == (None, True)
