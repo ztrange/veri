@@ -443,3 +443,25 @@ def test_4852_a_graded_unit_path_named_only_outside_the_acceptance_criteria_exit
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_4852_a_body_with_a_taken_number_an_unheaded_criterion_unit_and_a_skill_edit_unit_with_no_heading_exits_2_once_naming_all_three(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    (tmp_path / "docs" / "adr" / "0039-other.md").write_text("Another decision.\n")
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## CLAUDE.md\n\n" + head + "| C1 | The notes name the tiers. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Problem\n\nRecord the decision in `docs/adr/0039-new.md`.\n\n"
+        "## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n")
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("- [ ] `gadget.md` states the gadget rule ⟦skill-edit⟧ ⟦criterion 2⟧\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue), str(ledger)], cwd=tmp_path)
+
+    named = ("docs/adr/0039-new.md: number taken by docs/adr/0039-other.md" in err,
+             "## Requirements has no ### heading for unit: CLAUDE.md, named by criterion" in err,
+             "## Requirements has no ### heading for unit: gadget.md" in err)
+    assert (code, named) == (2, (True, True, True)), (code, out, err)
