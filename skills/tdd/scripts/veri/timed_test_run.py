@@ -12,6 +12,7 @@ import time
 import ceiling
 import entry
 import event
+import green_record
 import run_line
 import tunables
 
@@ -48,6 +49,28 @@ def tail(tier, code, seconds, output, path):
     return "\n".join(text + [f"full output: {os.path.abspath(path)}"]) + "\n"
 
 
+def run(command, log):
+    """Runs the command with its output into the open log; its status, 127 when it is missing, 126 when not executable,
+    128 + n when signal n killed it."""
+    try:
+        code = subprocess.call(command, stdout=log, stderr=subprocess.STDOUT)
+    except FileNotFoundError:
+        return 127
+    except PermissionError:
+        return 126
+    return 128 - code if code < 0 else code
+
+
+def reuse(tier, suites, sha, text):
+    """Prints a recorded green run's text and the reuse line and writes its test-run event, running nothing; exit 0."""
+    sys.stdout.buffer.write(text.encode(errors="surrogateescape"))
+    sys.stdout.write(f"timed-test-run.sh: reused the green run recorded for tree {sha}\n")
+    sys.stdout.flush()
+    event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
+                                                           "seconds=0", "status=0", "reused=1"])
+    return 0
+
+
 def main(argv):
     if len(argv) < 3 or not argv[0] or not argv[2]:
         return entry.refuse(usage=USAGE)
@@ -56,32 +79,34 @@ def main(argv):
         return entry.refuse(f"timed-test-run.sh: tier {tier!r} is not one of {', '.join(TIERS)}")
     if tier == "changed" and command[:2] == ["make", "test"] and not any(a.startswith("TESTS=") for a in command[2:]):
         return entry.refuse("timed-test-run.sh: changed tier refuses 'make test' naming no TESTS= suites")
-    started = int(time.time())
     top = event.toplevel()
+    sha = lock = None
+    if top:
+        sha, lock = green_record.tree(top), green_record.lock(top)
+        text = green_record.find(top, tier, command, sha, lock) if sha else None
+        if text is not None:
+            return reuse(tier, suites, sha, text)
+    started = int(time.time())
     runs = os.path.join(top, ".tdd", "test-runs")
     os.makedirs(runs, exist_ok=True)
     path = os.path.join(runs, f"{started}-{tier}-{os.getpid()}.log")
     with open(path, "wb") as log:
-        try:
-            code = subprocess.call(command, stdout=log, stderr=subprocess.STDOUT)
-        except FileNotFoundError:
-            code = 127
-        except PermissionError:
-            code = 126
-    if code < 0:
-        code = 128 - code
+        code = run(command, log)
     ended = int(time.time())
     quiet = run_line.quiet_prefix(top or ".")
     with open(path, "rb") as log:
         if quiet and command[:len(quiet)] == quiet:
-            sys.stdout.buffer.write(log.read())
-            sys.stdout.flush()
+            printed = log.read().decode(errors="surrogateescape")
             if code == 2:
-                sys.stdout.write("timed-test-run.sh: the quiet test command broke the run (exit 2): no test answer\n")
+                printed += "timed-test-run.sh: the quiet test command broke the run (exit 2): no test answer\n"
         elif tier == "changed" and not run_line.own_tree(top or "."):
-            sys.stdout.write(tail(tier, code, ended - started, log.read(), path))
+            printed = tail(tier, code, ended - started, log.read(), path)
         else:
-            sys.stdout.write(report(tier, code, ended - started, log.read(), path))
+            printed = report(tier, code, ended - started, log.read(), path)
+    sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
+    sys.stdout.flush()
+    if code == 0 and sha and green_record.tree(top) == sha:
+        green_record.write(top, tier, command, sha, lock, printed)
     event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
                                                            f"seconds={ended - started}", f"status={code}"], ended)
     if tier in ("fast", "all"):

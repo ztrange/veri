@@ -107,7 +107,7 @@ EVENTS = {
     "suite-flake": "at?:(suite-repair|resume) files:text",
     "suite-repair-retired": "",
     "t-lowered": "old:whole new:whole cases:text",
-    "test-run": "tier:(fast|changed|affected|all|target) suites:text,empty seconds:whole status:whole",
+    "test-run": "tier:(fast|changed|affected|all|target) suites:text,empty seconds:whole status:whole reused?:(1)",
     "test-stretch": "tier:(fast|all) seconds:whole idle:whole",
     "tidy-first": "anchor:text refactoring:text",
     "tests-frozen-refused": "exit:(1|2) reason:text,empty",

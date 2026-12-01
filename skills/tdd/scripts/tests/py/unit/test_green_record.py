@@ -1,0 +1,86 @@
+"""In-process cases for veri/green_record.py, timed-test-run.sh's record of green runs."""
+import importlib
+import json
+
+import pytest
+
+
+@pytest.fixture
+def green_record(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    return importlib.import_module("veri.green_record")
+
+
+def _held(tmp_path):
+    return json.loads((tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")).read_text())
+
+
+def test_issue_4860_writing_a_record_for_a_tree_removes_every_other_trees_records(tmp_path, green_record):
+    green_record.write(str(tmp_path), "fast", ["make", "unit"], "a" * 40, None, "old fast\n")
+    green_record.write(str(tmp_path), "changed", ["make", "test", "TESTS=t"], "a" * 40, None, "old changed\n")
+
+    green_record.write(str(tmp_path), "fast", ["make", "unit"], "b" * 40, None, "new fast\n")
+
+    assert _held(tmp_path) == {"tree": "b" * 40, "records": {
+        json.dumps(["fast", ["make", "unit"], None]): {"exit": 0, "text": "new fast\n"}}}
+
+
+def test_issue_4860_writing_a_record_keeps_the_same_trees_records_under_another_tier_or_command(tmp_path, green_record):
+    top = str(tmp_path)
+    green_record.write(top, "fast", ["make", "unit"], "a" * 40, "f" * 64, "fast\n")
+    green_record.write(top, "fast", ["make", "unit", "-x"], "a" * 40, "f" * 64, "fast x\n")
+
+    green_record.write(top, "changed", ["make", "test", "TESTS=t"], "a" * 40, "f" * 64, "changed\n")
+
+    found = [green_record.find(top, tier, command, "a" * 40, "f" * 64) for tier, command in (
+        ("fast", ["make", "unit"]), ("fast", ["make", "unit", "-x"]), ("changed", ["make", "test", "TESTS=t"]))]
+    assert found == ["fast\n", "fast x\n", "changed\n"]
+
+
+@pytest.mark.parametrize("content", ["", "not json", "[]", '{"tree": "%s"}' % ("a" * 40),
+                                     '{"tree": "%s", "records": {"[\\"fast\\", [\\"t\\"], null]": {"exit": 1, "text": "x"}}}'
+                                     % ("a" * 40)])
+def test_issue_4860_a_record_file_not_of_the_records_shape_or_holding_no_exit_0_reuses_nothing(
+        content, tmp_path, green_record):
+    file = tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")
+    file.parent.mkdir(parents=True)
+    file.write_text(content)
+
+    assert green_record.find(str(tmp_path), "fast", ["t"], "a" * 40, None) is None
+
+
+def test_issue_4860_the_record_file_of_a_linked_worktree_lies_under_its_main_working_tree(tmp_path, monkeypatch):
+    green_record = importlib.import_module("veri.green_record")
+    main, gitdir, wt = tmp_path / "main", tmp_path / "main" / ".git" / "worktrees" / "7", tmp_path / "main" / ".tdd" / "wt" / "7"
+    gitdir.mkdir(parents=True)
+    wt.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    (wt / ".git").write_text(f"gitdir: {gitdir}\n")
+
+    assert green_record.path(str(wt)) == str(main / ".tdd" / "test-records" / "7.json")
+
+
+@pytest.mark.parametrize("failing", ["rev-parse", "add", "write-tree"])
+def test_issue_4860_a_failing_git_call_gives_no_tree(failing, tmp_path, fake_processes, green_record):
+    def answer(line, **kwargs):
+        name = line.split()[1]
+        return (1 if name == failing else 0, ".git/index\n" if name == "rev-parse" else "a" * 40 + "\n", "")
+
+    fake = fake_processes.answers({"git": answer})
+
+    assert (green_record.tree(str(tmp_path)), fake.calls[-1].split()[1]) == (None, failing)
+
+
+def test_issue_4860_a_missing_git_gives_no_tree(tmp_path, fake_processes, green_record):
+    fake_processes.answers({"git": FileNotFoundError(2, "no git")})
+
+    assert green_record.tree(str(tmp_path)) is None
+
+
+def test_issue_4860_drop_deletes_the_record_file_and_names_it_or_answers_none_when_there_is_none(tmp_path, green_record):
+    top = str(tmp_path)
+    green_record.write(top, "fast", ["t"], "a" * 40, None, "x\n")
+    file = str(tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json"))
+
+    assert (green_record.drop(top), green_record.drop(top)) == (file, None)

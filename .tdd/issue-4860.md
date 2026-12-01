@@ -1,20 +1,20 @@
 # Plan for #4860 — A green test run recorded by tree sha is reused instead of rerun
 
-- [ ] After a run exiting 0 on a clean worktree, `timed-test-run.sh` writes one record to `.tdd/test-records/<worktree directory name>.json` under the main working tree (`run_dir.main_tree_from_files`), filed under its tier and keyed on the worktree's tree (`git write-tree`, with no `GIT_INDEX_FILE` of its own), the command and the sha256 of the main checkout's `requirements-dev.txt`; the record holds the exit code and the text the runner printed and no other field ⟦criterion 1⟧
-- [ ] A `timed-test-run.sh` run exiting non-zero writes no record ⟦criterion 4⟧
-- [ ] The record's tree key covers the worktree's uncommitted edits to tracked files and its untracked, not-ignored files ⟦criterion 1⟧
-- [ ] Computing the record's tree key leaves the worktree's own index (`git diff --cached`, the index file's content) unchanged: the key is `git write-tree` of a temporary `GIT_INDEX_FILE`, copied from the worktree's index, staging every tracked and every untracked, not-ignored file ⟦criterion 1⟧
-- [ ] When a git call computing the record's tree key fails (before or after the command), `timed-test-run.sh` still runs the command and returns its status, and writes no record and reuses none
-- [ ] In a main checkout with no `requirements-dev.txt`, the record's lock hash is null: a green run is recorded and a later identical run reuses it, while a `requirements-dev.txt` appearing since makes it not reused
-- [ ] A `timed-test-run.sh` run during which the worktree's tree changed (the key's tree computed before and after the command differs) writes no record ⟦criterion 5⟧
-- [ ] Writing a record for a tree removes the record file's records for every other tree ⟦criterion 6⟧
-- [ ] Writing a record for a tree keeps the file's records for that same tree under another tier or another command, so a `changed` record does not drop the `fast` one ⟦criterion 6⟧
-- [ ] Given a record for the same tier, command, tree and lock hash, `timed-test-run.sh` does not run the command (pinned with an in-process spy on the command run): it prints the recorded text and a line `timed-test-run.sh: reused the green run recorded for tree <sha>`, exits 0, and writes its `test-run` event with `seconds=0` and a `reused=1` key declared in `veri/event_table.py` ⟦criterion 2⟧
-- [ ] A record whose tree differs from the current one (an untracked, not-ignored file added since it was recorded) is not reused: the command runs ⟦criterion 3⟧
-- [ ] A record made before a change confined to ignored files is still reused, since that change leaves the tree key unchanged ⟦criterion 1⟧
-- [ ] A record whose command differs from the current one is not reused: the command runs ⟦criterion 3⟧
-- [ ] A record whose lock hash differs from the current sha256 of `requirements-dev.txt` is not reused: the command runs ⟦criterion 3⟧
-- [ ] A record made by another tier with the same command, tree and lock hash is not reused: the command runs
+- [x] After a run exiting 0 on a clean worktree, `timed-test-run.sh` writes one record to `.tdd/test-records/<worktree directory name>.json` under the main working tree (`run_dir.main_tree_from_files`), filed under its tier and keyed on the worktree's tree (`git write-tree`, with no `GIT_INDEX_FILE` of its own), the command and the sha256 of the main checkout's `requirements-dev.txt`; the record holds the exit code and the text the runner printed and no other field ⟦criterion 1⟧
+- [x] A `timed-test-run.sh` run exiting non-zero writes no record ⟦criterion 4⟧
+- [x] The record's tree key covers the worktree's uncommitted edits to tracked files and its untracked, not-ignored files ⟦criterion 1⟧
+- [x] Computing the record's tree key leaves the worktree's own index (`git diff --cached`, the index file's content) unchanged: the key is `git write-tree` of a temporary `GIT_INDEX_FILE`, copied from the worktree's index, staging every tracked and every untracked, not-ignored file ⟦criterion 1⟧
+- [x] When a git call computing the record's tree key fails (before or after the command), `timed-test-run.sh` still runs the command and returns its status, and writes no record and reuses none
+- [x] In a main checkout with no `requirements-dev.txt`, the record's lock hash is null: a green run is recorded and a later identical run reuses it, while a `requirements-dev.txt` appearing since makes it not reused
+- [x] A `timed-test-run.sh` run during which the worktree's tree changed (the key's tree computed before and after the command differs) writes no record ⟦criterion 5⟧
+- [x] Writing a record for a tree removes the record file's records for every other tree ⟦criterion 6⟧
+- [x] Writing a record for a tree keeps the file's records for that same tree under another tier or another command, so a `changed` record does not drop the `fast` one ⟦criterion 6⟧
+- [x] Given a record for the same tier, command, tree and lock hash, `timed-test-run.sh` does not run the command (pinned with an in-process spy on the command run): it prints the recorded text and a line `timed-test-run.sh: reused the green run recorded for tree <sha>`, exits 0, and writes its `test-run` event with `seconds=0` and a `reused=1` key declared in `veri/event_table.py` ⟦criterion 2⟧
+- [x] A record whose tree differs from the current one (an untracked, not-ignored file added since it was recorded) is not reused: the command runs ⟦criterion 3⟧
+- [x] A record made before a change confined to ignored files is still reused, since that change leaves the tree key unchanged ⟦criterion 1⟧
+- [x] A record whose command differs from the current one is not reused: the command runs ⟦criterion 3⟧
+- [x] A record whose lock hash differs from the current sha256 of `requirements-dev.txt` is not reused: the command runs ⟦criterion 3⟧
+- [x] A record made by another tier with the same command, tree and lock hash is not reused: the command runs
 - [ ] When a leaf whose name does not start with `verify-` exits, whatever its status, `supervise.sh` deletes that worktree's record file (`.tdd/test-records/<worktree directory name>.json` under the main working tree) and writes one `test-records-dropped` event, declared in `veri/event_table.py`, naming the leaf and the file; pinned by a case where a stub leaf writes a record ⟦criterion 7⟧
 - [ ] A `verify-*` leaf's record file is left in place when it exits, and no `test-records-dropped` event is written ⟦criterion 8⟧
 - [ ] When a leaf whose name does not start with `verify-` exits and the worktree has no record file, `supervise.sh` writes no `test-records-dropped` event ⟦criterion 7⟧

@@ -552,3 +552,157 @@ def test_4456_a_malformed_idle_line_is_no_test_stretch_event_and_the_commands_ex
     code = timed_test_run.main(["fast", "a", "make", "test", "TESTS=a"])
 
     assert (code, [r["event"] for r in events.records()]) == (7, ["test-run"])
+
+
+@pytest.fixture
+def worktree(tmp_path, monkeypatch, events):
+    """tmp_path as a worktree (a `.git` directory, so it is its own main tree), its tree key fed in-process: each call
+    of green_record.tree answers the next of `worktree.trees` (None as a failed git call)."""
+    import green_record
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    events.refuse_event_sh()
+
+    class Tree:
+        trees = []
+        asked = 0
+        file = tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")
+
+        def records(self):
+            return json.loads(self.file.read_text()) if self.file.is_file() else None
+
+    held = Tree()
+
+    def tree(top):
+        held.asked += 1
+        return held.trees.pop(0)
+
+    monkeypatch.setattr(green_record, "tree", tree)
+    return held
+
+
+def _lock(tmp_path):
+    import hashlib
+    path = tmp_path / "requirements-dev.txt"
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def test_issue_4860_a_run_exiting_0_writes_one_record_under_its_tier_keyed_on_tree_command_and_lock_holding_exit_and_text_only(
+        tmp_path, capfd, calls, events, worktree, timed_test_run):
+    (tmp_path / "requirements-dev.txt").write_text("pytest==9\n")
+    worktree.trees = ["a" * 40, "a" * 40]
+    calls.status = lambda args: 0
+
+    code = timed_test_run.main(["fast", "", "make", "unit"])
+
+    out = capfd.readouterr().out
+    key = json.dumps(["fast", ["make", "unit"], _lock(tmp_path)])
+    assert (code, worktree.records()) == (0, {"tree": "a" * 40, "records": {key: {"exit": 0, "text": out}}})
+
+
+@pytest.mark.parametrize("status", [1, 2, 7, 127])
+def test_issue_4860_a_run_exiting_non_zero_writes_no_record(status, capfd, calls, events, worktree, timed_test_run):
+    worktree.trees = ["a" * 40, "a" * 40]
+    calls.status = lambda args: status
+
+    code = timed_test_run.main(["fast", "", "make", "unit"])
+
+    capfd.readouterr()
+    assert (code, worktree.records()) == (status, None)
+
+
+@pytest.mark.parametrize("trees", [[None, "a" * 40], ["a" * 40, None], [None, None]],
+                         ids=["before", "after", "both"])
+def test_issue_4860_a_failing_tree_key_git_call_still_runs_the_command_returns_its_status_and_records_or_reuses_nothing(
+        trees, capfd, calls, events, worktree, timed_test_run):
+    import green_record
+    green_record.write(os.getcwd(), "fast", ["make", "unit"], None, None, "recorded under no tree\n")
+    before = worktree.records()
+    worktree.trees = list(trees)
+    calls.status = lambda args: 0
+
+    code = timed_test_run.main(["fast", "", "make", "unit"])
+
+    out = capfd.readouterr().out
+    assert (code, calls, worktree.records(), "reused" in out) == (0, [["make", "unit"]], before, False)
+
+
+def test_issue_4860_with_no_requirements_dev_txt_the_lock_is_null_a_green_run_is_reused_and_a_lock_appearing_since_is_not(
+        tmp_path, capfd, calls, events, worktree, timed_test_run):
+    worktree.trees = ["a" * 40] * 5
+    calls.status = lambda args: 0
+
+    first = timed_test_run.main(["fast", "", "make", "unit"])
+    capfd.readouterr()
+    second = timed_test_run.main(["fast", "", "make", "unit"])
+    reused = capfd.readouterr().out
+    (tmp_path / "requirements-dev.txt").write_text("pytest==9\n")
+    third = timed_test_run.main(["fast", "", "make", "unit"])
+    capfd.readouterr()
+
+    assert (first, second, third, len(calls)) == (0, 0, 0, 2)
+    assert "reused the green run recorded for tree " + "a" * 40 in reused
+    assert json.dumps(["fast", ["make", "unit"], None]) in worktree.records()["records"]
+
+
+def test_issue_4860_a_run_during_which_the_tree_changed_writes_no_record(capfd, calls, events, worktree, timed_test_run):
+    worktree.trees = ["a" * 40, "b" * 40]
+    calls.status = lambda args: 0
+
+    code = timed_test_run.main(["fast", "", "make", "unit"])
+
+    capfd.readouterr()
+    assert (code, worktree.records()) == (0, None)
+
+
+def test_issue_4860_a_matching_record_is_reused_without_running_printing_its_text_and_the_reuse_line_with_a_reused_event(
+        tmp_path, monkeypatch, capfd, calls, events, worktree, timed_test_run):
+    (tmp_path / "requirements-dev.txt").write_text("pytest==9\n")
+    worktree.trees = ["a" * 40] * 3
+    calls.status = lambda args: 0
+    timed_test_run.main(["changed", "t.py", "make", "test", "TESTS=t.py"])
+    printed = capfd.readouterr().out
+    ran = []
+    monkeypatch.setattr(timed_test_run, "run", lambda command, log: ran.append(command) or 0)
+    pathlib.Path(".tdd/events.jsonl").unlink()
+
+    code = timed_test_run.main(["changed", "t.py", "make", "test", "TESTS=t.py"])
+
+    out, err = capfd.readouterr()
+    assert (code, ran, err) == (0, [], "")
+    assert out == printed + "timed-test-run.sh: reused the green run recorded for tree " + "a" * 40 + "\n"
+    assert [(r["event"], r["tier"], r["seconds"], r["status"], r.get("reused")) for r in events.records()] == [
+        ("test-run", "changed", "0", "0", "1")]
+
+
+@pytest.mark.parametrize("change", ["command", "lock", "tier"])
+def test_issue_4860_a_record_whose_command_lock_or_tier_differs_is_not_reused_and_the_command_runs(
+        change, tmp_path, capfd, calls, events, worktree, timed_test_run):
+    (tmp_path / "requirements-dev.txt").write_text("pytest==9\n")
+    worktree.trees = ["a" * 40] * 4
+    calls.status = lambda args: 0
+    timed_test_run.main(["fast", "", "make", "unit"])
+    capfd.readouterr()
+    argv = {"command": ["fast", "", "make", "unit", "-x"], "lock": ["fast", "", "make", "unit"],
+            "tier": ["all", "", "make", "unit"]}[change]
+    if change == "lock":
+        (tmp_path / "requirements-dev.txt").write_text("pytest==10\n")
+
+    code = timed_test_run.main(argv)
+
+    out = capfd.readouterr().out
+    assert (code, len(calls), "reused" in out) == (0, 2, False)
+
+
+def test_issue_4860_a_record_whose_tree_differs_is_not_reused_and_the_command_runs(
+        capfd, calls, events, worktree, timed_test_run):
+    worktree.trees = ["a" * 40, "a" * 40, "b" * 40]
+    calls.status = lambda args: 0
+    timed_test_run.main(["fast", "", "make", "unit"])
+    capfd.readouterr()
+    worktree.trees = ["b" * 40, "b" * 40]
+
+    code = timed_test_run.main(["fast", "", "make", "unit"])
+
+    out = capfd.readouterr().out
+    assert (code, len(calls), "reused" in out, worktree.records()["tree"]) == (0, 2, False, "b" * 40)
