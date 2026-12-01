@@ -22,6 +22,7 @@ def grader_finds_no_contradiction(monkeypatch):
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
 
 
 def test_3567_an_issue_whose_requirements_rows_are_all_new_identical_or_reword_marked_exits_0(tmp_path, run_cli, grader_finds_no_contradiction):
@@ -503,6 +504,7 @@ def test_4852_the_contradiction_grader_runs_on_the_model_grader_conf_names(tmp_p
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -529,6 +531,7 @@ def test_4852_a_held_row_the_issue_rewords_is_not_put_to_the_grader_while_the_ot
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
@@ -543,3 +546,32 @@ def test_4852_a_held_row_the_issue_rewords_is_not_put_to_the_grader_while_the_ot
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, [("The widget is blue." in p, "The widget is round." in p) for p in prompts]) == (0, [(False, True)]), (code, out, err)
+
+
+def test_4852_the_contradiction_grader_gets_the_effort_and_python_grade_prose_hands_its_grader(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    grade_prose = importlib.import_module("veri.grade_prose")
+    leaf = importlib.import_module("veri.leaf")
+    handed = []
+
+    def launch(name, prompt, *args, env=None):
+        handed.append((args, (env or {}).get("PATH", "").startswith("/modern/bin:")))
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "claude-sonnet-5-5", "effort": "low"})
+    monkeypatch.setattr(grade_prose, "modern_python_dir", lambda: "/modern/bin:")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F9 | The widget is round. | shape |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, handed) == (0, [(("--effort", "low"), True)]), (code, out, err)
