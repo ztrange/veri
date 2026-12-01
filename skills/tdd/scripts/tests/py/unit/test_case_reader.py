@@ -209,3 +209,11 @@ def test_is_test_path_still_reads_a_test_named_veri_module_as_a_test_in_a_foreig
     monkeypatch.chdir(tmp_path)
 
     assert case_reader.is_test_path("skills/tdd/scripts/veri/test_budget.py") is True
+
+
+def test_is_test_path_still_reads_a_veri_unit_test_file_as_a_test_in_the_veri_tree_4846(tmp_path, monkeypatch):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "skills/tdd/scripts/tests/py").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+
+    assert case_reader.is_test_path("skills/tdd/scripts/tests/py/unit/test_x.py") is True
