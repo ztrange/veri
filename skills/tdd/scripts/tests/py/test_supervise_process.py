@@ -4,6 +4,7 @@ import importlib
 import json
 import os
 import pathlib
+import signal
 import subprocess
 import sys
 import time
@@ -5343,3 +5344,32 @@ def test_issue_4860_a_leaf_exiting_with_no_record_file_writes_no_test_records_dr
                          cwd=work, capture_output=True, text=True, env=env)
 
     assert (ran.returncode, file.exists(), _dropped(work)) == (0, False, []), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: a verdict-* wrapper's stub leaf writes its worktree's record file")
+def test_issue_4860_a_verdict_wrapper_has_its_record_file_deleted_with_one_test_records_dropped_event(tmp_path):
+    work, file, env = _records_worktree(tmp_path)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-green", "sh", "-c", WRITES_RECORD % 0],
+                         cwd=work, capture_output=True, text=True, env=env)
+
+    assert (ran.returncode, file.exists(), _dropped(work)) == (0, False, [("verdict-green", str(file))]), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: SIGTERM reaches supervise while its stub developer leaf,"
+                     " having written the record file, sleeps")
+def test_issue_4860_a_signalled_supervise_deletes_the_record_file_with_one_test_records_dropped_event(tmp_path):
+    work, file, env = _records_worktree(tmp_path)
+    leaf = 'mkdir -p .tdd/test-records && echo "{}" > .tdd/test-records/work.json; sleep 60'
+    proc = subprocess.Popen([str(SCRIPTS / "supervise.sh"), "develop-green-1", "sh", "-c", leaf],
+                            cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, env=env)
+    deadline = time.monotonic() + 20
+    while not file.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    written = file.exists()
+    proc.send_signal(signal.SIGTERM)
+    _, err = proc.communicate(timeout=20)
+
+    assert (written, proc.returncode, file.exists(), _dropped(work)) == (
+        True, 2, False, [("develop-green-1", str(file))]), err
