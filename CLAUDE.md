@@ -187,11 +187,7 @@ reported as a broken run, never a test failure); without the line the leaf gets 
 lines and the saved file's path. veri's own tree keeps `make test TESTS="<those paths>"`, since its leg needs make's
 offline environment, and a bounded report: the counts, at most 10 failing cases each with its first failure line,
 how many it cut, and the saved file's path; its own quiet line is what `detect-test-command.sh` and `/vinstall` read.
-A green run is recorded by the worktree's tree, the command and the venv lock's hash, and a leaf running the same tier on
-the same tree gets the recorded result instead of a rerun (#4860). The record lives outside the worktree's tree and holds
-only the exit code and the printed text, so the verifier stays blind. It is trusted only because `supervise.sh` deletes
-it whenever a non-verifier leaf exits, and the green half writes the head's records itself, outside any leaf, before
-verify-green.
+A green run is reused, not rerun, on the same tree, command and venv lock (#4860; `SCRIPTS.md`, `affected-suites.sh`).
 `make test`, the
 **full suite**, runs once per PR before the PR is readied, again per repair step a red result
 appends (#539), and on the rebased tip if the Draft PR step rebased (#1026) — unless
