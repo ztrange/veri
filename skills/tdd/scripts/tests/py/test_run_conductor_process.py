@@ -6161,3 +6161,16 @@ def test_a_git_operations_outage_launch_whose_local_carried_pin_is_rejected_runs
     err = capfdbinary.readouterr().err.decode()
 
     assert ("3" * 40 in err, [call for call in calls if runs_update_veri(call)], len(launches)) == (True, [], 1)
+
+
+@pytest.mark.parametrize("reachable", ["Issues", "API Requests"])
+def test_an_outage_file_naming_issues_or_api_requests_beside_git_operations_leaves_every_fetch_of_the_launch(
+        reachable, tmp_path, monkeypatch, capfdbinary):
+    base = str(SCRIPTS.parent)
+
+    calls, launches = outage_launch(tmp_path, monkeypatch, ["Git Operations", reachable])
+    capfdbinary.readouterr()
+
+    assert ([call for call in calls if runs_update_veri(call)] != [],
+            ["git", "fetch", "-q", "origin", "+refs/veri/runs/4242:refs/veri/runs/4242"] in calls,
+            ["git", "-C", base, "fetch", "-q", "origin"] in calls, launches) == (True, True, True, [])
