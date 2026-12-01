@@ -64,7 +64,8 @@ def main(argv):
     headed = units + [skill_edit_step.unit_file(h) for h in units]
     unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
                 for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
-                for unit in graded if unit in line and unit not in headed]
+                for unit in graded
+                if re.search(r"(?<![\w./-])%s(?![\w/-]|\.\w)" % re.escape(unit), line) and unit not in headed]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
