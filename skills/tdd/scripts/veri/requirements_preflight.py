@@ -38,11 +38,15 @@ def contradiction_prompt(unit, held, added):
 
 def contradictions(unit, rows):
     """`<new-row-id> contradicts held row <held-row-id>` for each contradiction the grader names between the unit's
-    held rows and the issue's rows that are neither <reword>-marked nor held with the same text."""
+    held rows the issue does not reword and the issue's rows that are neither <reword>-marked nor held with the
+    same text."""
     path = requirements.list_path(unit)
     held = skill_edit_step.listed_texts(path, unit)
-    added = [r for r in rows if not skill_edit_step.row_id(r).endswith(skill_edit_step.REWORD)
+    reword = skill_edit_step.REWORD
+    reworded = {skill_edit_step.row_id(r)[:-len(reword)] for r in rows if skill_edit_step.row_id(r).endswith(reword)}
+    added = [r for r in rows if not skill_edit_step.row_id(r).endswith(reword)
              and held.get(skill_edit_step.row_id(r)) != requirements.split_cells(r)[2]]
+    held = {k: v for k, v in held.items() if k not in reworded}
     if not held or not added:
         return []
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:

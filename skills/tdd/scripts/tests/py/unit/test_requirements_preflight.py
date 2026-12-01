@@ -513,3 +513,33 @@ def test_4852_the_contradiction_grader_runs_on_the_model_grader_conf_names(tmp_p
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path, env={"VERI_MODEL": "claude-haiku-5-5"})
 
     assert (code, [(env or {}).get("VERI_MODEL") for env in handed]) == (0, [grade_prose.grader_model()]), (code, out, err)
+
+
+def test_4852_a_held_row_the_issue_rewords_is_not_put_to_the_grader_while_the_other_held_rows_are(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    prompts = []
+
+    def launch(name, prompt, *args, env=None):
+        with open(prompt, encoding="utf-8") as f:
+            prompts.append(f.read())
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| F7 | The widget is blue. | because |\n"
+        "| F8 | The widget is round. | shape |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| F7<reword> | The widget is azure. | hue |\n"
+        "| F9 | The widget is shiny. | gloss |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, [("The widget is blue." in p, "The widget is round." in p) for p in prompts]) == (0, [(False, True)]), (code, out, err)
