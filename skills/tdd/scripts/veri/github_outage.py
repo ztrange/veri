@@ -111,15 +111,18 @@ def held(lines):
     return [line for line in lines if is_pr(line)]
 
 
+def names_on(line):
+    """The components a status line's second field names; none on a line without one."""
+    fields = line.split("\t")
+    return fields[1].split(", ") if len(fields) > 1 else []
+
+
 def components_named(root):
     """The components the file's status lines name, each once, in first-seen order."""
     named = []
-    for line in lines_of(os.path.join(root, FILE)):
-        fields = line.split("\t")
-        if len(fields) > 1:
-            for name in fields[1].split(", "):
-                if name not in named:
-                    named.append(name)
+    for name in (name for line in lines_of(os.path.join(root, FILE)) for name in names_on(line)):
+        if name not in named:
+            named.append(name)
     return named
 
 
@@ -141,14 +144,22 @@ def write_merging(root, entries):
         os.unlink(path)
 
 
-def while_on(root, act):
-    """`act(path, lines)` on the outage file, under the lock; 3 when local mode is off."""
+def under_lock(root, act):
+    """`act(path, lines)` on the outage file, under the lock; `lines` is None when the file is absent."""
     with locked(root):
         path = os.path.join(root, FILE)
-        lines = lines_of(path)
+        return act(path, lines_of(path))
+
+
+def while_on(root, act):
+    """`act(path, lines)` on the outage file, under the lock; 3 when local mode is off."""
+
+    def on(path, lines):
         if lines is None:
             return 3, []
         return act(path, lines)
+
+    return under_lock(root, on)
 
 
 def hold_first(lines, url):
@@ -169,13 +180,13 @@ def enter(root, url, world):
         return 2, ["no answer from GitHub's status page: %s" % cause]
     if code != 1:
         return 1, ["unexplained"] + [line for line in status if line != "up"]
-    with locked(root):
-        path = os.path.join(root, FILE)
-        lines = lines_of(path)
-        word = "entered" if lines is None else "held"
+
+    def record(path, lines):
         write(path, status + [url, MARKER] if lines is None else hold_first(lines, url))
         write_merging(root, [entry_ for entry_ in merging_of(root) if entry_[0] != url])
-    return 0, [word] + status
+        return "entered" if lines is None else "held"
+
+    return 0, [under_lock(root, record)] + status
 
 
 def hold(root, url):
