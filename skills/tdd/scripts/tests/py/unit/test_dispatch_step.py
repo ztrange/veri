@@ -266,3 +266,14 @@ def test_4838_a_blocked_queue_whose_pending_run_takes_the_last_slot_prints_no_qu
 
     closing = [line for line in world.said if not line.startswith("skip ")]
     assert (held, first, code, closing) == (None, [], 0, ["silent-exit 7\n"])
+
+
+def test_4838_an_empty_queue_with_a_restarting_pending_run_prints_no_queue_empty_and_keeps_watching(dispatch):
+    unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable("")
+    world = FakeWorld({"queue": unreadable, "restarting": ["7"]})
+    state = dispatch.State(target=2)
+    state.seen = ["7"]
+
+    state, code = dispatch.step(state, world)
+
+    assert (code, world.said, state.pending) == (None, [], ["7"])
