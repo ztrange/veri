@@ -904,7 +904,8 @@ def snapshot(record_file, step):
 
 def restore(record_file, step):
     """`restore --step`: return each file `check --step` would name to the content `diff --step` diffs it from,
-    touching no other file; the exit code, 2 where `check` gives no answer or a file cannot be written."""
+    removing it where there is none, touching no other file; the exit code, 2 where `check` gives no answer or a file
+    cannot be written."""
     record_file = os.path.abspath(record_file)
     changed = _changed(record_file, step)
     if changed is None:
@@ -912,9 +913,12 @@ def restore(record_file, step):
     try:
         for name, expected in changed:
             base = _base_text(record_file, name, expected, probe_head=True)
-            if base is not None:
-                with open(name, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
-                    handle.write(base)
+            if base is None:
+                if os.path.exists(name):
+                    os.remove(name)
+                continue
+            with open(name, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
+                handle.write(base)
     except OSError as error:
         return _no_answer(error)
     return 0
