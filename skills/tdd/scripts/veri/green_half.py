@@ -2,6 +2,7 @@
 1-3), made in one call after a clean red-half.sh (PRD 027.5)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import shlex
 import sys
 
 import event_log
@@ -12,6 +13,7 @@ import ledger
 import plan_publish
 import replaces_case
 import run_dir
+import run_line
 from ledger import handed_out
 
 NAME = "green-half"
@@ -23,7 +25,7 @@ LEDGER = run_dir.ledger("", "%s")
 # when one is a script SKILL.md's Green section does not name, save two it exempts by name (FC19).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "suite-reported.sh",
-         "tests-frozen.sh", "event.sh", "run-verdict.sh", "comment.sh", "graded-changed.sh", "tick-ledger.sh",
+         "tests-frozen.sh", "event.sh", "timed-test-run.sh", "affected-suites.sh", "run-verdict.sh", "comment.sh", "graded-changed.sh", "tick-ledger.sh",
          "push-branch.sh", "pr-body.sh")
 
 
@@ -121,10 +123,54 @@ def launch_verdict(where, n, wt, settled, step, values):
     """verdict-green's launch, stopping at <where>: the one set of run-verdict.sh arguments green-half.sh and
     revise.sh's re-verify share (PRD 038.9 RVS13)."""
     fast = settled["fast_cmd"]
+    branch_base = fused_step.branch_base(where, wt, n)
+    pre_run(n, wt, step, fast, branch_base)
     fused.launch(where, wt, "verdict-green", "run-verdict.sh", "--step", step, "--fast-cmd", fast,
-                 "--branch-base", fused_step.branch_base(where, wt, n), "green", SPEC % n,
+                 "--branch-base", branch_base, "green", SPEC % n,
                  values["test_path"], values["target_test"], env=fused.step_env(n, step, VERI_TEST_CMD=fast),
                  out=".tdd/verify-green.reason", err=".tdd/verify-green.err")
+
+
+def pre_run(n, wt, step, fast, branch_base):
+    """verify-green's fast and `changed` runs made first, on the worktree, outside any leaf (#4860), so the
+    verifier's identical runs find timed-test-run.sh's green record instead of rerunning: develop-green's own records
+    are dropped when it exits, since no record a developer leaf leaves is trusted. Each is a best effort, its output
+    in a `.tdd/` file: a non-zero exit, a failed affected-suites.sh or a command it cannot build only leaves the
+    verifier to make the run itself, so none stops the half."""
+    env = fused.step_env(n, step, VERI_TEST_CMD=fast)
+    _quietly(wt, env, ".tdd/green-pre-run-fast.out", "timed-test-run.sh", "fast", "", *shlex.split(fast))
+    code, out = _quietly(wt, env, ".tdd/green-pre-run-affected.out", "affected-suites.sh", "HEAD")
+    paths = [line for line in out.splitlines() if line.strip()] if code == 0 else []
+    command = changed_command(wt, branch_base, paths) if paths else None
+    if command:
+        _quietly(wt, env, ".tdd/green-pre-run-changed.out", "timed-test-run.sh", "changed", " ".join(paths), *command)
+
+
+def changed_command(wt, branch_base, paths):
+    """The argv a leaf's `changed` run over <paths> is, from the run line its prompt is given (run_line.run_lines),
+    or None when the project declares no test command or the branch base does not resolve."""
+    try:
+        line, _ = run_line.run_lines(wt, branch_base)
+    except run_line.BaseUnresolved:
+        return None
+    if line == run_line.UNDECLARED:
+        return None
+    joined = " ".join(paths) if line in run_line.OWN else shlex.join(paths)
+    return shlex.split(os.fsdecode(line).replace("<those paths>", joined))
+
+
+def _quietly(wt, env, out, name, *args):
+    """(code, the file's text) of one best-effort call whose stdout goes to <out> under <wt>; (2, "") when it
+    cannot start."""
+    try:
+        code, _, _ = fused.call(fused.script(name), *args, cwd=wt, env=env, out=out)
+    except OSError:
+        return 2, ""
+    try:
+        with open(os.path.join(wt, out), errors="surrogateescape") as f:
+            return code, f.read()
+    except OSError:
+        return code, ""
 
 
 def finish(n, wt, step, values):

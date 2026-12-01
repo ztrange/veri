@@ -1327,3 +1327,34 @@ def test_4885_a_red_revise_reverify_reject_beside_a_stale_test_text_green_reason
 
     assert (code, out.splitlines()[-1]) == (3, "waiting on revise-red-2"), out + err
     assert fake.launched() == ["revise-red-1", "verdict-red", "revise-red-2"]
+
+
+def test_4860_green_re_verify_runs_the_fast_and_changed_tiers_through_timed_test_run_before_relaunching_verdict_green(
+        revise, monkeypatch):
+    monkeypatch.setattr(importlib.import_module("veri.run_line"), "run_lines",
+                        lambda root=".", branch_base="": importlib.import_module("veri.run_line").OWN)
+    revise(answers={("wait-leaf.sh", "revise-green-1"): (3, "")})
+    (revise.wt / ".tdd" / "green-pre-run-affected.out").write_text("tests/test_a.py\n")
+    code, out, err, fake = revise(answers={("wait-leaf.sh", "verdict-green"): (3, "")})
+
+    names = fake.names()
+    runs = [c[1][:1] for c in fake.calls if c[0] == "timed-test-run.sh"]
+    assert (code, runs) == (3, [("fast",), ("changed",)]), out
+    last = max(i for i, name in enumerate(names) if name == "timed-test-run.sh")
+    assert last < names.index("detach-leaf.sh")
+
+
+def test_4860_red_refactor_and_diff_re_verifies_run_no_tier_through_timed_test_run(revise):
+    _red(revise)
+    red = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT), argv=("12", "red"),
+                 missing=("red-half",))[3]
+    _refactor(revise)
+    refactor = revise(argv=("12", "refactor"))[3]
+    _diff_files(revise)
+    revise(argv=("12", "diff"), missing=("red-half",), answers={("wait-leaf.sh", "revise-diff-1"): (3, "")})
+    diff = revise(argv=("12", "diff"), missing=("red-half",), answers={("wait-leaf.sh", "verdict-diff"): (3, "")})[3]
+
+    assert [fake.launched()[-1] for fake in (red, refactor, diff)] == ["verdict-red", "verdict-refactor",
+                                                                     "verdict-diff"]
+    assert [name for fake in (red, refactor, diff) for name in fake.names()
+            if name in ("timed-test-run.sh", "affected-suites.sh")] == []
