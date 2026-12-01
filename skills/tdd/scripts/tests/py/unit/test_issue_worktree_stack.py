@@ -242,3 +242,19 @@ def test_a_git_operations_outage_cut_with_no_local_stack_exits_2_naming_it_with_
     err = capsys.readouterr().err
     assert (code, added(fake), talks_to_origin(fake), "Git Operations" in err, "local stack" in err) == (
         2, [], [], True, True)
+
+
+@pytest.mark.parametrize("components", ["Issues, Git Operations", "API Requests, Git Operations"])
+def test_an_outage_naming_issues_or_api_requests_beside_git_operations_keeps_every_origin_call_of_the_cut(
+        fake_processes, tmp_path, capsys, issue_worktree, components):
+    fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=True))
+    git_operations_outage(tmp_path, components)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    assert (code, talks_to_origin(fake), added(fake)) == (0, [
+        "git ls-remote --heads origin refs/heads/tdd/7-*",
+        "git ls-remote --symref origin HEAD",
+        "git ls-remote --heads origin refs/heads/stack",
+        "git fetch -q origin +refs/heads/stack:refs/remotes/origin/stack"],
+        ["git worktree add -q --no-track -b tdd/7-slug %s origin/stack" % path])
