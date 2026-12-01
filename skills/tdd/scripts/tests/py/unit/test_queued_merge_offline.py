@@ -186,10 +186,10 @@ def test_while_the_outage_file_exists_a_stacked_run_joins_the_local_stack_with_n
     order = [c for c in world.calls if c.startswith(("merge-lock.sh", wt + "rebase", "sh -c", "prose-owed.sh",
                                                      wt + "update-ref"))]
     assert (code, world.networked(), world.pulls) == (0, [], []), err
-    assert order[:4] == ["merge-lock.sh take --pid %s" % PID, wt + "rebase stack", "sh -c make unit",
-                         "prose-owed.sh " + world.wt], err
-    assert (world.local, order[-2:]) == (world.head[-1], [
-        wt + "update-ref refs/heads/stack %s %s" % (world.head[-1], LOCAL_STACK), "merge-lock.sh release --pid %s" % PID]), err
+    assert (world.local, order) == (world.head[-1], [
+        "merge-lock.sh take --pid %s" % PID, wt + "rebase stack", "sh -c make unit", "prose-owed.sh " + world.wt,
+        "sh -c make test", wt + "update-ref refs/heads/stack %s %s" % (world.head[-1], LOCAL_STACK),
+        "merge-lock.sh release --pid %s" % PID]), err
 
 
 def test_an_offline_join_whose_cut_recorded_the_stack_sha_replays_only_the_runs_commits_onto_the_local_stack(
