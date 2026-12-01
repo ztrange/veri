@@ -6,14 +6,14 @@ Steps done: 4 of 4 planned.
 Outcome: the run was stopped — mode at-ledger, at green.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.49 over 167 turns, in 5 sessions, on opus (estimate).
+Conductor own spending: $9.66 over 170 turns, in 5 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 85283 tokens, largest 116834 tokens
 Conductor context: first turn 85264 tokens, largest 114659 tokens
 Conductor context: first turn 85417 tokens, largest 116655 tokens
 Conductor context: first turn 85417 tokens, largest 117035 tokens
 Conductor context: first turn 42083 tokens, largest 85608 tokens
-Conductor context: first turn 85460 tokens, largest 105382 tokens
+Conductor context: first turn 85460 tokens, largest 117846 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -182,6 +182,9 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 160 | $0.03 | 103637 |
 | 161 | $0.03 | 104991 |
 | 162 | $0.02 | 105382 |
+| 163 | $0.03 | 106494 |
+| 164 | $0.07 | 113177 |
+| 165 | $0.06 | 117846 |
 
 #### Conductor comments, by family
 
@@ -206,7 +209,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 93 | 7.11 |
+| between | 96 | 7.27 |
 | develop-green | 1 | 0.04 |
 | untimed | 5 | 0.00 |
 | preflight | 2 | 0.07 |
@@ -307,18 +310,18 @@ Stopped: nothing-structural
 | preflight | 5 | 5 | 0 | 0 | 0 | 0 | 1397 |
 | baseline | 5 | 5 | 0 | 0 | 0 | 0 | 944 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| push | 16 | 16 | 0 | 0 | 0 | 0 | 33 |
+| push | 17 | 17 | 0 | 0 | 0 | 0 | 35 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
 | rebase | 7 | 4 | 0 | 0 | 3 | 0 | 26 |
 | refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 3081 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
-| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 324 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 9 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 588 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 302 | 448 | 167005 | 7692312 | 1322006 | 15.57 (estimate) |
+| total | 302 | 448 | 167005 | 7692312 | 1322006 | 15.74 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
