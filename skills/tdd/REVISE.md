@@ -108,8 +108,12 @@ For attempt `k = 1 … REVISE_BUDGET`:
 
    When `<phase>` is green, run `$S/tests-frozen.sh check --step "$($S/ledger-steps.sh open < .tdd/issue-<n>.md)"` here, before the re-verify.
    Then run `$S/tests-frozen.sh check-earlier` with the step's `--except` cases, as Green's own sub-step does; its exit 1 is handled as a tests-frozen exit 1 above.
-   On tests-frozen exit 1 write a reason naming the changed file to `.tdd/verify-green.reason`, spend attempt `k`
-   as a REJECT that spends REVISE_BUDGET, and launch no verifier for that attempt. On tests-frozen exit 0 the verifier is launched as before.
+   On tests-frozen exit 1 write a reason naming the changed file to `.tdd/verify-green.reason`, then run
+   `$S/tests-frozen.sh restore --step "$($S/ledger-steps.sh open < .tdd/issue-<n>.md)"`, which returns every file the check named to its
+   frozen content, so attempt `k+1` and `develop-exhausted` start from the frozen tests: a revise leaf cannot check
+   out Red's uncommitted content, and a change left in the tree would refuse every later attempt (#4898). Spend attempt `k`
+   as a REJECT that spends REVISE_BUDGET, and launch no verifier for that attempt; a restore exit 2 is a **bail** as a
+   system failure. On tests-frozen exit 0 the verifier is launched as before.
    On tests-frozen exit 2 the check could not answer, so **bail** as a system failure, never a REJECT, and launch no verifier.
 
 5. **Re-verify (blind, same phase).** For a phase listed in `.tdd/issue-<n>-skip-verify`, no
