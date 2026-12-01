@@ -142,7 +142,7 @@ suites, or script run as a subprocess.
 **`make unit` and `make test` run pytest** over `skills/tdd/scripts/tests/py/`
 (`make unit`: `tests/py/unit/` only), launched by `skills/tdd/scripts/tests/leg/pytest_leg.py` on
 `$VERI_VENV/bin/python3` (default `~/.veri-tools/venv`, from `make install-dev`; else PATH's
-`python3`). The leg and its plugins under `tests/leg/` are production, not test files, for every check that splits
+`python3`). The leg and its plugins under `tests/leg/`, and the `veri/` modules, are production, not test files, for every check that splits
 a change into the two (`case_reader.is_test_path`: the production freeze, the red-leaf restore, the transform
 freeze), in veri's own tree only (#4262). Admission rule: no process but the interpreter. Each case times out at 30 s
 (`VERI_PYTEST_TIMEOUT`, `@pytest.mark.timeout(n)`), a `process` case, or a `tree_audit` case, with no `timeout` mark of its own at 90 s
