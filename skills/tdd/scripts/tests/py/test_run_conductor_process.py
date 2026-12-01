@@ -6132,3 +6132,10 @@ def test_a_git_operations_outage_launch_runs_no_fetch_and_reaches_preflight(tmp_
 
     launch_network = [call for call in calls if talks_to_origin(call) and call[1:3] == ["-C", base]]
     assert (launch_network, len(launches)) == ([], 1)
+
+
+def test_a_git_operations_outage_fresh_launch_runs_no_update_veri_self_update(tmp_path, monkeypatch, capfdbinary):
+    calls, launches = outage_launch(tmp_path, monkeypatch, ["Git Operations"])
+    capfdbinary.readouterr()
+
+    assert ([call for call in calls if runs_update_veri(call)], len(launches)) == ([], 1)
