@@ -46,3 +46,17 @@ def test_restore_step_returns_a_changed_recorded_test_to_its_kept_content_leaves
     assert (code, err) == (0, "")
     assert ((red / OWN).read_text(), (red / "lib.py").read_text()) == (KEPT, "two\n")
     assert run_cli(tests_frozen, ["check", "--step", STEP], cwd=red)[0] == 0
+
+
+@pytest.mark.process("a real git repository under tmp_path, its work tree restored twice")
+def test_restore_step_removes_an_untracked_test_outside_the_record_then_exits_0_with_nothing_to_restore_4898(
+        red, run_cli, tests_frozen):
+    assert run_cli(tests_frozen, ["record", "--step", STEP, OWN], cwd=red)[0] == 0
+    (red / "tests" / "test_extra.py").write_text("def test_extra():\n    pass\n")
+
+    first = run_cli(tests_frozen, ["restore", "--step", STEP], cwd=red)
+    gone = not (red / "tests" / "test_extra.py").exists()
+    second = run_cli(tests_frozen, ["restore", "--step", STEP], cwd=red)
+
+    assert (first[0], first[2], gone, second[0], second[2]) == (0, "", True, 0, "")
+    assert ((red / OWN).read_text(), (red / OLD).read_text()) == (KEPT, "def test_old():\n    assert True\n")
