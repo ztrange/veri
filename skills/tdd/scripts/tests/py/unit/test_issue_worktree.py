@@ -839,3 +839,24 @@ def test_a_symlink_beside_no_scripts_still_finds_the_real_scripts_directory(tmp_
     monkeypatch.chdir(real.parent.parent)
 
     assert (loaded.main(["7", "slug"]), capsys.readouterr()) == (2, ("", "issue-worktree: type this from the repository the issue belongs to, not from the skill's own scripts directory\n"))
+
+
+def test_main_take_over_during_a_git_operations_outage_asks_origin_nothing_and_exits_2_naming_the_outage(
+        fake_processes, tmp_path, capsys, issue_worktree):
+    main_tree = tmp_path / "repo"
+    (main_tree / ".tdd").mkdir(parents=True)
+    (main_tree / ".tdd" / "github-outage").write_text(
+        "Incident with Git\tGit Operations\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n")
+    registry = "worktree %s\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n\n" % main_tree
+    calls = routing_git(fake_processes, {
+        ("git", "worktree", "list", "--porcelain"): (0, registry, ""),
+        ("git", "show-ref", "--verify", "--quiet", "refs/heads/tdd/7-slug"): (1, "", ""),
+        ("git", "show-ref", "--verify", "--quiet", "refs/remotes/origin/tdd/7-slug"): (0, "", ""),
+        ("git", "ls-remote", "--heads", "origin", "refs/heads/tdd/7-*"): (0, "1111111\trefs/heads/tdd/7-slug\n", ""),
+        ("git", "fetch", "-q", "origin", "+refs/heads/tdd/7-slug:refs/remotes/origin/tdd/7-slug"): (0, "", "")})
+    code = issue_worktree.main(["--take-over", "7", "slug"])
+
+    err = capsys.readouterr().err
+    assert (code, "Git Operations" in err,
+            [c for c in calls if c[:2] in (["git", "ls-remote"], ["git", "fetch"]) or c[:3] == ["git", "worktree", "add"]]) == (
+        2, True, [])

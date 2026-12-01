@@ -337,6 +337,9 @@ def record_base(path, issue, stack, base_sha):
 
 
 def cut(path, branch, take_over=False, root="."):
+    if take_over and github_outage.git_operations_down(root):
+        return entry.refuse("GitHub reports a Git Operations outage, so origin's branch for the issue can be neither"
+                            " listed nor fetched — nothing to take over until it ends", prefix=PREFIX)
     if take_over:
         return take_over_cut(path, branch)
     remote_ref = "refs/remotes/origin/" + branch
