@@ -285,3 +285,32 @@ def test_malformed_rows_and_a_clashing_id_are_all_named_in_one_exit_2_4752(tmp_p
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert code == 2 and "SC1" in err and "SC2" in err and "A1" in err, (code, out, err)
+
+
+def test_4852_a_missing_numbered_path_whose_number_another_file_of_its_directory_takes_exits_2_naming_both_paths(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    (tmp_path / "docs" / "adr" / "0039-other.md").write_text("Another decision.\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Problem\n\nRecord the decision in `docs/adr/0039-new.md`.\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert code == 2 and "docs/adr/0039-new.md" in err and "docs/adr/0039-other.md" in err, (code, out, err)
+
+
+def test_4852_the_taken_number_check_reports_a_taken_numbered_path_but_neither_a_free_number_nor_an_extensionless_path(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    (tmp_path / "docs" / "adr" / "0039-other.md").write_text("Another decision.\n")
+    untaken = tmp_path / "untaken.md"
+    untaken.write_text("## Problem\n\nWrite `docs/adr/0040-free.md` under `docs/adr/0039-bare`.\n")
+    taken = tmp_path / "taken.md"
+    taken.write_text("## Problem\n\nRecord the decision in `docs/adr/0039-new.md`.\n")
+
+    untaken_code, untaken_out, untaken_err = run_cli(requirements_preflight, [str(untaken)], cwd=tmp_path)
+    taken_code, taken_out, taken_err = run_cli(requirements_preflight, [str(taken)], cwd=tmp_path)
+
+    assert (untaken_code, untaken_err) == (0, ""), (untaken_code, untaken_out, untaken_err)
+    assert taken_code == 2 and "docs/adr/0039-new.md" in taken_err and "docs/adr/0039-other.md" in taken_err, (
+        taken_code, taken_out, taken_err)
