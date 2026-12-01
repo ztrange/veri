@@ -1,0 +1,4 @@
+# Plan for #4914 — verify-plan accepts a skill-edit step planned before the code its rows describe, and the run bails UNTRACED
+
+- [ ] Update `skills/tdd/scripts/prompts/verify-plan.md`: the verifier REJECTs a plan in which a `⟦skill-edit⟧` step precedes a step that builds behaviour (what a script, a leaf or a run does) that a row of that step's unit states in the issue's `## Requirements`, its reason naming the skill-edit step and the later step it must follow (one new VL row) ⟦skill-edit⟧ ⟦criterion 1⟧
+- [ ] Update `skills/tdd/SKILL.md#2. Scope & plan → the ledger`: the plan places a unit's `⟦skill-edit⟧` step after every step that builds behaviour one of its rows states, and a row whose behaviour a later step builds goes on a skill-edit step after it (one new PL row) ⟦skill-edit⟧ ⟦criterion 2⟧
