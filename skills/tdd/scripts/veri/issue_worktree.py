@@ -391,6 +391,10 @@ def cut(path, branch, take_over=False, root="."):
                 return entry.refuse("a pull request merged into the stack branch %s claims the issue (Closes #%s):"
                                     " its run has joined and the issue stays claimed until it lands"
                                     % (stack, issue_of(branch)), prefix=PREFIX)
+        if git_down and not stack:
+            return entry.refuse("GitHub reports a Git Operations outage and CLAUDE.md names no stack branch, so there"
+                                " is no local branch to cut from without fetching origin — no branch and no worktree"
+                                " made", prefix=PREFIX)
         if stack:
             code = (local_stack_cut if git_down else stack_cut)(path, branch, stack)
             if code != 0:
