@@ -49,7 +49,9 @@ def main(argv):
         found = re.fullmatch(r"Measured: `(.+)` prints `(.+)`", line)
         if found:
             command, value = found.groups()
-            measured.append("%s: expected %s, printed %s" % (line, value, os.popen(command).read()))
+            printed = os.popen(command).read()
+            if printed.removesuffix("\n") != value:
+                measured.append("%s: expected %s, printed %s" % (line, value, printed))
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
