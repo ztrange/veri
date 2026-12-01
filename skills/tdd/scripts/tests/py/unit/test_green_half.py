@@ -132,6 +132,10 @@ def test_4027_a_replaces_case_or_ci_repair_step_is_exit_2_before_any_inner_call(
     assert (code, fake.calls) == (2, [])
 
 
+# The verifier's runs green-half.sh makes before launching it (#4860); call-sequence cases skip them.
+PRE_RUN = ("timed-test-run.sh", "affected-suites.sh")
+
+
 def _after(fake, name, first=None):
     at = fake.calls.index(fake.call(name, first))
     return fake.calls[at + 1:]
@@ -200,7 +204,7 @@ def test_4027_a_frozen_test_check_exit_1_or_2_stops_it_with_no_verifier(green, v
 def test_4027_it_checks_the_frozen_tests_then_the_earlier_steps_then_launches_verdict_green(green):
     code, out, err, fake = green()
 
-    tail = _after(fake, "suite-reported.sh")
+    tail = [c for c in _after(fake, "suite-reported.sh") if c[0] not in PRE_RUN]
     assert [(c[0], c[1]) for c in tail[:2]] == [("tests-frozen.sh", ("check", "--step", STEP)),
                                                 ("tests-frozen.sh", ("check-earlier", ".tdd/issue-12.md", "--step",
                                                                      STEP))]
@@ -414,6 +418,8 @@ def test_4027_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
 NAMED_ELSEWHERE = {
     "step-budget.sh": "RH4: the budget *The step's cost check* weighs step-cost.sh's figure against",
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
+    "timed-test-run.sh": "#4860: verify-green's fast and changed runs made first, so the verifier reuses their record",
+    "affected-suites.sh": "#4860: the test files the changed run made before verify-green covers",
 }
 
 
