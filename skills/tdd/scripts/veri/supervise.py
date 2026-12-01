@@ -330,7 +330,8 @@ def restore_production_files(before, role, env, name):
 def drop_records(role, env, name):
     """Deletes the worktree's green-run record file (#4860) when a leaf not named `verify-*` exits, whatever its
     status: a developer leaf can write any record, so none it leaves is trusted; a verifier's run is kept for the
-    next verifier. A failed delete is said on stderr and writes no event."""
+    next verifier. A failed delete is said on stderr and writes no event. The event is written for a `verdict-*`
+    wrapper too, whose empty role makes `mark` write nothing, under the caller's own context."""
     if name.startswith("verify-") or not (top := event.toplevel()):
         return
     try:
@@ -339,7 +340,8 @@ def drop_records(role, env, name):
         print(f"supervise[{name}]: could not drop the test records: {error}", file=sys.stderr)
         return
     if file:
-        mark(role, env, "test-records-dropped", f"name={name}", f"file={file}")
+        pairs = dict(pair.split("=", 1) for pair in role.split())
+        event.mark("", event.context(dict(env, **pairs)), "test-records-dropped", (f"name={name}", f"file={file}"))
 
 
 class Refusal:
@@ -531,13 +533,16 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
     return status, reason, rc, a0
 
 
-def trap(holder, exitfile, kill_poll, ignored):
+def trap(holder, exitfile, kill_poll, ignored, on_exit=lambda: None):
+    """Signals end supervise with exit 2, after killing the leaf and running `on_exit`, which drops the leaf's test
+    records (#4860): `os._exit` skips the drop `main` makes after a leaf's exit."""
     def on_signal(signum, _frame):
         if holder.launching:
             holder.held = signum
             return
         if holder.leaf is not None:
             kill_tree(holder.leaf, kill_poll)
+        on_exit()
         write_line(exitfile, 2)
         os._exit(2)
 
@@ -774,7 +779,7 @@ def main(argv):
     production = production_files() if name.startswith(("develop-red", "revise-red")) else None
     holder = LeafHolder()
     preexec = leaf_dispositions(ignored)
-    trap(holder, exitfile, kill_poll, ignored)
+    trap(holder, exitfile, kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
     tries = 0
     while True:
         status, reason, rc, a0 = attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch)
