@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 import entry
+import grade_prose
 import issue_body
 import leaf
 import ledger
@@ -46,8 +47,13 @@ def contradictions(unit, rows):
         return []
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(contradiction_prompt(unit, ["%s: %s" % item for item in held.items()], added))
+    env = dict(os.environ)
+    env.pop("VERI_MODEL_GRADER", None)
+    env["VERI_MODEL"] = grade_prose.grader_model()
+    env["VERI_LEAF_TOOLS"] = ""
+    env["VERI_LEAF_SKIP_PROJECT_CLAUDE_MD"] = "1"
     try:
-        leaf.launch(GRADER, f.name)
+        leaf.launch(GRADER, f.name, env=env)
     finally:
         os.unlink(f.name)
     with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
