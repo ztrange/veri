@@ -219,7 +219,7 @@ def test_a_value_encoded_seven_times_is_decoded_until_it_stops_changing_and_one_
     assert (carried["seven"], carried["endless"], carried["plain"]) == ("<redacted>", "<redacted>", "plain")
 
 
-@pytest.mark.parametrize("spelled", ["Studio+de+Pl%C3%BCm", "Studio de Plüm", "Studio de Pl​üm"])
+@pytest.mark.parametrize("spelled", ["Studio+de+Pl%C3%BCm", "Studio de Plüm", "Studio de Pl\u200Büm"])
 def test_a_computer_name_form_encoded_decomposed_or_split_by_a_zero_width_character_is_replaced_whole(
         tmp_path, monkeypatch, run_records, spelled):
     home, run, temp = _an_account(tmp_path, monkeypatch)

@@ -150,7 +150,7 @@ def _redactions(run, also=()):
     return steps, re.compile(pattern) if pattern else None
 
 
-ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍⁠﻿­"))
+ZERO_WIDTH = dict.fromkeys(map(ord, "\u200B‌‍⁠﻿­"))
 DECODE_PASSES = 50
 
 
