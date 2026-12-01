@@ -31,10 +31,11 @@ class Origin:
 
 
 def stacked_world(fake_processes, tmp_path, origin, stack_line="veri: stack branch: stack\n",
-                  stack_sha=(0, STACK_TIP + "\n", ""), local_stack_sha=(0, LOCAL_STACK_TIP + "\n", "")):
+                  stack_sha=(0, STACK_TIP + "\n", ""), local_stack_sha=(0, LOCAL_STACK_TIP + "\n", ""), extra=None):
     """A main clone at <tmp_path>/repo whose CLAUDE.md holds <stack_line>, origin/HEAD naming trunk, no branch for
     issue 7 anywhere, <origin> answering the stack's ls-remote, push and fetch, and `git rev-parse` of origin/stack
-    answering <stack_sha>, and of the local stack <local_stack_sha>. Returns (fake, worktree path)."""
+    answering <stack_sha>, and of the local stack <local_stack_sha>.
+    <extra> adds or overrides answers. Returns (fake, worktree path)."""
     main_tree = tmp_path / "repo"
     main_tree.mkdir()
     (main_tree / "CLAUDE.md").write_text(stack_line)
@@ -74,6 +75,7 @@ def stacked_world(fake_processes, tmp_path, origin, stack_line="veri: stack bran
         "git fetch -q origin trunk": (0, "", ""),
         "git rev-parse --verify --quiet refs/remotes/origin/stack^{commit}": stack_sha,
         "git rev-parse --verify --quiet refs/heads/stack^{commit}": local_stack_sha,
+        **(extra or {}),
     })
     return fake, path
 
@@ -219,6 +221,21 @@ def test_a_git_operations_outage_cut_runs_no_ls_remote_or_fetch_and_cuts_from_th
 
     assert (code, capsys.readouterr().out, talks_to_origin(fake), added(fake)) == (
         0, path + "\n", [], ["git worktree add -q --no-track -b tdd/7-slug %s stack" % path])
+
+
+def test_a_git_operations_outage_cut_with_origins_issue_branch_held_by_another_lane_asks_origin_nothing(
+        fake_processes, tmp_path, capsys, monkeypatch, issue_worktree):
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_view", lambda number, field: "taken:other\n",
+                        raising=False)
+    fake, path = stacked_world(fake_processes, tmp_path, Origin(stack=True), extra={
+        "git show-ref --verify --quiet refs/remotes/origin/tdd/7-slug": (0, "", ""),
+        "git ls-remote --heads origin refs/heads/tdd/7-*": (0, "1234\trefs/heads/tdd/7-slug\n", "")})
+    git_operations_outage(tmp_path)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    assert (code, talks_to_origin(fake), added(fake)) == (
+        0, [], ["git worktree add -q --no-track -b tdd/7-slug %s stack" % path])
 
 
 def test_a_git_operations_outage_cut_records_the_local_stacks_sha_as_its_base_sha(
