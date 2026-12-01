@@ -144,8 +144,11 @@ REJECT a plan holding a step whose text names more than one observable outcome: 
 
 {{LEGACY_PLAN}}
 
-A REJECT must name the criterion it fails on and state the part of it no step covers, in
-the criterion's own words, so that the plan can be rewritten from your reason alone.
+Before you write your verdict, apply every check and every REJECT paragraph to the whole plan:
+never stop at the first gap you find, and never hold one back for a later verdict. A REJECT
+names every gap you find in the plan, in one `REASON:` line: each criterion it fails on, with
+the part of it no step covers in the criterion's own words, and each REJECT paragraph the plan
+meets, with the steps it names, so that the plan can be rewritten from your reason alone.
 
 A step carrying no `⟦criterion k⟧` tag — a gap step, which the planning leaf is asked to
 write for a behaviour the issue's prose needs and no acceptance criterion covers — is never
