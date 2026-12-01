@@ -407,7 +407,7 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 - `ref(issue)`: the ref's name, `refs/veri/runs/<issue>`.
 - `delete(issue, cwd)`: deletes the ref on origin, bounded by `VERI_GIT_NETWORK_TIMEOUT`; `None` when deleted, absent or with no origin, else the reason in one line. Never raises.
 - `after_push()`: pushes the records of the issue the current branch `tdd/<n>-<slug>` names, replacing the ref; nothing on another branch; a failure is one stderr line, never raised.
-- `read(issue, name, cwd)`: the text of `.tdd/<name>` in origin's ref, fetched into the clone at `cwd` under the same ref; `None` when origin, the ref or the file is missing.
+- `read(issue, name, cwd, fetch=True)`: the text of `.tdd/<name>` in origin's ref, fetched into the clone at `cwd` under the same ref; `None` when origin, the ref or the file is missing. With `fetch` false the clone's ref is read as it stands, unfetched.
 - `redact_local(text, run, also=())`: `text` with the same two layers applied line by line for the run at `run`, each path in `also` written `<repo>` too (a line still leaking after the first is `<redacted>` whole, the other lines kept); `pr_body` passes every PR body it writes through it, and `github.published` every comment body veri posts.
 - `PATH_START`, `PATH_END`: regular-expression sources for the boundary before and after a local path, so `/tmpfile` is no `/tmp`; `github.published` builds its pattern on them.
 
@@ -735,6 +735,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `capture-spec.sh`: capture an issue as a spec file.
 - `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
 - `github-status.sh`: whether GitHub's status page has an incident, open long enough, on the components veri needs; `wait` blocks, polling, until none counts (exit 3: call again).
+- `github-outage.sh`: the dev session's local mode during a GitHub outage: the outage file of held PRs, the merging list and the one detached status wait per main working tree, each verb under one lock; the status read runs in-process through `github_status`.
 - `github-queue.sh`: the issue writes queued while GitHub is down, `.tdd/github-queue` in the main working tree under one lock: `comment.sh` appends comments and step-close ticks, `replay` lands them in file order and stops at the first with no answer; `close-landed <tip-sha>` queues and replays a `### ✅ Landed` comment per issue an offline join landed, each run credited only the commits its own join added, from its `Veri-Joined-Onto` trailer.
 - `invisible-work.sh`: sweep for work not visible on its issue. A local branch not on origin is skipped only when its tip equals the head sha of a MERGED or CLOSED PR that used its name; otherwise it is reported under invariant 1, a reused name included.
 - `issue-decisions.sh`: the decisions on an issue, oldest first, each marked `owner:` or `judge:`; a stranger's comment and veri's own are never one.
@@ -791,6 +792,10 @@ Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed 
 The read of GitHub's status page behind `github-status.sh`; `github_outage` and `github_queue` share it.
 - `default_read()`: one read over the components `github-status.sh` asks about with none named, with the `VERI_GITHUB_OUTAGE_MIN` threshold and `VERI_GITHUB_STATUS_TIMEOUT`, as `(code, lines)`: 1 with a line per counting incident, else 0.
 - `NoAnswer`: the status page gave no answer, or a knob is not a positive integer or `VERI_GITHUB_STATUS_URL` is not http(s); its message names the cause.
+
+## github_outage
+The outage file `.tdd/github-outage` of the main working tree, behind `github-outage.sh`; `run_conductor` and `issue_worktree` ask whether it names a Git Operations outage.
+- `git_operations_down(root)`: whether the file names Git Operations and neither Issues nor API Requests, so git cannot reach origin while GitHub's API still could.
 
 ## github_queue
 The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of the main working tree, behind `github-queue.sh replay` and `github-queue.sh close-landed <tip-sha>`.
@@ -900,7 +905,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `dispatch.sh`: the dev session's dispatch target and exits watch.
 - `dispatch_live`: dispatch.sh's real `World` and the helpers only it uses, which look up each name a test patches on dispatch through `dispatch_reads.via`.
 - `dispatch_reads`: dispatch.sh's GitHub, queued-merge and overlap reads, its argument parsing, output and queue order, which look up each name a test patches on dispatch in the namespace dispatch.py hands them (`bind`, `via`).
-- `github-outage.sh`: the dev session's local mode during a GitHub outage: the outage file of held PRs, the merging list and the one detached status wait per main working tree, each verb under one lock; the status read runs in-process through `github_status`.
 - `install-links.sh`: link veri's skills into a project.
 - `cloud-install.sh`: add the `SessionStart` hook that runs `cloud-setup.sh` in a Claude Code cloud session to a project's `.claude/settings.json`.
 - `cloud-setup.sh`: in a Claude Code cloud session, build veri's venv once per lock and put it on the session's PATH.
