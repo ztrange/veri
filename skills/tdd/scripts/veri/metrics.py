@@ -541,23 +541,7 @@ class _Tally:
             if phase == "refactor":
                 self.open_pass(step)[WALL] += seconds
         elif event == "usage":
-            self.add_seconds(phase, step, line, "API s",
-                             int(line.get("duration_api_ms") or 0) // 1000)
-            self.add_cost(phase, step, line)
-            dollars = float(line.get("total_cost_usd") or 0)
-            if attempt is not None:
-                attempt[DOLLARS] += dollars
-            if phase == "refactor":
-                self.open_pass(step)[DOLLARS] += dollars
-            if line.get("actor") == "conductor":
-                self.conductor_counted = True
-            elif all(field in line for _, field in FIRST_TURN):
-                launch = self.row_in(self.launch_costs, (line.get("actor", ""), line.get("model", "")), LAUNCH_COLUMNS)
-                launch[LEAVES] += 1
-                for heading, field in FIRST_TURN:
-                    launch[heading] += int(line[field])
-            else:
-                self.launch_cost_missing += 1
+            self.count_usage(phase, step, attempt, line)
         elif event == "verdict" and line.get("verdict") == "REJECT" and attempt is not None:
             self.rejected.append((step, phase, attempt))
         if event == "verdict" and phase == "green" and line.get("verdict") == "REJECT":
@@ -607,6 +591,25 @@ class _Tally:
             self.step_mark(step)[column] = line.get(attribute, "")
             return
         self.count_event(event, step, phase, line)
+
+    def count_usage(self, phase, step, attempt, line):
+        self.add_seconds(phase, step, line, "API s",
+                         int(line.get("duration_api_ms") or 0) // 1000)
+        self.add_cost(phase, step, line)
+        dollars = float(line.get("total_cost_usd") or 0)
+        if attempt is not None:
+            attempt[DOLLARS] += dollars
+        if phase == "refactor":
+            self.open_pass(step)[DOLLARS] += dollars
+        if line.get("actor") == "conductor":
+            self.conductor_counted = True
+        elif all(field in line for _, field in FIRST_TURN):
+            launch = self.row_in(self.launch_costs, (line.get("actor", ""), line.get("model", "")), LAUNCH_COLUMNS)
+            launch[LEAVES] += 1
+            for heading, field in FIRST_TURN:
+                launch[heading] += int(line[field])
+        else:
+            self.launch_cost_missing += 1
 
     def count_event(self, event, step, phase, line):
         if event == "launch":
