@@ -1,14 +1,16 @@
 # Plan for #4860 — A green test run recorded by tree sha is reused instead of rerun
 
+- [ ] The cases in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` and `skills/tdd/scripts/tests/py/test_timed_test_run_process.py` whose fakes stand in for the process `timed-test-run.sh` starts (the exact clock/command/clock call log of `test_main_runs_the_command_inheriting_...`, the status looked up by argv[0] in `test_main_returns_the_command_status_unmapped_...`, the `calls == [command]` of the `test_issue_1702_*` cases, the fake table of the `test_issue_4333_*` and `test_issue_4335_*` cases) answer any `git` call (exit 0, a plausible tree sha for `write-tree`) and leave `git` calls out of the call logs they assert, so a `timed-test-run.sh` that starts git processes for its tree key breaks none of them; no assertion otherwise changed, test files only, no production change, every case passing before and after ⟦diff-checked⟧ ⟦criterion 1⟧
 - [ ] After a run exiting 0 on a clean worktree, `timed-test-run.sh` writes one record to `.tdd/test-records/<worktree directory name>.json` under the main working tree (`run_dir.main_tree_from_files`), filed under its tier and keyed on the worktree's tree (`git write-tree`), the command and the sha256 of the main checkout's `requirements-dev.txt`; the record holds the exit code and the text the runner printed and no other field ⟦criterion 1⟧
-- [ ] The record's tree key covers the worktree's uncommitted edits and untracked, not-ignored files: it is `git write-tree` of a temporary `GIT_INDEX_FILE` staging every tracked and every untracked, not-ignored file, and the worktree's own index is left unchanged ⟦criterion 1⟧
-- [ ] A change confined to ignored files leaves the record's tree key unchanged, so a record made before it is still reused ⟦criterion 1⟧
 - [ ] A `timed-test-run.sh` run exiting non-zero writes no record ⟦criterion 4⟧
+- [ ] The record's tree key covers the worktree's uncommitted edits to tracked files and its untracked, not-ignored files: it is `git write-tree` of a temporary `GIT_INDEX_FILE` staging every tracked and every untracked, not-ignored file ⟦criterion 1⟧
+- [ ] Computing the record's tree key leaves the worktree's own index (`git diff --cached`, the index file's content) unchanged ⟦criterion 1⟧
 - [ ] A `timed-test-run.sh` run during which the worktree's tree changed (the key's tree computed before and after the command differs) writes no record ⟦criterion 5⟧
 - [ ] Writing a record for a tree removes the record file's records for every other tree ⟦criterion 6⟧
 - [ ] Writing a record for a tree keeps the file's records for that same tree under another tier or another command, so a `changed` record does not drop the `fast` one ⟦criterion 6⟧
 - [ ] Given a record for the same tier, command, tree and lock hash, `timed-test-run.sh` does not run the command (pinned with an in-process spy on the command run): it prints the recorded text and a line `timed-test-run.sh: reused the green run recorded for tree <sha>`, exits 0, and writes its `test-run` event with `seconds=0` and a `reused=1` key declared in `veri/event_table.py` ⟦criterion 2⟧
 - [ ] A record whose tree differs from the current one (an untracked, not-ignored file added since it was recorded) is not reused: the command runs ⟦criterion 3⟧
+- [ ] A record made before a change confined to ignored files is still reused, since that change leaves the tree key unchanged ⟦criterion 1⟧
 - [ ] A record whose command differs from the current one is not reused: the command runs ⟦criterion 3⟧
 - [ ] A record whose lock hash differs from the current sha256 of `requirements-dev.txt` is not reused: the command runs ⟦criterion 3⟧
 - [ ] A record made by another tier with the same command, tree and lock hash is not reused: the command runs
@@ -19,7 +21,7 @@
 - [ ] Before the verify-green launch, `green-half.sh` (`veri/green_half.py`) runs on the worktree, outside any leaf, `timed-test-run.sh fast` with the fast command, so verify-green's identical fast run finds its record ⟦criterion 9⟧
 - [ ] Before the verify-green launch, after its fast run, `green-half.sh` runs on the worktree, outside any leaf, `timed-test-run.sh changed` over the test files `affected-suites.sh HEAD` prints for the step's change (uncommitted and untracked files included), with the command a leaf's `changed` run uses over those paths ⟦criterion 9⟧
 - [ ] When `affected-suites.sh HEAD` exits 3 (nothing to run), `green-half.sh` makes no `changed` run and verify-green launches with the same arguments as today ⟦criterion 9⟧
-- [ ] When `affected-suites.sh HEAD` exits 2 (no answer), `green-half.sh` makes no `changed` run, does not stop, and verify-green launches with the same arguments as today ⟦criterion 9⟧
+- [ ] When `affected-suites.sh HEAD` exits with any status other than 0 and 3 (2, 1, 127, a killed run), `green-half.sh` makes no `changed` run, does not stop, and verify-green launches with the same arguments as today ⟦criterion 9⟧
 - [ ] When the green half's own `timed-test-run.sh` run exits with any non-zero status (1, 2, 127, a killed run), it leaves no record, `green-half.sh` does not stop, and verify-green launches with the same arguments as today ⟦criterion 9⟧
 - [ ] `revise.sh`'s re-verify of a revised green also runs the fast and `changed` tiers through `timed-test-run.sh` before it relaunches verdict-green ⟦criterion 9⟧
 - [ ] `revise.sh`'s re-verify of a revised red, refactor or diff step runs no tier through `timed-test-run.sh` before relaunching its verifier ⟦criterion 9⟧
