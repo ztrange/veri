@@ -597,3 +597,27 @@ def test_4852_a_unit_adding_only_identical_or_reword_marked_rows_launches_no_gra
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err, launched) == (0, "", []), (code, out, err, launched)
+
+
+def test_4852_a_grader_contradiction_line_neither_none_nor_two_ids_exits_2_saying_the_grader_gave_no_answer(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+
+    def launch(name, prompt, *args, env=None):
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION.replace("CONTRADICTION: none", "CONTRADICTION: maybe"))
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F9 | The widget is red. | colour |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, "grader gave no answer" in err) == (2, True), (code, out, err)

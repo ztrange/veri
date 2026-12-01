@@ -61,8 +61,12 @@ def contradictions(unit, rows):
         return ["%s: the contradiction grader gave no answer: its leaf exited %d" % (unit, ran.returncode)]
     with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
         reply = extract(log.read())
-    if not re.search(r"^CONTRADICTION:", reply, re.M):
+    answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
+    if not answers:
         return ["%s: the contradiction grader gave no answer: its reply has no CONTRADICTION: line" % unit]
+    unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
+    if unreadable:
+        return ["%s: the contradiction grader gave no answer: CONTRADICTION:%s" % (unit, unreadable[0])]
     return ["%s: new row %s contradicts held row %s" % (unit, new, old)
             for new, old in re.findall(r"^CONTRADICTION: (\S+) (\S+)$", reply, re.M)]
 
