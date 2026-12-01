@@ -621,3 +621,36 @@ def test_4852_a_grader_contradiction_line_neither_none_nor_two_ids_exits_2_sayin
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, "grader gave no answer" in err) == (2, True), (code, out, err)
+
+
+def test_4852_a_contradiction_in_each_of_two_units_exits_2_once_naming_both_units_new_rows_and_held_ids(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    answers = {"unit.md": "CONTRADICTION: F9 F7", "other.md": "CONTRADICTION: G4 G2"}
+
+    def launch(name, prompt, *args, env=None):
+        with open(prompt, encoding="utf-8") as f:
+            text = f.read()
+        unit = next(u for u in answers if "unit " + u in text)
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION.replace("CONTRADICTION: none", answers[unit]))
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "other.md").write_text("The gadget is small.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n" + head + "| F7 | The widget is blue. | because |\n\n"
+        "## other.md\n\n" + head + "| G2 | The gadget is small. | size |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n" + head + "| F9 | The widget is red. | colour |\n\n"
+        "### other.md\n\n" + head + "| G4 | The gadget is large. | size |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    named = ("unit.md: new row F9 contradicts held row F7" in err, "other.md: new row G4 contradicts held row G2" in err)
+    assert (code, named) == (2, (True, True)), (code, out, err)
