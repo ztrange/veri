@@ -87,3 +87,16 @@ def test_4852_a_grader_whose_leaf_exits_non_zero_exits_2_saying_the_grader_gave_
                          capture_output=True, text=True, cwd=tmp_path, env=env)
 
     assert (ran.returncode, "grader gave no answer" in ran.stderr) == (2, True), (ran.returncode, ran.stdout, ran.stderr)
+
+
+@pytest.mark.process("requirements-preflight.sh launching a stub claude grader through supervise.sh")
+def test_4852_a_grader_reply_with_no_contradiction_line_exits_2_saying_the_grader_gave_no_answer(tmp_path):
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(HELD)
+    (tmp_path / "issue.md").write_text(ADDING_F9)
+    env = grader_stub(tmp_path, "F9 and F7 look compatible to me.")
+
+    ran = subprocess.run([str(SCRIPTS / "requirements-preflight.sh"), "issue.md"], stdin=subprocess.DEVNULL,
+                         capture_output=True, text=True, cwd=tmp_path, env=env)
+
+    assert (ran.returncode, "grader gave no answer" in ran.stderr) == (2, True), (ran.returncode, ran.stdout, ran.stderr)
