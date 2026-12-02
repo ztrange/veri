@@ -265,6 +265,15 @@ def test_4759_main_classifies_row_untraced_as_a_process_failure_and_a_bail_event
         (0, "process\n", ""), True)
 
 
+def test_4953_main_classifies_step_add_declined_as_a_process_failure_and_a_bail_event_accepts_it(capsys, classify_bail):
+    from veri import event_table
+
+    code = classify_bail.main(["step-add-declined"])
+
+    assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "step-add-declined")) == (
+        (0, "process\n", ""), True)
+
+
 def test_4929_main_classifies_route_unresolved_as_a_system_failure_with_0(capsys, classify_bail):
     code = classify_bail.main(["route-unresolved"])
 
