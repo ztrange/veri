@@ -3,7 +3,7 @@
 A Claude Code skill suite that solves one GitHub issue under strict TDD. The whole
 product is `skills/tdd/`: a procedure (`SKILL.md`) Claude follows, plus the scripts it calls,
 which are Python modules behind `/bin/sh` shims. `invisible-work.sh` (#197),
-`unreachable.sh` (#498), `test-ceiling.sh` (#4418) and `reject-breakdown.sh` (#4568) are maintenance utilities the procedure never calls. `CONTEXT.md` is the glossary; its terms (conductor, leaf,
+`unreachable.sh` (#498), `test-ceiling.sh` and `reject-breakdown.sh` (#4568) are maintenance utilities the procedure never calls. `CONTEXT.md` is the glossary; its terms (conductor, leaf,
 supervisor, verdict, ledger, bail) are used precisely everywhere.
 Two sections no leaf reads, "Versions are tags, and nothing else" and "`make test` on the
 development Mac", live in [operator/MAINTAINING.md](operator/MAINTAINING.md).
@@ -69,8 +69,8 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   added that could. The `refactor` phase takes `<base-sha>` instead of the test id (#151),
   exit 2 unless it matches `^[0-9a-f]{7,40}$`, so it can carry only a hex commit name; the
   verifier reads `git diff <base-sha>..HEAD`, not commit messages. `--branch-base <sha>`, the conductor's recorded
-  branch base every phase takes (#4375), `diff` included (#4376), and `--step-green <sha>`, the step's own green tick only
-  the `refactor` phase takes (#4544), and `--frozen-edit <sha>`, the snapshot commit only the `diff` phase takes (#4730),
+  branch base every phase takes, `diff` included, and `--step-green <sha>`, the step's own green tick only
+  the `refactor` phase takes, and `--frozen-edit <sha>`, the snapshot commit only the `diff` phase takes (#4730),
   are held to the same pattern. `verify-surround`, which judges a
   legacy step's characterization tests, is blind the same way: it takes the `pin` phase's inputs.
   `VERI_SKIP_VERIFY` (pinned per run, `plan` and `surround` never) skips the named verifiers,
@@ -145,7 +145,7 @@ suites, or script run as a subprocess.
 `$VERI_VENV/bin/python3` (default `~/.veri-tools/venv`, from `make install-dev`; else PATH's
 `python3`). The leg and its plugins under `tests/leg/`, and the `veri/` modules, are production, not test files, for every check that splits
 a change into the two (`case_reader.is_test_path`: the production freeze, the red-leaf restore, the transform
-freeze), in veri's own tree only (#4262). Admission rule: no process but the interpreter. Each case times out at 30 s
+freeze), in veri's own tree only. Admission rule: no process but the interpreter. Each case times out at 30 s
 (`VERI_PYTEST_TIMEOUT`, `@pytest.mark.timeout(n)`), a `process` case, or a `tree_audit` case, with no `timeout` mark of its own at 90 s
 (`PROCESS_CASE_TIMEOUT` in `tests/py/conftest.py`), since load stretches a real process and a tree audit's cost scales with the whole tree; an explicit mark wins; a wait inside a case bounds itself below `VERI_PYTEST_TIMEOUT` (30 s by default), or its failure path is unreachable because pytest-timeout fires first.
 
