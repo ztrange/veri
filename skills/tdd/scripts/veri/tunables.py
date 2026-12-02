@@ -141,6 +141,7 @@ TUNABLES = {
     "VERI_SKILL_EDIT_BUDGET": Tunable(decimal_at_least_one, "3"),
     "VERI_ADJUDICATE_BUDGET": Tunable(tokens, "2"),
     "VERI_DEVIATION_BUDGET": Tunable(tokens, "1"),
+    "VERI_TRANSIENT_RETRIES": Tunable(tokens, "3"),
     "VERI_SURROUND_MUTANTS": Tunable(positive_tokens, "5", "a whole number >= 1"),
     "VERI_STUCK_RETRIES": Tunable(tokens, "1"),
     "VERI_HEARTBEAT": Tunable(tokens, "180"),

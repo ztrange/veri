@@ -56,3 +56,13 @@ def test_4465_the_dev_reset_tunables_are_gone_from_tunables_and_the_readme_table
 
     assert ([n for n in gone if n in tunables.TUNABLES or n in listed],
             "VERI_RESET_GROWTH_CONDUCTOR" in tunables.TUNABLES, "VERI_RESET_GROWTH_CONDUCTOR" in listed) == ([], True, True)
+
+
+def test_4933_transient_retries_is_a_whole_number_tunable_defaulting_to_3_with_its_readme_row():
+    tunables = importlib.import_module("veri.tunables")
+    name = "VERI_TRANSIENT_RETRIES"
+
+    assert (name in tunables.TUNABLES, rows(README.read_text()).get(name, (None,))[0]) == (True, "`3`")
+    assert (tunables.default(name), tunables.parses(name, "0"), tunables.parses(name, "3"),
+            tunables.parses(name, "-1"), tunables.parses(name, "x"), tunables.parses(name, "1.5")) == (
+        "3", True, True, False, False, False)
