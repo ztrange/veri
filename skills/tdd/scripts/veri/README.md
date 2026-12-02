@@ -903,6 +903,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
 - `comment.sh`: post the run's Done or Bail comment on the issue.
+- `deny-ask-user.sh`: the `PreToolUse` hook that denies `AskUserQuestion`, naming P21.
 - `decision-log.sh`: record a judge's decision about no issue in `.tdd/decisions.jsonl` of the main working tree.
 - `dispatch.sh`: the dev session's dispatch target and exits watch.
 - `dispatch_live`: dispatch.sh's real `World` and the helpers only it uses, which look up each name a test patches on dispatch through `dispatch_reads.via`.
