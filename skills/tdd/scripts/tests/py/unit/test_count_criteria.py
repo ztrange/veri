@@ -51,3 +51,10 @@ def test_an_extra_argument_prints_the_usage_on_stderr_and_exits_2_without_counti
     body.write_text("## Acceptance criteria\n\n- [ ] one\n")
     code, out, err = run_cli(count_criteria, [str(body), "extra"])
     assert (code, out, err) == (2, "", count_criteria.USAGE + "\n")
+
+
+def test_a_missing_file_exits_2_with_a_message_on_stderr_and_nothing_on_stdout(run_cli, tmp_path):
+    count_criteria = importlib.import_module("veri.count_criteria")
+    code, out, err = run_cli(count_criteria, [str(tmp_path / "absent.md")])
+    assert (code, out) == (2, "")
+    assert err != ""
