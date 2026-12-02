@@ -11,7 +11,7 @@
 # This pure transform reads the leaf's full raw output on stdin — free-form reasoning and all —
 # and resolves it to one of those three, the way parse-verdict.sh resolves a verifier's.
 #
-# usage: exhausted-outcome.sh [--step-ahead <red-test-id>] < leaf-output.txt
+# usage: exhausted-outcome.sh [--step-ahead <red-test-id> | --fix] < leaf-output.txt
 #
 # The plain read (no argument):
 # stdout:  the split criteria, one bare text per line (what add-ledger-step.sh takes as
