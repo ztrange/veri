@@ -1315,6 +1315,21 @@ def test_4885_a_reverify_reject_carrying_test_text_stops_for_the_route_and_one_c
     assert fake.launched() == launched
 
 
+def test_4970_a_reverify_reject_carrying_missing_test_stops_the_loop_launching_no_revise_green_2_and_marking_no_revise(
+        revise):
+    """#4970: a revise-green attempt's re-verify REJECT naming a missing test is the missing route's, never another
+    REVISE_BUDGET attempt: no revise-green-2 leaf, no second `revise` mark."""
+    reason = ("MISSING_TEST: revise.sh exits 2 when the reason is unreadable\nVERDICT: REJECT\n"
+              "no test pins the unreadable reason\n")
+    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
+                                                   ("wait-leaf.sh", "revise-green-2"): (3, "")})
+    code, out, err, fake = revise(fake=fake)
+
+    assert fake.launched() == ["revise-green-1", "verdict-green"], out + err
+    assert [c[3]["VERI_ATTEMPT"] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("revise",)] == ["1"]
+    assert code == 1, out + err
+
+
 def test_4970_a_reverify_reject_carrying_no_missing_test_launches_k_plus_1_marks_revise_and_spends_revise_budget(
         revise, monkeypatch):
     """#4970: a revise-green attempt's re-verify REJECT with no `MISSING_TEST:` line is still Green's to revise:

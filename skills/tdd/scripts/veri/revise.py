@@ -98,10 +98,10 @@ VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
 
 
 def test_text(wt):
-    """A re-verify REJECT naming only frozen test text (#4885): no revise-green attempt can fix it, so the loop stops
-    and run-step.sh hands the reason to reroute.sh, which routes it to a red revise."""
+    """A re-verify REJECT naming only frozen test text (#4885) or a missing test (#4970): no revise-green attempt may
+    spend REVISE_BUDGET on it, so the loop stops and run-step.sh hands the reason to reroute.sh."""
     try:
-        return re.search(r"^TEST_TEXT:", read(wt, VERIFY_GREEN_REASON), re.M) is not None
+        return re.search(r"^(TEST_TEXT|MISSING_TEST):", read(wt, VERIFY_GREEN_REASON), re.M) is not None
     except OSError:
         return False
 
