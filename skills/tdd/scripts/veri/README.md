@@ -895,6 +895,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `owed_listed(path="REQUIREMENTS.md")`: `(owed, orphans)`, with `owed` the `(list, unit)` pairs whose graded signature is stale; `prose_owed` imports it (`suite_red_resume` reads it as `prose_owed.owed_listed`). It lives here so `prose_owed` builds on `grade_prose` and not the reverse: `signer()` runs the tree's own `grade_prose.py` for the formula, so the stamp's functions stay in that one file.
 - `listed_pairs(path)`: `(pairs, units)`, every `(list, unit)` pair the tracked lists name, `path` first, and the units alone; `prose_owed` reads the units to name each prompt file no list names (`(no rows)`).
 - `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none.
+- `grader_conf()`, `grader_model()`, `grader_env(model)`: `grader.conf`'s settings, its grader model, and the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with them.
 
 # Conductors and operator tools
 
