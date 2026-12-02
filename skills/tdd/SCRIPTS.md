@@ -772,7 +772,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   the tier, exit status and seconds, at most the output's last 20 lines and `full output: <path>`; else a bounded
   report: the passed, failed and error counts, at most 10 failing cases, each as its `FAILED`/`ERROR` line (the case
   and its first failure line) cut to 300 characters, how many more it cut, and the saved file's path. It exits with
-  the command's own status. After a `fast` or `all` run whose seconds exceed twice that tier's idle duration, the
+  the command's own status, save that a `changed` run exits 2 before running anything when its command is `make test`
+  naming no `TESTS=`, when `affected-suites.sh` exits other than 0 or 3, or when `<suites>`, split on spaces, lacks a
+  path `affected-suites.sh` prints, naming each missing path (#4928). That listing's range starts at the step's
+  start, the sha `.tdd/issue-$VERI_ISSUE-step-start` records for `$VERI_STEP` (written by `red-half.sh`), else at
+  `HEAD`, and ends at the working tree, so a step's committed change is still listed. After a `fast` or `all` run whose seconds exceed twice that tier's idle duration, the
   `idle <tier> <seconds>` line of the ceiling record (`VERI_TEST_CEILING_FILE`), it writes a `test-stretch` event
   (tier, seconds, idle) after the run's `test-run` event (PRD 036.10); another tier, a record without the line, or one
   it cannot read writes none, and the warning never changes its exit code.

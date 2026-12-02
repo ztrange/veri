@@ -14,6 +14,7 @@ import ceiling
 import entry
 import event
 import green_record
+import red_half
 import run_line
 import tunables
 
@@ -72,6 +73,15 @@ def reuse(tier, suites, sha, text):
     return 0
 
 
+def step_base():
+    """The step's range base: the start red-half.sh recorded for VERI_ISSUE's VERI_STEP, so a committed step's change
+    is still listed (#4928); HEAD, the working tree's own change, when none is recorded for that step."""
+    env = tunables.environment()
+    issue, step = env.get("VERI_ISSUE", ""), env.get("VERI_STEP", "")
+    top = event.toplevel()
+    return (issue and step and top and red_half.step_start(top, issue, step)) or "HEAD"
+
+
 def main(argv):
     if len(argv) < 3 or not argv[0] or not argv[2]:
         return entry.refuse(usage=USAGE)
@@ -81,7 +91,7 @@ def main(argv):
     if tier == "changed" and command[:2] == ["make", "test"] and not any(a.startswith("TESTS=") for a in command[2:]):
         return entry.refuse("timed-test-run.sh: changed tier refuses 'make test' naming no TESTS= suites")
     if tier == "changed":
-        listed, paths = affected_suites.listing("HEAD")
+        listed, paths = affected_suites.listing(step_base())
         if listed not in (0, 3):
             return entry.refuse(f"timed-test-run.sh: affected-suites.sh exited {listed}")
         missing = [path for path in paths if path not in suites.split()]
