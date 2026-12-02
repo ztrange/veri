@@ -429,6 +429,8 @@ def main(argv):
     def traced(sentences):
         """(None, the UNTRACED sentence lines) when the trace lets the step go on, else (the exit code that ends it,
         [])."""
+        if not rows and not sentences:
+            return None, []
         answer = _trace(unit, rows, sentences)
         for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
             if answer is not None:

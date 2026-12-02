@@ -1353,3 +1353,34 @@ def test_a_garbage_trace_answer_on_the_added_path_that_runs_no_author_exits_2_na
     roles = cap / "roles"
     calls = roles.read_text().split() if roles.exists() else []
     assert [ran.returncode, "no-verdict" in ran.stderr, calls] == [2, True, ["trace"]], (calls, ran.stderr[-700:])
+
+
+
+@pytest.mark.process("skill-edit-step.sh --added run against a real git repository with a stub claude whose trace leaf logs its launch")
+def test_an_added_step_whose_rows_changed_only_by_id_and_no_sentence_launches_no_trace_leaf_and_goes_to_the_grade_4913(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    new_repo(repo)
+    (repo / ".gitignore").write_text(".tdd/\n")
+    (repo / "unit.md").write_text("The widget is blue.\nIt stays silent.\n")
+    (repo / "REQUIREMENTS.md").write_text(LIST % "blue")
+    (repo / "issue.md").write_text("## What happened\n\nThe widget rows were renumbered.\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "feat: unit")
+    (repo / "REQUIREMENTS.md").write_text((LIST % "blue").replace("| A1 |", "| A3 |").replace("| A2 |", "| A4 |"))
+    git(repo, "commit", "-q", "-am", "fix: renumber the widget rows")
+    cap = tmp_path / "cap"
+    cap.mkdir()
+    claude = tmp_path / "claude"
+    claude.write_text(STUB_ROLE_LOG.replace("\nanswer_trace\n", trace_answering(r"1s/.*/There is nothing to trace./p")))
+    claude.chmod(0o755)
+    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+           "CLAUDE_BIN": str(claude), "VERI_TEST_CAP": str(cap), "VERI_NO_VERDICT_RETRIES": "0",
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+
+    ran = subprocess.run([str(STEP), "--added", "regrade the renumbered widget rows", "issue.md", "unit.md"], cwd=repo,
+                         capture_output=True, text=True, env=env)
+
+    roles = cap / "roles"
+    calls = roles.read_text().split() if roles.exists() else []
+    assert [calls, ran.returncode] == [["grader"], 3], (calls, ran.stderr[-700:])
