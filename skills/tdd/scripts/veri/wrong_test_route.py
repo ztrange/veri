@@ -432,6 +432,29 @@ def later_owner_by_id(behaviour, spec, after):
     return None
 
 
+def _supersede(report, own_id, older, recorded):
+    if any(c not in older and _exists(c) for c in _named_cases(report)):
+        write(sys.stdout, "revise")
+        return 3
+    own = _case_name(own_id)
+    if own in recorded:
+        write(sys.stdout, "supersede-diff " + " ".join(older))
+    else:
+        where = [_defining_file(c) for c in older]
+        if None in where:
+            write(sys.stderr, "a superseded case is defined in no test file or in several: %s"
+                  % " ".join(c for f, c in zip(where, older, strict=True) if f is None))
+            return 2
+        write(sys.stdout, "supersede " + " ".join(_file_case(f, c) for f, c in zip(where, older, strict=True)))
+    return 0
+
+
+def _contradicted_file(report, case):
+    given = [m.group(1) for m in (re.search(r"(\S+)::" + re.escape(case) + r"\s*$", line)
+                                  for line in ("CONTRADICTS:" + c for c in _claims(report, "CONTRADICTS"))) if m]
+    return given[-1] if given else _defining_file(case)
+
+
 def main(argv):
     if len(argv) != 4 or argv[0] != "--spec" or not all(argv[1:]):
         write(sys.stderr, USAGE)
@@ -467,28 +490,13 @@ def main(argv):
     recorded = _recorded_cases(step)
     older = [] if rerouted else [c for c in _superseded(argv[0], step, argv[1]) if c not in recorded]
     if len(older) >= 2:
-        if any(c not in older and _exists(c) for c in _named_cases(argv[0])):
-            write(sys.stdout, "revise")
-            return 3
-        own = _case_name(argv[1])
-        if own in recorded:
-            write(sys.stdout, "supersede-diff " + " ".join(older))
-        else:
-            where = [_defining_file(c) for c in older]
-            if None in where:
-                write(sys.stderr, "a superseded case is defined in no test file or in several: %s"
-                      % " ".join(c for f, c in zip(where, older, strict=True) if f is None))
-                return 2
-            write(sys.stdout, "supersede " + " ".join(_file_case(f, c) for f, c in zip(where, older, strict=True)))
-        return 0
+        return _supersede(argv[0], argv[1], older, recorded)
     case = None if rerouted else route(argv[0], argv[1])
     if case is None and len(older) == 1:
         case = older[0]
     where = None
     if case is not None and "::" not in case:
-        given = [m.group(1) for m in (re.search(r"(\S+)::" + re.escape(case) + r"\s*$", line)
-                                      for line in ("CONTRADICTS:" + c for c in _claims(argv[0], "CONTRADICTS"))) if m]
-        where = given[-1] if given else _defining_file(case)
+        where = _contradicted_file(argv[0], case)
         if where is None:
             write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
             return 2
