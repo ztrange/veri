@@ -116,7 +116,7 @@ def test_a_fresh_launch_records_the_merge_base_of_head_and_origin_head_and_reads
 @pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 @pytest.mark.parametrize("outage", [True, False])
-def test_a_fresh_launch_under_a_git_operations_outage_records_the_merge_base_with_the_local_default_branch_4878(
+def test_a_fresh_launch_under_a_git_operations_outage_records_the_merge_base_with_the_local_default_branch(
         tmp_path, monkeypatch, outage):
     repo = new_repo(tmp_path / "repo")
     base = commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
@@ -139,7 +139,7 @@ def test_a_fresh_launch_under_a_git_operations_outage_records_the_merge_base_wit
 @pytest.mark.process("git init, commit, checkout, clone --bare and config run for real in a scratch repository whose"
                      " origin's upload-pack marks each ask, then preflight.set_up's git and detect-test-command.sh"
                      " calls in it and one git ls-remote to origin")
-def test_a_fresh_launch_under_a_git_operations_outage_with_no_origin_head_never_asks_origin_for_its_default_branch_4878(
+def test_a_fresh_launch_under_a_git_operations_outage_with_no_origin_head_never_asks_origin_for_its_default_branch(
         tmp_path, monkeypatch):
     repo = new_repo(tmp_path / "repo")
     commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
@@ -168,7 +168,7 @@ def test_a_fresh_launch_under_a_git_operations_outage_with_no_origin_head_never_
 
 @pytest.mark.process("git init, commit, update-ref, symbolic-ref and worktree add run for real in a scratch repository,"
                      " then preflight.set_up's git and detect-test-command.sh calls in its linked worktree")
-def test_a_fresh_launch_from_a_linked_worktree_reads_the_git_operations_outage_from_the_main_working_tree_4878(
+def test_a_fresh_launch_from_a_linked_worktree_reads_the_git_operations_outage_from_the_main_working_tree(
         tmp_path, monkeypatch):
     repo, linked = new_repo(tmp_path / "repo"), tmp_path / "linked"
     commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
@@ -210,7 +210,7 @@ def test_a_fresh_stacked_launch_records_the_merge_base_with_the_stack_it_was_cut
 @pytest.mark.process("git init, commit, checkout and update-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 @pytest.mark.parametrize("outage", [True, False])
-def test_a_fresh_stacked_launch_under_a_git_operations_outage_records_the_merge_base_with_the_local_stack_4878(
+def test_a_fresh_stacked_launch_under_a_git_operations_outage_records_the_merge_base_with_the_local_stack(
         tmp_path, monkeypatch, outage):
     repo = new_repo(tmp_path / "repo")
     claude = "veri: fast tests: pytest -q\nveri: stack branch: stack\n"
@@ -238,7 +238,7 @@ def test_a_fresh_stacked_launch_under_a_git_operations_outage_records_the_merge_
 @pytest.mark.process("git init, commit, checkout and update-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 @pytest.mark.parametrize("outage", [True, False])
-def test_a_fresh_stacked_launch_under_a_git_operations_outage_asks_origin_nothing_for_the_default_branch_4878(
+def test_a_fresh_stacked_launch_under_a_git_operations_outage_asks_origin_nothing_for_the_default_branch(
         tmp_path, monkeypatch, outage):
     repo = new_repo(tmp_path / "repo")
     commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\nveri: stack branch: stack\n"})
