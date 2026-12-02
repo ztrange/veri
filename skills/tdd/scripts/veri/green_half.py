@@ -51,6 +51,8 @@ def run(n):
         return 2
     values = {"test_path": red["test_path"], "target_test": red["target_test"]}
     resumed = fused.load_wait(wt, n, NAME, step)
+    if resumed is not None and red_redone(wt, n, step):
+        resumed = None
     if resumed is None:
         at = develop(n, wt, settled, step, values)
     else:
@@ -62,6 +64,13 @@ def run(n):
     if at == "verdict-green":
         waited(wt, n, "2", "verdict-green", step)
     return finish(n, wt, step, values)
+
+
+def red_redone(wt, n, step):
+    """True when a red-setup of <step> was recorded after the green half's wait record was written."""
+    written = os.path.getmtime(fused.wait_record(wt, n, NAME))
+    return any(e.get("step") == step and e["ts"] > written
+               for e in event_log.events(wt, "red-setup"))
 
 
 def waited(wt, n, where, name, step):
