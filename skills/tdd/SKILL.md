@@ -516,9 +516,9 @@ of at scoping time.
    of a row under `## U` in the `REQUIREMENTS.md` beside U's file: its suite would be red until U is
    signed; fold the change into U's `⟦skill-edit⟧` step. Rerun it after an exit 1. It
    exits 2, naming the unit, when a `⟦skill-edit⟧` step's unit (its first path-shaped backticked
-   token) has no `### <unit>` or `### <unit> (new)` heading in the spec's `## Requirements`, or the step
-   has no such token (stderr `no path-shaped unit for skill-edit step: <step>`); a spec with no
-   `## Requirements` is not checked. Exit 1 or 2 writes no `plan` event and commits nothing, so a
+   token) has no `### <unit>` or `### <unit> (new)` heading in the spec's `## Requirements`, or the spec
+   has no `## Requirements` section at all, or the step has no such token (stderr
+   `no path-shaped unit for skill-edit step: <step>`). Exit 1 or 2 writes no `plan` event and commits nothing, so a
    multi-tag step is never committed; exit 0 commits:
    `git add .tdd/issue-<n>.md && git commit -m "plan: scope #<n> into <k> steps (#<n>)"`.
 
