@@ -275,3 +275,9 @@ def test_4759_main_classifies_row_untraced_as_a_process_failure_and_a_bail_event
 
     assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "row-untraced")) == (
         (0, "process\n", ""), True)
+
+
+def test_4929_main_classifies_route_unresolved_as_a_system_failure_with_0(capsys, classify_bail):
+    code = classify_bail.main(["route-unresolved"])
+
+    assert (code, *capsys.readouterr()) == (0, "system\n", "")
