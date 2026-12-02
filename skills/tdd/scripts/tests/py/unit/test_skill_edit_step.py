@@ -2332,6 +2332,34 @@ def test_a_traced_line_without_a_file_and_line_or_any_other_line_off_the_grammar
     assert (code, "no-verdict" in err, len(case.graded)) == (2, True, 1), (code, out, err)
 
 
+def test_a_trace_answer_with_prose_lines_around_one_valid_line_per_claim_is_read_as_those_lines_and_goes_on_to_the_grade_5006(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
+
+    def detach(line, **kw):
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
+            json.dumps({"type": "result", "subtype": "success", "is_error": False,
+                        "result": "Every claim is judged by the code below. No script makes that judgment.\n\n"
+                                  "TRACED A2 skills/widget.py:12\nno idea, sorry\nNOT-CODE S1"}) + "\n")
+        return 0, "", ""
+
+    case = skill_edit(
+        unit="The widget is painted a deep blue.\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It is round.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "0"})
+
+    assert (code, "no-verdict" in err, len(case.graded)) == (0, False, 2), (code, out, err)
+
+
 def test_an_untraced_sentence_sends_the_step_back_to_the_author_with_that_line_among_its_reasons_spending_one_attempt_and_running_no_grade_on_it_4759(tmp_path, monkeypatch, skill_edit, run_cli):
     answers = [["UNTRACED S1 no code makes the widget round"], []]
     case = skill_edit(

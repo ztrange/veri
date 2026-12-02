@@ -310,7 +310,8 @@ def _trace(unit, rows, sentences):
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
     with open(stem + ".log", encoding="utf-8", errors="replace") as f:
-        lines = [line.strip() for line in extract(f.read()).splitlines() if line.strip()]
+        lines = [line.strip() for line in extract(f.read()).splitlines()
+                 if line.split()[:1] in (["TRACED"], ["UNTRACED"], ["NOT-CODE"])]
     wanted = [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
     answered = [words[1] for words in map(str.split, lines)
                 if (words[0] == "NOT-CODE" and len(words) > 1)
