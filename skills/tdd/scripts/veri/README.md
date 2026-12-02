@@ -734,6 +734,7 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 gh access, issue selection (solvable, parked, blocked), claiming and releasing issues, specs captured from issues and ticking an issue's criteria. Builds on Ledger and plan, Run state and journal, Target suites and tiers and Foundations.
 
 - `capture-spec.sh`: capture an issue as a spec file.
+- `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
 - `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
 - `github-status.sh`: whether GitHub's status page has an incident, open long enough, on the components veri needs; `wait` blocks, polling, until none counts (exit 3: call again).
 - `github-outage.sh`: the dev session's local mode during a GitHub outage: the outage file of held PRs, the merging list and the one detached status wait per main working tree, each verb under one lock; the status read runs in-process through `github_status`.

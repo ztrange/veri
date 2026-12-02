@@ -1,0 +1,37 @@
+"""In-process cases for veri/count_criteria.py, the module count-criteria.sh is a shim over."""
+import importlib
+
+BODY = """## Problem
+
+- [ ] not a criterion, under another heading
+
+## Acceptance criteria
+
+- [ ] one
+- [ ] two
+
+```
+- [ ] fenced, not a criterion
+```
+
+- [ ] three
+- [ ] four
+
+## Blocked by
+
+None.
+"""
+
+
+def test_four_criteria_print_4_and_exit_0(run_cli, tmp_path):
+    count_criteria = importlib.import_module("veri.count_criteria")
+    body = tmp_path / "body.md"
+    body.write_text(BODY)
+    code, out, err = run_cli(count_criteria, [str(body)])
+    assert (code, out) == (0, "4\n")
+
+
+def test_no_argument_prints_the_usage_on_stderr_and_exits_2(run_cli):
+    count_criteria = importlib.import_module("veri.count_criteria")
+    code, out, err = run_cli(count_criteria, [])
+    assert (code, out, err) == (2, "", count_criteria.USAGE + "\n")
