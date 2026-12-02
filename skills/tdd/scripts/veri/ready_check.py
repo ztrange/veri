@@ -1,8 +1,10 @@
 """ready-check.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
+import functools
 import io
 import json
+import operator
 import os
 import secrets
 import shlex
@@ -30,6 +32,7 @@ from wait_ci import trigger_lines
 USAGE = "usage: ready-check.sh [--no-suites] [--no-permissions] [repo-root]"
 WAIT_BOUND = 590  # detach-command.sh wait's own default
 CALL_BOUND = WAIT_BOUND - 30  # one call's whole run, probe and tiers together, inside a 600 s tool call
+PUSH_FLAG_PATH = "permissions.push".split(".")
 call_deadline = None  # time.monotonic() at which this call's waiting must end; main sets it
 
 
@@ -318,7 +321,7 @@ def gh_auth_row():
 def push_access_row():
     pushed = gh("api", "repos/{owner}/{repo}")
     try:
-        can_push = json.loads(pushed.stdout)["permissions"]["push"]
+        can_push = functools.reduce(operator.getitem, PUSH_FLAG_PATH, json.loads(pushed.stdout))
     except (ValueError, KeyError, TypeError):
         can_push = False
     return "push access", None if can_push else "ask for write access to the repository, or use an account that has it"
