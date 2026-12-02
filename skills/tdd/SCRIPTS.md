@@ -394,6 +394,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   rewritten to the live capture. **Exit 1** the live `## Acceptance criteria` checkbox count
   differs from the file's, file untouched, both counts on stderr. **Exit 2** bad arguments or
   no answer from `gh`, file untouched. The conductor calls it.
+- `$S/count-criteria.sh <body-file>` — print the number of `## Acceptance criteria`
+  checkboxes in the body file, counted as `refresh-spec.sh` counts them (`issue_body.criteria`:
+  a checkbox inside a fenced block or under another heading is not counted). **Exit 0** four or
+  fewer, **1** over four, **2** a missing or unreadable file or a wrong argument count, printing
+  nothing on stdout. `/vfile` calls it on a drafted body before filing.
 - `$S/resume-clean.sh` — a resumed run's first act: discard what a killed leaf left uncommitted
   outside `.tdd/`, printing each discarded change as its `git status --porcelain` line. Exit 0.
 - `$S/ensure-run-state-ignored.sh [repo-root]` — make the **target repo** ignore veri's run
