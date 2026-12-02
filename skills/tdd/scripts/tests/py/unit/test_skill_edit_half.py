@@ -877,7 +877,7 @@ def test_4919_main_exits_with_a_failing_ticks_code_and_prints_no_next_line_under
 
     code, out, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
 
-    assert (code, [l for l in out.splitlines() if l.startswith("next=")]) == (1, []), (code, out)
+    assert (code, [line for line in out.splitlines() if line.startswith("next=")]) == (1, []), (code, out)
 
 
 def test_4919_main_on_a_unit_graded_after_the_ledger_prints_the_tick_next_line_under_the_quiet_wrapper(
