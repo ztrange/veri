@@ -255,10 +255,29 @@ answer. Each is a branch of its own:
     Once the inserted step is ticked, the stuck step starts again from Red and its revise loop
     starts again at attempt 1: the spent budget is not carried, and `VERI_STEP_GROWTH_PERCENT` bounds
     the repeats.
-  - **its exit 3 — no step ahead either.** There is nothing new to act on: **bail the step**
-    with cause `revise-exhausted` as a **process** failure (the methodology could not satisfy
-    the blind verifier within budget), recording the **last rejection reason** — exactly the
-    stop this section took before the leaf above existed.
+  - **its exit 3 — no step ahead either.** Read the same output once more, for a fix the leaf
+    stated — a concrete change the step's own phase may make that would satisfy the rejection:
+    ```
+    $S/exhausted-outcome.sh --fix < .tdd/develop-exhausted.out > .tdd/exhausted-answer.txt 2> .tdd/exhausted-fix.err; echo $?
+    ```
+    - **its exit 0 — a fix.** When `<phase>` is green and this step has not had its fix attempt
+      yet, append each line of `.tdd/exhausted-answer.txt` to `.tdd/verify-green.reason` as
+      `FIX (stated by the develop-exhausted leaf): <statement>`, then run exactly one more
+      `revise-green` attempt, `k = REVISE_BUDGET + 1`: save its reason as step 1 says but skip
+      the comparison, and go on from step 2 (Mirror) through step 5 (Re-verify), so its prompt
+      carries the fix. That attempt is the step's only one past the budget, once per step: its
+      `PASS` continues the step as any revise's does, and its `REJECT` is the step's second
+      exhaustion, which launches no second `develop-exhausted` leaf and bails `revise-exhausted`
+      as the exit 3 below does, recording that attempt's rejection reason. For any other
+      `<phase>`, or a step that has had its fix attempt, bail as the exit 3 below does, with
+      the statement beside the last rejection reason in the bail comment.
+    - **its exit 3 — no fix either.** There is nothing new to act on: **bail the step**
+      with cause `revise-exhausted` as a **process** failure (the methodology could not satisfy
+      the blind verifier within budget), recording the **last rejection reason** — exactly the
+      stop this section took before the leaf above existed.
+    - **its exit 2 — a fix beside another answer.** Bail `revise-exhausted` the same way, with
+      the line `.tdd/exhausted-fix.err` holds in the bail comment beside the last rejection
+      reason.
   - **its exit 2 — a step ahead naming nothing real.** Bail `revise-exhausted` the same way,
     with the line `.tdd/exhausted-step-ahead.err` holds in the bail comment beside the last
     rejection reason.
@@ -271,5 +290,6 @@ A **supervisor exit 2** on that leaf is a bail like any other developer leaf's
 finished with a bad verdict, the second a leaf that never produced one, the third how many
 transforms one step's tidying is worth. A `REJECT` is veri working as designed — the blind verifier
 refusing to rubber-stamp — so the bounded revise is a *correction*, never an excuse to keep
-hammering past the budget.
+hammering past the budget; the one attempt past it is the single `revise-green` a fix the
+exhausted leaf stated earns, once per step.
 
