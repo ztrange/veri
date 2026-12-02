@@ -525,3 +525,100 @@ def test_4760_a_possible_bug_within_the_default_budget_leaves_the_test_quality_r
     assert code == 0, err
     assert "⟦quality-repair⟧" in (diff.wt / ".tdd" / "issue-12.md").read_text()
     assert record.read_bytes() == earlier
+
+
+REPAIR = "fix what verify-branch rejected: the file is too big ⟦diff-checked⟧ ⟦branch-repair⟧"
+OWING_UNIT = "skills/tdd/SKILL.md#2. Scope & plan → the ledger"
+
+
+def test_4918_a_branch_repair_owing_only_its_own_prose_appends_a_skill_edit_regrade_step(diff):
+    """The unit the repair's diff left owing a grade is regraded by one ⟦skill-edit⟧ ⟦added⟧ step after the repair step,
+    committed as a plan: commit, in place of a verdict-diff; the repair step is then ticked."""
+    diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, OWING_UNIT + "\n"),
+                                                      ("git", "diff"): (0, "skills/tdd/SKILL.md\n")})
+
+    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
+    regrades = [line for line in steps if "⟦skill-edit⟧" in line]
+    commits = [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
+    assert code == 0, err
+    assert "run-verdict.sh" not in fake.names()
+    assert regrades == [steps[steps.index("- [ ] " + REPAIR) + 1]]
+    assert ("⟦added⟧" in regrades[0], "`%s`" % OWING_UNIT in regrades[0]) == (True, True)
+    assert [a[a.index("-m") + 1].startswith("plan:") for a in commits] == [True]
+    assert fake.names()[-1] == "step-tick.sh"
+
+
+def test_4918_prose_owed_regrades_only_a_branch_repair_for_units_its_diff_changed_and_a_clean_exit_1(diff):
+    """Contrast: the one scenario meeting every condition appends a ⟦skill-edit⟧ step and launches no verdict-diff;
+    each of the three that misses one (an unchanged unit's file, a step that is no ⟦branch-repair⟧, a prose-owed.sh
+    exit 2) appends none and launches verdict-diff."""
+    owed, changed, unchanged = (1, OWING_UNIT + "\n"), (0, "skills/tdd/SKILL.md\n"), (0, "skills/tdd/OTHER.md\n")
+    scenarios = {"met": (REPAIR, owed, changed), "unchanged": (REPAIR, owed, unchanged),
+                 "no repair": (STEP, owed, changed), "exit 2": (REPAIR, (2, ""), changed)}
+    seen = {}
+    for name, (step, prose, files) in scenarios.items():
+        for path in diff.wt.joinpath(".tdd").glob("*"):
+            if path.is_file():
+                path.unlink()
+        diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+        code, out, err, fake = diff(step=step, answers={("prose-owed.sh", None): prose, ("git", "diff"): files})
+        text = (diff.wt / ".tdd" / "issue-12.md").read_text()
+        seen[name] = (code, "⟦skill-edit⟧" in text, "verdict-diff" in fake.launched())
+
+    assert seen == {"met": (0, True, False), "unchanged": (0, False, True), "no repair": (0, False, True),
+                    "exit 2": (0, False, True)}
+
+
+def test_4918_prose_owed_exit_1_listing_no_unit_appends_no_regrade_step_and_a_listed_one_is_staged_before_its_commit(diff):
+    """Contrast: exit 1 listing a unit stages the ledger (git add) before the plan: commit; exit 1 listing nothing
+    appends no ⟦skill-edit⟧ step, makes no plan: commit and still launches verdict-diff."""
+    seen = {}
+    for name, listing in {"listed": OWING_UNIT + "\n", "empty": ""}.items():
+        for path in diff.wt.joinpath(".tdd").glob("*"):
+            if path.is_file():
+                path.unlink()
+        diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+        code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, listing),
+                                                          ("git", "diff"): (0, "skills/tdd/SKILL.md\n")})
+        git = [c[1][0] for c in fake.calls if c[0] == "git" and c[1][:1] in (("add",), ("commit",))]
+        text = (diff.wt / ".tdd" / "issue-12.md").read_text()
+        seen[name] = (code, "⟦skill-edit⟧" in text, git, "verdict-diff" in fake.launched())
+
+    assert seen == {"listed": (0, True, ["add", "commit"], False), "empty": (0, False, [], True)}
+
+
+def test_4918_each_listed_unit_gets_a_recorded_regrade_step_in_the_repair_commit_and_a_failed_clock_commits_nothing(
+        diff, monkeypatch):
+    """Two listed units append two ⟦skill-edit⟧ steps in order after the repair step and before the next step, each
+    in the added-steps record and as a step-added event, the record staged with the ledger in the one plan: commit;
+    with the uptime clock failing, exit 2, no plan: commit and no regrade step."""
+    event = importlib.import_module("veri.event")
+    units = ["skills/tdd/SKILL.md#2. Scope & plan → the ledger", "skills/tdd/REFACTOR-KIND.md"]
+    prose = {("prose-owed.sh", None): (1, "\n".join(units) + "\n"), ("git", "diff"): (0, "skills/tdd/SKILL.md\n"
+                                                                                      "skills/tdd/REFACTOR-KIND.md\n")}
+    seen = {}
+    for name, clock in {"alive": b"540", "failed": 1}.items():
+        for path in diff.wt.joinpath(".tdd").glob("*"):
+            if path.is_file():
+                path.unlink()
+        monkeypatch.setattr(event, "awake_reading", lambda clock=clock: clock)
+        diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+        code, out, err, fake = diff(step=REPAIR, answers=prose)
+        steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
+        added = diff.wt / ".tdd" / "issue-12-added.md"
+        events = diff.wt / ".tdd" / "events.jsonl"
+        staged = [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("add",)]
+        commits = [c for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
+        seen[name] = (code, steps[steps.index("- [ ] " + REPAIR) + 1:], added.read_text() if added.exists() else "",
+                      events.read_text().count("step-added") if events.exists() else 0, staged, len(commits))
+
+    code, after, record, recorded, staged, commits = seen["alive"]
+    assert (code, len(after), commits) == (0, 3, 1)
+    assert [("⟦skill-edit⟧" in s, "⟦added⟧" in s, "`%s`" % u in s) for s, u in zip(after[:2], units, strict=True)] == [(True,) * 3] * 2
+    assert after[2].startswith("- [ ] two")
+    assert record.splitlines() == after[:2]
+    assert recorded == 2
+    assert any(a[-1].endswith("issue-12-added.md") for a in staged)
+    code, after, record, recorded, staged, commits = seen["failed"]
+    assert (code, len(after), record, commits) == (2, 1, "", 0)

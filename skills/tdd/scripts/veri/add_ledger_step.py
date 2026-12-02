@@ -314,12 +314,13 @@ def main(argv):
     return add(path, where, anchor, texts, criterion=criterion, planned=planned)
 
 
-def add(path, where, anchor, texts, *, criterion=None, planned=False):
+def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False):
     """Insert each of `texts` as a ledger step `where` ("after", "before" or "instead-of") the one step of the
     ledger at `path` whose line holds `anchor`: what `add-ledger-step.sh` does once its arguments are parsed.
 
     `criterion` is the criterion number as a string (None: each step inherits the anchor's); `planned` (needs a
-    criterion) inserts steps the spec already lists, outside the VERI_STEP_GROWTH_PERCENT budget.
+    criterion) inserts steps the spec already lists, outside the VERI_STEP_GROWTH_PERCENT budget; `regrade` skips the
+    skill-edit unit checks and the growth budget, the unit owing a grade, not a criterion.
     Returns 0 inserted; 1 clean negative (growth budget spent, the texts parked under "## Owed steps"; an
     unreadable replaces-case step; a second suite-repair or lint-repair step this run);
     2 refused (stderr says why) or no answer.
@@ -352,7 +353,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False):
         if has_mark(text, ("replaces-case",)) and replaces_case.parse(text) is None:
             warn("add-ledger-step.sh: cannot read the case names of step: " + text.replace("\n", " "))
             return 1
-    refusal = skill_edit_refusal(path, texts)
+    refusal = None if regrade else skill_edit_refusal(path, texts)
     if refusal:
         return entry.refuse(refusal)
     code = one_per_run_exit(request, lines)
@@ -379,11 +380,11 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False):
     kept = [line for line in lines if where != INSTEAD_OF or not is_anchor_step(line, anchor)]
     added = (sum(record.added == "1" for record in ledger_steps("\n".join(kept)))
              + sum(not is_repair(text) for text in texts))
-    plan_size = verified_plan_size(path) if added and not planned else 0
+    plan_size = verified_plan_size(path) if added and not (planned or regrade) else 0
     if plan_size is None:
         return entry.refuse("add-ledger-step.sh: no plan commit holds " + os.path.basename(path)
                             + " (git log names no plan: scope or plan: rewrite commit that git show can read)")
-    if not planned and added > ledger_growth.growth_cap(int(percent), plan_size):
+    if not (planned or regrade) and added > ledger_growth.growth_cap(int(percent), plan_size):
         write_owed_steps(request, lines, terminated)
         return 1
     bare = next((line for line in inserted_lines
