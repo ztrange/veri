@@ -15,11 +15,12 @@ import markdown_sections
 import run_line
 import stem_walk
 from git import git
+from paths import PY_TESTS
 
 USAGE = "usage: affected-suites.sh <base>..<head>"
 SCRIPTS = "skills/tdd/scripts"
-PYTEST_DIRS = (SCRIPTS + "/tests/py", SCRIPTS + "/tests/py/unit")
-PYFLAKES_GATE = SCRIPTS + "/tests/py/test_ruff_tree_audit_process.py"
+PYTEST_DIRS = (PY_TESTS, PY_TESTS + "/unit")
+PYFLAKES_GATE = os.path.dirname(PY_TESTS) + "/py/test_ruff_tree_audit_process.py"
 SKILL_DOCS = ("skills/tdd/SCRIPTS.md", "skills/tdd/STOPPING.md", "skills/tdd/RECONCILE.md",
               "skills/tdd/BAIL.md", "skills/tdd/PIN.md", "skills/tdd/RESUME.md",
               "skills/tdd/REVISE.md", "skills/tdd/SKILL-EDIT.md", "skills/tdd/STRUCTURAL.md",
@@ -300,7 +301,7 @@ def is_test_file(path):
 
 
 def foreign(files):
-    """The selection outside veri's own tree (no `skills/tdd/scripts/tests/py` directory at the base commit, whatever
+    """The selection outside veri's own tree (no `PY_TESTS` directory at the base commit, whatever
     the working tree holds): exit code, suites printed."""
     files = [f for f in files if not f.startswith(".tdd/")]
     placed = [f for f in files if case_reader.is_test_path(f) and os.path.isfile(f)]
