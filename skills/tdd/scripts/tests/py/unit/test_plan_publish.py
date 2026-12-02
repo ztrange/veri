@@ -461,3 +461,14 @@ def test_4879_the_fixture_records_the_branch_base_in_the_main_tree_so_a_linked_w
     launch = fake.call("detach-leaf.sh")
     assert tuple(os.path.basename(a) if a.endswith(".sh") else a for a in launch[1])[-len(LAUNCH_TAIL):] == LAUNCH_TAIL
     assert code == 0
+
+
+def test_4879_an_outage_naming_pull_requests_among_other_components_settles_the_issue_as_its_pr(publish, tmp_path):
+    _link_worktree(publish, tmp_path)
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Issues and Pull Requests\tIssues, Pull Requests\t2026-11-16 05:59\t42\n")
+
+    code, out, err, fake = publish()
+
+    settled = (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines()
+    assert [line for line in settled if line.startswith("pr_url=")] == ["pr_url=issue#12"]

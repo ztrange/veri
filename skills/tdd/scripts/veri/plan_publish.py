@@ -11,6 +11,7 @@ import time
 import fused
 import fused_step
 import github
+import github_outage
 import run_dir
 import run_start
 import tunables
@@ -195,6 +196,8 @@ def commit_plan(n, wt, ledger):
 
 def draft_pr(n, wt, settled, title, k, branch):
     """Step 2.3's draft PR, opened only when <branch> has none (PT4); its url."""
+    if "Pull Requests" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or []):
+        return "issue#%s" % n
     found = gh("2.3", "api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q", ".[0].html_url // empty",
                wt=wt).strip()
     if found:
