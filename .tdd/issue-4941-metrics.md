@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 4941
 
-Wall time for the issue: 180 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 915 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 10 of 10 planned.
-Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/4985.
+Outcome: the run bailed — ci-timeout, a system failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $16.42 over 236 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $16.83 over 246 turns, in 10 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 85761 tokens, largest 115909 tokens
 Conductor context: first turn 85761 tokens, largest 117603 tokens
@@ -18,7 +18,7 @@ Conductor context: first turn 115452 tokens, largest 115452 tokens
 Conductor context: first turn 85742 tokens, largest 115477 tokens
 Conductor context: first turn 85680 tokens, largest 116532 tokens
 Conductor context: first turn 86056 tokens, largest 116351 tokens
-Conductor context: first turn 86054 tokens, largest 114976 tokens
+Conductor context: first turn 86054 tokens, largest 116935 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -251,6 +251,16 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 224 | $0.03 | 104437 |
 | 225 | $0.03 | 106045 |
 | 226 | $0.09 | 114976 |
+| 227 | $0.03 | 116100 |
+| 228 | $0.03 | 116634 |
+| 229 | $0.03 | 116935 |
+| 230 | $0.17 | 40026 |
+| 231 | $0.01 | 40854 |
+| 232 | $0.02 | 42663 |
+| 233 | $0.01 | 43202 |
+| 234 | $0.01 | 43472 |
+| 235 | $0.02 | 44283 |
+| 236 | $0.07 | 52110 |
 
 #### Conductor comments, by family
 
@@ -275,7 +285,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 198 | 15.21 |
+| between | 207 | 15.61 |
 | plan | 1 | 0.08 |
 | untimed | 10 | 0.00 |
 | preflight | 4 | 0.13 |
@@ -285,8 +295,9 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | develop-transform | 2 | 0.06 |
 | verify-transform | 4 | 0.25 |
 | develop-test-quality | 1 | 0.02 |
+| adjudicate-ci-timeout | 1 | 0.01 |
 
-Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-5.
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
 #### By phase
 
@@ -298,6 +309,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 6 | 3 | 0 | 0 | 1040 | 96 | 35 | 70 | 12510 | 728874 | 119343 | 0.50 |
 | test-quality | 1 | 0 | 0 | 0 | 26 | 23 | 6 | 10 | 3011 | 98524 | 38762 | 0.14 |
 | branch | 1 | 1 | 0 | 0 | 120 | 16 | 5 | 10 | 2200 | 102102 | 22149 | 0.09 |
+| ci-timeout | 1 | 0 | 0 | 0 | 47 | 35 | 7 | 14 | 3394 | 117637 | 23207 | 0.21 |
 
 #### REJECT outcomes
 
@@ -311,6 +323,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 21 | 20 | 1 | 0 | 2213 | 296 | 86 | 172 | 38700 | 2070057 | 608289 | 2.12 |
 | developer | claude-sonnet-5-5 | 14 | 0 | 0 | 0 | 2272 | 227 | 89 | 174 | 29018 | 1781070 | 284329 | 1.18 |
+| adjudicator | claude-opus-5-5 | 1 | 0 | 0 | 0 | 47 | 35 | 7 | 14 | 3394 | 117637 | 23207 | 0.21 |
 
 #### Rework and waste, by phase
 
@@ -322,6 +335,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 0 | 0.00 | 1040 | 0.50 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| ci-timeout | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -337,6 +351,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | Only `ready_check.py` imports `permission_probe` among production modules: `grep -lE '^(import|from) permission_probe' skills/tdd/scripts/veri/*.py` prints only `skills/tdd/scripts/veri/ready_check.py` ⟦diff-checked⟧ ⟦criterion 5⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 22 | 9 | 18 | 2779 | 163359 | 33640 | 0.13 | unknown | n/a | n/a | n/a |  |  | full |
 | The entry point's contract is unchanged: `git diff --name-only <branch-base>..HEAD` lists only `skills/tdd/scripts/veri/ready_check.py`, `skills/tdd/scripts/veri/permission_probe.py` and files under `skills/tdd/scripts/tests/py/` (no `.sh` shim, prompt, `SKILL.md` or `REQUIREMENTS.md`), `ready-check.sh`'s rows, exit codes and `USAGE` are as before, and `make test TESTS="skills/tdd/scripts/tests/py/test_ready_check_process.py skills/tdd/scripts/tests/py/unit/test_ready_check.py skills/tdd/scripts/tests/py/unit/test_preflight.py"` exits 0 ⟦diff-checked⟧ ⟦criterion 7⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 49 | 16 | 30 | 6482 | 300752 | 78515 | 0.29 | 369 | unknown | unknown | unknown |  |  | full |
 | Fix the weak-assertion case skills/tdd/scripts/tests/py/test_ready_check_process.py::test_issue_3055_ready_check_prints_an_ok_row_for_each_check_that_holds_before_the_last_line: it asserts only that some row is `ok` and every row is `ok`/`fail`, so a check that holds yet prints no row at all (a row dropped from the list) passes unnoticed; make it assert an `ok` row for each check that holds; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 7⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 15 | 30 | 4443 | 356207 | 48041 | 0.20 | unknown | n/a | n/a | n/a |  |  | full |
+
+Adjudications: retry 0, bail 1, route 0, unparsed 0
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -364,15 +380,17 @@ Stopped: nothing-structural
 | preflight | 10 | 10 | 0 | 0 | 0 | 0 | 2853 |
 | baseline | 10 | 10 | 0 | 0 | 0 | 0 | 1615 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
-| push | 27 | 26 | 1 | 0 | 0 | 0 | 62 |
+| push | 28 | 27 | 1 | 0 | 0 | 0 | 65 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 11 | 5 | 0 | 0 | 6 | 0 | 40 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
+| ci-wait | 2 | 0 | 0 | 1 | 1 | 0 | 607 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 175 | 346 | 67718 | 3851127 | 892618 | 19.71 (estimate) |
+| total | 182 | 360 | 71112 | 3968764 | 915825 | 20.33 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -384,3 +402,4 @@ Green rejects by route: none
 | --- | --- | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 21 | 510655 | 106992 | 42 |
 | developer | claude-sonnet-5-5 | 14 | 208170 | 81092 | 28 |
+| adjudicator | claude-opus-5-5 | 1 | 16777 | 0 | 2 |
