@@ -1504,3 +1504,41 @@ def test_4922_a_branch_row_whose_id_the_new_base_does_not_hold_keeps_it_and_the_
 
     assert (code, "| PL4 | branch four |" in text, "| PL3 | main three |" in text, "PL5" in text, commits, status) == (
         0, True, True, False, ["docs: the run's rows (#4922)"], "")
+
+
+@pytest.mark.process("git: a real clone whose branch deleted a REQUIREMENTS.md the moved origin main still holds")
+def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_prints_both_shas(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "sub").mkdir()
+    (seed / "sub" / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("PL1", "a one")]))
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/4922-a-run")
+    git(clone, "rm", "-q", "sub/REQUIREMENTS.md")
+    git(clone, "commit", "-q", "-m", "docs: drop the sub requirements (#4922)")
+    (seed / "other.txt").write_text("another run's work\n")
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "feat: another run merged (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    pre, onto = git(clone, "rev-parse", "HEAD"), git(seed, "rev-parse", "HEAD")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, out, err = run_cli(rebase_onto_default, [], cwd=clone)
+
+    assert (code, out, err, (clone / "sub" / "REQUIREMENTS.md").exists(), git(clone, "rev-parse", "HEAD~1"),
+            git(clone, "status", "--porcelain=v1", "--untracked-files=all")) == (
+        0, f"{pre}\n{onto}\n", "", False, onto, "")
