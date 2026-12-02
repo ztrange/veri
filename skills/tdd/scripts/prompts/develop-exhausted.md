@@ -40,8 +40,15 @@ this answer instead of a split or a decision, never beside one:
 
 STEP_AHEAD: <file>::<case>
 
-If it is none of these — this step is one behaviour the attempts simply failed to satisfy —
-print no SPLIT: line, no NEEDS_USER: line and no STEP_AHEAD: line; the run then bails.
+If you can state a concrete change, one the step's own phase may make, that would satisfy the
+rejection, one line stating it; the run then spends one more green attempt carrying that line.
+Give this answer instead of a split, a decision or a step-ahead, never beside one:
+
+FIX: <the concrete change, stated so the next attempt can make it>
+
+If it is none of these — this step is one behaviour the attempts simply failed to satisfy, and
+you can state no fix its phase may make — print no SPLIT: line, no NEEDS_USER: line, no
+STEP_AHEAD: line and no FIX: line; the run then bails.
 Whichever answer you give, your STATEMENT: line comes with it.
 
-REPORT-FORMAT exhausted | keys STATEMENT: SPLIT: NEEDS_USER: STEP_AHEAD: | suite exempt: the leaf changes nothing and answers in prose
+REPORT-FORMAT exhausted | keys STATEMENT: SPLIT: NEEDS_USER: STEP_AHEAD: FIX: | suite exempt: the leaf changes nothing and answers in prose

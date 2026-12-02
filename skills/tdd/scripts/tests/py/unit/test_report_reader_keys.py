@@ -48,9 +48,6 @@ OWED = {
     # for that format's suite exemption (suite_reported.py:57-58), and no revise-<phase>.md prompt is read today.
     ("wrong_test_route", "MISSING_TEST"):
         "develop-revise.md asks for MISSING_TEST: on OUTCOME: IMPOSSIBLE; its REPORT-FORMAT revise omits it",
-    # Read by exhausted-outcome.sh --fix (#4996); develop-exhausted.md's skill-edit step declares it.
-    ("exhausted_outcome", "FIX"):
-        "exhausted-outcome.sh --fix reads FIX:; develop-exhausted.md's REPORT-FORMAT exhausted omits it",
 }
 
 CALLS = ("report_values", "report_read")
