@@ -241,6 +241,19 @@ def test_every_affected_suite_named_passes_the_check_and_runs_issue_4928(
     assert (code, err, calls) == (7, "", [command])
 
 
+def test_a_failing_affected_listing_refuses_naming_its_code(
+        tmp_path, monkeypatch, capfd, calls, events, timed_test_run):
+    monkeypatch.setattr(importlib.import_module("veri.affected_suites"), "main", lambda argv: 2)
+    monkeypatch.chdir(tmp_path)
+    events.refuse_event_sh()
+
+    code = timed_test_run.main(["changed", "a b", "make", "test", "TESTS=a b"])
+
+    err = capfd.readouterr().err
+    assert (code, len(err.splitlines()), "affected-suites.sh" in err, "2" in err, calls, events.records()) == (
+        2, 1, True, True, [], []), err
+
+
 @pytest.mark.parametrize("tier", ["affected", "full", "Fast"])
 def test_issue_4333_main_refuses_a_tier_outside_fast_changed_all_target_with_exit_2_naming_it_and_the_four_running_nothing_and_recording_no_event(
         tier, tmp_path, monkeypatch, capfd, calls, events, timed_test_run):
