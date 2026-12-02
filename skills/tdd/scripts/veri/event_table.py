@@ -75,6 +75,7 @@ EVENTS = {
     "production-file-restored": "name:text file:text",
     "test-records-dropped": "name:text file:text",
     "prose-owed-waived": "unit:text step:text",
+    "push-deferred": "",
     "push-failed": "error:text,empty attempts:whole",
     "push-rejected": "remote_sha:sha,empty error:text,empty",
     "rebase-refresh-retry": "",

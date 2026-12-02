@@ -377,3 +377,19 @@ def test_4230_push_branch_runs_as_stage_push_of_the_runs_issue_ending_with_its_e
 
     stages = [(r["event"], r["stage"], r.get("status"), r["issue"]) for r in events.records() if "stage" in r]
     assert (returned, stages) == (code, [("stage-start", "push", None, "12"), ("stage-end", "push", str(code), "12")])
+
+
+def test_main_with_git_operations_named_in_the_outage_file_runs_no_push_and_records_push_deferred(
+        tmp_path, monkeypatch, push_branch, fake_processes, events):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "github-outage").write_text("Git down\tGit Operations\t2026-11-16 05:30\t30\n")
+    calls = fake_processes(lambda line, **_: (0, "", ""))
+    events.refuse_event_sh()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_PUSH_RETRIES", "0")
+
+    code = push_branch.main([])
+
+    assert ([c for c in calls if c.startswith("git push")], [r["event"] for r in unstaged(events)], code) == (
+        [], ["push-deferred"], 0)

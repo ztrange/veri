@@ -9,8 +9,10 @@ import sys
 
 import entry
 import event
+import github_outage
 import paths
 import pointer_comment
+import run_dir
 import run_records
 import tunables
 
@@ -86,6 +88,8 @@ def main(argv):
 
 def push(argv, landed):
     """The push itself, its exit code; `landed` gains True when the branch reached the remote."""
+    if github_outage.git_operations_down(run_dir.main_tree_from_files()):
+        return record("push-deferred")
     retries = tunable("VERI_PUSH_RETRIES", "3")
     if retries is None:
         return 2
