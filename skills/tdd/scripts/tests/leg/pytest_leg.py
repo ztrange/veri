@@ -61,6 +61,7 @@ import event
 import full_run_lock
 import launch_floor
 import leg_tmpdir
+import paths
 import pid_file
 import tunables
 from full_run_lock import legs_dir, waiters_dir
@@ -459,9 +460,9 @@ def unrun_targets(collected, reported):
 def refuse_below_floor(floor, numbers, subject, version):
     if numbers >= [int(part) for part in floor.split(".")[:2]]:
         return False
-    sys.stderr.write("veri needs Python %s or newer for the suites under skills/tdd/scripts/tests/py/; "
+    sys.stderr.write("veri needs Python %s or newer for the suites under %s/; "
                      "%s is version %s.\n"
-                     % (floor, subject, version))
+                     % (floor, paths.PY_TESTS, subject, version))
     return True
 
 
@@ -494,8 +495,9 @@ def _main(argv):
                                      ("pytest-xdist", "xdist", "VERI_PYTEST_XDIST_IMPORTABLE")):
         importable = tunables.read(tunable) or ("1" if importlib.util.find_spec(module) else "0")
         if importable != "1":
-            sys.stderr.write("veri needs %s for the suites under skills/tdd/scripts/tests/py/; %s cannot import %s. "
-                             "Install it with `make install-dev`.\n" % (package, sys.executable, module))
+            sys.stderr.write("veri needs %s for the suites under %s/; %s cannot import %s. "
+                             "Install it with `make install-dev`.\n"
+                             % (package, paths.PY_TESTS, sys.executable, module))
             return 2
     workers = tunables.get("VERI_PYTEST_WORKERS")
     if workers and not re.fullmatch("[1-9][0-9]*", workers):
