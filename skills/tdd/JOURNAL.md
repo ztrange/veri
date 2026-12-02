@@ -42,6 +42,7 @@ Keys and events are append-only: a key or event is never removed or renamed, onl
 | `production-file-restored` | `name` text; `file` text | A production file a leaf changed was put back as it was before the leaf ran: `name` is the leaf, `file` the restored path. |
 | `test-records-dropped` | `name` text; `file` text | A leaf not named `verify-*` exited and `supervise.sh` deleted its worktree's green-run record file (#4860), since a record a developer leaf leaves is not trusted: `name` is the leaf, `file` the deleted path. |
 | `prose-owed-waived` | `unit` text; `step` text | prose-owed.sh left out an owed unit because an open `⟦skill-edit⟧` step of the ledger names it: the unit and that step. |
+| `push-deferred` | — | `.tdd/github-outage` named Git Operations, so no push ran. |
 | `push-failed` | `error` text, or empty; `attempts` whole | Pushing the branch failed after `attempts` tries: the git error. |
 | `push-rejected` | `remote_sha` sha, or empty; `error` text, or empty | The remote refused the push: the remote tip sha and the git error. |
 | `rebase-refresh-retry` | — | A merge rebase was retried after a ref refresh. |
