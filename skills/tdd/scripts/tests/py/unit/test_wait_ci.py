@@ -3147,6 +3147,16 @@ def ready_pr_checks(fake_processes, tmp_path, runs):
     return work
 
 
+def call_until_settled(run_cli, wait_ci, work):
+    """Calls `wait-ci.sh <PR> 540 "" <FULL_SHA>` in <work> again on each exit 3, at most 20 times, as
+    pr-ready-wait.sh does; answers the last exit code and the number of calls."""
+    code, calls = 3, 0
+    while code == 3 and calls < 20:
+        calls += 1
+        code, _, _ = run_cli(wait_ci, [PR, "540", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+    return code, calls
+
+
 def test_4992_a_ready_prs_head_whose_only_check_run_skipped_is_re_readied_and_exits_0_once_a_green_run_answers(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github
@@ -3159,11 +3169,7 @@ def test_4992_a_ready_prs_head_whose_only_check_run_skipped_is_re_readied_and_ex
 
     monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
     work = ready_pr_checks(fake_processes, tmp_path, runs)
-    code = 3
-    for _ in range(20):
-        code, _, _ = run_cli(wait_ci, [PR, "540", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
-        if code != 3:
-            break
+    code, _ = call_until_settled(run_cli, wait_ci, work)
 
     assert (code, len(re_readied)) == (0, 1)
 
@@ -3175,11 +3181,6 @@ def test_4992_a_ready_prs_head_whose_checks_stay_skipped_is_re_readied_no_more_t
 
     monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
     work = ready_pr_checks(fake_processes, tmp_path, {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]})
-    calls = 0
-    for _ in range(20):
-        calls += 1
-        code, _, _ = run_cli(wait_ci, [PR, "540", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
-        if code != 3:
-            break
+    _, calls = call_until_settled(run_cli, wait_ci, work)
 
     assert (calls > 1, len(re_readied) <= wait_ci.REREADY_BOUND) == (True, True)
