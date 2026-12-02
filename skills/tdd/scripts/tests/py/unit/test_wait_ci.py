@@ -3116,3 +3116,84 @@ def test_main_exits_0_on_a_no_checks_pr_whose_push_only_workflow_sits_beside_a_g
     code, out, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
 
     assert (code, out, "no check will come" in err) == (0, "", True)
+
+
+def test_4992_a_ready_prs_head_whose_only_check_run_skipped_is_re_readied_and_exits_0_once_a_green_run_answers(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    pull = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
+                       "head": {"sha": FULL_SHA}})
+    runs = {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]}
+    clock = {"now": 1000}
+    re_readied = []
+
+    def answer(line, **_):
+        if line == "date +%s":
+            clock["now"] += 30
+            return 0, f"{clock['now']}\n", ""
+        if line.startswith("sleep "):
+            return 0, "", ""
+        if line == PULL:
+            return 0, pull, ""
+        if line == f"{COMMITS}/status":
+            return 0, json.dumps({"state": "pending", "sha": FULL_SHA, "total_count": 0, "statuses": []}), ""
+        if line == f"{COMMITS}/check-runs?page=1":
+            return 0, json.dumps({"total_count": len(runs["now"]), "check_runs": runs["now"]}), ""
+        if line.startswith(f"{COMMITS}/check-runs?page="):
+            return 0, json.dumps({"total_count": 0, "check_runs": []}), ""
+        return 1, "", f"unexpected: {line}\n"
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        runs["now"] = [check_run("gates", FULL_SHA, "completed", "success")]
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    fake_processes(answer)
+    code = 3
+    for _ in range(20):
+        code, _, _ = run_cli(wait_ci, [PR, "540", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+        if code != 3:
+            break
+
+    assert (code, len(re_readied)) == (0, 1)
+
+
+def test_4992_a_ready_prs_head_whose_checks_stay_skipped_is_re_readied_no_more_than_the_bound_across_calls(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    pull = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
+                       "head": {"sha": FULL_SHA}})
+    skipped = [check_run("gates", FULL_SHA, "completed", "skipped")]
+    clock = {"now": 1000}
+    re_readied = []
+
+    def answer(line, **_):
+        if line == "date +%s":
+            clock["now"] += 30
+            return 0, f"{clock['now']}\n", ""
+        if line.startswith("sleep "):
+            return 0, "", ""
+        if line == PULL:
+            return 0, pull, ""
+        if line == f"{COMMITS}/status":
+            return 0, json.dumps({"state": "pending", "sha": FULL_SHA, "total_count": 0, "statuses": []}), ""
+        if line == f"{COMMITS}/check-runs?page=1":
+            return 0, json.dumps({"total_count": len(skipped), "check_runs": skipped}), ""
+        if line.startswith(f"{COMMITS}/check-runs?page="):
+            return 0, json.dumps({"total_count": 0, "check_runs": []}), ""
+        return 1, "", f"unexpected: {line}\n"
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
+    fake_processes(answer)
+    calls = 0
+    for _ in range(20):
+        calls += 1
+        code, _, _ = run_cli(wait_ci, [PR, "540", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+        if code != 3:
+            break
+
+    assert (calls > 1, len(re_readied) <= wait_ci.REREADY_BOUND) == (True, True)
