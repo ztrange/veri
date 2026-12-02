@@ -137,6 +137,22 @@ def test_record_accepts_a_red_case_qualified_by_its_describe_joined_by_one_space
     assert (result, (tmp_path / ".tdd" / "x.record").is_file()) == ((0, "", ""), True)
 
 
+def test_record_refuses_a_space_joined_red_case_whose_it_title_is_absent_and_keeps_the_old_record_4911(
+        tmp_path, run_cli, tests_frozen):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "a.test.ts").write_text(
+        "describe('a lead told in simulation mode', () => {\n  it('clears the mark', () => {\n"
+        "    expect(1).toBe(1)\n  })\n})\n")
+    record = tmp_path / ".tdd" / "x.record"
+    record.write_text("old record\n")
+    case = "a lead told in simulation mode keeps the mark"
+
+    code, out, err = run_cli(
+        tests_frozen, ["record", ".tdd/x.record", "--red-case", "a.test.ts::" + case, "a.test.ts"], cwd=tmp_path)
+
+    assert (code, "a.test.ts::%s no longer exists" % case in out, record.read_text()) == (1, True, "old record\n")
+
+
 def test_record_accepts_a_red_case_qualified_by_two_nested_describes_4870(tmp_path, run_cli, tests_frozen):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "a.test.ts").write_text(
