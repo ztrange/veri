@@ -622,3 +622,31 @@ def test_4918_each_listed_unit_gets_a_recorded_regrade_step_in_the_repair_commit
     assert any(a[-1].endswith("issue-12-added.md") for a in staged)
     code, after, record, recorded, staged, commits = seen["failed"]
     assert (code, len(after), record, commits) == (2, 1, "", 0)
+
+
+def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and_launches_verdict_diff(diff):
+    """Contrast on the fast tier, run through timed-test-run.sh with the preflight's fast command: a bounded report of
+    no failed and no errored case regrades; one failed case, an errored case, no counts or an exit 2 appends no
+    ⟦skill-edit⟧ step and launches verdict-diff."""
+    line = "timed-test-run.sh: tier fast, exit %d, 3s, %s\nfull output: .tdd/test-runs/x.log\n"
+    reports = {"clean": (1, line % (1, "9 passed, 0 failed, 0 error")),
+               "failed": (1, line % (1, "8 passed, 1 failed, 0 error")),
+               "error": (1, line % (1, "9 passed, 0 failed, 1 error")),
+               "no counts": (1, "timed-test-run.sh: tier fast, exit 1, 3s, counts not found\n"),
+               "broken": (2, "")}
+    seen = {}
+    for name, report in reports.items():
+        for path in diff.wt.joinpath(".tdd").glob("*"):
+            if path.is_file():
+                path.unlink()
+        diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+        code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, OWING_UNIT + "\n"),
+                                                          ("git", "diff"): (0, "skills/tdd/SKILL.md\n"),
+                                                          ("timed-test-run.sh", "fast"): report})
+        runs = [c[1] for c in fake.calls if c[0] == "timed-test-run.sh"]
+        text = (diff.wt / ".tdd" / "issue-12.md").read_text()
+        seen[name] = (code, "⟦skill-edit⟧" in text, "verdict-diff" in fake.launched(), runs)
+
+    fast = [("fast", "", "make", "unit")]
+    assert seen == {"clean": (0, True, False, fast), "failed": (0, False, True, fast), "error": (0, False, True, fast),
+                    "no counts": (0, False, True, fast), "broken": (0, False, True, fast)}

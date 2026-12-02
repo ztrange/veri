@@ -2,12 +2,15 @@
 fused halves of a step, ending on step-tick.sh (PRD 038.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
+import shlex
 import sys
 
 import add_ledger_step
 import fused
 import fused_step
 import run_dir
+import run_start
 import tunables
 from ledger import STEP_RE, handed_out, has_kind, read_ledger
 
@@ -19,7 +22,8 @@ KIND = "⟦diff-checked⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
-         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "run-verdict.sh", "step-tick.sh")
+         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "prose-owed.sh", "timed-test-run.sh",
+         "run-verdict.sh", "step-tick.sh")
 
 
 def main(argv):
@@ -177,15 +181,16 @@ def verify(n, wt, settled, step, values):
 
 
 def owed_regrade(n, wt, step, values):
-    """True when `prose-owed.sh .` exits 1 listing only units whose files the step's diff changed: one
-    ⟦skill-edit⟧ step per unit is added after <step>, committed as a plan: commit, in place of a verdict-diff."""
+    """True when `prose-owed.sh .` exits 1 listing only units whose files the step's diff changed, and the fast tier
+    fails on nothing else: one ⟦skill-edit⟧ step per unit is added after <step>, committed as a plan: commit, in place
+    of a verdict-diff."""
     code, listing, _ = fused.call(fused.script("prose-owed.sh"), ".", cwd=wt)
     units = [line.strip() for line in listing.splitlines() if line.strip()]
     if code != 1 or not units:
         return False
     changed = set(fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"],
                                 cwd=wt).split())
-    if any(unit.partition("#")[0] not in changed for unit in units):
+    if any(unit.partition("#")[0] not in changed for unit in units) or not fast_tier_clean(n, wt):
         return False
     path = run_dir.ledger(wt, n)
     texts = ["regrade `%s` ⟦skill-edit⟧" % unit for unit in units]
@@ -196,6 +201,17 @@ def owed_regrade(n, wt, step, values):
     fused.checked("verify", "git", "commit", "-q", "-m", "plan: regrade the prose the repair left owing", "--",
                   *paths, cwd=wt)
     return True
+
+
+def fast_tier_clean(n, wt):
+    """True when the preflight's fast command, run through timed-test-run.sh, exits 0, or exits 1 with a bounded
+    report naming no failed and no errored case: the owed prose is then the tier's only failure. No counts is False."""
+    fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
+    code, out, _ = fused.call(fused.script("timed-test-run.sh"), "fast", "", *shlex.split(fast), cwd=wt)
+    if code == 0:
+        return True
+    counts = re.search(r", (\d+) passed, (\d+) failed, (\d+) error$", out.split("\n", 1)[0])
+    return code == 1 and counts is not None and int(counts[1]) > 0 and counts.group(2, 3) == ("0", "0")
 
 
 def possible_bug(wt, leaf):
