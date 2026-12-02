@@ -4499,3 +4499,21 @@ def test_words_4899_keeps_an_accented_word_whole():
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
 
     assert wrong_test_route._words("la página muestra el número") == {"página", "muestra", "número"}
+
+
+def test_main_4929_exits_2_with_a_stderr_reason_naming_a_superseded_case_defined_in_two_test_files(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py"
+    suite.mkdir(parents=True)
+    added = "test_main_prints_the_usage_with_not_running"
+    first, ghost = "test_main_prints_usage_on_no_arguments", "test_main_prints_usage_on_a_bad_flag"
+    (suite / "test_solvable.py").write_text(
+        "def %s():\n    pass\n\ndef %s():\n    pass\n\ndef %s():\n    pass\n" % (first, added, ghost))
+    (suite / "test_other.py").write_text("def %s():\n    pass\n" % ghost)
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nSUPERSEDED: %s\nSUPERSEDED: %s\n" % (first, ghost))
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), added], cwd=tmp_path)
+
+    assert (code, stdout, ghost in stderr) == (2, "", True)

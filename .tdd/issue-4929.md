@@ -1,6 +1,6 @@
 # Plan for #4929 — wrong-test-route.sh exits 2 with no output when a CONTRADICTS: line quotes prose, and no bail cause names its exit 2
 
-- [ ] `wrong-test-route.sh` on a green report whose `SUPERSEDED:` lines name two or more older cases, one of them defined in no test file or in several (the `supersede` route's `None in where` refusal), exits 2 and writes a non-empty stderr reason naming that case ⟦criterion 1⟧
+- [x] `wrong-test-route.sh` on a green report whose `SUPERSEDED:` lines name two or more older cases, one of them defined in no test file or in several (the `supersede` route's `None in where` refusal), exits 2 and writes a non-empty stderr reason naming that case ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `wrong-test-route.sh` on a green report whose routed contradicted case (named without a `<file>::` prefix) is defined in no test file or in several (the `where is None` refusal), exits 2 and writes a non-empty stderr reason naming that case ⟦criterion 1⟧
 - [ ] `wrong-test-route.sh` on a green report whose `CONTRADICTS:` line names a `test_`-spelled case that is not the step's own case and is defined in no test file, exits 2 and writes a non-empty stderr reason naming that case ⟦criterion 1⟧
 - [ ] `wrong-test-route.sh` on a green report whose superseded cases cannot be resolved (the `_unresolved_superseded` refusal), exits 2 and writes a non-empty stderr reason naming what it could not resolve ⟦criterion 1⟧
