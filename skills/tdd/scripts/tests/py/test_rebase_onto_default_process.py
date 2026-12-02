@@ -1488,3 +1488,19 @@ def test_4922_two_branch_rows_whose_ids_the_new_base_took_get_two_distinct_free_
 
     assert (code, "| PL3 | main three |" in text, "| PL4 | main four |" in text,
             "| PL5 | branch three |" in text, "| PL6 | branch four |" in text, status) == (0, True, True, True, True, "")
+
+
+@pytest.mark.process("git: a real clone whose branch added a row under an ID the moved origin main does not hold")
+def test_4922_a_branch_row_whose_id_the_new_base_does_not_hold_keeps_it_and_the_rebase_adds_no_commit(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    a, b = [("PL1", "a one")], [("PL2", "b one")]
+    code, text, status = _4922_rebase(
+        monkeypatch, tmp_path, run_cli, rebase_onto_default,
+        base=_4922_table("a.md", a) + _4922_table("b.md", b),
+        branch=_4922_table("a.md", a) + _4922_table("b.md", [*b, ("PL4", "branch four")]),
+        main=_4922_table("a.md", [*a, ("PL3", "main three")]) + _4922_table("b.md", b))
+    commits = subprocess.run(["git", "-C", str(tmp_path / "clone"), "log", "--format=%s", "origin/main..HEAD"],
+                             check=True, text=True, stdout=subprocess.PIPE).stdout.splitlines()
+
+    assert (code, "| PL4 | branch four |" in text, "| PL3 | main three |" in text, "PL5" in text, commits, status) == (
+        0, True, True, False, ["docs: the run's rows (#4922)"], "")
