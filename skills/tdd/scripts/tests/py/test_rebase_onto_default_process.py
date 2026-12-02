@@ -1542,3 +1542,64 @@ def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_print
     assert (code, out, err, (clone / "sub" / "REQUIREMENTS.md").exists(), git(clone, "rev-parse", "HEAD~1"),
             git(clone, "status", "--porcelain=v1", "--untracked-files=all")) == (
         0, f"{pre}\n{onto}\n", "", False, onto, "")
+
+
+@pytest.mark.process("git: a real clone of a stacked run whose local stack branch is ahead of origin's, rebased with and"
+                     " without a .tdd/github-outage naming Git Operations")
+@pytest.mark.parametrize("outage", [True, False])
+def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack_4878(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli, outage):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def commit(repo, name, body, message):
+        (repo / name).write_text(body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", message)
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    commit(seed, "CLAUDE.md", "veri: stack branch: stack\n", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    git(seed, "checkout", "-q", "-b", "stack")
+    commit(seed, "stacked.txt", "joined\n", "feat: a join origin's stack holds (#2)")
+    git(seed, "push", "-q", str(origin), "stack")
+    remote = git(seed, "rev-parse", "HEAD")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "stack", "origin/stack")
+    commit(clone, "ahead.txt", "local\n", "feat: a join the local stack holds alone (#3)")
+    local = git(clone, "rev-parse", "HEAD")
+    git(clone, "checkout", "-q", "-b", "tdd/1-a-run", "origin/main")
+    commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "issue-1-base").write_text("stack\n")
+    if outage:
+        (clone / ".tdd" / "github-outage").write_text(
+            "Incident with Git\tGit Operations, Pull Requests\t2026-11-16 05:59\t42\n")
+    gitmod = rebase_onto_default.stack_branch.git
+    asked = []
+
+    def spy(real):
+        def spied(*args, **kwargs):
+            asked.append(args)
+            return real(*args, **kwargs)
+        return spied
+
+    monkeypatch.setattr(rebase_onto_default, "git", spy(rebase_onto_default.git))
+    monkeypatch.setattr(gitmod, "git", spy(gitmod.git))
+    monkeypatch.setattr(gitmod, "network", spy(gitmod.network))
+    onto = local if outage else remote
+
+    code, out, err = run_cli(rebase_onto_default, [], cwd=clone)
+
+    record = clone / ".tdd" / "issue-1-branch-base"
+    assert (code, out.splitlines()[-1:], record.read_text() if record.exists() else None,
+            git(clone, "rev-parse", "HEAD~1"), [a for a in asked if {"fetch", "ls-remote"} & set(a)] == []) == (
+        0, [onto], onto + "\n", onto, outage)
