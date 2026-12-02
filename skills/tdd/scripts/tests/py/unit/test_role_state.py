@@ -286,3 +286,22 @@ def test_4806_item_line_skips_an_item_line_with_no_id_or_a_non_numeric_one():
     role_state = importlib.import_module("veri.role_state")
 
     assert role_state.item_line(["message", "message x S a", "message 3 S b"], "message", "t", "STAMP") == "message 4 STAMP t"
+
+
+def test_issue_4935_set_ended_since_groom_records_the_count_and_a_reset_to_0_is_the_last_line(tmp_path, monkeypatch, run_cli):
+    role_state = importlib.import_module("veri.role_state")
+    monkeypatch.setattr(role_state.run_dir, "main_tree_from_files", lambda cwd: str(tmp_path))
+
+    codes = [run_cli(role_state, ["dev", "--lane", "mu", "set", "ended-since-groom", v])[0] for v in ("1", "2", "0")]
+
+    state = role_state.State((tmp_path / ".tdd" / "role-dev-mu.state").read_text().splitlines())
+    assert (codes, state.field("ended-since-groom")) == ([0, 0, 0], "0")
+
+
+def test_issue_4935_set_ended_since_groom_refuses_anything_but_a_whole_number_writing_nothing(tmp_path, monkeypatch, run_cli):
+    role_state = importlib.import_module("veri.role_state")
+    monkeypatch.setattr(role_state.run_dir, "main_tree_from_files", lambda cwd: str(tmp_path))
+
+    results = [run_cli(role_state, ["dev", "set", "ended-since-groom", v]) for v in ("-1", "", "two", "auto", "²")]
+
+    assert (results, list(tmp_path.iterdir())) == ([(2, "", role_state.USAGE)] * 5, [])
