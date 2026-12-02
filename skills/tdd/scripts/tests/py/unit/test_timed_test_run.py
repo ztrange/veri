@@ -15,6 +15,21 @@ def timed_test_run():
     return importlib.import_module("veri.timed_test_run")
 
 
+@pytest.fixture(autouse=True)
+def affected(monkeypatch):
+    """The paths affected-suites prints for the tree: none by default (exit 3); a case appends the ones it holds."""
+    paths = []
+
+    def main(argv):
+        if not paths:
+            return 3
+        print("\n".join(paths))
+        return 0
+
+    monkeypatch.setattr(importlib.import_module("veri.affected_suites"), "main", main)
+    return paths
+
+
 class Calls(list):
     """Each argv as strings; status maps argv to the exit code (or raises), log takes full call tuples."""
     status = staticmethod(lambda args: 7)
@@ -195,6 +210,20 @@ def test_issue_1702_main_runs_and_records_a_changed_tier_command_that_names_its_
     err = capfd.readouterr().err
     assert (code, err, calls, [(r["tier"], r["status"]) for r in events.records()]) == (
         7, "", [command], [("changed", "7")])
+
+
+def test_omitted_affected_suite_refuses_naming_it_issue_4928(
+        tmp_path, monkeypatch, capfd, calls, events, affected, timed_test_run):
+    gate = "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py"
+    affected[:] = ["skills/tdd/scripts/tests/py/unit/test_x.py", gate]
+    monkeypatch.chdir(tmp_path)
+    events.refuse_event_sh()
+
+    code = timed_test_run.main(["changed", "skills/tdd/scripts/tests/py/unit/test_x.py", "make", "test",
+                                "TESTS=skills/tdd/scripts/tests/py/unit/test_x.py"])
+
+    err = capfd.readouterr().err
+    assert (code, gate in err, calls, events.records()) == (2, True, [], [])
 
 
 @pytest.mark.parametrize("tier", ["affected", "full", "Fast"])
