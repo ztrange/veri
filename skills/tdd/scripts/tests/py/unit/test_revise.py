@@ -1315,6 +1315,21 @@ def test_4885_a_reverify_reject_carrying_test_text_stops_for_the_route_and_one_c
     assert fake.launched() == launched
 
 
+def test_4970_a_reverify_reject_carrying_no_missing_test_launches_k_plus_1_marks_revise_and_spends_revise_budget(
+        revise, monkeypatch):
+    """#4970: a revise-green attempt's re-verify REJECT with no `MISSING_TEST:` line is still Green's to revise:
+    revise-green-2 is launched under its own `revise` mark, and past REVISE_BUDGET the loop stops at the budget."""
+    monkeypatch.setenv("REVISE_BUDGET", "2")
+    reason = "VERDICT: REJECT\nthe green still hardcodes the answer\n"
+    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, "")})
+    code, out, err, fake = revise(fake=fake)
+
+    assert fake.launched() == ["revise-green-1", "verdict-green", "revise-green-2", "verdict-green"], out + err
+    assert [(c[1], c[3]["VERI_ATTEMPT"]) for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("revise",)] == [
+        (("revise", "budget=2"), "1"), (("revise", "budget=2"), "2")]
+    assert (code, out.splitlines()[-1]) == (1, "stopped at budget REVISE_BUDGET=2 attempts spent"), out + err
+
+
 def test_4885_a_red_revise_reverify_reject_beside_a_stale_test_text_green_reason_launches_k_plus_1(revise):
     """#4885: after a test-text reroute `.tdd/verify-green.reason` still holds its `TEST_TEXT:` line while the red
     revise runs; only green's loop stops on it, so verify-red's REJECT spends attempt k+1."""
