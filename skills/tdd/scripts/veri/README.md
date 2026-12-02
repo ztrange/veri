@@ -157,6 +157,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## paths
 - `SCRIPTS`: the scripts directory of the veri modules, defined once here.
+- `PY_TESTS`: the repo-relative directory of veri's own pytest suites, `skills/tdd/scripts/tests/py`, defined once here.
 - `scripts_of(file)`: the `scripts/` directory above a file of `veri/`, `..` resolved after following symlinks.
 - `resolved_scripts_of(file)`: the same with the file's symlinks resolved first.
 - `inside_scripts(file, where=None)`: whether `where` (default: the current directory) is that scripts directory or inside it.
