@@ -12,7 +12,7 @@ import fused_step
 import run_dir
 import run_start
 import tunables
-from ledger import STEP_RE, handed_out, has_kind, read_ledger
+from ledger import STEP_RE, added_file, handed_out, has_kind, read_ledger
 
 NAME = "diff-step"
 USAGE = "usage: diff-step.sh <n>"
@@ -198,7 +198,7 @@ def owed_regrade(n, wt, step, values):
     texts = [REGRADE % unit for unit in units]
     if add_ledger_step.add(path, "after", step, texts, regrade=True) != 0:
         raise fused.Stop("verify", "add-ledger-step.sh refused the regrade steps", 2)
-    paths = [path, fused_step.added_file(path)]
+    paths = [path, added_file(path)]
     fused.checked("verify", "git", "add", "--", *paths, cwd=wt)
     fused.checked("verify", "git", "commit", "-q", "-m", "plan: regrade the prose the repair left owing", "--",
                   *paths, cwd=wt)
