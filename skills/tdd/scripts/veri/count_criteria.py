@@ -10,7 +10,7 @@ MAX_CRITERIA = 4
 
 
 def main(argv):
-    if not argv:
+    if len(argv) != 1:
         return entry.refuse(usage=USAGE)
     with open(argv[0]) as f:
         count = len(issue_body.criteria(f.read()))
