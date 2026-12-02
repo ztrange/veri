@@ -100,6 +100,27 @@ def defining_file(wt, case):
     patterns = {"*_test.go": re.compile(r"\bfunc\s+" + re.escape(case) + r"(?!\w)"),
                 "*.test.mjs": re.compile(r"\btest\(\s*([\"'`])" + re.escape(case) + r"\1"),
                 "test_*.py": re.compile(r"\bdef\s+" + re.escape(case) + r"(?!\w)")}
+    found = scan(wt, patterns)
+    if not found and case.startswith("test_"):
+        prefixed = re.compile(r"\bdef\s+(test_\d+_%s)(?!\w)" % re.escape(case[5:]))
+        found = scan(wt, {"test_*.py": prefixed})
+        if len(found) == 1:
+            return "%s::%s" % (found[0], prefixed.search(read_bytes(wt, found[0]).decode("utf-8", "replace")).group(1))
+    if len(found) == 1:
+        return found[0]
+    if found:
+        sys.stderr.write("go-red-step.sh: the case %s is defined by more than one test file: %s\n"
+                         % (case, ", ".join(found)))
+        raise fused.Stop("probe", "%d test files define %s" % (len(found), case), 2)
+    if "::" in case or not (re.fullmatch(r"\w+", case) or re.search(r"\s", case)):
+        return case
+    sys.stderr.write("go-red-step.sh: no test file under the worktree defines the case %s\n" % case)
+    raise fused.Stop("probe", "no test file defines %s" % case, 2)
+
+
+def scan(wt, patterns):
+    """The repo-relative paths of the files under the worktree, outside `.git` and `.tdd`, whose name matches a glob
+    of <patterns> and whose text matches that glob's pattern."""
     found = []
     for root, dirs, files in os.walk(wt):
         dirs[:] = [d for d in dirs if d not in (".git", ".tdd")]
@@ -115,16 +136,7 @@ def defining_file(wt, case):
                 continue
             if pattern.search(text):
                 found.append(os.path.relpath(full, wt))
-    if len(found) == 1:
-        return found[0]
-    if found:
-        sys.stderr.write("go-red-step.sh: the case %s is defined by more than one test file: %s\n"
-                         % (case, ", ".join(found)))
-        raise fused.Stop("probe", "%d test files define %s" % (len(found), case), 2)
-    if "::" in case or not (re.fullmatch(r"\w+", case) or re.search(r"\s", case)):
-        return case
-    sys.stderr.write("go-red-step.sh: no test file under the worktree defines the case %s\n" % case)
-    raise fused.Stop("probe", "no test file defines %s" % case, 2)
+    return found
 
 
 def command(wt, case):

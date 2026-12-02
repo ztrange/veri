@@ -526,3 +526,14 @@ def test_4741_go_red_step_adds_no_mutation_record_variable_to_the_probes_environ
     env = fake.call("mutation-probe.sh")[3]
     assert code == 0
     assert "VERI_MUTATION_RECORD" not in (seen[0] if env is None else env)
+
+
+def test_4925_a_bare_case_the_one_test_file_holds_only_under_the_red_leafs_issue_number_prefix_is_the_one_probed(go_red):
+    (go_red.wt / "tests").mkdir()
+    (go_red.wt / "tests" / "test_chart.py").write_text("def test_123_thins_labels():\n    pass\n")
+    step = STEP.replace(CASE, "test_thins_labels")
+
+    code, out, err, fake = go_red(step=step)
+
+    assert code == 0, err
+    assert fake.call("mutation-probe.sh")[1][-1] == "tests/test_chart.py::test_123_thins_labels"
