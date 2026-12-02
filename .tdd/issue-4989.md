@@ -1,0 +1,3 @@
+# Plan for #4989 — verify-green names a guard only a fast-tier case requires as unrequired, since its mutation probe runs the changed tier alone
+
+- [ ] `skills/tdd/scripts/prompts/verify-green.md` check 4 keeps its first mutation probe on the `changed` tier alone, re-probes each survivor (probe exit 1) through `{{MUTATION_PROBE}} <file> <old> <new> -- <one command running {{FAST_CMD}} and the test files affected-suites.sh prints, together>` before naming it, and REJECTs code as unrequired only when that re-probe also exits 1 (a re-probe exit 0 means a test requires the code), signed against the issue's rows VG13<reword>, VG24<reword>, VG25<reword> and VG<next> ⟦skill-edit⟧ ⟦criterion 1⟧
