@@ -54,7 +54,7 @@ def run(argv):
         return 2
     waiting = fused.load_wait(wt, n, "skill-edit-half") is not None
     if not waiting and graded_after_ledger(wt, n, unit):
-        return fused.call(TICK, n, cwd=wt)[0]
+        return tick(n, wt)
     if not waiting:
         read, body, _ = fused.call("gh", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", cwd=wt,
                                    run=github.bounded)
@@ -75,7 +75,13 @@ def run(argv):
     code = author_code(waited, out)
     if code not in (0, 3):
         return 1 if code == 1 else 2
-    return fused.call(TICK, n, cwd=wt)[0]
+    return tick(n, wt)
+
+
+def tick(n, wt):
+    code, out, _ = fused.call(TICK, n, cwd=wt)
+    sys.stdout.write(out)
+    return code
 
 
 def author_code(waited, out):
