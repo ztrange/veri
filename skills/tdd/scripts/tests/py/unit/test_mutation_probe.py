@@ -329,3 +329,17 @@ def test_4942_main_exits_0_when_the_mutated_run_fails_an_assertion_with_no_load_
     assert code == 0
     assert failure in out
     assert target.read_bytes() == original
+
+
+def test_4942_main_refuses_an_old_that_occurs_exactly_twice_without_running_the_command(
+    run_cli, fake_processes, mutation_probe, tmp_path
+):
+    original = b"def alpha():\n    return 1\n\nalpha()\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    fake = red_under_mutation(fake_processes, target)
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
+    assert code == 2
+    assert fake.calls == []
+    assert target.read_bytes() == original
+    assert re.search(r"\b2\b.*occurr|occurr.*\b2\b", err.replace(str(target), ""))
