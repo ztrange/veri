@@ -511,7 +511,7 @@ def main(argv):
         return 1
     ghosts = [c for c in _contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
     if _existing_other(_wrong_test_cases(argv[0]), argv[1]):
-        ghosts = []
+        ghosts = [c for c in ghosts if re.match(r"test_|Test[A-Z]", c)]
     if case is None and ghosts:
         write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
         return 2
