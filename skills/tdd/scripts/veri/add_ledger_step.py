@@ -310,10 +310,10 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     ledger at `path` whose line holds `anchor`: what `add-ledger-step.sh` does once its arguments are parsed.
 
     `criterion` is the criterion number as a string (None: each step inherits the anchor's); `planned` (needs a
-    criterion) inserts steps the spec already lists, outside the VERI_STEP_GROWTH_PERCENT budget; `regrade` skips the
-    skill-edit unit checks and the growth budget, the unit owing a grade, not a criterion.
-    Returns 0 inserted; 1 clean negative (growth budget spent, the texts parked under "## Owed steps"; an
-    unreadable replaces-case step; a second suite-repair or lint-repair step this run);
+    criterion) inserts steps the spec already lists, unmarked; `regrade` skips the skill-edit unit checks, the
+    unit owing a grade, not a criterion.
+    Returns 0 inserted; 1 clean negative (an unreadable replaces-case step; a second suite-repair or lint-repair
+    step this run);
     2 refused (stderr says why) or no answer.
     Writes the ledger, its added-steps record and events.jsonl (step-added, plan); commits the amendment when a
     conductor is live. Prints refusals and notes to stderr, as the script does; an empty path, position or anchor
