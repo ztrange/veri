@@ -78,7 +78,7 @@ written inside. {{RED_CASES}}{{CI_REPAIR}}
 TEST_PATH: <path of the test file, or NONE on UNTESTABLE>
 TARGET_TEST: <the exact case name string you used, or NONE on UNTESTABLE>
 AGAINST_UNMODIFIED: FAILS | PASSES | HOLDS | UNTESTABLE
-COVERING_TESTS: <HOLDS only — 1 to 5 space-separated ids of the existing tests that cover the criterion, each a tracked path or `<path>::<node>`>
+COVERING_TESTS: <HOLDS only — 1 to 5 ids of the existing tests that cover the criterion, separated by ` | ` (space, pipe, space), each a tracked path or `<path>::<node>` kept whole with its spaces>
 WHY: <UNTESTABLE only — which rule (1, 2 or 3) the only available test would break, and why>
 FAIL_OUTPUT: <the failure line from the unmodified code, or NONE when the case passes>
 PREDICTED_FAILURE: <the missing name, when the predicted failure is an error on the name the step introduces rather than an assertion; otherwise the assertion and the observed and expected values, as predicted before running; the message shape only as a hint, which the run is not compared on>
