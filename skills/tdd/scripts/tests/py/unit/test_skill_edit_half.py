@@ -857,3 +857,24 @@ def test_4919_main_prints_the_tick_next_line_under_the_quiet_wrapper(monkeypatch
     code, out, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
 
     assert (code, "next=cycle" in out.splitlines()) == (0, True), (code, out)
+
+
+def test_4919_main_exits_with_a_failing_ticks_code_and_prints_no_next_line_under_the_quiet_wrapper(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+    _skill_edit_worktree(tmp_path)
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "git":
+            return 1, "", ""
+        if base == "step-tick.sh":
+            return 1, "", "step-tick.sh: tick refused\n"
+        return 0, BODY if base == "gh" else "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
+
+    assert (code, [l for l in out.splitlines() if l.startswith("next=")]) == (1, []), (code, out)
