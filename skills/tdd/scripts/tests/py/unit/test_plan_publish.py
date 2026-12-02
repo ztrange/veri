@@ -64,6 +64,7 @@ def publish(monkeypatch, run_cli, tmp_path):
 
     def go(answers=None, fake=None, missing=(), argv=None):
         files = {"branch_base": (wt / ".tdd" / "issue-12-branch-base", BRANCH_BASE + "\n"),
+                 "main_branch_base": (tmp_path / ".tdd" / "issue-12-branch-base", BRANCH_BASE + "\n"),
                  "preflight": (wt / ".tdd" / "issue-12-preflight",
                                "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=fresh\n" % wt),
                  "ledger": (wt / ".tdd" / "issue-12.md", LEDGER), "title": (title, TITLE + "\n")}
@@ -424,3 +425,38 @@ def test_4025_the_plan_commit_ends_stage_plan_when_the_conductor_started_it(publ
     assert end[1][:3] == ("stage-end", "stage=plan", "status=0")
     assert fake.calls.index(end) == fake.names().index("push-branch.sh") - 1
     assert end[3]["VERI_ISSUE"] == "12"
+
+
+def test_4879_with_pull_requests_down_it_opens_no_draft_pr_reads_no_pr_list_and_settles_the_issue_as_its_pr(
+        publish, tmp_path):
+    gitdir = tmp_path / ".git" / "worktrees" / "12"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    (publish.wt / ".git").write_text("gitdir: %s\n" % gitdir)
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Pull Requests\tPull Requests\t2026-11-16 05:59\t42\n")
+
+    code, out, err, fake = publish()
+
+    assert [c[1][1] for c in fake.calls if c[0] == "gh" and c[1][1].startswith("repos/{owner}/{repo}/pulls")] == []
+    assert "stack-branch.sh" not in fake.names()
+    assert ("comment.sh", ("12", "plan")) in _seq(fake)
+    assert ("gh", ("api", "repos/{owner}/{repo}/issues/12/comments")) in _seq(fake)
+    assert "detach-leaf.sh" in fake.names()
+    assert code == 0
+    assert "pr_url=issue#12" in (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines()
+
+
+def test_4879_the_fixture_records_the_branch_base_in_the_main_tree_so_a_linked_worktree_run_reaches_verdict_plan(
+        publish, tmp_path):
+    gitdir = tmp_path / ".git" / "worktrees" / "12"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    (publish.wt / ".git").write_text("gitdir: %s\n" % gitdir)
+
+    code, out, err, fake = publish()
+
+    assert "stopped at 2c" not in out
+    launch = fake.call("detach-leaf.sh")
+    assert tuple(os.path.basename(a) if a.endswith(".sh") else a for a in launch[1])[-len(LAUNCH_TAIL):] == LAUNCH_TAIL
+    assert code == 0
