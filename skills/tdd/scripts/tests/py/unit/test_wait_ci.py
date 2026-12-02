@@ -3126,14 +3126,16 @@ def test_main_exits_0_on_a_no_checks_pr_whose_push_only_workflow_sits_beside_a_g
 
 def ready_pr_checks(fake_processes, tmp_path, runs, draft=False):
     """Fakes the clock, 30 s on per read, and gh for a ready (a draft, given <draft>), mergeable PR whose
-    head's check-run page answers runs["now"] and whose one workflow, ci.yml, triggers on pull_request; answers the
-    working directory to call wait-ci.sh in."""
+    head's check-run page answers runs["now"] (called with the clock's second when it is a function) and whose one
+    workflow, ci.yml, triggers on pull_request; puts the clock at runs["clock"] and answers the working directory to
+    call wait-ci.sh in."""
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     pull = json.dumps({"number": 1, "state": "open", "draft": draft, "mergeable": True,
                        "head": {"sha": FULL_SHA}})
     clock = {"now": 1000}
+    runs["clock"] = clock
 
     def answer(line, **_):
         if line == "date +%s":
@@ -3146,7 +3148,8 @@ def ready_pr_checks(fake_processes, tmp_path, runs, draft=False):
         if line == f"{COMMITS}/status":
             return 0, json.dumps({"state": "pending", "sha": FULL_SHA, "total_count": 0, "statuses": []}), ""
         if line == f"{COMMITS}/check-runs?page=1":
-            return 0, json.dumps({"total_count": len(runs["now"]), "check_runs": runs["now"]}), ""
+            now = runs["now"](clock["now"]) if callable(runs["now"]) else runs["now"]
+            return 0, json.dumps({"total_count": len(now), "check_runs": now}), ""
         if line.startswith(f"{COMMITS}/check-runs?page="):
             return 0, json.dumps({"total_count": 0, "check_runs": []}), ""
         if ".github/workflows/ci.yml" in line:
@@ -3242,3 +3245,96 @@ def test_4992_a_draft_prs_head_with_no_run_for_the_no_run_wait_inside_its_record
     code, _, err = call_until_settled(run_cli, wait_ci, work)
 
     assert (code, f"no CI run for {FULL_SHA}" in err, re_readied) == (2, True, [])
+
+
+def test_4992_a_draft_prs_head_whose_checks_stay_skipped_inside_its_recorded_deadline_is_never_re_readied(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    re_readied = []
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]},
+                           draft=True)
+    ci_marks.record(str(work), "deadline", FULL_SHA, 100000)
+    _, calls, _ = call_until_settled(run_cli, wait_ci, work)
+
+    assert (calls > 1, re_readied) == (True, [])
+
+
+def test_4992_a_skipped_check_whose_readying_run_appears_on_the_next_read_is_never_re_readied_and_exits_0_on_that_run(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    skipped = check_run("gates", FULL_SHA, "completed", "skipped")
+
+    def checks(now):
+        if now < 1085:
+            return [skipped]
+        if now < 1300:
+            return [skipped, check_run("gates", FULL_SHA, "in_progress", None)]
+        return [skipped, check_run("gates", FULL_SHA, "completed", "success")]
+
+    re_readied = []
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, {"now": checks})
+    code, _, _ = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, re_readied) == (0, [])
+
+
+def test_4992_a_re_readied_head_whose_new_run_finishes_past_the_first_deadline_exits_0_under_the_default_no_run_wait(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    runs = {"now": []}
+    re_readied = []
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        at = runs["clock"]["now"]
+        runs["now"] = lambda now: ([check_run("gates", FULL_SHA, "in_progress", None)] if now < at + 400
+                                   else [check_run("gates", FULL_SHA, "completed", "success")])
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    monkeypatch.delenv("VERI_CI_NO_RUN_WAIT", raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    code, _, err = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, len(re_readied), "past the deadline" in err) == (0, 1, False)
+
+
+def test_4992_a_re_readied_head_gets_a_fresh_no_run_wait_so_a_run_starting_inside_it_is_not_re_readied_again(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    runs = {"now": []}
+    re_readied = []
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        at = runs["clock"]["now"]
+        runs["now"] = lambda now: [] if now < at + 120 else [check_run("gates", FULL_SHA, "completed", "success")]
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    monkeypatch.setenv("VERI_CI_NO_RUN_WAIT", "300")
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    code, _, _ = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, len(re_readied)) == (0, 1)
+
+
+def test_4992_a_re_readied_head_polls_its_new_run_past_the_deadline_the_call_had_read_and_exits_0_on_it(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    runs = {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]}
+    re_readied = []
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        at = runs["clock"]["now"]
+        runs["now"] = lambda now: ([check_run("gates", FULL_SHA, "in_progress", None)] if now < at + 90
+                                   else [check_run("gates", FULL_SHA, "completed", "success")])
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    code, _, err = run_cli(wait_ci, [PR, "540", "120", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert (code, len(re_readied), "past the deadline" in err) == (0, 1, False)

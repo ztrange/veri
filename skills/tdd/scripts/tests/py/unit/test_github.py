@@ -1507,3 +1507,22 @@ def test_4992_gh_pr_reready_whose_draft_call_fails_never_marks_ready_and_names_t
     calls = [" ".join(argv) for argv in fake.argvs]
     readied = [call for call in calls if "ready" in call.lower() and "convertPullRequestToDraft" not in call]
     assert (readied, "PR 12 could not be turned back to draft" in capsys.readouterr().err) == ([], True)
+
+
+def test_4992_gh_pr_reready_whose_ready_gets_no_answer_on_any_route_returns_and_names_the_pr_on_stderr(fake_processes, monkeypatch, capsys, github):
+    monkeypatch.setenv("VERI_GH_DRIVER", "rest")
+    monkeypatch.setenv("VERI_GH_REFUSAL_RETRIES", "0")
+    pulls = "repos/{owner}/{repo}/pulls/12"
+    def fake_run(line, **kwargs):
+        args = " ".join(fake.argvs[-1])
+        if args == "gh api %s -q .node_id" % pulls:
+            return (0, "PR_node\n", "")
+        if "convertPullRequestToDraft" in args:
+            return (0, "{}\n", "")
+        return (1, "", "HTTP 404\n")
+
+    fake = fake_processes.answers({}, default=fake_run)
+
+    github.gh_pr_reready("12")
+
+    assert "PR 12 is a draft again and got no answer marking it ready" in capsys.readouterr().err
