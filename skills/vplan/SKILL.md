@@ -84,6 +84,14 @@ outline, not left for later. Within one capability, take the smallest piece wort
 next never ships, even when more sub-PRDs cost more in total (P16). A plan that fits one sub-PRD
 stays one; one that fits a single issue may be that issue.
 
+Each sub-PRD's first issue is a **walking skeleton**: the thinnest path through the capability
+end to end. You choose its criteria; no counter-case or edge is prescribed for it. Edges,
+refusals and alternatives come in later issues, each blocked by the skeleton.
+
+Every issue a sub-PRD is filed as holds **at most four acceptance criteria**, the cap `/vfile`
+enforces (F37). A sub-PRD that needs more is filed as a chain of issues through `/vfile`,
+skeleton first.
+
 Only the **next** sub-PRDs carry requirement rows, in the format
 
 | ID | Requirement | Why |
