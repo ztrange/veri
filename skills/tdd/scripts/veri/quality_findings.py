@@ -25,7 +25,9 @@ KINDS = ("weak-assertion", "redundant", "implementation-coupled", "fixed-wait")
 
 
 def refusal(value):
-    """Why the FINDING: value cannot be recorded, or None when it names a kind, a case its file defines and a why."""
+    """Why the FINDING: value cannot be recorded, or None when it names a kind, a case its file defines and a why.
+    A case the file does not define as written may be a space-joined name (Jest/Vitest `<describe> <it>`): it is
+    accepted when exactly one live title of the file, after a space, ends the name."""
     fields = [field.strip() for field in value.split("|", 2)]
     if len(fields) < 3 or "::" not in fields[1] or not fields[2]:
         return f"names no <file>::<case> with a kind and a why: {value}"
