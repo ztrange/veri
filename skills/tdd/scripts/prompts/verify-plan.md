@@ -59,10 +59,13 @@ REJECT a Red/Green step when a criterion of the issue forbids adding or changing
 
 A go-red guard is one line, ``- [ ] <criterion>, probe `<file>` `<old>` → `<new>` on `<case>`
 ⟦go-red⟧ ⟦criterion k⟧``: the break (`<old>` replaced by `<new>` in `<file>`, none of them holding
-a backtick, `<new>` possibly empty) and the existing case it must turn red. For check 1 such a line
-delivers criterion k. REJECT a go-red guard planned as a Red/Green step instead of that line, and a
-`⟦go-red⟧` line whose probe lacks that form: a Red leaf handed the guard can only answer
-`UNTESTABLE`, and a line without the form stops the run before any probe.
+a backtick, `<new>` possibly empty) and the existing case it must turn red. `<old>` must occur
+exactly once in `<file>`, so the break names one site. For check 1 such a line delivers criterion k.
+REJECT a go-red guard planned as a Red/Green step instead of that line, a `⟦go-red⟧` line whose
+probe lacks that form, and a `⟦go-red⟧` line whose `<old>` occurs more than once in `<file>` (search
+`<file>` in the repository to count): a Red leaf handed the guard can only answer `UNTESTABLE`, a
+line without the form stops the run before any probe, and an `<old>` that repeats leaves the probe
+no single site to break.
 
 A third shape has no test to leave behind: a diff-property criterion, one that is a property
 of the branch's own diff — something removed, something left unchanged, a change confined to
