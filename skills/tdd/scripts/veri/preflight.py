@@ -345,13 +345,14 @@ def recorded_base(n, wt, main):
 
 def fresh_base(wt, main):
     """The merge base of HEAD and the branch the run was cut from: origin/<stack> when its cut recorded a stack, as
-    rebase-onto-default.sh re-records it, else origin/HEAD, or the local default branch read from
-    refs/remotes/origin/HEAD when <main>'s .tdd/github-outage names Git Operations. Exit 2 when it cannot be told,
+    rebase-onto-default.sh re-records it, else origin/HEAD; the local <stack>, or the local default branch read from
+    refs/remotes/origin/HEAD, when <main>'s .tdd/github-outage names Git Operations. Exit 2 when it cannot be told,
     never an empty record (#4374)."""
     try:
         # run_base checks the cut's record against the named stack; with no record it would ask git for the default.
         if stack_branch.recorded_base(wt):
-            ref = "origin/" + stack_branch.run_base(wt)[0]
+            stack = stack_branch.run_base(wt)[0]
+            ref = stack if github_outage.git_operations_down(main) else "origin/" + stack
         elif github_outage.git_operations_down(main):
             ref = git.default_branch(cwd=wt, remote=False)
             if ref is None:

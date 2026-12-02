@@ -207,6 +207,34 @@ def test_a_fresh_stacked_launch_records_the_merge_base_with_the_stack_it_was_cut
     assert (answer, record.read_text() if record.exists() else None) == ((0, "pytest -q"), stack + "\n")
 
 
+@pytest.mark.process("git init, commit, checkout and update-ref run for real in a scratch repository, then"
+                     " preflight.set_up's git and detect-test-command.sh calls in it")
+@pytest.mark.parametrize("outage", [True, False])
+def test_a_fresh_stacked_launch_under_a_git_operations_outage_records_the_merge_base_with_the_local_stack_4878(
+        tmp_path, monkeypatch, outage):
+    repo = new_repo(tmp_path / "repo")
+    claude = "veri: fast tests: pytest -q\nveri: stack branch: stack\n"
+    commit_all(repo, "base", **{"CLAUDE.md": claude})
+    origin_head_at(repo)
+    git(repo, "checkout", "-q", "-b", "stack")
+    remote = commit_all(repo, "the stack's work origin holds", **{"stacked.txt": "joined\n"})
+    git(repo, "update-ref", "refs/remotes/origin/stack", remote)
+    local = commit_all(repo, "the local stack ahead of origin's", **{"ahead.txt": "local\n"})
+    git(repo, "checkout", "-q", "-b", "issue-12")
+    commit_all(repo, "the issue's work", **{"work.txt": "done\n"})
+    (repo / ".tdd").mkdir(exist_ok=True)
+    (repo / ".tdd" / "issue-12-base").write_text("stack\n")
+    if outage:
+        (repo / ".tdd" / "github-outage").write_text(
+            "Incident with Git\tGit Operations, Pull Requests\t2026-11-16 05:59\t42\n")
+    record = repo / ".tdd" / "issue-12-branch-base"
+
+    answer = set_up_in(repo, monkeypatch)
+
+    assert (answer, record.read_text() if record.exists() else None) == (
+        (0, "pytest -q"), (local if outage else remote) + "\n")
+
+
 @pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 def test_a_resume_reads_its_fast_command_at_the_recorded_base_never_at_the_merge_base_of_a_rewritten_origin_head_4374(
