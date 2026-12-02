@@ -4571,3 +4571,21 @@ def test_main_4929_exits_2_with_a_stderr_reason_naming_a_superseded_case_that_re
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), added], cwd=tmp_path)
 
     assert (code, stdout, ghost in stderr) == (2, "", True)
+
+
+def test_main_4929_routes_on_the_wrong_test_case_when_the_contradicts_line_quotes_only_prose(run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    (suite / "test_tick_ledger.py").write_text(
+        "def test_main_returns_zero():\n    pass\n\n\ndef test_each_listed_unit_is_ticked():\n    pass\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: test_each_listed_unit_is_ticked\n"
+        "CONTRADICTS: the test's own docstring (\"with the uptime clock failing, exit 2\") and the ledger rule\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "repair test_main_returns_zero\n")
