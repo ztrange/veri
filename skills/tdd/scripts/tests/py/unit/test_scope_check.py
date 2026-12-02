@@ -563,6 +563,17 @@ def test_4923_an_unmarked_red_green_step_naming_a_signed_row_before_its_skill_ed
     assert result == (0, "")
 
 
+def test_4923_an_unmarked_red_green_step_creating_a_new_unit_file_before_its_skill_edit_step_passes(
+    tmp_path, run_cli, scope_check
+):
+    _signed_units_repo(tmp_path)
+
+    result = _check(tmp_path, run_cli, scope_check,
+                    "build the prompt `skills/tdd/NEW.md` the leaf reads ⟦criterion 1⟧", SIGN_NEW)
+
+    assert result == (0, "")
+
+
 def test_4307_a_skill_edit_step_on_a_backticked_heading_unit_with_its_heading_is_not_refused(
     tmp_path, run_cli, scope_check
 ):
