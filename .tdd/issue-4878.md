@@ -10,3 +10,8 @@
 - [x] `skills/tdd/PREFLIGHT.md`: states the local-`<stack>` branch base with Git Operations named and that with Actions named CI's runs are not read so the baseline runs locally (ON9), and rewords PF72 and PF70 as the issue's `## Requirements` gives them ⟦skill-edit⟧ ⟦criterion 4⟧
 - [ ] Nothing the branch touches names a repository, issue, branch, label or person, save the name of `test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack_4878` in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which this step keeps: that case's body is amended under its old name ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 5⟧
 - [ ] `test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack_4878` in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py` is renamed to drop its issue-number suffix, its body otherwise unchanged ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 5⟧
+
+## Owed steps
+
+- Nothing the branch touches names a repository, issue, branch, label or person, save the names of `test_4878_a_fresh_preflight_under_an_actions_outage_reads_no_ci_runs_and_runs_the_baseline` and `test_4878_an_actions_outage_in_the_main_working_tree_stops_a_linked_worktrees_preflight_reading_ci_runs` in `skills/tdd/scripts/tests/py/unit/test_preflight.py` and of `…_4878` in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which this step keeps: those cases' bodies are amended under their old names ⟦diff-checked⟧
+- The two `test_4878_…` cases in `skills/tdd/scripts/tests/py/unit/test_preflight.py` are renamed to drop their issue-number prefix, their bodies otherwise unchanged ⟦diff-checked⟧
