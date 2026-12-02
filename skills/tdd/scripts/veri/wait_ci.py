@@ -229,6 +229,12 @@ def unreadable(what):
     return 2
 
 
+def reready(pr, head, count):
+    """Re-ready <pr> (draft, then ready), counting it on <head>'s reready mark, now <count> + 1."""
+    ci_marks.record(RUN, "reready", head, count + 1)
+    github.gh_pr_reready(pr.rsplit("/", 1)[1])
+
+
 def epoch():
     return int(subprocess.run(["date", "+%s"], stdout=subprocess.PIPE, text=True).stdout)
 
@@ -340,8 +346,7 @@ def wait(pr, want, slice_arg, total):
         unread = 0
         re_readied = ci_marks.seconds(RUN, "reready", head) or 0
         if state == "skipped" and mergeable and re_readied < REREADY_BOUND:
-            ci_marks.record(RUN, "reready", head, re_readied + 1)
-            github.gh_pr_reready(pr.rsplit("/", 1)[1])
+            reready(pr, head, re_readied)
         observation = Observation(state, head, failed, queued, mergeable, draft)
         marks = ci_marks.load(RUN, want or head, head)
         now = None
@@ -362,8 +367,7 @@ def wait(pr, want, slice_arg, total):
         outcome = decision.outcome
         if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
                 and not draft and re_readied < REREADY_BOUND):
-            ci_marks.record(RUN, "reready", head, re_readied + 1)
-            github.gh_pr_reready(pr.rsplit("/", 1)[1])
+            reready(pr, head, re_readied)
             ci_marks.remove(RUN, "none", head)
             loop = replace(loop, none_head=None, first_none=None)
             continue
