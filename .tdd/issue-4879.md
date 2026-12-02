@@ -9,5 +9,5 @@
 - [x] `event.sh done pr=issue#<n>` under `VERI_EVENT_STRICT=1` exits 0 and writes the event, `veri/event_table.py` declaring `done`'s `pr` as a url or `issue#<digits>` ⟦criterion 1⟧
 - [x] `event.sh done` under `VERI_EVENT_STRICT=1` with `pr=issue#`, `pr=issue#x` or `pr=issue` exits 2 and writes no event ⟦criterion 1⟧
 - [x] `pr-finish.sh <n>`, with `.tdd/github-outage` in the main working tree naming Pull Requests, reads no PR list and writes its `done` event with `pr=issue#<n>` ⟦criterion 1⟧
-- [ ] `skills/tdd/SKILL.md#2. Scope & plan → the ledger` states in step 2.3 that while `.tdd/github-outage` names Pull Requests the step opens no draft PR and the run goes on, the run's `done` event then carrying `pr=issue#<n>` (ON8) ⟦skill-edit⟧ ⟦criterion 1⟧
+- [x] `skills/tdd/SKILL.md#2. Scope & plan → the ledger` states in step 2.3 that while `.tdd/github-outage` names Pull Requests the step opens no draft PR and the run goes on, the run's `done` event then carrying `pr=issue#<n>` (ON8) ⟦skill-edit⟧ ⟦criterion 1⟧
 - [ ] nothing the branch touches names a repository, issue, branch, label or person beyond veri's own placeholders ⟦diff-checked⟧ ⟦criterion 2⟧
