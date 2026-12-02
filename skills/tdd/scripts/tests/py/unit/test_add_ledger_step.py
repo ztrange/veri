@@ -54,12 +54,6 @@ def verified_plan(fake_processes, monkeypatch):
     return fake_processes.answers(PLAN_COMMIT)
 
 
-def cap_at(monkeypatch, budget):
-    """Cap the ledger's ⟦added⟧ steps at <budget>: a plan commit of that many steps, all of them allowed as growth."""
-    monkeypatch.setattr(PLAN, "steps", int(budget))
-    monkeypatch.setenv("VERI_STEP_GROWTH_PERCENT", "100")
-
-
 @pytest.fixture
 def add_ledger_step():
     return importlib.import_module("veri.add_ledger_step")
@@ -174,13 +168,11 @@ def test_main_refuses_position_then_anchor_each_with_2(tmp_path, monkeypatch, ca
         captured = capsys.readouterr()
         return (code, captured.out, settled(captured.err), ledger.read_bytes() if ledger.exists() else None)
 
-    cap_at(monkeypatch, "0")
     assert run("afterr", "b two", "t") == (
         2, "", "add-ledger-step.sh: position must be after, before or instead-of: afterr\n", None
     )
 
     ledger.write_bytes(LEDGER)
-    cap_at(monkeypatch, "5")
     anchors = ("nothing", "⟦criterion", "*", "t[w]o")
     assert {anchor: run("after", anchor, "t") for anchor in anchors} == {
         anchor: (2, "", f"add-ledger-step.sh: anchor matches no single step: {anchor}\n", LEDGER)
@@ -211,14 +203,13 @@ def test_main_counts_only_steps_ending_in_added_and_inserts_repair_texts_unmarke
         "- [ ] collapse to single hyphen ⟦criterion 2⟧\n"
     )
     got = {}
-    for name, seed, budget, texts in (
-        ("uncounted lines, one added text", uncounted, "1",
+    for name, seed, texts in (
+        ("uncounted lines, one added text", uncounted,
          ["one more edge case", "fix the CI failure: z.test.sh ⟦ci-repair⟧"]),
-        ("repair texts at a budget of 0", unadded, "0",
+        ("repair texts at a budget of 0", unadded,
          ["fix the CI failure: x.test.sh ⟦ci-repair⟧", "mid-text: y.test.sh ⟦suite-repair⟧"]),
     ):
         ledger.write_bytes(seed.encode())
-        cap_at(monkeypatch, budget)
         code = add_ledger_step.main([str(ledger), "after", "collapse to single hyphen", *texts])
         captured = capsys.readouterr()
         got[name] = (code, captured.out, settled(captured.err), ledger.read_bytes().decode())
@@ -281,7 +272,6 @@ def test_main_reads_and_rewrites_the_ledger_as_bytes_line_by_line_in_place(tmp_p
 def test_main_writes_a_non_utf_8_byte_of_a_text_back_unchanged_when_it_inserts(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     text = b"t \xff".decode(errors="surrogateescape")
-    cap_at(monkeypatch, "3")
     ledger.write_bytes(LEDGER)
     code = add_ledger_step.main([str(ledger), "after", "b two", text])
     captured = capsys.readouterr()
@@ -315,7 +305,6 @@ def test_main_returns_2_naming_the_anchor_for_a_missing_or_directory_ledger_and_
             raise PermissionError(13, "Permission denied", str(file))
         return real_open(file, mode, *args, **kwargs)
 
-    cap_at(monkeypatch, "3")
     ledger.write_bytes(LEDGER)
     monkeypatch.setattr("builtins.open", unwritable)
     with pytest.raises(PermissionError):
@@ -330,7 +319,6 @@ def test_main_leaves_the_ledger_byte_identical_and_no_temporary_file_beside_it_w
     def refuse_swap(src, dst):
         raise OSError(28, "No space left on device")
 
-    cap_at(monkeypatch, "3")
     ledger.write_bytes(LEDGER)
     with monkeypatch.context() as swap:
         swap.setattr("os.replace", refuse_swap)
@@ -414,7 +402,6 @@ def test_main_given_criterion_k_tags_every_inserted_line_with_k_whatever_the_anc
 def test_main_without_criterion_tags_inserted_lines_with_the_anchor_criterion_and_an_untagged_anchor_yields_untagged_lines_1224(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     got = {}
-    monkeypatch.setenv("VERI_STEP_GROWTH_PERCENT", "100")
     for name, seed in (("tagged", LEDGER), ("untagged", "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two\n".encode())):
         ledger.write_bytes(seed)
         code = add_ledger_step.main([str(ledger), "after", "b two", "t", "u"])
@@ -477,7 +464,6 @@ def test_main_refusing_too_few_arguments_prints_a_usage_line_naming_planned_alon
 
 
 def test_main_planned_criterion_k_inserts_unmarked_steps_that_do_not_count_toward_a_zero_step_growth_and_files_nothing_owed_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n" + "".join(f"- [x] c{n}\n" for n in range(1, 7)) + "- [ ] c7\n\n## Blocked by\n")
@@ -503,7 +489,6 @@ def test_main_planned_without_criterion_or_with_a_criterion_a_step_already_serve
 
 
 def test_main_planned_criterion_k_beyond_the_spec_files_checkboxes_refuses_with_2_naming_k_writing_nothing_and_filing_no_owed_step_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n- [x] one\n- [ ] two\n- [ ] three\n\n## Blocked by\n")
@@ -513,7 +498,6 @@ def test_main_planned_criterion_k_beyond_the_spec_files_checkboxes_refuses_with_
 
 
 def test_main_planned_criterion_k_ticked_in_the_spec_file_refuses_with_2_naming_k_writing_nothing_and_filing_no_owed_step_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     boxes = "".join(f"- [ ] c{n}\n" for n in range(1, 7)) + "- [x] c7\n"
@@ -524,7 +508,6 @@ def test_main_planned_criterion_k_ticked_in_the_spec_file_refuses_with_2_naming_
 
 
 def test_main_planned_criterion_k_unticked_in_the_spec_file_and_served_by_no_step_still_inserts_unmarked_steps_and_returns_0_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     boxes = "".join(f"- [x] c{n}\n" for n in range(1, 7)) + "- [ ] c7\n"
@@ -539,7 +522,6 @@ def test_main_planned_criterion_k_unticked_in_the_spec_file_and_served_by_no_ste
 
 
 def test_main_planned_criterion_k_with_no_spec_file_beside_the_ledger_refuses_with_2_naming_that_file_writing_nothing_and_filing_no_owed_step_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     code = add_ledger_step.main(["--planned", "--criterion", "7", str(ledger), "after", "b two", "t"])
@@ -548,7 +530,6 @@ def test_main_planned_criterion_k_with_no_spec_file_beside_the_ledger_refuses_wi
 
 
 def test_main_planned_criterion_k_with_a_directory_in_place_of_the_spec_file_refuses_with_2_naming_that_path_writing_nothing_and_filing_no_owed_step_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     (tmp_path / "issue-42-spec.md").mkdir()
@@ -558,7 +539,6 @@ def test_main_planned_criterion_k_with_a_directory_in_place_of_the_spec_file_ref
 
 
 def test_main_planned_criterion_k_ticked_with_a_capital_x_in_the_spec_file_refuses_with_2_naming_k_writing_nothing_and_filing_no_owed_step_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     boxes = "".join(f"- [ ] c{n}\n" for n in range(1, 7)) + "- [X] c7\n"
@@ -570,7 +550,6 @@ def test_main_planned_criterion_k_ticked_with_a_capital_x_in_the_spec_file_refus
 
 def test_main_planned_criterion_k_ticked_in_an_indented_box_in_the_spec_file_refuses_with_2_naming_k_writing_nothing_and_filing_no_owed_step_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
     """A box ledger.STEP_RE counts as criterion k is ticked by the same pattern, indented or not."""
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     boxes = "".join(f"- [ ] c{n}\n" for n in range(1, 7)) + "  - [x] c7\n"
@@ -581,7 +560,6 @@ def test_main_planned_criterion_k_ticked_in_an_indented_box_in_the_spec_file_ref
 
 
 def test_main_accepts_criterion_k_before_planned_the_same_as_planned_before_criterion_k_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "0")
     got = {}
     for name, flags in (("planned first", ["--planned", "--criterion", "7"]), ("criterion first", ["--criterion", "7", "--planned"])):
         ledger = tmp_path / name / "issue-42.md"
@@ -1008,7 +986,6 @@ def test_main_names_the_log_and_the_unreadable_line_without_add_ledger_step_open
 
 
 def test_main_replaces_an_added_step_at_the_growth_budget_leaving_the_added_count_unchanged_issue_1631(tmp_path, monkeypatch, capsys, add_ledger_step):
-    cap_at(monkeypatch, "2")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(
         "# Plan for #42\n\n"
@@ -1069,7 +1046,6 @@ def test_main_records_one_step_added_event_per_inserted_line_on_exit_0_and_none_
     events = tmp_path / "events.jsonl"
     ledger.write_bytes(LEDGER)
 
-    cap_at(monkeypatch, "5")
     code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "first", "second"])
     assert code == 0
     inserted = [line for line in ledger.read_text().split("\n") if "⟦added⟧" in line]
@@ -1087,7 +1063,6 @@ def test_main_writes_each_inserted_step_to_the_tracked_added_file_beside_the_led
     added = tmp_path / "issue-42-added.md"
     ledger.write_bytes(LEDGER)
 
-    cap_at(monkeypatch, "5")
     code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "first", "second"])
     assert code == 0
     inserted = [line for line in ledger.read_text().split("\n") if "⟦added⟧" in line]
@@ -1103,7 +1078,6 @@ def test_main_writes_each_inserted_step_to_the_tracked_added_file_beside_the_led
 def test_main_writes_the_step_added_record_with_an_integer_ts_and_an_awake_reading_2265(tmp_path, monkeypatch, run_cli, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
-    cap_at(monkeypatch, "5")
 
     code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "first"])
 
@@ -1125,7 +1099,6 @@ def test_stop_reason_and_metrics_read_a_run_log_holding_an_add_ledger_step_inser
         {"ts": 100, "awake": 10, "issue": "42", "event": "step-start", "step": "1"},
         {"ts": 130, "awake": 40, "issue": "42", "event": "step-done", "step": "1"}]
     events.write_text("".join(json.dumps(mark) + "\n" for mark in marks))
-    cap_at(monkeypatch, "5")
     monkeypatch.setenv("VERI_SLEEP_GAP", str(2**50))
     assert run_cli(add_ledger_step, [str(ledger), "after", "b two", "first"])[0] == 0
     with open(events, "a") as f:
@@ -1152,7 +1125,6 @@ def test_main_exits_2_leaving_the_ledger_the_added_file_and_the_events_log_byte_
     added.write_text("- [ ] earlier ⟦added⟧\n")
     events.write_bytes(b'{"ts": 1, "awake": 1, "event": "step-start"}\n')
     before = (ledger.read_bytes(), added.read_bytes(), events.read_bytes())
-    cap_at(monkeypatch, "5")
     monkeypatch.setenv("VERI_AWAKE_CLOCK", "failing-clock")
     monkeypatch.setattr(event, "run_clock", lambda clock: SimpleNamespace(returncode=1, stdout=b""))
 
@@ -1364,7 +1336,7 @@ def test_3314_texts_without_the_refactor_pending_delimiter_are_inserted_with_exi
 
     code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "do X", "do Y⟂Z"], cwd=tmp_path)
     lines = ledger.read_bytes().decode().split("\n")
-    within = run_cli(growth, [str(plan), str(ledger)], env={"VERI_STEP_GROWTH_PERCENT": "50"}, cwd=tmp_path)
+    within = run_cli(growth, [str(plan), str(ledger)], cwd=tmp_path)
 
     assert (code, lines[4:6], within[0]) == (
         0, ["- [ ] do X ⟦added⟧ ⟦criterion 2⟧", "- [ ] do Y⟂Z ⟦added⟧ ⟦criterion 2⟧"], 0), (err, within)
@@ -1546,7 +1518,6 @@ def test_add_inserts_each_text_at_the_anchor_through_typed_parameters_like_main(
 
 
 def test_add_with_criterion_and_planned_tags_the_step_and_leaves_the_growth_budget_alone(tmp_path, monkeypatch, add_ledger_step):
-    cap_at(monkeypatch, "0")
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
     (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n" + "".join(f"- [ ] c{n}\n" for n in range(1, 5)))
@@ -1614,7 +1585,6 @@ def test_4123_a_lint_repair_step_carries_added(tmp_path, monkeypatch, run_cli, a
     text = "make `ruff check .` pass: E501 line too long ⟦diff-checked⟧ ⟦lint-repair⟧"
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
-    cap_at(monkeypatch, "1")
 
     code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "a one", text])
 
