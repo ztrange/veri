@@ -144,7 +144,7 @@ def run_base(root=None, remote=True):
         return git.default_branch(cwd=root, remote=remote), False
     path, text = record
     lines = text.splitlines()
-    stack = named(root or ".")
+    stack = named(root or ".", remote)
     if len(lines) != 1 or not lines[0].strip() or lines[0].strip() != stack:
         raise Refused("%s records the base %r, but the named stack branch is %r — refusing to guess which this run"
                       " is based on" % (path, text.strip()[:80], stack))

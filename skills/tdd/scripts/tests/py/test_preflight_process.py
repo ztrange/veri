@@ -235,6 +235,38 @@ def test_a_fresh_stacked_launch_under_a_git_operations_outage_records_the_merge_
         (0, "pytest -q"), (local if outage else remote) + "\n")
 
 
+@pytest.mark.process("git init, commit, checkout and update-ref run for real in a scratch repository, then"
+                     " preflight.set_up's git and detect-test-command.sh calls in it")
+@pytest.mark.parametrize("outage", [True, False])
+def test_a_fresh_stacked_launch_under_a_git_operations_outage_asks_origin_nothing_for_the_default_branch_4878(
+        tmp_path, monkeypatch, outage):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\nveri: stack branch: stack\n"})
+    origin_head_at(repo)
+    git(repo, "checkout", "-q", "-b", "stack")
+    stack = commit_all(repo, "the stack's work", **{"stacked.txt": "joined\n"})
+    git(repo, "update-ref", "refs/remotes/origin/stack", stack)
+    git(repo, "checkout", "-q", "-b", "issue-12")
+    commit_all(repo, "the issue's work", **{"work.txt": "done\n"})
+    (repo / ".tdd").mkdir(exist_ok=True)
+    (repo / ".tdd" / "issue-12-base").write_text("stack\n")
+    if outage:
+        (repo / ".tdd" / "github-outage").write_text(
+            "Incident with Git\tGit Operations, Pull Requests\t2026-11-16 05:59\t42\n")
+    gitmod = importlib.import_module("veri.preflight").stack_branch.git
+    network, asked = gitmod.network, []
+
+    def spy(*args, **kwargs):
+        asked.append(args)
+        return network(*args, **kwargs)
+
+    monkeypatch.setattr(gitmod, "network", spy)
+
+    answer = set_up_in(repo, monkeypatch)
+
+    assert (answer, [args for args in asked if "ls-remote" in args] != []) == ((0, "pytest -q"), not outage)
+
+
 @pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 def test_a_resume_reads_its_fast_command_at_the_recorded_base_never_at_the_merge_base_of_a_rewritten_origin_head_4374(
