@@ -617,8 +617,7 @@ def test_4479_the_wait_record_a_revised_green_pass_re_saves_is_not_loaded_once_a
     assert fake.launched()[:1] == ["develop-green"]
 
 
-def test_4966_a_red_redone_after_a_green_half_wait_record_launches_develop_green_and_ticks_nothing(green):
-    tdd = green.wt / ".tdd"
+def _wait_record_then_red_setup(tdd, step):
     values = {"test_path": "tests/test_a.py", "target_test": "tests/test_a.py::test_one"}
     record = tdd / "issue-12-green-half-wait"
     record.write_text(json.dumps({"conductor": None, "at": "verdict-green", "values": values, "step": STEP}))
@@ -626,7 +625,12 @@ def test_4966_a_red_redone_after_a_green_half_wait_record_launches_develop_green
     (tdd / "develop-green.exit").write_text("0\n")
     os.utime(record, (1796000000, 1796000000))
     (tdd / "events.jsonl").write_text(json.dumps(
-        {"ts": 1796000100, "issue": "12", "step": STEP, "event": "red-setup", "count": "1", "what": ""}) + "\n")
+        {"ts": 1796000100, "issue": "12", "step": step, "event": "red-setup", "count": "1", "what": ""}) + "\n")
+
+
+def test_4966_a_red_redone_after_a_green_half_wait_record_launches_develop_green_and_ticks_nothing(green):
+    tdd = green.wt / ".tdd"
+    _wait_record_then_red_setup(tdd, STEP)
     code, out, err, fake = green(answers={("wait-leaf.sh", "develop-green"): (3, "")})
 
     assert (fake.launched(), code) == (["develop-green"], 3)
@@ -636,15 +640,7 @@ def test_4966_a_red_redone_after_a_green_half_wait_record_launches_develop_green
 
 def test_4966_a_red_setup_of_another_step_after_the_wait_record_keeps_it_and_resumes_at_verdict_green(green):
     tdd = green.wt / ".tdd"
-    values = {"test_path": "tests/test_a.py", "target_test": "tests/test_a.py::test_one"}
-    record = tdd / "issue-12-green-half-wait"
-    record.write_text(json.dumps({"conductor": None, "at": "verdict-green", "values": values, "step": STEP}))
-    (tdd / "verdict-green.exit").write_text("0\n")
-    (tdd / "develop-green.exit").write_text("0\n")
-    os.utime(record, (1796000000, 1796000000))
-    (tdd / "events.jsonl").write_text(json.dumps(
-        {"ts": 1796000100, "issue": "12", "step": "zero ⟦criterion 1⟧", "event": "red-setup", "count": "1",
-         "what": ""}) + "\n")
+    _wait_record_then_red_setup(tdd, "zero ⟦criterion 1⟧")
     code, out, err, fake = green()
 
     assert (code, fake.launched()) == (0, [])
