@@ -1,5 +1,5 @@
 # Plan for #4946 — A verifier reads mutation-probe.sh exit 0 (mutant killed) as a survivor, since verify-green and verify-cover-new never state exit 0
 
 - [x] `skills/tdd/scripts/prompts/verify-green.md` check 4's probe sentence states all three probe exits: exit 0 means the `changed` run went red under the mutation, so a test requires the code and it is not rejected as unrequired; exit 1 means the suites stayed green; exit 2 gives no verdict (row VG27) ⟦skill-edit⟧ ⟦criterion 1⟧
-- [ ] `skills/tdd/scripts/prompts/verify-green.md` check 4 tells the verifier, after the probe sentence, to keep the probe's stderr, never redirecting it to `/dev/null` or elsewhere, since the survivor message and a refused probe's reason are printed there (row VG28) ⟦skill-edit⟧ ⟦criterion 2⟧
+- [x] `skills/tdd/scripts/prompts/verify-green.md` check 4 tells the verifier, after the probe sentence, to keep the probe's stderr, never redirecting it to `/dev/null` or elsewhere, since the survivor message and a refused probe's reason are printed there (row VG28) ⟦skill-edit⟧ ⟦criterion 2⟧
 - [ ] `skills/tdd/scripts/prompts/verify-cover-new.md` check 5 states that probe exit 0 means the case went red under the mutation, and tells the verifier to keep the probe's stderr, never redirecting it away (row VN12) ⟦skill-edit⟧ ⟦criterion 3⟧
