@@ -78,7 +78,7 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
 - **The committed ledger is the source of truth** for done steps; the issue only mirrors it.
   A step's green tick appends `⟂ refactor pending`, removed only by its verify-refactor PASS,
   so a resumed run can tell green from finished.
-- **Fourteen budgets on fourteen axes, never merged**, one row each:
+- **Fifteen budgets on fifteen axes, never merged**, one row each:
 
   | Knob | Axis | Default |
   |---|---|---|
@@ -96,6 +96,7 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   | `VERI_SURROUND_MUTANTS` | the mutants a legacy region owes: a missing mutant is not a rejected product | 5 |
   | `VERI_BRANCH_REPAIRS` | the repair steps `verify-branch` may append per run: a rejected branch is not a stuck leaf or a missing verdict | 1 |
   | `VERI_DEVIATION_BUDGET` | deviations: proceeding past a whitelisted rule the adjudicator waived (ADR-0037) | 1 |
+  | `VERI_TRANSIENT_RETRIES` | transient `system` bails resumed without spending the resume, per run | 3 |
 
   One knob over any two would make different failures one decision (ADR-0020). A bad
   `VERI_REFACTOR_BUDGET` is caught in preflight.
