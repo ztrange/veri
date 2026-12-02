@@ -351,8 +351,9 @@ def fresh_base(wt, main):
     try:
         # run_base checks the cut's record against the named stack; with no record it would ask git for the default.
         if stack_branch.recorded_base(wt):
-            stack = stack_branch.run_base(wt)[0]
-            ref = stack if github_outage.git_operations_down(main) else "origin/" + stack
+            down = github_outage.git_operations_down(main)
+            stack = stack_branch.run_base(wt, remote=not down)[0]
+            ref = stack if down else "origin/" + stack
         elif github_outage.git_operations_down(main):
             ref = git.default_branch(cwd=wt, remote=False)
             if ref is None:
