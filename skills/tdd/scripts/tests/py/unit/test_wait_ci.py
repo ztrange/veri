@@ -3124,14 +3124,14 @@ def test_main_exits_0_on_a_no_checks_pr_whose_push_only_workflow_sits_beside_a_g
     assert (code, out, "no check will come" in err) == (0, "", True)
 
 
-def ready_pr_checks(fake_processes, tmp_path, runs):
-    """Fakes the clock, 30 s on per read, and gh for a ready, mergeable PR whose head's check-run
-    page answers runs["now"] and whose one workflow, ci.yml, triggers on pull_request; answers the
+def ready_pr_checks(fake_processes, tmp_path, runs, draft=False):
+    """Fakes the clock, 30 s on per read, and gh for a ready (a draft, given <draft>), mergeable PR whose
+    head's check-run page answers runs["now"] and whose one workflow, ci.yml, triggers on pull_request; answers the
     working directory to call wait-ci.sh in."""
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    pull = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
+    pull = json.dumps({"number": 1, "state": "open", "draft": draft, "mergeable": True,
                        "head": {"sha": FULL_SHA}})
     clock = {"now": 1000}
 
@@ -3228,3 +3228,17 @@ def test_4992_a_ready_prs_head_still_without_a_run_after_the_bounded_re_readies_
     code, _, err = call_until_settled(run_cli, wait_ci, work)
 
     assert (code, f"no CI run for {FULL_SHA}" in err, len(re_readied)) == (2, True, wait_ci.REREADY_BOUND)
+
+
+def test_4992_a_draft_prs_head_with_no_run_for_the_no_run_wait_inside_its_recorded_deadline_is_never_re_readied(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    re_readied = []
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
+    monkeypatch.setenv("VERI_CI_NO_RUN_WAIT", "60")
+    work = ready_pr_checks(fake_processes, tmp_path, {"now": []}, draft=True)
+    ci_marks.record(str(work), "deadline", FULL_SHA, 100000)
+    code, _, err = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, f"no CI run for {FULL_SHA}" in err, re_readied) == (2, True, [])
