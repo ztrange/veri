@@ -3407,8 +3407,13 @@ def test_cli_leaves_no_process_of_a_killed_leafs_group_alive_when_the_supervisor
     def run(name, script, pids, **env):
         work = tmp_path / name
         work.mkdir()
+        clock = tmp_path / f"{name}-awake-clock"
+        recorded = " && ".join(f"[ -s {work / file} ]" for file in pids)
+        clock.write_text(f"#!/bin/sh\nif {recorded}; then echo 5; else echo 0; fi\n")
+        clock.chmod(0o755)
         code, _, err = run_cli(supervise, ["develop-red", "sh", "-c", script], cwd=work,
-                               env={"VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", **env})
+                               env={"VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
+                                    "VERI_AWAKE_CLOCK": str(clock), **env})
         left = {}
         for file in pids:
             text = (work / file).read_text().strip() if (work / file).exists() else ""
