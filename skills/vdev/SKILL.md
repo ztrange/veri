@@ -478,11 +478,10 @@ becomes a question as *When to stop and ask* puts one, and the label waits on it
 
 Stop and ask the human only for: red CI you cannot fix, a ⟦human-owed⟧ step, a conflict you
 cannot resolve, a decision a ledger step asks for, a review caveat `vjudge` does not settle
-(*Routing an exit*), a veri fault found while veri's repository is not the project repo, a split
-or criteria rewrite `vfile` proposes that `vjudge` surfaces (*Out of scope*), a priority call
-`vjudge` surfaces (*Priority*), a question `/vgroom` would ask that `vjudge` surfaces (*Out of
-scope*), a held landing (*Routing an exit*), or whether veri may fast-forward its own clone
-(*Starting*). Each
+(*Routing an exit*), a split or criteria rewrite `vfile` proposes that `vjudge` surfaces (*Out of
+scope*), a priority call `vjudge` surfaces (*Priority*), a question `/vgroom` would ask that
+`vjudge` surfaces (*Out of scope*), a held landing (*Routing an exit*), or whether veri may
+fast-forward its own clone (*Starting*). Each
 such case but a held landing first goes through `vjudge`,
 run as *Running the sibling skills* says: what the judge settles is acted on and never asked, and
 only what it surfaces reaches the human, as P21 says, stated in full (P4). A held landing is asked
@@ -573,8 +572,9 @@ goes out by your own question route (*When to stop and ask*).
 Beyond the groom:
 
 - **A veri fault** (a script, a prompt or a skill misbehaving) a run turns up is filed through
-  `vfile` when veri's repository is the project repo. Otherwise it becomes a question (*When to
-  stop and ask*) naming the repository, file and change, and nothing is written there (P11).
+  `vfile`'s `### Veri defects` procedure, whatever the project repo; it never becomes a
+  question, and nothing is written in the project repo for it. You still edit no veri script or
+  skill.
 - **A bug a run in your lane turns up** is filed through `vfile` with the lane as its scope, so
   it carries `ready-for-agent:<lane>` (plain `ready-for-agent` with no lane word). A veri defect
   from a run on another repository is never opted in.
