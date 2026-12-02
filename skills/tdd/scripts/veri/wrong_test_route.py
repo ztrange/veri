@@ -119,10 +119,14 @@ def _contradicted(report):
         yield from _spellings(claim)
 
 
-def _named_cases(report):
-    yield from _contradicted(report)
+def _wrong_test_cases(report):
     for claim in _claims(report, "WRONG_TEST"):
         yield from _spellings("WRONG_TEST:" + claim)
+
+
+def _named_cases(report):
+    yield from _contradicted(report)
+    yield from _wrong_test_cases(report)
 
 
 def _is_none(body):
@@ -506,6 +510,8 @@ def main(argv):
         write(sys.stdout, "repair-exhausted " + _case_name(argv[1]))
         return 1
     ghosts = [c for c in _contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
+    if _existing_other(_wrong_test_cases(argv[0]), argv[1]):
+        ghosts = []
     if case is None and ghosts:
         write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
         return 2
