@@ -2138,6 +2138,30 @@ def test_the_trace_prompt_carries_neither_the_step_text_nor_the_author_report(tm
     assert not [p for p in prompts if "STEP-TEXT-ZEBRA" in p or "AUTHOR-REPORT-QUOKKA" in p], prompts
 
 
+def test_the_trace_prompt_names_the_unit_the_step_edits_in_place_of_every_unit_placeholder_4980(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
+    prompts = []
+
+    def detach(line, **kw):
+        prompts.append((tmp_path / fake.argvs[-1][-1]).read_text())
+        return 0, "", ""
+
+    case = skill_edit(
+        unit="The widget is painted a deep blue. It has four legs.\n",
+        grade=[(1, "A1: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It has three legs.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
+    fake = fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                                   "wait-leaf.sh": (0, "", "")})
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"])
+
+    assert prompts and [p.count("`unit.md`") for p in prompts] == [2] * len(prompts), (code, out, err, prompts)
+    assert not [p for p in prompts if "{{UNIT}}" in p], prompts
+
+
 @pytest.mark.parametrize("answer", [
     "TRACED A2 skills/widget.py:12\nTRACED S1 skills/widget.py:30",
     "TRACED A2 skills/widget.py:12\nNOT-CODE S1",
