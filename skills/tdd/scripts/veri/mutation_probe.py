@@ -13,7 +13,7 @@ USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
 
 
-def run_with(contents, command):
+def run_with(contents, command, **kwargs):
     saved = {path: path.read_bytes() if path.exists() else None for path in contents}
     try:
         for path, content in contents.items():
@@ -21,7 +21,7 @@ def run_with(contents, command):
                 path.unlink(missing_ok=True)
             else:
                 path.write_bytes(content)
-        return run_keeping_journal(lambda: subprocess.run(command)).returncode
+        return run_keeping_journal(lambda: subprocess.run(command, **kwargs))
     finally:
         for path, content in saved.items():
             if content is None:
@@ -31,7 +31,7 @@ def run_with(contents, command):
 
 
 def control_run_fails(contents, command):
-    if run_with(contents, command):
+    if run_with(contents, command).returncode:
         sys.stderr.write("mutation-probe.sh: command fails on the unmutated file\n")
         return True
     return False
@@ -60,7 +60,7 @@ def before_state(argv):
         return 2
     if control_run_fails({}, command):
         return 2
-    returncode = run_with(restored, command)
+    returncode = run_with(restored, command).returncode
     if returncode == 0:
         return 1
     return 0
@@ -91,10 +91,16 @@ def main(argv):
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     if control_run_fails({path: saved}, argv[4:]):
         return 2
-    returncode = run_with({path: mutated}, argv[4:])
-    if returncode == 0:
+    ran = run_with({path: mutated}, argv[4:], capture_output=True, text=True)
+    sys.stdout.write(ran.stdout)
+    sys.stderr.write(ran.stderr)
+    if ran.returncode == 0:
         sys.stderr.write("mutation-probe.sh: suite stayed green under the mutation\n")
         return 1
+    load_failure = re.search(r"(SyntaxError|ImportError|ModuleNotFoundError)", ran.stdout + ran.stderr)
+    if load_failure:
+        sys.stderr.write(f"mutation-probe.sh: the mutated file failed to load: {load_failure[1]}\n")
+        return 2
     return 0
 
 

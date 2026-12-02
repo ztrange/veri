@@ -237,3 +237,47 @@ def test_4942_main_refuses_an_old_that_occurs_more_than_once_naming_the_count_wi
     assert fake.calls == []
     assert target.read_bytes() == original
     assert re.search(r"\b3\b.*occurr|occurr.*\b3\b", err.replace(str(target), ""))
+
+
+@pytest.mark.parametrize("load_error", ["SyntaxError", "ImportError", "ModuleNotFoundError"])
+def test_4942_main_exits_2_naming_the_load_failure_when_the_mutated_run_fails_to_load_relaying_its_output(
+    run_cli, fake_processes, mutation_probe, tmp_path, load_error
+):
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+
+    def exit_code(line, **kwargs):
+        if target.read_bytes() == original:
+            return (0, "", "")
+        return (1, f"E   {load_error}: cannot load target\n", "collected 0 items / 1 error\n")
+
+    fake_processes.answers({}, default=exit_code)
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
+    assert code == 2
+    assert f"E   {load_error}: cannot load target\n" in out
+    assert "collected 0 items / 1 error\n" in err
+    assert load_error in err.replace(f"E   {load_error}: cannot load target\n", "")
+    assert target.read_bytes() == original
+
+
+def test_4942_main_exits_2_naming_a_load_failure_carried_on_the_mutated_runs_stderr_alone_relaying_that_stderr(
+    run_cli, fake_processes, mutation_probe, tmp_path
+):
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    relayed = "E   ModuleNotFoundError: No module named 'target'\n"
+
+    def exit_code(line, **kwargs):
+        if target.read_bytes() == original:
+            return (0, "", "")
+        return (1, "collected 0 items / 1 error\n", relayed)
+
+    fake_processes.answers({}, default=exit_code)
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
+    assert code == 2
+    assert "collected 0 items / 1 error\n" in out
+    assert relayed in err
+    assert "ModuleNotFoundError" in err.replace(relayed, "")
+    assert target.read_bytes() == original
