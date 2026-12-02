@@ -14,7 +14,6 @@
 # Exit:    the command's own status, unmapped; 2 a missing or empty <tier> or <cmd>, or a log directory it cannot create.
 #          The changed tier exits 2 before running anything when its command is `make test` with no TESTS= argument;
 #          when affected-suites.sh exits other than 0 or 3; or when <suites>, split on spaces, lacks a path
-#          affected-suites.sh prints, each such path named. Its range runs from the step's start, the sha
-#          .tdd/issue-$VERI_ISSUE-step-start records for $VERI_STEP, else HEAD, to the working tree (#4928).
+#          affected-suites.sh prints against HEAD, each such path named (#4928).
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/timed_test_run.py" "$@"

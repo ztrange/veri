@@ -646,10 +646,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `stem_walk`: the whole-word stem walk outside veri's own tree: the files git does not ignore, and which of them name a path's stem.
 - `suite-flakes.sh`: flaky targets across runs.
 - `surround-mutants.sh`: run a legacy step's mutant table through `mutation-probe.sh`.
-- `timed-test-run.sh`: run a test command, a `changed` one only when its suites name every path `affected-suites.sh` lists from the step's start (`red_half.step_start`) or `HEAD`, save its whole output under `.tdd/test-runs/`, print in its place a declared quiet command's own output (its exit 2 named a broken run), a foreign tree's `changed` run's exit code and last 20 lines, or else a bounded report, and journal one `test-run` event.
-
-## affected_suites
-- `listing(revisions)`: `(exit code, paths)`, what `affected-suites.sh <revisions>` prints, run in-process; `timed-test-run.sh`'s `changed` check (#4928).
+- `timed-test-run.sh`: run a test command, a `changed` one only when its suites name every path `affected-suites.sh` lists against `HEAD`, save its whole output under `.tdd/test-runs/`, print in its place a declared quiet command's own output (its exit 2 named a broken run), a foreign tree's `changed` run's exit code and last 20 lines, or else a bounded report, and journal one `test-run` event.
 
 ## ci_on_pr
 - `runs_on_pull_requests()`: True when `declared` gives `"1"` or, `""`, a workflow of the current directory triggers on `pull_request` or was not read (`pull_request_trigger` gives None); ValueError carrying the refusal on a bad value.
@@ -984,7 +981,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## red_half
 - `refused(step)`: the step kinds of `REFUSED` a step is, whose Red is not red-half's (RH1), ⟦go-red⟧ by `ledger.is_go_red`, each stopping `run-step.sh` before any stage on `seam=none`.
 - `launch_verdict(where, n, wt, settled, step, values)`: verdict-red's launch, the one set of `run-verdict.sh` arguments red-half.sh, `revise.sh`'s re-verify and `reroute.sh`'s verify-red share (PRD 038.9 RVS13, PRD 038.10 RRT10).
-- `STEP_START`: `.tdd/issue-%s-step-start`, the step and the HEAD develop-red launched on, written before each launch. `step_start(wt, n, step)`: its sha when it names `step`, else empty: `revise.sh`'s holds-step.sh `<step-start-sha>` (PRD 044 D9); `timed-test-run.sh`'s `changed` listing base (#4928).
+- `STEP_START`: `.tdd/issue-%s-step-start`, the step and the HEAD develop-red launched on, written before each launch. `step_start(wt, n, step)`: its sha when it names `step`, else empty: `revise.sh`'s holds-step.sh `<step-start-sha>` (PRD 044 D9).
 
 ## seam_contract
 - `CONTRACTS`: per record-writing stage (`red-half`, `green-half`, `refactor-half`), the keys of its record the next stage reads that no committed fact holds (PRD 038.1 SC5). `READS`: per reading stage (`green-half`, `revise`, `reroute`, `refactor-half`, `step-close`), the stages whose records it reads, in order (`refactor-half`: `green-half`, then `red-half` for a Green `green-half.sh` did not finish).
