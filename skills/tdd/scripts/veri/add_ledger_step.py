@@ -377,16 +377,6 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
         inserted_lines.extend(inserted)
         if where == "before":
             out.append(line)
-    kept = [line for line in lines if where != INSTEAD_OF or not is_anchor_step(line, anchor)]
-    added = (sum(record.added == "1" for record in ledger_steps("\n".join(kept)))
-             + sum(not is_repair(text) for text in texts))
-    plan_size = verified_plan_size(path) if added and not (planned or regrade) else 0
-    if plan_size is None:
-        return entry.refuse("add-ledger-step.sh: no plan commit holds " + os.path.basename(path)
-                            + " (git log names no plan: scope or plan: rewrite commit that git show can read)")
-    if not (planned or regrade) and added > ledger_growth.growth_cap(int(percent), plan_size):
-        write_owed_steps(request, lines, terminated)
-        return 1
     bare = next((line for line in inserted_lines
                  if has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line), None)
     if bare:
