@@ -433,14 +433,14 @@ def test_4770_a_revised_red_reporting_passes_re_verifies_as_pin_over_the_steps_t
 
 
 def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering_tests_with_no_restore(revise):
-    """PRD 044.2: a revised red whose report says `AGAINST_UNMODIFIED: HOLDS` is re-verified as a pin over the tracked
-    ids its `COVERING_TESTS:` line names; no restore-production.sh after the revise leaf, and no TEST_PATH: of that
-    report (a revise red report never carries one)."""
+    """PRD 044.2, #4907: a revised red whose report says `AGAINST_UNMODIFIED: HOLDS` is re-verified as a pin over the
+    tracked ids its `COVERING_TESTS:` line names, each its own argument with its spaces; no restore-production.sh
+    after the revise leaf, and no TEST_PATH: of that report (a revise red report never carries one)."""
     _red(revise)
     first = revise(fake=Fake({("wait-leaf.sh", "revise-red-1"): (3, "")}, report=RED_REPORT),
                    argv=("12", "red"), missing=("red-half",))[0]
     report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: HOLDS") \
-        + "COVERING_TESTS: tests/test_b.py::test_two\n"
+        + "COVERING_TESTS: tests/test_b.py::GET /b > answers two | tests/test_c.py::test_three\n"
     tracked = "tests/test_b.py\ntests/test_c.py\nveri/thing.py\n"
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, tracked),
                                              ("wait-leaf.sh", "verdict-pin"): (3, "")}, report=report),
@@ -449,7 +449,8 @@ def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering
     assert (first, fake.launched()) == (3, ["verdict-pin"]), (code, out, err)
     assert "restore-production.sh" not in fake.names()
     words = list(fake.call("detach-leaf.sh")[1])
-    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"]
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::GET /b > answers two",
+                                              "tests/test_c.py::test_three"]
 
 
 HOLDS_REPORT = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: tests/test_b.py::test_two\nOUTCOME: REWRITTEN\n"

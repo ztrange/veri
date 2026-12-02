@@ -86,6 +86,15 @@ def test_4907_ids_splits_a_line_on_space_pipe_space_into_whole_ids():
     assert covering_tests.ids(a + " | " + b, {"web/a.test.ts", "web/b.test.ts"}) == [a, b]
 
 
+@pytest.mark.parametrize("pipe", ["  | ", "  |  "])
+def test_4907_ids_strips_the_extra_spaces_around_a_pipe_from_each_id(pipe):
+    covering_tests = importlib.import_module("veri.covering_tests")
+    a = "web/a.test.ts::GET /a > answers a page"
+    b = "web/b.test.ts::POST /b > refuses an empty body"
+
+    assert covering_tests.ids(a + pipe + b, {"web/a.test.ts", "web/b.test.ts"}) == [a, b]
+
+
 @pytest.mark.parametrize("line, refusal", [
     (" | ".join("web/a.test.ts::case %d" % k for k in range(1, 7)), "COVERING_TESTS: holds 6 ids, at most 5"),
     ("web/a.test.ts::GET /a > answers | web/z.test.ts::GET /z > answers", "COVERING_TESTS: web/z.test.ts is not tracked"),
