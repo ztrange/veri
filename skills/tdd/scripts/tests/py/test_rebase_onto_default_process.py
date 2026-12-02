@@ -1547,7 +1547,7 @@ def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_print
 @pytest.mark.process("git: a real clone of a stacked run whose local stack branch is ahead of origin's, rebased with and"
                      " without a .tdd/github-outage naming Git Operations")
 @pytest.mark.parametrize("outage", [True, False])
-def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack_4878(
+def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack(
         monkeypatch, tmp_path, rebase_onto_default, run_cli, outage):
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
