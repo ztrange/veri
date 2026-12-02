@@ -537,3 +537,15 @@ def test_4925_a_bare_case_the_one_test_file_holds_only_under_the_red_leafs_issue
 
     assert code == 0, err
     assert fake.call("mutation-probe.sh")[1][-1] == "tests/test_chart.py::test_123_thins_labels"
+
+
+def test_4925_a_bare_case_one_test_file_defines_itself_is_probed_there_never_through_another_files_prefixed_twin(go_red):
+    (go_red.wt / "tests").mkdir()
+    (go_red.wt / "tests" / "test_a.py").write_text("def test_thins_labels():\n    pass\n")
+    (go_red.wt / "tests" / "test_b.py").write_text("def test_123_thins_labels():\n    pass\n")
+    step = STEP.replace(CASE, "test_thins_labels")
+
+    code, out, err, fake = go_red(step=step)
+
+    assert code == 0, err
+    assert fake.call("mutation-probe.sh")[1][-1] == "tests/test_a.py"
