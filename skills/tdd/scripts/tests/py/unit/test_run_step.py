@@ -1174,3 +1174,60 @@ def test_skill_edit_step_whose_half_ticked_exits_0_with_its_next_line(step, monk
     code, out, err, _ = step(ledger=ledger, stages=boundary)
 
     assert (code, out.splitlines()[-1:]) == (0, ["next=cycle"]), (code, out, err)
+
+
+def test_4966_a_resume_after_an_at_ledger_stop_following_a_redone_red_runs_develop_green_with_the_step_unticked(
+        step, monkeypatch):
+    """The real green_half runs in-process under run_step; only the process boundaries are faked (#4966 criterion 2)."""
+    import contextlib
+    import io
+    import json
+    green_half = importlib.import_module("veri.green_half")
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    tdd = step.wt / ".tdd"
+    values = {"test_path": "tests/test_a.py", "target_test": "tests/test_a.py::test_one"}
+    (tdd / "issue-12-spec.md").write_text("# spec\n")
+    (tdd / "issue-12-branch-base").write_text("abc1234\n")
+    (tdd / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/test_a.py\ntarget_test=tests/test_a.py::test_one\n"
+        "red_test_id=tests/test_a.py::test_one\nagainst_unmodified=FAILS\n" % STEP)
+    record = tdd / "issue-12-green-half-wait"
+    record.write_text(json.dumps({"conductor": None, "at": "verdict-green", "values": values, "step": STEP}))
+    (tdd / "verdict-green.exit").write_text("0\n")
+    (tdd / "develop-green.exit").write_text("0\n")
+    os.utime(record, (1796000000, 1796000000))
+    (tdd / "events.jsonl").write_text(json.dumps(
+        {"ts": 1796000100, "issue": "12", "step": STEP, "event": "red-setup", "count": "1", "what": ""}) + "\n")
+    launched = []
+
+    def boundary(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "green-half.sh":
+            captured = io.StringIO()
+            with contextlib.redirect_stdout(captured):
+                code = green_half.main(list(args))
+            return code, captured.getvalue(), ""
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+        if base == "wait-leaf.sh" and args[:1] == ("develop-green",):
+            return 3, "", ""
+        if base == "tick-ledger.sh":
+            path = os.path.join(cwd, args[1])
+            with open(path) as f:
+                text = f.read()
+            with open(path, "w") as f:
+                f.write(text.replace("- [ ] " + args[2], "- [x] " + args[2] + " ⟂ refactor pending", 1))
+        if base == "git" and args[:1] == ("log",):
+            return 0, "b" * 40 + "\n", ""
+        if base == "git" and args == ("rev-parse", "HEAD"):
+            return 0, "d" * 40 + "\n", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        if base == "step-close.sh":
+            return 0, "next=cycle\n", ""
+        return 0, "", ""
+
+    code, out, err, _ = step(stages=boundary)
+
+    assert (launched, code) == (["develop-green"], 3), (out, err)
+    assert "- [ ] " + STEP + "\n" in (tdd / "issue-12.md").read_text()
