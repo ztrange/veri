@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from conftest import INTERPRETER_VENV, SCRIPTS
+from stub_script import write_stub
 
 
 @pytest.mark.process("requirements-preflight.sh run as a script, running a body's measured command for real")
@@ -36,12 +37,10 @@ def test_4852_a_measured_line_whose_command_prints_the_value_and_a_trailing_newl
 def grader_stub(tmp_path, reply, status=0):
     """A stub claude that answers reply as its result record and exits status, recording its argv and prompt in
     record.txt."""
-    claude = tmp_path / "claude"
-    claude.write_text("#!/bin/sh\n{ printf '%s\\n' \"$@\"; cat; } > \"$VERI_TEST_STUB_RECORD\"\n"
+    claude = write_stub(tmp_path / "claude", "{ printf '%s\\n' \"$@\"; cat; } > \"$VERI_TEST_STUB_RECORD\"\n"
                       "printf '%s\\n' " + shlex.quote(json.dumps(
                           {"type": "result", "subtype": "success", "is_error": False, "result": reply}))
                           + "\nexit %d\n" % status)
-    claude.chmod(0o755)
     return {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
             "CLAUDE_BIN": str(claude), "VERI_TEST_STUB_RECORD": str(tmp_path / "record.txt")}
 
