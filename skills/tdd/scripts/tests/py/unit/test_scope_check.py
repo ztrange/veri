@@ -282,7 +282,7 @@ def _signed_units_repo(tmp_path):
     return tdd
 
 
-PLAIN_ROW_MOVE = "move row PIN1 out into `skills/tdd/scripts/x.py` ⟦criterion 1⟧"
+PLAIN_ROW_MOVE = "move row PIN1 out into `skills/tdd/scripts/x.py` ⟦diff-checked⟧ ⟦criterion 1⟧"
 
 
 def test_3302_a_plain_step_naming_a_row_of_a_unit_a_later_skill_edit_step_signs_is_refused_with_exit_1_naming_the_step_and_the_unit(
@@ -325,7 +325,7 @@ def test_3302_a_plain_step_naming_a_new_file_a_later_skill_edit_step_signs_as_it
 ):
     tdd = _signed_units_repo(tmp_path)
     ledger = tdd / "issue-3302.md"
-    plain = "move the pin rows into a new `skills/tdd/NEW.md` ⟦criterion 1⟧"
+    plain = "move the pin rows into a new `skills/tdd/NEW.md` ⟦diff-checked⟧ ⟦criterion 1⟧"
     ledger.write_text(
         f"- [ ] {plain}\n"
         "- [ ] ⟦skill-edit⟧ sign `skills/tdd/NEW.md` ⟦added⟧\n",
@@ -371,7 +371,7 @@ def test_3302_a_plain_step_naming_a_row_of_an_unsigned_unit_a_later_skill_edit_s
     (tdd_skill / "UNSIGNED.md").write_text("unsigned prose\n", encoding="utf-8")
     ledger = tdd / "issue-3302.md"
     ledger.write_text(
-        "- [ ] move row UNS1 out into `skills/tdd/scripts/x.py` ⟦criterion 1⟧\n"
+        "- [ ] move row UNS1 out into `skills/tdd/scripts/x.py` ⟦diff-checked⟧ ⟦criterion 1⟧\n"
         "- [ ] ⟦skill-edit⟧ regrade `skills/tdd/UNSIGNED.md` ⟦added⟧\n",
         encoding="utf-8",
     )
@@ -403,7 +403,7 @@ def test_3302_a_plain_step_naming_a_token_that_ends_in_a_signed_row_id_passes(
     tdd = _signed_units_repo(tmp_path)
     ledger = tdd / "issue-3302.md"
     ledger.write_text(
-        "- [ ] move row XPIN1 out into `skills/tdd/scripts/x.py` ⟦criterion 1⟧\n"
+        "- [ ] move row XPIN1 out into `skills/tdd/scripts/x.py` ⟦diff-checked⟧ ⟦criterion 1⟧\n"
         "- [ ] ⟦skill-edit⟧ regrade `skills/tdd/PIN.md` ⟦added⟧\n",
         encoding="utf-8",
     )
@@ -430,7 +430,7 @@ def test_3302_a_plain_step_naming_a_longer_row_id_that_starts_with_a_signed_row_
 ):
     _signed_units_repo(tmp_path)
 
-    result = _check(tmp_path, run_cli, scope_check, "move row PIN10 out ⟦criterion 1⟧", SIGN_PIN)
+    result = _check(tmp_path, run_cli, scope_check, "move row PIN10 out ⟦diff-checked⟧ ⟦criterion 1⟧", SIGN_PIN)
 
     assert result == (0, "")
 
@@ -440,7 +440,7 @@ def test_3302_a_row_id_is_matched_literally_not_as_a_pattern(tmp_path, run_cli, 
     listing = tmp_path / "skills" / "tdd" / "REQUIREMENTS.md"
     listing.write_text(listing.read_text(encoding="utf-8").replace("PIN1", "P.1"), encoding="utf-8")
 
-    result = _check(tmp_path, run_cli, scope_check, "move row PX1 out ⟦criterion 1⟧", SIGN_PIN)
+    result = _check(tmp_path, run_cli, scope_check, "move row PX1 out ⟦diff-checked⟧ ⟦criterion 1⟧", SIGN_PIN)
 
     assert result == (0, "")
 
@@ -478,7 +478,7 @@ def test_3302_a_plain_step_naming_a_file_already_in_the_repo_that_a_later_skill_
     (tmp_path / "skills" / "tdd" / "EXISTING.md").write_text("prose\n", encoding="utf-8")
 
     result = _check(tmp_path, run_cli, scope_check,
-                    "reword `skills/tdd/EXISTING.md` ⟦criterion 1⟧",
+                    "reword `skills/tdd/EXISTING.md` ⟦diff-checked⟧ ⟦criterion 1⟧",
                     "⟦skill-edit⟧ regrade `skills/tdd/EXISTING.md` ⟦added⟧", cwd=tdd)
 
     assert result == (0, "")
@@ -493,7 +493,7 @@ def test_3302_a_plain_step_naming_a_longer_path_or_a_lookalike_of_a_new_unit_fil
 ):
     _signed_units_repo(tmp_path)
 
-    result = _check(tmp_path, run_cli, scope_check, f"write `{token}` ⟦criterion 1⟧", SIGN_NEW)
+    result = _check(tmp_path, run_cli, scope_check, f"write `{token}` ⟦diff-checked⟧ ⟦criterion 1⟧", SIGN_NEW)
 
     assert result == (0, "")
 
@@ -502,7 +502,7 @@ def test_3302_a_plain_step_creating_the_file_of_a_heading_unit_a_later_skill_edi
     tmp_path, run_cli, scope_check
 ):
     _signed_units_repo(tmp_path)
-    plain = "write `skills/tdd/NEW.md` ⟦criterion 1⟧"
+    plain = "write `skills/tdd/NEW.md` ⟦diff-checked⟧ ⟦criterion 1⟧"
 
     result = _check(tmp_path, run_cli, scope_check, plain, "⟦skill-edit⟧ sign `skills/tdd/NEW.md#Intro` ⟦added⟧")
 
@@ -527,14 +527,14 @@ def test_3302_a_signed_unit_with_no_readable_rows_beside_it_refuses_no_plain_ste
         graded.write("skills/tdd/sub/DEEP.md cccc 2026-11-17 g3 p3\n")
 
     result = _check(tmp_path, run_cli, scope_check,
-                    "move row D1 out ⟦criterion 1⟧", "⟦skill-edit⟧ regrade `skills/tdd/sub/DEEP.md` ⟦added⟧")
+                    "move row D1 out ⟦diff-checked⟧ ⟦criterion 1⟧", "⟦skill-edit⟧ regrade `skills/tdd/sub/DEEP.md` ⟦added⟧")
 
     assert result == (0, "")
 
 
 def test_3302_of_two_plain_steps_naming_a_signed_row_the_refusal_names_the_first(tmp_path, run_cli, scope_check):
     _signed_units_repo(tmp_path)
-    second = "drop row PIN1 later ⟦criterion 2⟧"
+    second = "drop row PIN1 later ⟦diff-checked⟧ ⟦criterion 2⟧"
 
     code, err = _check(tmp_path, run_cli, scope_check, PLAIN_ROW_MOVE, second, SIGN_PIN)
 
@@ -547,7 +547,7 @@ def test_3302_a_ledger_breaking_both_the_tag_and_the_row_move_rules_is_refused_f
     _signed_units_repo(tmp_path)
 
     code, err = _check(tmp_path, run_cli, scope_check,
-                       "move row PIN1 out ⟦criterion 1⟧ ⟦criterion 2⟧", SIGN_PIN)
+                       "move row PIN1 out ⟦diff-checked⟧ ⟦criterion 1⟧ ⟦criterion 2⟧", SIGN_PIN)
 
     assert (code, "more than one criterion tag" in err, "signed unit" in err) == (1, True, False)
 
