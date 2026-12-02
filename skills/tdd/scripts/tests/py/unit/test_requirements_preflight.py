@@ -381,7 +381,7 @@ def test_4852_the_missing_heading_refusal_names_the_unit_beside_the_quoted_crite
         "## gadget.md\n\n" + head + "| G1 | The gadget is named. | because |\n")
     criterion = "`CLAUDE.md` states the widget rule."
     issue = tmp_path / "issue.md"
-    issue.write_text("## Acceptance criteria\n\n- [ ] " + criterion + "\n")
+    issue.write_text("## Requirements\n\nNo new rows.\n\n## Acceptance criteria\n\n- [ ] " + criterion + "\n")
 
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
@@ -478,7 +478,7 @@ def test_4852_a_body_with_a_taken_number_an_unheaded_criterion_unit_and_a_skill_
     issue = tmp_path / "issue.md"
     issue.write_text(
         "## Problem\n\nRecord the decision in `docs/adr/0039-new.md`.\n\n"
-        "## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n")
+        "## Requirements\n\nNo new rows.\n\n## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n")
     ledger = tmp_path / "ledger.md"
     ledger.write_text("- [ ] `gadget.md` states the gadget rule ⟦skill-edit⟧ ⟦criterion 2⟧\n")
 
@@ -654,3 +654,16 @@ def test_4852_a_contradiction_in_each_of_two_units_exits_2_once_naming_both_unit
 
     named = ("unit.md: new row F9 contradicts held row F7" in err, "other.md: new row G4 contradicts held row G2" in err)
     assert (code, named) == (2, (True, True)), (code, out, err)
+
+
+def test_4852_an_acceptance_criterion_naming_a_graded_unit_in_a_body_with_no_requirements_section_exits_0(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## CLAUDE.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| C1 | The notes name the tiers. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Acceptance criteria\n\n- [ ] `CLAUDE.md` states the widget rule.\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)

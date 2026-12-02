@@ -120,11 +120,12 @@ def main(argv):
             if not os.path.exists(named.group()):
                 taken += ["%s: number taken by %s" % (named.group(), other)
                           for other in glob.glob(named.group(1) + named.group(2) + "*")]
+    sectioned = any(line.strip() == "## Requirements" for line in requirements.read_lines(issue))
     graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
     headed = units + [skill_edit_step.unit_file(h) for h in units]
     unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
                 for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
-                for unit in graded if names_path(line, unit) and unit not in headed]
+                for unit in graded if sectioned and names_path(line, unit) and unit not in headed]
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
