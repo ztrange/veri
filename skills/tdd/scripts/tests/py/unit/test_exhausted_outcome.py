@@ -353,3 +353,12 @@ def test_4996_fix_exits_3_printing_nothing_when_the_output_holds_no_fix_line(run
               " FIX: an indented line is no key\n")
 
     assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (3, "", "")
+
+
+@pytest.mark.parametrize("other", ["SPLIT: a smaller criterion", "NEEDS_USER: which exit wins",
+                                   "STEP_AHEAD: tests/py/test_x.py::test_a"])
+def test_4996_fix_exits_2_printing_nothing_and_naming_the_line_when_a_fix_sits_beside_another_answer(run_cli, exhausted_outcome, other):
+    report = f"STATEMENT: two answers\nFIX: drop the anchors\n{other}\n"
+
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
+        2, "", f"exhausted-outcome.sh: a FIX: line sits beside another answer: {other}\n")
