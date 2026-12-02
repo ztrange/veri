@@ -42,8 +42,8 @@ def invocations(name, block):
 
 
 def problems(scripts, skill):
-    """A script with several entries (`ledger-growth.sh split` has one of its own, #4251) is read against their
-    synopses joined: a verb or flag any of its entries names is named."""
+    """A script with several entries is read against their synopses joined: a verb or flag any of its entries
+    names is named (#4251)."""
     found, joined = [], {}
     for synopsis in synopses(skill):
         name = synopsis.split(" ")[0]
