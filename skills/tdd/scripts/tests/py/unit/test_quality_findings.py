@@ -231,3 +231,13 @@ def test_record_accepts_a_vitest_finding_naming_describe_and_it_space_joined_490
 
     assert record(run_cli, test_quality, worktree, report) == (
         0, "", "weak-assertion | x.test.ts::A b | asserts nothing\n")
+
+
+def test_record_refuses_a_space_joined_name_no_live_title_of_the_file_ends_in_4909(run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text('describe("A", () => {\n  it("b", () => {});\n});\n')
+    report = "FINDING: weak-assertion | x.test.ts::A c | asserts nothing\n"
+
+    code, err, written = record(run_cli, test_quality, worktree, report)
+
+    assert (code, written) == (2, None)
+    assert "does not define x.test.ts::A c" in err
