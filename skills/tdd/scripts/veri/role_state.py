@@ -9,7 +9,8 @@ import entry
 import run_dir
 import timed_n_format
 
-USAGE = ("usage: role-state.sh dev [--lane <lane>] set <n|lane|auto> <value>  (n: a whole number or auto)"
+USAGE = ("usage: role-state.sh dev [--lane <lane>] set <n|lane|auto|ended-since-groom> <value>"
+         "  (n: a whole number or auto; ended-since-groom: a whole number)"
          " | add <decision|message|override|timed-n> <text>"
          " | drop <decision|message|override|timed-n> <id> | show | recovered\n")
 
@@ -179,6 +180,8 @@ def do_set(path, argv):
         return usage()
     if argv[2] == "auto" and argv[3] not in ("on", "off"):
         return usage()
+    if argv[2] == "ended-since-groom" and entry.whole_number(argv[3], minimum=0) is None:
+        return usage()
     append(path, "%s=%s\n" % (argv[2], argv[3]))
     return 0
 
@@ -225,7 +228,7 @@ def do_show(path, argv):
     return 0
 
 
-SET_FIELDS = ("n", "lane", "auto")
+SET_FIELDS = ("n", "lane", "auto", "ended-since-groom")
 LISTS = ("decision", "message", "override", "timed-n")
 VERBS = {"recovered": do_recovered, "set": do_set, "add": do_add, "drop": do_drop, "show": do_show}
 
