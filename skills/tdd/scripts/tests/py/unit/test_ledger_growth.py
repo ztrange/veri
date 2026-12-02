@@ -429,3 +429,11 @@ def test_4953_a_ledger_holding_more_added_steps_than_the_verified_plan_held_step
     (tmp_path / "issue-42-added.md").write_text("".join(line + "\n" for line in added))
 
     assert run_cli(ledger_growth, [str(plan), str(ledger)]) == (0, "", "")
+
+
+def test_4953_no_arguments_prints_a_usage_line_naming_every_form_but_no_split(run_cli, ledger_growth):
+    code, out, err = run_cli(ledger_growth, [])
+
+    usage = [line for line in err.splitlines() if line.startswith("usage:")]
+    assert (code, out, len(usage), [word in err for word in ("plan-sha", "record-existing", "record-rewrite", "reopen")],
+            "split" in err) == (2, "", 1, [True] * 4, False), err
