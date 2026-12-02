@@ -14,6 +14,8 @@ import time
 
 import event
 import fused
+import git
+import github_outage
 import ready_check
 import run_dir
 import run_pins
@@ -341,13 +343,21 @@ def recorded_base(n, wt, main):
     return base
 
 
-def fresh_base(wt):
+def fresh_base(wt, main):
     """The merge base of HEAD and the branch the run was cut from: origin/<stack> when its cut recorded a stack, as
-    rebase-onto-default.sh re-records it, else origin/HEAD. Exit 2 when it cannot be told, never an empty record
-    (#4374)."""
+    rebase-onto-default.sh re-records it, else origin/HEAD, or the local default branch read from
+    refs/remotes/origin/HEAD when <main>'s .tdd/github-outage names Git Operations. Exit 2 when it cannot be told,
+    never an empty record (#4374)."""
     try:
         # run_base checks the cut's record against the named stack; with no record it would ask git for the default.
-        ref = "origin/" + stack_branch.run_base(wt)[0] if stack_branch.recorded_base(wt) else "origin/HEAD"
+        if stack_branch.recorded_base(wt):
+            ref = "origin/" + stack_branch.run_base(wt)[0]
+        elif github_outage.git_operations_down(main):
+            ref = git.default_branch(cwd=wt, remote=False)
+            if ref is None:
+                raise Stop(3, "branch base: no refs/remotes/origin/HEAD names the local default branch", 2)
+        else:
+            ref = "origin/HEAD"
     except stack_branch.Refused as refused:
         raise Stop(3, "branch base: " + str(refused), 2) from refused
     # git merge-base exits 1 when there is no common ancestor, so a 0 always printed one.
@@ -383,7 +393,7 @@ def set_up(n, slug, detect):
     if resume:
         base = recorded_base(n, wt, main)
     else:
-        base = fresh_base(wt)
+        base = fresh_base(wt, main)
         run_pins.write_branch_base(main, n, base)
     fast = checked(3, detect, "--tier", "fast", "--issue", body_file, "--at", base, wt, cwd=wt).strip()
     return wt, fast, body_file

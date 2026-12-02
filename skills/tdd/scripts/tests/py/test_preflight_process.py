@@ -115,6 +115,79 @@ def test_a_fresh_launch_records_the_merge_base_of_head_and_origin_head_and_reads
 
 @pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
+@pytest.mark.parametrize("outage", [True, False])
+def test_a_fresh_launch_under_a_git_operations_outage_records_the_merge_base_with_the_local_default_branch_4878(
+        tmp_path, monkeypatch, outage):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
+    origin_head_at(repo)
+    local = commit_all(repo, "the local default branch ahead of origin's", **{"ahead.txt": "local\n"})
+    git(repo, "checkout", "-q", "-b", "issue-12")
+    commit_all(repo, "the issue's work", **{"work.txt": "done\n"})
+    (repo / ".tdd").mkdir(exist_ok=True)
+    if outage:
+        (repo / ".tdd" / "github-outage").write_text(
+            "Incident with Git\tGit Operations, Pull Requests\t2026-11-16 05:59\t42\n")
+    record = repo / ".tdd" / "issue-12-branch-base"
+
+    answer = set_up_in(repo, monkeypatch)
+
+    assert (answer, record.read_text() if record.exists() else None) == (
+        (0, "pytest -q"), (local if outage else base) + "\n")
+
+
+@pytest.mark.process("git init, commit, checkout, clone --bare and config run for real in a scratch repository whose"
+                     " origin's upload-pack marks each ask, then preflight.set_up's git and detect-test-command.sh"
+                     " calls in it and one git ls-remote to origin")
+def test_a_fresh_launch_under_a_git_operations_outage_with_no_origin_head_never_asks_origin_for_its_default_branch_4878(
+        tmp_path, monkeypatch):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
+    asked = tmp_path / "origin-asked"
+    spy = tmp_path / "upload-pack"
+    spy.write_text('#!/bin/sh\ntouch "%s"\nexec git upload-pack "$@"\n' % asked)
+    spy.chmod(0o755)
+    git(repo, "remote", "add", "origin", str(origin))
+    git(repo, "config", "remote.origin.uploadpack", str(spy))
+    commit_all(repo, "the local default branch ahead of origin's", **{"ahead.txt": "local\n"})
+    git(repo, "checkout", "-q", "-b", "issue-12")
+    commit_all(repo, "the issue's work", **{"work.txt": "done\n"})
+    (repo / ".tdd").mkdir(exist_ok=True)
+    (repo / ".tdd" / "github-outage").write_text(
+        "Incident with Git\tGit Operations, Pull Requests\t2026-11-16 05:59\t42\n")
+    record = repo / ".tdd" / "issue-12-branch-base"
+
+    answer = set_up_in(repo, monkeypatch)
+    during = (answer, record.exists(), asked.exists())
+    answered = git(repo, "ls-remote", "--symref", "origin", "HEAD")
+
+    assert (during, "ref: refs/heads/main\tHEAD" in answered, asked.exists()) == (((2, None), False, False), True, True)
+
+
+@pytest.mark.process("git init, commit, update-ref, symbolic-ref and worktree add run for real in a scratch repository,"
+                     " then preflight.set_up's git and detect-test-command.sh calls in its linked worktree")
+def test_a_fresh_launch_from_a_linked_worktree_reads_the_git_operations_outage_from_the_main_working_tree_4878(
+        tmp_path, monkeypatch):
+    repo, linked = new_repo(tmp_path / "repo"), tmp_path / "linked"
+    commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
+    origin_head_at(repo)
+    local = commit_all(repo, "the local default branch ahead of origin's", **{"ahead.txt": "local\n"})
+    git(repo, "worktree", "add", "-q", "-b", "issue-12", str(linked))
+    commit_all(linked, "the issue's work", **{"work.txt": "done\n"})
+    (repo / ".tdd").mkdir(exist_ok=True)
+    (repo / ".tdd" / "github-outage").write_text(
+        "Incident with Git\tGit Operations, Pull Requests\t2026-11-16 05:59\t42\n")
+    record = repo / ".tdd" / "issue-12-branch-base"
+
+    answer = set_up_in(linked, monkeypatch)
+
+    assert (answer, record.read_text() if record.exists() else None) == ((0, "pytest -q"), local + "\n")
+
+
+@pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
+                     " preflight.set_up's git and detect-test-command.sh calls in it")
 def test_a_fresh_stacked_launch_records_the_merge_base_with_the_stack_it_was_cut_from_as_a_rebase_does_4374(
         tmp_path, monkeypatch):
     repo = new_repo(tmp_path / "repo")
