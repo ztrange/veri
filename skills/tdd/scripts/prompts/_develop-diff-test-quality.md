@@ -8,7 +8,10 @@ FLIP: <test file> '<old>→<new>'
 
 `<test file>` is the fixed case's file, `<old>` a literal of the fixed case's expected value
 exactly as the file holds it after your commit, and `<new>` a different value that the code
-under test does not produce.
+under test does not produce. `<old>` must occur exactly once in `<test file>`, or the flip
+cannot run. When the expected-value literal repeats in the file, make `<old>` that literal
+together with enough of its own line's surrounding text to occur only once, and `<new>` the
+same text with only the value changed.
 
 If the strengthened case is red against the current code, it may have found a bug, so the
 above commit and `FLIP:` line do not apply. Revert the case, commit nothing for it, change no
