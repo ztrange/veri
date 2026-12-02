@@ -1330,6 +1330,17 @@ def test_4970_a_reverify_reject_carrying_missing_test_stops_the_loop_launching_n
     assert code == 1, out + err
 
 
+def test_4970_a_reverify_reject_carrying_missing_test_stops_on_a_missing_test_line_not_the_test_text_one(revise):
+    """#4970: the stop line names the reason kind run-step.sh routes as missing, not the `TEST_TEXT:` one."""
+    reason = ("MISSING_TEST: revise.sh exits 2 when the reason is unreadable\nVERDICT: REJECT\n"
+              "no test pins the unreadable reason\n")
+    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
+                                                   ("wait-leaf.sh", "revise-green-2"): (3, "")})
+    code, out, err, fake = revise(fake=fake)
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 5 MISSING_TEST: .tdd/verify-green.reason"), out + err
+
+
 def test_4970_a_reverify_reject_carrying_no_missing_test_launches_k_plus_1_marks_revise_and_spends_revise_budget(
         revise, monkeypatch):
     """#4970: a revise-green attempt's re-verify REJECT with no `MISSING_TEST:` line is still Green's to revise:

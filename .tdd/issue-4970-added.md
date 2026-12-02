@@ -1,1 +1,1 @@
-- [ ] revise.sh's loop stops on a re-verify REJECT whose reason carries a `MISSING_TEST:` line with the last line `stopped at <k> MISSING_TEST: .tdd/verify-green.reason`, not the `TEST_TEXT:` form, so the stop line names the reason kind run-step.sh routes as missing ⟦added⟧ ⟦criterion 3⟧
+- [x] revise.sh's loop stops on a re-verify REJECT whose reason carries a `MISSING_TEST:` line with the last line `stopped at <k> MISSING_TEST: .tdd/verify-green.reason`, not the `TEST_TEXT:` form, so the stop line names the reason kind run-step.sh routes as missing ⟦added⟧ ⟦criterion 3⟧
