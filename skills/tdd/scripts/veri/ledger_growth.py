@@ -7,7 +7,6 @@ import sys
 
 import entry
 import event
-import git
 import tunables
 from event_log import read_events
 from ledger import (
@@ -16,7 +15,6 @@ from ledger import (
     STEP_RE,
     added_file,
     body,
-    has_kind,
     is_added,
     is_skill_edit,
     ledger_steps,
@@ -25,8 +23,6 @@ from ledger import (
     replace_ledger,
 )
 
-RETIRED = ("VERI_STEP_GROWTH is retired: unset it; VERI_STEP_GROWTH_PERCENT (default 50) caps ⟦added⟧ steps"
-           " as a percent of the verified plan's steps")
 USAGE = ("usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha"
          " | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file>"
          " | reopen <ledger-file> <needle> <change>")
@@ -168,90 +164,12 @@ def reopen(ledger, needle, change):
     return 0
 
 
-def growth_cap(percent, planned):
-    """The most ⟦added⟧ steps a ledger may hold: `percent` of the `planned` steps of the verified plan, rounded up."""
-    return -(-percent * planned // 100)
-
-
 def unreadable(error):
     print(f"ledger-growth.sh: {error.filename}: {error.strerror}", file=sys.stderr)
     return 2
 
 
-SCOPE_RE = re.compile(r"[0-9a-f]+ plan: scope\b")
-
-
-def counted_steps(text):
-    """The ledger's steps that count toward its size: every step line but a ⟦suite-repair⟧, ⟦ci-repair⟧,
-    ⟦branch-repair⟧ or ⟦quality-repair⟧ one."""
-    return [step for step in ledger_steps(text)
-            if not any(has_kind(step.text, mark)
-                       for mark in ("⟦suite-repair⟧", "⟦ci-repair⟧", "⟦branch-repair⟧", "⟦quality-repair⟧"))]
-
-
-def split(ledger):
-    """`split <ledger-file>`: the growth of the ledger past ⌈VERI_STEP_GROWTH_PERCENT × P ÷ 100⌉ over P, the steps of
-    the ledger at the oldest `plan: scope` commit of its history; exit 0 reporting it, 3 within the bound, 2 (one
-    stderr line, nothing on stdout) when no answer can be had."""
-    percent = growth_percent()
-    if percent is None:
-        return 2
-    directory, name = os.path.dirname(os.path.abspath(ledger)), os.path.basename(ledger)
-    try:
-        steps = counted_steps(read_ledger(ledger))
-        log = git.out("log", "--format=%H %s", "--", name, cwd=directory)
-        scopes = [line.split(" ", 1)[0] for line in log.split("\n") if SCOPE_RE.match(line)]
-        if not scopes:
-            print(f"ledger-growth.sh: no plan: scope commit in the history of {name}", file=sys.stderr)
-            return 2
-        planned = len(counted_steps(git.out("show", f"{scopes[-1]}:./{name}", cwd=directory)))
-    except OSError as error:
-        return unreadable(error)
-    except git.GitFailed as error:
-        print(f"ledger-growth.sh: {error}: {' '.join(error.stderr.split())}", file=sys.stderr)
-        return 2
-    bound = growth_cap(int(percent), planned)
-    if len(steps) - planned <= bound:
-        return 3
-    print(f"plan grew from {planned} to {len(steps)} steps, past the growth bound of {bound}"
-          f" (VERI_STEP_GROWTH_PERCENT {percent}% of {planned}, rounded up)")
-    print(split_point([int(step.criterion) for step in steps if step.criterion]))
-    return 0
-
-
-def split_point(criteria):
-    """Where the steps serving `criteria` (one number per tagged counted step) split best: the boundary between two
-    consecutive criterion numbers that leaves the two sides' step counts closest, the earlier on a tie."""
-    numbers = sorted(set(criteria))
-    if not numbers:
-        return "no split point: no criterion tag"
-    if len(numbers) == 1:
-        return f"no split point: every counted step serves criterion {numbers[0]}"
-    sides = [(sum(k <= number for k in criteria), i) for i, number in enumerate(numbers[:-1])]
-    here, i = min(sides, key=lambda side: (abs(2 * side[0] - len(criteria)), side[1]))
-    return (f"split suggested after criterion {numbers[i]}: criteria {numbers[0]}–{numbers[i]} ({here} steps) here,"
-            f" criteria {numbers[i + 1]}–{numbers[-1]} ({len(criteria) - here} steps) in a follow-up issue")
-
-
-def growth_percent():
-    """VERI_STEP_GROWTH_PERCENT as given, or None after one stderr line when it is malformed or the retired
-    VERI_STEP_GROWTH is set."""
-    if tunables.is_set("VERI_STEP_GROWTH"):
-        print("ledger-growth.sh: " + RETIRED, file=sys.stderr)
-        return None
-    percent = tunables.get("VERI_STEP_GROWTH_PERCENT")
-    if not tunables.parses("VERI_STEP_GROWTH_PERCENT", percent):
-        print(f"ledger-growth.sh: VERI_STEP_GROWTH_PERCENT must be a whole number >= 0: {percent}", file=sys.stderr)
-        return None
-    return percent
-
-
 def main(argv):
-    if argv[:1] == ["split"]:
-        if len(argv) != 2 or not argv[1]:
-            print("usage: ledger-growth.sh split <ledger-file>", file=sys.stderr)
-            return 2
-        return split(argv[1])
     if len(argv) == 2 and argv[0] == "record-existing":
         return record_existing(argv[1])
     if len(argv) == 3 and argv[0] == "record-rewrite":
