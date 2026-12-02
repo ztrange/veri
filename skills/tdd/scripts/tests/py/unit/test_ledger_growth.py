@@ -4,9 +4,6 @@ import json
 
 import pytest
 
-# A cap no case below reaches: three ⟦added⟧ steps over a one-step plan.
-ROOMY = {"VERI_STEP_GROWTH_PERCENT": "300"}
-
 
 @pytest.fixture
 def ledger_growth():
@@ -217,9 +214,9 @@ def test_3439_steps_a_verify_plan_rewrite_added_are_recorded_by_record_rewrite_a
     ledger.write_text(
         head + "- [ ] landed lines ⟦added⟧ ⟦criterion 1⟧\n- [ ] waiting bail lines ⟦added⟧ ⟦criterion 1⟧\n")
     run_cli(ledger_growth, ["record-rewrite", str(pre), str(ledger)])
-    assert run_cli(ledger_growth, [str(plan), str(ledger)], env=ROOMY) == (0, "", "")
+    assert run_cli(ledger_growth, [str(plan), str(ledger)]) == (0, "", "")
     ledger.write_text(ledger.read_text() + "- [ ] a hand step ⟦added⟧ ⟦criterion 1⟧\n")
-    assert run_cli(ledger_growth, [str(plan), str(ledger)], env=ROOMY) == (
+    assert run_cli(ledger_growth, [str(plan), str(ledger)]) == (
         1, "", "ledger-growth.sh: step added without an add-ledger-step.sh record: a hand step ⟦added⟧ ⟦criterion 1⟧\n")
 
 

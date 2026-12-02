@@ -43,7 +43,6 @@ def test_1281_skill_md_s_three_split_add_ledger_step_calls_pass_no_criterion_and
         assert re.search(r"no\s+--criterion: a split keeps its anchor's criterion", said), f"SKILL.md:{n}'s {where} split never says a split keeps its anchor's criterion"
     fake_processes.answers({"git log --format=%H %s": (0, "beef plan: scope #42 into 3 steps (#42)\n", ""),
                             "git show beef:./": (0, "- [ ] planned step\n" * 3, "")})
-    monkeypatch.setenv("VERI_STEP_GROWTH_PERCENT", "100")
     kept = {}
     for where in positions:
         ledger = tmp_path / where / ".tdd" / "issue-42.md"
