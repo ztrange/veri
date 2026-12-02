@@ -59,6 +59,30 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
   (see A second bail: park), the unblock naming the listed files and that a release accepts them;
 - any other cause: a real bail of that cause and its classify-bail category.
 
+## A `system` bail: diagnose it
+
+A bail `classify-bail.sh` labels `system` is diagnosed before it takes a route; a `process` bail
+is not diagnosed and keeps its route. Brief one subagent on the cheapest model (`haiku`), in at
+most 10 lines: the bail's cause, its phase, and the paths of the run's conductor log, leaf logs
+and `.tdd/wt/<n>/.tdd/events.jsonl`. It returns exactly one of:
+
+- `transient`: a cause outside veri's code that a rerun of the same tree can pass, such as a
+  network or API error or a CI infrastructure failure;
+- `veri-bug`: veri's scripts, prompts or skills misbehaved; it names the file and the evidence;
+- `needs-user`: take it to `vdev` or the human.
+
+**`transient`** is resumed without spending the run's one resume (see A first real bail for the
+command and the slot). Before the resume, count the issue's comments carrying
+`transient retry <k>/<max>`, on each bail, never from memory; `<k>` is that count plus one and
+`<max>` is `VERI_TRANSIENT_RETRIES` (default 3). Post one issue comment carrying
+`transient retry <k>/<max>`, then resume. At most `VERI_TRANSIENT_RETRIES` such resumes per run:
+once the count has reached it, the next `transient` bail is treated as `veri-bug`.
+
+**`veri-bug`** is filed as `vdev` files a veri fault (its *Out of scope*: through `vfile` when
+veri's repository is the project repo, else a question naming the repository, file and change),
+with the file and evidence the diagnosis named. The run then takes the route of a bail whose one
+resume is spent: it is parked (see A second bail: park), the unblock naming the filed bug, with `--blocked-by` it when it is an issue.
+
 ## A usage limit, sleep or API outage is not a bail
 
 An API outage is the same: a conductor log that ends in an API-unreachable error such as
@@ -88,6 +112,8 @@ state. Otherwise hold the resume: the next freed slot goes to it ahead of the so
 If the run has already been resumed once and bails again, park it with
 `$S/park-issue.sh <n> <cause> <unblock> [<pr>]`, which labels the issue `parked` and posts one
 issue comment with the cause and what would unblock it, then take the next issue.
+A `transient` bail resumed under A `system` bail: diagnose it, within `VERI_TRANSIENT_RETRIES`,
+spends no resume: it is not a second bail and is not parked.
 
 When what would unblock it is another issue landing (a bug the run hit, filed or already open),
 add `--blocked-by <that issue>`: the parked issue then lists it under `## Blocked by`, so the
