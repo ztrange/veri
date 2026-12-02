@@ -196,7 +196,7 @@ def commit_plan(n, wt, ledger):
 
 def draft_pr(n, wt, settled, title, k, branch):
     """Step 2.3's draft PR, opened only when <branch> has none (PT4); its url."""
-    if "Pull Requests" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or []):
+    if github_outage.pull_requests_down(wt):
         return "issue#%s" % n
     found = gh("2.3", "api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q", ".[0].html_url // empty",
                wt=wt).strip()
