@@ -86,9 +86,11 @@ having slept (on a Mac, `pmset -g log | grep -E 'Sleep|Wake'` over the run's win
 when none of the three explains the exit is it treated as a bail.
 
 **Write only in the project repo (P11).** Every commit, branch, push, PR, issue, comment and
-label lands in the repository the session started in. A fix that belongs in another repository
-is reported — repository, file, the change you would make — and not made. Every subagent brief
-you write says the same, in those words.
+label lands in the repository the session started in, with one exception: a veri defect is
+filed as an issue, or a comment on a matching one, on veri's repository through `vfile`'s
+`### Veri defects` procedure — never code, a branch or a PR there. Any other fix that belongs in
+another repository is reported — repository, file, the change you would make — and not made.
+Every subagent brief you write says the same, in those words.
 
 **No project facts in a skill (P12).** A skill never names anything specific to one
 repository: no issue number, no branch, no label, no test command, no person. Project
