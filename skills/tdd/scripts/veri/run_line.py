@@ -2,10 +2,10 @@
 (PRD 031.4's LG28, LG29; #4263).
 
 Interface:
-  own_tree(root=".")      whether <root> is veri's own tree: `skills/tdd/scripts/tests/py` is a directory there.
+  own_tree(root=".")      whether <root> is veri's own tree: PYTEST_DIR is a directory there.
   own_tree_at(commit, root=".")
                           whether <commit> (a commit git resolves in <root>) is veri's own tree: it holds
-                          `skills/tdd/scripts/tests/py` as a directory. What a script a verifier runs decides by, so a
+                          PYTEST_DIR as a directory. What a script a verifier runs decides by, so a
                           working tree that adds the directory gains nothing.
   quiet_prefix(root=".", claude_md=None)
                           the argv prefix `["sh", "-c", '<quiet> "$@"', "sh"]` running the command <root>'s CLAUDE.md
@@ -46,8 +46,9 @@ import shlex
 
 import detect_test_command
 import git
+import paths
 
-PYTEST_DIR = "skills/tdd/scripts/tests/py"
+PYTEST_DIR = paths.PY_TESTS
 OWN = (b'make test TESTS="<those paths>"', b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
 

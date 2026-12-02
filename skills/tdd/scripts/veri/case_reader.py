@@ -4,6 +4,7 @@ import fnmatch
 import os
 import re
 
+import paths
 from js_tests import CALL
 
 JS_EXT = r"\.(?:jsx?|tsx?|mjs|cjs)$"
@@ -13,7 +14,7 @@ _TEST_FILE = re.compile(_TEST_PATTERN)
 _TEST_FILE_BYTES = re.compile(_TEST_PATTERN.encode())
 # In veri's own tree the pytest leg is the code `make test` runs to decide a suite passed, not a test (#4262).
 _PYTEST_LEG_DIR = "skills/tdd/scripts/tests/leg/"
-_VERI_PY_TESTS = "skills/tdd/scripts/tests/py"
+_VERI_PY_TESTS = paths.PY_TESTS
 _VERI_PACKAGE_DIR = "skills/tdd/scripts/veri/"
 
 

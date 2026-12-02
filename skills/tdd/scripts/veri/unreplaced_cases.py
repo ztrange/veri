@@ -6,12 +6,10 @@ import sys
 
 import replaces_case
 from case_reader import strip_param_suffix
+from paths import PY_TESTS
 from report import report_values
 
 USAGE = "usage: unreplaced-cases.sh"
-
-
-PY_TESTS = "skills/tdd/scripts/tests/py"
 
 
 def def_pattern(name):
