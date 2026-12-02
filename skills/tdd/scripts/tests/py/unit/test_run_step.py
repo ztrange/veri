@@ -1146,3 +1146,31 @@ def test_4885_a_revise_green_stop_on_test_text_calls_reroute_on_verify_greens_re
     assert stages.names() == ["red-half.sh", "green-half.sh", "reroute.sh", "revise.sh", "reroute.sh",
                               "green-half.sh", "refactor-half.sh", "step-close.sh"]
     assert stages.calls[4][1] == ("12", ".tdd/verify-green.reason")
+
+
+def test_skill_edit_step_whose_half_ticked_exits_0_with_its_next_line(step, monkeypatch):
+    """The real skill_edit_half runs in-process under run_step with its quiet wrapper; only the process boundaries
+    (git, step-tick.sh) are faked (#4919 criterion 2)."""
+    import contextlib
+    import io
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+
+    def boundary(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "skill-edit-half.sh":
+            captured = io.StringIO()
+            with contextlib.redirect_stdout(captured):
+                code = skill_edit_half.main(list(args))
+            return code, captured.getvalue(), ""
+        if base == "git":
+            if "ls-files" in args:
+                return 1, "", ""
+            return 0, ("abc1234\n" if "--format=%H" in args else "docs: requirements for unit.md, graded\n"), ""
+        if base == "step-tick.sh":
+            return 0, "next=cycle\n", ""
+        raise AssertionError("unexpected process: %s %s" % (name, args))
+
+    ledger = LEDGER % "reword the rows of `unit.md` ⟦skill-edit⟧ ⟦criterion 1⟧"
+    code, out, err, _ = step(ledger=ledger, stages=boundary)
+
+    assert (code, out.splitlines()[-1:]) == (0, ["next=cycle"]), (code, out, err)
