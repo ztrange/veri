@@ -1450,8 +1450,8 @@ def _ci_answer_4337(**run):
 TREE_4337 = "e" * 40
 
 
-def _ci_run_4337(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0, outage=None):
-    """Preflight for issue 12 with `gh run list` answering <ci> (exit <gh_code>), HEAD at SHA_4337 and <outage> as
+def _ci_run(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0, outage=None):
+    """Preflight with `gh run list` answering <ci> (exit <gh_code>), HEAD at the answered commit and <outage> as
     the main working tree's .tdd/github-outage: (exit code, stdout, the detach-command.sh starts, every call)."""
     preflight = importlib.import_module("veri.preflight")
     wt = tmp_path / "wt"
@@ -1487,7 +1487,7 @@ def _ci_run_4337(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0
 
 def test_4337_a_base_commit_whose_ci_run_concluded_success_starts_no_baseline_run_and_goes_on(
         monkeypatch, run_cli, tmp_path):
-    code, out, starts, calls = _ci_run_4337(monkeypatch, run_cli, tmp_path)
+    code, out, starts, calls = _ci_run(monkeypatch, run_cli, tmp_path)
 
     gh = [a for b, a in calls if b == "gh" and a[:2] == ("run", "list")]
     assert gh and "--commit" in gh[0] and gh[0][gh[0].index("--commit") + 1] == SHA_4337
@@ -1499,7 +1499,7 @@ def test_4337_a_base_commit_whose_ci_run_concluded_success_starts_no_baseline_ru
 
 def test_a_fresh_preflight_under_an_actions_outage_reads_no_ci_runs_and_runs_the_baseline(
         monkeypatch, run_cli, tmp_path):
-    code, out, starts, calls = _ci_run_4337(
+    code, out, starts, calls = _ci_run(
         monkeypatch, run_cli, tmp_path, outage="Incident with Actions\tActions, Pull Requests\t2026-11-16 05:59\t42\n")
 
     assert [a[:2] for b, a in calls if b == "gh" and a[:2] == ("run", "list")] == []
@@ -1518,7 +1518,7 @@ def test_an_actions_outage_in_the_main_working_tree_stops_a_linked_worktrees_pre
     (tmp_path / "wt").mkdir()
     (tmp_path / "wt" / ".git").write_text("gitdir: %s\n" % gitdir)
 
-    code, out, starts, calls = _ci_run_4337(monkeypatch, run_cli, tmp_path)
+    code, out, starts, calls = _ci_run(monkeypatch, run_cli, tmp_path)
 
     assert [a[:2] for b, a in calls if b == "gh" and a[:2] == ("run", "list")] == []
     assert [s[2:] for s in starts] == [("sh", "-c", "make unit")]
@@ -1537,7 +1537,7 @@ def test_an_actions_outage_in_the_main_working_tree_stops_a_linked_worktrees_pre
 ], ids=["red", "pending", "not-completed", "absent", "unparseable", "gh-failure", "another-sha", "pull-request"])
 def test_4337_a_ci_answer_that_is_not_success_on_the_sha_under_test_runs_the_baseline(
         monkeypatch, run_cli, tmp_path, ci, gh_code):
-    code, out, starts, calls = _ci_run_4337(monkeypatch, run_cli, tmp_path, ci=ci, gh_code=gh_code)
+    code, out, starts, calls = _ci_run(monkeypatch, run_cli, tmp_path, ci=ci, gh_code=gh_code)
 
     assert [s[2:] for s in starts] == [("sh", "-c", "make unit")]
     assert code == 0
@@ -1547,7 +1547,7 @@ def test_4337_a_ci_answer_that_is_not_success_on_the_sha_under_test_runs_the_bas
                          ids=["ran-green", "ran-red", "ci-skipped"])
 def test_4337_a_baseline_that_ran_green_is_recorded_under_its_tree_and_commands_and_no_other_is(
         monkeypatch, run_cli, tmp_path, ci, fast_code, records):
-    code, out, starts, calls = _ci_run_4337(monkeypatch, run_cli, tmp_path, ci=ci, fast_code=fast_code)
+    code, out, starts, calls = _ci_run(monkeypatch, run_cli, tmp_path, ci=ci, fast_code=fast_code)
 
     recorded = [a for b, a in calls if b == "baseline-full-tier.sh" and a[:1] == ("--record-green",)]
     assert recorded == ([("--record-green", "12", TREE_4337, "make unit", "make test")] if records else [])
@@ -1633,7 +1633,7 @@ def test_4835_a_skipped_baseline_pins_0_seconds_and_hands_0_to_leaf_timeout_not_
     ticks = itertools.count(1000.0, 0.4)
     monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: next(ticks)))
 
-    code, out, starts, calls = _ci_run_4337(monkeypatch, run_cli, tmp_path)
+    code, out, starts, calls = _ci_run(monkeypatch, run_cli, tmp_path)
 
     written = (tmp_path / "wt" / ".tdd" / "issue-12-preflight").read_text().splitlines()
     pinned = [line for line in written if line.startswith("baseline=")]
