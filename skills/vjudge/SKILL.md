@@ -36,9 +36,12 @@ Run it on every question before it reaches the human, save a recommendation pass
    the same choice: the same words about another issue, or another question about the same issue,
    are not. The owner's decision beats every judge's decision of the same question, whichever came
    later. The newest of the owner's decisions counts; with none, the newest judge's decision.
-   Follow it, stating it as step 4 does, unless a fact it rested on changed. When one did, when in
-   doubt whether it answers this question, or when a record cannot be read (`issue-decisions.sh`
-   exits 2), no earlier decision holds: go on to step 3.
+   A `.tdd/decisions.jsonl` record about no issue holds only while its `at` is at most 30 days old
+   and, for a record whose `by` is not `owner`, its `rule` still names a rule under *Rules* word
+   for word; an expired record is no earlier decision. Follow the earlier decision, stating it as
+   step 4 does, unless a fact it rested on changed. When one did, when in doubt whether it answers
+   this question, when the record has expired, or when a record cannot be read
+   (`issue-decisions.sh` exits 2), no earlier decision holds: go on to step 3.
 3. **Is there a recommendation whose evidence you can name?** If there is none, or you cannot say
    what it rests on, investigate once: one subagent on the cheapest adequate model, briefed to
    return at most 10 lines. Then decide on what it found.
@@ -89,6 +92,9 @@ review of a recommendation (*Reviewing a recommendation*) is not a decision and 
   `$S/decision-log.sh record <question> <decision> <rule> <by>`, `<by>` naming the role that decided.
 - **The owner's answer or override about no issue** is recorded at once, the same way, with `<by>`
   `owner`.
+- **The owner's answer or override about one issue**, given anywhere but a comment on that issue
+  (a session, another issue), is posted at once as a comment on that issue in the owner's words,
+  never starting `Decided:`, so step 2 reads it as `owner:`.
 
 ## Rules
 
