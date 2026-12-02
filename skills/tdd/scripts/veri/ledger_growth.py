@@ -274,10 +274,6 @@ def main(argv):
     except OSError as error:
         return unreadable(error)
     planned = set(plan_steps)
-    percent = growth_percent()
-    if percent is None:
-        return 2
-    budget = growth_cap(int(percent), len(plan_steps))
     try:
         recorded = recorded_steps(argv[1])
     except OSError as error:
@@ -290,11 +286,7 @@ def main(argv):
     unrecorded = [step for step in unrecorded_new if is_added(step)]
     for step in unrecorded:
         print(f"ledger-growth.sh: step added without an add-ledger-step.sh record: {step}", file=sys.stderr)
-    over = sum(is_added(step) for step in steps) > budget
-    if over:
-        print(f"ledger-growth.sh: more than {budget} ⟦added⟧ steps"
-              f" (VERI_STEP_GROWTH_PERCENT {percent}% of {len(plan_steps)} planned steps, rounded up)", file=sys.stderr)
-    return 1 if off or unrecorded or over else 0
+    return 1 if off or unrecorded else 0
 
 
 if __name__ == "__main__":

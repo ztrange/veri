@@ -420,3 +420,15 @@ def test_4709_reopen_of_a_passed_step_only_quoting_skill_edit_in_its_prose_exits
     code, out, err = run_cli(ledger_growth, ["reopen", str(ledger), "document the", "a change"])
 
     assert (code, "not a skill-edit step" in err, ledger.read_text()) == (2, True, text), err
+
+
+def test_4953_a_ledger_holding_more_added_steps_than_the_verified_plan_held_steps_each_recorded_exits_0_silently(
+        tmp_path, run_cli, ledger_growth):
+    plan = tmp_path / "plan.md"
+    ledger = tmp_path / "issue-42.md"
+    plan.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
+    added = [f"- [ ] inserted step {n} ⟦added⟧ ⟦criterion 1⟧" for n in range(1, 4)]
+    ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n" + "".join(line + "\n" for line in added))
+    (tmp_path / "issue-42-added.md").write_text("".join(line + "\n" for line in added))
+
+    assert run_cli(ledger_growth, [str(plan), str(ledger)]) == (0, "", "")
