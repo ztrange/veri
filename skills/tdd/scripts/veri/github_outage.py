@@ -26,6 +26,7 @@ import git
 import github_status
 import paths
 import pid_file
+import run_dir
 
 USAGE = ("usage: github-outage.sh enter <pr-url> | hold <pr-url> | take --pid <pid> | adopt --pid <pid>\n"
          "       github-outage.sh settle <pr-url> merged|failed|released | wait-start | wait-status\n"
@@ -328,6 +329,11 @@ def git_operations_down(root):
     reached by git, while GitHub's API still could be."""
     named = components_named(root) or []
     return "Git Operations" in named and not {"Issues", "API Requests"} & set(named)
+
+
+def pull_requests_down(wt):
+    """True when `.tdd/github-outage` in the main working tree above <wt> names Pull Requests (ON8)."""
+    return "Pull Requests" in (components_named(run_dir.main_tree_from_files(wt)) or [])
 
 
 def main_tree():
