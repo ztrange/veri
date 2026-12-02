@@ -1,7 +1,9 @@
 """affected-suites.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import fnmatch
 import glob
+import io
 import os
 import re
 import subprocess
@@ -362,6 +364,14 @@ def main(argv):
         return 3
     sys.stdout.write("".join(s + "\n" for s in sorted(set(placed))))
     return 0
+
+
+def listing(revisions):
+    """The suites affected-suites.sh prints for `revisions`: (exit code, paths)."""
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        code = main([revisions])
+    return code, printed.getvalue().split()
 
 
 if __name__ == "__main__":
