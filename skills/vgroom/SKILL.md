@@ -103,10 +103,12 @@ no other author's comment is read as its cause.
 - **Parked on a question.** When that comment is a `### ⏸ Parked` one holding a `#### Question`
   heading (a `park-issue.sh --question-file` park), the sweep never releases the issue, whatever
   it names; its reason is needs-human.
-- **Fix landed.** Otherwise the fix it waited on has landed when the comment names at least one
-  issue or PR (`#N`) other than the issue itself and its own run's PR (the PR saying
-  `Closes #<issue>`), every issue it names is closed and every PR it names is merged. A comment
-  naming none has not landed. A landed one is released with `$S/release-issue.sh <issue>`, never
+- **Fix landed.** Otherwise the fix it waited on has landed only when that comment is a
+  `### ⏸ Parked` one whose `Blocked by:` line names at least one issue or PR (`#N`), every issue
+  that line names is closed and every PR it names is merged. Only the `Blocked by:` line is read:
+  a `#N` anywhere else in the comment (its cause, its run's PR, the issue itself) is not. A
+  `### ⏸ Parked` comment with no `Blocked by:` line, or one naming no `#N`, has not landed, and a
+  `### ⛔ Bailed` comment never reads as landed, whatever it names. A landed one is released with `$S/release-issue.sh <issue>`, never
   by taking a label off by hand: it adds the opt-in label and removes `parked`, `bailed` and this
   lane's `taken:` claim together. On exit 0 the issue is groomed as one already opted in (above).
   Exit 2 (another lane's claim, or no answer from gh) is reported in the issue's report line and
