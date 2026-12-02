@@ -28,5 +28,10 @@
 #          <path>::<name>[::<name>…][[param]], naming a path outside the working tree, naming no
 #          existing file, or naming a case its file
 #          (or, for a class id, its class chain) does not define (stdout empty, stderr naming the line).
+#
+# --fix, run only after --step-ahead exits 3: reads the leaf's `FIX: <statement>` lines, a concrete change the
+# step's phase may make that would satisfy the rejection.
+# stdout:  each statement, one per line.
+# exit:    0 printed.
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/exhausted_outcome.py" "$@"

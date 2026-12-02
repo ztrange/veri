@@ -31,7 +31,7 @@ def _print_lines(lines):
     sys.stdout.buffer.flush()
 
 
-USAGE = "usage: exhausted-outcome.sh [--step-ahead <red-test-id>] < leaf-output.txt"
+USAGE = "usage: exhausted-outcome.sh [--step-ahead <red-test-id> | --fix] < leaf-output.txt"
 
 
 def _lines():
@@ -99,9 +99,17 @@ def step_ahead(red_test_id):
     return 0
 
 
+def fix():
+    statements = [value for value in (_after(line, "FIX") for line in _lines()) if value is not None]
+    _print_lines(statements)
+    return 0
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "--step-ahead" and argv[1]:
         return step_ahead(argv[1])
+    if argv == ["--fix"]:
+        return fix()
     refused = no_arguments(argv, USAGE)
     if refused is not None:
         return refused
