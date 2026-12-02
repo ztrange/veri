@@ -485,14 +485,6 @@ def checked_models(wt):
     effort = tunables.get("VERI_EFFORT_VERIFIER")
     if effort and not tunables.parses("VERI_EFFORT_VERIFIER", effort):
         return stopped(5, "VERI_EFFORT_VERIFIER", 2)
-    if tunables.is_set("VERI_STEP_GROWTH"):
-        sys.stdout.write("VERI_STEP_GROWTH=%s: VERI_STEP_GROWTH is retired; unset it and use VERI_STEP_GROWTH_PERCENT\n"
-                         % tunables.environment()["VERI_STEP_GROWTH"])
-        return stopped(5, "VERI_STEP_GROWTH", 2)
-    percent = tunables.get("VERI_STEP_GROWTH_PERCENT")
-    if not tunables.parses("VERI_STEP_GROWTH_PERCENT", percent):
-        sys.stdout.write("VERI_STEP_GROWTH_PERCENT=%s: not a whole number >= 0\n" % percent)
-        return stopped(5, "VERI_STEP_GROWTH_PERCENT", 2)
     for name in ("VERI_MISSING_REROUTE_BUDGET", "VERI_QUALITY_REPAIRS"):
         if not tunables.get(name).isdigit():
             return stopped(5, name, 2)
