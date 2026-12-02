@@ -556,7 +556,9 @@ of at scoping time.
    [ "$rc" != 0 ] || { git add … && git commit …; }
    ```
 3. **Push the branch and open the draft PR** — the run's claim, made as the first act after
-   the plan commit, from inside the worktree:
+   the plan commit, from inside the worktree. The one exception: while `.tdd/github-outage` in the
+   main working tree names Pull Requests, no draft PR is opened and the run goes on; its `done`
+   event then carries `pr=issue#<n>`.
    ```
    $S/push-branch.sh
    VERI_ISSUE=<n> $S/event.sh stage-start stage=draft-pr; t=$(date +%s)
