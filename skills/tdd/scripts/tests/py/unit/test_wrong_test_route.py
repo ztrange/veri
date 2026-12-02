@@ -4381,3 +4381,46 @@ def test_main_4899_criterion_1_prints_later_for_a_paraphrased_missing_test_a_lat
         wrong_test_route, _spec_args(tmp_path, step, later) + [str(report), "test_first_page"], cwd=tmp_path)
 
     assert (code, stdout) == (0, "later %s\n" % later)
+
+
+def _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, *later):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    step = "The import reads a list of rows ⟦criterion 1⟧"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-77.md").write_text(
+        "# Plan for #77\n\n" + "".join("- [ ] %s\n" % name for name in (step,) + later))
+    monkeypatch.setenv("VERI_STEP", step)
+    monkeypatch.setenv("VERI_ISSUE", "77")
+    report = tmp_path / "verify-green.reason"
+    report.write_text("MISSING_TEST: %s\n" % behaviour)
+    return run_cli(wrong_test_route, _spec_args(tmp_path, step, *later) + [str(report), "test_import"], cwd=tmp_path)
+
+
+def test_main_4899_a_later_step_sharing_only_criterion_markers_and_stopwords_leaves_the_missing_test_missing(
+        run_cli, tmp_path, monkeypatch):
+    behaviour = "criterion 1: with an empty list, the import exits 2 when the file is missing"
+    later = "The export writes a header row when the file is empty ⟦criterion 3⟧"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, later)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_4899_of_two_later_steps_sharing_words_the_one_sharing_more_owns_the_missing_test(
+        run_cli, tmp_path, monkeypatch):
+    behaviour = "the cursor of a sorted page continues the draft list"
+    more = "The cursor pages a sorted list without repeating a draft ⟦criterion 2⟧"
+    fewer = "The cursor keeps a sorted list across a reload ⟦criterion 3⟧"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, more, fewer)
+
+    assert (code, stdout) == (0, "later %s\n" % more), stderr
+
+
+def test_main_4899_a_criterion_prefix_and_marker_never_count_as_a_shared_word(run_cli, tmp_path, monkeypatch):
+    behaviour = "criterion 1: the import rejects an empty header"
+    later = "The export writes an empty header ⟦criterion 3⟧"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, later)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
