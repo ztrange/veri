@@ -236,8 +236,8 @@ def test_4770_holds_stops_it_with_exit_1_naming_the_covering_ids_git_tracks_and_
     assert "verdict-red" not in fake.launched()
 
 
-@pytest.mark.parametrize("covering", ["", "tests/test_z.py::test_nine", " ".join("tests/test_b.py::t%d" % i
-                                                                                 for i in range(6))])
+@pytest.mark.parametrize("covering", ["", "tests/test_z.py::test_nine", " | ".join("tests/test_b.py::t%d" % i
+                                                                                   for i in range(6))])
 def test_4770_holds_whose_covering_ids_covering_tests_refuses_stops_it_with_exit_2(red, covering):
     """PRD 044.2: no id, an id whose path git does not track, or more than five, is no answer: exit 2, no verdict."""
     report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\n" % covering

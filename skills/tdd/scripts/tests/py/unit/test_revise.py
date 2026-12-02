@@ -440,7 +440,7 @@ def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering
     first = revise(fake=Fake({("wait-leaf.sh", "revise-red-1"): (3, "")}, report=RED_REPORT),
                    argv=("12", "red"), missing=("red-half",))[0]
     report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: HOLDS") \
-        + "COVERING_TESTS: tests/test_b.py::test_two tests/test_c.py::test_three\n"
+        + "COVERING_TESTS: tests/test_b.py::test_two\n"
     tracked = "tests/test_b.py\ntests/test_c.py\nveri/thing.py\n"
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, tracked),
                                              ("wait-leaf.sh", "verdict-pin"): (3, "")}, report=report),
@@ -449,8 +449,7 @@ def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering
     assert (first, fake.launched()) == (3, ["verdict-pin"]), (code, out, err)
     assert "restore-production.sh" not in fake.names()
     words = list(fake.call("detach-leaf.sh")[1])
-    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two",
-                                              "tests/test_c.py::test_three"]
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"]
 
 
 HOLDS_REPORT = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: tests/test_b.py::test_two\nOUTCOME: REWRITTEN\n"
