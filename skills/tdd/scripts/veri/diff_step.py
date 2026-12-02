@@ -206,14 +206,15 @@ def owed_regrade(n, wt, step, values):
 
 
 def fast_tier_clean(n, wt):
-    """True when the preflight's fast command, run through timed-test-run.sh, exits 0, or exits 1 with a bounded
-    report naming no failed and no errored case: the owed prose is then the tier's only failure. No counts is False."""
+    """True when the preflight's fast command, run through timed-test-run.sh, exits 0, or exits 1 or 2 (make's code
+    for any failed recipe) with a bounded report naming no failed and no errored case: the owed prose is then the
+    tier's only failure. No counts is False."""
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     code, out, _ = fused.call(fused.script("timed-test-run.sh"), "fast", "", *shlex.split(fast), cwd=wt)
     if code == 0:
         return True
     counts = re.search(r", (\d+) passed, (\d+) failed, (\d+) error$", out.split("\n", 1)[0])
-    return code == 1 and counts is not None and int(counts[1]) > 0 and counts.group(2, 3) == ("0", "0")
+    return code in (1, 2) and counts is not None and int(counts[1]) > 0 and counts.group(2, 3) == ("0", "0")
 
 
 def possible_bug(wt, leaf):

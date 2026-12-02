@@ -626,10 +626,11 @@ def test_4918_each_listed_unit_gets_a_recorded_regrade_step_in_the_repair_commit
 
 def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and_launches_verdict_diff(diff):
     """Contrast on the fast tier, run through timed-test-run.sh with the preflight's fast command: a bounded report of
-    no failed and no errored case regrades; one failed case, an errored case, no counts or an exit 2 appends no
-    ⟦skill-edit⟧ step and launches verdict-diff."""
+    no failed and no errored case regrades, at exit 1 or at the exit 2 make gives any failed recipe; one failed case,
+    an errored case, no counts or an exit 2 with no counts appends no ⟦skill-edit⟧ step and launches verdict-diff."""
     line = "timed-test-run.sh: tier fast, exit %d, 3s, %s\nfull output: .tdd/test-runs/x.log\n"
     reports = {"clean": (1, line % (1, "9 passed, 0 failed, 0 error")),
+               "clean via make": (2, line % (2, "9 passed, 0 failed, 0 error")),
                "failed": (1, line % (1, "8 passed, 1 failed, 0 error")),
                "error": (1, line % (1, "9 passed, 0 failed, 1 error")),
                "no counts": (1, "timed-test-run.sh: tier fast, exit 1, 3s, counts not found\n"),
@@ -648,5 +649,6 @@ def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and
         seen[name] = (code, "⟦skill-edit⟧" in text, "verdict-diff" in fake.launched(), runs)
 
     fast = [("fast", "", "make", "unit")]
-    assert seen == {"clean": (0, True, False, fast), "failed": (0, False, True, fast), "error": (0, False, True, fast),
+    assert seen == {"clean": (0, True, False, fast), "clean via make": (0, True, False, fast),
+                    "failed": (0, False, True, fast), "error": (0, False, True, fast),
                     "no counts": (0, False, True, fast), "broken": (0, False, True, fast)}
