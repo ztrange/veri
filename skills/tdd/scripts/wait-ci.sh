@@ -11,7 +11,7 @@
 # checks never started: still queued VERI_CI_QUEUE_WAIT secs after the first call that saw them
 # queued, or a ready, mergeable PR's head with no check run and no commit status for
 # VERI_CI_NO_RUN_WAIT secs, counted across calls from the first no-run sighting of the head, while
-# a pull_request workflow exists (stderr: no CI run for <sha>)
+# a pull_request workflow exists, once the head has been re-readied REREADY_BOUND times (stderr: no CI run for <sha>)
 # · 3 a check is still pending, none has appeared yet, every one was SKIPPED, or the PR
 # still reports a head other than <head-sha>, when this call's <slice-seconds> run out.
 #
@@ -23,6 +23,11 @@
 # otherwise. The first queued sighting is recorded in .tdd/ci-queued-<sha>;
 # the first no-run sighting in .tdd/ci-none-<sha>, inherited by later calls for the same sha and
 # restarting for a new head.
+#
+# Re-ready (#4992): on a ready, mergeable PR, a head whose checks are all SKIPPED, or whose no-run
+# grace ran out, re-readies the PR (draft, then ready, so ready_for_review fires with a ready payload)
+# up to REREADY_BOUND (2, veri/wait_ci.py) times per head, counted in .tdd/ci-reready-<sha>; each no-run re-ready restarts
+# the grace. A draft PR is never re-readied.
 #
 # A failed read is retried, doubling the sleep from VERI_POLL, at most 60 s each.
 #
