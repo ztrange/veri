@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 
 import pytest
 
@@ -557,7 +558,7 @@ def test_issue_4200_bypass_permissions_row_under_a_uid_0_claude_that_never_answe
     work.mkdir()
     monkeypatch.chdir(work)
     monkeypatch.setenv("CLAUDE_BIN", stub)
-    monkeypatch.setattr(ready_check, "PROBE_TIMEOUT", 1)
+    monkeypatch.setattr(ready_check, "call_deadline", time.monotonic() + 1)
 
     name, message = ready_check.bypass_permissions_row()
 
