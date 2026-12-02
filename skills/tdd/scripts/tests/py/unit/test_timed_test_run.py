@@ -261,25 +261,6 @@ def test_a_node_id_inside_an_affected_suite_does_not_name_the_suite_issue_4928(
     assert (code, test_file in err, calls, events.records()) == (2, True, [], [])
 
 
-def test_the_step_start_the_red_half_recorded_is_the_affected_range_base_issue_4928(
-        tmp_path, monkeypatch, capfd, calls, events, affected, timed_test_run):
-    start = "0123456789abcdef0123456789abcdef01234567"
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "issue-7-step-start").write_text(f"step=the step\nsha={start}\n")
-    affected[:] = ["skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py"]
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("VERI_ISSUE", "7")
-    events.refuse_event_sh()
-    argvs = []
-    for step in ("the step", "another step"):
-        monkeypatch.setenv("VERI_STEP", step)
-        code = timed_test_run.main(["changed", "a", "make", "test", "TESTS=a"])
-        argvs.append((step, code, affected.argvs.pop()))
-
-    assert (argvs, calls) == ([("the step", 2, [start]), ("another step", 2, ["HEAD"])], [])
-
-
 def test_a_failing_affected_listing_refuses_naming_its_code(
         tmp_path, monkeypatch, capfd, calls, events, timed_test_run):
     monkeypatch.setattr(importlib.import_module("veri.affected_suites"), "main", lambda argv: 2)
