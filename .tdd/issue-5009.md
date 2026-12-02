@@ -1,5 +1,5 @@
 # Plan for #5009 — The exhausted-revise park posts a raw gh comment instead of park-issue.sh, and run-conductor.sh bails any park as needs-user "stopped without a verdict"
 
-- [x] `run-conductor.sh`, on a conductor exit 0 when a trusted `### ⏸ Parked` comment was posted on the issue since the last resume and no `### ✅ Done`, writes no `bail` event, adds no `bailed` label and posts no `needs-user` comment ⟦criterion 2⟧ ⟂ refactor pending
+- [x] `run-conductor.sh`, on a conductor exit 0 when a trusted `### ⏸ Parked` comment was posted on the issue since the last resume and no `### ✅ Done`, writes no `bail` event, adds no `bailed` label and posts no `needs-user` comment ⟦criterion 2⟧
 - [ ] `run-conductor.sh`, on a conductor exit 0 with neither a trusted `### ✅ Done` nor a trusted `### ⏸ Parked` comment since the last resume, still writes the `bail cause=needs-user` event and posts the "needs-user: the conductor stopped without a verdict." comment ⟦criterion 3⟧
 - [ ] `skills/tdd/REVISE.md`: the exhausted-revise exit-1 park ("the step needs the user") runs `$S/park-issue.sh <n> '<cause naming the phase>' '<unblock>'`, carrying `.tdd/exhausted-answer.txt` verbatim and the verifier's last rejection reason in its comment, never a comment posted with `gh` directly (row RV49) ⟦skill-edit⟧ ⟦criterion 1⟧
