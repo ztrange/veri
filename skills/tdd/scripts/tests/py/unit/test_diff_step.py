@@ -552,10 +552,10 @@ def test_4918_a_branch_repair_owing_only_its_own_prose_appends_a_skill_edit_regr
 def test_4918_prose_owed_regrades_only_a_branch_repair_for_units_its_diff_changed_and_a_clean_exit_1(diff):
     """Contrast: the one scenario meeting every condition appends a ⟦skill-edit⟧ step and launches no verdict-diff;
     each of the three that misses one (an unchanged unit's file, a step that is no ⟦branch-repair⟧, a prose-owed.sh
-    exit 2) appends none and launches verdict-diff."""
+    exit 2 listing the unit) appends none and launches verdict-diff."""
     owed, changed, unchanged = (1, OWING_UNIT + "\n"), (0, "skills/tdd/SKILL.md\n"), (0, "skills/tdd/OTHER.md\n")
     scenarios = {"met": (REPAIR, owed, changed), "unchanged": (REPAIR, owed, unchanged),
-                 "no repair": (STEP, owed, changed), "exit 2": (REPAIR, (2, ""), changed)}
+                 "no repair": (STEP, owed, changed), "exit 2": (REPAIR, (2, OWING_UNIT + "\n"), changed)}
     seen = {}
     for name, (step, prose, files) in scenarios.items():
         for path in diff.wt.joinpath(".tdd").glob("*"):
@@ -627,12 +627,15 @@ def test_4918_each_listed_unit_gets_a_recorded_regrade_step_in_the_repair_commit
 def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and_launches_verdict_diff(diff):
     """Contrast on the fast tier, run through timed-test-run.sh with the preflight's fast command: a bounded report of
     no failed and no errored case regrades, at exit 1 or at the exit 2 make gives any failed recipe; one failed case,
-    an errored case, no counts or an exit 2 with no counts appends no ⟦skill-edit⟧ step and launches verdict-diff."""
+    an errored case, no case run, an exit other than 0, 1 or 2, no counts or an exit 2 with no counts appends no
+    ⟦skill-edit⟧ step and launches verdict-diff."""
     line = "timed-test-run.sh: tier fast, exit %d, 3s, %s\nfull output: .tdd/test-runs/x.log\n"
     reports = {"clean": (1, line % (1, "9 passed, 0 failed, 0 error")),
                "clean via make": (2, line % (2, "9 passed, 0 failed, 0 error")),
                "failed": (1, line % (1, "8 passed, 1 failed, 0 error")),
                "error": (1, line % (1, "9 passed, 0 failed, 1 error")),
+               "none ran": (1, line % (1, "0 passed, 0 failed, 0 error")),
+               "other exit": (3, line % (3, "9 passed, 0 failed, 0 error")),
                "no counts": (1, "timed-test-run.sh: tier fast, exit 1, 3s, counts not found\n"),
                "broken": (2, "")}
     seen = {}
@@ -651,4 +654,5 @@ def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and
     fast = [("fast", "", "make", "unit")]
     assert seen == {"clean": (0, True, False, fast), "clean via make": (0, True, False, fast),
                     "failed": (0, False, True, fast), "error": (0, False, True, fast),
+                    "none ran": (0, False, True, fast), "other exit": (0, False, True, fast),
                     "no counts": (0, False, True, fast), "broken": (0, False, True, fast)}
