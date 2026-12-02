@@ -35,3 +35,11 @@ def test_no_argument_prints_the_usage_on_stderr_and_exits_2(run_cli):
     count_criteria = importlib.import_module("veri.count_criteria")
     code, out, err = run_cli(count_criteria, [])
     assert (code, out, err) == (2, "", count_criteria.USAGE + "\n")
+
+
+def test_five_criteria_print_5_and_exit_1(run_cli, tmp_path):
+    count_criteria = importlib.import_module("veri.count_criteria")
+    body = tmp_path / "body.md"
+    body.write_text("## Acceptance criteria\n\n" + "".join(f"- [ ] {n}\n" for n in range(1, 6)))
+    code, out, err = run_cli(count_criteria, [str(body)])
+    assert (code, out) == (1, "5\n")
