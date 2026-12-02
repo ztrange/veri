@@ -1547,7 +1547,7 @@ def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_print
 @pytest.mark.process("git: a real clone of a stacked run whose local stack branch is ahead of origin's, rebased with and"
                      " without a .tdd/github-outage naming Git Operations")
 @pytest.mark.parametrize("outage", [True, False])
-def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack(
+def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_lands_on_the_local_stack_4878(
         monkeypatch, tmp_path, rebase_onto_default, run_cli, outage):
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
@@ -1568,15 +1568,15 @@ def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_
     commit(seed, "CLAUDE.md", "veri: stack branch: stack\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     git(seed, "checkout", "-q", "-b", "stack")
-    commit(seed, "stacked.txt", "joined\n", "feat: a join origin's stack holds")
+    commit(seed, "stacked.txt", "joined\n", "feat: a join origin's stack holds (#2)")
     git(seed, "push", "-q", str(origin), "stack")
     remote = git(seed, "rev-parse", "HEAD")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
     git(clone, "checkout", "-q", "-b", "stack", "origin/stack")
-    commit(clone, "ahead.txt", "local\n", "feat: a join the local stack holds alone")
+    commit(clone, "ahead.txt", "local\n", "feat: a join the local stack holds alone (#3)")
     local = git(clone, "rev-parse", "HEAD")
     git(clone, "checkout", "-q", "-b", "tdd/1-a-run", "origin/main")
-    commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit")
+    commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
     (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
     (clone / ".tdd").mkdir()
     (clone / ".tdd" / "issue-1-base").write_text("stack\n")
