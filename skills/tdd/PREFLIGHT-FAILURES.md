@@ -45,16 +45,24 @@ tells the user to commit or stash.
   two reasons, naming both: the default branch also changed it, or the branch's own work (a refactor,
   say) changed it with the default branch untouched; it also tells the two apart. Exit 2 bails
   `no-verdict`, a system failure (see `<base directory>/BAIL.md`).
-- `requirements-preflight.sh` exit 2 is a preflight refusal, before any leaf is launched. Its cause is
-  one of three defects, all named at once: a `## Requirements` row that clashes with a held ID (it needs
-  `<ID><reword>`), a `## Requirements` row that does not split into ID, Requirement and Why (a wrong
-  cell count, typically an unescaped `|` in a code span, which needs `\|`), or a `⟦skill-edit⟧` step
-  whose unit has no `### <path>` heading in the issue. Like every
+- `requirements-preflight.sh` exit 2 is a preflight refusal, before any developer or verifier leaf is
+  launched; its only leaf is the contradiction grader below. Its cause is one or more of seven defects,
+  all named at once: a `## Requirements` row that clashes with a held ID (it needs `<ID><reword>`), a
+  `## Requirements` row that does not split into ID, Requirement and Why (a wrong cell count, typically
+  an unescaped `|` in a code span, which needs `\|`), a `⟦skill-edit⟧` step whose unit has no
+  `### <path>` heading in the issue, a body line `` Measured: `<command>` prints `<value>` `` whose
+  command prints something else, a named `<dir>/<digits>-<slug>.<ext>` path that does not exist while
+  another file of `<dir>` takes its number, an acceptance criterion naming a graded unit that the
+  body's `## Requirements` (when the body has one) gives no `### <path>` heading, or a new row that
+  the contradiction grader, a leaf launched as `grade-prose.sh` launches its grader, finds
+  contradicting a held row the issue does not reword; a grader that gives no answer is refused the
+  same way, never passed. Like every
   other preflight refusal it writes a `preflight-refused` event and posts one issue comment naming the
   check and its cause (`$S/preflight-refused.sh <n> <check> <cause>`). A `## Requirements` row whose
   Requirement and Why cells the unit's section already holds under another ID is not a clash, so a
   resumed run whose branch renumbered a row is not refused for the body's old ID; only a held ID with
-  different text, whose text the unit does not hold, is. The fix is to correct the issue's `## Requirements`.
+  different text, whose text the unit does not hold, is. The fix is to correct the issue body: its
+  `## Requirements`, a stale `Measured:` value or a taken file number.
 - `detach-command.sh wait` answers 1 when it finished red with its code on stdout (a red suite: stop
   and report) and 2 when it died recording nothing. A 2 while `$S/stop-requested.sh` exits 0 and prints
   `now` is the stop being carried out: not a preflight failure and not a poisoned baseline. The
