@@ -100,9 +100,13 @@ def step_ahead(red_test_id):
 
 
 def fix():
-    statements = [value for value in (_after(line, "FIX") for line in _lines()) if value is not None]
+    lines = _lines()
+    statements = [value for value in (_after(line, "FIX") for line in lines) if value is not None]
     if not statements:
         return 3
+    for line in lines:
+        if any(_after(line, key) is not None for key in ("SPLIT", "NEEDS_USER", "STEP_AHEAD")):
+            return _refuse("a FIX: line sits beside another answer", line)
     _print_lines(statements)
     return 0
 
