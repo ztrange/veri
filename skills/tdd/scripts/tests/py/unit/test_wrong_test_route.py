@@ -4535,3 +4535,19 @@ def test_main_4929_exits_2_with_a_stderr_reason_naming_a_contradicted_case_defin
         wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
 
     assert (code, stdout, contradicted in stderr) == (2, "", True)
+
+
+def test_main_4929_exits_2_with_a_stderr_reason_naming_a_contradicted_test_case_defined_in_no_test_file(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    ghost = "test_usage_output_on_a_missing_argument_is_unchanged"
+    (suite / "test_tick_ledger.py").write_text("def test_main_returns_zero():\n    pass\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nCONTRADICTS: %s\n" % ghost)
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
+
+    assert (code, stdout, ghost in stderr) == (2, "", True)
