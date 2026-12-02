@@ -29,7 +29,7 @@ RETIRED = ("VERI_STEP_GROWTH is retired: unset it; VERI_STEP_GROWTH_PERCENT (def
            " as a percent of the verified plan's steps")
 USAGE = ("usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha"
          " | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file>"
-         " | reopen <ledger-file> <needle> <change> | split <ledger-file>")
+         " | reopen <ledger-file> <needle> <change>")
 
 
 def step_texts(text):
