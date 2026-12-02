@@ -18,6 +18,7 @@ import tunables
 from ci_decision import (
     UNREAD_LIMIT,
     Crash,
+    Exit,
     Loop,
     Need,
     Observation,
@@ -359,6 +360,13 @@ def wait(pr, want, slice_arg, total):
             else:
                 ci_marks.remove(RUN, effect.kind, effect.key)
         outcome = decision.outcome
+        if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
+                and not draft and re_readied < REREADY_BOUND):
+            ci_marks.record(RUN, "reready", head, re_readied + 1)
+            github.gh_pr_reready(pr.rsplit("/", 1)[1])
+            ci_marks.remove(RUN, "none", head)
+            loop = replace(loop, none_head=None, first_none=None)
+            continue
         if isinstance(outcome, Crash):
             raise outcome.error
         if isinstance(outcome, Sleep):
