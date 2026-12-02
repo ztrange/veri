@@ -1,1 +1,2 @@
 - [ ] fix what verify-branch rejected: `make unit` is red: the SKILL.md edit grows the file to 139700 bytes, over the 139698-byte cap that `test_skill_md_is_at_least_30000_bytes_smaller_than_before_draft_pr_moved_3174` pins. The prose change itself is accurate and `scope_check.py` is untouched. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] regrade `skills/tdd/SKILL.md#2. Scope & plan → the ledger` ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 1⟧
