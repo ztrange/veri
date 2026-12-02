@@ -102,7 +102,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 
 ## covering_tests
 - `MOST`: the most ids one `COVERING_TESTS:` line or one verify-pin launch may name (5).
-- `ids(line, tracked)`: the space-separated ids of a `COVERING_TESTS:` value; raises ValueError naming the line when it holds none, more than `MOST`, or an id whose path is not in `tracked` (the `git ls-files` paths).
+- `ids(line, tracked)`: the ids of a `COVERING_TESTS:` value, split on ` | ` (space, pipe, space) into whole ids, a value holding no ` | ` being one id, spaces included; raises ValueError naming the line when it holds none, more than `MOST`, or an id whose path is not in `tracked` (the `git ls-files` paths).
 
 ## detach
 - `start(argv, stdin, stdout, stderr, xfsz=SIG_IGN)`: starts `argv` as leader of a new session and returns its pid without waiting.
