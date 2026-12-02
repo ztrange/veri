@@ -4368,7 +4368,7 @@ def test_main_4885_a_test_text_reroute_in_the_step_log_leaves_a_later_wrong_test
 def test_main_4899_criterion_1_prints_later_for_a_paraphrased_missing_test_a_later_open_step_owns_with_no_later_step_line(
         run_cli, tmp_path, monkeypatch):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    step = "The first page of a list is returned with its cursor ⟦criterion 2⟧"
+    step = "Drafts are listed by owner ⟦criterion 2⟧"
     later = "The cursor pages a sorted list without repeating or skipping a draft ⟦criterion 6⟧"
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-77.md").write_text("# Plan for #77\n\n- [ ] %s\n- [ ] %s\n" % (step, later))
@@ -4383,9 +4383,9 @@ def test_main_4899_criterion_1_prints_later_for_a_paraphrased_missing_test_a_lat
     assert (code, stdout) == (0, "later %s\n" % later)
 
 
-def _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, *later):
+def _word_route_4899(
+        run_cli, tmp_path, monkeypatch, behaviour, *later, step="The import reads a list of rows ⟦criterion 1⟧"):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    step = "The import reads a list of rows ⟦criterion 1⟧"
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-77.md").write_text(
         "# Plan for #77\n\n" + "".join("- [ ] %s\n" % name for name in (step,) + later))
@@ -4424,3 +4424,78 @@ def test_main_4899_a_criterion_prefix_and_marker_never_count_as_a_shared_word(ru
     code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, later)
 
     assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+INCIDENTAL_4899 = [
+    ("The conductor commits the ledger before it pushes the branch ⟦criterion 1⟧",
+     "The cleanup script deletes the issue's branch once its ledger is closed ⟦criterion 4⟧",
+     "with a ledger whose last step is ticked, the commit script names the issue number in the branch's plan commit"
+     " subject"),
+    ("A resumed run reads its recorded base from the run ref ⟦criterion 1⟧",
+     "The conductor writes a claim event when it takes an issue on a fresh branch ⟦criterion 3⟧",
+     "when the issue's branch base is missing on resume, the conductor writes a bail event naming the missing base"
+     " record"),
+    ("Each ticked step keeps its refactor-pending suffix until verify-refactor passes ⟦criterion 1⟧",
+     "The release script drops the released marker after the ledger is pushed ⟦criterion 5⟧",
+     "a ledger line whose refactor marker was removed by hand is restored by the resume script before the next leaf"
+     " starts"),
+    ("The refactor verifier reads the diff from the step's green tick ⟦criterion 1⟧",
+     "The branch verifier judges the whole diff against the recorded branch base ⟦criterion 2⟧",
+     "with a base commit older than the green tick, the refactor verifier still reads only the step's own diff, never"
+     " the branch's"),
+    ("Selection skips an issue labelled draft ⟦criterion 1⟧",
+     "A sub-PRD filed as a draft issue is labelled with its umbrella's number ⟦criterion 3⟧",
+     "an issue labelled draft and priority is left out of the solvable list, ahead of the priority band sort"),
+    ("The route reads the spec file the conductor passes ⟦criterion 1⟧",
+     "The grading script names each unit path in the spec it signs ⟦criterion 4⟧",
+     "when the spec path does not exist, the route script exits 2 and names the path on stderr instead of reading the"
+     " ledger"),
+    ("A missing reroute spends one VERI_MISSING_REROUTE_BUDGET attempt ⟦criterion 1⟧",
+     "The reorder records a reroute event of kind later naming both steps ⟦criterion 2⟧",
+     "the third missing reroute of one step records a reroute event of kind missing-exhausted and the budget is never"
+     " spent twice"),
+]
+
+
+@pytest.mark.parametrize("step,later,behaviour", INCIDENTAL_4899)
+def test_main_4899_a_later_step_sharing_three_or_four_incidental_words_leaves_the_missing_test_missing(
+        run_cli, tmp_path, monkeypatch, step, later, behaviour):
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, later, step=step)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_4899_a_behaviour_the_current_step_shares_more_words_with_stays_missing(run_cli, tmp_path, monkeypatch):
+    step = "The import skips a blank header row and logs its line number ⟦criterion 1⟧"
+    later = "The import writes a blank header row ⟦criterion 3⟧"
+    behaviour = "the import skips a blank header row and logs its line"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, later, step=step)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_4899_of_two_later_steps_sharing_as_many_words_the_first_owns_the_missing_test(
+        run_cli, tmp_path, monkeypatch):
+    behaviour = "the cursor pages a sorted list"
+    first = "The cursor pages a sorted draft list ⟦criterion 2⟧"
+    second = "The cursor pages a sorted owner list ⟦criterion 3⟧"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, first, second)
+
+    assert (code, stdout) == (0, "later %s\n" % first), stderr
+
+
+def test_main_4899_words_match_whatever_their_case(run_cli, tmp_path, monkeypatch):
+    behaviour = "Cursor pages keep the Sorted list"
+    later = "The cursor pages a sorted list without repeats ⟦criterion 2⟧"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, later)
+
+    assert (code, stdout) == (0, "later %s\n" % later), stderr
+
+
+def test_words_4899_keeps_an_accented_word_whole():
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+
+    assert wrong_test_route._words("la página muestra el número") == {"página", "muestra", "número"}
