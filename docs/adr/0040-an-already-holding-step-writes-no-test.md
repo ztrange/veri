@@ -44,7 +44,7 @@ earlier test already pinned. Measured at `876b43e148`, with the owner's counts a
   judges it with no fail-at-base and no mutation. Tension accepted: such a test passes from the
   start, but it guards code that had no test.
 - **D7, the Red leaf says it holds**, before writing a test. Found: it reports `HOLDS` with
-  `COVERING_TESTS: <ids>` and writes nothing, and the conductor runs those cases, which must pass,
+  `COVERING_TESTS: <id> | <id>…` (ids separated by ` | `, #4907) and writes nothing, and the conductor runs those cases, which must pass,
   before the verifier (`holds-step.sh`). Not found: it writes a test as before, and a `PASSES`
   takes D3.
 - **D8, one phase:** the `pin` phase and `prompts/verify-pin.md`, rewritten, serve D1 and D3,

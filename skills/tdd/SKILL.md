@@ -870,13 +870,15 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
    `.tdd/tests-frozen-<k>.record`, `<k>` the first 16 hex digits of the step text's SHA-256, never the text (too long, or holding `/`).
    On **`PASSES`** or **`HOLDS`** the criterion is **already satisfied**: neither goes to verify-red, whose verdict on a
    passing test can only be `REJECT`; both continue at the pin (when a Red reports `AGAINST_UNMODIFIED: PASSES` or `HOLDS`, `Read` `<base directory>/PIN.md`).
-   On `HOLDS` first run `$S/holds-step.sh <n> <step-start-sha> <id>…` over the report's `COVERING_TESTS:` ids, the
+   On `HOLDS` first run `$S/holds-step.sh <n> <step-start-sha> '<id>'…` over the report's `COVERING_TESTS:` ids, split
+   on ` | ` (space, pipe, space) and each passed as one quoted shell word, so an id holding spaces stays whole, the
    `HEAD` the Red leaf launched on as `<step-start-sha>`: exit 1 (a named case fails) starts the revise loop for red
    (`Read` `<base directory>/REVISE.md`), exit 2 bails (`Read` `<base directory>/BAIL.md`). On its exit 0, or on `PASSES`,
-   run verify-pin, `<id>…` being the `COVERING_TESTS:` ids on `HOLDS`, the `<target-test-id>` on `PASSES`:
+   run verify-pin, `'<id>'…` being the `COVERING_TESTS:` ids on `HOLDS`, each one quoted shell word as above, the
+   `<target-test-id>` on `PASSES`:
    ```
    rm -f .tdd/verdict-pin.exit .tdd/verdict-pin.pid
-   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$(cat .tdd/issue-<n>.md | $S/next-unchecked.sh)" $S/detach-leaf.sh $S/supervise.sh verdict-pin $S/run-verdict.sh --branch-base <base> --step "$(cat .tdd/issue-<n>.md | $S/next-unchecked.sh)" pin .tdd/issue-<n>-spec.md <id>… > .tdd/verify-pin.reason 2> .tdd/verify-pin.err
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$(cat .tdd/issue-<n>.md | $S/next-unchecked.sh)" $S/detach-leaf.sh $S/supervise.sh verdict-pin $S/run-verdict.sh --branch-base <base> --step "$(cat .tdd/issue-<n>.md | $S/next-unchecked.sh)" pin .tdd/issue-<n>-spec.md '<id>'… > .tdd/verify-pin.reason 2> .tdd/verify-pin.err
    $S/wait-leaf.sh verdict-pin  # foreground; again on exit 3
    ```
    On `HOLDS` a PASS ticks with `$S/tick-ledger.sh --already-holds .tdd/verify-pin.reason --case <id> .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"`,
