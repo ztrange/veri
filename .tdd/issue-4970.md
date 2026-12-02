@@ -6,4 +6,4 @@
 - [x] revise.sh's loop stops on a re-verify REJECT whose reason carries a `MISSING_TEST:` line with the last line `stopped at <k> MISSING_TEST: .tdd/verify-green.reason`, not the `TEST_TEXT:` form, so the stop line names the reason kind run-step.sh routes as missing ⟦added⟧ ⟦criterion 3⟧
 - [x] In `revise.sh <n> green`, a re-verify REJECT with no `MISSING_TEST:` line past `REVISE_BUDGET` still stops as revise-exhausted, launching no further revise leaf ⟦criterion 4⟧ ⟂ retired already holds
 - [x] After a re-verify `MISSING_TEST:` REJECT stopped the loop, the step's next non-missing REJECT is charged the `REVISE_BUDGET` attempt number it would have had without it (the spent count is unchanged, so it does not stop revise-exhausted early) ⟦criterion 2⟧
-- [ ] A re-verify `MISSING_TEST:` REJECT handed to reroute.sh once the step has taken `VERI_MISSING_REROUTE_BUDGET` missing reroutes bails `missing-reroutes-exhausted`, not `revise-exhausted` ⟦criterion 3⟧
+- [x] A re-verify `MISSING_TEST:` REJECT handed to reroute.sh once the step has taken `VERI_MISSING_REROUTE_BUDGET` missing reroutes bails `missing-reroutes-exhausted`, not `revise-exhausted` ⟦criterion 3⟧

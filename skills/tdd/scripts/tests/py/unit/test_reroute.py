@@ -1,5 +1,7 @@
 """In-process cases for veri/reroute.py, the module reroute.sh is a shim over (PRD 038.10, #4434)."""
+import contextlib
 import importlib
+import io
 import json
 import os
 
@@ -682,3 +684,40 @@ def test_4885_a_test_text_answer_is_exit_1_route_revise_red_with_the_reason_and_
         STEP, "verdict-red", {"test_path": "tests/test_a.py", "target_test": OWN})
     assert not (reroute.wt / ".tdd" / "issue-12-green-half-rejected-wait").exists()
     assert "revise" not in [c[1][0] for c in fake.all("event.sh")]
+
+
+def test_4970_a_reverify_missing_test_reject_past_the_missing_reroute_budget_stops_missing_exhausted_not_route_revise(
+        reroute, monkeypatch):
+    """#4970: the re-verify REJECT revise.sh stopped on, routed by the real wrong-test-route answer once the step has
+    taken VERI_MISSING_REROUTE_BUDGET missing reroutes, is the conductor's `missing-reroutes-exhausted` bail."""
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    monkeypatch.setenv("VERI_MISSING_REROUTE_BUDGET", "1")
+    reason = "MISSING_TEST: zq7 frobnicator rejects a blank quux\nVERDICT: REJECT\n"
+    events = ('{"event": "reroute", "step": "%s", "kind": "missing"}\n'
+              '{"event": "revise", "step": "%s", "phase": "green", "attempt": "1"}\n' % (STEP, STEP))
+
+    class Routing(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) != "wrong-test-route.sh":
+                return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+            self.calls.append(("wrong-test-route.sh", args, cwd, env, kw))
+            start, environ = os.getcwd(), dict(os.environ)
+            said, noise = (io.TextIOWrapper(io.BytesIO(), encoding="utf-8") for _ in range(2))
+            try:
+                os.chdir(cwd)
+                os.environ.update(env or {})
+                with contextlib.redirect_stdout(said), contextlib.redirect_stderr(noise):
+                    code = wrong_test_route.main(list(args))
+            finally:
+                os.chdir(start)
+                os.environ.clear()
+                os.environ.update(environ)
+            said.flush()
+            return code, said.buffer.getvalue().decode(), ""
+
+    code, out, err, fake = reroute(fake=Routing(), argv=("12", ".tdd/verify-green.reason"),
+                                   files={"verify-green.reason": reason, "events.jsonl": events})
+
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at route missing-exhausted zq7 frobnicator rejects a blank quux"), out + err
+    assert (fake.launched(), fake.all("event.sh")) == ([], [])
