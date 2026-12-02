@@ -481,3 +481,49 @@ def test_3571_regrading_the_one_unit_owed_after_a_both_sides_rebase_makes_it_cur
     kept = [line for line in (work / "guide" / "GRADED").read_text().splitlines() if line.startswith("guide/b.md ")]
     assert (graded.returncode, owed.returncode, owed.stdout, len(left), kept) == (0, 0, "", 1, left), \
         graded.stderr + owed.stderr
+
+
+@pytest.mark.process("a real two-branch git repository with a bare origin, rebase-onto-default.sh --graded-only and prose-owed.sh")
+def test_4924_graded_only_keeps_the_branch_row_of_a_heading_unit_whose_file_the_branch_changed_over_a_different_row_on_main(tmp_path):
+    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    work = tmp_path / "work"
+    (work / "guide").mkdir(parents=True)
+    unit = "guide/a.md#The%20Intro"
+
+    def git(*argv):
+        return subprocess.run(["git", *argv], cwd=work, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def sign():
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import grade_prose; "
+                "print(grade_prose.signature('guide/REQUIREMENTS.md', sys.argv[2]))")
+        return subprocess.run([f"{INTERPRETER_VENV}/bin/python3", "-B", "-c", code, str(SCRIPTS / "veri"), unit.replace("%20", " ")], cwd=work, env=env,
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(intro, other, date, message):
+        (work / "guide" / "REQUIREMENTS.md").write_text(
+            "## guide/a.md#The Intro\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | It is blue. | because |\n")
+        (work / "guide" / "a.md").write_text(f"# Top\n\n## The Intro\n\n{intro}\n\n## Other\n\n{other}\n")
+        (work / "guide" / "GRADED").write_text(f"{unit} {sign()} {date} id template\n")
+        git("add", ".")
+        git("commit", "-q", "-m", message)
+
+    git("init", "-q", "-b", "main")
+    commit("intro", "other", "2026-01-01", "base")
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    git("remote", "add", "origin", str(tmp_path / "origin.git"))
+    git("push", "-q", "origin", "main")
+    git("fetch", "-q", "origin")
+    git("remote", "set-head", "origin", "main")
+    commit("intro", "other upstream", "2026-02-02", "upstream")
+    git("push", "-q", "origin", "main")
+    git("checkout", "-q", "-b", "work", "HEAD~1")
+    commit("intro branch", "other", "2026-03-03", "branch")
+    branch_row = (work / "guide" / "GRADED").read_text()
+
+    ran = subprocess.run([str(SCRIPTS / "rebase-onto-default.sh"), "--graded-only"], cwd=work, env=env,
+                         capture_output=True, text=True)
+    owed = subprocess.run([str(SCRIPTS / "prose-owed.sh"), str(work)], env=env, capture_output=True, text=True)
+
+    assert (ran.returncode, (work / "guide" / "GRADED").read_text().split()[2:3], owed.returncode, owed.stdout.split()) == (
+        0, branch_row.split()[2:3], 0, []), ran.stderr + owed.stderr
