@@ -105,7 +105,12 @@ def defining_file(wt, case):
         prefixed = re.compile(r"\bdef\s+(test_\d+_%s)(?!\w)" % re.escape(case[5:]))
         found = scan(wt, {"test_*.py": prefixed})
         if len(found) == 1:
-            return "%s::%s" % (found[0], prefixed.search(read_bytes(wt, found[0]).decode("utf-8", "replace")).group(1))
+            names = prefixed.findall(read_bytes(wt, found[0]).decode("utf-8", "replace"))
+            if len(names) > 1:
+                sys.stderr.write("go-red-step.sh: the case %s is defined more than once in %s: %s\n"
+                                 % (case, found[0], ", ".join(names)))
+                raise fused.Stop("probe", "%d cases define %s" % (len(names), case), 2)
+            return "%s::%s" % (found[0], names[0])
     if len(found) == 1:
         return found[0]
     if found:
