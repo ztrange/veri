@@ -1,0 +1,1 @@
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py — FAILED test_every_name_a_sibling_uses_is_listed_in_the_modules_section: veri/README.md `## paths` does not list paths.PY_TESTS ⟦ci-repair⟧ ⟦criterion 2⟧
