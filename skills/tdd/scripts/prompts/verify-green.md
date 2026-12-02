@@ -48,19 +48,24 @@ A developer agent has written the implementation intended to make the target tes
    step's criterion is rejected by asking for its removal, never by offering a test for it,
    and is not named on a `MISSING_TEST:` line. REJECT, too, when your own reason for a PASS
    would name a guard, argument or clause whose removal turns no case of the `changed` run
-   red. Establish each by a mutation of your own: remove the code through
+   red and no case of the fast command red, the latter established by the survivor re-probe
+   below. Establish each by a mutation of your own: remove the code through
    `{{MUTATION_PROBE}} <file> <old> <new> -- <the command running the test files affected-suites.sh prints>`,
-   the `changed` tier only, never `{{FAST_CMD}}`. This probe is the one exception to the
-   coverage paragraph included in check 2 (`_verify-coverage-probe.md`): the probe runs the `changed` tier alone, while check 2's
-   runs on the unmutated tree still run the fast command and the `changed` tier. It edits, runs the
-   command and restores the file; if it exits 0 (the `changed` run went red under the
-   mutation) a test requires the code, and you do not reject it as unrequired; if it exits 1
-   (the suites stay green) nothing required the code, and an exit of 2 gives no verdict. Keep
-   the probe's stderr: never redirect it to `/dev/null` or elsewhere, since
-   `suite stayed green under the mutation` on stderr is what marks a survivor and a refused
-   probe names its reason there. If that probe exits 2 and its
-   stderr names an allowed address domain, any email address in `<old>`/`<new>` must be on
-   that domain: retry with one that is. Confirm that
+   the `changed` tier only. This first probe is the one exception to the coverage paragraph
+   included in check 2 (`_verify-coverage-probe.md`): it runs the `changed` tier alone, while
+   check 2's runs on the unmutated tree and the survivor re-probe run the fast command and the
+   `changed` tier. It edits, runs the command and restores the file; if it exits 0 (the
+   `changed` run went red under the mutation) a test requires the code, and you do not reject
+   it as unrequired; if it exits 1 (the suites stay green) the code is a survivor, which you
+   probe again before you name it; an exit of 2 gives no verdict. Probe each survivor again
+   through
+   `{{MUTATION_PROBE}} <file> <old> <new> -- <one command running {{FAST_CMD}} and the test files affected-suites.sh prints, together>`,
+   and name it as unrequired only when that re-probe also exits 1; a re-probe exit 0 means a
+   test requires the code, and an exit of 2 gives no verdict. Keep each probe's stderr: never
+   redirect it to `/dev/null` or elsewhere, since `suite stayed green under the mutation` on
+   stderr is what marks a survivor and a refused probe names its reason there. If a probe
+   exits 2 and its stderr names an allowed address domain, any email address in
+   `<old>`/`<new>` must be on that domain: retry with one that is. Confirm that
    `git diff` prints what it printed before the probe — before you report, since a verifier
    that reports first leaves the developer's tree mutated for the next leaf.
 5. {{INCLUDE:_verify-comments-lead.md}} change {{INCLUDE:_verify-comments-allowed.md}} change {{INCLUDE:_verify-comments-never-reject.md}}
