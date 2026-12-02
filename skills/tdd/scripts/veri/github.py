@@ -988,6 +988,8 @@ def gh_label_ensure(label):
 _PULLS = "repos/{owner}/{repo}/pulls"
 _READY_MUTATION = ("mutation($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id})"
                    " { pullRequest { isDraft } } }")
+_DRAFT_MUTATION = ("mutation($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id})"
+                   " { pullRequest { isDraft } } }")
 
 
 def gh_pr_create(head, base, title, body):
@@ -1055,8 +1057,18 @@ def _refuse_unpushed(number, head_sha):
 
 
 def gh_pr_reready(number):
-    run_gh("pr", "ready", number, "--undo")
-    run_gh("pr", "ready", number)
+    """Turn PR <number> back to draft over the GraphQL API, then gh_pr_ready it, so GitHub sends a fresh
+    ready_for_review event (#4992). A PR the draft call fails on is left ready, untouched; a ready that gets
+    no answer is named on stderr and left to the caller's next poll, which reads the draft."""
+    node = run_gh("api", "%s/%s" % (_PULLS, number), "-q", ".node_id")
+    if node.returncode != 0 or run_gh("api", "graphql", "-f", "query=" + _DRAFT_MUTATION,
+                                      "-f", "id=" + node.stdout.rstrip("\n")).returncode != 0:
+        print("gh_pr_reready: PR %s could not be turned back to draft" % number, file=sys.stderr)
+        return
+    try:
+        gh_pr_ready(number)
+    except NoAnswer:
+        print("gh_pr_reready: PR %s is a draft again and got no answer marking it ready" % number, file=sys.stderr)
 
 
 def gh_pr_ready(number, head_sha=""):
