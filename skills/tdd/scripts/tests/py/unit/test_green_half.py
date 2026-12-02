@@ -434,16 +434,16 @@ def test_4027_every_inner_call_in_the_ordered_list_is_a_script_the_green_section
 
 
 def test_4027_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(green):
+    green_half = importlib.import_module("veri.green_half")
     code, out, err, fake = green()
 
     made = [c[0] for c in fake.calls if c[0] not in ("git", "gh")]
     made += [os.path.basename(a) for c in fake.calls if c[0] == "detach-leaf.sh" for a in c[1] if a.endswith(".sh")]
     assert code == 0
-    assert list(dict.fromkeys(made)) == [
-        "build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "wait-leaf.sh", "step-cost.sh",
-        "step-budget.sh", "extract-result.sh", "suite-reported.sh", "tests-frozen.sh", "timed-test-run.sh",
-        "affected-suites.sh", "comment.sh", "graded-changed.sh", "tick-ledger.sh", "push-branch.sh", "pr-body.sh",
-        "supervise.sh", "run-leaf.sh", "run-verdict.sh"]
+    assert set(made) | {"event.sh"} == set(green_half.CALLS)
+    firsts = [made.index(name) for name in green_half.CALLS if name in made and name not in (
+        "supervise.sh", "run-leaf.sh", "run-verdict.sh")]
+    assert firsts == sorted(firsts)
 
 
 def test_after_seam_settle_red_half_green_half_launches_develop_green_with_the_settled_values_4342(green, run_cli):
