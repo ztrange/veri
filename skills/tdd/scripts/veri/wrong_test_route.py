@@ -362,13 +362,22 @@ def _later(report, behaviour, spec):
         or _word_owner(behaviour, after)
 
 
+# Words any step and any MISSING_TEST: line share, so they never tell one step's behaviour from another's.
+STOPWORDS = frozenset(
+    "when with that from into then this than there their them they what where which while also only each "
+    "every have does file files exits exit returns return test tests step steps".split())
+
+
 def _words(text):
-    return set(re.findall(r"[a-z]{4,}", text.lower()))
+    """The words of four letters or more in <text>, lowercased, with its `⟦criterion N⟧` markers, its `criterion N`
+    prefixes and the STOPWORDS left out."""
+    text = re.sub(r"⟦[^⟧]*⟧|\bcriterion\s+\d+\s*:?", " ", text.lower())
+    return set(re.findall(r"[a-z]{4,}", text)) - STOPWORDS
 
 
 def _word_owner(behaviour, after):
-    """The criterion-marked step of <after> sharing the most words of four letters or more with <behaviour>, at
-    least three; None for none."""
+    """The criterion-marked step of <after> sharing the most words with <behaviour>, at least three, by _words; the
+    first such step on a tie; None for none (#4899)."""
     wanted = _words(behaviour)
     best, found = 2, None
     for name in after:
