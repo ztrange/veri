@@ -476,6 +476,8 @@ def main(argv):
         else:
             where = [_defining_file(c) for c in older]
             if None in where:
+                write(sys.stderr, "a superseded case is defined in no test file or in several: %s"
+                      % " ".join(c for f, c in zip(where, older, strict=True) if f is None))
                 return 2
             write(sys.stdout, "supersede " + " ".join(_file_case(f, c) for f, c in zip(where, older, strict=True)))
         return 0
