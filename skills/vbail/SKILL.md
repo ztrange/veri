@@ -80,9 +80,9 @@ command and the slot). Before the resume, count the issue's comments carrying
 `transient retry <k>/<max>`, then resume. At most `VERI_TRANSIENT_RETRIES` such resumes per run:
 once the count has reached it, the next `transient` bail is treated as `veri-bug`.
 
-**`veri-bug`** is filed as `vdev` files a veri fault (its *Out of scope*: through `vfile` when
-veri's repository is the project repo, else a question naming the repository, file and change),
-with the file and evidence the diagnosis named. The run then takes the route of a bail whose one
+**`veri-bug`** is filed as `vdev` files a veri fault (its *Out of scope*: through `vfile`'s
+`### Veri defects` procedure, whatever the project repo, never a question), with the file and
+evidence the diagnosis named. The run then takes the route of a bail whose one
 resume is spent: it is parked (see A second bail: park), the unblock naming the filed bug, with `--blocked-by` it when it is an issue.
 
 ## A usage limit, sleep or API outage is not a bail
