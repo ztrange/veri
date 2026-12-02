@@ -4363,3 +4363,21 @@ def test_main_4885_a_test_text_reroute_in_the_step_log_leaves_a_later_wrong_test
     code, stdout, _ = run_cli(wrong_test_route, SPEC + [str(wrong), "test_other"], cwd=tmp_path)
 
     assert (code, bare_route(stdout)) == (0, "repair %s\n" % added)
+
+
+def test_main_4899_criterion_1_prints_later_for_a_paraphrased_missing_test_a_later_open_step_owns_with_no_later_step_line(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    step = "The first page of a list is returned with its cursor ⟦criterion 2⟧"
+    later = "The cursor pages a sorted list without repeating or skipping a draft ⟦criterion 6⟧"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-77.md").write_text("# Plan for #77\n\n- [ ] %s\n- [ ] %s\n" % (step, later))
+    monkeypatch.setenv("VERI_STEP", step)
+    monkeypatch.setenv("VERI_ISSUE", "77")
+    report = tmp_path / "verify-green.reason"
+    report.write_text("MISSING_TEST: with sort=numeroEmpleado, the cursor of a first page continues the sorted list…\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, _spec_args(tmp_path, step, later) + [str(report), "test_first_page"], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "later %s\n" % later)
