@@ -472,3 +472,15 @@ def test_4879_an_outage_naming_pull_requests_among_other_components_settles_the_
 
     settled = (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines()
     assert [line for line in settled if line.startswith("pr_url=")] == ["pr_url=issue#12"]
+
+
+def test_4879_an_outage_not_naming_pull_requests_still_reads_the_pr_list_and_opens_the_draft_pr(publish, tmp_path):
+    _link_worktree(publish, tmp_path)
+    (tmp_path / ".tdd" / "github-outage").write_text("Incident with Issues\tIssues\t2026-11-16 05:59\t42\n")
+
+    code, out, err, fake = publish()
+
+    assert [c[1][1] for c in fake.calls if c[0] == "gh" and c[1][1].startswith("repos/{owner}/{repo}/pulls")] == [
+        "repos/{owner}/{repo}/pulls?head={owner}:tdd/12-a-thing", "repos/{owner}/{repo}/pulls"]
+    settled = (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines()
+    assert (code, [line for line in settled if line.startswith("pr_url=")]) == (0, ["pr_url=" + PR_URL])
