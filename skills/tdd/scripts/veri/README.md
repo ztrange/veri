@@ -795,7 +795,8 @@ The read of GitHub's status page behind `github-status.sh`; `github_outage` and 
 - `NoAnswer`: the status page gave no answer, or a knob is not a positive integer or `VERI_GITHUB_STATUS_URL` is not http(s); its message names the cause.
 
 ## github_outage
-The outage file `.tdd/github-outage` of the main working tree, behind `github-outage.sh`; `run_conductor` and `issue_worktree` ask whether it names a Git Operations outage.
+The outage file `.tdd/github-outage` of the main working tree, behind `github-outage.sh`; `run_conductor`, `issue_worktree` and `preflight` ask whether it names a Git Operations outage, and `preflight` whether it names Actions.
+- `components_named(root)`: the components the file's status lines name, each once, in first-seen order; None when there is no file.
 - `git_operations_down(root)`: whether the file names Git Operations and neither Issues nor API Requests, so git cannot reach origin while GitHub's API still could.
 
 ## github_queue

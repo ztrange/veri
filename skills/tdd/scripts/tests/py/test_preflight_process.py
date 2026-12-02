@@ -7,6 +7,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import commit_all, git, new_repo, origin_head_at
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -147,8 +148,7 @@ def test_a_fresh_launch_under_a_git_operations_outage_with_no_origin_head_never_
     git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
     asked = tmp_path / "origin-asked"
     spy = tmp_path / "upload-pack"
-    spy.write_text('#!/bin/sh\ntouch "%s"\nexec git upload-pack "$@"\n' % asked)
-    spy.chmod(0o755)
+    write_stub(spy, 'touch "%s"\nexec git upload-pack "$@"\n' % asked)
     git(repo, "remote", "add", "origin", str(origin))
     git(repo, "config", "remote.origin.uploadpack", str(spy))
     commit_all(repo, "the local default branch ahead of origin's", **{"ahead.txt": "local\n"})
