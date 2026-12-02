@@ -226,6 +226,7 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
         with open(reason_file, encoding="utf-8") as handle:
             reason_text = handle.read()
         if not first_reason(reason_text):
+            complain(f"{matcher}: reason file {reason_file} holds no non-empty line")
             return 1
     for case in cases:
         ran, ran_command, ran_code = run_case(case)
