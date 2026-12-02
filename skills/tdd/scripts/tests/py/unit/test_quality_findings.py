@@ -223,3 +223,11 @@ def test_files_exits_3_when_the_range_names_no_test_file_and_2_when_git_cannot_a
     answers = [run_cli(test_quality, ["files", "abc1234"], cwd=str(worktree))[:2] for _ in range(2)]
 
     assert answers == [(3, ""), (2, "")]
+
+
+def test_record_accepts_a_vitest_finding_naming_describe_and_it_space_joined_4909(run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text('describe("A", () => {\n  it("b", () => {});\n});\n')
+    report = "FINDING: weak-assertion | x.test.ts::A b | asserts nothing\n"
+
+    assert record(run_cli, test_quality, worktree, report) == (
+        0, "", "weak-assertion | x.test.ts::A b | asserts nothing\n")

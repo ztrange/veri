@@ -32,7 +32,13 @@ def refusal(value):
     if fields[0] not in KINDS:
         return f"kind '{fields[0]}' is not one of {', '.join(KINDS)}: {value}"
     path, *classes, case = fields[1].split("::")
-    if not (os.path.isfile(path) and file_defines(path, strip_param_suffix(case), tuple(classes))):
+    if not os.path.isfile(path):
+        return f"{path} does not define {fields[1]}"
+    if file_defines(path, strip_param_suffix(case), tuple(classes)):
+        return None
+    words = case.split(" ")
+    suffixes = [" ".join(words[i:]) for i in range(1, len(words))]
+    if sum(file_defines(path, strip_param_suffix(s), tuple(classes)) for s in suffixes) != 1:
         return f"{path} does not define {fields[1]}"
     return None
 
