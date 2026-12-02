@@ -3,7 +3,7 @@
 A step whose criterion **earlier work already satisfies** has no failing test to write: the
 behaviour exists, and the step is an **outcome**, not a failure. Such an already-holding step
 takes one of two forms. Either the Red leaf names the existing tests that cover the criterion
-(`AGAINST_UNMODIFIED: HOLDS`, with `COVERING_TESTS: <id>…`) and writes nothing, or no existing
+(`AGAINST_UNMODIFIED: HOLDS`, with `COVERING_TESTS: <id> | <id>…`, the ids separated by ` | `) and writes nothing, or no existing
 test covers it and the leaf adds one test that passes against the unmodified code
 (`AGAINST_UNMODIFIED: PASSES`). Neither owes a fail-at-base or a mutation: the test is never
 shown to fail on any earlier commit, and no production code is broken to watch it go red. You reach this section from
@@ -46,8 +46,8 @@ Every other step takes the verdict as follows:
 
 - **PASS (exit 0) — on a `⟦replaces-case⟧` step, take the deletion path above instead.**
   **On `HOLDS`** retire the step, with no commit of a test: tick it with
-  `$S/tick-ledger.sh --already-holds .tdd/verify-pin.reason --case <id> .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"`,
-  one `--case` per `COVERING_TESTS:` id, which marks it ` ⟂ retired already holds`; commit that
+  `$S/tick-ledger.sh --already-holds .tdd/verify-pin.reason --case '<id>' .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"`,
+  one `--case` per `COVERING_TESTS:` id, each id one quoted shell word so its spaces stay in it, which marks it ` ⟂ retired already holds`; commit that
   ticked ledger alone, post `$S/comment.sh <n> retire`, run no Green and no Refactor, and loop back
   to the top of **step 3** for the next unchecked ledger step.
   **On `PASSES`** commit the test as the pin, ticking the ledger atomically. Same
