@@ -16,6 +16,12 @@ USAGE = ("usage: tick-ledger.sh [--refactor-pending | --phase <phase> | --phase-
          " | --already-holds <reason-file>] [--case <id>]... <ledger-file> <matcher>")
 
 
+def first_reason(text: str) -> str:
+    """The first line of `text` with words once a leading `REASON:` is stripped; "" when none has."""
+    stripped = (line.strip().removeprefix("REASON:").strip() for line in text.splitlines())
+    return next((line for line in stripped if line), "")
+
+
 def complain(message):
     print(f"tick-ledger.sh: {message}", file=sys.stderr)
 
@@ -219,9 +225,7 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     if reason_file:
         with open(reason_file, encoding="utf-8") as handle:
             reason_text = handle.read()
-        if not any(
-            line.startswith("REASON:") and line[7:].strip() for line in reason_text.splitlines()
-        ):
+        if not first_reason(reason_text):
             return 1
     for case in cases:
         ran, ran_command, ran_code = run_case(case)
@@ -281,8 +285,7 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
         tick_added(ledger_path, step_line)
     if left is None and reason_file:
         step = step_line
-        reason = next((line[7:].strip() for line in reason_text.splitlines()
-                       if line.startswith("REASON:") and line[7:].strip()), "")
+        reason = first_reason(reason_text)
         tdd_parent = os.path.dirname(os.path.dirname(os.path.abspath(ledger_path)))
         return event.append(tdd_parent, event.context(os.environ), event_name,
                             ["step=" + step.split("] ", 1)[1], "reason=" + reason])

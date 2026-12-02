@@ -317,3 +317,25 @@ def test_main_already_holds_with_a_passing_and_a_failing_case_exits_1_leaving_le
     assert (code, ledger.read_text(), (ledger.parent / "events.jsonl").exists()) == (1, before, False), err
     assert "tests/py/test_y.py::test_b" in err
     assert ran == ["tests/py/test_x.py::test_a", "tests/py/test_y.py::test_b"]
+
+
+def test_main_already_holds_accepts_an_unlabelled_reason_file_and_records_its_first_line_as_the_reason_4908(
+        tmp_path, run_cli, tick_ledger, monkeypatch):
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    ledger.write_text("# Plan for #42\n\n- [ ] a one ⟦criterion 1⟧\n- [ ] b two ⟦criterion 2⟧\n")
+    reason = tmp_path / "reason.txt"
+    reason.write_text("the existing case already covers it\n")
+
+    monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
+
+    code, out, err = run_cli(tick_ledger, ["--already-holds", str(reason), "--case", "tests/py/test_x.py::test_holds",
+                              str(ledger), "a one"],
+                             env={"VERI_ISSUE": "42"}, cwd=tmp_path)
+
+    events_file = ledger.parent / "events.jsonl"
+    events = [json.loads(line) for line in events_file.read_text().splitlines()] if events_file.exists() else []
+    held = [e for e in events if e.get("event") == "already-holds-step"]
+    assert (code, ledger.read_text()) == (
+        0, "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧ ⟂ retired already holds\n- [ ] b two ⟦criterion 2⟧\n"), err
+    assert [e["reason"] for e in held] == ["the existing case already covers it"]
