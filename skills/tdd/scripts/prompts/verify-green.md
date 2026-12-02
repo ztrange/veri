@@ -86,7 +86,11 @@ or message there), which this step's developer may not edit, put one
 
 When the step above is followed by a list of the ledger's later unchecked steps and the
 `MISSING_TEST:` behaviour is one of them, also put one `LATER_STEP: <step text>` line, copying
-that step's text from the list, before the `VERDICT:` line.
+that step's text from the list, before the `VERDICT:` line. A `MISSING_TEST:` behaviour is one
+of the listed later steps whenever that step's criterion would pin it, however either is
+worded. The contrast of the current step's criterion — the same setup with the step's
+condition reversed, the case that kills a mutant forcing that condition — is such a behaviour
+when a later step's criterion states it, and the `LATER_STEP:` line is then owed.
 
 On a REJECT, put one `CHECK: <n>` line before the `VERDICT:` line, `<n>` the number of the
 lowest-numbered of the checks above that failed.
