@@ -32,6 +32,6 @@
 # --fix, run only after --step-ahead exits 3: reads the leaf's `FIX: <statement>` lines, a concrete change the
 # step's phase may make that would satisfy the rejection.
 # stdout:  each statement, one per line.
-# exit:    0 printed.
+# exit:    0 printed · 3 no `FIX:` line (stdout empty).
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/exhausted_outcome.py" "$@"

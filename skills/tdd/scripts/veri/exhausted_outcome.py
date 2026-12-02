@@ -101,6 +101,8 @@ def step_ahead(red_test_id):
 
 def fix():
     statements = [value for value in (_after(line, "FIX") for line in _lines()) if value is not None]
+    if not statements:
+        return 3
     _print_lines(statements)
     return 0
 
