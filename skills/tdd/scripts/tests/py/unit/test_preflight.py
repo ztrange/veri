@@ -1497,7 +1497,7 @@ def test_4337_a_base_commit_whose_ci_run_concluded_success_starts_no_baseline_ru
     assert code == 0
 
 
-def test_a_fresh_preflight_under_an_actions_outage_reads_no_ci_runs_and_runs_the_baseline(
+def test_4878_a_fresh_preflight_under_an_actions_outage_reads_no_ci_runs_and_runs_the_baseline(
         monkeypatch, run_cli, tmp_path):
     code, out, starts, calls = _ci_run_4337(
         monkeypatch, run_cli, tmp_path, outage="Incident with Actions\tActions, Pull Requests\t2026-11-16 05:59\t42\n")
@@ -1507,7 +1507,7 @@ def test_a_fresh_preflight_under_an_actions_outage_reads_no_ci_runs_and_runs_the
     assert code == 0
 
 
-def test_an_actions_outage_in_the_main_working_tree_stops_a_linked_worktrees_preflight_reading_ci_runs(
+def test_4878_an_actions_outage_in_the_main_working_tree_stops_a_linked_worktrees_preflight_reading_ci_runs(
         monkeypatch, run_cli, tmp_path):
     gitdir = tmp_path / "main" / ".git" / "worktrees" / "wt"
     gitdir.mkdir(parents=True)
