@@ -22,6 +22,7 @@ BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
 NO_HEADING = "## Requirements has no ### heading for unit: "
+CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 
 
 def row_id(row):
@@ -311,15 +312,15 @@ def _trace(unit, rows, sentences):
     fused.call(fused.script("wait-leaf.sh"), name)
     with open(stem + ".log", encoding="utf-8", errors="replace") as f:
         lines = [line.strip() for line in extract(f.read()).splitlines()
-                 if line.split()[:1] in (["TRACED"], ["UNTRACED"], ["NOT-CODE"])]
+                 if line.split()[:1] in [[word] for word in CLAIM_WORDS]]
     wanted = [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
     answered = [words[1] for words in map(str.split, lines)
-                if (words[0] == "NOT-CODE" and len(words) > 1)
-                or (words[0] == "TRACED" and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
-                or (words[0] == "UNTRACED" and len(words) > 2)]
+                if (words[0] == NOT_CODE and len(words) > 1)
+                or (words[0] == TRACED and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
+                or (words[0] == UNTRACED and len(words) > 2)]
     if len(answered) != len(lines) or sorted(answered) != sorted(wanted):
         return None
-    return [line for line in lines if line.split()[0] == "UNTRACED"]
+    return [line for line in lines if line.split()[0] == UNTRACED]
 
 
 def _grade(path, unit):
