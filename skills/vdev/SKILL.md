@@ -2,6 +2,12 @@
 name: vdev
 description: >-
   The veri dev session, reached by name: `/vdev [<lane>] [N] [--auto] [--resume <file>]`, or `/vdev`.
+hooks:
+  PreToolUse:
+    - matcher: AskUserQuestion
+      hooks:
+        - type: command
+          command: "${CLAUDE_SKILL_DIR}/../tdd/scripts/deny-ask-user.sh"
 ---
 
 # vdev — the dev session
@@ -13,6 +19,12 @@ Obeys `operator/PRINCIPLES.md` under the veri clone root (`git -C <base dir> rev
 `$S` is `skills/tdd/scripts/`, reached from this skill's base directory as `../tdd/scripts/`.
 Every command runs from the target repository's main working tree, and every `.tdd/` path is
 under it. The target repo's CLAUDE.md supplies the project specifics.
+
+The frontmatter's `PreToolUse` hook runs `$S/deny-ask-user.sh` on every `AskUserQuestion` call
+for the rest of the session: given a payload whose `tool_name` is `AskUserQuestion`, it exits 2
+with a reason on stderr naming P21 and telling you to put the decision as plain text, or in a
+question session when `start_session` exists; given any other `tool_name`, it exits 0 and prints
+nothing. `$S/tests/py/unit/test_deny_ask_user.py` drives both.
 
 ## Starting
 
