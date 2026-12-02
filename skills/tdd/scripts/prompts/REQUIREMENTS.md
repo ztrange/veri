@@ -1181,6 +1181,7 @@
 | VN9 | Check 5 says the probe's exit 2 gives no verdict, and exit 1 means the cases stayed green and is never a PASS. (Numbered list, item 5.) | Exit codes are the API: no answer is not a verdict, and a clean negative is a REJECT. |
 | VN10 | Check 5 ends with the `{{LAST_PHASE_CHECK}}` slot. (Numbered list, item 5, last line.) | The conductor appends the last-phase check there. |
 | VN11 | The closing paragraph says PASS if the suites are green, the new interface has cases of its own, no production file changed, the cases pass at the base and go red under the verifier's mutation, and REJECT, naming the specific problem, otherwise. (Closing paragraph.) | The verdict rule restates every check, so a PASS needs all of them. |
+| VN12 | Check 5 states that probe exit 0 means the case went red under the mutation, and tells the verifier to keep the probe's stderr, never redirecting it away. (Numbered list, item 5.) | Same gap as verify-green's check 4 (run #4922): a prompt stating only exits 1 and 2 leaves exit 0 to be misread as a survivor. |
 
 ## skills/tdd/scripts/prompts/_timed-test-run-tier.md
 

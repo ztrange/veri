@@ -13,7 +13,7 @@ stays frozen.
    and run them: each must pass against the expand commit, else REJECT.
 5. **The new cases catch a broken interface.** Mutate the new interface's behaviour yourself
    (through `{{MUTATION_PROBE}} <file> <old> <new> -- <command that runs the new cases>`, which
-   restores the file; exit 2 gives no verdict, exit 1 means the cases stayed green and is never a PASS): each new case must go red under a mutation of the behaviour it
+   restores the file; exit 0 means the cases went red under the mutation, exit 2 gives no verdict, exit 1 means the cases stayed green and is never a PASS; keep the probe's stderr, never redirecting it to `/dev/null` or elsewhere): each new case must go red under a mutation of the behaviour it
    covers, and you must restore the file. A case that stays green is a REJECT.{{LAST_PHASE_CHECK}}
 
 PASS if the suites are green, the new interface has cases of its own, no production file
