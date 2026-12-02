@@ -225,14 +225,17 @@ def test_4026_passes_or_untestable_stops_it_with_exit_1(red, against):
 HOLDS_TRACKED = "tests/test_b.py\ntests/test_c.py\nveri/thing.py\n"
 
 
-def test_4770_holds_stops_it_with_exit_1_naming_the_covering_ids_git_tracks_and_no_verdict(red):
-    """PRD 044.2: a Red report saying HOLDS stops red-half with exit 1 naming its COVERING_TESTS: ids, checked against
-    `git ls-files`, and launches no verdict-red: the conductor's holds-step.sh gate goes next."""
-    report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: tests/test_b.py::test_two tests/test_c.py::test_three\n"
+@pytest.mark.parametrize("covering", ["tests/test_b.py::test_two",
+                                      "tests/test_b.py::GET /x > answers a page | tests/test_c.py::test three"])
+def test_4770_holds_stops_it_with_exit_1_naming_the_covering_ids_git_tracks_and_no_verdict(red, covering):
+    """PRD 044.2, #4907: a Red report saying HOLDS stops red-half with exit 1 naming its COVERING_TESTS: ids, checked
+    against `git ls-files`, joined with ` | ` so an id holding spaces reaches the conductor whole (one no-space id comes
+    out byte-identical), and launches no verdict-red: the conductor's holds-step.sh gate goes next."""
+    report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\n" % covering
     code, out, err, fake = red(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=report))
 
     assert code == 1, (out, err)
-    assert out.splitlines()[-1] == "stopped at 2 COVERING_TESTS: tests/test_b.py::test_two tests/test_c.py::test_three"
+    assert out.splitlines()[-1] == "stopped at 2 COVERING_TESTS: " + covering
     assert "verdict-red" not in fake.launched()
 
 
