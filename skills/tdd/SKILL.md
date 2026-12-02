@@ -741,7 +741,7 @@ $S/exhausted-outcome.sh < .tdd/develop-over-budget.out > .tdd/over-budget-answer
   that could not be satisfied and a step that got expensive are different facts about the run.
 - **exit 3 — neither answer: record the crossing and carry on with the step.** This is
   **not a bail**, and it is where this path parts from the revise-exhausted one, whose exit 3,
-  with no step ahead, bails `revise-exhausted` because a verifier that will not pass the work leaves
+  with no step ahead and no fix, bails `revise-exhausted` since a verifier refusing the work leaves
   nothing to go on (`Read` `<base directory>/BAIL.md`). Here nothing has failed, for the reason the section gives above, and
   bailing a converging step because it is expensive is exactly what this check exists not to do. The
   `step-over-budget` mark written before the launch already records the crossing, so this branch
