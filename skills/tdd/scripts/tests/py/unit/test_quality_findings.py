@@ -260,3 +260,16 @@ def test_record_accepts_a_space_joined_name_carrying_a_parameter_suffix_4909(run
 
     assert record(run_cli, test_quality, worktree, report) == (
         0, "", "weak-assertion | x.test.ts::A b[1] | asserts nothing\n")
+
+
+def test_record_refuses_a_space_joined_name_whose_live_title_is_outside_the_named_class_4909(
+        run_cli, test_quality, worktree):
+    (worktree / "tests").mkdir(exist_ok=True)
+    (worktree / "tests" / "test_alpha.py").write_text(
+        "def test_adds():\n    pass\n\n\nclass TestX:\n    def test_other(self):\n        pass\n")
+    report = "FINDING: weak-assertion | tests/test_alpha.py::TestX::foo test_adds | asserts nothing\n"
+
+    code, err, written = record(run_cli, test_quality, worktree, report)
+
+    assert (code, written) == (2, None)
+    assert "does not define tests/test_alpha.py::TestX::foo test_adds" in err
