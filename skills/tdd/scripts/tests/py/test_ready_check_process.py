@@ -301,7 +301,13 @@ def test_issue_3055_ready_check_prints_an_ok_row_for_each_check_that_holds_befor
     ran = subprocess.run([str(SCRIPTS / "ready-check.sh")], cwd=repo, capture_output=True, text=True, env=env)
     rows = ran.stdout.splitlines()[:-1]
 
-    assert any(line.startswith("ok") for line in rows), (ran.stdout, ran.stderr)
+    holding = ["fast tier", "all tier", "one test file", "pull_request", "push", "test file", ".tdd/", "gh auth",
+               "push access", "label veri", "label pr-ready", "label bailed", "label parked", "label stopped",
+               "token scopes", "label priority", "label bug", "actions read", "run-state ignore", "push dry-run",
+               "bypassPermissions", "subagent permissions", "bash", "Python"]
+
+    assert [name for name in holding if f"ok    {name}" not in rows] == [], (ran.stdout, ran.stderr)
+    assert [tier for tier in ("fast", "all") if not any(line.startswith(f"ok    {tier} tier run (") for line in rows)] == [], (ran.stdout, ran.stderr)
     assert all(line.startswith(("ok", "fail")) for line in rows), (ran.stdout, ran.stderr)
 
 
