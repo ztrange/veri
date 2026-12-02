@@ -123,7 +123,8 @@ asked**. A sub-PRD you cannot find in a spec is filed as a draft whose `## Not r
    comment, `Hit again: run #<n> (lane `<lane>`)` (or `Hit again: reported by the human` outside a
    run, `<lane>` as in `filed-by:<lane>`), adding what this occurrence showed only where it differs
    from the body; and add `priority`, taking `low-risk` off, since a bug that recurs costs on every
-   occurrence. Both go on whatever lane holds it, and change nothing else on it.
+   occurrence — save a veri defect the run recovered from, which gets no `priority` (*Veri
+   defects*). Both go on whatever lane holds it, and change nothing else on it.
 2. **Check the inputs.** Check that **every input a criterion names exists** (file, script,
    command, label), and that **the criterion's literal rule meets its goal**: read as written,
    passing it must really achieve what the issue is for.
@@ -159,9 +160,10 @@ fall back to the names below only where it names none.
 - **A bug's cost label**, by what the bug costs each time it occurs: a repeat cost (money, time
   or tokens on every occurrence) gets the label for issues taken ahead of the rest (`priority`);
   no repeat cost and small harm gets the label for bugs that wait their number's turn
-  (`low-risk`); any other bug gets neither. A repeat-cost bug never gets `low-risk`.
+  (`low-risk`); any other bug gets neither. A repeat-cost bug never gets `low-risk`. A veri
+  defect gets `priority` only as *Veri defects* says: when it caused a bail.
 
-- **The filer's lane** (`filed-by:<lane>`) is set on every issue filed, F16's included, and is
+- **The filer's lane** (`filed-by:<lane>`) is set on every issue filed, the *Veri defects* issue included, and is
   never left off: `<lane>` is the lane of the session that invoked you — the lane word its
   `/vdev` was started with, `main` when it had none — or `human` when the human
   invoked you outside any such session. Create it with `gh label create` if the repo lacks it.
@@ -169,13 +171,37 @@ fall back to the names below only where it names none.
   to another lane, it never changes after filing, so `label:filed-by:<lane>` always finds what
   a lane filed.
 
-- **Veri defects found on another repository.** Every defect in veri that one run on another
-  repository turns up is filed as **one issue for that run**, on veri's own repo, labelled `bug`
-  and `candidate` and **never opted in** (no `ready-for-agent`). It lists each defect; grooming
-  splits it into issues of its own.
-
 File over REST: `gh api repos/{owner}/{repo}/issues -f title=… -F body=@<file>`, adding each label
 with `-f 'labels[]=<name>'`.
+
+### Veri defects
+
+Every defect in veri that one run turns up, whatever the project repo (veri's own included), is
+filed by this procedure and **no other way**; the kinds above never carry one.
+
+1. **Where.** On **veri's own repository**, resolved from the clone this skill was installed
+   from: `git -C <base dir> remote get-url origin`. Never on the project repo, unless that is
+   veri's.
+2. **Search first.** Search veri's **open** issues over REST (as in *Before filing*) for each
+   defect's **cause and veri file**. A defect whose cause and veri file match an open issue gets
+   **a comment there with the new evidence** (the body items below this occurrence adds), not a
+   new issue; that issue takes `priority` only by step 5's rule.
+3. **One issue for the run.** The defects left are filed as **one issue for that run**, listing
+   each defect; grooming splits it into issues of its own. For each defect the body holds:
+   - the skill commit the run was pinned to (`.tdd/issue-<n>-skill-commit`);
+   - the bail cause and `stop-reason.sh`'s output;
+   - the phase and leaf that failed, with **at most 20 lines** of its output;
+   - the veri file at fault, where known;
+   - what happened, and what was expected;
+   - the command that reproduces it.
+
+   Evidence that is missing is written `unknown`.
+4. **The project repo stays private.** When the project repo is not veri's, the body **names it
+   only when it is public**, and **quotes no file of the project repo**: only veri's own files
+   and veri's output.
+5. **Labels.** `bug` and `candidate`, and **never opted in** (no `ready-for-agent`; grooming
+   decides that), plus `filed-by:<lane>` as on any issue. It also gets **`priority` only when the
+   defect caused a bail**; a defect the run recovered from cost no run and is not `priority`.
 
 ## Parent
 
