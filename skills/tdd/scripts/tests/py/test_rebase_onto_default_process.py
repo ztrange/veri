@@ -1273,3 +1273,218 @@ def test_rebase_onto_default_sh_forwards_the_modules_exit_code_as_its_own(tmp_pa
 
     assert (ran.returncode, ran.stdout) == (2, "")
     assert ran.stderr.endswith("rebase-onto-default: refs/remotes/origin/HEAD is not set — no default branch to rebase onto\n")
+
+
+@pytest.mark.process("git: a real clone whose branch added a requirement row the moved origin main also added under another unit")
+def test_4922_a_branch_row_whose_id_the_new_base_took_is_renumbered_after_the_rebase(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def table(unit, rows):
+        return f"## {unit}\n\n| ID | Requirement | Why |\n|---|---|---|\n" + "".join(
+            f"| {i} | {text} | because |\n" for i, text in rows) + "\n"
+
+    def requirements(a_rows, b_rows):
+        return table("a.md", a_rows) + table("b.md", b_rows)
+
+    base = requirements([("PL1", "a one"), ("PL2", "a two"), ("PL3", "a three")],
+                        [("PL4", "b one"), ("PL5", "b two"), ("PL6", "b three")])
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "REQUIREMENTS.md").write_text(base)
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/4922-a-run")
+    (clone / "REQUIREMENTS.md").write_text(requirements(
+        [("PL1", "a one"), ("PL2", "a two"), ("PL3", "a three")],
+        [("PL4", "b one"), ("PL5", "b two"), ("PL6", "b three"), ("PL267", "the branch's row")]))
+    git(clone, "commit", "-q", "-am", "docs: the run's row (#4922)")
+    (seed / "REQUIREMENTS.md").write_text(requirements(
+        [("PL1", "a one"), ("PL2", "a two"), ("PL3", "a three"), ("PL267", "main's row")],
+        [("PL4", "b one"), ("PL5", "b two"), ("PL6", "b three")]))
+    git(seed, "commit", "-q", "-am", "docs: another run's row (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, _, _ = run_cli(rebase_onto_default, [], cwd=clone)
+
+    ids = [line.split("|")[1].strip() for line in (clone / "REQUIREMENTS.md").read_text().splitlines()
+           if line.startswith("| PL")]
+    rows = {line.split("|")[1].strip(): line.split("|")[2].strip()
+            for line in (clone / "REQUIREMENTS.md").read_text().splitlines() if line.startswith("| PL")}
+    assert (code, sorted(ids) == sorted(set(ids)), rows.get("PL267"), rows.get("PL268"),
+            git(clone, "status", "--porcelain=v1", "--untracked-files=all")) == (
+        0, True, "main's row", "the branch's row", "")
+
+
+@pytest.mark.process("git: a real clone whose branch holds rows the renumbering must leave alone beside one it must renumber")
+def test_4922_rows_without_a_letters_then_digits_id_and_files_the_branch_did_not_change_are_left_alone(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    root_base = f"## a.md\n\n{head}| PL1 | one | because |\n\n"
+    odd_rows = "| 12 | numeric id | because |\n| x-9 | dashed id | because |\n|\n| PL7\n"
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "docs").mkdir()
+    (seed / "REQUIREMENTS.md").write_text(root_base)
+    (seed / "docs" / "REQUIREMENTS.md").write_text(f"## d.md\n\n{head}| PL1 | d one | because |\n")
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/4922-a-run")
+    (clone / "REQUIREMENTS.md").write_text(root_base + f"## b.md\n\n{head}{odd_rows}| PL267 | the branch's row | because |\n")
+    (clone / "sub").mkdir()
+    new_file = f"## n.md\n\n{head}| PL267 | new file row | because |\n"
+    (clone / "sub" / "REQUIREMENTS.md").write_text(new_file)
+    git(clone, "add", "-A")
+    git(clone, "commit", "-q", "-m", "docs: the run's rows (#4922)")
+    (seed / "REQUIREMENTS.md").write_text(f"## c.md\n\n{head}| PL267 | main's row | because |\n\n" + root_base)
+    (seed / "docs" / "REQUIREMENTS.md").write_text(f"## d.md\n\n{head}| PL1 | d one | because |\n| PL2 | d two | because |\n")
+    git(seed, "commit", "-q", "-am", "docs: another run's rows (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, _, _ = run_cli(rebase_onto_default, [], cwd=clone)
+
+    text = (clone / "REQUIREMENTS.md").read_text()
+    assert (code, "| PL267 | main's row |" in text, "| PL268 | the branch's row |" in text,
+            odd_rows in text, (clone / "sub" / "REQUIREMENTS.md").read_text(),
+            git(clone, "log", "--format=%s", "--", "docs/REQUIREMENTS.md"),
+            git(clone, "status", "--porcelain=v1", "--untracked-files=all")) == (
+        0, True, True, True, new_file, "docs: another run's rows (#2)\ninitial", "")
+
+
+@pytest.mark.process("git: a real clone whose branch collides on a row ID in a nested REQUIREMENTS.md and in a file of another name")
+def test_4922_a_collision_in_a_nested_requirements_file_is_renumbered_and_one_in_another_file_is_not(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+
+    def nested(a_extra="", b_extra=""):
+        return (f"## a.md\n\n{head}| PL1 | a one | because |\n{a_extra}\n"
+                f"## b.md\n\n{head}| PL2 | b one | because |\n{b_extra}")
+
+    def notes(top="", bottom=""):
+        return top + "x\n" * 8 + bottom
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "deep" / "er").mkdir(parents=True)
+    (seed / "deep" / "er" / "REQUIREMENTS.md").write_text(nested())
+    (seed / "notes.md").write_text(notes())
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/4922-a-run")
+    (clone / "deep" / "er" / "REQUIREMENTS.md").write_text(nested(b_extra="| PL267 | the branch's row | because |\n"))
+    (clone / "notes.md").write_text(notes(bottom="| PL267 | branch note | because |\n"))
+    git(clone, "commit", "-q", "-am", "docs: the run's rows (#4922)")
+    (seed / "deep" / "er" / "REQUIREMENTS.md").write_text(nested(a_extra="| PL267 | main's row | because |\n"))
+    (seed / "notes.md").write_text(notes(top="| PL267 | main note | because |\n"))
+    git(seed, "commit", "-q", "-am", "docs: another run's rows (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, _, _ = run_cli(rebase_onto_default, [], cwd=clone)
+
+    text = (clone / "deep" / "er" / "REQUIREMENTS.md").read_text()
+    other = (clone / "notes.md").read_text()
+    assert (code, "| PL267 | main's row |" in text, "| PL268 | the branch's row |" in text,
+            "| PL267 | main note |" in other, "| PL267 | branch note |" in other,
+            git(clone, "status", "--porcelain=v1", "--untracked-files=all")) == (
+        0, True, True, True, True, "")
+
+
+def _4922_rebase(monkeypatch, tmp_path, run_cli, rebase_onto_default, base, branch, main):
+    """Rebase a clone whose branch wrote <branch> over <base> onto an origin main that wrote <main>; the rebased file."""
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "REQUIREMENTS.md").write_text(base)
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/4922-a-run")
+    (clone / "REQUIREMENTS.md").write_text(branch)
+    git(clone, "commit", "-q", "-am", "docs: the run's rows (#4922)")
+    (seed / "REQUIREMENTS.md").write_text(main)
+    git(seed, "commit", "-q", "-am", "docs: another run's rows (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, _, _ = run_cli(rebase_onto_default, [], cwd=clone)
+
+    return code, (clone / "REQUIREMENTS.md").read_text(), git(clone, "status", "--porcelain=v1", "--untracked-files=all")
+
+
+def _4922_table(unit, rows):
+    return f"## {unit}\n\n| ID | Requirement | Why |\n|---|---|---|\n" + "".join(
+        f"| {i} | {text} | because |\n" for i, text in rows) + "\n"
+
+
+@pytest.mark.process("git: a real clone whose branch reworded a row the moved origin main still holds under its ID")
+def test_4922_a_row_the_branch_reworded_keeps_its_id_after_the_rebase(monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    a, b = [("PL1", "a one"), ("PL2", "a two")], [("PL3", "b one")]
+    code, text, status = _4922_rebase(
+        monkeypatch, tmp_path, run_cli, rebase_onto_default,
+        base=_4922_table("a.md", a) + _4922_table("b.md", b),
+        branch=_4922_table("a.md", [("PL1", "a one"), ("PL2", "a two, reworded")]) + _4922_table("b.md", b),
+        main=_4922_table("a.md", a) + _4922_table("b.md", [*b, ("PL4", "main's row")]))
+
+    assert (code, "| PL2 | a two, reworded |" in text, "| PL4 | main's row |" in text, "PL5" in text, status) == (
+        0, True, True, False, "")
+
+
+@pytest.mark.process("git: a real clone whose branch added two rows whose IDs the moved origin main also added")
+def test_4922_two_branch_rows_whose_ids_the_new_base_took_get_two_distinct_free_ids(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    a, b = [("PL1", "a one")], [("PL2", "b one")]
+    code, text, status = _4922_rebase(
+        monkeypatch, tmp_path, run_cli, rebase_onto_default,
+        base=_4922_table("a.md", a) + _4922_table("b.md", b),
+        branch=_4922_table("a.md", a) + _4922_table("b.md", [*b, ("PL3", "branch three"), ("PL4", "branch four")]),
+        main=_4922_table("a.md", [*a, ("PL3", "main three"), ("PL4", "main four")]) + _4922_table("b.md", b))
+
+    assert (code, "| PL3 | main three |" in text, "| PL4 | main four |" in text,
+            "| PL5 | branch three |" in text, "| PL6 | branch four |" in text, status) == (0, True, True, True, True, "")

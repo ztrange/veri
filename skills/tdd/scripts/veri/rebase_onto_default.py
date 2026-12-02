@@ -51,6 +51,35 @@ def union_graded(path):
     git("add", path, text=True)
 
 
+ROW_ID = re.compile(r"\|\s*([A-Za-z]+)(\d+)\s*\|")
+
+
+def renumber_requirement_ids(onto):
+    """Renumber each row the rebase left sharing its ID in a REQUIREMENTS.md with a row of <onto>'s file (#4922).
+
+    Only a duplicated ID moves, and only the copy <onto> does not hold: a row the branch reworded keeps its ID."""
+    paths = [p for p in output("diff", "--name-only", onto, "HEAD").splitlines()
+             if pathlib.PurePath(p).name == "REQUIREMENTS.md"]
+    changed = []
+    for path in paths:
+        old = git("show", f"{onto}:{path}", text=True, stdout=subprocess.PIPE,
+                  stderr=subprocess.DEVNULL).stdout.splitlines()
+        lines = pathlib.Path(path).read_text().splitlines(keepends=True)
+        ids = [m.groups() for m in map(ROW_ID.match, lines) if m]
+        used = set(ids)
+        for n, line in enumerate(lines):
+            m = ROW_ID.match(line)
+            if m and ids.count(m.groups()) > 1 and line.rstrip("\n") not in old:
+                top = max(int(d) for p, d in used if p == m.group(1))
+                used.add((m.group(1), str(top + 1)))
+                lines[n] = line.replace(m.group(0), f"| {m.group(1)}{top + 1} |", 1)
+                changed.append(path)
+        pathlib.Path(path).write_text("".join(lines))
+    if changed:
+        git("commit", "-q", "-m", "docs: renumber requirement rows the rebase base already holds",
+            "--", *sorted(set(changed)), text=True, stdout=subprocess.DEVNULL, check=True)
+
+
 def record_branch_base(onto, done, doing=None):
     """Re-record a run branch's base as <onto>, the record a resume reads its fast command at (#4374).
 
@@ -174,6 +203,7 @@ def rebase(argv):
                       f" {' '.join(str(p) for p in kept_files())}")
     if outcome:
         return outcome
+    renumber_requirement_ids(onto)
     # A run's branch now sits on <onto>: re-record its branch base.
     if record_branch_base(onto, 0):
         return 2
