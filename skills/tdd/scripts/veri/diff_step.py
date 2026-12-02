@@ -19,6 +19,8 @@ USAGE = "usage: diff-step.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+# The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
+REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
@@ -193,7 +195,7 @@ def owed_regrade(n, wt, step, values):
     if any(unit.partition("#")[0] not in changed for unit in units) or not fast_tier_clean(n, wt):
         return False
     path = run_dir.ledger(wt, n)
-    texts = ["regrade `%s` ⟦skill-edit⟧" % unit for unit in units]
+    texts = [REGRADE % unit for unit in units]
     if add_ledger_step.add(path, "after", step, texts, regrade=True) != 0:
         raise fused.Stop("verify", "add-ledger-step.sh refused the regrade steps", 2)
     paths = [path, fused_step.added_file(path)]

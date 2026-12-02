@@ -2404,3 +2404,38 @@ def test_the_verify_trace_rows_leaf_is_launched_as_detach_leaf_sh_supervise_sh_v
 
     assert [argv[:4] for argv in launches] == [["detach-leaf.sh", "supervise.sh", "verify-trace-rows", "run-leaf.sh"]], (
         code, out, err, launches)
+
+
+def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_refreshes_graded_launches_no_author_and_its_half_ticks(tmp_path, skill_edit, run_cli):
+    """The ⟦skill-edit⟧ ⟦added⟧ step diff-step.sh appends after a ⟦branch-repair⟧ whose prose owes a grade, its line
+    as add_ledger_step writes it, names the unit, is no "added step graded PASS before any author ran" refusal: it
+    grades PASS, commits the refreshed GRADED line with no author, exits 3, and skill-edit-half.sh takes that 3 as a
+    tick."""
+    grade_prose = importlib.import_module("veri.grade_prose")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+    diff_step = importlib.import_module("veri.diff_step")
+    ledger = importlib.import_module("veri.ledger")
+    half = importlib.import_module("veri.skill_edit_half")
+
+    def grade(path, unit):
+        grade_prose.record_graded(unit, grade_prose.signature(path, unit), "g2")
+        return 0, ""
+
+    case = skill_edit(unit="The widget is painted blue.\n", grade=grade)
+    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    stale = (tmp_path / "GRADED").read_text()
+    repair = "fix what verify-branch rejected ⟦diff-checked⟧ ⟦branch-repair⟧"
+    (tmp_path / ".tdd").mkdir()
+    plan = tmp_path / ".tdd" / "issue-12.md"
+    plan.write_text("# Plan\n\n- [x] %s\n" % repair)
+    assert add_ledger_step.add(str(plan), "after", repair, [diff_step.REGRADE % "unit.md"], regrade=True) == 0
+    step = [line for line in plan.read_text().splitlines() if line.startswith("- [ ] ")][0][len("- [ ] "):]
+
+    code, out, err = run_cli(case.step, ["--added", step, str(tmp_path / "issue.md"), ledger.unit_of(step)])
+
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    assert (ledger.is_skill_edit(step), ledger.is_added(step), ledger.unit_of(step)) == (True, True, "unit.md")
+    assert (code, case.launched, "before any author ran" in err) == (3, [], False), (code, err)
+    assert len(commits) == 1 and "GRADED" in commits[0] and (tmp_path / "GRADED").read_text() != stale, commits
+    assert half.author_code(1, "%d\n" % code) == 3
