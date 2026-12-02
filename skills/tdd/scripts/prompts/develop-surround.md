@@ -37,8 +37,10 @@ outside it.
    `(#<issue>)`: it is the step's Surround commit, which the verifier judges.
 8. Propose the region's mutant table: one `MUTANT: <file> | <old> | <new>` line per mutant, each
    a literal replacement inside the region (`<old>` is text of `<file>`, `<new>` what replaces it)
-   that your cases should catch: a flipped condition, a dropped branch, a changed constant. A
-   script, not you, runs every row against your cases; a mutant they leave green sends the step
+   that your cases should catch: a flipped condition, a dropped branch, a changed constant.
+   Each row's `<old>` must occur **exactly once** in `<file>`: where the text you mean to change
+   occurs more than once, extend `<old>` (and `<new>` alike) with surrounding text from its own
+   line, then neighbouring lines, until it does. A script, not you, runs every row against your cases; a mutant they leave green sends the step
    back, and a table shorter than `VERI_SURROUND_MUTANTS` (default 5) rows is owed more.
    When the spec's acceptance criteria carry `MUTATION:` lines (the criteria `coverage-blocker.sh`
    writes when a refactor refused this region), each is a row your table owes: write it as a
