@@ -276,12 +276,10 @@ def _superseded(report, step, own_id=None):
 
 def _unresolved_superseded(report, step, own_id):
     own = _recorded_cases(step)
-    for claim in _claims(report, "SUPERSEDED"):
-        case = _superseded_claim_case(claim)
-        if (case and case not in own and not _is_own(case, own_id) and not os.path.isfile(case)
-                and (_exists(case) is None or len(_defining_files(case)) > 1)):
-            return True
-    return False
+    cases = (_superseded_claim_case(claim) for claim in _claims(report, "SUPERSEDED"))
+    return [case for case in cases
+            if case and case not in own and not _is_own(case, own_id) and not os.path.isfile(case)
+            and (_exists(case) is None or len(_defining_files(case)) > 1)]
 
 
 def _reroutes(step):
@@ -511,7 +509,9 @@ def main(argv):
     if case is None and ghosts:
         write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
         return 2
-    if case is None and _unresolved_superseded(argv[0], step, argv[1]):
+    unresolved = _unresolved_superseded(argv[0], step, argv[1]) if case is None else []
+    if unresolved:
+        write(sys.stderr, "the superseded case %s is defined in no test file or in several" % " ".join(unresolved))
         return 2
     if case is None and (_unparseable_claim(argv[0], argv[1]) or not rerouted and (
             _existing_other(_named_cases(argv[0]), argv[1])
