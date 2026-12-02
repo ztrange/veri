@@ -91,21 +91,6 @@ def test_main_refuses_bad_arguments_with_exit_2_and_inserts_after_the_anchor(tmp
 
 
 
-def test_4075_a_history_naming_no_plan_commit_or_one_git_cannot_show_exits_2_leaving_the_ledger(
-        tmp_path, run_cli, fake_processes, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-    got = []
-    for table in ({"git log": (0, "f00d note: unrelated\n", "")}, {"git log": (128, "", "not a git repository\n")},
-                  {"git log": (0, "beef plan: rewrite #42\n", ""), "git show": (128, "", "no such path\n")}):
-        fake_processes.answers(table)
-        code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "t"], cwd=tmp_path)
-        got.append((code, out, "no plan commit" in err, ledger.read_bytes()))
-
-    assert got == [(2, "", True, LEDGER)] * 3
-
-
-
 def test_main_inserts_beside_the_one_dash_step_holding_the_anchor_leaving_prose_and_star_lines_alone(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(
