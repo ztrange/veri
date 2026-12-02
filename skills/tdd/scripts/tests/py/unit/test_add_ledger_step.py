@@ -1707,3 +1707,16 @@ def test_4953_main_inserts_added_steps_past_the_verified_plans_step_count_one_ca
 
     text = ledger.read_bytes().decode()
     assert (codes, text.count("⟦added⟧"), "## Owed steps" in text) == ([0] * 5, 5, False)
+
+
+def test_4953_main_inserts_the_same_steps_with_exit_0_when_the_retired_growth_knobs_are_set_malformed_or_to_zero(
+        tmp_path, run_cli, add_ledger_step):
+    percent = "VERI_STEP_GROWTH" + "_PERCENT"
+    ledger = tmp_path / "issue-42.md"
+    outcomes = []
+    for env in (None, {percent: "abc"}, {percent: "0"}, {"VERI_STEP_GROWTH": "18"}):
+        ledger.write_bytes(LEDGER)
+        code = run_cli(add_ledger_step, [str(ledger), "after", "c three", "grown one", "grown two"], env=env)[0]
+        outcomes.append((code, ledger.read_bytes().decode()))
+
+    assert outcomes[1:] == [outcomes[0]] * 3 and outcomes[0][0] == 0

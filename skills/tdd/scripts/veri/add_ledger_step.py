@@ -349,11 +349,6 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     code = one_per_run_exit(request, lines)
     if code is not None:
         return code
-    if tunables.is_set("VERI_STEP_GROWTH"):
-        return entry.refuse("add-ledger-step.sh: " + ledger_growth.RETIRED)
-    percent = tunables.get("VERI_STEP_GROWTH_PERCENT")
-    if not tunables.parses("VERI_STEP_GROWTH_PERCENT", percent):
-        return entry.refuse("add-ledger-step.sh: VERI_STEP_GROWTH_PERCENT must be a whole number >= 0: " + percent)
     out = []
     inserted_lines = []
     for line in lines:
