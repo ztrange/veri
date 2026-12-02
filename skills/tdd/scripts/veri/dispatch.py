@@ -234,14 +234,17 @@ def _stalled(state, world):
 BLOCKED_LINE = "queue-blocked "
 
 
+def _restarting(world, live):
+    """The run worktrees whose conductor restart is in flight: not live, yet not gone."""
+    return {i for i in world.run_worktrees() if i not in live and world.restarting(i)}
+
+
 def _launch_into_a_free_slot(state, world, live):
     """Launch the first launchable issue while fewer than the target runs hold a slot and nothing pauses launching."""
     ledger = state.previous and world.has_ledger(state.previous)
     held = len(live) + len(state.pending)
     if held < state.target:
-        held = len(live) + len(set(state.pending) | {
-            i for i in world.run_worktrees()
-            if i not in live and world.restarting(i)})
+        held = len(live) + len(set(state.pending) | _restarting(world, live))
     if not (held < state.target and (state.previous is None or ledger)
             and world.clock() >= state.resume_at
             and (state.held_at is None or world.clock() - state.held_at >= int(overlap_poll()))):
@@ -266,7 +269,7 @@ def _launch_into_a_free_slot(state, world, live):
         elif str(failure):
             world.complain(str(failure))
             return 2
-        elif not live and not state.pending:
+        elif not live and not state.pending and not _restarting(world, live):
             world.say("queue-empty\n")
             return 3
         return None
