@@ -46,6 +46,16 @@ committed nothing is checked, never trusted. With nothing committed it routes th
 `<base directory>/DRAFT-PR.md`, *A possible bug*, sets out, then ticks the step. The `⟦quality-repair⟧` step it causes, within `VERI_QUALITY_REPAIRS`, runs as any
 `⟦diff-checked⟧` step does: `develop-diff`, then the blind `verify-diff`.
 
+**Prose a repair left owing.** On a `⟦branch-repair⟧` step, after those two checks, `diff-step.sh`
+runs `prose-owed.sh .`. When it exits 1 listing only units whose files
+`git diff --name-only <step base>..HEAD` names, and the fast tier, run through
+`timed-test-run.sh fast`, fails on nothing else (exit 0, or exit 1 or 2 with cases passed and none
+failed or in error), no `verify-diff` judges the step: it appends after it one
+``regrade `<unit>` ⟦skill-edit⟧`` step per listed unit through `add-ledger-step.sh`, commits the
+ledger as a `plan:` commit and ticks the repair step. Each regrade step, run as
+`<base directory>/SKILL-EDIT.md` sets out, signs the prose the repair edited, which no leaf may do.
+Every other case goes to `verify-diff` as before.
+
 The verifier's verdict closes the `⟦diff-checked⟧` step:
 
 - **The flip of a `⟦test-quality⟧` step.** Such a step fixes one test case (`<base directory>/DRAFT-PR.md`),
