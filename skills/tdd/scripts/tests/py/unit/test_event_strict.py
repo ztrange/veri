@@ -221,3 +221,13 @@ def test_strict_refuses_the_retired_unpinnable_step_event_with_2(clone, tmp_path
 
     assert code == 2, err
     assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []
+
+
+def test_4879_strict_event_sh_writes_a_done_event_naming_its_run_by_its_issue(clone, tmp_path, monkeypatch, run_cli):
+    import json
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["done", "pr=issue#7"], env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 0, err
+    assert [json.loads(line)["pr"] for line in (clone / ".tdd" / "events.jsonl").read_text().splitlines()] == ["issue#7"]

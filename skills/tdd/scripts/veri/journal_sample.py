@@ -17,6 +17,7 @@ import event_table
 TS = 1767225600
 AWAKE = b"86400"
 VALUES = {"whole": "3", "decimal": "0.25", "url": "https://github.com/acme/widgets/pull/7",
+          "pr": "https://github.com/acme/widgets/pull/7",
           "sha": "0123456789abcdef0123456789abcdef01234567", "json": '{"claude-sonnet-5-5": {"inputTokens": 3}}',
           "text": "sample text"}
 
