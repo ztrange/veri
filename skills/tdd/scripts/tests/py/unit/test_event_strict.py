@@ -231,3 +231,13 @@ def test_4879_strict_event_sh_writes_a_done_event_naming_its_run_by_its_issue(cl
 
     assert code == 0, err
     assert [json.loads(line)["pr"] for line in (clone / ".tdd" / "events.jsonl").read_text().splitlines()] == ["issue#7"]
+
+
+def test_4879_strict_event_sh_refuses_a_done_event_whose_pr_names_no_issue_number(clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    codes = [run_cli(event, ["done", f"pr={pr}"], env={"VERI_ISSUE": "7"}, cwd=clone)[0]
+             for pr in ("issue#", "issue#x", "issue")]
+
+    assert codes == [2, 2, 2]
+    assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []
