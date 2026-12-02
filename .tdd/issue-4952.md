@@ -8,4 +8,4 @@
 - [x] `skills/tdd/SCRIPTS.md` gains an entry for `$S/count-criteria.sh <body-file>`, with this issue's requirement rows under the unit and graded, so `make unreachable` no longer lists `count-criteria.sh` ⟦skill-edit⟧ ⟦criterion 2⟧
 - [x] `docs/adr/0041-issue-size-is-a-filing-rule.md` records that an issue's size is bounded when it is filed and never gated in a run, citing ADR-0006 (no hard "too big" bail), which it extends ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] `skills/vfile/SKILL.md` caps an issue at four acceptance criteria, runs `count-criteria.sh` on the body before the filing `gh api` call and re-slices on exit 1, chains the slices with `## Blocked by`, counts criteria in the sweep with `legacy` exempt, and offers no escape hatch, with this issue's requirement rows under the unit and graded ⟦skill-edit⟧ ⟦criterion 4⟧
-- [ ] `skills/tdd/scripts/prose-owed.sh .` exits 0 ⟦full-suite⟧ ⟦criterion 4⟧
+- [x] `skills/tdd/scripts/prose-owed.sh .` exits 0 ⟦full-suite⟧ ⟦criterion 4⟧
