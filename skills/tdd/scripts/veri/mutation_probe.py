@@ -80,6 +80,10 @@ def main(argv):
                 return 2
     path = Path(argv[0])
     saved = path.read_bytes()
+    occurrences = saved.count(argv[1].encode())
+    if occurrences > 1:
+        sys.stderr.write(f"mutation-probe.sh: {argv[1]} has {occurrences} occurrences, not one\n")
+        return 2
     mutated = saved.replace(argv[1].encode(), argv[2].encode())
     if mutated == saved:
         sys.stderr.write("mutation-probe.sh: file not mutated\n")
