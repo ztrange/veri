@@ -3426,7 +3426,7 @@ def test_cli_leaves_no_process_of_a_killed_leafs_group_alive_when_the_supervisor
             unkilled[name] = err
         return code, (work / ".tdd" / "develop-red.exit").read_bytes(), why and why.group(1), left
 
-    ignoring_child = "(trap '' TERM; exec sleep 5) & echo $! > child-pid; wait"
+    ignoring_child = "(trap '' TERM; exec sleep 60) & echo $! > child-pid; sleep 5"
     monkeypatch.setattr(signal, "signal", lambda *_: None)
     real_signal(signal.SIGTERM, signal.SIG_IGN)
     try:
