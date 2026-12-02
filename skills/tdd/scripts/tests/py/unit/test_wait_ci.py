@@ -3126,7 +3126,9 @@ def test_main_exits_0_on_a_no_checks_pr_whose_push_only_workflow_sits_beside_a_g
 
 def ready_pr_checks(fake_processes, tmp_path, runs):
     """Fakes the clock, 30 s on per read, and gh for a ready, mergeable PR whose head's check-run
-    page answers runs["now"]; answers the working directory to call wait-ci.sh in."""
+    page answers runs["now"] and whose one workflow, ci.yml, triggers on pull_request; answers the
+    working directory to call wait-ci.sh in."""
+    import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     pull = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
@@ -3147,6 +3149,11 @@ def ready_pr_checks(fake_processes, tmp_path, runs):
             return 0, json.dumps({"total_count": len(runs["now"]), "check_runs": runs["now"]}), ""
         if line.startswith(f"{COMMITS}/check-runs?page="):
             return 0, json.dumps({"total_count": 0, "check_runs": []}), ""
+        if ".github/workflows/ci.yml" in line:
+            return 0, json.dumps({"name": "ci.yml", "type": "file", "encoding": "base64",
+                                  "content": base64.b64encode(b"on: pull_request\n").decode()}), ""
+        if ".github/workflows" in line:
+            return 0, json.dumps([{"name": "ci.yml", "type": "file", "path": ".github/workflows/ci.yml"}]), ""
         return 1, "", f"unexpected: {line}\n"
 
     fake_processes(answer)
@@ -3190,3 +3197,21 @@ def test_4992_a_ready_prs_head_whose_checks_stay_skipped_is_re_readied_no_more_t
     _, calls = call_until_settled(run_cli, wait_ci, work)
 
     assert (calls > 1, len(re_readied) <= wait_ci.REREADY_BOUND) == (True, True)
+
+
+def test_4992_a_ready_prs_head_with_no_run_for_the_no_run_wait_is_re_readied_and_exits_0_once_a_green_run_answers(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    runs = {"now": []}
+    re_readied = []
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        runs["now"] = [check_run("gates", FULL_SHA, "completed", "success")]
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    monkeypatch.setenv("VERI_CI_NO_RUN_WAIT", "60")
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    code, _ = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, len(re_readied)) == (0, 1)
