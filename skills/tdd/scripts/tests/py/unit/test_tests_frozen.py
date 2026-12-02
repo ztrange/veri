@@ -122,6 +122,21 @@ def test_record_accepts_a_red_case_qualified_by_its_enclosing_describe_and_write
     assert (result, (tmp_path / ".tdd" / "x.record").is_file()) == ((0, "", ""), True)
 
 
+def test_record_accepts_a_red_case_qualified_by_its_describe_joined_by_one_space_jest_form_4911(
+        tmp_path, run_cli, tests_frozen):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "a.test.ts").write_text(
+        "describe('a lead told in simulation mode', () => {\n  it('clears the mark', () => {\n"
+        "    expect(1).toBe(1)\n  })\n})\n")
+
+    result = run_cli(
+        tests_frozen,
+        ["record", ".tdd/x.record", "--red-case", "a.test.ts::a lead told in simulation mode clears the mark",
+         "a.test.ts"], cwd=tmp_path)
+
+    assert (result, (tmp_path / ".tdd" / "x.record").is_file()) == ((0, "", ""), True)
+
+
 def test_record_accepts_a_red_case_qualified_by_two_nested_describes_4870(tmp_path, run_cli, tests_frozen):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "a.test.ts").write_text(
