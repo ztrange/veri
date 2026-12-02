@@ -58,9 +58,11 @@ def signed_rows(root, unit):
 
 
 def row_move_refusal(steps, root):
-    """A plain step naming a row of a signed unit a later skill-edit step regrades is red by construction (#3302):
-    the unit owes a grade from that plain step until the skill-edit step signs it. So is a plain step naming a file
-    not yet in the repo that a later skill-edit step names as its unit: that step creates an unsigned unit."""
+    """A diff-checked step naming a row of a signed unit a later skill-edit step regrades is red by construction
+    (#3302): the unit owes a grade from that step until the skill-edit step signs it. An unmarked Red/Green step
+    naming the row builds what it states, which the later skill-edit step then signs (#4923). A plain step naming a
+    file not yet in the repo that a later skill-edit step names as its unit is red as well: that step creates an
+    unsigned unit."""
     texts = [record[-1] for record in steps]
     for later, step in enumerate(texts):
         if not ledger.is_skill_edit(step):
@@ -69,8 +71,9 @@ def row_move_refusal(steps, root):
         if unit is None:
             continue
         earlier_plain = [plain for plain in texts[:later] if not ledger.is_skill_edit(plain)]
+        earlier_checked = [plain for plain in earlier_plain if ledger.has_kind(plain, "⟦diff-checked⟧")]
         for row_id in signed_rows(root, unit):
-            plain = first_naming(earlier_plain, r"(?<!\w)" + re.escape(row_id) + r"(?!\w)")
+            plain = first_naming(earlier_checked, r"(?<!\w)" + re.escape(row_id) + r"(?!\w)")
             if plain:
                 return f"step names row {row_id} of signed unit {unit}, which a later skill-edit step signs: {plain}"
         new_file = unit.partition("#")[0]

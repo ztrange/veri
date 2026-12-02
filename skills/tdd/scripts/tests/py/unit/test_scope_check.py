@@ -552,6 +552,17 @@ def test_3302_a_ledger_breaking_both_the_tag_and_the_row_move_rules_is_refused_f
     assert (code, "more than one criterion tag" in err, "signed unit" in err) == (1, True, False)
 
 
+def test_4923_an_unmarked_red_green_step_naming_a_signed_row_before_its_skill_edit_step_passes(
+    tmp_path, run_cli, scope_check
+):
+    _signed_units_repo(tmp_path)
+
+    result = _check(tmp_path, run_cli, scope_check,
+                    "build what row PIN1 states in `skills/tdd/scripts/x.py` ⟦criterion 1⟧", SIGN_PIN)
+
+    assert result == (0, "")
+
+
 def test_4307_a_skill_edit_step_on_a_backticked_heading_unit_with_its_heading_is_not_refused(
     tmp_path, run_cli, scope_check
 ):
