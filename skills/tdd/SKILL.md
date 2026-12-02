@@ -511,15 +511,14 @@ of at scoping time.
    rename the step's module with a `_process` or `_cli` suffix. It exits 1 when a step
    carries more than one `⟦criterion k⟧` tag, naming the line: rewrite the plan so each such step
    serves one criterion, splitting it where needed. It exits 1, naming the step and the unit, when a
-   step not marked `⟦skill-edit⟧` precedes the `⟦skill-edit⟧` step of a unit U and names U's file
-   while it is not yet in the repo, or, while U's `GRADED` file signs U, the ID (a whole word)
-   of a row under `## U` in the `REQUIREMENTS.md` beside U's file: its suite would be red until U is
-   signed; fold the change into U's `⟦skill-edit⟧` step. Rerun it after an exit 1. It
-   exits 2, naming the unit, when a `⟦skill-edit⟧` step's unit (its first path-shaped backticked
+   `⟦diff-checked⟧` step precedes unit U's `⟦skill-edit⟧` step and names U's file not yet in the
+   repo, or, while U's `GRADED` file signs U, a row ID (a whole word) under `## U` in the
+   `REQUIREMENTS.md` beside U's file: its suite would be red until U is signed; fold the change into
+   U's `⟦skill-edit⟧` step. Other steps naming them pass, a Red/Green step implementing U's rows
+   among them. Rerun it after an exit 1. It exits 2, naming the unit, when a `⟦skill-edit⟧` step's unit (its first path-shaped backticked
    token) has no `### <unit>` or `### <unit> (new)` heading in the spec's `## Requirements`, or the spec
    has no `## Requirements` at all, or the step has no such token (stderr
-   `no path-shaped unit for skill-edit step: <step>`). Exit 1 or 2 writes no `plan` event and commits nothing, so a
-   multi-tag step is never committed; exit 0 commits:
+   `no path-shaped unit for skill-edit step: <step>`). Exit 1 or 2 writes no `plan` event and commits nothing; exit 0 commits:
    `git add .tdd/issue-<n>.md && git commit -m "plan: scope #<n> into <k> steps (#<n>)"`.
 
    **Every ledger commit after this plan commit is checked for growth.** Before it is made, run
