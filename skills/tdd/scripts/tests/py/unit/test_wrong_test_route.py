@@ -4607,3 +4607,20 @@ def test_main_4929_exits_2_naming_a_test_spelled_contradicted_ghost_even_when_wr
         wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
 
     assert (code, stdout, ghost in stderr) == (2, "", True)
+
+
+def test_main_4929_exits_2_naming_a_Test_class_spelled_contradicted_ghost_even_when_wrong_test_names_a_defined_case(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    (suite / "test_tick_ledger.py").write_text(
+        "def test_main_returns_zero():\n    pass\n\n\ndef test_each_listed_unit_is_ticked():\n    pass\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\nWRONG_TEST: test_each_listed_unit_is_ticked\nCONTRADICTS: TestFooBar\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
+
+    assert (code, stdout, stderr) == (2, "", "the contradicted case TestFooBar is defined in no test file\n")
