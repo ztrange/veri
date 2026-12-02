@@ -170,9 +170,9 @@ def is_anchor_step(line, anchor):
     return anchor in line and ledger_steps(line)
 
 
-def write_ledger(path, text, appended=""):
+def write_ledger(path, text):
     open(path, "ab").close()
-    replace_ledger(path, (text + appended).encode(errors=BYTES))
+    replace_ledger(path, text.encode(errors=BYTES))
 
 
 def record_insertions(path, steps, awake):
@@ -286,15 +286,6 @@ def one_per_run_exit(request, lines):
     return None
 
 
-def write_owed_steps(request, lines, terminated):
-    headings = [line for line in lines if line.startswith("## ")]
-    owed = "" if headings[-1:] == ["## Owed steps"] else "\n## Owed steps\n\n"
-    if not owed and lines is not terminated:
-        owed = "\n"
-    owed += "".join(f"- {text}\n" for text in request.texts)
-    write_ledger(request.path, read_ledger(request.path), owed)
-
-
 def main(argv):
     criterion = None
     planned = argv[:1] == ["--planned"]
@@ -337,9 +328,8 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     except OSError as error:
         warn(f"add-ledger-step.sh: {path}: {error.strerror}")
         lines = [""]
-    terminated = lines[:-1]
     if lines[-1] == "":
-        lines = terminated
+        lines = lines[:-1]
     records = ledger_steps("\n".join(lines))
     refusal = multi_tag_refusal(records)
     if refusal:
