@@ -1,0 +1,4 @@
+### `wrong-test-route.sh` on a green report whose routed contradicted case (named without a `<file>::` prefix) is defined in no test file or in several (the `where is None` refusal), exits 2 and writes a non-empty stderr reason naming that case ⟦criterion 1⟧
+- Large Module: Move Function — the module is 508 lines, over the 400-line limit. This is earlier code, outside this cycle's duplication-only scope.
+### `wrong-test-route.sh` on a green report whose routed contradicted case (named without a `<file>::` prefix) is defined in no test file or in several (the `where is None` refusal), exits 2 and writes a non-empty stderr reason naming that case ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the opening lines of the two #4929 tests in `test_wrong_test_route.py` (import, `suite` mkdir, writing the report, `run_cli`) follow a pattern used across the whole test file, so a fix would be a file-wide test helper.
