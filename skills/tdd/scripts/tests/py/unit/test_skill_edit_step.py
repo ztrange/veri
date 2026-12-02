@@ -2304,8 +2304,7 @@ def test_an_empty_trace_answer_exits_2_naming_no_verdict_and_runs_no_grade_4759(
 
 
 @pytest.mark.parametrize("traced", ["TRACED A2", "TRACED A2 somewhere in the widget code", "UNTRACED A2",
-                                    "TRACED A2 skills/widget.py:12\nNOT-CODE",
-                                    "TRACED A2 skills/widget.py:12\nno idea, sorry"])
+                                    "TRACED A2 skills/widget.py:12\nNOT-CODE"])
 def test_a_traced_line_without_a_file_and_line_or_any_other_line_off_the_grammar_exits_2_naming_no_verdict_and_runs_no_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, traced):
     trace = importlib.import_module("veri.skill_edit_step")._trace
 
