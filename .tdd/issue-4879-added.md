@@ -1,6 +1,6 @@
 - [x] criterion 1: repairs the fixture 'publish' in skills/tdd/scripts/tests/py/unit/test_plan_publish.py, reproduced by a case in skills/tdd/scripts/tests/py/unit/test_plan_publish.py ⟦fixture-repair⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_plan_publish.py ⟦suite-repair⟧ ⟦criterion 1⟧
 - [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_plan_publish.py ⟦suite-repair⟧ ⟦criterion 1⟧
-- [ ] `event.sh done pr=issue#<n>` under `VERI_EVENT_STRICT=1` exits 0 and writes the event, `veri/event_table.py` declaring `done`'s `pr` as a url or `issue#<digits>` ⟦criterion 1⟧
+- [x] `event.sh done pr=issue#<n>` under `VERI_EVENT_STRICT=1` exits 0 and writes the event, `veri/event_table.py` declaring `done`'s `pr` as a url or `issue#<digits>` ⟦criterion 1⟧
 - [ ] `event.sh done` under `VERI_EVENT_STRICT=1` with `pr=issue#`, `pr=issue#x` or `pr=issue` exits 2 and writes no event ⟦criterion 1⟧
 - [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_plan_publish.py ⟦suite-repair⟧ ⟦criterion 1⟧

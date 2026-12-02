@@ -25,8 +25,8 @@ import re
 
 COMMON = ("ts", "awake", "issue", "actor", "phase", "step", "event", "attempt", "skill_commit")
 # whole: decimal digits only; decimal: digits with at most one `.`; url: starts https:// or http://;
-# sha: 7 to 40 lowercase hex digits; json: parses as JSON; text: any string.
-FORMATS = ("whole", "decimal", "url", "sha", "json", "text")
+# pr: a url or issue#<digits>; sha: 7 to 40 lowercase hex digits; json: parses as JSON; text: any string.
+FORMATS = ("whole", "decimal", "url", "pr", "sha", "json", "text")
 CONTEXT = ("issue:whole,empty actor:text,empty phase:text,empty step:text,empty event:text attempt:whole,empty"
            " skill_commit:text,empty")
 
@@ -59,7 +59,7 @@ EVENTS = {
     "criterion-unticked": "matcher:text,empty",
     "deviated": "rule:(graded-edit|tests-frozen) step:whole reason:text",
     "diff-leaf-deviation": "leaf:text base:sha head:sha commits:whole",
-    "done": "pr:url wall_seconds?:whole awake_seconds?:whole lane?:text",
+    "done": "pr:pr wall_seconds?:whole awake_seconds?:whole lane?:text",
     "exit": "status:whole cause?:text secs:whole name?:text",
     "grading": "unit:text verdict:(PASS|REJECT) failing:text,empty cost_usd:decimal id:text effort:text",
     "launch": "name:text cmd:text model:text,empty effort?:(low|medium|high|xhigh|max)",
@@ -163,6 +163,7 @@ def format(event, key):
 
 
 PATTERNS = {"whole": r"[0-9]+", "decimal": r"(?=.*[0-9])[0-9]*\.?[0-9]*", "url": r"https?://.*",
+            "pr": r"https?://.*|issue#[0-9]+",
             "sha": r"[0-9a-f]{7,40}",
             "text": r".*"}
 
