@@ -1,1 +1,2 @@
 - [x] criterion 1: repairs the fixture 'publish' in skills/tdd/scripts/tests/py/unit/test_plan_publish.py, reproduced by a case in skills/tdd/scripts/tests/py/unit/test_plan_publish.py ⟦fixture-repair⟧ ⟦added⟧ ⟦criterion 1⟧
+- [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_plan_publish.py ⟦suite-repair⟧ ⟦criterion 1⟧
