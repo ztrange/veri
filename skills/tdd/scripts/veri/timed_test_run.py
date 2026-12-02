@@ -3,8 +3,6 @@
 The report is a declared quiet command's own output, a foreign tree's changed run's last TAIL lines, else the bounded
 report."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import contextlib
-import io
 import os
 import re
 import subprocess
@@ -83,12 +81,10 @@ def main(argv):
     if tier == "changed" and command[:2] == ["make", "test"] and not any(a.startswith("TESTS=") for a in command[2:]):
         return entry.refuse("timed-test-run.sh: changed tier refuses 'make test' naming no TESTS= suites")
     if tier == "changed":
-        listing = io.StringIO()
-        with contextlib.redirect_stdout(listing):
-            listed = affected_suites.main(["HEAD"])
+        listed, paths = affected_suites.listing("HEAD")
         if listed not in (0, 3):
             return entry.refuse(f"timed-test-run.sh: affected-suites.sh exited {listed}")
-        missing = [path for path in listing.getvalue().split() if path not in suites.split()]
+        missing = [path for path in paths if path not in suites.split()]
         if missing:
             return entry.refuse("timed-test-run.sh: suites omit the affected suites: " + " ".join(missing))
     top = event.toplevel()
