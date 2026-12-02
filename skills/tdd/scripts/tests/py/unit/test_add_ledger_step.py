@@ -1695,3 +1695,15 @@ def test_4760_main_appends_a_quality_repair_step_with_no_added(tmp_path, run_cli
 
     assert (code, out, settled(err), ledger.read_bytes().decode()) == (
         0, "", NOT_DURABLE, LEDGER.decode() + f"- [ ] {text} ⟦criterion 3⟧\n")
+
+
+def test_4953_main_inserts_added_steps_past_the_verified_plans_step_count_one_call_after_another_each_with_exit_0_and_writes_no_owed_steps(
+        tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_bytes(LEDGER)
+    texts = ["grown %d" % i for i in range(5)]
+
+    codes = [run_cli(add_ledger_step, [str(ledger), "after", "c three", text])[0] for text in texts]
+
+    text = ledger.read_bytes().decode()
+    assert (codes, text.count("⟦added⟧"), "## Owed steps" in text) == ([0] * 5, 5, False)
