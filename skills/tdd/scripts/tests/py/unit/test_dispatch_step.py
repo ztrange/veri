@@ -277,3 +277,18 @@ def test_4838_an_empty_queue_with_a_restarting_pending_run_prints_no_queue_empty
     state, code = dispatch.step(state, world)
 
     assert (code, world.said, state.pending) == (None, [], ["7"])
+
+
+@pytest.mark.parametrize("restarting, expected", [
+    (["7"], (None, [])),
+    ([], (3, ["queue-empty\n"])),
+], ids=["a-restarting-run-keeps-watching", "no-restarting-run-is-queue-empty"])
+def test_4964_an_empty_queue_with_a_restarting_run_not_yet_seen_prints_no_queue_empty_and_keeps_watching(
+        dispatch, restarting, expected):
+    unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable("")
+    world = FakeWorld({"queue": unreadable, "worktrees": ["7"], "restarting": restarting})
+    state = dispatch.State(target=2)
+
+    state, code = dispatch.step(state, world)
+
+    assert (code, world.said) == expected
