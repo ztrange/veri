@@ -1,8 +1,10 @@
 """The marks wait-ci.sh keeps under a run's `.tdd/` for a pull request head, so calls remember what an earlier one saw.
 
-Four kinds, each `ci-<kind>-<sha>` holding a decimal and a newline: `deadline` (when the wait for the head's checks
-ends), `queued` (when its checks were first seen queued), `none` (when it was first seen with no check at all) and
-`head` (when the pull request was first seen reporting a head other than the wanted sha).
+Six kinds, each `ci-<kind>-<sha>` holding a decimal and a newline: `deadline` (when the wait for the head's checks
+ends), `queued` (when its checks were first seen queued), `none` (when it was first seen with no check at all),
+`head` (when the pull request was first seen reporting a head other than the wanted sha), `reready` (how many times
+the pull request was re-readied for the head) and `skipped` (when its checks were first seen all skipped).
+`fresh_window` drops the first four.
 `run` is the directory holding the `.tdd/`; "" is the current directory, whose paths read `.tdd/ci-…`."""
 import os
 import sys

@@ -24,10 +24,11 @@
 # the first no-run sighting in .tdd/ci-none-<sha>, inherited by later calls for the same sha and
 # restarting for a new head.
 #
-# Re-ready (#4992): on a ready, mergeable PR, a head whose checks are all SKIPPED, or whose no-run
+# Re-ready (#4992): on a ready, mergeable PR, a head whose checks have all been SKIPPED for
+# SKIPPED_GRACE (60) secs since the first such sighting (.tdd/ci-skipped-<sha>), or whose no-run
 # grace ran out, re-readies the PR (draft, then ready, so ready_for_review fires with a ready payload)
-# up to REREADY_BOUND (2, veri/wait_ci.py) times per head, counted in .tdd/ci-reready-<sha>; each no-run re-ready restarts
-# the grace. A draft PR is never re-readied.
+# up to REREADY_BOUND (2, veri/wait_ci.py) times per head, counted in .tdd/ci-reready-<sha>; each
+# re-ready records a fresh deadline and restarts the no-run grace. A draft PR is never re-readied.
 #
 # A failed read is retried, doubling the sleep from VERI_POLL, at most 60 s each.
 #
