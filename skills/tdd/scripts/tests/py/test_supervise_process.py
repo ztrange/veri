@@ -3395,6 +3395,7 @@ def test_cli_leaves_no_process_of_a_killed_leafs_group_alive_when_the_supervisor
     import time
     real_signal = signal.signal
     clean_env(monkeypatch)
+    unkilled = {}
 
     def settle(pid):
         for _ in range(30):
@@ -3419,6 +3420,8 @@ def test_cli_leaves_no_process_of_a_killed_leafs_group_alive_when_the_supervisor
             text = (work / file).read_text().strip() if (work / file).exists() else ""
             left[file] = settle(int(text)) if text else "never recorded"
         why = re.search(r"killed-stuck — (no heartbeat|hard timeout)", err)
+        if code != 2 or "killed-stuck" not in err:
+            unkilled[name] = err
         return code, (work / ".tdd" / "develop-red.exit").read_bytes(), why and why.group(1), left
 
     ignoring_child = "(trap '' TERM; exec sleep 60) & echo $! > child-pid; wait"
@@ -3437,7 +3440,7 @@ def test_cli_leaves_no_process_of_a_killed_leafs_group_alive_when_the_supervisor
         (2, b"2\n", "no heartbeat", {"leaf-pid": False}),
         (2, b"2\n", "no heartbeat", {"leaf-pid": False, "child-pid": False}),
         (2, b"2\n", "hard timeout", {"leaf-pid": False, "child-pid": False}),
-    ]
+    ], "".join(f"\n{name} supervise stderr:\n{err}" for name, err in unkilled.items())
 
 
 SESSION_VARS = ("CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_HOST_SESSION_ID",
