@@ -11,7 +11,7 @@ description: >-
 Obeys `operator/PRINCIPLES.md` under the veri clone root (`git -C <base dir> rev-parse --show-toplevel`); read it first.
 
 You file **one** issue, on the repository this session was invoked in, of one kind: a bug, a
-refactor or a feature. You write no fix and run no tests yourself.
+refactor or a feature; a draft over the criteria cap is filed as a chain of them (*The issue body*). You write no fix and run no tests yourself.
 
 ## Inputs
 
@@ -58,6 +58,16 @@ reads the plan out of these headings. A draft's body has its own (*Draft mode*).
   outside `billing/` imports `billing/internal`"), each with a runnable check where one exists.
   A refactor with no checkable predicate is not filed; say why. For a feature: **each
   criterion is one behaviour, pinned by a case** (a test that fails until the behaviour exists).
+- **At most four acceptance criteria per issue.** The cap applies **at filing only**: a run never
+  refuses, splits or parks an issue for its criteria count, and an issue filed before the cap is
+  left as it is (ADR-0041). A sweep's covering and go-red criteria count toward the cap like any
+  other. An issue labelled **`legacy` is exempt**, since its criteria are characterization tests,
+  one per mutant, that write no production code.
+- **A draft over the cap is filed as a chain.** The first issue is the **thinnest end-to-end path**
+  through the behaviour, its criteria chosen by you, none prescribed; each later issue names the
+  one before it under `## Blocked by`, and the chain is filed in that order.
+- **There is no escape hatch.** A skeleton that needs more than four criteria is a sign the
+  criteria name components, not outside behaviours: re-slice it, never file it over the cap.
 - **A sweep** (the same fix at N sites) has **one covering criterion** plus **its guard's
   go-red criterion** (the guard, broken on purpose, goes red), not one criterion per site. The
   sites are **listed under `## Problem`**. This bounds criteria, not size: sites that group into
@@ -143,6 +153,11 @@ reported, not made** (P11).
    row takes the next free ID (one past the highest number the unit's own section holds for the
    prefix), and a row amending a held ID is written `<ID><reword>` with its full new text. Then
    re-run the check.
+5. **Count the criteria** (every issue but a `legacy` one). `$S` is `skills/tdd/scripts/`, reached
+   from this skill's base directory as `../tdd/scripts/`. Write the drafted body to a file and pass
+   it to `$S/count-criteria.sh <body-file>` **before** the filing call
+   (`gh api repos/{owner}/{repo}/issues`). Exit 1 means more than four criteria: re-slice the draft
+   (*The issue body*) and count each slice again. **Nothing is filed until it exits 0.**
 
 ## Labels
 
@@ -216,7 +231,7 @@ When no parent is found, the issue is still filed; the report says it has no par
 
 ## Report
 
-Report the **url** of the issue, **its kind** (and, when the kind was inferred from the line
+Report the **url** of the issue (of each issue of a chain, in filing order), **its kind** (and, when the kind was inferred from the line
 rather than given, that it was inferred), **its parent** (or that it has none, and why), and **whether it is now solvable** (open, opted in, unblocked,
 unclaimed); if it is not, say which condition is missing. For a draft, name it a **draft** and
 say it is **not solvable because it carries no opt-in label**. Do not start the run.
