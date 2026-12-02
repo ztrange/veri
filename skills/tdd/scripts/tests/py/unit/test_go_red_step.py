@@ -564,3 +564,18 @@ def test_4925_a_bare_case_two_test_files_hold_under_issue_number_prefixes_stops_
     assert "tests/test_a.py" in err and "tests/test_b.py" in err
     assert "mutation-probe.sh" not in fake.names()
     assert out.splitlines()[-1].startswith("stopped at probe ")
+
+
+def test_4925_a_bare_case_one_test_file_holds_under_two_issue_number_prefixes_stops_at_probe_with_exit_2_naming_both_cases(
+        go_red):
+    (go_red.wt / "tests").mkdir()
+    (go_red.wt / "tests" / "test_chart.py").write_text(
+        "def test_123_thins_labels():\n    pass\n\n\ndef test_456_thins_labels():\n    pass\n")
+    step = STEP.replace(CASE, "test_thins_labels")
+
+    code, out, err, fake = go_red(step=step)
+
+    assert code == 2, out
+    assert "test_123_thins_labels" in err and "test_456_thins_labels" in err
+    assert "mutation-probe.sh" not in fake.names()
+    assert out.splitlines()[-1].startswith("stopped at probe ")
