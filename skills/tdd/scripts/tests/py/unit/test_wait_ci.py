@@ -6,6 +6,7 @@ import re
 import sys
 
 import pytest
+from veri import ci_marks
 
 from process_fakes import HANGS
 
@@ -1953,6 +1954,7 @@ def test_main_exits_2_naming_no_ci_run_for_the_full_head_only_after_600_seconds_
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
+    ci_marks.record(str(work), "reready", FULL_SHA, wait_ci.REREADY_BOUND)
     pull = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
                        "head": {"sha": FULL_SHA}})
     workflow = "name: CI\non: pull_request\njobs: {}\n"
@@ -1997,6 +1999,7 @@ def test_main_waits_at_599_seconds_and_exits_2_naming_the_full_head_at_600_under
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
+    ci_marks.record(str(work), "reready", FULL_SHA, wait_ci.REREADY_BOUND)
     pull = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
                        "head": {"sha": FULL_SHA}})
     workflow = "name: CI\non: pull_request\njobs: {}\n"
@@ -2036,6 +2039,7 @@ def test_main_exits_2_naming_no_ci_run_for_the_full_head_when_a_ready_heads_stat
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
+    ci_marks.record(str(work), "reready", FULL_SHA, wait_ci.REREADY_BOUND)
     bodies = sha_bodies([], [], "pending")
     bodies[PULL] = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
                                "head": {"sha": FULL_SHA}})
@@ -2077,6 +2081,7 @@ def test_main_exits_2_naming_no_ci_run_for_the_full_head_earlier_than_the_defaul
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
+    ci_marks.record(str(work), "reready", FULL_SHA, wait_ci.REREADY_BOUND)
     bodies = sha_bodies([], [], "pending")
     bodies[PULL] = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
                                "head": {"sha": FULL_SHA}})
@@ -2505,6 +2510,7 @@ def test_main_counts_the_no_run_grace_across_calls_for_one_head_and_exits_2_once
     import base64
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
+    ci_marks.record(str(work), "reready", FULL_SHA, wait_ci.REREADY_BOUND)
     workflow = "name: CI\non: pull_request\njobs: {}\n"
     state = {"clock": 0}
 
