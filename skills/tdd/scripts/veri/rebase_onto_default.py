@@ -58,7 +58,7 @@ def renumber_requirement_ids(onto):
     """Renumber each row the rebase left sharing its ID in a REQUIREMENTS.md with a row of <onto>'s file (#4922).
 
     Only a duplicated ID moves, and only the copy <onto> does not hold: a row the branch reworded keeps its ID."""
-    paths = [p for p in output("diff", "--name-only", onto, "HEAD").splitlines()
+    paths = [p for p in output("diff", "--name-only", "--diff-filter=AM", onto, "HEAD").splitlines()
              if pathlib.PurePath(p).name == "REQUIREMENTS.md"]
     changed = []
     for path in paths:
