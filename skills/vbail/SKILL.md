@@ -44,7 +44,9 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
 - `revise-exhausted`: revise-exhausted (`REVISE_BUDGET`, or a ⟦skill-edit⟧ step's budget);
 - `needs-user` with `classification` `process`: a ledger question. Quote it from that run's
   `### ⛔ Bailed — <phase> (process failure)` comment and take it to `vdev` or the human
-  (see Budgets and ledger);
+  (see Budgets and ledger), save two: one whose only unblock is another issue landing is parked
+  at once with `--blocked-by` (see A second bail: park), and one whose unblock is a decision
+  passes `vjudge` first (see A second bail: park);
 - `needs-user` with no `classification` field: the conductor stopped unmarked (a red baseline
   or any other preflight stop, with the issue comment `needs-user: the conductor stopped
   without a verdict.`). No source tells these apart, so ask the human which;
@@ -113,12 +115,21 @@ If the run has already been resumed once and bails again, park it with
 `$S/park-issue.sh <n> <cause> <unblock> [<pr>]`, which labels the issue `parked` and posts one
 issue comment with the cause and what would unblock it, then take the next issue.
 A `transient` bail resumed under A `system` bail: diagnose it, within `VERI_TRANSIENT_RETRIES`,
-spends no resume: it is not a second bail and is not parked.
+spends no resume: it is not a second bail and is not parked. Two parks come first: a park
+whose unblock is a decision passes `vjudge` before it is parked (below), and a `needs-user`
+bail whose only unblock is another issue landing is parked at once with `--blocked-by` (below).
 
 When what would unblock it is another issue landing (a bug the run hit, filed or already open),
 add `--blocked-by <that issue>`: the parked issue then lists it under `## Blocked by`, so the
 blocker inherits the parked issue's selection band, and the parked issue is not selectable
-again until the blocker closes.
+again until the blocker closes. A `needs-user` bail whose only unblock is another issue landing
+is parked this way at once, on the first bail too: it is neither resumed nor asked.
+
+A park whose unblock is a decision (neither another issue landing nor an act only the human
+can do) first passes the question to `vjudge` (P22). Only a question the judge surfaces is
+parked, with `--question-file` naming the judge's question file. A question the judge decides
+is answered by its `Decided:` comment on the issue, and the run is resumed once more on that
+answer; a bail after that resume is parked without a second judgment.
 
 ## Budgets and ledger
 
