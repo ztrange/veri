@@ -97,9 +97,14 @@ def main(argv):
     if ran.returncode == 0:
         sys.stderr.write("mutation-probe.sh: suite stayed green under the mutation\n")
         return 1
-    load_failure = re.search(r"(SyntaxError|ImportError|ModuleNotFoundError)", ran.stdout + ran.stderr)
+    if ran.returncode == 4:
+        sys.stderr.write("mutation-probe.sh: the mutated run exited 4, pytest's usage error\n")
+        return 2
+    load_failure = re.search(
+        r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", ran.stdout + ran.stderr
+    )
     if load_failure:
-        sys.stderr.write(f"mutation-probe.sh: the mutated file failed to load: {load_failure[1]}\n")
+        sys.stderr.write(f"mutation-probe.sh: the mutated file failed to load: {load_failure[0]}\n")
         return 2
     return 0
 

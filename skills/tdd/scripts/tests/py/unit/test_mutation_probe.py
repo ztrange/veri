@@ -281,3 +281,30 @@ def test_4942_main_exits_2_naming_a_load_failure_carried_on_the_mutated_runs_std
     assert relayed in err
     assert "ModuleNotFoundError" in err.replace(relayed, "")
     assert target.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    "returncode, stdout",
+    [
+        (4, "ERROR: file or directory not found: target_test.py\n"),
+        (2, "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n"),
+        (2, "!!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!\n"),
+    ],
+)
+def test_4942_main_exits_2_when_the_mutated_run_exits_4_or_reports_a_collection_error(
+    run_cli, fake_processes, mutation_probe, tmp_path, returncode, stdout
+):
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+
+    def exit_code(line, **kwargs):
+        if target.read_bytes() == original:
+            return (0, "", "")
+        return (returncode, stdout, "")
+
+    fake_processes.answers({}, default=exit_code)
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
+    assert code == 2
+    assert stdout in out
+    assert target.read_bytes() == original
