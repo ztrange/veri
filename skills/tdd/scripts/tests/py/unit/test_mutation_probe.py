@@ -1,5 +1,6 @@
 """In-process cases for veri/mutation_probe.py, the module mutation-probe.sh is a shim over."""
 import importlib
+import re
 
 import pytest
 
@@ -223,3 +224,16 @@ def test_main_before_behaves_the_same_with_the_address_domain_set_and_unset_on_a
     assert outcomes[0][0] == 0
     assert outcomes[0] == outcomes[1]
 
+
+def test_4942_main_refuses_an_old_that_occurs_more_than_once_naming_the_count_without_running_the_command(
+    run_cli, fake_processes, mutation_probe, tmp_path
+):
+    original = b"def alpha():\n    return 1\n\nalpha()\nalpha()\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    fake = red_under_mutation(fake_processes, target)
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
+    assert code == 2
+    assert fake.calls == []
+    assert target.read_bytes() == original
+    assert re.search(r"\b3\b.*occurr|occurr.*\b3\b", err.replace(str(target), ""))
