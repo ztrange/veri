@@ -344,3 +344,12 @@ def test_4996_fix_prints_the_statement_and_exits_0_when_the_only_answer_is_a_fix
 
     assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
         0, "treat a unit as headed when it matches either the exact ### heading or that heading's file part\n", "")
+
+
+def test_4996_fix_exits_3_printing_nothing_when_the_output_holds_no_fix_line(run_cli, exhausted_outcome):
+    report = ("I read the step and the rejection reason and cannot name a change.\n"
+              "STATEMENT: the attempts simply failed\n"
+              "fix: lower-case is no key\n"
+              " FIX: an indented line is no key\n")
+
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (3, "", "")
