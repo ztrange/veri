@@ -78,7 +78,7 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
 - **The committed ledger is the source of truth** for done steps; the issue only mirrors it.
   A step's green tick appends `⟂ refactor pending`, removed only by its verify-refactor PASS,
   so a resumed run can tell green from finished.
-- **Fifteen budgets on fifteen axes, never merged**, one row each:
+- **Fourteen budgets on fourteen axes, never merged**, one row each:
 
   | Knob | Axis | Default |
   |---|---|---|
@@ -86,7 +86,6 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   | `VERI_NO_VERDICT_RETRIES` | protocol compliance: finished without a `VERDICT:` line | 1 |
   | `REVISE_BUDGET` | verdict: rejected | 2 |
   | `VERI_REFACTOR_BUDGET` | cost: the transforms one refactor leaf may apply for the whole step (ADR-0017) | 5 |
-  | `VERI_STEP_GROWTH_PERCENT` | plan growth: max `⟦added⟧` steps per ledger, as a percent of the steps in the verified plan, rounded up (ADR-0022) | 50 |
   | `VERI_SKILL_EDIT_BUDGET` | the attempts one `⟦skill-edit⟧` step's author may make | 3 |
   | `VERI_MISSING_REROUTE_BUDGET` | repeat missing reroutes per step: a missing test is not a rejected product, so `REVISE_BUDGET` would bail correct code | 3 |
   | `VERI_ADJUDICATE_BUDGET` | exit-2 judgments per run; 0 keeps today's behaviour | 2 |
