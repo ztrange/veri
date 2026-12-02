@@ -411,7 +411,10 @@ def recorded_green(n, wt, fast, body_file, detect):
 
 def ci_green(wt):
     """Whether CI's `CI` workflow concluded `success` on a `push` of the commit under test. A `pull_request` run
-    reports the PR head's sha but tests the merge commit with its base, so it never vouches for this tree."""
+    reports the PR head's sha but tests the merge commit with its base, so it never vouches for this tree, and while
+    the main working tree's .tdd/github-outage names Actions no run is read."""
+    if "Actions" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or []):
+        return False
     sha = call("git", "rev-parse", "HEAD", cwd=wt)[1].strip()
     code, out, _ = call("gh", "run", "list", "--workflow", "CI", "--event", "push", "--commit", sha, "--limit", "1",
                         "--json", "headSha,status,conclusion,event", cwd=wt)
