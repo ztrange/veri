@@ -226,6 +226,21 @@ def test_omitted_affected_suite_refuses_naming_it_issue_4928(
     assert (code, gate in err, calls, events.records()) == (2, True, [], [])
 
 
+def test_every_affected_suite_named_passes_the_check_and_runs_issue_4928(
+        tmp_path, monkeypatch, capfd, calls, events, affected, timed_test_run):
+    gate = "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py"
+    test_file = "skills/tdd/scripts/tests/py/unit/test_x.py"
+    affected[:] = [test_file, gate]
+    monkeypatch.chdir(tmp_path)
+    events.refuse_event_sh()
+    command = ["make", "test", f"TESTS={test_file} {gate}"]
+
+    code = timed_test_run.main(["changed", f"{test_file} {gate}", *command])
+
+    err = capfd.readouterr().err
+    assert (code, err, calls) == (7, "", [command])
+
+
 @pytest.mark.parametrize("tier", ["affected", "full", "Fast"])
 def test_issue_4333_main_refuses_a_tier_outside_fast_changed_all_target_with_exit_2_naming_it_and_the_four_running_nothing_and_recording_no_event(
         tier, tmp_path, monkeypatch, capfd, calls, events, timed_test_run):
