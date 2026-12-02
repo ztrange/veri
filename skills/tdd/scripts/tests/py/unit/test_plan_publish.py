@@ -427,12 +427,16 @@ def test_4025_the_plan_commit_ends_stage_plan_when_the_conductor_started_it(publ
     assert end[3]["VERI_ISSUE"] == "12"
 
 
-def test_4879_with_pull_requests_down_it_opens_no_draft_pr_reads_no_pr_list_and_settles_the_issue_as_its_pr(
-        publish, tmp_path):
+def _link_worktree(publish, tmp_path):
     gitdir = tmp_path / ".git" / "worktrees" / "12"
     gitdir.mkdir(parents=True)
     (gitdir / "commondir").write_text("../..\n")
     (publish.wt / ".git").write_text("gitdir: %s\n" % gitdir)
+
+
+def test_4879_with_pull_requests_down_it_opens_no_draft_pr_reads_no_pr_list_and_settles_the_issue_as_its_pr(
+        publish, tmp_path):
+    _link_worktree(publish, tmp_path)
     (tmp_path / ".tdd" / "github-outage").write_text(
         "Incident with Pull Requests\tPull Requests\t2026-11-16 05:59\t42\n")
 
@@ -449,10 +453,7 @@ def test_4879_with_pull_requests_down_it_opens_no_draft_pr_reads_no_pr_list_and_
 
 def test_4879_the_fixture_records_the_branch_base_in_the_main_tree_so_a_linked_worktree_run_reaches_verdict_plan(
         publish, tmp_path):
-    gitdir = tmp_path / ".git" / "worktrees" / "12"
-    gitdir.mkdir(parents=True)
-    (gitdir / "commondir").write_text("../..\n")
-    (publish.wt / ".git").write_text("gitdir: %s\n" % gitdir)
+    _link_worktree(publish, tmp_path)
 
     code, out, err, fake = publish()
 
