@@ -11,7 +11,11 @@ REASON = ("AskUserQuestion is forbidden here (P21): put the decision as plain te
 
 
 def main(argv):
-    if json.load(sys.stdin).get("tool_name") != "AskUserQuestion":
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        return entry.refuse(usage=USAGE)
+    if payload.get("tool_name") != "AskUserQuestion":
         return 0
     sys.stderr.write(REASON + "\n")
     return 2
