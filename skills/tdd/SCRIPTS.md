@@ -880,7 +880,14 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   call that saw a ready, mergeable PR's head with no check run and no commit status records
   the sighting in `.tdd/ci-none-<sha>`, and later calls for the same sha inherit it, so a
   `VERI_CI_NO_RUN_WAIT` above one slice still exits 2 naming `no CI run for <sha>`; a new head
-  starts a new grace, and a sighting of a run clears it. Given `<head-sha>`, the first call that
+  starts a new grace, and a sighting of a run clears it. Before that exit 2, a ready (not draft), mergeable PR whose
+  head has no run when the grace ends is re-readied: turned back to draft, then marked ready, so `ready_for_review`
+  fires again. A ready, mergeable PR whose checks have all been `SKIPPED` for 60 s since the first such sighting,
+  recorded in `.tdd/ci-skipped-<sha>` and dropped by any other reading, is re-readied the same way; the first skipped
+  sighting alone never is, since the readying run's check appears seconds after ready. A head is re-readied at most
+  twice, counted in `.tdd/ci-reready-<sha>`; each re-ready records a fresh deadline in `.tdd/ci-deadline-<sha>` and
+  restarts the no-run grace, and the no-run exit 2 comes once the head has been re-readied twice. A draft PR is never
+  re-readied. Given `<head-sha>`, the first call that
   sees the PR report a different head records that sighting in `.tdd/ci-head-<head-sha>`, which
   later calls for the same sha inherit; once `VERI_CI_HEAD_WAIT` seconds (default 600) have passed
   since it, the call **exits 2** with one stderr line naming the expected and the reported sha. A
