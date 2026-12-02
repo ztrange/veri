@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import sys
 
+import add_ledger_step
 import fused
 import fused_step
 import run_dir
@@ -157,6 +158,8 @@ def verify(n, wt, settled, step, values):
     fused.checked("develop", fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
+    if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
+        return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
         committed = fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"], cwd=wt)
         if committed.strip():
@@ -171,6 +174,28 @@ def verify(n, wt, settled, step, values):
     launch_verdict("verify", n, wt, settled, step, values)
     fused.save_wait(wt, n, NAME, "verdict-diff", values)
     return "verdict-diff"
+
+
+def owed_regrade(n, wt, step, values):
+    """True when `prose-owed.sh .` exits 1 listing only units whose files the step's diff changed: one
+    ⟦skill-edit⟧ step per unit is added after <step>, committed as a plan: commit, in place of a verdict-diff."""
+    code, listing, _ = fused.call(fused.script("prose-owed.sh"), ".", cwd=wt)
+    units = [line.strip() for line in listing.splitlines() if line.strip()]
+    if code != 1 or not units:
+        return False
+    changed = set(fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"],
+                                cwd=wt).split())
+    if any(unit.partition("#")[0] not in changed for unit in units):
+        return False
+    path = run_dir.ledger(wt, n)
+    texts = ["regrade `%s` ⟦skill-edit⟧" % unit for unit in units]
+    if add_ledger_step.add(path, "after", step, texts, regrade=True) != 0:
+        raise fused.Stop("verify", "add-ledger-step.sh refused the regrade steps", 2)
+    paths = [path, fused_step.added_file(path)]
+    fused.checked("verify", "git", "add", "--", *paths, cwd=wt)
+    fused.checked("verify", "git", "commit", "-q", "-m", "plan: regrade the prose the repair left owing", "--",
+                  *paths, cwd=wt)
+    return True
 
 
 def possible_bug(wt, leaf):
