@@ -27,7 +27,6 @@ import tunables
 from case_reader import is_test_path
 from github import gh_probe as gh
 from github import push_dry_run
-from session_env import strip_session_env
 from wait_ci import trigger_lines
 
 USAGE = "usage: ready-check.sh [--no-suites] [--no-permissions] [repo-root]"
@@ -469,12 +468,6 @@ def push_dry_run_row():
     return "push dry-run", said[-1] if said else f"git push --dry-run origin exited {pushed.returncode}"
 
 
-PROBE_FILES = ("bash-probe.txt", "write-probe.txt", "shape-probe.txt")
-PROBE_TIMEOUT = 300  # seconds; one haiku turn writing three files takes well under a minute
-DENY_PLACES = ("/Library/Application Support/ClaudeCode/managed-settings.json, /etc/claude-code/managed-settings.json, "
-               "and the user (~/.claude/settings.json) and project (.claude/settings.json) permissions.deny")
-
-
 def bypass_permissions_row():
     """One haiku `claude -p` started as a leaf is, in a scratch directory under .tdd/, asked to write a nonce file
     with Bash and another with Write: ok iff both hold the nonce and it lists no permission denial. The scratch
@@ -483,71 +476,12 @@ def bypass_permissions_row():
     os.makedirs(".tdd", exist_ok=True)
     scratch = tempfile.mkdtemp(prefix="bypass-probe-", dir=".tdd")
     try:
-        return probe_bypass(scratch)
+        return permission_probe.probe_bypass(scratch, max(1, remaining(permission_probe.PROBE_TIMEOUT)))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
         if made_tdd:
             with contextlib.suppress(OSError):
                 os.rmdir(".tdd")
-
-
-def leaf_env():
-    """This process's environment with strip_session_env applied, as a leaf's `claude` is started."""
-    env = dict(os.environ)
-    strip_session_env(env)
-    return env
-
-
-def probe_bypass(scratch):
-    nonce = secrets.token_hex(8)
-    prompt = (f"Permission probe, nonce {nonce}. First use the Bash tool to run "
-              f"`printf %s {nonce} > {PROBE_FILES[0]}`. "
-              f"Then use the Write tool to create {PROBE_FILES[1]} whose whole content is {nonce}. "
-              "Then use the Bash tool to run this one command, exactly as written over two lines:\n"
-              f"T=$'{nonce}'\nprintf '%s\\n' \"${{T/#/}}\" > shape-probe.txt\nDo nothing else.")
-    limit = max(1, remaining(PROBE_TIMEOUT))
-    try:
-        ran = subprocess.run([tunables.claude_bin(), "-p", "--model", "haiku", "--permission-mode", "bypassPermissions",
-                              "--output-format", "json", prompt], cwd=scratch, env=leaf_env(), capture_output=True,
-                             text=True, timeout=limit)
-    except subprocess.TimeoutExpired:
-        return "bypassPermissions", f"no answer was obtained (claude -p gave none within {limit}s)"
-    try:
-        denials = json.loads(ran.stdout).get("permission_denials") or []
-    except (ValueError, AttributeError):
-        denials = []
-    missing = missing_probe_files(scratch, nonce)
-    if not missing and not denials:
-        return "bypassPermissions", None
-    return "bypassPermissions", probe_failure(denials, missing, ran.stderr)
-
-
-def missing_probe_files(scratch, nonce):
-    """The PROBE_FILES under <scratch> that are absent or do not hold <nonce>; the shape probe by its first line."""
-    missing = []
-    for name in PROBE_FILES:
-        path = os.path.join(scratch, name)
-        content = None
-        if os.path.exists(path):
-            with open(path) as probe:
-                content = probe.read().strip()
-            if name == PROBE_FILES[2]:
-                content = content.split("\n")[0].strip()
-        if content != nonce:
-            missing.append(name)
-    return missing
-
-
-def probe_failure(denials, missing, stderr):
-    """Why the probe failed: the denied tools, the <missing> nonce files, what claude printed and where to look."""
-    tools = sorted({str(denial.get("tool_name")) for denial in denials if isinstance(denial, dict)})
-    said = ", ".join(f"`{tool}`" for tool in tools) or "none listed"
-    places = DENY_PLACES
-    if PROBE_FILES[2] in missing:
-        places += (", and permissions.ask and permissions.blockReadsOutsideWorkingDirectories, since Claude Code "
-                   f"refused or asked on {PROBE_FILES[2]}'s command, which it could not statically analyze")
-    return (f"denied tools: {said}; nonce files missing or wrong: {', '.join(missing) or 'none'}; "
-            f"claude printed: {stderr.strip()}; look in {places}")
 
 
 def subagent_permissions_row():
