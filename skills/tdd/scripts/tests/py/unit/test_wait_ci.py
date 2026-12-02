@@ -3338,3 +3338,67 @@ def test_4992_a_re_readied_head_polls_its_new_run_past_the_deadline_the_call_had
     code, _, err = run_cli(wait_ci, [PR, "540", "120", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
 
     assert (code, len(re_readied), "past the deadline" in err) == (0, 1, False)
+
+
+def test_4992_a_re_readied_head_still_skipped_only_on_its_next_read_restarts_the_grace_and_is_not_re_readied_again(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    skipped = check_run("gates", FULL_SHA, "completed", "skipped")
+    runs = {"now": [skipped]}
+    re_readied = []
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        at = runs["clock"]["now"]
+        runs["now"] = lambda now: [skipped] if now < at + 45 else [skipped, check_run("gates", FULL_SHA,
+                                                                                         "completed", "success")]
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    code, _, _ = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, len(re_readied)) == (0, 1)
+
+
+def test_4992_a_head_read_skipped_then_pending_then_skipped_again_restarts_the_grace_and_is_never_re_readied(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    skipped = check_run("gates", FULL_SHA, "completed", "skipped")
+
+    def checks(now):
+        if now < 1045:
+            return [skipped]
+        if now < 1200:
+            return [skipped, check_run("gates", FULL_SHA, "in_progress", None)]
+        if now < 1245:
+            return [skipped]
+        return [skipped, check_run("gates", FULL_SHA, "completed", "success")]
+
+    re_readied = []
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, {"now": checks})
+    code, _, _ = call_until_settled(run_cli, wait_ci, work)
+
+    assert (code, re_readied) == (0, [])
+
+
+def test_4992_a_no_run_re_ready_in_a_call_that_read_an_earlier_deadline_polls_its_new_run_past_that_deadline(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    runs = {"now": []}
+    re_readied = []
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied.append(args)
+        at = runs["clock"]["now"]
+        runs["now"] = lambda now: ([check_run("gates", FULL_SHA, "in_progress", None)] if now < at + 300
+                                   else [check_run("gates", FULL_SHA, "completed", "success")])
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    monkeypatch.setenv("VERI_CI_NO_RUN_WAIT", "60")
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    ci_marks.record(str(work), "deadline", FULL_SHA, 1200)
+    code, _, err = run_cli(wait_ci, [PR, "540", "540", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert (code, len(re_readied), "past the deadline" in err) == (0, 1, False)
