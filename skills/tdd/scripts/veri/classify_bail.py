@@ -12,12 +12,12 @@ CATEGORIES = {
          "preflight-refused", "pr-ready-failed", "rerecord-failed", "go-red-probe-unresolvable",
          "route-unresolved"), "system"),
     **dict.fromkeys(
-        ("revise-exhausted", "revise-impossible", "untestable-criterion", "step-too-big", "rebase-unresolved",
+        ("revise-exhausted", "revise-impossible", "untestable-criterion", "rebase-unresolved",
          "uncovered", "ci-red", "suite-red", "rebased-tip-red", "unreplaced-cases", "needs-user",
          "step-added-off-route",
          "fixture-owed", "missing-reroutes-exhausted", "repair-reroutes-exhausted", "graded-edit-outside-skill-edit",
-         "skill-edit-refused", "prep-owed",
-         "no-seam", "surround-owed", "unwired", "surround-short", "tidy-first-owed",
+         "skill-edit-refused",
+         "no-seam", "surround-owed", "unwired", "surround-short",
          "branch-rejected", "row-untraced", "step-add-declined"), "process"),
 }
 
