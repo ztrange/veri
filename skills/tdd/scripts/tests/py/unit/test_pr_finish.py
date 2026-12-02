@@ -356,3 +356,18 @@ def test_4033_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
             continue
         named = lines[lines.index("OUT<%d>" % i) - 1]
         assert named.startswith(c[0]) and named.endswith((" exit 0", " exit 3")) and "ERR<%d>" % i in err
+
+
+def test_4879_with_pull_requests_down_it_reads_no_pr_list_and_writes_its_done_event_with_the_issue_as_its_pr(
+        finish, tmp_path):
+    gitdir = tmp_path / ".git" / "worktrees" / "12"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    (finish.wt / ".git").write_text("gitdir: %s\n" % gitdir)
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Pull Requests\tPull Requests\t2026-11-16 05:59\t42\n")
+
+    code, out, err, fake = finish(fake=Fake(mode="local"))
+
+    assert [c[1][1] for c in fake.made("gh") if c[1][1].startswith("repos/{owner}/{repo}/pulls")] == []
+    assert [c[1] for c in fake.made("event.sh")] == [("done", "pr=issue#12")]
