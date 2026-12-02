@@ -804,7 +804,7 @@ def test_main_refuses_diff_without_fast_cmd_reads_the_refactor_plan_replaces_cas
         "suite-repair": (0, True, False),
         "replaces-case unreadable": (2, b"", True, [0]),
         "suite-repair unreadable": (2, b"", True, [0, 0]),
-        "#671 byte-identity": [(0, "4214649755 12308"), (0, "3588873971 12032")],
+        "#671 byte-identity": [(0, "3758318558 12770"), (0, "2986549959 12494")],
         "#703 include": (0, f"before outer inner judges {testpath} end after\n".encode(), b"", True),
         "#703 missing partial": (2, b"", True),
         "#703 self-including partial": (2, b"", True),
@@ -1566,7 +1566,7 @@ def test_main_omits_a_checked_later_step_from_a_green_prompts_later_steps_and_re
     assert ("wibblet sorts" in green, "quuxlet nitzes" in green, "wibblet sorts" in red) == (True, False, False)
 
 
-def test_the_green_prompts_mutation_probe_line_runs_the_affected_suites_alone_never_the_fast_command_4859(
+def test_the_green_prompts_first_mutation_probe_runs_the_affected_suites_alone_and_its_survivor_re_probe_adds_the_fast_command_4859_4989(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
@@ -1575,8 +1575,8 @@ def test_the_green_prompts_mutation_probe_line_runs_the_affected_suites_alone_ne
     prompt = " ".join(capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape").split())
 
     probe_lines = re.findall(r"mutation-probe\.sh <file> <old> <new> -- [^`]*`", prompt)
-    assert len(probe_lines) == 1
-    assert "make unit-3041" not in probe_lines[0]
+    assert [("make unit-3041" in line, "affected-suites.sh" in line) for line in probe_lines] == [
+        (False, True), (True, True)]
 
 
 def test_3104_supersede_base_that_is_not_lowercase_hex_exits_2_and_prints_no_prompt(
