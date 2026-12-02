@@ -438,7 +438,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `unreplaced-cases.sh`: bash cases a replaces-case step names with no pytest replacement.
 
 ## add_ledger_step
-- `add(path, where, anchor, texts, *, criterion=None, planned=False)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`. Same exit codes (0 inserted, 1 budget spent or a clean negative, 2 refused) and same stderr as the script.
+- `add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks and the growth budget, for the regrade steps `diff_step` appends on prose a repair left owing (#4918). Same exit codes (0 inserted, 1 budget spent or a clean negative, 2 refused) and same stderr as the script.
 
 ## issue_body
 The one reading of a GitHub issue's markdown body: its `## <heading>` sections, acceptance criteria and blockers. Built on `markdown_sections.fenced_lines`; indexes count lines of `body.split("\n")`. It sits here because it reads the checkbox lines with `ledger.STEP_RE` and the GitHub modules may build on Ledger and plan.
