@@ -4517,3 +4517,21 @@ def test_main_4929_exits_2_with_a_stderr_reason_naming_a_superseded_case_defined
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), added], cwd=tmp_path)
 
     assert (code, stdout, ghost in stderr) == (2, "", True)
+
+
+def test_main_4929_exits_2_with_a_stderr_reason_naming_a_contradicted_case_defined_in_two_test_files(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    contradicted = "test_usage_output_on_a_missing_argument_is_unchanged"
+    for name in ("test_aaa.py", "test_zzz.py"):
+        (suite / name).write_text("def %s():\n    pass\n" % contradicted)
+    (suite / "test_tick_ledger.py").write_text("def test_main_returns_zero():\n    pass\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nCONTRADICTS: %s\n" % contradicted)
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
+
+    assert (code, stdout, contradicted in stderr) == (2, "", True)

@@ -490,6 +490,7 @@ def main(argv):
                                       for line in ("CONTRADICTS:" + c for c in _claims(argv[0], "CONTRADICTS"))) if m]
         where = given[-1] if given else _defining_file(case)
         if where is None:
+            write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
             return 2
     fixture = None if case is not None or rerouted else _fixture(argv[0], argv[1])
     if fixture is not None:
