@@ -1467,3 +1467,15 @@ def test_4663_gh_issue_list_search_raises_no_answer_when_the_rest_search_read_ex
 
     with pytest.raises(github.NoAnswer):
         github.gh_issue_list("--state", "open", "--limit", "5", "--search", "x in:title", "--json", "number,title")
+
+
+def test_4992_gh_pr_reready_marks_the_pr_draft_then_readies_it_again_in_that_order(fake_processes, monkeypatch, github):
+    monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
+    fake = fake_gh(fake_processes, {
+        ("gh", "pr", "ready", "12", "--undo"): (0, "", ""),
+        ("gh", "pr", "ready", "12"): (0, "", ""),
+    })
+
+    github.gh_pr_reready("12")
+
+    assert [tuple(argv) for argv in fake.argvs] == [("gh", "pr", "ready", "12", "--undo"), ("gh", "pr", "ready", "12")]

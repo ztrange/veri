@@ -36,6 +36,7 @@ USAGE = "usage: wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] |
 PASSING = ("success", "neutral", "skipped")
 SLICE_CAP = 540
 CEILING = 600
+REREADY_BOUND = 2
 RUN = ""
 
 
@@ -336,6 +337,10 @@ def wait(pr, want, slice_arg, total):
             subprocess.run(["sleep", retry_sleep(poll, unread, backoff)])
             continue
         unread = 0
+        re_readied = ci_marks.seconds(RUN, "reready", head) or 0
+        if state == "skipped" and mergeable and re_readied < REREADY_BOUND:
+            ci_marks.record(RUN, "reready", head, re_readied + 1)
+            github.gh_pr_reready(pr.rsplit("/", 1)[1])
         observation = Observation(state, head, failed, queued, mergeable, draft)
         marks = ci_marks.load(RUN, want or head, head)
         now = None

@@ -1054,6 +1054,11 @@ def _refuse_unpushed(number, head_sha):
     raise NoAnswer("")
 
 
+def gh_pr_reready(number):
+    run_gh("pr", "ready", number, "--undo")
+    run_gh("pr", "ready", number)
+
+
 def gh_pr_ready(number, head_sha=""):
     """Mark draft PR <number> ready for review; given <head_sha>, only once pulls/<number> reports it
     as the head, reading it again every VERI_POLL seconds (default 10), at most 30 times. NoAnswer
