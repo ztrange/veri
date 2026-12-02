@@ -480,7 +480,9 @@ Stop and ask the human only for: red CI you cannot fix, a ⟦human-owed⟧ step,
 cannot resolve, a decision a ledger step asks for, a review caveat `vjudge` does not settle
 (*Routing an exit*), a veri fault found while veri's repository is not the project repo, a split
 or criteria rewrite `vfile` proposes that `vjudge` surfaces (*Out of scope*), a priority call
-`vjudge` surfaces (*Priority*), a held landing (*Routing an exit*), or whether veri may fast-forward its own clone (*Starting*). Each
+`vjudge` surfaces (*Priority*), a question `/vgroom` would ask that `vjudge` surfaces (*Out of
+scope*), a held landing (*Routing an exit*), or whether veri may fast-forward its own clone
+(*Starting*). Each
 such case but a held landing first goes through `vjudge`,
 run as *Running the sibling skills* says: what the judge settles is acted on and never asked, and
 only what it surfaces reaches the human, as P21 says, stated in full (P4). A held landing is asked
@@ -556,9 +558,19 @@ path, vdev's session id and this section. It asks nothing the file does not ask:
 
 ## Out of scope
 
-You do not groom issues: grooming (`vgroom`) is the human's to run, not yours. You do not edit
-veri's scripts or skills. You file and reprioritise issues only where this skill says you do
-(*Priority*, and below):
+You do not edit veri's scripts or skills. You file and reprioritise issues only where this skill
+says you do (*Priority*, the groom, and below).
+
+**The groom.** Run `/vgroom` with no argument, in a subagent (P6), when `$S/solvable-issues.sh`
+prints nothing, and after every 5 runs end (✅ Done, parked, or handed to a vish fallback) since
+your last groom, whichever comes first. The count lives in the role state file: after each run
+ends, write it with `$S/role-state.sh dev [--lane <lane>] set ended-since-groom <k>`, read it with
+`$S/role-state.sh dev [--lane <lane>] show`, and set it to 0 when a groom starts. A groom you
+start stops no launch: slots keep filling from `$S/solvable-issues.sh` while it runs. Each
+question `/vgroom` would put to the human passes `vjudge` first (P22), and what the judge surfaces
+goes out by your own question route (*When to stop and ask*).
+
+Beyond the groom:
 
 - **A veri fault** (a script, a prompt or a skill misbehaving) a run turns up is filed through
   `vfile` when veri's repository is the project repo. Otherwise it becomes a question (*When to
