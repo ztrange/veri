@@ -527,3 +527,41 @@ def test_4924_graded_only_keeps_the_branch_row_of_a_heading_unit_whose_file_the_
 
     assert (ran.returncode, (work / "guide" / "GRADED").read_text().split()[2:3], owed.returncode, owed.stdout.split()) == (
         0, branch_row.split()[2:3], 0, []), ran.stderr + owed.stderr
+
+
+@pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
+def test_4924_graded_only_takes_the_main_row_of_a_heading_unit_whose_file_the_branch_never_changed_over_a_stale_branch_row(tmp_path):
+    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    work = tmp_path / "work"
+    (work / "guide").mkdir(parents=True)
+
+    def git(*argv):
+        return subprocess.run(["git", *argv], cwd=work, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def line(digit):
+        return f"guide/a.md#The%20Intro {digit * 64} 2026-01-01 id template\n"
+
+    def commit(graded, message, prose=None):
+        (work / "guide" / "GRADED").write_text(graded)
+        if prose is not None:
+            (work / "guide" / "a.md").write_text(prose)
+        git("add", ".")
+        git("commit", "-q", "-m", message)
+
+    git("init", "-q", "-b", "main")
+    commit(line("0"), "base", "# Top\n\n## The Intro\n\nintro\n")
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    git("remote", "add", "origin", str(tmp_path / "origin.git"))
+    git("push", "-q", "origin", "main")
+    git("fetch", "-q", "origin")
+    git("remote", "set-head", "origin", "main")
+    commit(line("1"), "upstream")
+    git("push", "-q", "origin", "main")
+    git("checkout", "-q", "-b", "work", "HEAD~1")
+    commit(line("3"), "branch")
+
+    ran = subprocess.run([str(SCRIPTS / "rebase-onto-default.sh"), "--graded-only"], cwd=work, env=env,
+                         capture_output=True, text=True)
+
+    assert (ran.returncode, (work / "guide" / "GRADED").read_text()) == (0, line("1")), ran.stderr
