@@ -1,0 +1,1 @@
+- [ ] `count-criteria.sh` given two arguments (a body file and an extra argument) prints a usage line on stderr, prints nothing on stdout and exits 2 without counting; one small case in `skills/tdd/scripts/tests/py/unit/test_count_criteria.py` through `run_cli` ⟦criterion 1⟧
