@@ -293,10 +293,11 @@ def _unit_text_in(snapshot, unit):
         return ""
 
 
-def _trace_prompt(rows, sentences):
+def _trace_prompt(unit, rows, sentences):
     claims = list(rows) + [("S%d" % k, s) for k, s in enumerate(sentences, 1)]
     with open(os.path.join(SCRIPTS, "prompts", "trace-rows.md")) as f:
-        return f.read().replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
+        template = f.read().replace("{{UNIT}}", unit)
+    return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
 def _trace(unit, rows, sentences):
@@ -305,7 +306,7 @@ def _trace(unit, rows, sentences):
     prompt = stem + ".prompt"
     os.makedirs(".tdd", exist_ok=True)
     with open(prompt, "w") as f:
-        f.write(_trace_prompt(rows, sentences))
+        f.write(_trace_prompt(unit, rows, sentences))
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
     with open(stem + ".log", encoding="utf-8", errors="replace") as f:
