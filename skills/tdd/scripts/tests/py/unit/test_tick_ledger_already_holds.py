@@ -339,3 +339,22 @@ def test_main_already_holds_accepts_an_unlabelled_reason_file_and_records_its_fi
     assert (code, ledger.read_text()) == (
         0, "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧ ⟂ retired already holds\n- [ ] b two ⟦criterion 2⟧\n"), err
     assert [e["reason"] for e in held] == ["the existing case already covers it"]
+
+
+def test_main_already_holds_refuses_a_blank_reason_file_naming_the_file_and_that_it_holds_no_non_empty_line_4908(
+        tmp_path, run_cli, tick_ledger, monkeypatch):
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    original = "# Plan for #42\n\n- [ ] a one ⟦criterion 1⟧\n- [ ] b two ⟦criterion 2⟧\n"
+    ledger.write_text(original)
+    reason = tmp_path / "reason.txt"
+    reason.write_text("  \n\n\t\n")
+
+    monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
+
+    code, out, err = run_cli(tick_ledger, ["--already-holds", str(reason), "--case", "tests/py/test_x.py::test_holds",
+                              str(ledger), "a one"],
+                             env={"VERI_ISSUE": "42"}, cwd=tmp_path)
+
+    assert (code, ledger.read_text(), (ledger.parent / "events.jsonl").exists()) == (1, original, False), err
+    assert str(reason) in err and "non-empty line" in err, err
