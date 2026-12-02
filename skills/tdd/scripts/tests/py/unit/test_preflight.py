@@ -1450,12 +1450,14 @@ def _ci_answer_4337(**run):
 TREE_4337 = "e" * 40
 
 
-def _ci_run_4337(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0):
-    """Preflight for issue 12 with `gh run list` answering <ci> (exit <gh_code>) and HEAD at SHA_4337:
-    (exit code, stdout, the detach-command.sh starts, every call)."""
+def _ci_run_4337(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0, outage=None):
+    """Preflight for issue 12 with `gh run list` answering <ci> (exit <gh_code>), HEAD at SHA_4337 and <outage> as
+    the main working tree's .tdd/github-outage: (exit code, stdout, the detach-command.sh starts, every call)."""
     preflight = importlib.import_module("veri.preflight")
     wt = tmp_path / "wt"
     (wt / ".tdd").mkdir(parents=True)
+    if outage is not None:
+        (wt / ".tdd" / "github-outage").write_text(outage)
     calls = []
 
     def run_script(name, *args, **kwargs):
@@ -1492,6 +1494,34 @@ def test_4337_a_base_commit_whose_ci_run_concluded_success_starts_no_baseline_ru
     assert gh[0][gh[0].index("--workflow") + 1] == "CI"
     assert starts == []
     assert calls[-1][0] == "leaf-timeout.sh" and calls[-1][1][1:] == ("--full", "55", "--reused")
+    assert code == 0
+
+
+def test_4878_a_fresh_preflight_under_an_actions_outage_reads_no_ci_runs_and_runs_the_baseline(
+        monkeypatch, run_cli, tmp_path):
+    code, out, starts, calls = _ci_run_4337(
+        monkeypatch, run_cli, tmp_path, outage="Incident with Actions\tActions, Pull Requests\t2026-11-16 05:59\t42\n")
+
+    assert [a[:2] for b, a in calls if b == "gh" and a[:2] == ("run", "list")] == []
+    assert [s[2:] for s in starts] == [("sh", "-c", "make unit")]
+    assert code == 0
+
+
+def test_4878_an_actions_outage_in_the_main_working_tree_stops_a_linked_worktrees_preflight_reading_ci_runs(
+        monkeypatch, run_cli, tmp_path):
+    gitdir = tmp_path / "main" / ".git" / "worktrees" / "wt"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    (tmp_path / "main" / ".tdd").mkdir()
+    (tmp_path / "main" / ".tdd" / "github-outage").write_text(
+        "Incident with Actions\tActions, Pull Requests\t2026-11-16 05:59\t42\n")
+    (tmp_path / "wt").mkdir()
+    (tmp_path / "wt" / ".git").write_text("gitdir: %s\n" % gitdir)
+
+    code, out, starts, calls = _ci_run_4337(monkeypatch, run_cli, tmp_path)
+
+    assert [a[:2] for b, a in calls if b == "gh" and a[:2] == ("run", "list")] == []
+    assert [s[2:] for s in starts] == [("sh", "-c", "make unit")]
     assert code == 0
 
 
