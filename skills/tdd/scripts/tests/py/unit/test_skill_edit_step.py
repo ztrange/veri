@@ -2333,7 +2333,7 @@ def test_a_traced_line_without_a_file_and_line_or_any_other_line_off_the_grammar
 
 
 def test_a_trace_answer_with_prose_lines_around_one_valid_line_per_claim_is_read_as_those_lines_and_goes_on_to_the_grade_5006(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
+    real = dict(vars(importlib.import_module("veri.skill_edit_step")))
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
@@ -2351,7 +2351,9 @@ def test_a_trace_answer_with_prose_lines_around_one_valid_line_per_claim_is_read
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
+    for name, stub in list(vars(case.step).items()):
+        if name in real and real[name] is not stub and callable(stub) and not getattr(stub, "__closure__", True):
+            monkeypatch.setattr(case.step, name, real[name])
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
