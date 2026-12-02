@@ -93,6 +93,11 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
 - `go-red-probe-unresolvable` — `go-red-step.sh` stopped at its probe with exit **2** because
   no test file under the worktree defines the ⟦go-red⟧ step's case, or more than one does, so
   `mutation-probe.sh` has no one file to run it in → **system** failure.
+- `route-unresolved` — `wrong-test-route.sh` exited **2** (no answer: the green report or
+  verify-green reason names a case the route cannot resolve, defined in no test file or in
+  several; its stderr line names that case and the check that refused it) → **system**
+  failure, not `no-verdict`: no verifier was left without a verdict. The bail carries that
+  stderr reason.
 - `ci-timeout` — a readied PR's check was still pending when the Draft PR step's bounded CI
   wait ran out → **system** failure (CI never answered, not the methodology). The bail can follow an
   adjudication (`Read` `<base directory>/ADJUDICATE.md`): it keeps this cause and class.
