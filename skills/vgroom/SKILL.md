@@ -184,6 +184,12 @@ The groom never rewrites a requirement row.
 `../vfile/SKILL.md`'s *Before filing* check 2 (*Check the inputs*) on the issue's acceptance
 criteria: every input a criterion names exists, and its literal rule meets its goal.
 
+A sweep criterion (one that searches the tree for a pattern) is checked by running: the
+subagent runs the criterion's search pattern against the default branch, runs its own
+independent, broader search for the smell the issue names, and compares the two. A spelling of
+the smell the broader search finds and the criterion's pattern misses fails the criterion, so the
+issue is `needs-rewrite`.
+
 - **Every criterion passes** — the issue may be labelled ready.
 - **A criterion fails** — the issue is `needs-rewrite` (`## The sweep` step 2), its report line
   naming the criterion and what failed. The issue is **not** labelled ready.
@@ -267,7 +273,9 @@ Then, in the project repo:
    - **Sites.** The sites listed under `## Problem` are found by **searching the default branch
      for the smell the source items describe**, across the whole module or tree the issue's goal
      names, never copied from the source items' locations alone: two items naming one file may
-     sit beside copies in ten others.
+     sit beside copies in ten others. The same rule holds for a criterion's search pattern: it
+     is written from that search for the smell, matching every spelling the search found, never
+     copied from a source item's wording or location.
    - **Check before filing.** Check each criterion as `../vfile/SKILL.md`'s *Before filing*
      check 2 states: every input it names exists, and its **literal rule meets its goal**, so a
      check that counts or searches reads every file holding a listed site, not one of them.
