@@ -69,3 +69,10 @@ def test_red_half_on_a_holds_report_whose_covering_tests_line_holds_an_untracked
 
     assert (code, out.splitlines()[-1]) == (2, "stopped at 2 COVERING_TESTS: tests/test_c.py is not tracked")
     assert "verdict-red" not in fake.launched()
+
+
+def test_4907_ids_returns_a_line_holding_no_pipe_as_one_whole_id_spaces_and_angle_included():
+    covering_tests = importlib.import_module("veri.covering_tests")
+    spaced = "backend/src/routes/admin-externos.test.ts::GET /admin/externos > ?q= answers a full page"
+
+    assert covering_tests.ids(spaced, {"backend/src/routes/admin-externos.test.ts"}) == [spaced]
