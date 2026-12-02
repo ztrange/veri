@@ -5695,6 +5695,24 @@ def test_cli_a_trusted_done_comment_by_the_authenticated_gh_user_posted_since_th
     assert (code, [r.get("event") for r in events_named(tmp_path)], posted) == (0, ["resume"], []), stderr
 
 
+def test_cli_a_trusted_parked_comment_posted_since_the_last_resume_with_no_done_writes_no_bail_adds_no_bailed_label_and_posts_no_needs_user_comment_5009(
+        tmp_path, monkeypatch, run_cli):
+    past_the_guards(monkeypatch)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    parked = authored("OWNER", "### ⏸ Parked — green (needs the user)\n\nWhich option do you want?",
+                      login="veri-operator")
+    gh_calls = conductor_over_a_thread(monkeypatch, tmp_path, {"1": [parked]})
+    labelled = []
+    monkeypatch.setattr(run_conductor.event, "add_state_label", lambda issue, label: labelled.append((issue, label)))
+
+    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
+
+    posted = [call for call in gh_calls if "needs-user" in " ".join(call)]
+    assert (code, [r.get("event") for r in events_named(tmp_path)], labelled, posted) == (
+        0, ["resume"], [], []), stderr + repr(gh_calls)
+
+
 def test_cli_a_trusted_done_comment_on_page_2_after_a_full_page_of_untrusted_ones_still_suppresses_the_needs_user_bail_3970(
         tmp_path, monkeypatch, run_cli):
     past_the_guards(monkeypatch)
