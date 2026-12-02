@@ -3426,11 +3426,11 @@ def test_cli_leaves_no_process_of_a_killed_leafs_group_alive_when_the_supervisor
             unkilled[name] = err
         return code, (work / ".tdd" / "develop-red.exit").read_bytes(), why and why.group(1), left
 
-    ignoring_child = "(trap '' TERM; exec sleep 60) & echo $! > child-pid; wait"
+    ignoring_child = "(trap '' TERM; exec sleep 5) & echo $! > child-pid; wait"
     monkeypatch.setattr(signal, "signal", lambda *_: None)
     real_signal(signal.SIGTERM, signal.SIG_IGN)
     try:
-        ignored = run("term-ignored", "echo $$ > leaf-pid; exec sleep 60", ["leaf-pid"], VERI_HEARTBEAT="1", VERI_TIMEOUT="60")
+        ignored = run("term-ignored", "echo $$ > leaf-pid; exec sleep 5", ["leaf-pid"], VERI_HEARTBEAT="1", VERI_TIMEOUT="60")
     finally:
         real_signal(signal.SIGTERM, signal.SIG_DFL)
     answers = [
