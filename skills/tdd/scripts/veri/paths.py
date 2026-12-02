@@ -3,6 +3,7 @@
 Interface:
 
 SCRIPTS                    the scripts directory of the veri modules themselves (scripts_of this file).
+PY_TESTS                   the repo-relative directory of veri's own pytest suites.
 
 scripts_of(file)           the scripts directory two levels above file, with `..` resolved after any
                            symlink before it (the lexical path, not the real one); returns a str.
@@ -32,6 +33,7 @@ def scripts_of(file):
 
 
 SCRIPTS = scripts_of(__file__)
+PY_TESTS = "skills/tdd/scripts/tests/py"
 
 
 def resolved_scripts_of(file):

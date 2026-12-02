@@ -8,11 +8,12 @@ import sys
 import event
 import grade_prose
 import ledger
+import paths
 import requirements
 import tunables
 
 USAGE = "usage: scope-check.sh <ledger> <repo-root>"
-PY_ROOT = "skills/tdd/scripts/tests/py"
+PY_ROOT = paths.PY_TESTS
 NAMED = re.compile(re.escape(PY_ROOT) + r"/(?:unit/)?test_\w+\.py")
 
 
