@@ -1,0 +1,3 @@
+### On a ready, mergeable PR whose head H's checks stay only `skipped` across repeated `wait-ci.sh` calls (called again on exit 3), the re-ready wrapper is called no more than the fixed bound in total for H, the count surviving between calls ⟦criterion 1⟧
+- test-only | Large Module: Move Function — test_wait_ci.py and test_github.py are each longer than 400 lines, an existing condition this cycle only extended
+- out-of-scope | Large Module: Extract Class — veri/wait_ci.py and veri/github.py are each longer than 400 lines; this cycle added only 5 lines to each, so splitting them is beyond this step
