@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 4943
 
-Wall time for the issue: 494 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1743 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 7 of 7 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/4987.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $13.06 over 211 turns, in 7 sessions, on opus (estimate).
+Conductor own spending: $13.62 over 228 turns, in 7 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 85790 tokens, largest 116247 tokens
 Conductor context: first turn 85904 tokens, largest 116774 tokens
@@ -17,7 +17,7 @@ Conductor context: first turn 85738 tokens, largest 116053 tokens
 Conductor context: first turn 43835 tokens, largest 58879 tokens
 Conductor context: first turn 85675 tokens, largest 115244 tokens
 Conductor context: first turn 86053 tokens, largest 116425 tokens
-Conductor context: first turn 86051 tokens, largest 104658 tokens
+Conductor context: first turn 86051 tokens, largest 116522 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -228,6 +228,23 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 202 | $0.03 | 101523 |
 | 203 | $0.03 | 103051 |
 | 204 | $0.03 | 104658 |
+| 205 | $0.03 | 105680 |
+| 206 | $0.03 | 106202 |
+| 207 | $0.05 | 109666 |
+| 208 | $0.03 | 110380 |
+| 209 | $0.07 | 116095 |
+| 210 | $0.03 | 116522 |
+| 211 | $0.14 | 35414 |
+| 212 | $0.02 | 37516 |
+| 213 | $0.01 | 37849 |
+| 214 | $0.02 | 38920 |
+| 215 | $0.02 | 40097 |
+| 216 | $0.01 | 40771 |
+| 217 | $0.05 | 46290 |
+| 218 | $0.01 | 46686 |
+| 219 | $0.01 | 46891 |
+| 220 | $0.02 | 48421 |
+| 221 | $0.01 | 49024 |
 
 #### Conductor comments, by family
 
@@ -252,7 +269,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 187 | 12.11 |
+| between | 204 | 12.67 |
 | preflight | 2 | 0.10 |
 | plan | 2 | 0.10 |
 | push | 1 | 0.05 |
@@ -261,7 +278,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | develop-red | 1 | 0.04 |
 | develop-cover | 4 | 0.16 |
 
-Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-5.
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
 #### By phase
 
@@ -275,6 +292,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | pin | 1 | 1 | 0 | 0 | 155 | 12 | 4 | 8 | 1477 | 71364 | 16872 | 0.06 |
 | test-quality | 1 | 0 | 0 | 0 | 10 | 7 | 2 | 4 | 877 | 26763 | 15426 | 0.05 |
 | branch | 2 | 2 | 0 | 0 | 912 | 35 | 13 | 24 | 4722 | 200888 | 105351 | 0.33 |
+| ci-timeout | 1 | 0 | 0 | 0 | 44 | 28 | 7 | 14 | 2674 | 111116 | 21011 | 0.18 |
 
 #### By model
 
@@ -282,6 +300,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 15 | 15 | 0 | 0 | 2801 | 190 | 60 | 118 | 25147 | 1232250 | 549661 | 1.75 |
 | developer | claude-sonnet-5-5 | 12 | 0 | 0 | 0 | 1627 | 216 | 76 | 150 | 28682 | 1528266 | 233305 | 1.02 |
+| adjudicator | claude-opus-5-5 | 1 | 0 | 0 | 0 | 44 | 28 | 7 | 14 | 2674 | 111116 | 21011 | 0.18 |
 
 #### Rework and waste, by phase
 
@@ -295,6 +314,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | pin | 0 | 0.00 | 155 | 0.06 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| ci-timeout | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -307,6 +327,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A fast-tier case `test_4943_only_paths_py_spells_the_py_tests_path` in `skills/tdd/scripts/tests/py/unit/test_py_tests_path_single_source.py` reads the eight files `veri/paths.py`, `veri/unreplaced_cases.py`, `veri/case_reader.py`, `veri/run_line.py`, `veri/scope_check.py`, `veri/affected_suites.py`, `veri/github.py` and `tests/leg/pytest_leg.py` under `skills/tdd/scripts/` (by name, listing no directory, no git, no subprocess) and fails, naming each file and line, when the pattern `scripts/tests/py|"/tests/py` matches any line but the `PY_TESTS` definition line in `veri/paths.py`; no production change. The steps above already made the tree comply, so the case passes against the unmodified code: an already-satisfied step, a regression pin re-verified by verify-pin, its red shown by the next step's go-red probe ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 12 | 24 | 4347 | 247977 | 37275 | 0.16 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | With the literal written back into `veri/unreplaced_cases.py` the guard case goes red naming the file and line, probe `skills/tdd/scripts/veri/unreplaced_cases.py` `os.walk(PY_TESTS)` → `os.walk("skills/tdd/scripts/tests/py")` on `skills/tdd/scripts/tests/py/unit/test_py_tests_path_single_source.py::test_4943_only_paths_py_spells_the_py_tests_path` ⟦go-red⟧ ⟦criterion 2⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 7 | 2 | 4 | 877 | 26763 | 15426 | 0.05 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the CI failure: skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py — FAILED test_every_name_a_sibling_uses_is_listed_in_the_modules_section: veri/README.md `## paths` does not list paths.PY_TESTS ⟦ci-repair⟧ ⟦criterion 2⟧ | 4 | 1 | 0 | 0 | 0 | 0 | 48 | 18 | 36 | 6186 | 337339 | 72532 | 0.28 | unknown | n/a | n/a | n/a |  |  | full |
+
+Adjudications: retry 1, bail 0, route 0, unparsed 0
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -335,17 +357,17 @@ Stopped: nothing-structural
 | preflight | 7 | 7 | 0 | 0 | 0 | 0 | 2041 |
 | baseline | 7 | 7 | 0 | 0 | 0 | 0 | 1183 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
-| push | 19 | 19 | 0 | 0 | 0 | 0 | 47 |
+| push | 20 | 20 | 0 | 0 | 0 | 0 | 49 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
 | rebase | 9 | 4 | 0 | 0 | 5 | 0 | 39 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
-| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 412 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 9 |
+| ci-wait | 4 | 1 | 1 | 1 | 1 | 0 | 1506 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 136 | 268 | 53829 | 2760516 | 782966 | 15.83 (estimate) |
+| total | 143 | 282 | 56503 | 2871632 | 803977 | 16.57 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -357,3 +379,4 @@ Green rejects by route: none
 | --- | --- | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 15 | 393951 | 59410 | 30 |
 | developer | claude-sonnet-5-5 | 12 | 172175 | 71292 | 24 |
+| adjudicator | claude-opus-5-5 | 1 | 16323 | 0 | 2 |
