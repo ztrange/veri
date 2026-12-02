@@ -85,7 +85,9 @@ def main(argv):
     if tier == "changed":
         listing = io.StringIO()
         with contextlib.redirect_stdout(listing):
-            affected_suites.main(["HEAD"])
+            listed = affected_suites.main(["HEAD"])
+        if listed not in (0, 3):
+            return entry.refuse(f"timed-test-run.sh: affected-suites.sh exited {listed}")
         missing = [path for path in listing.getvalue().split() if path not in suites.split()]
         if missing:
             return entry.refuse("timed-test-run.sh: suites omit the affected suites: " + " ".join(missing))
