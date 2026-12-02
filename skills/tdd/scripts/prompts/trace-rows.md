@@ -16,6 +16,9 @@ lines:
   it exists, or carries a given word, heading, list or entry, the file this step is editing
   included. Answer such a claim `NOT-CODE`, never `UNTRACED`, since that file may not yet
   carry it: the author may not have run.
+- `NOT-CODE <id>`, for a claim whose actor is the agent following the skill file this step
+  edits: what the session or agent does by following that skill's procedure, naming no
+  script, leaf or other code as doing it.
 - `NOT-CODE <id> <file>:<line>`, for a claim stating the behaviour of a tool outside the
   repository (a third-party program such as the Claude Code harness, not code in this
   repository) that an architecture decision record at `HEAD` records, where `<file>:<line>`
@@ -24,4 +27,4 @@ lines:
 
 Any other claim that states a behaviour, what a script, a leaf, a run or other code does, is
 `TRACED` or `UNTRACED` against the code that would do it, even when a doc or a requirement
-row is where the behaviour is stated.
+row is where the behaviour is stated and even when this step edits a skill file.
