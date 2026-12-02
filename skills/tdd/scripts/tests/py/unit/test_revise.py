@@ -1341,6 +1341,28 @@ def test_4970_a_reverify_reject_carrying_missing_test_stops_on_a_missing_test_li
     assert (code, out.splitlines()[-1]) == (1, "stopped at 5 MISSING_TEST: .tdd/verify-green.reason"), out + err
 
 
+def test_4970_after_a_missing_test_stop_the_steps_next_reject_is_charged_attempt_2_not_a_budget_stop(
+        revise, monkeypatch):
+    """#4970: the MISSING_TEST: re-verify REJECT that stopped the loop spends no REVISE_BUDGET attempt, so the step's
+    next non-missing REJECT is attempt 2 of 2, launched, not a `revise-exhausted` stop."""
+    monkeypatch.setenv("REVISE_BUDGET", "2")
+    missing = ("MISSING_TEST: revise.sh exits 2 when the reason is unreadable\nVERDICT: REJECT\n"
+               "no test pins the unreadable reason\n")
+    first = _Reverified(revise.wt, missing, answers={("wait-leaf.sh", "verdict-green"): (1, "")})
+    code, out, err, first = revise(fake=first)
+    assert code == 1, out + err
+    (revise.wt / ".tdd" / "events.jsonl").write_text("".join(
+        json.dumps({"event": "revise", "actor": c[3]["VERI_ACTOR"], "step": c[3]["VERI_STEP"],
+                    "phase": c[3]["VERI_PHASE"], "attempt": c[3]["VERI_ATTEMPT"], "budget": "2"}) + "\n"
+        for c in first.calls if c[0] == "event.sh" and c[1][:1] == ("revise",)))
+    (revise.wt / ".tdd" / "issue-12-revise-wait").unlink(missing_ok=True)
+    (revise.wt / ".tdd" / "verify-green.reason").write_text(REASON)
+    code, out, err, fake = revise(answers={("wait-leaf.sh", "revise-green-2"): (3, "")})
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on revise-green-2"), out + err
+    assert [c[3]["VERI_ATTEMPT"] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("revise",)] == ["2"]
+
+
 def test_4970_a_reverify_reject_carrying_no_missing_test_launches_k_plus_1_marks_revise_and_spends_revise_budget(
         revise, monkeypatch):
     """#4970: a revise-green attempt's re-verify REJECT with no `MISSING_TEST:` line is still Green's to revise:
