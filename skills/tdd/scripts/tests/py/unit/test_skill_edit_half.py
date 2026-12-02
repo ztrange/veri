@@ -837,3 +837,23 @@ def test_4685_a_resumed_run_does_not_take_a_previous_runs_leftover_exit_file_as_
     ticked = [c for c in calls if c[0] == "step-tick.sh"]
     assert detached[:1] == ["start"], (code, calls)
     assert not ticked, (code, calls)
+
+
+def test_4919_main_prints_the_tick_next_line_under_the_quiet_wrapper(monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+    _skill_edit_worktree(tmp_path)
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "git":
+            return 1, "", ""
+        if base == "step-tick.sh":
+            return 0, "next=cycle\n", ""
+        return 0, BODY if base == "gh" else "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
+
+    assert (code, "next=cycle" in out.splitlines()) == (0, True), (code, out)
