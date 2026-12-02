@@ -10,6 +10,7 @@ import sys
 
 import fused
 import fused_step
+import github_outage
 import ledger
 import plan_publish
 import run_dir
@@ -40,7 +41,7 @@ def run(n):
     _, wt = given
     if stacked(NAME, wt, n):
         return 2
-    url = pr_url(wt)
+    url = "issue#%s" % n if pull_requests_down(wt) else pr_url(wt)
     mark(wt, n, "done", url)
     render(wt, n)
     return fused.settle(wt, n, NAME, ["pr_url=" + url, "refactor_owed_render=" + RENDER % n])
@@ -118,6 +119,11 @@ def stacked(name, wt, n):
         return False
     sys.stderr.write("%s.sh: a stacked run (%s exists) runs neither block of sub-step 2\n" % (name, base))
     return True
+
+
+def pull_requests_down(wt):
+    """True when `.tdd/github-outage` in the main working tree names Pull Requests: the run opened no PR (ON8)."""
+    return "Pull Requests" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or [])
 
 
 def pr_url(wt):
