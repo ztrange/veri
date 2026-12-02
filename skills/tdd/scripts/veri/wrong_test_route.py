@@ -358,7 +358,24 @@ def _later(report, behaviour, spec):
         after = _open_after()
     except OSError:
         return None
-    return later_owner(behaviour, spec, after) or _ledger_owner(behaviour, tunables.read("VERI_STEP"), after)
+    return later_owner(behaviour, spec, after) or _ledger_owner(behaviour, tunables.read("VERI_STEP"), after) \
+        or _word_owner(behaviour, after)
+
+
+def _words(text):
+    return set(re.findall(r"[a-z]{4,}", text.lower()))
+
+
+def _word_owner(behaviour, after):
+    """The criterion-marked step of <after> sharing the most words of four letters or more with <behaviour>, at
+    least three; None for none."""
+    wanted = _words(behaviour)
+    best, found = 2, None
+    for name in after:
+        shared = len(_words(name) & wanted) if "⟦criterion " in name else 0
+        if shared > best:
+            best, found = shared, name
+    return found
 
 
 def _ledger_owner(behaviour, current, after):
