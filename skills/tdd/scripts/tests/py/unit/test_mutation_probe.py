@@ -308,3 +308,24 @@ def test_4942_main_exits_2_when_the_mutated_run_exits_4_or_reports_a_collection_
     assert code == 2
     assert stdout in out
     assert target.read_bytes() == original
+
+
+@pytest.mark.parametrize("returncode", [1, 2])
+def test_4942_main_exits_0_when_the_mutated_run_fails_an_assertion_with_no_load_failure_marker(
+    run_cli, fake_processes, mutation_probe, tmp_path, returncode
+):
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    failure = "E       assert 2 == 1\nFAILED target_test.py::test_alpha - assert 2 == 1\n=== 1 failed in 0.01s ===\n"
+
+    def exit_code(line, **kwargs):
+        if target.read_bytes() == original:
+            return (0, "", "")
+        return (returncode, failure, "make: *** [test] Error 1\n")
+
+    fake_processes.answers({}, default=exit_code)
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
+    assert code == 0
+    assert failure in out
+    assert target.read_bytes() == original
