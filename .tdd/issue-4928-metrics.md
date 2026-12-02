@@ -1,19 +1,23 @@
 ### 📊 Metrics — issue 4928
 
-Wall time for the issue: 3559 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 3 of 4 planned.
-Outcome: the run bailed — go-red-probe-unresolvable, a system failure.
+Wall time for the issue: 285 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
+Steps done: 4 of 4 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/4940.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $3.44 over 71 turns, in 2 sessions, on opus (estimate).
-The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
+Conductor own spending: $4.58 over 109 turns, in 1 sessions, on opus.
 Conductor context: first turn 85731 tokens, largest 110333 tokens
 Conductor context: first turn 76806 tokens, largest 78760 tokens
 Conductor context: first turn 79399 tokens, largest 94039 tokens
 Conductor context: first turn 94774 tokens, largest 97907 tokens
 Conductor context: first turn 98560 tokens, largest 108785 tokens
 Conductor context: first turn 109508 tokens, largest 115698 tokens
+Conductor context: first turn 39921 tokens, largest 54456 tokens
+Conductor context: first turn 55078 tokens, largest 60586 tokens
+Conductor context: first turn 61129 tokens, largest 72593 tokens
+Conductor context: first turn 73092 tokens, largest 73785 tokens
+Conductor context: first turn 74250 tokens, largest 77919 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -82,14 +86,51 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 60 | $0.03 | 108084 |
 | 61 | $0.03 | 108532 |
 | 62 | $0.03 | 108785 |
-| 63 | $0.03 | 109508 |
-| 64 | $0.03 | 110208 |
-| 65 | $0.03 | 111603 |
-| 66 | $0.03 | 112344 |
-| 67 | $0.03 | 113503 |
-| 68 | $0.04 | 115698 |
-| 69 | $0.15 | 36807 |
-| 70 | $0.01 | 37635 |
+| 63 | $0.05 | 109508 |
+| 64 | $0.04 | 110208 |
+| 65 | $0.06 | 111603 |
+| 66 | $0.05 | 112344 |
+| 67 | $0.05 | 113503 |
+| 68 | $0.06 | 115698 |
+| 69 | $0.17 | 36807 |
+| 70 | $0.03 | 37635 |
+| 71 | $0.03 | 38486 |
+| 72 | $0.04 | 38946 |
+| 73 | $0.02 | 39921 |
+| 74 | $0.06 | 45825 |
+| 75 | $0.03 | 47259 |
+| 76 | $0.02 | 48521 |
+| 77 | $0.02 | 49246 |
+| 78 | $0.04 | 52409 |
+| 79 | $0.02 | 52853 |
+| 80 | $0.02 | 53249 |
+| 81 | $0.02 | 53730 |
+| 82 | $0.02 | 54205 |
+| 83 | $0.02 | 54456 |
+| 84 | $0.02 | 55078 |
+| 85 | $0.02 | 56149 |
+| 86 | $0.02 | 56692 |
+| 87 | $0.04 | 59860 |
+| 88 | $0.02 | 60329 |
+| 89 | $0.02 | 60586 |
+| 90 | $0.02 | 61129 |
+| 91 | $0.03 | 62075 |
+| 92 | $0.03 | 64431 |
+| 93 | $0.05 | 67468 |
+| 94 | $0.04 | 70155 |
+| 95 | $0.03 | 71453 |
+| 96 | $0.02 | 72020 |
+| 97 | $0.03 | 72593 |
+| 98 | $0.02 | 73092 |
+| 99 | $0.02 | 73274 |
+| 100 | $0.02 | 73785 |
+| 101 | $0.02 | 74250 |
+| 102 | $0.03 | 75257 |
+| 103 | $0.03 | 76191 |
+| 104 | $0.02 | 76569 |
+| 105 | $0.02 | 77147 |
+| 106 | $0.03 | 77413 |
+| 107 | $0.02 | 77919 |
 
 #### Conductor comments, by family
 
@@ -114,11 +155,14 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 58 | 3.08 |
+| between | 90 | 4.10 |
 | verify-red | 2 | 0.06 |
-| untimed | 1 | 0.00 |
+| untimed | 2 | 0.00 |
 | develop-green | 9 | 0.27 |
 | develop-red | 1 | 0.03 |
+| preflight | 1 | 0.03 |
+| rebase | 2 | 0.04 |
+| develop-test-quality | 2 | 0.05 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-5.
 
@@ -126,11 +170,13 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 3 | 1 | 2 | 0 | 49 | 34 | 7 | 14 | 4018 | 142603 | 78121 | 0.25 |
+| plan | 4 | 2 | 2 | 0 | 64 | 44 | 9 | 18 | 5213 | 179728 | 104516 | 0.33 |
 | red | 5 | 2 | 0 | 0 | 1134 | 64 | 28 | 44 | 8363 | 421819 | 147442 | 0.49 |
 | green | 4 | 2 | 0 | 0 | 775 | 52 | 24 | 44 | 6447 | 484428 | 84673 | 0.32 |
 | refactor | 2 | 0 | 0 | 0 | 15 | 5 | 4 | 8 | 411 | 60435 | 38584 | 0.11 |
 | pin | 1 | 1 | 0 | 0 | 115 | 5 | 2 | 4 | 491 | 27867 | 16942 | 0.05 |
+| test-quality | 1 | 0 | 0 | 0 | 11 | 8 | 3 | 6 | 985 | 50405 | 20184 | 0.07 |
+| branch | 1 | 1 | 0 | 0 | 111 | 6 | 3 | 6 | 690 | 46670 | 15089 | 0.05 |
 
 #### REJECT outcomes
 
@@ -142,8 +188,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 8 | 6 | 2 | 0 | 968 | 77 | 25 | 50 | 8609 | 462937 | 187439 | 0.60 |
-| developer | claude-sonnet-5-5 | 7 | 0 | 0 | 0 | 1120 | 83 | 40 | 64 | 11121 | 674215 | 178323 | 0.62 |
+| verifier | claude-sonnet-5-5 | 10 | 8 | 2 | 0 | 1094 | 93 | 30 | 60 | 10494 | 546732 | 228923 | 0.73 |
+| developer | claude-sonnet-5-5 | 8 | 0 | 0 | 0 | 1131 | 91 | 43 | 70 | 12106 | 724620 | 198507 | 0.69 |
 
 #### Rework and waste, by phase
 
@@ -154,6 +200,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | green | 0 | 0.00 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -162,6 +210,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `timed-test-run.sh changed <suites> <cmd> …` refuses with exit 2, naming each missing path on stderr and running nothing, when `<suites>` (space-separated) omits a path `affected-suites.sh` prints for the working tree against `HEAD` — read in-process by calling `veri.affected_suites.main(["HEAD"])` and capturing its stdout, an exit 3 (nothing changed) counting as an empty listing — pinned by the case `test_omitted_affected_suite_refuses_naming_it` in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` where the ruff gate path `skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py` is the missing one (a small case, no git); the refusal is guarded by the line `if missing:` in `skills/tdd/scripts/veri/timed_test_run.py`. This step's Red also adds, beside the case, an autouse fixture `affected` in that test file that patches `veri.affected_suites.main` (monkeypatch) to print, one per line, the paths it holds and return 0, or, holding none (the default), print nothing and return 3, so the file's older `changed`-tier cases (the issue_1702, issue_4335 and issue_4860 cases and the `changed` rows of the 4333 and 4456 groups) keep passing once the check lands ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 57 | 23 | 44 | 6925 | 425650 | 145883 | 0.48 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | The same `timed-test-run.sh changed` call whose `<suites>` names every path `affected-suites.sh` printed (the ruff gate path among them) passes the check and runs its command, pinned by a case beside the refusing one in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` (the `affected` fixture holding the paths, a small case, no git) ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 18 | 9 | 14 | 2355 | 138545 | 39516 | 0.14 | unknown | unknown | unknown | unknown |  |  | pin |
 | When the in-process `veri.affected_suites.main(["HEAD"])` returns a code other than 0 or 3 (e.g. 2, an unresolvable `HEAD`), `timed-test-run.sh changed …` refuses with exit 2, one stderr line naming `affected-suites.sh` and that code, running nothing and recording no event, pinned by the case `test_a_failing_affected_listing_refuses_naming_its_code` in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` (the `affected` fixture made to return 2, a small case, no git); the codes 0 and 3 not refusing are already pinned by the two cases above and the older `changed`-tier cases ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 51 | 26 | 42 | 6432 | 430354 | 102242 | 0.36 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| Go-red: removing the new check turns the refusing case red, probe `skills/tdd/scripts/veri/timed_test_run.py` `if missing:` → `if False:` on `test_omitted_affected_suite_refuses_naming_it_issue_4928` ⟦go-red⟧ ⟦criterion 3⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 8 | 3 | 6 | 985 | 50405 | 20184 | 0.07 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -172,13 +221,17 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `timed-test-run.sh changed <suites> <cmd> …` refuses with exit 2, naming each missing path on stderr and running nothing, when `<suites>` (space-separated) omits a path `affected-suites.sh` prints for the working tree against `HEAD` — read in-process by calling `veri.affected_suites.main(["HEAD"])` and capturing its stdout, an exit 3 (nothing changed) counting as an empty listing — pinned by the case `test_omitted_affected_suite_refuses_naming_it` in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` where the ruff gate path `skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py` is the missing one (a small case, no git); the refusal is guarded by the line `if missing:` in `skills/tdd/scripts/veri/timed_test_run.py`. This step's Red also adds, beside the case, an autouse fixture `affected` in that test file that patches `veri.affected_suites.main` (monkeypatch) to print, one per line, the paths it holds and return 0, or, holding none (the default), print nothing and return 3, so the file's older `changed`-tier cases (the issue_1702, issue_4335 and issue_4860 cases and the `changed` rows of the 4333 and 4456 groups) keep passing once the check lands ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 9 | 0.05 |
 | When the in-process `veri.affected_suites.main(["HEAD"])` returns a code other than 0 or 3 (e.g. 2, an unresolvable `HEAD`), `timed-test-run.sh changed …` refuses with exit 2, one stderr line naming `affected-suites.sh` and that code, running nothing and recording no event, pinned by the case `test_a_failing_affected_listing_refuses_naming_its_code` in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` (the `affected` fixture made to return 2, a small case, no git); the codes 0 and 3 not refusing are already pinned by the two cases above and the older `changed`-tier cases ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.06 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | `timed-test-run.sh changed <suites> <cmd> …` refuses with exit 2, naming each missing path on stderr and running nothing, when `<suites>` (space-separated) omits a path `affected-suites.sh` prints for the working tree against `HEAD` — read in-process by calling `veri.affected_suites.main(["HEAD"])` and capturing its stdout, an exit 3 (nothing changed) counting as an empty listing — pinned by the case `test_omitted_affected_suite_refuses_naming_it` in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` where the ruff gate path `skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py` is the missing one (a small case, no git); the refusal is guarded by the line `if missing:` in `skills/tdd/scripts/veri/timed_test_run.py`. This step's Red also adds, beside the case, an autouse fixture `affected` in that test file that patches `veri.affected_suites.main` (monkeypatch) to print, one per line, the paths it holds and return 0, or, holding none (the default), print nothing and return 3, so the file's older `changed`-tier cases (the issue_1702, issue_4335 and issue_4860 cases and the `changed` rows of the 4333 and 4456 groups) keep passing once the check lands ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | When the in-process `veri.affected_suites.main(["HEAD"])` returns a code other than 0 or 3 (e.g. 2, an unresolvable `HEAD`), `timed-test-run.sh changed …` refuses with exit 2, one stderr line naming `affected-suites.sh` and that code, running nothing and recording no event, pinned by the case `test_a_failing_affected_listing_refuses_naming_its_code` in `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` (the `affected` fixture made to return 2, a small case, no git); the codes 0 and 3 not refusing are already pinned by the two cases above and the older `changed`-tier cases ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 2 | 0 | 2 | nothing-left 2 |
+| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
@@ -192,18 +245,19 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 1 | 1 | 0 | 0 | 0 | 0 | 45 |
-| baseline | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
+| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 547 |
+| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 323 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| push | 6 | 6 | 0 | 0 | 0 | 0 | 16 |
+| push | 9 | 9 | 0 | 0 | 0 | 0 | 23 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
 | refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 112 |
+| rebase | 3 | 1 | 0 | 0 | 2 | 0 | 13 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 65 | 114 | 19730 | 1137152 | 365762 | 4.67 (estimate) |
+| total | 73 | 130 | 22600 | 1271352 | 427430 | 6.00 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -213,5 +267,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 8 | 155217 | 47944 | 16 |
-| developer | claude-sonnet-5-5 | 7 | 121333 | 41951 | 14 |
+| verifier | claude-sonnet-5-5 | 10 | 194205 | 59930 | 20 |
+| developer | claude-sonnet-5-5 | 8 | 136174 | 47944 | 16 |
