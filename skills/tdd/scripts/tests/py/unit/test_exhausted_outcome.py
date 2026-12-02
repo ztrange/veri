@@ -335,3 +335,12 @@ def test_3917_step_ahead_exits_2_naming_the_line_when_a_value_names_a_case_its_f
     result = run_cli(exhausted_outcome, ["--step-ahead", red], stdin=report, cwd=tmp_path)
 
     assert _refused(result, line), result
+
+
+def test_4996_fix_prints_the_statement_and_exits_0_when_the_only_answer_is_a_fix_line(run_cli, exhausted_outcome):
+    report = ("The verifier is right: `headed` keeps only the file parts.\n"
+              "STATEMENT: the step is one behaviour and its fix is known\n"
+              "FIX: treat a unit as headed when it matches either the exact ### heading or that heading's file part\n")
+
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
+        0, "treat a unit as headed when it matches either the exact ### heading or that heading's file part\n", "")
