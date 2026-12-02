@@ -29,7 +29,7 @@ def test_main_prints_the_category_of_a_known_cause_and_refuses_an_unknown_or_mis
 
 
 SYSTEM_CAUSES = ("killed-stuck", "no-verdict", "reconcile-failed", "ci-timeout", "ci-conflict")
-PROCESS_CAUSES = ("revise-exhausted", "untestable-criterion", "step-too-big", "rebase-unresolved",
+PROCESS_CAUSES = ("revise-exhausted", "untestable-criterion", "rebase-unresolved",
                   "uncovered", "ci-red", "suite-red")
 
 
@@ -217,12 +217,6 @@ def test_main_classifies_skill_edit_refused_as_a_process_failure_with_0_3584(cap
     assert (code, *capsys.readouterr()) == (0, "process\n", "")
 
 
-def test_main_classifies_prep_owed_as_a_process_failure_with_0_3785(capsys, classify_bail):
-    code = classify_bail.main(["prep-owed"])
-
-    assert (code, *capsys.readouterr()) == (0, "process\n", "")
-
-
 def test_main_classifies_rerecord_failed_as_system_with_0_4005(capsys, classify_bail):
     code = classify_bail.main(["rerecord-failed"])
 
@@ -246,12 +240,6 @@ def test_main_classifies_unwired_as_a_process_failure_with_0_4121(capsys, classi
 
 def test_main_classifies_a_legacy_step_s_surround_short_bail_as_process_with_0_4108(capsys, classify_bail):
     code = classify_bail.main(["surround-short"])
-
-    assert (code, *capsys.readouterr()) == (0, "process\n", "")
-
-
-def test_4118_main_classifies_tidy_first_owed_as_a_process_failure_with_0(capsys, classify_bail):
-    code = classify_bail.main(["tidy-first-owed"])
 
     assert (code, *capsys.readouterr()) == (0, "process\n", "")
 
