@@ -378,7 +378,7 @@ def test_the_posted_done_comment_passes_the_conductors_done_check_and_matches_th
                "created_at": "2026-11-08T00:00:00Z"}]
     monkeypatch.setattr(conductor, "last_resume", lambda issue: 0)
     monkeypatch.setattr(conductor.github, "gh_json_page", lambda jq, path: json.dumps(thread))
-    assert conductor.done_posted("7") is True
+    assert conductor.verdict_posted("7") is True
     pattern = dict(metrics.COMMENT_FAMILIES)["✅ Done"]
     assert re.search(pattern, posted[0])
 
