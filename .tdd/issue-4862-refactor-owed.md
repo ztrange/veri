@@ -1,0 +1,2 @@
+### An issue named both by a `Veri-Joined: issue#<n> <branch>` trailer on a landed commit and by a pull request merged into the stack gets exactly one `Closes #<n>` line in `stack-land.sh`'s slice PR body; the case lives in `skills/tdd/scripts/tests/py/unit/test_stack_land.py` ⟦criterion 1⟧
+- test-only | skills/tdd/scripts/tests/py/unit/test_stack_land.py the new both-named case rebinds `out` (the fake `git.out`) to `run_cli`'s stdout; the sibling cases name it `out_`
