@@ -254,6 +254,24 @@ def test_5019_step_ahead_accepts_a_jest_or_vitest_case_whose_name_holds_spaces(r
     }
 
 
+def test_5019_step_ahead_accepts_a_spaced_jest_or_vitest_name_in_any_test_file_kind_and_nested_under_a_describe(run_cli, tmp_path, exhausted_outcome):
+    red = _suite(tmp_path)
+    (tmp_path / "src").mkdir()
+    for name in ("a.test.js", "a.spec.ts", "a.test.tsx"):
+        (tmp_path / "src" / name).write_text('it("shows the panel", () => {});\n')
+    (tmp_path / "src" / "b.test.ts").write_text(
+        'describe("the popup", () => {\n  it("shows the panel", () => {});\n});\n')
+    lines = ("STEP_AHEAD: src/a.test.js::shows the panel",
+             "STEP_AHEAD: src/a.spec.ts::shows the panel",
+             "STEP_AHEAD: src/a.test.tsx::shows the panel",
+             "STEP_AHEAD: src/b.test.ts::the popup::shows the panel")
+
+    results = {line: run_cli(exhausted_outcome, ["--step-ahead", red], stdin=line + "\n", cwd=tmp_path)[::2]
+               for line in lines}
+
+    assert results == {line: (0, "") for line in lines}
+
+
 def test_5019_step_ahead_refuses_a_spaced_name_on_a_python_test_file_with_the_grammar_message(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "t").mkdir()

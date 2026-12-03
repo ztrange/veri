@@ -18,7 +18,7 @@ BLANKS = b" \t\n\r\f\v"
 # Every character of a step-ahead id reaches the diff verifier's --step, so the whole id is checked:
 # a path, one or more ::-separated identifiers, an optional [param] of word characters, dots and dashes.
 STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+)((?:::[A-Za-z_]\w*)+)(\[[\w.-]*\])?", re.ASCII)
-JS_STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+\.test\.ts)(::[\w ]+)()", re.ASCII)
+JS_STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+\.(?:test|spec)\.[jt]sx?)((?:::[\w ]+)+)()", re.ASCII)
 
 
 def _read_stdin():
@@ -69,7 +69,8 @@ def _step_ahead_case(line, value, red, sep, root):
         if os.fsdecode(value) == red:
             return None
         return _refuse("names no <file>::<case>", line)
-    checked = STEP_AHEAD_ID_RE.fullmatch(value) or JS_STEP_AHEAD_ID_RE.fullmatch(value)
+    js = JS_STEP_AHEAD_ID_RE.fullmatch(value)
+    checked = STEP_AHEAD_ID_RE.fullmatch(value) or js
     if not checked:
         return _refuse("is not a <path>::<name>[::<name>...][[param]] id", line)
     file = os.path.normpath(os.fsdecode(checked.group(1)))
@@ -82,7 +83,7 @@ def _step_ahead_case(line, value, red, sep, root):
         return _refuse("names a path outside the repository", line)
     if not os.path.isfile(file):
         return _refuse("names no existing file", line)
-    if not file_defines(file, names[-1], names[:-1]):
+    if not file_defines(file, names[-1], [] if js else names[:-1]):
         return _refuse("names a case its file does not define", line)
     case = os.fsencode("::".join([file, *names]) + param)
     return b"'" + case + b"'" if b" " in case else case
