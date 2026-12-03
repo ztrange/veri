@@ -5,21 +5,28 @@ import sys
 USAGE = "usage: pin-target.sh <step-red-report> [<red-missing-report>…]"
 
 
+def _fields(path):
+    from leaf_log import last_result_text
+    from report import report_read
+    text = open(path, encoding="utf-8").read()
+    last = last_result_text(text.splitlines())
+    if last is not None:
+        text = last
+    fields = {}
+    for line in text.splitlines():
+        for key, value in report_read(line, ["TARGET_TEST", "AGAINST_UNMODIFIED"]).items():
+            fields.setdefault(key, value)
+    return fields
+
+
 def main(argv):
     if not argv:
         print(USAGE, file=sys.stderr)
         return 2
-    from leaf_log import last_result_text
-    from report import report_read
-    text = open(argv[0], encoding="utf-8").read()
-    last = last_result_text(text.splitlines())
-    if last is not None:
-        text = last
-    target = None
-    for line in text.splitlines():
-        target = report_read(line, ["TARGET_TEST"]).get("TARGET_TEST")
-        if target is not None:
-            break
+    fields = _fields(argv[0])
+    if fields.get("AGAINST_UNMODIFIED") == "FAILS":
+        fields = _fields(argv[-1])
+    target = fields.get("TARGET_TEST")
     if target is not None:
         print(target.strip())
         return 0
