@@ -331,7 +331,7 @@ def test_5019_step_ahead_refuses_a_jest_or_vitest_name_holding_a_shell_metachara
         line: (2, "", True) for line in lines}, results
 
 
-def test_5019_step_ahead_prints_a_spaced_jest_or_vitest_id_as_one_shell_word_and_a_plain_id_unquoted(run_cli, tmp_path, exhausted_outcome):
+def test_5019_step_ahead_prints_a_spaced_jest_or_vitest_id_bare_so_the_prep_text_pastes_into_one_single_quoted_word(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "a.test.ts").write_text('it("shows the panel", () => {});\n')
@@ -339,11 +339,11 @@ def test_5019_step_ahead_prints_a_spaced_jest_or_vitest_id_as_one_shell_word_and
               "STEP_AHEAD: src/a.test.ts::shows the panel\n")
 
     code, stdout, stderr = run_cli(exhausted_outcome, ["--step-ahead", red], stdin=report, cwd=tmp_path)
+    text = stdout.rstrip("\n").removeprefix("prep ")
 
-    assert (code, stderr, stdout.split(" ", 2)[:2]) == (
-        0, "", ["prep", "tests/py/test_status.py::test_status_lists_runs"]), stdout
-    assert shlex.split(stdout) == [
-        "prep", "tests/py/test_status.py::test_status_lists_runs", "src/a.test.ts::shows the panel"], stdout
+    assert (code, stderr, stdout) == (
+        0, "", "prep tests/py/test_status.py::test_status_lists_runs src/a.test.ts::shows the panel\n"), stdout
+    assert shlex.split("'" + text + "'") == [text], stdout
 
 
 def test_3917_step_ahead_prints_each_id_rebuilt_from_its_checked_parts(run_cli, tmp_path, exhausted_outcome):
