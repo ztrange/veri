@@ -174,7 +174,7 @@ def main(argv):
         elif code == 0:
             tdd = os.path.dirname(os.path.abspath(argv[1]))
             with open(os.path.join(tdd, "rebase-lease"), "w") as handle:
-                handle.write(run_dir.rebase_remote_sha(os.path.dirname(tdd)) + "\n")
+                handle.write(run_dir.pushed_sha(os.path.dirname(tdd)) + "\n")
         return code
     if len(argv) == 3 and argv[0] == "insert":
         return insert(argv[1], argv[2])

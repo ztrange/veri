@@ -104,7 +104,8 @@ def test_main_refuses_a_bogus_argument_with_its_usage_and_no_process(monkeypatch
     assert (code, captured.out, captured.err) == (
         2, "",
         "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '--bogus'\n"
-        "usage: push-branch.sh [--force-with-lease=<branch>:<sha>]\n")
+        "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
+        "  an empty <sha> leases on <branch>'s absence; a landed push records HEAD in .tdd/pushed-sha\n")
 
 
 def test_main_pushes_a_valid_lease_ahead_of_set_upstream(monkeypatch, capsys, push_branch, fake_processes):
@@ -226,7 +227,8 @@ def test_main_returns_2_on_a_failed_event_write_bad_tunable_or_bad_argument_and_
     push = "git push --set-upstream origin HEAD"
     rejected = " ! [rejected]        HEAD -> feature (non-fast-forward)"
     bad_argument = "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '{}'\n" \
-                   "usage: push-branch.sh [--force-with-lease=<branch>:<sha>]\n"
+                   "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n" \
+                   "  an empty <sha> leases on <branch>'s absence; a landed push records HEAD in .tdd/pushed-sha\n"
 
     runs = []
 

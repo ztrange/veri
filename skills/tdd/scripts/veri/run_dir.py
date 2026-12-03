@@ -132,10 +132,11 @@ def ledger(run, issue):
     return issue_file(run, issue, ".md")
 
 
-def rebase_remote_sha(run):
-    """The sha `<run>/.tdd/rebase-remote-sha` holds, stripped; "" when the file is absent."""
+def pushed_sha(run):
+    """The sha `<run>/.tdd/pushed-sha` holds, stripped: the commit this run's own last landed push left on the remote,
+    the only lease a rewritten history pushes under; "" when the file is absent, a lease on the branch's absence."""
     try:
-        with open(run_file(run, "rebase-remote-sha"), encoding="utf-8") as f:
+        with open(run_file(run, "pushed-sha"), encoding="utf-8") as f:
             return f.read().strip()
     except FileNotFoundError:
         return ""

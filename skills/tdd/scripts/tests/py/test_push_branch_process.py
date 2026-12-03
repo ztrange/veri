@@ -191,7 +191,8 @@ def test_force_with_lease_replaces_a_remote_still_at_the_sha_refuses_one_that_ha
     assert stale[0] == 1 and after_stale == moved
     assert plain[0] == 1 and after_plain == moved
     assert forced == (2, "", "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '--force'\n"
-                             "usage: push-branch.sh [--force-with-lease=<branch>:<sha>]\n")
+                             "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
+                             "  an empty <sha> leases on <branch>'s absence; a landed push records HEAD in .tdd/pushed-sha\n")
     assert after_forced == moved
 
 
@@ -215,7 +216,8 @@ def test_cli_run_through_a_symlink_from_another_directory_answers_as_in_place_re
 
 def test_a_bad_argument_and_a_bad_push_retries_each_exit_2_with_nothing_on_stdout_and_their_stderr_text(
         tmp_path, run_cli, push_branch):
-    usage = "usage: push-branch.sh [--force-with-lease=<branch>:<sha>]\n"
+    usage = ("usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
+             "  an empty <sha> leases on <branch>'s absence; a landed push records HEAD in .tdd/pushed-sha\n")
     only = "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '%s'\n"
 
     answers = {argv[0]: run_cli(push_branch, argv, env={"VERI_PUSH_BACKOFF": "0"}, cwd=tmp_path)
@@ -354,3 +356,38 @@ def test_5049_force_with_lease_with_nothing_after_the_colon_lands_a_branch_the_r
                          env={**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}, cwd=repo)
 
     assert (code, remote_at(remote)) == (0, git(repo, "rev-parse", "HEAD"))
+
+
+@pytest.mark.process("git push to a bare repository, landed, then refused once another writer moved the branch")
+def test_5049_a_landed_push_records_head_in_pushed_sha_and_a_refused_one_leaves_that_record(
+        tmp_path, run_cli, push_branch):
+    remote = bare(tmp_path / "origin.git")
+    repo = run_repo(tmp_path / "work", remote)
+    record = repo / ".tdd" / "pushed-sha"
+    landed = git(repo, "rev-parse", "HEAD")
+
+    first = run_cli(push_branch, [], env=LANDED_ENV, cwd=repo)[0]
+    recorded = record.read_text() if record.exists() else None
+    writer = tmp_path / "writer"
+    subprocess.run(["git", "clone", "-q", "-b", BRANCH, str(remote), str(writer)], check=True, capture_output=True)
+    commit_all(writer, "another writer", **{"theirs.txt": "theirs\n"})
+    git(writer, "push", "-q", "origin", BRANCH)
+    commit_all(repo, "feat: the next step (#191)", **{"next.txt": "next\n"})
+    refused = run_cli(push_branch, ["--force-with-lease=%s:%s" % (BRANCH, landed)], env=LANDED_ENV, cwd=repo)[0]
+
+    assert (first, recorded) == (0, landed + "\n")
+    assert (refused, record.read_text(), remote_at(remote)) == (1, landed + "\n", git(writer, "rev-parse", "HEAD"))
+
+
+@pytest.mark.process("git push to a bare repository from a clone with no .tdd/ directory")
+def test_5049_a_landed_push_from_a_tree_with_no_run_state_directory_creates_none(tmp_path, run_cli, push_branch):
+    remote = bare(tmp_path / "origin.git")
+    repo = tmp_path / "plain"
+    new_repo(repo)
+    commit_all(repo, "initial", **{"a.txt": "a\n"})
+    git(repo, "checkout", "-q", "-b", BRANCH)
+    git(repo, "remote", "add", "origin", str(remote))
+
+    code = run_cli(push_branch, [], env=LANDED_ENV, cwd=repo)[0]
+
+    assert (code, remote_at(remote), (repo / ".tdd").exists()) == (0, git(repo, "rev-parse", "HEAD"), False)

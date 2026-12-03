@@ -157,11 +157,12 @@ def commit(wt, n, regraded):
 
 def push(wt):
     """The tree check immediately before the push (RB6, D10), any path at all refusing it (the regrade commit left its
-    GRADED files clean), then the push under the lease pinned to the remote sha the rebase recorded (RB5)."""
+    GRADED files clean), then the push under the lease pinned to the sha this run's own last landed push left on the
+    remote, `.tdd/pushed-sha` (RB5)."""
     if porcelain(wt):
         raise fused.Stop("1", "tree-check", 1)
     branch = answered("git", "branch", "--show-current", cwd=wt).strip()
-    remote = run_dir.rebase_remote_sha(wt)
+    remote = run_dir.pushed_sha(wt)
     fused.checked("1", fused.script("push-branch.sh"), "--force-with-lease=%s:%s" % (branch, remote), cwd=wt)
 
 
