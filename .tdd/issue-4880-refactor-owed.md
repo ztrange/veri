@@ -1,2 +1,3 @@
 ### While `.tdd/github-outage` exists, `queued-merge.sh issue#<n> …` whose `<n>` is not the branch's issue is refused with exit 2 and the usage on stderr, nothing joined ⟦criterion 2⟧
 - Large Module: Extract Class — split `skills/tdd/scripts/veri/queued_merge.py` (1217 lines, over the 400-line threshold) into separate modules for the offline join and the online merge; the file was this large before this cycle, and a module extraction is not applied in this phase
+not-done | transform-rejected | Large Module: Extract Class — split `skills/tdd/scripts/veri/queued_merge.py` (1217 lines, over the 400-line threshold) into separate modules for the offline join and the online merge; the file was this large before this cycle, and a module extraction is not applied in this phase
