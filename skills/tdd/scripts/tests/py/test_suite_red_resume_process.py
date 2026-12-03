@@ -431,3 +431,45 @@ def test_3113_test_only_exits_0_for_an_untracked_test_file(tmp_path):
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_new.py", cwd=repo)
 
     assert ran[0] == 0, ran
+
+
+@pytest.mark.process("suite-red-resume.sh and push-branch.sh against a bare origin, all real, over a pushed run branch "
+                     "carrying an unpushed local commit and rebased onto a moved main")
+def test_5049_rebased_tip_leases_on_the_rebase_remote_sha_so_the_push_over_an_unpushed_commit_lands(tmp_path):
+    origin, wt = tmp_path / "origin.git", tmp_path / "wt"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    git(tmp_path, "clone", "-q", str(origin), str(wt))
+    (wt / ".gitignore").write_text(".tdd/*\n!.tdd/issue-42.md\n")
+    (wt / ".tdd").mkdir()
+    ledger = wt / ".tdd" / "issue-42.md"
+    ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [x] a wheel turns ⟦criterion 2⟧\n")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "base")
+    git(wt, "push", "-q", "origin", "HEAD:main")
+    git(wt, "checkout", "-q", "-b", "tdd/42-x")
+    (wt / "work.txt").write_text("work\n")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "work")
+    git(wt, "push", "-q", "-u", "origin", "tdd/42-x")
+    pushed = git(wt, "rev-parse", "HEAD").strip()
+    (wt / "unpushed.txt").write_text("unpushed\n")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "chore: a conductor commit never pushed (#42)")
+    pre_rebase = git(wt, "rev-parse", "HEAD").strip()
+    git(wt, "checkout", "-q", "main")
+    (wt / "main.txt").write_text("landed on main\n")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "feat: main moved (#1)")
+    git(wt, "push", "-q", "origin", "main")
+    git(wt, "checkout", "-q", "tdd/42-x")
+    (wt / ".tdd" / "rebase-remote-sha").write_text(pushed + "\n")
+    git(wt, "rebase", "-q", "main")
+    tip = git(wt, "rev-parse", "HEAD").strip()
+    red = tmp_path / "red"
+    red.write_text("test_a.py — FAIL a\n")
+
+    inserted = script("suite-red-resume.sh", "rebased-tip", str(ledger), str(red), pre_rebase, cwd=wt)
+    landed = script("push-branch.sh", cwd=wt)
+
+    assert inserted[0] == 0, inserted
+    assert (landed[0], git(origin, "rev-parse", "tdd/42-x").strip()) == (0, tip), landed
