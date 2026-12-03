@@ -442,6 +442,15 @@ def test_a_retry_whose_rebased_tip_is_the_local_stacks_tip_carrying_this_runs_tr
         "merge-lock.sh release --pid %s" % PID), err
 
 
+def test_a_retry_by_issue_n_whose_local_stack_tip_carries_its_issue_n_trailer_is_exit_3_with_nothing_amended(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path, rebased=LOCAL_STACK, trailers="issue#7 %s\n" % BRANCH).install(fake_processes, monkeypatch)
+
+    code, out, err = run_cli(queued_merge, ["issue#7", world.wt, BRANCH, "-"])
+
+    assert (code, out, moves(world), world.local, "joined before" in err) == (3, "", [], LOCAL_STACK, True), err
+
+
 @pytest.mark.parametrize("trailers", ["", "%s tdd/8-other\n" % PR])
 def test_a_rebased_tip_that_is_the_local_stacks_tip_without_this_runs_trailer_is_exit_2_branch_put_back_nothing_amended(
         tmp_path, fake_processes, monkeypatch, run_cli, trailers):
