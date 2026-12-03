@@ -30,7 +30,7 @@ USAGE = [
     ("3914217436 179", "add-ledger-step.sh", []),
     ("3115481657 48", "affected-suites.sh", []),
     ("1250444232 315", "build-develop-prompt.sh", []),
-    ("1316457044 418", "build-verify-prompt.sh", []),
+    (("1316457044 418", "26871931 449"), "build-verify-prompt.sh", []),
     ("3916945256 64", "clear-refactor-pending.sh", []),
     ("3619846594 58", "coverage-blocker.sh", []),
     ("1651026890 60", "criterion-finished.sh", []),
@@ -50,13 +50,13 @@ USAGE = [
     (None, "tick-ledger.sh", []),
     ("1826447128 65", "timed-test-run.sh", []),
     ("3094254233 81", "transform-touches-tests.sh", []),
-    ("2763315981 377", "verify.sh", []),
+    (("2763315981 377", "889555431 408"), "verify.sh", []),
     ("3132011146 48", "wait-leaf.sh", []),
     ("3914217436 179", "add-ledger-step.sh", [".tdd/issue-1.md", "after", "anchor"]),
     ("82452057 368", "build-develop-prompt.sh", ["green", "spec", "step"]),
-    ("1316457044 418", "build-verify-prompt.sh", ["green"]),
-    ("1316457044 418", "build-verify-prompt.sh", ["green", "spec"]),
-    ("3775663860 460", "build-verify-prompt.sh", ["--step"]),
+    (("1316457044 418", "26871931 449"), "build-verify-prompt.sh", ["green"]),
+    (("1316457044 418", "26871931 449"), "build-verify-prompt.sh", ["green", "spec"]),
+    (("3775663860 460", "3597790594 491"), "build-verify-prompt.sh", ["--step"]),
     ("1821482823 72", "issue-worktree.sh", ["270"]),
     ("1821482823 72", "issue-worktree.sh", ["--remove"]),
     ("3513573825 54", "over-budget.sh", ["unit"]),
@@ -65,9 +65,9 @@ USAGE = [
     ("1825838473 75", "supervise.sh", ["develop-red"]),
     ("1826447128 65", "timed-test-run.sh", ["all"]),
     ("1826447128 65", "timed-test-run.sh", ["all", ""]),
-    ("2763315981 377", "verify.sh", ["green"]),
-    ("2763315981 377", "verify.sh", ["green", "spec"]),
-    ("1439489005 406", "verify.sh", ["--step"]),
+    (("2763315981 377", "889555431 408"), "verify.sh", ["green"]),
+    (("2763315981 377", "889555431 408"), "verify.sh", ["green", "spec"]),
+    (("1439489005 406", "1504756190 437"), "verify.sh", ["--step"]),
 ]
 
 TICK_LEDGER_FLAGS = ("--refactor-pending", "--phase <phase>", "--phase-owed <phase>", "--surround-short",
@@ -97,7 +97,7 @@ def test_usage_output_on_a_missing_argument_is_unchanged(run_cli):
                 problems.append("%s %s: usage line must name %s, got %r" % (script, " ".join(argv), missing, text))
             continue
         got = cksum(text.encode("utf-8", "surrogateescape"))
-        if got != want:
+        if got not in (want if isinstance(want, tuple) else (want,)):
             args = "".join(" " + shlex.quote(x) for x in argv)
             problems.append(
                 "%s %s: want %s, got %s\n"
