@@ -38,7 +38,7 @@ cause that names it, backticked, then its purpose and its resume action.
 - `graded-edit`: `graded-edit-outside-skill-edit` — Purpose: only a `⟦skill-edit⟧` step signs a
   graded unit, so no graded prose lands without a grade. Resume action: keep the step's commit
   and append, through `add-ledger-step.sh`, one `⟦added⟧` `⟦skill-edit⟧` step naming each unit
-  `graded-changed.sh` printed (it counts against `VERI_STEP_GROWTH_PERCENT`), then go on from
+  `graded-changed.sh` printed, then go on from
   the refusing step's next sub-step. An `add-ledger-step.sh` refusal bails with the original
   cause.
 - `tests-frozen`: `tests-frozen-refused` — Purpose: green cannot pass by editing the test

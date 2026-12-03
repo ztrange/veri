@@ -40,7 +40,6 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
 
 - `killed-stuck`: killed-stuck;
 - `no-verdict`: the no-verdict budget;
-- `step-too-big`: the step-growth budget;
 - `revise-exhausted`: revise-exhausted (`REVISE_BUDGET`, or a ⟦skill-edit⟧ step's budget);
 - `needs-user` with `classification` `process`: a ledger question. Quote it from that run's
   `### ⛔ Bailed — <phase> (process failure)` comment and take it to `vdev` or the human

@@ -30,8 +30,8 @@ answer with `$S/tidy-first.sh < .tdd/develop-green.out`:
 - **Exit 2**: no answer could be read (the smell catalogue unreadable), so **bail** as a system
   failure with cause `no-verdict` (`Read` `<base directory>/BAIL.md`).
 
-The inserted step carries `⟦added⟧` and counts toward `VERI_STEP_GROWTH_PERCENT`, with no budget of
-its own: `add-ledger-step.sh` exit **1** (the plan has no room; the script has parked the text under
-`## Owed steps`) **bails** with cause `tidy-first-owed`, naming the refactoring; exit **2** bails
+The inserted step carries `⟦added⟧` and counts toward no growth budget: `add-ledger-step.sh` exit
+**1** (the insertion declined, nothing inserted) **bails** with cause `step-add-declined`, naming the
+refactoring; exit **2** bails
 `step-add-refused`, adjudicated first as any insertion's exit 2 is (`Read`
 `<base directory>/BAIL.md`). When the insertion succeeds, write no bail event.

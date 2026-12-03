@@ -51,9 +51,7 @@ this order, none reading a variable another line set. Any exit not named here **
 4. `git add .tdd/issue-<n>-metrics.md && git commit -m "metrics: what solving #<n> cost (#<n>)"`: exit 0, go on.
 5. `$S/push-branch.sh`: exit 0, go on.
 6. `$S/refactor-owed.sh render .tdd/issue-<n>-refactor-owed.md`: exit 0, its output is the body's `## Refactor owed`
-   section; exit 3, the body has no such section. Then, in a Bash call of its own,
-   `$S/ledger-growth.sh split .tdd/issue-<n>.md`: its output and exit make the body's `## Plan growth` section as in
-   sub-step 2's second block, and no exit of it bails.
+   section; exit 3, the body has no such section.
 7. `gh api -X PATCH repos/{owner}/{repo}/pulls/<pr-number> -f title="<type>: <criterion summary> (#<n>)"`: exit 0,
    go on. It drops the `WIP:` prefix and leaves the pull request a draft: a title PATCH never readies one.
 8. Write `.tdd/issue-<n>-pr-body.md` with the body sub-step 2's second block writes.
@@ -351,7 +349,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    writes no bail, since a lint finding is not a broken product and a bail at the last step would
    lose a finished run: it is the one repair per run already spent (`.tdd/add-ledger-step.err`
    names `already inserted a lint-repair step`), and the section gains the line `The command is
-   not clean after one repair step.`, or the plan's growth budget spent, and the section gains
+   not clean after one repair step.`; on any other exit 1 the section gains
    `No repair step could be added.`; either way the step goes on.
    **The test-quality check.** After the lint run (or its skip) and before `refactor-candidates.sh`,
    unless `.tdd/issue-<n>-test-quality` exists (an earlier entry of this step recorded it, so a
@@ -401,7 +399,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    call after the anchor `$S/test-quality.sh anchor` prints: the last done step carrying exactly one
    `⟦criterion k⟧` tag, which the appended steps inherit. Its exit **3** — no such step, or a ledger
    step carrying two tags, which `add-ledger-step.sh` would refuse — appends nothing and leaves those
-   findings unfixed with no bail, as a growth refusal does; its exit **2** (the ledger unreadable)
+   findings unfixed with no bail, as a declined insertion does; its exit **2** (the ledger unreadable)
    bails `no-verdict` (`Read` `<base directory>/BAIL.md`). Each text names the case, the kind and the why, saying it edits
    only that case and no production code, and ending `⟦test-quality⟧ ⟦diff-checked⟧` (in that order,
    so the inserted `⟦added⟧ ⟦criterion k⟧` follows `⟦diff-checked⟧`):
@@ -411,8 +409,8 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    [ "$rc" != 0 ] || VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$step" $S/event.sh step-added anchor="$(printf %s "$step")" added=<count>
    ```
    The `step-added` event is written only on exit 0, after the insertion has happened. Exit **0**: `git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: fix the test-quality findings (#<n>)"`,
-   and return to step 3, *The cycle loop*, without readying the PR. Exit **1** (`VERI_STEP_GROWTH_PERCENT`
-   cannot hold them, the texts filed under `## Owed steps`) leaves those findings unfixed and writes
+   and return to step 3, *The cycle loop*, without readying the PR. Exit **1** (the insertion declined, nothing
+   appended) leaves those findings unfixed and writes
    no bail: a quality fix is never worth losing a finished run; commit the ledger as on exit 0 and go
    on. Exit **2** bails with cause `step-add-refused` (`Read` `<base directory>/BAIL.md`). Each
    appended step runs as any `⟦diff-checked⟧` step, its flip proving the fix
@@ -578,15 +576,12 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh done pr=<pr-url>    # CI's first wait is green: only now is the run read as done
    $S/refactor-owed.sh render .tdd/issue-<n>-refactor-owed.md
    gh api -X PATCH repos/{owner}/{repo}/pulls/<pr-number> -f title="<type>: <criterion summary> (#<n>)"
-   $S/ledger-growth.sh split .tdd/issue-<n>.md > .tdd/issue-<n>-growth.md; growth=$?
    cat > .tdd/issue-<n>-pr-body.md <<'EOF'
-   <Closes #<n> — summary: the plan's steps, each a blind-verified R→G→R cycle, ledger committed; followed by the contents of .tdd/issue-<n>-metrics.md (or, when $metrics is not 0, the line 'metrics could not be rendered: metrics.sh exited $metrics' in its place), followed by that render's output, followed by, when $growth is 0, a ## Plan growth section holding .tdd/issue-<n>-growth.md and saying the owner is strongly advised to split the work after the criterion it names (when $growth is 2, the section holds the one line 'plan growth could not be measured: ledger-growth.sh split exited 2'; when 3, there is no such section), followed by the ledger's ## Owed steps bullets, followed by the conductor's mutation-parity.sh report as the pairs table, followed by its ⟦human-owed⟧ lines and each row that report owes under ## Owed by a human; when .tdd/ci-flakes.txt is non-empty, the line 'CI flakes, green on a re-run: <its targets, comma-joined>'; and, when .tdd/issue-<n>-skip-verify is non-empty, the line '⚠️ Unverified phases: <list>'; and, when $S/pr-ready-wait.sh printed no_checks=1, the line '⚠️ CI ran no checks on the readied head: the ⟦full-suite⟧ ticks were owed to CI and nothing proved them.'; and, when .tdd/issue-<n>-lint.md is non-empty, its contents, the ### Lint section; and, when .tdd/issue-<n>-coupling.md is non-empty, its contents, the ### Coupling section; and the ### Test quality section: one bullet per line of .tdd/issue-<n>-test-quality giving its kind, its <file>::<case> and its why, marked 'fixed' with the subject of the test: commit its ⟦test-quality⟧ step made, or 'not fixed' with why: 'redundant', 'fixed-wait', 'budget' (past VERI_TEST_QUALITY_FIXES), 'step growth' (its step filed under ## Owed steps) or 'no anchor' (test-quality.sh anchor exited 3), a possible-bug line (a POSSIBLE-BUG: past VERI_QUALITY_REPAIRS) being an unfixed finding, marked 'not fixed', or, when the file is empty, the line 'No weak-assertion, redundant, implementation-coupled or fixed-wait case was found.'>
+   <Closes #<n> — summary: the plan's steps, each a blind-verified R→G→R cycle, ledger committed; followed by the contents of .tdd/issue-<n>-metrics.md (or, when $metrics is not 0, the line 'metrics could not be rendered: metrics.sh exited $metrics' in its place), followed by that render's output, followed by the ledger's ## Owed steps bullets, followed by the conductor's mutation-parity.sh report as the pairs table, followed by its ⟦human-owed⟧ lines and each row that report owes under ## Owed by a human; when .tdd/ci-flakes.txt is non-empty, the line 'CI flakes, green on a re-run: <its targets, comma-joined>'; and, when .tdd/issue-<n>-skip-verify is non-empty, the line '⚠️ Unverified phases: <list>'; and, when $S/pr-ready-wait.sh printed no_checks=1, the line '⚠️ CI ran no checks on the readied head: the ⟦full-suite⟧ ticks were owed to CI and nothing proved them.'; and, when .tdd/issue-<n>-lint.md is non-empty, its contents, the ### Lint section; and, when .tdd/issue-<n>-coupling.md is non-empty, its contents, the ### Coupling section; and the ### Test quality section: one bullet per line of .tdd/issue-<n>-test-quality giving its kind, its <file>::<case> and its why, marked 'fixed' with the subject of the test: commit its ⟦test-quality⟧ step made, or 'not fixed' with why: 'redundant', 'fixed-wait', 'budget' (past VERI_TEST_QUALITY_FIXES) or 'no anchor' (test-quality.sh anchor exited 3), a possible-bug line (a POSSIBLE-BUG: past VERI_QUALITY_REPAIRS) being an unfixed finding, marked 'not fixed', or, when the file is empty, the line 'No weak-assertion, redundant, implementation-coupled or fixed-wait case was found.'>
    EOF
    $S/pr-body.sh <pr-number> .tdd/issue-<n>-pr-body.md
    ```
    **`add-ledger-step.sh` exit 2** on the `⟦ci-repair⟧` insertion, its stderr kept in `.tdd/add-ledger-step.err`: with `$S/adjudicate.sh left <n>` exit 0, first launch `adjudicate-step-add-refused` through `supervise.sh`, before any `bail` event (`Read` `<base directory>/ADJUDICATE.md`); then, whatever the answer (`retry` included), or on `adjudicate.sh left` exit 3 or 2, **bail** with cause `step-add-refused` by running, alone in a Bash call of its own, `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh bail cause=step-add-refused classification="$($S/classify-bail.sh step-add-refused)"`, calling `add-ledger-step.sh` no more — see `<base directory>/BAIL.md`.
-   No exit of `ledger-growth.sh split` bails the run, holds the PR back or asks for anything: a plan that grew past
-   the bound went ahead, and `## Plan growth` only reports it.
    The title is set by `gh api -X PATCH`, the body by `$S/pr-body.sh <pr-number> <body-file>`, never a whole-body `-f body=…` replacement: `pr-body.sh` keeps every section the run did not author, so a `## Review notes` section appended after the body survives a resumed run's next write.
    The readied PR's CI is read fail-closed, the way the `merge` skill reads it: an empty
    rollup is a pass only where `wait-ci.sh` exits 0 on it because `VERI_CI_ON_PR=0`, or with `VERI_CI_ON_PR` unset the target `CLAUDE.md`'s
@@ -707,8 +702,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    promises a backlog nobody left.
    The ledger's own owed steps are copied the same way, and out of the ledger itself: every
    plain bullet under the trailing `## Owed steps` heading of `.tdd/issue-<n>.md` — a step
-   `add-ledger-step.sh` could not fit inside `VERI_STEP_GROWTH_PERCENT`, which nothing in the run
-   reads again — goes into the PR body under a `## Owed steps` heading of its own. A ledger
+   `PHASED.md` files there, which nothing in the run reads again — goes into the PR body under a `## Owed steps` heading of its own. A ledger
    carrying no such heading adds no such section.
    What a human still owes is copied last: every `⟦human-owed⟧` ledger line — a record of a
    manual check, which no cycle ticks — goes into the PR body under an `## Owed by a human`
