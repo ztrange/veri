@@ -4649,6 +4649,28 @@ def test_main_4997_criterion_1_a_wrong_test_citing_an_own_file_helper_as_the_cor
     assert answers == [(0, "repair %s\n" % own)] * 2
 
 
+@pytest.mark.parametrize("line", [
+    "CONTRADICTS: test_a_no_run_head_is_re_readied, though `ready_pr_checks` is the correct fake to build it on\n",
+    "SUITE: make test, which builds the fake as `ready_pr_checks` does\n",
+], ids=["contradicts-line", "suite-line"])
+def test_main_4997_criterion_1_a_correct_pattern_phrase_outside_the_wrong_test_line_still_routes_fixture(
+        run_cli, tmp_path, line):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests"
+    suite.mkdir()
+    (suite / "test_wait_ci.py").write_text(
+        "def ready_pr_checks(tmp_path):\n    return tmp_path\n\n"
+        "def test_a_no_run_head_is_re_readied(tmp_path):\n    gh = tmp_path / 'gh'\n    assert gh\n")
+    own = "tests/test_wait_ci.py::test_a_no_run_head_is_re_readied"
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        line + "WRONG_TEST: `ready_pr_checks` never sets the page cursor, so every read after the re-ready fails\n")
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "fixture tests/test_wait_ci.py ready_pr_checks\n"), stderr
+
+
 @pytest.mark.parametrize("claim", [
     "The case pins production behaviour, not a fixture defect. The fixture `ready_pr_checks` is already repaired"
     " (it serves a `pull_request` `ci.yml`), and the case still fails `(2, 0) == (0, 1)` because `wait_ci.wait`"
