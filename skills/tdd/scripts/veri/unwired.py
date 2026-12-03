@@ -1,6 +1,7 @@
 """unwired.sh: the non-test files a range adds that no other non-test file names (PRD 032.6, WN1 to WN3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
 import sys
 
 import case_reader
@@ -10,6 +11,8 @@ import stem_walk
 
 USAGE = "usage: unwired.sh [--accepted <record>] <branch-base>"
 NOT_CODE = frozenset((".md", ".txt", ".rst", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".lock", ".csv"))
+GO_PACKAGE = re.compile(rb"^package\s+(\w+)", re.M)
+GO_DECLARED = re.compile(rb"^func\s+(\w+)", re.M)
 
 
 def code(path):
@@ -25,10 +28,30 @@ def added(base):
     return [p for p in listed.split("\0") if p and code(p)]
 
 
+def package_of(text):
+    """The name the `package` clause of Go source <text> declares, or None without one."""
+    found = GO_PACKAGE.search(text)
+    return found and found.group(1)
+
+
+def package_called(path, sources):
+    """Whether <path> is a `.go` file some other `.go` file among <sources>, in its directory and declaring its
+    `package`, references by a symbol <path> declares, as a whole word: Go files of one package compile together and
+    never name each other, so a stem walk cannot see them wired (#5015)."""
+    texts = dict(stem_walk.texts([path]))
+    package = package_of(texts.get(path, b""))
+    symbols = [s.decode() for s in GO_DECLARED.findall(texts.get(path, b""))]
+    siblings = [s for s in sources if s != path]
+    return bool(stem_walk.naming_in(symbols, [(s, t) for s, t in stem_walk.texts(siblings)
+                                              if package_of(t) == package]))
+
+
 def unnamed(paths):
-    """The paths among <paths> whose stem no other non-test file git does not ignore holds as a whole word."""
+    """The paths among <paths> whose stem no other non-test file git does not ignore holds as a whole word, and no
+    Go file of their package references by a symbol they declare."""
     sources = [p for p in stem_walk.tree_files() if not case_reader.is_test_path(p)]
-    return [p for p in paths if not stem_walk.naming(stem_walk.stem(p), [s for s in sources if s != p])]
+    return [p for p in paths if not stem_walk.naming(stem_walk.stem(p), [s for s in sources if s != p])
+            and not package_called(p, sources)]
 
 
 def work_tree():

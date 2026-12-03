@@ -130,3 +130,19 @@ def test_a_directory_where_git_answers_false_for_inside_work_tree_exits_2_with_o
     fake_processes.answers({"git": answer})
     monkeypatch.chdir(tmp_path)
     assert (unwired.main(["base"]),) + tuple(capsys.readouterr()) == (2, "", "unwired: not a git work tree\n")
+
+
+def run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, added):
+    """Writes <tree>, runs unwired.main over a range adding <added>, and returns (exit, stdout, stderr)."""
+    write(tmp_path, tree)
+    range_git(fake_processes, added, list(tree))
+    monkeypatch.chdir(tmp_path)
+    return (unwired.main(["base"]),) + tuple(capsys.readouterr())
+
+
+def test_issue_5015_a_go_file_whose_function_a_same_directory_same_package_file_calls_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"internal/pkg/foo.go": "package pkg\n\nfunc Run() { send() }\n",
+            "internal/pkg/foo_send.go": "package pkg\n\nfunc send() {}\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["internal/pkg/foo_send.go"]) == (0, "", "")
