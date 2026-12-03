@@ -2005,6 +2005,14 @@ def test_5027_main_skips_a_solvable_issue_a_foreign_process_occupies_naming_it_a
     assert (world.launched, "".join(world.said)) == (["15"], "skip 12 occupied by pid 4242\n")
 
 
+def test_5027_main_skips_a_solvable_issue_whose_occupancy_check_failed_saying_so_and_launches_the_next(dispatch):
+    world = FakeWorld({"queue": ["12", "15"], "occupants": {"12": None}})
+
+    dispatch.main(["--target", "1"], world=world)
+
+    assert (world.launched, "".join(world.said)) == (["15"], "skip 12 occupancy check failed\n")
+
+
 def test_main_has_the_skip_line_in_a_block_buffered_redirected_stdout_file_when_its_next_wait_begins_issue_3613(
         monkeypatch, tmp_path, dispatch):
     _overlap_case(
