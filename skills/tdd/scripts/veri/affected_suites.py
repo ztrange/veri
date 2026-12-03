@@ -21,9 +21,9 @@ USAGE = "usage: affected-suites.sh <base>..<head>"
 SCRIPTS = "skills/tdd/scripts"
 VERI_MODULES = SCRIPTS + "/veri/*.py"
 PYTEST_DIRS = (PY_TESTS, PY_TESTS + "/unit")
-PYFLAKES_GATE = os.path.dirname(PY_TESTS) + "/py/test_ruff_tree_audit_process.py"
-INDEX_NAMES_AUDIT = os.path.dirname(PY_TESTS) + "/py/unit/test_index_names_match_use.py"
-LOCAL_STUB_AUDIT = os.path.dirname(PY_TESTS) + "/py/unit/test_local_stub_scripts.py"
+PYFLAKES_GATE = PY_TESTS + "/test_ruff_tree_audit_process.py"
+INDEX_NAMES_AUDIT = PY_TESTS + "/unit/test_index_names_match_use.py"
+LOCAL_STUB_AUDIT = PY_TESTS + "/unit/test_local_stub_scripts.py"
 SKILL_DOCS = ("skills/tdd/SCRIPTS.md", "skills/tdd/STOPPING.md", "skills/tdd/RECONCILE.md",
               "skills/tdd/BAIL.md", "skills/tdd/PIN.md", "skills/tdd/RESUME.md",
               "skills/tdd/REVISE.md", "skills/tdd/SKILL-EDIT.md", "skills/tdd/STRUCTURAL.md",
