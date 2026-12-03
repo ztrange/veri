@@ -82,7 +82,8 @@ once the count has reached it, the next `transient` bail is treated as `veri-bug
 **`veri-bug`** is filed as `vdev` files a veri fault (its *Out of scope*: through `vfile`'s
 `### Veri defects` procedure, whatever the project repo, never a question), with the file and
 evidence the diagnosis named. The run then takes the route of a bail whose one
-resume is spent: it is parked (see A second bail: park), the unblock naming the filed bug, with `--blocked-by` it when it is an issue.
+resume is spent: it goes to a vish fallback (see A second bail: park); should that fallback
+fail, `vdev` parks it, the unblock naming the filed bug, with `--blocked-by` it when it is an issue.
 
 ## A usage limit, sleep or API outage is not a bail
 
@@ -110,13 +111,23 @@ state. Otherwise hold the resume: the next freed slot goes to it ahead of the so
 
 ## A second bail: park
 
-If the run has already been resumed once and bails again, park it with
+If the run has already been resumed once and bails again, `vbail` does not park it. Its report
+names the run `fallback <n>`, with the bail's cause and, when the bail had one, its `system`
+diagnosis (see A `system` bail: diagnose it); `vdev` then hands the run to a vish fallback, which
+finishes it by hand. Only a fallback that fails is parked, and `vdev` parks it, with
 `$S/park-issue.sh <n> <cause> <unblock> [<pr>]`, which labels the issue `parked` and posts one
-issue comment with the cause and what would unblock it, then take the next issue.
+issue comment with the cause and what would unblock it. A `veri-bug` bail, whose resume is spent
+once it is filed, takes the same route: `fallback <n>` first, parked by `vdev` only if the
+fallback fails.
+
 A `transient` bail resumed under A `system` bail: diagnose it, within `VERI_TRANSIENT_RETRIES`,
-spends no resume: it is not a second bail and is not parked. Two parks come first: a park
-whose unblock is a decision passes `vjudge` before it is parked (below), and a `needs-user`
-bail whose only unblock is another issue landing is parked at once with `--blocked-by` (below).
+spends no resume: it is not a second bail and goes to no fallback.
+
+Three parks skip the fallback, since vish can neither answer the human's question nor make a
+blocker land: a park whose unblock is a decision passes `vjudge` before it is parked (below), a
+`needs-user` bail whose only unblock is another issue landing is parked at once with
+`--blocked-by` (below), and an `unwired` bail is parked at once (see Classify first). None of
+the three goes to a fallback; each is parked through `$S/park-issue.sh`.
 
 When what would unblock it is another issue landing (a bug the run hit, filed or already open),
 add `--blocked-by <that issue>`: the parked issue then lists it under `## Blocked by`, so the
