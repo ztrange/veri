@@ -2687,3 +2687,25 @@ def test_an_id_first_trace_answer_that_leaves_an_asked_claim_out_is_no_answer_na
 
     traced = skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"])
     assert (traced, skill_edit_step._trace_misses([("ON6", "x")], ["a", "b", "c", "d"])) == (None, ([], ["S4"], []))
+
+
+def test_an_id_first_trace_answer_that_answers_an_asked_claim_twice_is_no_answer_naming_that_claim_5066(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    skill_edit_step = importlib.import_module("veri.skill_edit_step")
+    answer = ("ON6 NOT-CODE\n"
+              "S1 TRACED skills/tdd/scripts/veri/stack_recover.py:102\n"
+              "S2 TRACED skills/tdd/scripts/veri/stack_recover.py:124\n"
+              "S2 TRACED skills/tdd/scripts/veri/stack_recover.py:125\n"
+              "S3 TRACED skills/tdd/scripts/veri/stack_recover.py:125\n"
+              "S4 TRACED skills/tdd/scripts/veri/stack_recover.py:134")
+
+    def detach(line, **kw):
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
+            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
+        return 0, "", ""
+
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    traced = skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"])
+    assert (traced, skill_edit_step._trace_misses([("ON6", "x")], ["a", "b", "c", "d"])) == (None, (["S2"], [], []))
