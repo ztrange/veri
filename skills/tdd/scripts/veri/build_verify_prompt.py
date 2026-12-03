@@ -370,6 +370,24 @@ def _sha_slots(step_arg, phase, test_path, fourth, branch_base):
     return slots, None
 
 
+def _step_block(step_arg, phase, ledger, missing_test):
+    if missing_test:
+        return (b"### The behaviour under judgement\n\n" + os.fsencode(missing_test) + b"\n\n"
+                b"Your verdict is about this behaviour only, in place of the step's criterion: the named case\n"
+                b"must assert it, and the step's own Red case covers the rest of the criterion.\n\n")
+    step = os.fsencode(step_arg)
+    if not step:
+        return b""
+    block = (b"### The step under judgement\n\n" + step + b"\n\n"
+             b"Your verdict is about this criterion only: the spec below is the whole issue, and its other\n"
+             b"criteria belong to other steps of the plan.\n\n")
+    later = _later_steps(ledger, step_arg) if phase == "green" and ledger else []
+    if later:
+        block += (b"### The ledger's later unchecked steps\n\n"
+                  + b"\n".join(b"- " + os.fsencode(text) for text in later) + b"\n\n")
+    return block
+
+
 def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", ledger="", supersede_base="",
           root=".", step_green="", frozen_edit="", test_ids=(), missing_test=""):
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
@@ -439,20 +457,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         write(sys.stderr, f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}",
               before=False, after=False)
         return 2, b""
-    step = os.fsencode(step_arg)
-    step_block = b""
-    if step:
-        step_block = (b"### The step under judgement\n\n" + step + b"\n\n"
-                      b"Your verdict is about this criterion only: the spec below is the whole issue, and its other\n"
-                      b"criteria belong to other steps of the plan.\n\n")
-        later = _later_steps(ledger, step_arg) if phase == "green" and ledger else []
-        if later:
-            step_block += (b"### The ledger's later unchecked steps\n\n"
-                           + b"\n".join(b"- " + os.fsencode(text) for text in later) + b"\n\n")
-    if missing_test:
-        step_block = (b"### The behaviour under judgement\n\n" + os.fsencode(missing_test) + b"\n\n"
-                      b"Your verdict is about this behaviour only, in place of the step's criterion: the named case\n"
-                      b"must assert it, and the step's own Red case covers the rest of the criterion.\n\n")
+    step_block = _step_block(step_arg, phase, ledger, missing_test)
     out = template
     supersede = b""
     if supersede_base:
