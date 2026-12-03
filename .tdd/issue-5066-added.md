@@ -1,0 +1,1 @@
+- [ ] An id-first trace answer whose `TRACED` line carries no `<file>:<line>` (e.g. `S1 TRACED somewhere`) is still read as no answer: `skill-edit-step.sh` bails `no-verdict` (exit 2) and its no-verdict line names that claim (`S1`) ⟦criterion 2⟧
