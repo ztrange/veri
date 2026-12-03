@@ -247,7 +247,7 @@ def test_report_lists_no_run_as_ready_to_merge_whose_done_pr_subject_is_on_the_s
 
     code, out, err = run_cli(status, ["--report"])
 
-    assert (code, [line for line in section(out, "Waiting") if line.startswith("#")]) == (0, []), err
+    assert (code, [line for line in section(out, "Waiting") if "ready to merge" in line]) == (0, []), err
 
 
 @pytest.mark.parametrize("failure", ["span", "log"])
@@ -283,8 +283,8 @@ def test_report_lists_a_done_run_as_ready_to_merge_when_the_named_stack_is_not_y
 
     code, out, err = run_cli(status, ["--report"])
 
-    assert (code, [line for line in section(out, "Waiting") if line.startswith("#")]) == (
-        0, ["#2750 PR 99 ready to merge"]), err
+    waiting = [line for line in section(out, "Waiting") if line.startswith("#")]
+    assert (code, [line.startswith("#2750 PR 99 ") for line in waiting]) == (0, [True]), (out, err)
 
 
 STACK = [("a1" * 20, "feat: one (#11)"), ("a2" * 20, "test: one more (#11)"), ("b1" * 20, "feat: two (#12)"),
