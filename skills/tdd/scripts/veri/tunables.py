@@ -296,11 +296,6 @@ def get_bytes(name, unless_empty=False):
     return os.fsencode(get(name, unless_empty=unless_empty))
 
 
-def is_set(name):
-    """Whether `name` is in the environment at all, set-but-empty included: how a retired name is refused."""
-    return name in os.environ
-
-
 def resolve(name):
     """(value, None), or (None, (raw, refusal)) when the environment holds a bad value.
 
