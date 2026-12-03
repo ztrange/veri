@@ -37,10 +37,22 @@ def package_of(text):
 
 
 def declared(text):
-    """The names Go source <text> declares at the start of a line, and the leading name of each indented line of a
-    `type ( … )`, `var ( … )` or `const ( … )` block."""
-    grouped = [name for block in GO_GROUP.findall(text) for name in GO_GROUPED.findall(block)]
-    return [s.decode() for s in GO_DECLARED.findall(text) + grouped]
+    """The names Go source <text> declares at the start of a line, and the leading name of each top-level line of a
+    `type ( … )`, `var ( … )` or `const ( … )` block; the blank identifier `_` declares nothing."""
+    grouped = [name for block in GO_GROUP.findall(text) for name in top_level(block)]
+    return [s.decode() for s in GO_DECLARED.findall(text) + grouped if s != b"_"]
+
+
+def top_level(block):
+    """The leading name of each line of a declaration <block> outside any brace or parenthesis the block opens, so
+    a struct's fields or an interface's methods are not declarations of the block."""
+    names, depth = [], 0
+    for line in block.splitlines():
+        found = GO_GROUPED.match(line)
+        if depth == 0 and found:
+            names.append(found.group(1))
+        depth += line.count(b"{") + line.count(b"(") - line.count(b"}") - line.count(b")")
+    return names
 
 
 def at_base(base, directory):
@@ -64,7 +76,7 @@ def package_called(path, sources, base):
     directory = os.path.dirname(path)
     existing = at_base(base, directory)
     siblings = [s for s in sources
-                if s != path and s.endswith(".go") and os.path.dirname(s) == directory and s in existing]
+                if s.endswith(".go") and os.path.dirname(s) == directory and s in existing]
     return bool(stem_walk.naming_in(symbols, [(s, t) for s, t in stem_walk.texts(siblings)
                                               if package_of(t) == package]))
 

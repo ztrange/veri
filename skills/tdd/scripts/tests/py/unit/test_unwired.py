@@ -209,3 +209,20 @@ def test_issue_5015_go_files_of_a_package_new_at_the_branch_base_calling_each_ot
             "newpkg/beta.go": "package newpkg\n\nfunc Pong() { Ping() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["newpkg/alpha.go", "newpkg/beta.go"]) == (1, "newpkg/alpha.go\nnewpkg/beta.go\n", "")
+
+
+def test_issue_5015_a_go_file_whose_only_shared_name_is_the_blank_identifier_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"pkg/foo.go": "package pkg\n\nfunc Run() {\n\t_, err := f()\n\t_ = err\n}\n",
+            "pkg/check.go": "package pkg\n\nimport \"io\"\n\nvar _ io.Reader = (*T)(nil)\n\ntype T struct{}\n\n"
+                            "func helper() {}\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["pkg/check.go"]) == (1, "pkg/check.go\n", "")
+
+
+def test_issue_5015_a_struct_field_inside_a_type_block_is_not_a_declared_name(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"pkg/foo.go": "package pkg\n\nfunc Run() {}\n",
+            "pkg/settings.go": "package pkg\n\ntype (\n\tCfg struct {\n\t\tRun int\n\t}\n)\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["pkg/settings.go"]) == (1, "pkg/settings.go\n", "")
