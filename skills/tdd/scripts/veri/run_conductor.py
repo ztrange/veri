@@ -543,7 +543,7 @@ def conduct(text, issue, env, claim=None):
             pass
     if code < 0:
         return 128 - code
-    posted = done_posted(issue) if code == 0 and result is not None and not closed(issue) else True
+    posted = verdict_posted(issue) if code == 0 and result is not None and not closed(issue) else True
     if posted is None:
         sys.stderr.write("run-conductor: no answer reading the comments of issue #%s; no needs-user bail written\n"
                          % issue)
@@ -581,7 +581,7 @@ def closed(issue):
         return False
 
 
-def done_posted(issue):
+def verdict_posted(issue):
     """Whether a trusted (github.trusted_comment) `### ✅ Done` or `### ⏸ Parked` comment was posted since the last
     resume; None when GitHub gave no answer. An untrusted one counts as absent: a stranger's comment cannot silence
     the bail."""
