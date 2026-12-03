@@ -301,9 +301,14 @@ def _trace_prompt(unit, rows, sentences):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
+def _verb_first(line):
+    words = line.split()
+    return " ".join([words[1], words[0]] + words[2:]) if words[1:2] in [[word] for word in CLAIM_WORDS] else line
+
+
 def _trace_lines():
     with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
-        return [line.strip() for line in extract(f.read()).splitlines()
+        return [line for line in map(_verb_first, map(str.strip, extract(f.read()).splitlines()))
                 if line.split()[:1] in [[word] for word in CLAIM_WORDS]]
 
 

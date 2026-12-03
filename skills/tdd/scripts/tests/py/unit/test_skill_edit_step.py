@@ -2647,3 +2647,23 @@ def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_re
     assert (code, case.launched, "before any author ran" in err) == (3, [], False), (code, err)
     assert len(commits) == 1 and "GRADED" in commits[0] and (tmp_path / "GRADED").read_text() != stale, commits
     assert half.author_code(1, "%d\n" % code) == 3
+
+
+def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_claims_answered_5066(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    skill_edit_step = importlib.import_module("veri.skill_edit_step")
+    answer = ("ON6 NOT-CODE\n"
+              "S1 TRACED skills/tdd/scripts/veri/stack_recover.py:102\n"
+              "S2 TRACED skills/tdd/scripts/veri/stack_recover.py:124\n"
+              "S3 TRACED skills/tdd/scripts/veri/stack_recover.py:125\n"
+              "S4 TRACED skills/tdd/scripts/veri/stack_recover.py:134")
+
+    def detach(line, **kw):
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
+            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
+        return 0, "", ""
+
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    assert skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"]) == []
