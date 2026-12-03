@@ -1007,14 +1007,13 @@ def test_shim_header_describes_planned_and_its_exit_2_refusals_and_no_longer_lis
     planned = [line for line in header.split("\n") if "--planned" in line]
 
     assert (
-        any("VERI_STEP_GROWTH_PERCENT" in line for line in planned),
         any("⟦added⟧" in line for line in planned),
         "--planned without --criterion" in exit2,
         "already serves" in exit2,
         "unticked in the issue body" in exit2,
         "readable spec file" in exit2,
         "no ledger step carries" in exit2,
-    ) == (True, True, True, True, True, True, False)
+    ) == (True, True, True, True, True, False)
 
 
 def test_main_refuses_a_replaces_case_step_with_an_unquoted_name_after_a_quoted_one_or_a_trailing_parenthetical_with_one_line_naming_it_1538(tmp_path, run_cli, add_ledger_step):

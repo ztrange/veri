@@ -238,7 +238,6 @@ def test_3223_reset_growth_conductor_is_in_the_readers_table_defaulting_to_30000
 DEFAULTED = {
     "VERI_REFACTOR_BUDGET": ("5", "0", "x"),
     "VERI_ISSUE_REFACTOR_BUDGET": ("10", "0", "-1"),
-    "VERI_STEP_GROWTH_PERCENT": ("50", "0", "1.5"),
     "VERI_NO_VERDICT_RETRIES": ("1", "010", None),
     "VERI_SKILL_EDIT_BUDGET": ("3", "1", "0"),
     "VERI_ADJUDICATE_BUDGET": ("2", "0", "-1"),

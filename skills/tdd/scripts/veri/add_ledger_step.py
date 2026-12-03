@@ -10,13 +10,11 @@ from dataclasses import dataclass
 import entry
 import event
 import issue_body
-import ledger_growth
 import pid_file
 import replaces_case
 import requirements
 import tunables
 from event_log import read_events
-from git import git
 from ledger import (
     ADDED_MARK,
     CRITERION_TAG,
@@ -150,20 +148,6 @@ def restates_list(path, unit):
     except FileNotFoundError as error:
         raise MissingUnit(unit) from error
     return sorted(current.splitlines()) == sorted("\t".join(row) for row in rows)
-
-
-def verified_plan_size(path):
-    """The steps the ledger at `path` held at the commit `ledger-growth.sh plan-sha` prints;
-    None when git names none."""
-    directory = os.path.dirname(os.path.abspath(path))
-    log = git("log", "--format=%H %s", cwd=directory, capture_output=True, text=True, errors=BYTES)
-    sha = ledger_growth.plan_sha(log.stdout) if log.returncode == 0 else None
-    if sha is None:
-        return None
-    shown = git("show", f"{sha}:./{os.path.basename(path)}", cwd=directory, capture_output=True)
-    if shown.returncode != 0:
-        return None
-    return len(ledger_growth.step_texts(shown.stdout.decode(errors=BYTES)))
 
 
 def is_anchor_step(line, anchor):
