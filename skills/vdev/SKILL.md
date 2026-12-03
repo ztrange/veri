@@ -209,9 +209,11 @@ and prints one line per event:
 - `merge-failed <pr-url>`
 - `stalled <n>`
 - `queue-empty`
-- `queue-blocked <pr-url>…`: every solvable issue is skipped for overlap and no run is live, each
-  blocking draft PR named; dispatch prints it once per set of blocking PRs. Send it as a notice
-  (*Speaking*) and re-arm the watch: a re-armed dispatch prints it again only for a different set
+- `queue-blocked <pr-url>…`: every solvable issue is skipped, at least one for overlap, and no run
+  is live, each blocking draft PR named (an issue skipped because another process occupies its run
+  worktree names no PR, and a queue of only such issues prints no `queue-blocked`); dispatch
+  prints it once per set of blocking PRs. Send it as a notice (*Speaking*) and re-arm the watch:
+  a re-armed dispatch prints it again only for a different set
 
 Those are the closing lines: each ends the watch. Four more lines are advice, printed while
 `dispatch.sh` keeps watching, never the end of the watch; they change nothing:
