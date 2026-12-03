@@ -114,8 +114,14 @@ no other author's comment is read as its cause.
   Exit 2 (another lane's claim, or no answer from gh) is reported in the issue's report line and
   leaves the issue as it was, its reason parked or bailed.
 - **Not released.** Every other `parked` or `bailed` issue is only reported: the sweep never adds
-  the opt-in label to, rewrites, splits or closes it, and its report line and table row name the
-  cause its comment states.
+  the opt-in label to, rewrites, splits, re-parks or closes it. Its report line and table row name
+  the cause its comment states and one proposed next step, the first of these that applies:
+  - the remedy that comment states (a knob to raise, a re-plan);
+  - an open issue that blocks the cause (`#<m>`), with the `$S/park-issue.sh --blocked-by <m>`
+    re-park that would let a later sweep release it once `#<m>` closes;
+  - `none found`.
+
+  The step is only proposed: it is applied only on the human's yes, never by the sweep's "go".
 
 ### The plan offer
 
