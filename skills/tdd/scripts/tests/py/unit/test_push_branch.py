@@ -103,7 +103,7 @@ def test_main_refuses_a_bogus_argument_with_its_usage_and_no_process(monkeypatch
     assert calls == []
     assert (code, captured.out, captured.err) == (
         2, "",
-        "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '--bogus'\n"
+        "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '--bogus'\n"
         "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n")
 
 
@@ -225,7 +225,7 @@ def test_main_lands_a_lease_push_silently_and_records_the_last_attempts_merged_o
 def test_main_returns_2_on_a_failed_event_write_bad_tunable_or_bad_argument_and_1_with_an_empty_remote_sha(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events):
     push = "git push --set-upstream origin HEAD"
     rejected = " ! [rejected]        HEAD -> feature (non-fast-forward)"
-    bad_argument = "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '{}'\n" \
+    bad_argument = "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '{}'\n" \
                    "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
 
     runs = []

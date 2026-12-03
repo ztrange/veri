@@ -391,6 +391,7 @@ def _to_merge(pid, repo, pr, worktree, branch):
     head = _rev(worktree, "HEAD")
     if not head:
         return "", _refused("the pushed head does not resolve")
+    run_dir.record_pushed(worktree, head)
     code = merge_common.ci_wait(lambda: _gate(pid, os.path.join(SCRIPTS, "wait-ci.sh"), pr, "540", "", head,
                                                        cwd=worktree))
     if code:
@@ -600,6 +601,7 @@ def _joined(pid, repo, pr, worktree, branch, stack):
                              "origin", "%s:refs/heads/%s" % (checked, branch))
         if not pushed.returncode:
             lease = checked
+            run_dir.record_pushed(worktree, checked)
             if base:
                 # The run's commits now sit on <onto>, on origin too: the next join replays them from there.
                 with open(run_dir.issue_file(worktree, run_dir.branch_issue(branch), "-base-sha"), "w") as f:

@@ -61,10 +61,9 @@ def remember():
     """Record HEAD, the commit a push just landed, in `.tdd/pushed-sha`: the next rewritten push leases on it, so a
     commit only a fetch brought in is never taken for this run's own. Only where the run's `.tdd/` already exists.
     A HEAD that moved during the push records a sha the remote lacks, so that next push is refused: fails closed."""
-    record_file = run_dir.run_file(run_dir.worktree_root_from_files(), "pushed-sha")
-    if os.path.isdir(os.path.dirname(record_file)):
-        with open(record_file, "w", encoding="utf-8") as handle:
-            handle.write(output(["git", "rev-parse", "HEAD"]) + "\n")
+    root = run_dir.worktree_root_from_files()
+    if os.path.isdir(os.path.dirname(run_dir.run_file(root, "pushed-sha"))):
+        run_dir.record_pushed(root, output(["git", "rev-parse", "HEAD"]))
 
 
 def failed(attempts):
@@ -83,7 +82,7 @@ def tunable(name, default):
 
 def main(argv):
     if argv and (len(argv) != 1 or not LEASE.fullmatch(argv[0])):
-        print("push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, "
+        print("push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], "
               f"got '{' '.join(argv)}'", file=sys.stderr)
         print(USAGE, file=sys.stderr)
         return 2

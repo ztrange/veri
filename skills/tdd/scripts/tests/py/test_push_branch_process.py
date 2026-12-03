@@ -190,7 +190,7 @@ def test_force_with_lease_replaces_a_remote_still_at_the_sha_refuses_one_that_ha
     assert held[0] == 0 and replaced
     assert stale[0] == 1 and after_stale == moved
     assert plain[0] == 1 and after_plain == moved
-    assert forced == (2, "", "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '--force'\n"
+    assert forced == (2, "", "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '--force'\n"
                              "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n")
     assert after_forced == moved
 
@@ -216,7 +216,7 @@ def test_cli_run_through_a_symlink_from_another_directory_answers_as_in_place_re
 def test_a_bad_argument_and_a_bad_push_retries_each_exit_2_with_nothing_on_stdout_and_their_stderr_text(
         tmp_path, run_cli, push_branch):
     usage = "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
-    only = "push-branch.sh: the only argument is --force-with-lease=<branch>:<sha>, got '%s'\n"
+    only = "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '%s'\n"
 
     answers = {argv[0]: run_cli(push_branch, argv, env={"VERI_PUSH_BACKOFF": "0"}, cwd=tmp_path)
                for argv in (["--bogus"], ["--force-with-lease"], ["--force-with-lease=tdd/1-x"])}
