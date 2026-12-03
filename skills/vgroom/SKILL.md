@@ -86,7 +86,9 @@ blocker it names closed, a PR it names merged), its reason becomes not planned n
 
 The sweep's report ends with one table of every open issue left without the opt-in label, one row
 each, then the tally: labelled ready, rewritten, split, closed, left for the human. The table's
-columns are the issue's number, its title and its reason from the closed list above.
+columns are the issue's number, its title and its reason from the closed list above; a `parked`
+or `bailed` row's reason cell also carries the cause and the proposed next step *Not released*
+names.
 
 **An issue already opted in is groomed too.** Triage re-checks it like any other: `gone`,
 `duplicate`, stale rows (`$S/stale-rows.sh <issue>`, read by its exits as `## Before labelling
@@ -114,11 +116,13 @@ no other author's comment is read as its cause.
   Exit 2 (another lane's claim, or no answer from gh) is reported in the issue's report line and
   leaves the issue as it was, its reason parked or bailed.
 - **Not released.** Every other `parked` or `bailed` issue is only reported: the sweep never adds
-  the opt-in label to, rewrites, splits, re-parks or closes it. Its report line and table row name
-  the cause its comment states and one proposed next step, the first of these that applies:
+  the opt-in label to, rewrites, splits, re-parks or closes it. Its report line and its table row's
+  reason cell name the cause its comment states and one proposed next step, the first of these that
+  applies:
   - the remedy that comment states (a knob to raise, a re-plan);
-  - an open issue that blocks the cause (`#<m>`), with the `$S/park-issue.sh --blocked-by <m>`
-    re-park that would let a later sweep release it once `#<m>` closes;
+  - an open issue that blocks the cause (`#<m>`), with the
+    `$S/park-issue.sh <issue> <cause> <unblock> --blocked-by <m>` re-park that would let a later
+    sweep release it once `#<m>` closes;
   - `none found`.
 
   The step is only proposed: it is applied only on the human's yes, never by the sweep's "go".
