@@ -2,6 +2,7 @@
 default branch, the rebased tip's local run and the push under the lease pinned to the pre-rebase sha, made by the
 real rebase-onto-default.sh, detach-command.sh start and wait, push-branch.sh and git."""
 import importlib
+import json
 import os
 import subprocess
 
@@ -159,3 +160,60 @@ def test_5049_a_pushed_branch_with_an_unpushed_commit_is_rebased_and_pushed_unde
     assert pre != pushed and tip != pre
     assert (code, git("rev-parse", "tdd/12-x", cwd=origin).strip(),
             events.is_file() and "push-rejected" in events.read_text()) == (0, tip, False), out + err
+
+
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
+                      "real, over a pushed run branch carrying an unpushed local commit and moved by another writer")
+def test_5049_a_run_branch_another_writer_moved_still_refuses_the_post_rebase_push_naming_the_remote_sha(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    pr_prepare = importlib.import_module("veri.pr_prepare")
+    real = fused.run_script
+    env = {**os.environ, **IDENTITY}
+
+    def git(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True,
+                              timeout=60).stdout
+
+    origin, other, writer = tmp_path / "origin.git", tmp_path / "other", tmp_path / "writer"
+    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    git("clone", "-q", str(origin), str(other), cwd=tmp_path)
+    (other / "base.txt").write_text("base\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
+        git(*args, cwd=other)
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    git("clone", "-q", str(origin), str(wt), cwd=tmp_path)
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text(LEDGER)
+    (wt / "work.txt").write_text("work\n")
+    for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
+                 ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
+        git(*args, cwd=wt)
+    (wt / "regrade.txt").write_text("unpushed\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "docs: regrade the prose the branch signed (#12)"]):
+        git(*args, cwd=wt)
+    git("clone", "-q", "-b", "tdd/12-x", str(origin), str(writer), cwd=tmp_path)
+    (writer / "theirs.txt").write_text("theirs\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "another writer"], ["push", "-q", "origin", "tdd/12-x"]):
+        git(*args, cwd=writer)
+    theirs = git("rev-parse", "HEAD", cwd=writer).strip()
+    (other / "moved.txt").write_text("moved\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "main moved"], ["push", "-q", "origin", "HEAD:main"]):
+        git(*args, cwd=other)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+
+    def answer(name, *args, **kw):
+        base = os.path.basename(name)
+        if base in REAL:
+            return real(name, *args, **kw)
+        return {"rebased-tip-suite.sh": (0, "ci\n", ""), "refactor-owed.sh": (3, "", "")}.get(base, (0, "", ""))
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(pr_prepare, ["12"], cwd=str(tmp_path), env={**IDENTITY, "VERI_ISSUE": "12"})
+
+    events = wt / ".tdd" / "events.jsonl"
+    rejected = [record.get("remote_sha") for record in map(json.loads, events.read_text().splitlines())
+                if record["event"] == "push-rejected"] if events.is_file() else []
+    assert (code, git("rev-parse", "tdd/12-x", cwd=origin).strip(), rejected) == (1, theirs, [theirs]), out + err
