@@ -1,12 +1,10 @@
 """run-conductor.sh's launch of one conductor, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 # hazard: runs on the python3 it may refuse, so nothing here may need more than Python 3.9.
-import calendar
 import collections
 import contextlib
 import glob
 import io
-import json
 import os
 import re
 import shutil
@@ -15,7 +13,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 
 import entry
 import leg_tmpdir
@@ -31,15 +28,17 @@ import run_records
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
 
 import event
-import event_log
 import github
 import github_outage
 import launch_floor
 import leaf_timeout
-import run_end
+import run_end as run_end
 import tunables
 from context_limits import context_limits
 from git import symref_default
+from issue_thread import closed, run_worktree, verdict_posted
+from issue_thread import last_resume as last_resume
+from issue_thread import posted_at as posted_at
 from leaf_log import result_text
 from session_env import strip_session_env
 
@@ -572,55 +571,6 @@ def relay(stream, terminal, unread, results):
         text = result_text(raw)
         if text is not None:
             results.append(text)
-
-
-def closed(issue):
-    try:
-        return bool(run_end.run_end(run_worktree(issue))[2])
-    except (OSError, ValueError):
-        return False
-
-
-def verdict_posted(issue):
-    """Whether a trusted (github.trusted_comment) `### ✅ Done` or `### ⏸ Parked` comment was posted since the last
-    resume; None when GitHub gave no answer. An untrusted one counts as absent: a stranger's comment cannot silence
-    the bail."""
-    since = last_resume(issue)
-    number = 1
-    while True:
-        try:
-            thread = json.loads(github.gh_json_page(
-                "", "repos/{owner}/{repo}/issues/%s/comments?per_page=100&page=%d" % (issue, number)))
-        except (github.NoAnswer, ValueError):
-            return None
-        bodies = thread.get("comments", []) if isinstance(thread, dict) else thread
-        if not isinstance(bodies, list):
-            return None
-        if any(github.trusted_comment(c) and str(c.get("body", "")).startswith(("### ✅ Done", github.PARKED_HEADING))
-               and posted_at(c) >= since for c in bodies):
-            return True
-        if len(bodies) < 100:
-            return False
-        number += 1
-
-
-def last_resume(issue):
-    try:
-        events = event_log.events(run_worktree(issue), "resume", skip_unreadable=True)
-    except OSError:
-        return 0
-    return max([e.get("ts", 0) for e in events if e.get("event") == "resume" and isinstance(e.get("ts"), int)] or [0])
-
-
-def posted_at(comment):
-    try:
-        return calendar.timegm(time.strptime(comment["created_at"], "%Y-%m-%dT%H:%M:%SZ"))
-    except (KeyError, TypeError, ValueError):
-        return float("inf")
-
-
-def run_worktree(issue):
-    return run_dir.worktree(event.toplevel(), issue)
 
 
 def record_path(issue):
