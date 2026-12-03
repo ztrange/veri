@@ -546,6 +546,59 @@ def test_main_1735_prints_revise_for_a_second_green_of_a_step_whose_log_already_
     assert results == [(0, "red %s\n" % first), (3, "revise\n")]
 
 
+def test_main_5030_prints_repair_of_the_own_case_for_a_wrong_test_naming_only_it_after_a_green_revise_event_of_the_step(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    own = "test_main_returns_zero"
+    own_id = "tests/py/unit/test_" + "ledger" + ".py::" + own
+    (suite / ("test_" + "ledger" + ".py")).write_text("def %s():\n    pass\n" % own)
+    (tmp_path / ".tdd").mkdir()
+    step = "wrong-test-route.sh escalates a repeated wrong test of the own case"
+    monkeypatch.setenv("VERI_STEP", step)
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event": "resume"}\n{"event": "revise", "step": "%s", "phase": "green", "budget": "2"}\n' % step)
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: %s asserts the opposite of the criterion\n" % own)
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own_id], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "repair %s\n" % own_id)
+
+
+def test_main_5030_escalates_to_repair_only_for_a_wrong_test_naming_the_own_case_after_a_green_phase_revise_event(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    own = "test_main_returns_zero"
+    own_id = "tests/py/unit/test_" + "ledger" + ".py::" + own
+    step = "wrong-test-route.sh escalates a repeated wrong test of the own case"
+    monkeypatch.setenv("VERI_STEP", step)
+    wrong_test = "SUITE: make test\nWRONG_TEST: %s asserts the opposite of the criterion\n" % own
+    results = []
+    for directory, phase, body in (("green-wrong-test", "green", wrong_test),
+                                   ("red-wrong-test", "red", wrong_test),
+                                   ("green-reject", "green", "SUITE: make test\nVERDICT: REJECT\n")):
+        repo = tmp_path / directory
+        suite = repo / "tests" / "py" / "unit"
+        suite.mkdir(parents=True)
+        (suite / ("test_" + "ledger" + ".py")).write_text("def %s():\n    pass\n" % own)
+        (repo / ".tdd").mkdir()
+        (repo / ".tdd" / "events.jsonl").write_text(
+            '{"event": "resume"}\n{"event": "revise", "step": "%s", "phase": "%s", "budget": "2"}\n'
+            % (step, phase))
+        report = repo / "green-report.txt"
+        report.write_text(body)
+        code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own_id], cwd=repo)
+        results.append((directory, code, stdout))
+
+    assert results == [("green-wrong-test", 0, "repair %s\n" % own_id),
+                       ("red-wrong-test", 3, "revise\n"),
+                       ("green-reject", 3, "revise\n")]
+
+
 def test_main_1765_prints_repair_for_a_wrong_test_naming_a_pytest_function_in_the_step_red_record_even_the_own_target(
         run_cli, tmp_path, monkeypatch):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")

@@ -291,14 +291,22 @@ def _unresolved_superseded(report, step, own_id):
             and (_exists(case) is None or len(_defining_files(case)) > 1)]
 
 
-def _reroutes(step):
+def _step_events(step, name):
     try:
         events = event_log.read_events(".tdd/events.jsonl", skip_unreadable=True)
     except OSError:
         return []
     latest_resume = max((i for i, e in enumerate(events) if e.get("event") == "resume"), default=-1)
     return [e for i, e in enumerate(events)
-            if i > latest_resume and e.get("event") == "reroute" and e.get("step") == step]
+            if i > latest_resume and e.get("event") == name and e.get("step") == step]
+
+
+def _reroutes(step):
+    return _step_events(step, "reroute")
+
+
+def _green_revised(step):
+    return any(e.get("phase") == "green" for e in _step_events(step, "revise"))
 
 
 def _rerouted(step):
@@ -527,7 +535,8 @@ def main(argv):
     if case is None and (_unparseable_claim(argv[0], argv[1]) or not rerouted and (
             _existing_other(_named_cases(argv[0]), argv[1])
             or any(_cited_as_pattern(argv[0], c) for c in _named_cases(argv[0]))
-            or any(_is_own(c, argv[1]) for c in _contradicted(argv[0])))):
+            or any(_is_own(c, argv[1]) for c in _contradicted(argv[0]))
+            or _green_revised(step) and any(_is_own(c, argv[1]) for c in _wrong_test_cases(argv[0])))):
         file, sep, _ = argv[1].partition("::")
         write(sys.stdout, "repair " + (file + sep if sep else "") + _case_name(argv[1]))
         return 0
