@@ -287,6 +287,20 @@ def test_report_lists_a_done_run_as_ready_to_merge_when_the_named_stack_is_not_y
     assert (code, [line.startswith("#2750 ") and "99" in line for line in waiting]) == (0, [True]), (out, err)
 
 
+def test_report_lists_a_done_run_as_done_not_joined_when_its_subject_is_on_neither_stack_nor_default_issue_4882(
+        tmp_path, monkeypatch, fake_processes, run_cli, status):
+    url = "https://github.com/acme/widgets/pull/99"
+    report_tree(tmp_path, monkeypatch, status, {"2750": [{"ts": 1793600050, "awake": 50, "event": "done", "pr": url}]})
+    stack_reads(monkeypatch, status, span=("stacky", "main", []))
+    fake_processes.answers({"": logs_answer({"main": "fix: elsewhere (#1)\n", "origin/stacky": "fix: elsewhere (#1)\n",
+                                             "stacky": "fix: elsewhere (#1)\n"})})
+
+    code, out, err = run_cli(status, ["--report"])
+
+    assert (code, [line for line in section(out, "Waiting") if line.startswith("#")]) == (
+        0, ["#2750 %s done, not joined" % url]), (out, err)
+
+
 STACK = [("a1" * 20, "feat: one (#11)"), ("a2" * 20, "test: one more (#11)"), ("b1" * 20, "feat: two (#12)"),
          ("c1" * 20, "feat: three (#13)")]
 
