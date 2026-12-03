@@ -1246,3 +1246,18 @@ def test_4966_a_resume_after_an_at_ledger_stop_following_a_redone_red_runs_devel
 
     assert (launched, code) == (["develop-green"], 3), (out, err)
     assert "- [ ] " + STEP + "\n" in (tdd / "issue-12.md").read_text()
+
+
+def test_5044_a_call_without_from_while_its_green_half_wait_names_a_live_leaf_calls_green_half_first_never_red_half(
+        step):
+    import json
+    tdd = step.wt / ".tdd"
+    (tdd / "conductor.pid").write_text("%d\nstarted\n" % os.getpid())
+    (tdd / "issue-12-green-half-wait").write_text(json.dumps(
+        {"conductor": {"pid": str(os.getpid()), "started": "started"}, "at": "verdict-green", "values": {},
+         "step": STEP}))
+    (tdd / "leaf.owner").write_text("%d verify-green\n" % os.getpid())
+
+    code, out, err, stages = step()
+
+    assert stages.names() == ["green-half.sh", "refactor-half.sh", "step-close.sh"], err
