@@ -177,6 +177,14 @@ def test_4621_an_ordinary_open_step_under_a_refactor_spec_calls_no_stage_and_sto
     assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=REFACTOR-KIND.md\n"), err
 
 
+def test_5053_a_ci_repair_step_under_a_refactor_spec_runs_the_cycle_from_red_half_not_the_refactor_kind_seam(step):
+    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
+
+    code, out, err, stages = step(ledger=LEDGER % "CI's job passes again ⟦ci-repair⟧")
+
+    assert ("seam=none code=1 reason=kind next=REFACTOR-KIND.md" in out, stages.names()[:1]) == (False, ["red-half.sh"]), out + err
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 
