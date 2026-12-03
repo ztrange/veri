@@ -82,6 +82,24 @@ def find(top, tier, command, sha, digest):
     return None
 
 
+def held_green(top, command, digest):
+    """True when some tier's record holds `command` green on the worktree's current tree and this lock hash; False on
+    any doubt (no record, an unreadable one, no tree). The tree is computed only when a record names the command."""
+    held = _read(path(top))
+    tiers = set()
+    for key in held.get("records", {}):
+        try:
+            tier, recorded, recorded_digest = json.loads(key)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(tier, str) and recorded == list(command) and recorded_digest == digest:
+            tiers.add(tier)
+    if not tiers:
+        return False
+    sha = tree(top)
+    return bool(sha) and any(find(top, tier, command, sha, digest) is not None for tier in tiers)
+
+
 def write(top, tier, command, sha, digest, text):
     """Records a green run: drops every other tree's records, keeps this tree's other tiers and commands."""
     file = path(top)

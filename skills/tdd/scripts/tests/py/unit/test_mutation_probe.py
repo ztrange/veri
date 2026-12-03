@@ -343,3 +343,26 @@ def test_4942_main_refuses_an_old_that_occurs_exactly_twice_without_running_the_
     assert fake.calls == []
     assert target.read_bytes() == original
     assert re.search(r"\b2\b.*occurr|occurr.*\b2\b", err.replace(str(target), ""))
+
+
+def test_5039_main_skips_the_control_run_when_the_green_record_holds_the_command_green_on_the_unmutated_tree(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
+):
+    import green_record
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
+    green_record.write(str(tmp_path), "changed", ["check"], "a" * 40, green_record.lock(str(tmp_path)), "1 passed\n")
+    held = []
+
+    def exit_code(line, **kwargs):
+        held.append(target.read_bytes())
+        return (0 if target.read_bytes() == original else 1, "", "")
+
+    fake_processes.answers({"check": exit_code})
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
+    assert (code, held) == (0, [b"def alpha():\n    return 2\n"]), err
+    assert target.read_bytes() == original

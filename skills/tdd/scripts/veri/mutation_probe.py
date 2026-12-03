@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import event
+import green_record
 import tunables
 from event_log import run_keeping_journal
 
@@ -35,6 +37,15 @@ def control_run_fails(contents, command):
         sys.stderr.write("mutation-probe.sh: command fails on the unmutated file\n")
         return True
     return False
+
+
+def control_held_green(command):
+    """True when timed-test-run.sh's green-run record holds `command` green on this worktree's unmutated tree and venv
+    lock (#5039); any doubt (no worktree, no tree, no matching record) answers False, so the control run happens."""
+    top = event.toplevel()
+    if not top:
+        return False
+    return green_record.held_green(top, command, green_record.lock(top))
 
 
 def before_state(argv):
@@ -89,7 +100,7 @@ def main(argv):
         sys.stderr.write("mutation-probe.sh: file not mutated\n")
         return 2
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    if control_run_fails({path: saved}, argv[4:]):
+    if not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:]):
         return 2
     ran = run_with({path: mutated}, argv[4:], capture_output=True, text=True)
     sys.stdout.write(ran.stdout)
