@@ -17,8 +17,8 @@ import run_records
 import tunables
 
 SCRIPTS = paths.scripts_of(__file__)
-USAGE = "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]"
-LEASE = re.compile(r"--force-with-lease=[^:]+:(?:[0-9a-f]{7,40})?")
+USAGE = "usage: push-branch.sh [--rebased-from=<sha>]"
+REBASED = re.compile(r"--rebased-from=([0-9a-f]{7,40})")
 REJECTIONS = ("non-fast-forward", "fetch first", "stale info")
 
 
@@ -57,13 +57,22 @@ def current_branch():
     return output(["git", "rev-parse", "--abbrev-ref", "HEAD"])
 
 
-def remember():
-    """Record HEAD, the commit a push just landed, in `.tdd/pushed-sha`: the next rewritten push leases on it, so a
-    commit only a fetch brought in is never taken for this run's own. Only where the run's `.tdd/` already exists.
-    A HEAD that moved during the push records a sha the remote lacks, so that next push is refused: fails closed."""
-    root = run_dir.worktree_root_from_files()
-    if os.path.isdir(os.path.dirname(run_dir.run_file(root, "pushed-sha"))):
-        run_dir.record_pushed(root, output(["git", "rev-parse", "HEAD"]))
+def lease(pre):
+    """The lease for pushing a branch rebased from <pre>, its pre-rebase HEAD: `<branch>:` when there is no
+    refs/remotes/origin/<branch> (the push lands only where the branch is absent), `<branch>:<tracking sha>` when that
+    sha is in <pre>'s history (all the remote held when last seen is in the rewrite; a push since is refused as stale
+    info). Otherwise the tracking sha is a commit only a fetch brought in, another writer's, which the push would
+    clobber: no push, a recorded push-rejected and the exit code of that refusal, 1 (2 on a failed event write)."""
+    branch = current_branch()
+    tracking = output(["git", "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}^{{commit}}"])
+    if not tracking:
+        return f"--force-with-lease={branch}:"
+    if run(["git", "merge-base", "--is-ancestor", tracking, pre]).returncode == 0:
+        return f"--force-with-lease={branch}:{tracking}"
+    print(f"push refused: origin/{branch} at {tracking} is not in the pre-rebase history {pre}; "
+          "another writer moved the branch", file=sys.stderr)
+    return record("push-rejected", f"remote_sha={tracking}",
+                  f"error=origin/{branch} not in the pre-rebase history {pre}") or 1
 
 
 def failed(attempts):
@@ -81,8 +90,8 @@ def tunable(name, default):
 
 
 def main(argv):
-    if argv and (len(argv) != 1 or not LEASE.fullmatch(argv[0])):
-        print("push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], "
+    if argv and (len(argv) != 1 or not REBASED.fullmatch(argv[0])):
+        print("push-branch.sh: the only argument is --rebased-from=<sha>, "
               f"got '{' '.join(argv)}'", file=sys.stderr)
         print(USAGE, file=sys.stderr)
         return 2
@@ -107,10 +116,14 @@ def push(argv, landed):
         return 2
     lease_file = ".tdd/rebase-lease"
     leased_push = os.path.isfile(lease_file)
+    pre = REBASED.fullmatch(argv[0]).group(1) if argv else None
     if leased_push:
-        leased = open(lease_file).read().strip()
-        branch = current_branch()
-        argv = [f"--force-with-lease={branch}:{leased}"]
+        pre = open(lease_file).read().strip()
+    if pre is not None:
+        leased = lease(pre)
+        if not isinstance(leased, str):
+            return leased
+        argv = [leased]
     attempt = 0
     retries = int(retries)
     while attempt <= retries:
@@ -120,7 +133,6 @@ def push(argv, landed):
         if pushed.returncode == 0:
             if leased_push:
                 os.remove(lease_file)
-            remember()
             landed.append(True)
             return 0
         out = pushed.stdout.rstrip("\n")

@@ -372,14 +372,12 @@ A run's `.tdd/restart-pending` marker, which says a conductor restart is in flig
 - `state(run)`: just that state word. No journal reads as `running`; a dead pid with no end mark is `stale`.
 
 ## run_dir
-Where a run lives on disk; the module docstring draws the layout. Paths are str and nothing but `main_tree`, `main_tree_from_files`, `worktree_root_from_files`, `pushed_sha` and `record_pushed` touches the disk.
+Where a run lives on disk; the module docstring draws the layout. Paths are str and nothing but `main_tree`, `main_tree_from_files` and `worktree_root_from_files` touches the disk.
 - `main_tree(cwd=None, *, missing=)`: the repository's main working tree; when git cannot name one it raises `NoMainTree`, or returns `missing` (any value, `""` included) if the caller gave one.
 - `main_tree_from_files(start=None)`: the same tree found by reading `.git` files, starting no process: walks up from `start` (default cwd) to the first `.git`; a linked worktree's `.git` file leads through its `commondir` to the main tree; no `.git` answers `start`; OSError when a linked gitdir has no `commondir`.
 - `worktree_root_from_files(start=None)`: the working tree holding `start` (default cwd), a linked worktree's own root included: the first directory up from it with a `.git`, starting no process; `start` itself when none. `record_answer` redacts it as `<repo>` beside the main tree.
 - `main_file(main, name)`: `<main>/.tdd/<name>`. `worktrees(main)`: `<main>/.tdd/wt`. `worktree(main, issue)`: the run of an issue. `main_of_worktree(run)`: the main tree a `<main>/.tdd/wt/<n>` directory sits under, from the layout alone, `None` for any other directory. `branch_issue(name)`: the issue a run's branch `tdd/<n>-<slug>` names, `None` for any other name.
 - `run_file(run, name)`: `<run>/.tdd/<name>`. `issue_file(run, issue, suffix="")`: `<run>/.tdd/issue-<n><suffix>`. `ledger(run, issue)`: the run's ledger.
-- `pushed_sha(run)`: the stripped sha `<run>/.tdd/pushed-sha` holds, the commit this run's own last landed push left on the remote, which `push-branch.sh` records; `""` when the file is absent.
-- `record_pushed(run, sha)`: writes `<sha>` to `<run>/.tdd/pushed-sha` after a landed push of the run's branch (`push-branch.sh`, `queued-merge.sh`); nothing where `<run>/.tdd/` does not exist.
 
 ## run_pins
 The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together. The hard-timeout pin is `leaf_timeout`'s.

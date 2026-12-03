@@ -122,15 +122,9 @@ def _calls(fake):
     return [(c[0], c[1]) for c in fake.calls]
 
 
-def _pushed_sha(prep, sha=PRE):
-    (prep.wt / ".tdd" / "pushed-sha").write_text(sha + "\n")
-
-
 def test_4031_a_clean_rebase_regrades_runs_the_local_suite_checks_the_tree_pushes_under_the_lease_and_skips_the_pass(
         prep):
     pr_prepare = importlib.import_module("veri.pr_prepare")
-    remote = "c" * 40
-    _pushed_sha(prep, remote)
     code, out, err, fake = prep()
 
     assert code == 0, out + err
@@ -149,8 +143,7 @@ def test_4031_a_clean_rebase_regrades_runs_the_local_suite_checks_the_tree_pushe
         ("rebased-tip-suite.sh", ()), ("detect-test-command.sh", ("--tier", "all")),
         ("detach-command.sh", ("start", "rebased-full-12", "sh", "-c", "make test")),
         ("detach-command.sh", ("wait", "rebased-full-12")),
-        ("git", ("status", "--porcelain", "--untracked-files=all")), ("git", ("branch", "--show-current")),
-        ("push-branch.sh", ("--force-with-lease=tdd/12-x:" + remote,)),
+        ("git", ("status", "--porcelain", "--untracked-files=all")), ("push-branch.sh", ("--rebased-from=" + PRE,)),
         ("refactor-owed.sh", ("list", ".tdd/issue-12-refactor-owed.md")),
         ("event.sh", ("structural-pass", "stopped=nothing-structural"))]
     skip = fake.call("event.sh")[3]
@@ -234,9 +227,8 @@ def test_4031_immediately_before_the_push_a_path_beyond_the_files_the_regrade_mo
     assert "push-branch.sh" not in fake.names()
 
 
-@pytest.mark.parametrize("failing", [("status", 1), ("status", 2), ("status", 3), ("status", 4), ("branch", 1)],
-                         ids=["the first question", "before the regrade", "after the regrade", "before the push",
-                              "the branch name"])
+@pytest.mark.parametrize("failing", [("status", 1), ("status", 2), ("status", 3), ("status", 4)],
+                         ids=["the first question", "before the regrade", "after the regrade", "before the push"])
 def test_4031_a_git_read_that_fails_is_exit_2_not_gits_own_code(prep, failing):
     class Failing(Fake):
         seen = 0
@@ -361,7 +353,6 @@ def test_4031_a_wait_whose_slice_ran_out_exits_3_on_a_waiting_on_line(prep):
 
 def test_4031_called_again_after_an_exit_3_it_only_waits_again_then_pushes_and_marks_once(prep):
     _pid(prep, "111\nTue Nov 17 07:00:00 2026\n")
-    _pushed_sha(prep)
     first = prep(answers={("detach-command.sh", ("wait", "rebased-full-12")): (3, "")})[0]
     code, out, err, fake = prep()
 
@@ -369,7 +360,7 @@ def test_4031_called_again_after_an_exit_3_it_only_waits_again_then_pushes_and_m
     assert fake.calls[0][:2] == ("detach-command.sh", ("wait", "rebased-full-12"))
     assert not {"rebase-onto-default.sh", "grade-prose.sh", "next-pending-refactor.sh"} & set(fake.names())
     assert [c[0] for c in fake.calls].count("push-branch.sh") == 1
-    assert fake.call("push-branch.sh")[1] == ("--force-with-lease=tdd/12-x:" + PRE,)
+    assert fake.call("push-branch.sh")[1] == ("--rebased-from=" + PRE,)
     assert out.endswith("rebased=1\nrebased_from=%s\nrebased_tip_suite=local\n" % PRE)
     assert not (prep.wt / ".tdd" / "issue-12-pr-prepare-wait").exists()
 

@@ -1605,13 +1605,11 @@ def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_
         0, [onto], onto + "\n", onto, outage)
 
 
-
 @pytest.mark.process("git, rebase-onto-default.sh and push-branch.sh: a real pushed run branch carrying an unpushed "
                      "commit whose rebase conflicts, resolved by hand and re-recorded with --resolved, then pushed")
-def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_leases_on_the_sha_the_runs_last_landed_push_recorded(
+def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_rebased_from_the_head_read_before_it_lands(
         monkeypatch, tmp_path, rebase_onto_default, run_cli):
     push_branch = importlib.import_module("veri.push_branch")
-    run_dir = importlib.import_module("veri.run_dir")
     monkeypatch.setattr(importlib.import_module("veri.pointer_comment"), "after_push", lambda: None)
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
@@ -1638,11 +1636,11 @@ def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_leases_on_the_
     git(clone, "checkout", "-q", "-b", "tdd/1-a-run")
     commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
     assert run_cli(push_branch, [], env=landed_env, cwd=clone)[0] == 0
-    pushed = git(clone, "rev-parse", "HEAD")
     commit(clone, "file.txt", "the run's edit\n", "docs: regrade the prose the branch signed (#1)")
     commit(seed, "file.txt", "another run's edit\n", "feat: another run merged (#2)")
     git(seed, "push", "-q", str(origin), "main")
     onto = git(seed, "rev-parse", "HEAD")
+    pre = git(clone, "rev-parse", "HEAD")  # DRAFT-PR.md's `git rev-parse HEAD   # → <pre-rebase-sha>`
     assert run_cli(rebase_onto_default, [], cwd=clone, env={"VERI_STATE_LABEL_ISSUE": "1"})[0] == 1
     # The develop-rebase leaf redoes the rebase onto <onto-sha> and resolves it.
     subprocess.run(["git", "-C", str(clone), "rebase", onto], text=True,
@@ -1653,8 +1651,6 @@ def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_leases_on_the_
     assert run_cli(rebase_onto_default, ["--resolved", onto], cwd=clone)[0] == 0
     tip = git(clone, "rev-parse", "HEAD")
 
-    lease = run_dir.pushed_sha(str(clone))
-    code, out, err = run_cli(push_branch, ["--force-with-lease=tdd/1-a-run:%s" % lease], env=landed_env, cwd=clone)
+    code, out, err = run_cli(push_branch, ["--rebased-from=%s" % pre], env=landed_env, cwd=clone)
 
-    assert lease == pushed
-    assert (code, git(origin, "rev-parse", "tdd/1-a-run"), run_dir.pushed_sha(str(clone))) == (0, tip, tip), err
+    assert (code, git(origin, "rev-parse", "tdd/1-a-run")) == (0, tip), err

@@ -1,6 +1,6 @@
 """Cases for pr-prepare.sh (PRD 027.9, #4031) that start a real process: the shim's usage, and the rebase onto a moved
-default branch, the rebased tip's local run and the push under the lease pinned to the sha the run's last landed push
-recorded, made by the real rebase-onto-default.sh, detach-command.sh start and wait, push-branch.sh and git."""
+default branch, the rebased tip's local run and the push rebased from the pre-rebase sha, leased on origin's tracking
+ref only when that history holds it, made by the real rebase-onto-default.sh, detach-command.sh start and wait, push-branch.sh and git."""
 import importlib
 import json
 import os
@@ -57,7 +57,6 @@ def test_4031_a_branch_behind_main_is_rebased_and_pushed_under_the_lease_pinned_
                  ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
         git(*args, cwd=wt)
     pre = git("rev-parse", "HEAD", cwd=wt).strip()
-    (wt / ".tdd" / "pushed-sha").write_text(pre + "\n")  # what push-branch.sh records on a landed push
     (other / "moved.txt").write_text("moved\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "main moved"], ["push", "-q", "origin", "HEAD:main"]):
         git(*args, cwd=other)
@@ -83,7 +82,7 @@ def test_4031_a_branch_behind_main_is_rebased_and_pushed_under_the_lease_pinned_
         return
     assert out.endswith("rebased=1\nrebased_from=%s\nrebased_tip_suite=%s\n" % (pre, mode))
     assert ("detach-command.sh wait rebased-full-12 exit 0" in out) == (mode == "local")
-    assert "push-branch.sh --force-with-lease=tdd/12-x:%s exit 0" % pre in out
+    assert "push-branch.sh --rebased-from=%s exit 0" % pre in out
     tip = git("rev-parse", "HEAD", cwd=wt).strip()
     assert tip != pre and git("rev-parse", "tdd/12-x", cwd=origin).strip() == tip
     assert git("merge-base", "--is-ancestor", git("rev-parse", "main", cwd=origin).strip(), tip, cwd=wt) == ""
@@ -108,9 +107,9 @@ def test_4390_the_detached_regrade_block_grades_each_unit_then_converts_and_exit
     assert (tmp_path / "graded").read_text() == "a/REQUIREMENTS.md a/U.md\nb/REQUIREMENTS.md b/V.md\n--convert\n"
 
 
-@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
-                      "real, over a pushed run branch carrying an unpushed local commit")
-def test_5049_a_pushed_branch_with_an_unpushed_commit_is_rebased_and_pushed_under_the_lease_on_the_remote_sha(
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --rebased-from and git against a bare origin, all "
+                      "real, over a run branch origin holds, pushed with no record of it, carrying an unpushed local commit")
+def test_5049_a_branch_origin_holds_pushed_with_no_record_and_carrying_an_unpushed_commit_is_rebased_and_pushed(
         tmp_path, monkeypatch, run_cli):
     fused = importlib.import_module("veri.fused")
     pr_prepare = importlib.import_module("veri.pr_prepare")
@@ -138,7 +137,6 @@ def test_5049_a_pushed_branch_with_an_unpushed_commit_is_rebased_and_pushed_unde
                  ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
         git(*args, cwd=wt)
     pushed = git("rev-parse", "tdd/12-x", cwd=origin).strip()
-    (wt / ".tdd" / "pushed-sha").write_text(pushed + "\n")  # what push-branch.sh records on a landed push
     (wt / "regrade.txt").write_text("unpushed\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "docs: regrade the prose the branch signed (#12)"]):
         git(*args, cwd=wt)
@@ -164,7 +162,7 @@ def test_5049_a_pushed_branch_with_an_unpushed_commit_is_rebased_and_pushed_unde
             events.is_file() and "push-rejected" in events.read_text()) == (0, tip, False), out + err
 
 
-@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --rebased-from and git against a bare origin, all "
                       "real, over a pushed run branch carrying an unpushed local commit and moved by another writer")
 def test_5049_a_run_branch_another_writer_moved_still_refuses_the_post_rebase_push_naming_the_remote_sha(
         tmp_path, monkeypatch, run_cli):
@@ -193,7 +191,6 @@ def test_5049_a_run_branch_another_writer_moved_still_refuses_the_post_rebase_pu
     for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
                  ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
         git(*args, cwd=wt)
-    (wt / ".tdd" / "pushed-sha").write_text(git("rev-parse", "HEAD", cwd=wt))  # what push-branch.sh records
     (wt / "regrade.txt").write_text("unpushed\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "docs: regrade the prose the branch signed (#12)"]):
         git(*args, cwd=wt)
@@ -222,7 +219,7 @@ def test_5049_a_run_branch_another_writer_moved_still_refuses_the_post_rebase_pu
     assert (code, git("rev-parse", "tdd/12-x", cwd=origin).strip(), rejected) == (1, theirs, [theirs]), out + err
 
 
-@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --rebased-from and git against a bare origin, all "
                       "real, over a pushed run branch another writer moved and the run's clone fetched")
 def test_5049_a_fetched_commit_of_another_writer_never_becomes_the_post_rebase_lease(tmp_path, monkeypatch, run_cli):
     fused = importlib.import_module("veri.fused")
@@ -250,7 +247,6 @@ def test_5049_a_fetched_commit_of_another_writer_never_becomes_the_post_rebase_l
     for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
                  ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
         git(*args, cwd=wt)
-    (wt / ".tdd" / "pushed-sha").write_text(git("rev-parse", "HEAD", cwd=wt))  # what push-branch.sh records
     git("clone", "-q", "-b", "tdd/12-x", str(origin), str(writer), cwd=tmp_path)
     (writer / "theirs.txt").write_text("theirs\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "another writer"], ["push", "-q", "origin", "tdd/12-x"]):
