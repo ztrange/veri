@@ -46,6 +46,10 @@ def test_main_treats_an_empty_argument_as_missing(capsys, affected):
     assert (affected.main([""]),) + tuple(capsys.readouterr()) == (2, "", USAGE)
 
 
+def _touch(path):
+    path.write_text("")
+
+
 def fake_git(touched, diff_code=0):
     def run(args, **kwargs):
         if list(args[:2]) == ["git", "rev-parse"]:
@@ -70,7 +74,7 @@ def test_main_maps_a_touched_module_to_its_pytest_file_in_the_fast_tier(tmp_path
     _install(fake_processes, fake_git(["skills/tdd/scripts/veri/foo.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_foo.py\n", "")
 
@@ -79,8 +83,8 @@ def test_main_also_lists_the_pyflakes_gate_case_for_a_changed_veri_module(tmp_pa
     _install(fake_processes, fake_git(["skills/tdd/scripts/veri/foo.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py\n"
@@ -92,9 +96,9 @@ def test_4986_main_lists_the_index_names_audit_for_a_changed_veri_module(tmp_pat
     _install(fake_processes, fake_git(["skills/tdd/scripts/veri/foo.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py\n"
@@ -107,7 +111,7 @@ def test_4986_main_lists_the_index_names_audit_for_a_changed_veri_readme(tmp_pat
     _install(fake_processes, fake_git(["skills/tdd/scripts/veri/README.md"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py\n", "")
 
@@ -124,7 +128,7 @@ def test_main_selects_a_changed_pytest_file_in_the_fast_tier_as_itself(tmp_path,
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/unit/test_bar.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_bar.py\n", "")
 
@@ -133,8 +137,8 @@ def test_main_also_lists_the_pyflakes_gate_case_for_a_changed_unit_test_file(tmp
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/unit/test_bar.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py\n"
@@ -148,7 +152,7 @@ def test_main_leaves_out_the_pyflakes_gate_case_for_a_range_changing_only_a_mark
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
     (tmp_path / "skills/tdd/scripts/tests/py/unit/test_readme.py").write_text('README = ROOT / "README.md"\n')
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_readme.py\n", "")
 
@@ -158,10 +162,10 @@ def test_main_leaves_out_the_pyflakes_gate_case_for_a_range_changing_only_a_shim
     _install(fake_processes, fake_git(["skills/tdd/scripts/foo-bar.sh"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/veri").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/veri/foo_bar.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/veri/foo_bar.py")
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo_bar.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo_bar.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_foo_bar.py\n", "")
 
@@ -171,10 +175,10 @@ def test_4986_main_leaves_out_the_index_names_audit_for_a_range_changing_only_a_
     _install(fake_processes, fake_git(["skills/tdd/scripts/foo-bar.sh"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/veri").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/veri/foo_bar.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/veri/foo_bar.py")
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo_bar.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo_bar.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_foo_bar.py\n", "")
 
@@ -184,9 +188,9 @@ def test_4986_main_leaves_out_the_index_names_audit_for_a_range_changing_only_a_
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/unit/test_bar.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py\n"
@@ -199,8 +203,8 @@ def test_4986_main_lists_the_local_stub_audit_for_a_changed_process_test_file(
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/test_bar_process.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_bar_process.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_bar_process.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/test_bar_process.py\n"
@@ -213,8 +217,8 @@ def test_4986_main_lists_the_local_stub_audit_for_a_changed_unit_test_file(
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/unit/test_bar.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/unit/test_bar.py\n"
@@ -227,8 +231,8 @@ def test_4986_main_lists_the_local_stub_audit_for_a_changed_top_level_test_file(
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/test_bar.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_bar.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_bar.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0,
         "skills/tdd/scripts/tests/py/test_bar.py\n"
@@ -241,7 +245,7 @@ def test_4986_main_leaves_out_the_local_stub_audit_when_the_tree_has_none(
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/test_bar_process.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_bar_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_bar_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/test_bar_process.py\n", "")
 
@@ -251,8 +255,8 @@ def test_4986_main_leaves_out_the_local_stub_audit_for_a_range_changing_only_a_v
     _install(fake_processes, fake_git(["skills/tdd/scripts/veri/foo.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py").write_text("")
-    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo.py")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/unit/test_foo.py\n", "")
 
@@ -303,8 +307,8 @@ def test_main_exits_3_naming_a_file_no_rule_handles_and_never_widens_to_every_su
     monkeypatch.chdir(tmp_path)
     tests = tmp_path / "skills/tdd/scripts/tests"
     (tests / "py/unit").mkdir(parents=True)
-    (tests / "py/unit/test_other.py").write_text("")
-    (tests / "py/test_top.py").write_text("")
+    _touch(tests / "py/unit/test_other.py")
+    _touch(tests / "py/test_top.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         3, "", "affected-suites: no rule places docs/notes.md; no test file covers them, so the full suite at the PR runs them\n")
 
@@ -313,7 +317,7 @@ def test_main_lists_the_pyflakes_gate_case_for_a_changed_py_file_no_rule_places(
     _install(fake_processes, fake_git(["projects/other/serve.py"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py\n",
         "affected-suites: no rule places projects/other/serve.py; no test file covers them, so the full suite at the PR runs them\n")
@@ -325,7 +329,7 @@ def test_main_lists_the_pyflakes_gate_case_for_a_changed_py_file_git_quotes_for_
     _install(fake_processes, fake_git([quoted]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py\n",
         "affected-suites: no rule places %s; no test file covers them, so the full suite at the PR runs them\n" % quoted)
@@ -336,7 +340,7 @@ def test_main_leaves_out_the_pyflakes_gate_case_for_a_changed_file_whose_name_en
     _install(fake_processes, fake_git(["projects/other/happy"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         3, "", "affected-suites: no rule places projects/other/happy; no test file covers them, so the full suite at the PR runs them\n")
 
@@ -347,11 +351,11 @@ def test_main_treats_a_file_under_a_projects_directory_like_any_file_no_rule_pla
     monkeypatch.chdir(tmp_path)
     tests = tmp_path / "skills/tdd/scripts/tests"
     (tests / "py/unit").mkdir(parents=True)
-    (tests / "py/unit/test_other.py").write_text("")
-    (tests / "py/test_top.py").write_text("")
+    _touch(tests / "py/unit/test_other.py")
+    _touch(tests / "py/test_top.py")
     project = tmp_path / "projects/other/tests"
     project.mkdir(parents=True)
-    (project / "test_serve_get_root.py").write_text("")
+    _touch(project / "test_serve_get_root.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         3, "", "affected-suites: no rule places projects/other/serve.py; no test file covers them, so the full suite at the PR runs them\n")
 
@@ -365,7 +369,7 @@ def test_main_prints_the_four_prompt_renderer_suites_for_a_develop_template_no_s
     (tests / "py/unit").mkdir(parents=True)
     renderers = ["py/unit/test_build_develop_prompt.py", "py/unit/test_build_verify_prompt.py"]
     for name in renderers:
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
         0, sorted("skills/tdd/scripts/tests/" + n for n in renderers))
 
@@ -379,7 +383,7 @@ def test_main_prints_the_develop_prompt_process_suite_for_a_develop_template_no_
     (tests / "py/unit").mkdir(parents=True)
     present = ["py/test_build_develop_prompt_process.py"]
     for name in present:
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
         0, sorted("skills/tdd/scripts/tests/" + n for n in present))
 
@@ -393,7 +397,7 @@ def test_main_prints_the_verify_prompt_process_suite_for_a_verify_template_no_su
     (tests / "py/unit").mkdir(parents=True)
     present = ["py/test_build_verify_prompt_process.py"]
     for name in present:
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
         0, sorted("skills/tdd/scripts/tests/" + n for n in present))
 
@@ -407,7 +411,7 @@ def test_main_prints_the_four_prompt_renderer_suites_for_a_verify_template_no_su
     (tests / "py/unit").mkdir(parents=True)
     renderers = ["py/unit/test_build_develop_prompt.py", "py/unit/test_build_verify_prompt.py"]
     for name in renderers:
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
         0, sorted("skills/tdd/scripts/tests/" + n for n in renderers))
 
@@ -421,7 +425,7 @@ def test_main_prints_the_four_prompt_renderer_suites_for_a_partial_no_suite_name
     (tests / "py/unit").mkdir(parents=True)
     renderers = ["py/unit/test_build_develop_prompt.py", "py/unit/test_build_verify_prompt.py"]
     for name in renderers:
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
         0, sorted("skills/tdd/scripts/tests/" + n for n in renderers))
 
@@ -435,7 +439,7 @@ def test_main_prints_only_the_prompt_renderer_suites_that_exist_for_a_template_c
     (tests / "py/unit").mkdir(parents=True)
     present = ["py/unit/test_build_develop_prompt.py"]
     for name in present:
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
         0, sorted("skills/tdd/scripts/tests/" + n for n in present))
 
@@ -446,7 +450,7 @@ def test_a_prompts_md_change_does_not_select_test_emitted_text_3128(tmp_path, mo
     tests = tmp_path / "skills/tdd/scripts/tests"
     (tests / "py/unit").mkdir(parents=True)
     for name in ("py/unit/test_build_develop_prompt.py", "py/unit/test_emitted_text.py"):
-        (tests / name).write_text("")
+        _touch(tests / name)
     assert (affected.main(["base..head"]),) + (capsys.readouterr().out.splitlines(),) == (
         0, ["skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py"])
 
@@ -634,7 +638,7 @@ def test_main_prints_a_fast_tier_pytest_file_that_reads_the_edited_skill_section
     (unit / "test_alpha.py").write_text('section(SKILL, "## Alpha")\n')
     (unit / "test_beta.py").write_text('section(SKILL, "## Beta")\n')
     (unit / "test_whole.py").write_text('text = open("skills/tdd/SKILL.md").read()\n')
-    (unit / "test_build_develop_prompt.py").write_text("")
+    _touch(unit / "test_build_develop_prompt.py")
     skill_edit = (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),)
     touched["files"] = ["skills/tdd/scripts/prompts/develop-red.md"]
     prompt_edit = (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),)
@@ -1225,7 +1229,7 @@ def test_main_prints_the_pytest_file_of_a_touched_script_and_never_a_bash_suite(
     _install(fake_processes, fake_git(["skills/tdd/scripts/foo.sh"]))
     monkeypatch.chdir(tmp_path)
     (tmp_path / "skills/tdd/scripts/tests/py").mkdir(parents=True)
-    (tmp_path / "skills/tdd/scripts/tests/py/test_foo.py").write_text("")
+    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_foo.py")
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "skills/tdd/scripts/tests/py/test_foo.py\n", "")
 
