@@ -1,0 +1,1 @@
+- [ ] A range changing only a `skills/tdd/scripts/tests/py/test_*_process.py` file lists `tests/py/unit/test_local_stub_scripts.py` only when that file exists in the tree, as its sibling rules list theirs through `existing(...)` (a case in `tests/py/unit/test_affected_suites.py`) ⟦added⟧ ⟦criterion 2⟧
