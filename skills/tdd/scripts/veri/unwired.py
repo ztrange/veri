@@ -38,10 +38,15 @@ def package_called(path, sources):
     """Whether <path> is a `.go` file some other `.go` file among <sources>, in its directory and declaring its
     `package`, references by a symbol <path> declares, as a whole word: Go files of one package compile together and
     never name each other, so a stem walk cannot see them wired (#5015)."""
-    texts = dict(stem_walk.texts([path]))
-    package = package_of(texts.get(path, b""))
-    symbols = [s.decode() for s in GO_DECLARED.findall(texts.get(path, b""))]
-    siblings = [s for s in sources if s != path]
+    if not path.endswith(".go"):
+        return False
+    text = dict(stem_walk.texts([path])).get(path, b"")
+    package = package_of(text)
+    if package is None:
+        return False
+    symbols = [s.decode() for s in GO_DECLARED.findall(text)]
+    siblings = [s for s in sources
+                if s != path and s.endswith(".go") and os.path.dirname(s) == os.path.dirname(path)]
     return bool(stem_walk.naming_in(symbols, [(s, t) for s, t in stem_walk.texts(siblings)
                                               if package_of(t) == package]))
 

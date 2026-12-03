@@ -146,3 +146,20 @@ def test_issue_5015_a_go_file_whose_function_a_same_directory_same_package_file_
             "internal/pkg/foo_send.go": "package pkg\n\nfunc send() {}\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["internal/pkg/foo_send.go"]) == (0, "", "")
+
+
+@pytest.mark.parametrize("tree, added", [
+    ({"pkg/sender.go": "package pkg\n\nfunc dispatch() {}\n",
+      "other/foo.go": "package pkg\n\nfunc Run() { dispatch() }\n"}, "pkg/sender.go"),
+    ({"pkg/sender.go": "package pkg\n\nfunc dispatch() {}\n",
+      "pkg/foo.go": "package main\n\nfunc Run() { dispatch() }\n"}, "pkg/sender.go"),
+    ({"pkg/sender.go": "package pkg\n\nfunc dispatch() {}\n",
+      "pkg/foo.tmpl": "package pkg\n\nfunc Run() { dispatch() }\n"}, "pkg/sender.go"),
+    ({"pkg/sender.go": "func dispatch() {}\n", "pkg/foo.go": "func Run() { dispatch() }\n"}, "pkg/sender.go"),
+    ({"pkg/sender.tmpl": "package pkg\n\nfunc dispatch() {}\n",
+      "pkg/foo.go": "package pkg\n\nfunc Run() { dispatch() }\n"}, "pkg/sender.tmpl"),
+], ids=["caller-in-another-directory", "caller-of-another-package", "caller-not-a-go-file",
+        "added-file-without-a-package-clause", "added-file-not-a-go-file"])
+def test_issue_5015_an_added_file_whose_only_callers_are_not_go_files_of_its_directory_and_package_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, added):
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, [added]) == (1, added + "\n", "")
