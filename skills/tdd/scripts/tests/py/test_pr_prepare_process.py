@@ -104,3 +104,58 @@ def test_4390_the_detached_regrade_block_grades_each_unit_then_converts_and_exit
 
     assert ran.returncode == highest, ran.stderr
     assert (tmp_path / "graded").read_text() == "a/REQUIREMENTS.md a/U.md\nb/REQUIREMENTS.md b/V.md\n--convert\n"
+
+
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
+                      "real, over a pushed run branch carrying an unpushed local commit")
+def test_5049_a_pushed_branch_with_an_unpushed_commit_is_rebased_and_pushed_under_the_lease_on_the_remote_sha(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    pr_prepare = importlib.import_module("veri.pr_prepare")
+    real = fused.run_script
+    env = {**os.environ, **IDENTITY}
+
+    def git(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True,
+                              timeout=60).stdout
+
+    origin, other = tmp_path / "origin.git", tmp_path / "other"
+    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    git("clone", "-q", str(origin), str(other), cwd=tmp_path)
+    (other / "base.txt").write_text("base\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
+        git(*args, cwd=other)
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    git("clone", "-q", str(origin), str(wt), cwd=tmp_path)
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text(LEDGER)
+    (wt / "work.txt").write_text("work\n")
+    for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
+                 ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
+        git(*args, cwd=wt)
+    pushed = git("rev-parse", "tdd/12-x", cwd=origin).strip()
+    (wt / "regrade.txt").write_text("unpushed\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "docs: regrade the prose the branch signed (#12)"]):
+        git(*args, cwd=wt)
+    pre = git("rev-parse", "HEAD", cwd=wt).strip()
+    (other / "moved.txt").write_text("moved\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "main moved"], ["push", "-q", "origin", "HEAD:main"]):
+        git(*args, cwd=other)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+
+    def answer(name, *args, **kw):
+        base = os.path.basename(name)
+        if base in REAL:
+            return real(name, *args, **kw)
+        return {"rebased-tip-suite.sh": (0, "ci\n", ""), "refactor-owed.sh": (3, "", "")}.get(base, (0, "", ""))
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(pr_prepare, ["12"], cwd=str(tmp_path), env={**IDENTITY, "VERI_ISSUE": "12"})
+
+    events = wt / ".tdd" / "events.jsonl"
+    tip = git("rev-parse", "HEAD", cwd=wt).strip()
+    assert pre != pushed and tip != pre
+    assert (code, git("rev-parse", "tdd/12-x", cwd=origin).strip(),
+            events.is_file() and "push-rejected" in events.read_text()) == (0, tip, False), out + err
