@@ -129,7 +129,8 @@ def _remote_sha(prep, sha=PRE):
 def test_4031_a_clean_rebase_regrades_runs_the_local_suite_checks_the_tree_pushes_under_the_lease_and_skips_the_pass(
         prep):
     pr_prepare = importlib.import_module("veri.pr_prepare")
-    _remote_sha(prep)
+    remote = "c" * 40
+    _remote_sha(prep, remote)
     code, out, err, fake = prep()
 
     assert code == 0, out + err
@@ -149,7 +150,7 @@ def test_4031_a_clean_rebase_regrades_runs_the_local_suite_checks_the_tree_pushe
         ("detach-command.sh", ("start", "rebased-full-12", "sh", "-c", "make test")),
         ("detach-command.sh", ("wait", "rebased-full-12")),
         ("git", ("status", "--porcelain", "--untracked-files=all")), ("git", ("branch", "--show-current")),
-        ("push-branch.sh", ("--force-with-lease=tdd/12-x:" + PRE,)),
+        ("push-branch.sh", ("--force-with-lease=tdd/12-x:" + remote,)),
         ("refactor-owed.sh", ("list", ".tdd/issue-12-refactor-owed.md")),
         ("event.sh", ("structural-pass", "stopped=nothing-structural"))]
     skip = fake.call("event.sh")[3]
