@@ -66,8 +66,12 @@ A developer agent has written the implementation intended to make the target tes
    written exactly as check 2's `fast` run gave it to the wrapper, never joined with the
    `changed` run into one command (no `sh -c` around both, no `&&`), since the first probe
    already ran the `changed` tier under the same mutation;
-   and name it as unrequired only when that re-probe also exits 1; a re-probe exit 0 means a
-   test requires the code, and an exit of 2 gives no verdict. Each probe's command, written
+   and name it as unrequired only when that re-probe also exits 1, and then only as the next
+   sentences allow; a re-probe exit 0 means a
+   test requires the code, and an exit of 2 gives no verdict. A survivor whose removal makes
+   the step's code wrong on an input the step's criterion covers is not asked removed: name it
+   on a `MISSING_TEST:` line naming that input. Only a survivor whose removal changes no
+   behaviour the criterion covers is named as unrequired and asked removed. Each probe's command, written
    so, is the one check 2 recorded green on the unmutated tree, so the probe skips its own run
    of the unmutated file; any other spelling runs that unmutated run again and costs a whole
    tier per probe. Keep each probe's stderr: never
@@ -84,7 +88,9 @@ A developer agent has written the implementation intended to make the target tes
 
 When a REJECT's cause is a behaviour no test pins — a line the step needs that every test
 leaves unchecked — put one `MISSING_TEST: <behaviour>` line, naming that behaviour, before
-the `VERDICT:` line. A rejection for a product defect carries no such line. Nor does a rejection for production
+the `VERDICT:` line. A survivor of check 4 whose removal makes the step's code wrong on an
+input the step's criterion covers is such a behaviour: its `MISSING_TEST:` line names that
+input, and the survivor is never asked removed. A rejection for a product defect carries no such line. Nor does a rejection for production
 code outside the step's criterion: that code is not named on a `MISSING_TEST:` line, since
 it is rejected by asking for its removal, not by a test.
 
