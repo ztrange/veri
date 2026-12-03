@@ -240,8 +240,8 @@ def _restarting(world, live):
 
 
 def _unoccupied(issue, reported, world):
-    """Whether no process but dispatch's own works inside <issue>'s run worktree; a skip prints one line naming the issue
-    and the occupying pids, or the failed occupancy check, once per skip in <reported>."""
+    """Whether no process but dispatch's own works inside <issue>'s run worktree; a skip prints one line naming the
+    issue and the occupying pids, or the failed occupancy check, once per skip in <reported>."""
     pids = world.occupants(issue)
     if pids == []:
         return True
