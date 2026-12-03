@@ -1828,3 +1828,21 @@ def test_4472_the_argv_verify_branch_launches_run_verdict_with_passes_verifys_ar
 
     assert (code, [name for name, _ in leaves]) == (0, ["verify-branch"])
     assert "the behavior spec" in leaves[0][1]
+
+
+def test_verify_sh_hands_missing_test_and_its_value_to_the_pin_prompt_builder_5042(
+        run_cli, tmp_path, monkeypatch, fake_processes):
+    behaviour = "a zorblat answer holding a bare frob line still relaunches the leaf"
+    (tmp_path / "spec.md").write_text(SPEC)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_slugify.py").write_text("def test_lowercases():\n    pass\n")
+    argv = [*BRANCH, "--missing-test", behaviour, "pin", str(tmp_path / "spec.md"),
+            "tests/test_slugify.py::test_lowercases"]
+    launched = answering_leaf(monkeypatch, fake_processes, GREEN)
+    verify = importlib.import_module("veri.verify")
+
+    code, _, _ = run_cli(verify, argv, env={"HOME": str(tmp_path)}, cwd=tmp_path)
+
+    expected = build_prompt(argv, monkeypatch)[1].decode().rstrip("\n")
+    assert behaviour in expected
+    assert (code, [prompt for _, prompt in launched]) == (0, [expected])
