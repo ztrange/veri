@@ -2649,24 +2649,31 @@ def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_re
     assert half.author_code(1, "%d\n" % code) == 3
 
 
-def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_claims_answered_5066(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.chdir(tmp_path)
-    skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    answer = ("ON6 NOT-CODE\n"
-              "S1 TRACED skills/tdd/scripts/veri/stack_recover.py:102\n"
-              "S2 TRACED skills/tdd/scripts/veri/stack_recover.py:124\n"
-              "S3 TRACED skills/tdd/scripts/veri/stack_recover.py:125\n"
-              "S4 TRACED skills/tdd/scripts/veri/stack_recover.py:134")
+def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_claims_answered_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
-        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
-            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
+            {"type": "result", "subtype": "success", "is_error": False,
+             "result": "A2 TRACED skills/widget.py:12\nS1 NOT-CODE"}) + "\n")
         return 0, "", ""
 
+    case = skill_edit(
+        unit="The widget is painted a deep blue.\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It is round.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
-    assert skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"]) == []
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "0"})
+
+    assert (code, len(case.graded), "no-verdict" in err) == (0, 2, False), (code, out, err)
 
 
 def test_an_id_first_trace_answer_that_leaves_an_asked_claim_out_is_no_answer_naming_that_claim_5066(tmp_path, monkeypatch, fake_processes):
