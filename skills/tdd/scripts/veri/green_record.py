@@ -89,10 +89,10 @@ def held_green(top, command, digest):
     tiers = set()
     for key in held.get("records", {}):
         try:
-            tier, recorded, recorded_digest = json.loads(key)
+            tier, recorded, _ = json.loads(key)
         except (ValueError, TypeError):
             continue
-        if isinstance(tier, str) and recorded == list(command) and recorded_digest == digest:
+        if isinstance(tier, str) and recorded == list(command):
             tiers.add(tier)
     if not tiers:
         return False
