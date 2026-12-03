@@ -1,6 +1,7 @@
 """In-process cases for veri/mutation_probe.py, the module mutation-probe.sh is a shim over."""
 import importlib
 import re
+from pathlib import Path
 
 import pytest
 
@@ -365,4 +366,37 @@ def test_5039_main_skips_the_control_run_when_the_green_record_holds_the_command
     fake_processes.answers({"check": exit_code})
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
     assert (code, held) == (0, [b"def alpha():\n    return 2\n"]), err
+    assert target.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    "record",
+    [("c" * 40, ["check"], None), ("a" * 40, ["other"], None), ("a" * 40, ["check"], "0" * 64), "garbage", None],
+    ids=["another tree", "another command", "another venv lock", "an unreadable record", "no record"],
+)
+def test_5039_main_makes_its_control_run_first_when_no_green_record_matches_the_unmutated_tree_command_and_lock(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path, record
+):
+    import green_record
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
+    if record == "garbage":
+        Path(green_record.path(str(tmp_path))).parent.mkdir(parents=True)
+        Path(green_record.path(str(tmp_path))).write_text('{"tree": "' + "a" * 40 + '", "records": {"[": {"exit": 0}}}')
+    elif record is not None:
+        sha, command, digest = record
+        green_record.write(str(tmp_path), "changed", command, sha, digest, "1 passed\n")
+    held = []
+
+    def exit_code(line, **kwargs):
+        held.append(target.read_bytes())
+        return (0 if target.read_bytes() == original else 1, "", "")
+
+    fake_processes.answers({"check": exit_code})
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
+    assert (code, held) == (0, [original, b"def alpha():\n    return 2\n"]), err
     assert target.read_bytes() == original
