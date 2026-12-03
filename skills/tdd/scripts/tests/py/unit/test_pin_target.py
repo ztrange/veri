@@ -81,3 +81,17 @@ def test_main_exits_2_printing_nothing_for_a_readable_report_with_no_target_3324
     code, out, err = run_cli(pin_target, [str(red)], cwd=tmp_path)
 
     assert (code, out) == (2, ""), err
+
+
+def test_main_prints_the_last_passing_red_missing_target_when_the_step_red_report_fails_5042(
+        tmp_path, run_cli, pin_target):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TEST_PATH: t.py\nTARGET_TEST: a\nAGAINST_UNMODIFIED: FAILS\n")
+    first = tmp_path / "develop-red-missing-1.out"
+    first.write_text("TEST_PATH: t.py\nTARGET_TEST: b\nAGAINST_UNMODIFIED: PASSES\n")
+    second = tmp_path / "develop-red-missing-2.out"
+    second.write_text("TEST_PATH: t.py\nTARGET_TEST: c\nAGAINST_UNMODIFIED: PASSES\n")
+
+    code, out, err = run_cli(pin_target, [str(red), str(first), str(second)], cwd=tmp_path)
+
+    assert (code, out.strip()) == (0, "c"), err
