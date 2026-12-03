@@ -1,0 +1,4 @@
+# Plan for #5032 — skill-edit-step.sh relaunches verify-trace-rows blind when a claim is answered twice
+
+- [ ] When the verify-trace-rows answer holds a claim id on more than one line, the relaunch's `.tdd/verify-trace-rows.prompt` names that claim id as answered more than once and asks for exactly one line for it, and a fake leaf answering `S1` twice on the first launch and once on the relaunch lets the step go on (no exit 2); pinned by a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` faking the `fused.launch` / `wait-leaf.sh` boundary ⟦criterion 1⟧
+- [ ] When the no-verdict retries run out on a malformed verify-trace-rows answer, the `skill-edit-step.sh: no-verdict:` stderr line names each claim id answered more than once, each missing claim id and each unknown claim id; pinned by a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` ⟦criterion 2⟧
