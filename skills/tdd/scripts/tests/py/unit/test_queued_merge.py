@@ -402,7 +402,7 @@ def test_2425_queued_merge_refuses_a_pr_argument_that_is_not_a_pr_url_before_any
 
     code, _, err = run_cli(queued_merge, ["2415", "/wt", "feature", "the capability"])
 
-    assert (code, "<pr-url>" in err, calls) == (2, True, [])
+    assert (code, "<pr-url|issue#<n>> <worktree>" in err, calls) == (2, True, [])
 
 
 def test_2425_queued_merge_deletes_the_local_branch_from_the_main_clone_after_the_worktree_is_removed(fake_processes, run_cli):
