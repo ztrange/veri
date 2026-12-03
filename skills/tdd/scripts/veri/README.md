@@ -303,7 +303,6 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_SLICE_COMMITS` | `100` | its readers' own words |
 | `VERI_SNAPSHOT_MAX_AGE` | `60` | its readers' own words |
 | `VERI_STEP_BUDGET` | `12` | its readers' own words |
-| `VERI_STEP_GROWTH_PERCENT` | `50` | its readers' own words |
 | `VERI_STOP_KILL_GRACE` | `5` | its readers' own words |
 | `VERI_STUCK_RETRIES` | `1` | its readers' own words |
 | `VERI_SURROUND_MUTANTS` | `5` | a whole number >= 1 |
@@ -429,7 +428,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `clear-refactor-pending.sh`: remove a step's `⟂ refactor pending` mark.
 - `criterion-finished.sh`: whether every step of an issue criterion is ticked.
 - `drop-ledger-step.sh`: remove a step from the ledger.
-- `ledger-growth.sh`: check the ledger stayed within `VERI_STEP_GROWTH_PERCENT` of the verified plan's steps. Migration: a run resumed on a new skill snapshot with the retired absolute knob still exported stops at preflight (exit 2), and a small plan that already grew under the old absolute cap may now fail `ledger-growth.sh` (exit 1).
+- `ledger-growth.sh`: check every step the verified plan did not hold is recorded and marked `⟦added⟧`; nothing bounds how many there are (ADR-0042).
 - `ledger-steps.sh`: list the ledger's steps.
 - `next-pending-refactor.sh`: the next step whose refactor is pending.
 - `next-unchecked.sh`: the next unchecked step.
@@ -441,7 +440,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `unreplaced-cases.sh`: bash cases a replaces-case step names with no pytest replacement.
 
 ## add_ledger_step
-- `add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks and the growth budget, for the regrade steps `diff_step` appends on prose a repair left owing (#4918). Same exit codes (0 inserted, 1 budget spent or a clean negative, 2 refused) and same stderr as the script.
+- `add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918). Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.
 
 ## issue_body
 The one reading of a GitHub issue's markdown body: its `## <heading>` sections, acceptance criteria and blockers. Built on `markdown_sections.fenced_lines`; indexes count lines of `body.split("\n")`. It sits here because it reads the checkbox lines with `ledger.STEP_RE` and the GitHub modules may build on Ledger and plan.
