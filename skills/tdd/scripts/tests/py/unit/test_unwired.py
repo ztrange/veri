@@ -226,3 +226,11 @@ def test_issue_5015_a_struct_field_inside_a_type_block_is_not_a_declared_name(
             "pkg/settings.go": "package pkg\n\ntype (\n\tCfg struct {\n\t\tRun int\n\t}\n)\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["pkg/settings.go"]) == (1, "pkg/settings.go\n", "")
+
+
+def test_issue_5015_a_name_inside_a_call_a_var_block_opens_is_not_a_declared_name(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"pkg/foo.go": "package pkg\n\nfunc Run() { _ = A }\n",
+            "pkg/vals.go": "package pkg\n\nvar (\n\tx = f(\n\t\tA,\n\t)\n)\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["pkg/vals.go"]) == (1, "pkg/vals.go\n", "")
