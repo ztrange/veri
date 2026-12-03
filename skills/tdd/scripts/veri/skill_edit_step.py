@@ -307,24 +307,39 @@ def _trace_lines():
                 if line.split()[:1] in [[word] for word in CLAIM_WORDS]]
 
 
-def _repeated_claims():
+def _wanted_claims(rows, sentences):
+    return [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
+
+
+def _trace_misses(rows, sentences):
+    """(claim ids answered more than once, claim ids never answered, claim ids answered but never asked) in the last
+    trace answer."""
+    wanted = _wanted_claims(rows, sentences)
     ids = [words[1] for words in map(str.split, _trace_lines()) if len(words) > 1]
-    return [claim_id for k, claim_id in enumerate(ids) if claim_id in ids[:k]]
+    return ([claim_id for k, claim_id in enumerate(ids) if claim_id in ids[:k]],
+            [claim_id for claim_id in wanted if claim_id not in ids],
+            [claim_id for claim_id in ids if claim_id not in wanted])
 
 
-def _trace(unit, rows, sentences, repeated=()):
+def _trace(unit, rows, sentences, misses=((), (), ())):
     name = "verify-trace-rows"
     stem = ".tdd/" + name
     prompt = stem + ".prompt"
     os.makedirs(".tdd", exist_ok=True)
     with open(prompt, "w") as f:
         f.write(_trace_prompt(unit, rows, sentences))
+        repeated, missing, unknown = misses
         for claim_id in repeated:
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
+        for claim_id in missing:
+            f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
+        for claim_id in unknown:
+            f.write("\n\nYour last answer gave claim %s, which this prompt never asked: answer only the claims listed,"
+                    " exactly one line each." % claim_id)
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
     lines = _trace_lines()
-    wanted = [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
+    wanted = _wanted_claims(rows, sentences)
     answered = [words[1] for words in map(str.split, lines)
                 if (words[0] == NOT_CODE and len(words) > 1)
                 or (words[0] == TRACED and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
@@ -450,7 +465,7 @@ def main(argv):
             if answer is not None:
                 break
             event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
-            answer = _trace(unit, rows, sentences, _repeated_claims())
+            answer = _trace(unit, rows, sentences, _trace_misses(rows, sentences))
         if answer is None:
             print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim",
                   file=sys.stderr)

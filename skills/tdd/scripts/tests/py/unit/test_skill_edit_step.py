@@ -2288,6 +2288,39 @@ def test_a_trace_answer_holding_a_claim_twice_relaunches_with_a_prompt_naming_th
     assert (code, len(prompts), named) == (0, 2, ["S1"]), (code, err, added)
 
 
+def test_a_trace_answer_leaving_a_claim_out_and_answering_an_unknown_one_relaunches_with_a_prompt_naming_both_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
+    answers = ["TRACED A2 skills/widget.py:12\nNOT-CODE S7",
+               "TRACED A2 skills/widget.py:12\nNOT-CODE S1"]
+    prompts = []
+
+    def detach(line, **kw):
+        prompts.append((tmp_path / ".tdd" / "verify-trace-rows.prompt").read_text())
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
+            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answers.pop(0)}) + "\n")
+        return 0, "", ""
+
+    case = skill_edit(
+        unit="The widget is painted a deep blue.\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It is round.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    first = set(prompts[0].splitlines()) if prompts else set()
+    added = [line for p in prompts[1:] for line in p.splitlines() if line not in first]
+    named = [claim for claim in ("A2", "S1", "S7") if any(re.search(r"\b%s\b" % claim, line) for line in added)]
+    assert (code, len(prompts), named) == (0, 2, ["S1", "S7"]), (code, err, added)
+
+
 def test_a_trace_answer_that_leaves_a_claim_with_no_line_exits_2_naming_no_verdict_and_runs_no_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
     trace = importlib.import_module("veri.skill_edit_step")._trace
 
