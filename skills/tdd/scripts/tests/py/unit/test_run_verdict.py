@@ -450,3 +450,32 @@ def test_4544_main_takes_refactor_as_the_phase_past_a_step_green_pair_and_hands_
 
     assert ((run / ".tdd" / "verify-refactor.reason").read_text(),
             sorted(p.name for p in (run / ".tdd").glob("*.stderr")), execs) == ("", ["verify-refactor.stderr"], [argv])
+
+
+def test_main_hands_missing_test_and_its_value_on_to_verify_unchanged_and_files_under_the_pin_phase_5042(
+        tmp_path, monkeypatch):
+    import signal
+    scripts = tmp_path / "scripts"
+    run_verdict = staged_module(scripts)
+    (scripts / "verify.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
+    (scripts / "verify.sh").chmod(0o755)
+    run = tmp_path / "run"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".tdd" / "verify-pin.reason").write_text("an earlier step's reason\n")
+    monkeypatch.chdir(run)
+    spare = os.open(os.devnull, os.O_WRONLY)
+    real_dup2 = os.dup2
+    monkeypatch.setattr(os, "dup2", lambda fd, fd2, inheritable=True: real_dup2(fd, spare, inheritable))
+    execs = []
+    monkeypatch.setattr(os, "execv", lambda path, args: execs.append(args[1:]))
+    monkeypatch.setattr(signal, "signal", lambda signum, handler: None)
+    behaviour = "a bare TRACED line still makes the no-verdict relaunch, it's never an IndexError"
+    argv = ["--step", "t", "--branch-base", "abc1234", "--missing-test", behaviour,
+            "pin", "spec.md", "tests/py/unit/test_x.py::test_x"]
+
+    run_verdict.main(list(argv))
+    os.write(spare, b"this verdict's stderr\n")
+    os.close(spare)
+
+    assert ((run / ".tdd" / "verify-pin.reason").read_text(),
+            sorted(p.name for p in (run / ".tdd").glob("*.stderr")), execs) == ("", ["verify-pin.stderr"], [argv])
