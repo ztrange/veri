@@ -3402,3 +3402,27 @@ def test_4992_a_no_run_re_ready_in_a_call_that_read_an_earlier_deadline_polls_it
     code, _, err = run_cli(wait_ci, [PR, "540", "540", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
 
     assert (code, len(re_readied), "past the deadline" in err) == (0, 1, False)
+
+
+def test_4992_a_head_still_skipped_only_exactly_the_skipped_grace_after_its_first_sighting_is_re_readied_on_that_read(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    runs = {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]}
+    sighted, re_readied_at = [], []
+    record = ci_marks.record
+
+    def recording(run, kind, key, value):
+        if kind == "skipped":
+            sighted.append(value)
+        return record(run, kind, key, value)
+
+    def gh_pr_reready(*args, **kwargs):
+        re_readied_at.append(runs["clock"]["now"])
+        runs["now"] = [check_run("gates", FULL_SHA, "completed", "success")]
+
+    monkeypatch.setattr(veri.github, "gh_pr_reready", gh_pr_reready, raising=False)
+    work = ready_pr_checks(fake_processes, tmp_path, runs)
+    monkeypatch.setattr(ci_marks, "record", recording)
+    code, _, _ = run_cli(wait_ci, [PR, "540", "540", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert (code, [at - sighted[0] for at in re_readied_at]) == (0, [wait_ci.SKIPPED_GRACE])
