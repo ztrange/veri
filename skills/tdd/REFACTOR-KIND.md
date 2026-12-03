@@ -39,7 +39,9 @@
    so the queue cannot retake it only to refuse again (`Read` `<base directory>/BAIL.md`).
    A refactor-kind step therefore runs **Cover → Transform → Verify**, not Red → Green →
    Refactor, unless it is `⟦diff-checked⟧`, which runs develop-diff then verify-diff and never
-   Cover or Transform. After Cover, a transform leaf, launched as below, applies the step's one named refactoring and
+   Cover or Transform, or `⟦ci-repair⟧`, which takes `SKILL.md`'s `⟦ci-repair⟧` path — Red →
+   Green judged on the CI log, then the post-push `wait-ci.sh` wait — and never Cover or
+   Transform. After Cover, a transform leaf, launched as below, applies the step's one named refactoring and
    commits it:
 
    ```
