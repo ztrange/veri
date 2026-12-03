@@ -200,6 +200,20 @@ def test_4986_main_lists_the_local_stub_audit_for_a_changed_process_test_file(
         "")
 
 
+def test_4986_main_lists_the_local_stub_audit_for_a_changed_unit_test_file(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/unit/test_bar.py"]))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
+    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_bar.py").write_text("")
+    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py").write_text("")
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0,
+        "skills/tdd/scripts/tests/py/unit/test_bar.py\n"
+        "skills/tdd/scripts/tests/py/unit/test_local_stub_scripts.py\n",
+        "")
+
+
 def test_4986_main_leaves_out_the_local_stub_audit_when_the_tree_has_none(
         tmp_path, monkeypatch, capsys, affected, fake_processes):
     _install(fake_processes, fake_git(["skills/tdd/scripts/tests/py/test_bar_process.py"]))
