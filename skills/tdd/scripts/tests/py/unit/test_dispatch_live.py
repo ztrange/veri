@@ -1,6 +1,7 @@
 """dispatch_live.occupants: the run worktree's occupancy check, through a fake lsof runner (#5027). It fails closed:
 anything but a clean answer from lsof is None, never "no occupants"."""
 import importlib
+import os
 import subprocess
 
 import pytest
@@ -27,3 +28,12 @@ def _lsof(returncode=0, stdout="", stderr="", raises=None):
 ], ids=["exit-1-with-stderr", "exit-2", "timeout", "lsof-missing"])
 def test_5027_occupants_is_none_when_lsof_gives_no_clean_answer(dispatch_live, tmp_path, run):
     assert dispatch_live.occupants(str(tmp_path), run=run) is None
+
+
+@pytest.mark.parametrize("name, run", [
+    ("", _lsof(0, stdout="%d\n" % os.getpid())),
+    ("", _lsof(1)),
+    ("absent", _lsof(1, stderr="lsof: status error on absent: No such file or directory\n")),
+], ids=["only-dispatchs-own-pid", "exit-1-silent", "no-worktree"])
+def test_5027_occupants_is_empty_when_only_dispatch_itself_or_nothing_is_inside(dispatch_live, tmp_path, name, run):
+    assert dispatch_live.occupants(str(tmp_path / name), run=run) == []
