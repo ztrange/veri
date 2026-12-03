@@ -117,7 +117,7 @@ def _author_less_block(issue):
 
 def main(argv):
     options = {"--step": "", "--fast-cmd": "", "--branch-base": "", "--ledger": "", "--supersede-base": "",
-               "--step-green": "", "--frozen-edit": ""}
+               "--step-green": "", "--frozen-edit": "", "--missing-test": ""}
     while argv[:1] and argv[0] in options:
         if len(argv) < 2 or not argv[1]:
             return refuse(f"build-verify-prompt: {argv[0]} needs a value")
@@ -137,7 +137,8 @@ def main(argv):
         return refuse(f"build-verify-prompt: --supersede-base needs 7-40 lowercase hex characters, got '{base}'")
     code, out = build(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
                       ledger=options["--ledger"], supersede_base=options["--supersede-base"],
-                      step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids)
+                      step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids,
+                      missing_test=options["--missing-test"])
     sys.stdout.buffer.write(out)
     return code
 
@@ -365,7 +366,7 @@ def _sha_slots(step_arg, phase, test_path, fourth, branch_base):
 
 
 def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", ledger="", supersede_base="",
-          root=".", step_green="", frozen_edit="", test_ids=()):
+          root=".", step_green="", frozen_edit="", test_ids=(), missing_test=""):
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
         return _refused(refused)
@@ -443,6 +444,10 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         if later:
             step_block += (b"### The ledger's later unchecked steps\n\n"
                            + b"\n".join(b"- " + os.fsencode(text) for text in later) + b"\n\n")
+    if missing_test:
+        step_block = (b"### The behaviour under judgement\n\n" + os.fsencode(missing_test) + b"\n\n"
+                      b"Your verdict is about this behaviour only, in place of the step's criterion: the named case\n"
+                      b"must assert it, and the step's own Red case covers the rest of the criterion.\n\n")
     out = template
     supersede = b""
     if supersede_base:

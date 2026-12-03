@@ -2364,3 +2364,22 @@ def test_5039_each_green_mutation_probe_names_the_command_its_tier_s_timed_run_n
 
     assert code == 0
     assert probes == [timed["changed"], timed["fast"]]
+
+
+def test_main_names_a_missing_reroutes_missing_test_behaviour_in_the_pin_prompt_only_when_given_missing_test_5042(
+        tmp_path, capsysbinary, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"slugify must lowercase.\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_slugify.py").write_text("def test_slugify_lowercases():\n    pass\n")
+    behaviour = "a zorblat answer holding a bare frob line still relaunches instead of crashing"
+    pin = ["--step", "slugify lowercases ⟦criterion 1⟧", "--branch-base", "3f9a1c0",
+           "pin", str(spec), "tests/test_slugify.py", "tests/test_slugify.py::test_slugify_lowercases"]
+
+    def run(argv):
+        code = build_verify_prompt.main(argv)
+        out, _ = capsysbinary.readouterr()
+        return code, behaviour in out.decode("utf-8", "surrogateescape")
+
+    assert {"with": run(["--missing-test", behaviour, *pin]), "without": run(pin)} == {
+        "with": (0, True), "without": (0, False)}
