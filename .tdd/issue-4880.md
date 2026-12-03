@@ -7,4 +7,4 @@
 - [x] A retried offline join by `issue#<n>` whose local `<stack>` tip already carries `Veri-Joined: issue#<n> <branch>` exits 3, joined before, with nothing amended and the local `<stack>` not moved (`queued_merge._rejoined`) ⟦criterion 3⟧
 - [x] `skills/tdd/SCRIPTS.md`: the `queued-merge.sh` entry states rows ON5 and the reworded SC51 ⟦skill-edit⟧ ⟦criterion 1⟧
 - [x] `skills/vmerge/SKILL.md`: vmerge's offline join states row ON10, joining a run whose `done` names `issue#<n>` with `$S/queued-merge.sh issue#<n> <worktree> <branch> -`, reported as `issue#<n>` and `joined offline, no tag` ⟦skill-edit⟧ ⟦criterion 1⟧
-- [ ] Nothing the branch's diff touches names a repository, issue, branch, label or person ⟦diff-checked⟧ ⟦criterion 4⟧
+- [x] Nothing the branch's diff touches names a repository, issue, branch, label or person ⟦diff-checked⟧ ⟦criterion 4⟧
