@@ -22,7 +22,8 @@ import stack_branch
 import tunables
 from github import NoAnswer, TimedOut, bounded_group, gh_api, gh_json_page
 
-USAGE = ("usage: queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url> <worktree> <branch> <tag-message|->\n"
+USAGE = ("usage: queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url|issue#<n>> <worktree> <branch> "
+         "<tag-message|->\n"
          "       queued-merge.sh --local-green")
 SKIPPER = re.compile(r"opus|fable", re.IGNORECASE)
 FETCH_ATTEMPTS = 5
@@ -1146,11 +1147,12 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     pr, worktree, branch, message = argv
-    if not re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/\d+|issue#\d+", pr) or (
-            pr.startswith("issue#") and (not _outage(worktree) or pr[6:] != run_dir.branch_issue(branch))):
+    issue = run_dir.branch_issue(branch)
+    by_issue = issue is not None and pr == "issue#" + issue  # branch_issue is digits only: no second digit check
+    if not re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/\d+", pr) and not (by_issue and _outage(worktree)):
         print(USAGE, file=sys.stderr)
         return 2
-    clone, issue = _main_clone(worktree), run_dir.branch_issue(branch)
+    clone = _main_clone(worktree)
     if clone is None:
         return _merge(pr, worktree, branch, message, skip)
     return event.stage("merge", lambda: _merge(pr, worktree, branch, message, skip), clone,
