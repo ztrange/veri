@@ -2839,3 +2839,38 @@ def test_an_id_first_answer_giving_an_asked_claim_two_lines_ends_the_step_no_ver
     line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
     assert (code, line) == (2, "skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per"
                                " claim; answered more than once: S1"), (code, err)
+
+
+@pytest.mark.parametrize("stray", ["TRACED fits the row", "UNTRACED fits", "NOT-CODE fits"])
+def test_a_claim_word_line_naming_an_unasked_word_whatever_its_tail_is_quoted_whole_with_the_three_shapes_and_named_never_asked_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, stray):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "TRACED A2 skills/widget.py:12\nNOT-CODE S1\n" + stray])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    added = prompts[1][len(prompts[0]):] if len(prompts) > 1 else ""
+    shapes = ["TRACED <id> <file>:<line>", "UNTRACED <id> <why>", "NOT-CODE <id>"]
+    line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
+    assert (code, "`%s`" % stray in added, [s for s in shapes if s not in added]) == (2, True, []), (code, err, added)
+    assert line == ("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim;"
+                    " never asked: fits"), (code, err)
+
+
+@pytest.mark.parametrize("prose", ["All TRACED claims cite HEAD.", "The NOT-CODE claims are prose."])
+def test_a_prose_line_whose_second_word_is_a_claim_word_and_first_no_claim_id_is_ignored_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, prose):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "TRACED A2 skills/widget.py:12\n" + prose + "\nNOT-CODE S1"])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "0"})
+
+    assert (code, len(prompts), "no-verdict" in err, len(case.graded)) == (0, 1, False, 2), (code, out, err)
+
+
+def test_an_id_first_line_of_an_unasked_id_is_quoted_exactly_as_written_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "A2 TRACED skills/widget.py:12\nS1 NOT-CODE\nZ9 TRACED a.py:3"])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    added = prompts[1][len(prompts[0]):] if len(prompts) > 1 else ""
+    assert (code, "`Z9 TRACED a.py:3`" in added, "TRACED Z9" in added) == (2, True, False), (code, err, added)
