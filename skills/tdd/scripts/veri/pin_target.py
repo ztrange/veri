@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import sys
 
 USAGE = "usage: pin-target.sh <step-red-report> [<red-missing-report>…]"
+AGAINST_UNMODIFIED = "AGAINST_UNMODIFIED"
 
 
 def _fields(path):
@@ -14,7 +15,7 @@ def _fields(path):
         text = last
     fields = {}
     for line in text.splitlines():
-        for key, value in report_read(line, ["TARGET_TEST", "AGAINST_UNMODIFIED"]).items():
+        for key, value in report_read(line, ["TARGET_TEST", AGAINST_UNMODIFIED]).items():
             fields.setdefault(key, value)
     return fields
 
@@ -24,8 +25,8 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     fields = _fields(argv[0])
-    if fields.get("AGAINST_UNMODIFIED") == "FAILS":
-        passing = [f for f in map(_fields, argv[1:]) if f.get("AGAINST_UNMODIFIED") == "PASSES"]
+    if fields.get(AGAINST_UNMODIFIED) == "FAILS":
+        passing = [f for f in map(_fields, argv[1:]) if f.get(AGAINST_UNMODIFIED) == "PASSES"]
         fields = passing[-1]
     target = fields.get("TARGET_TEST")
     if target is not None:
