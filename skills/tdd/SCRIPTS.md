@@ -685,13 +685,16 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   While `.tdd/github-outage` exists it exits **2** before any read; when `stack-branch.sh` exits 3 it exits **3**.
   It takes the merge lock and fetches; it exits **3** when the local `<stack>` does not exist or is `origin/<stack>`
   or behind it, and **1** naming both shas when `origin/<stack>` is not an ancestor of the local `<stack>` (or is
-  gone), nothing pushed; a `Veri-Joined:` trailer that is not a pull request url and a branch is **exit 1** naming its
-  commit, nothing pushed. For each commit of `origin/<stack>..<stack>` with a `Veri-Joined: <pr-url> <branch>` trailer, oldest first,
-  it pushes that commit to `<branch>` with `--force-with-lease=<branch>:<origin/<branch> as fetched>`, then pushes
+  gone), nothing pushed; a `Veri-Joined:` trailer that is neither a pull request url nor `issue#<n>`, followed by a
+  branch, is **exit 1** naming its commit, nothing pushed. For each commit of `origin/<stack>..<stack>` with a
+  `Veri-Joined: <pr-url> <branch>` trailer, oldest first, it pushes that commit to `<branch>` with
+  `--force-with-lease=<branch>:<origin/<branch> as fetched>`; a `Veri-Joined: issue#<n> <branch>` join (one an offline
+  join wrote in place of a pull request url) is pushed with the stack too, its commit pushed to `<branch>` the same
+  leased way only when `<branch>` exists locally, and nothing pushed to it when it does not. It then pushes
   `<stack>` with `--force-with-lease=<stack>:<origin/<stack> as fetched>`, never `--force`; a refused lease is
   **exit 1** naming the branch, and a refused branch push leaves the stack unpushed. It then re-reads each joined
-  pull request over the settle window `queued-merge.sh` uses; one not reading merged is **exit 2** naming it, the
-  stack left as pushed. It then deletes each joined run's remote branch and `refs/veri/runs/<n>` and runs
+  pull request over the settle window `queued-merge.sh` uses, reading none for an `issue#<n>` join; one not reading
+  merged is **exit 2** naming it, the stack left as pushed. It then deletes each joined run's remote branch and `refs/veri/runs/<n>` and runs
   `stack-pr.sh`; a delete that fails is **exit 2** naming it as owed, and an exit of `stack-pr.sh` other than 0 is
   **exit 2** naming it, since no tracking pull request is known to wait for CI on. Every exit frees the merge lock it took. **Exit 0** pushed, printing `<tip-sha> <tracking-pr-url>`: the
   stack's pushed tip and its tracking pull request, as `stack-pr.sh` prints it; **1** a refused lease or a stack
