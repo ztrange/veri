@@ -21,6 +21,7 @@ USAGE = "usage: affected-suites.sh <base>..<head>"
 SCRIPTS = "skills/tdd/scripts"
 PYTEST_DIRS = (PY_TESTS, PY_TESTS + "/unit")
 PYFLAKES_GATE = os.path.dirname(PY_TESTS) + "/py/test_ruff_tree_audit_process.py"
+INDEX_NAMES_AUDIT = os.path.dirname(PY_TESTS) + "/py/unit/test_index_names_match_use.py"
 SKILL_DOCS = ("skills/tdd/SCRIPTS.md", "skills/tdd/STOPPING.md", "skills/tdd/RECONCILE.md",
               "skills/tdd/BAIL.md", "skills/tdd/PIN.md", "skills/tdd/RESUME.md",
               "skills/tdd/REVISE.md", "skills/tdd/SKILL-EDIT.md", "skills/tdd/STRUCTURAL.md",
@@ -353,6 +354,8 @@ def main(argv):
     for f in files.split("\n"):
         if unquoted(f).endswith(".py"):  # the pyflakes gate checks every .py file, a test file's included (#4746)
             placed += existing(PYFLAKES_GATE)
+        if fnmatch.fnmatch(unquoted(f), SCRIPTS + "/veri/*.py"):
+            placed += existing(INDEX_NAMES_AUDIT)
         try:
             placed += suite_of(f, revisions)
         except Unplaced:
