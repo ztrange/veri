@@ -150,12 +150,14 @@ conductor exit:
    reads N, an unexpired timed N and the order overrides from `.tdd/role-dev.state` (`.tdd/role-dev-<lane>.state` in a lane) at each slot
    decision, so an N change or an override needs no restart. An N of 0 in that file holds
    dispatch: it launches nothing and keeps watching exits; a later positive N resumes launching.
-2. Count live conductors. While fewer than N are live, launch the next issue (below). When N
+2. Count live conductors, and each running vish fallback as one more worker. While fewer than N
+   are live, launch a held vish fallback first, then the next issue (below). When N
    went down, stop nothing: a live run finishes, and its slot is simply not refilled (P8).
 3. When `$S/solvable-issues.sh` exits 3 and no run is live, the queue is empty: stop with `.`
    (*Speaking*); the exit 3 is the record.
 
-Keep exactly N conductors running for as long as the solvable list is non-empty.
+Keep exactly N workers running for as long as the solvable list is non-empty or a vish fallback
+is held, a worker being a conductor or a vish fallback (*Routing an exit*).
 
 ## Launching
 
@@ -289,6 +291,21 @@ page, never `gh issue view` and never the whole comment thread), the committed l
   `$S/park-issue.sh <n> <cause> <unblock> [<pr>] [--blocked-by <n>[,<n>…]]`: it labels the issue
   `parked` and posts the cause and what would unblock it. Pass the number of every issue or PR
   that must land first as `--blocked-by`, so the parked issue waits on each. Budget raises come only from the human.
+
+  **A vish fallback.** A `vbail` report naming `fallback <n>` starts a vish fallback instead of a
+  park: one subagent, briefed to follow `<resolved base dir>/../vish/SKILL.md` in the run's
+  worktree `.tdd/wt/<n>` on the run's branch, with the bail's cause and its diagnosis as
+  `vbail`'s report gives them: the diagnosis is read from that report, never from a script. It
+  starts only when the test-worker budget T and the session's N and lane admit another worker,
+  and counts as one worker while it runs; otherwise it is held, and the next freed slot goes to
+  it ahead of the solvable queue, as a held resume's does (*No closing comment*), launched before
+  `dispatch.sh` restarts. Its end is routed by its report:
+  - a PR ready to merge: reviewed and merged as a ✅ Done run's PR is (above);
+  - no PR ready to merge: the fallback failed, and you park the issue with
+    `$S/park-issue.sh <n> <cause> <unblock> [<pr>]`, the cause naming the failed fallback;
+  - a question `vish` would ask: you park the issue with `$S/park-issue.sh` and
+    `--question-file` naming the file holding that question (*When to stop and ask*), so its
+    slot frees.
 - **No closing comment.** Check for a usage limit, an API outage or sleep first (P10). Any of
   the three is not a bail: resume the run once usage is back or the API answers, from the target
   repository's main working tree:
@@ -341,7 +358,8 @@ page, never `gh issue view` and never the whole comment thread), the committed l
   You never rebase a live run's branch across a landing: the run carries itself at its own join,
   whose rebase onto the stack is the run's, so its branch keeps one writer.
 
-After routing a `dispatch.sh` line, and launching any held resume the freed slot now takes, start
+After routing a `dispatch.sh` line, and launching any held resume or held vish fallback the freed
+slot now takes, start
 `dispatch.sh` again as one background command. Then take the slot decision.
 
 ## A red stack
@@ -524,7 +542,8 @@ park comment never holds it.
 
 The issue of an issue-bound question is parked by `vjudge` (its *The procedure* step 5) with
 `$S/park-issue.sh --question-file` naming the question file, so the park comment is that file
-verbatim. You park no question's issue yourself, and never read the question or an answer back
+verbatim. You park no question's issue yourself, save the question that ends a vish fallback,
+which you park the same way (*Routing an exit*), and never read the question or an answer back
 from the comment. In a session with `start_session`, your own transcript never holds a question's
 text or a request for an answer.
 
