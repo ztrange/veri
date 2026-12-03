@@ -18,6 +18,7 @@ BLANKS = b" \t\n\r\f\v"
 # Every character of a step-ahead id reaches the diff verifier's --step, so the whole id is checked:
 # a path, one or more ::-separated identifiers, an optional [param] of word characters, dots and dashes.
 STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+)((?:::[A-Za-z_]\w*)+)(\[[\w.-]*\])?", re.ASCII)
+JS_STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+)(::[\w ]+)()", re.ASCII)
 
 
 def _read_stdin():
@@ -75,7 +76,7 @@ def step_ahead(red_test_id):
             if os.fsdecode(value) == red:
                 continue
             return _refuse("names no <file>::<case>", line)
-        checked = STEP_AHEAD_ID_RE.fullmatch(value)
+        checked = STEP_AHEAD_ID_RE.fullmatch(value) or JS_STEP_AHEAD_ID_RE.fullmatch(value)
         if not checked:
             return _refuse("is not a <path>::<name>[::<name>...][[param]] id", line)
         file = os.path.normpath(os.fsdecode(checked.group(1)))

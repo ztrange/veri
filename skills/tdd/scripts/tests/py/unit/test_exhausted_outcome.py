@@ -237,6 +237,22 @@ def test_3917_step_ahead_refuses_a_value_outside_the_id_grammar_naming_the_line(
                for line, result in results.items()), results
 
 
+def test_5019_step_ahead_accepts_a_jest_or_vitest_case_whose_name_holds_spaces(run_cli, tmp_path, exhausted_outcome):
+    red = _suite(tmp_path)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.test.ts").write_text(
+        'it("shows the panel", () => {});\n\ntest("hides the empty row", () => {});\n')
+
+    results = {line: run_cli(exhausted_outcome, ["--step-ahead", red], stdin=line + "\n", cwd=tmp_path)[::2]
+               for line in ("STEP_AHEAD: src/a.test.ts::shows the panel",
+                            "STEP_AHEAD: src/a.test.ts::hides the empty row")}
+
+    assert results == {
+        "STEP_AHEAD: src/a.test.ts::shows the panel": (0, ""),
+        "STEP_AHEAD: src/a.test.ts::hides the empty row": (0, ""),
+    }
+
+
 def test_3917_step_ahead_prints_each_id_rebuilt_from_its_checked_parts(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "tests" / "py" / "test_cls.py").write_text(
