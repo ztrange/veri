@@ -70,3 +70,18 @@ def test_run_from_a_subdirectory_it_reads_repo_root_paths_and_prints_the_same_an
     done = subprocess.run(["/bin/sh", str(SCRIPTS / "unwired.sh"), base], cwd=repo / "src",
                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert (done.returncode, done.stdout, done.stderr) == (1, "src/orphan.py\n", "")
+
+
+@pytest.mark.process("the unwired.sh shim over real git: a new file of an existing Go package, and a new Go package")
+def test_a_new_file_an_existing_package_file_calls_passes_and_a_new_package_calling_itself_is_printed(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    write(repo, {"pkg/foo.go": "package pkg\n\nfunc Run() {}\n"})
+    base = commit_all(repo, "base")
+    write(repo, {"pkg/foo.go": "package pkg\n\nfunc Run() {\n\t_ = Limit\n}\n",
+                 "pkg/consts.go": "package pkg\n\nconst (\n\tLimit = 1\n)\n",
+                 "newpkg/alpha.go": "package newpkg\n\nfunc Ping() { Pong() }\n",
+                 "newpkg/beta.go": "package newpkg\n\nfunc Pong() { Ping() }\n"})
+    commit_all(repo, "a file of an existing package and a new package")
+    done = subprocess.run(["/bin/sh", str(SCRIPTS / "unwired.sh"), base], cwd=repo,
+                          capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    assert (done.returncode, done.stdout, done.stderr) == (1, "newpkg/alpha.go\nnewpkg/beta.go\n", "")

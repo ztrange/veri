@@ -12,7 +12,8 @@ def unwired():
 
 def range_git(fake_processes, added, tracked=()):
     """Answers the git calls of a run: the tree is a work tree, the base resolves, `diff --diff-filter=A` names
-    <added>, and `ls-files` lists <tracked> as the files git does not ignore."""
+    <added>, `ls-files` lists <tracked> as the files git does not ignore, and `ls-tree` lists the <tracked> files
+    not in <added> as the files of the branch base."""
     def answer(line, **kwargs):
         args = list(fake.argvs[-1])
         if args[:3] == ["git", "rev-parse", "--show-toplevel"]:
@@ -23,6 +24,8 @@ def range_git(fake_processes, added, tracked=()):
             return 0, "".join(f + "\0" for f in added), ""
         if args[:2] == ["git", "ls-files"]:
             return 0, "".join(f + "\0" for f in tracked), ""
+        if args[:2] == ["git", "ls-tree"]:
+            return 0, "".join(f + "\0" for f in tracked if f not in added), ""
         raise AssertionError("unexpected command: %r" % (args,))
 
     fake = fake_processes.answers({"git": answer})
@@ -188,3 +191,21 @@ def test_issue_5015_a_go_file_whose_declared_function_only_it_calls_is_printed(
             "pkg/sender.go": "package pkg\n\nfunc dispatch() { dispatch() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["pkg/sender.go"]) == (1, "pkg/sender.go\n", "")
+
+
+@pytest.mark.parametrize("declared, used", [
+    ("const (\n\tLimit = 1\n)", "_ = Limit"), ("var (\n\tOutbox = 1\n)", "_ = Outbox"),
+    ("type (\n\tEnvelope struct{}\n)", "var e Envelope")], ids=["const-block", "var-block", "type-block"])
+def test_issue_5015_a_go_file_whose_grouped_declaration_a_package_file_references_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes, declared, used):
+    tree = {"pkg/foo.go": "package pkg\n\nfunc Run() {\n\t" + used + "\n}\n",
+            "pkg/consts.go": "package pkg\n\n" + declared + "\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["pkg/consts.go"]) == (0, "", "")
+
+
+def test_issue_5015_go_files_of_a_package_new_at_the_branch_base_calling_each_other_are_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"newpkg/alpha.go": "package newpkg\n\nfunc Ping() { Pong() }\n",
+            "newpkg/beta.go": "package newpkg\n\nfunc Pong() { Ping() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["newpkg/alpha.go", "newpkg/beta.go"]) == (1, "newpkg/alpha.go\nnewpkg/beta.go\n", "")

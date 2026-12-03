@@ -13,6 +13,8 @@ USAGE = "usage: unwired.sh [--accepted <record>] <branch-base>"
 NOT_CODE = frozenset((".md", ".txt", ".rst", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".lock", ".csv"))
 GO_PACKAGE = re.compile(rb"^package\s+(\w+)", re.M)
 GO_DECLARED = re.compile(rb"^(?:func\s+(?:\([^)]*\)\s*)?|(?:type|var|const)\s+)(\w+)", re.M)
+GO_GROUP = re.compile(rb"^(?:type|var|const)\s*\((.*?)^\)", re.M | re.S)
+GO_GROUPED = re.compile(rb"^[ \t]+(\w+)", re.M)
 
 
 def code(path):
@@ -34,29 +36,45 @@ def package_of(text):
     return found and found.group(1)
 
 
-def package_called(path, sources):
-    """Whether <path> is a `.go` file some other `.go` file among <sources>, in its directory and declaring its
-    `package`, references by a symbol <path> declares, as a whole word: Go files of one package compile together and
-    never name each other, so a stem walk cannot see them wired (#5015)."""
+def declared(text):
+    """The names Go source <text> declares at the start of a line, and the leading name of each indented line of a
+    `type ( … )`, `var ( … )` or `const ( … )` block."""
+    grouped = [name for block in GO_GROUP.findall(text) for name in GO_GROUPED.findall(block)]
+    return [s.decode() for s in GO_DECLARED.findall(text) + grouped]
+
+
+def at_base(base, directory):
+    """The paths of the files <base> holds directly in <directory> (the repository root when empty)."""
+    spec = [directory + "/"] if directory else []
+    return set(git.out("ls-tree", "--name-only", "-z", base, "--", *spec).split("\0"))
+
+
+def package_called(path, sources, base):
+    """Whether <path> is a `.go` file some other `.go` file among <sources>, in its directory, declaring its
+    `package` and already in <base>, references by a symbol <path> declares, as a whole word: Go files of one package
+    compile together and never name each other, so a stem walk cannot see them wired (#5015); files of a package new
+    in the range wire none of each other, or a new unimported package would pass."""
     if not path.endswith(".go"):
         return False
     text = dict(stem_walk.texts([path])).get(path, b"")
     package = package_of(text)
     if package is None:
         return False
-    symbols = [s.decode() for s in GO_DECLARED.findall(text)]
+    symbols = declared(text)
+    directory = os.path.dirname(path)
+    existing = at_base(base, directory)
     siblings = [s for s in sources
-                if s != path and s.endswith(".go") and os.path.dirname(s) == os.path.dirname(path)]
+                if s != path and s.endswith(".go") and os.path.dirname(s) == directory and s in existing]
     return bool(stem_walk.naming_in(symbols, [(s, t) for s, t in stem_walk.texts(siblings)
                                               if package_of(t) == package]))
 
 
-def unnamed(paths):
+def unnamed(paths, base):
     """The paths among <paths> whose stem no other non-test file git does not ignore holds as a whole word, and no
-    Go file of their package references by a symbol they declare."""
+    Go file of their package already in <base> references by a symbol they declare."""
     sources = [p for p in stem_walk.tree_files() if not case_reader.is_test_path(p)]
     return [p for p in paths if not stem_walk.naming(stem_walk.stem(p), [s for s in sources if s != p])
-            and not package_called(p, sources)]
+            and not package_called(p, sources, base)]
 
 
 def work_tree():
@@ -91,7 +109,7 @@ def main(argv):
     paths = added(argv[0])
     if not paths:
         return 3
-    found = unnamed(paths)
+    found = unnamed(paths, argv[0])
     if record is not None:
         found = [p for p in found if p not in accepted(record)]
     sys.stdout.write("".join(p + "\n" for p in found))
