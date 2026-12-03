@@ -25,7 +25,8 @@ def main(argv):
         return 2
     fields = _fields(argv[0])
     if fields.get("AGAINST_UNMODIFIED") == "FAILS":
-        fields = _fields(argv[-1])
+        passing = [f for f in map(_fields, argv[1:]) if f.get("AGAINST_UNMODIFIED") == "PASSES"]
+        fields = passing[-1]
     target = fields.get("TARGET_TEST")
     if target is not None:
         print(target.strip())
