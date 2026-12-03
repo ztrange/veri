@@ -431,3 +431,69 @@ def test_step_1_run_from_a_subdirectory_passes_a_worktree_registered_under_the_r
     git(repo, "worktree", "add", "-q", ".claude-wt-x", "-b", "x")
 
     assert step_one_in(repo / "src", monkeypatch) is None
+
+
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
+                     "real, in a handed-back worktree of a pushed run branch carrying an unpushed local commit")
+def test_5049_a_resume_rebase_over_an_unpushed_commit_pushes_the_rebased_branch_without_a_refusal(
+        tmp_path, monkeypatch, run_cli):
+    preflight = importlib.import_module("veri.preflight")
+    real = preflight.run_script
+    identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+                "GIT_COMMITTER_EMAIL": "t@example.com"}
+    env = {**os.environ, **identity}
+
+    def run(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True,
+                              timeout=60).stdout
+
+    origin, other = tmp_path / "origin.git", tmp_path / "other"
+    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    run("clone", "-q", str(origin), str(other), cwd=tmp_path)
+    (other / "base.txt").write_text("base\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
+        run(*args, cwd=other)
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    run("clone", "-q", str(origin), str(wt), cwd=tmp_path)
+    base = run("rev-parse", "HEAD", cwd=wt).strip()
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n")
+    (wt / "work.txt").write_text("work\n")
+    for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
+                 ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
+        run(*args, cwd=wt)
+    pushed = run("rev-parse", "tdd/12-x", cwd=origin).strip()
+    (wt / "unpushed.txt").write_text("unpushed\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "chore: a conductor commit never pushed (#12)"]):
+        run(*args, cwd=wt)
+    pre = run("rev-parse", "HEAD", cwd=wt).strip()
+    (other / "moved.txt").write_text("moved\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "main moved"], ["push", "-q", "origin", "HEAD:main"]):
+        run(*args, cwd=other)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "handed-back").write_text("")
+
+    def answer(name, *args, cwd=None, env=None):
+        what = os.path.basename(name)
+        if what in ("git", "rebase-onto-default.sh", "push-branch.sh") and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=env)
+        if what == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if what == "detect-test-command.sh":
+            return 0, {"fast": "make unit\n", "all": "make test\n"}.get(args[1], "make test TESTS=$1\n"), ""
+        if what == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        if what == "gh" and args[-1] == ".body":
+            return 0, "BODY\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight, "run_script", answer)
+    code, out, err = run_cli(preflight, ["12", "x"], cwd=str(tmp_path), env={**identity, "VERI_ISSUE": "12"})
+
+    events = wt / ".tdd" / "events.jsonl"
+    tip = run("rev-parse", "HEAD", cwd=wt).strip()
+    assert pre != pushed and tip != pre
+    assert (code, run("rev-parse", "tdd/12-x", cwd=origin).strip(),
+            events.is_file() and "push-rejected" in events.read_text()) == (0, tip, False), out + err
