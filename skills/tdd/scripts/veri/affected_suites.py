@@ -329,6 +329,17 @@ def foreign(files):
     return 0
 
 
+def audits_for(path):
+    audits = []
+    if path.endswith(".py"):  # the pyflakes gate checks every .py file, a test file's included (#4746)
+        audits += existing(PYFLAKES_GATE)
+    if fnmatch.fnmatch(path, VERI_MODULES):
+        audits += existing(INDEX_NAMES_AUDIT)
+    if any(fnmatch.fnmatch(path, PY_TESTS + p) for p in ("/test_*.py", "/unit/test_*.py")):
+        audits += existing(LOCAL_STUB_AUDIT)
+    return audits
+
+
 def main(argv):
     if not argv or not argv[0]:
         return entry.refuse(usage=USAGE)
@@ -356,12 +367,7 @@ def main(argv):
 
     placed, unplaced = [], []
     for f in files.split("\n"):
-        if unquoted(f).endswith(".py"):  # the pyflakes gate checks every .py file, a test file's included (#4746)
-            placed += existing(PYFLAKES_GATE)
-        if fnmatch.fnmatch(unquoted(f), VERI_MODULES):
-            placed += existing(INDEX_NAMES_AUDIT)
-        if any(fnmatch.fnmatch(unquoted(f), PY_TESTS + p) for p in ("/test_*.py", "/unit/test_*.py")):
-            placed += existing(LOCAL_STUB_AUDIT)
+        placed += audits_for(unquoted(f))
         try:
             placed += suite_of(f, revisions)
         except Unplaced:
