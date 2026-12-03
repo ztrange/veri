@@ -479,6 +479,29 @@ def test_an_issue_named_both_by_a_landed_veri_joined_issue_trailer_and_by_a_pull
         ["Closes #15"]], err
 
 
+def test_an_issue_named_by_a_landed_veri_joined_issue_trailer_gets_a_closes_line_though_no_pull_request_merged_into_the_stack_names_it(
+        monkeypatch, run_cli, stack_land):
+    cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
+                  subjects="feat: one (#11)\nfeat: joined while GitHub was down\n",
+                  merged=[(101, "Closes #11\n\nthe first")])
+    git = importlib.import_module("veri.git")
+    faked = git.out
+
+    def out(*args, cwd=None):
+        if args[:1] == ("log",) and any("Veri-Joined" in arg for arg in args):
+            world.log.append(("git",) + args)
+            return "issue#15 tdd/15-offline-work\n"
+        return faked(*args, cwd=cwd)
+
+    monkeypatch.setattr(git, "out", out)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert [[line for line in body.splitlines() if line.startswith("Closes")] for body in world.bodies] == [
+        ["Closes #11", "Closes #15"]], err
+
+
 @pytest.mark.parametrize("failing, words", [
     ("stack_pulls", "open pull requests from stack-slice-3f2a9c1d0b"),
     ("pr_open", "opening the pull request from stack-slice-3f2a9c1d0b"),
