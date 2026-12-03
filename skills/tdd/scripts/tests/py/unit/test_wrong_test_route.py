@@ -4675,4 +4675,4 @@ def test_main_4997_criterion_2_a_fixture_repair_step_wrong_test_never_routes_fix
         wrong_test_route, SPEC + [str(report), "tests/test_wait_ci.py::test_a_no_run_head_is_re_readied"],
         env={"VERI_STEP": step}, cwd=tmp_path)
 
-    assert not stdout.startswith("fixture"), (code, stdout, stderr)
+    assert (code, stdout) == (3, "revise\n"), stderr
