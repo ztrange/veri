@@ -2397,3 +2397,17 @@ def test_main_refuses_a_missing_test_value_spanning_more_than_one_line_and_write
         "pin", str(spec), "tests/test_slugify.py", "tests/test_slugify.py::test_slugify_lowercases"])
     out, err = capsysbinary.readouterr()
     assert (code, out, b"--missing-test" in err) == (2, b"", True)
+
+
+def test_main_refuses_missing_test_on_the_red_phase_and_writes_no_prompt_5042(
+        tmp_path, capsysbinary, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"slugify must lowercase.\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_slugify.py").write_text("def test_slugify_lowercases():\n    pass\n")
+    code = build_verify_prompt.main([
+        "--missing-test", "a zorblat answer holding a bare frob line still relaunches",
+        "--step", "slugify lowercases ⟦criterion 1⟧", "--branch-base", "3f9a1c0",
+        "red", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"])
+    out, err = capsysbinary.readouterr()
+    assert (code, out, b"--missing-test" in err) == (2, b"", True)

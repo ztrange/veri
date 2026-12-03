@@ -132,6 +132,8 @@ def main(argv):
         return refuse("build-verify-prompt: too many arguments")
     if len(options["--missing-test"].splitlines()) > 1:
         return refuse("build-verify-prompt: --missing-test takes one line")
+    if options["--missing-test"] and argv[0] != "pin":
+        return refuse("build-verify-prompt: --missing-test is a pin phase input")
     if argv[0] == "surround" and options["--ledger"]:
         return refuse("build-verify-prompt: surround takes the pin phase's inputs, and --ledger is not one")
     base = options["--supersede-base"]
