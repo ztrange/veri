@@ -7,6 +7,10 @@ import subprocess
 import pytest
 
 
+class _LsofTimedOut(subprocess.TimeoutExpired):
+    """The timeout lsof's runner raises; a test double, so the fast tier starts no process."""
+
+
 @pytest.fixture
 def dispatch_live():
     return importlib.import_module("veri.dispatch_live")
@@ -23,7 +27,7 @@ def _lsof(returncode=0, stdout="", stderr="", raises=None):
 @pytest.mark.parametrize("run", [
     _lsof(1, stderr="lsof: status error on /x: No such file or directory\n"),
     _lsof(2),
-    _lsof(raises=subprocess.TimeoutExpired(["lsof"], 30)),
+    _lsof(raises=_LsofTimedOut(["lsof"], 30)),
     _lsof(raises=FileNotFoundError("lsof")),
 ], ids=["exit-1-with-stderr", "exit-2", "timeout", "lsof-missing"])
 def test_5027_occupants_is_none_when_lsof_gives_no_clean_answer(dispatch_live, tmp_path, run):
