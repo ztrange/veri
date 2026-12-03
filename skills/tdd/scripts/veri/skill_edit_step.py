@@ -323,11 +323,12 @@ def _well_formed(words):
 
 
 def _trace_misses(rows, sentences):
-    """(claim ids answered more than once, claim ids never answered, claim ids answered but never asked) in the last
-    trace answer, each id named once."""
+    """(asked claim ids answered more than once, claim ids never answered, claim ids answered but never asked) in the
+    last trace answer, each id named once."""
     wanted = _wanted_claims(rows, sentences)
     ids = [words[1] for words in map(str.split, _trace_lines()) if _well_formed(words)]
-    return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(ids) if claim_id in ids[:k])),
+    return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(ids)
+                               if claim_id in wanted and claim_id in ids[:k])),
             [claim_id for claim_id in wanted if claim_id not in ids],
             list(dict.fromkeys(claim_id for claim_id in ids if claim_id not in wanted)))
 
