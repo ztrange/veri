@@ -359,8 +359,8 @@ and 2c to its PASS, again on exit 3; on 0 its last lines hold `plan_sha`, `steps
 `verify_plan`, else go on from the sub-step it names.
 
 Decompose the issue into a **plan**: a checklist of small steps, each one cycle's worth and
-aligned to an acceptance criterion. Surface sizing (note if a step looks too big to be one
-cycle) but do **not** gate on it.
+aligned to an acceptance criterion. Note a step that looks too big for one cycle, but do
+**not** gate on it.
 
 **The plan is stage `plan`**: first `VERI_ISSUE=<n> $S/event.sh stage-start stage=plan; date +%s > .tdd/stage-plan.t`; it ends once:
 `plan-publish.sh`'s plan commit ends it, else what does (own 2.2 commit, park, stop, bail): `VERI_ISSUE=<n> $S/event.sh stage-end stage=plan status=<exit code>
@@ -372,10 +372,9 @@ committed, when the issue asks for more than one deliverable, run
 run no step. Step count alone never triggers this.
 
 **Plan from the whole issue, not only its criteria.** `## Acceptance criteria` is the
-primary alignment, but read `## What to build` (and any notes) as a second source and look
-for gaps: a behaviour the prose asks for that no criterion covers still gets a step. Phrase
-that step as a testable criterion of your own and add it to the ledger (it goes into the
-plan comment with the rest) rather than dropping it silently.
+primary alignment; read `## What to build` (and any notes) as a second source for gaps: a
+behaviour the prose asks for that no criterion covers still gets a step, phrased as a testable
+criterion of your own and added to the ledger (so to the plan comment), never dropped silently.
 
 **A step that brings in code (a port, a new module) comes after the steps whose tests pin its branches, or brings in only those its own test requires;** verify-green rejects a branch no test of the step requires (#760). A branch the code cannot be written without (a loop's fall-through return, a required `else`) is pinned by an earlier step or merged into the step needing it (#775, #2607).
 
@@ -383,13 +382,13 @@ plan comment with the rest) rather than dropping it silently.
 
 **A step that makes code produce a new outcome an existing caller does not yet handle is ordered after the step that adds that caller's handling.** A new rejection, error or empty result reaching a caller that cannot yet take it turns that caller's existing cases red the moment the producer starts producing it, and Green may not edit a test to put them right (#946, #2607).
 
-**The step that adds a script owes its contract in that same step.** A step that adds a script under `skills/tdd/scripts/` also gives it a no-argument usage line and exit 2, and a declared caller, in that same step, so the step can go green against the repo-wide audits (the `run_cli` no-argument case in `tests/py/unit/test_missing_argument_cli.py`, unreachable); a usage or caller left to a later step leaves the first step red whatever its green does, as #1621's did.
+**The step that adds a script owes its contract in that same step.** A step that adds a script under `skills/tdd/scripts/` also gives it a no-argument usage line and exit 2, and a declared caller, in that same step, so the step can go green against the repo-wide audits (the `run_cli` no-argument case in `tests/py/unit/test_missing_argument_cli.py`, unreachable); left to a later step, they leave the first step red whatever its green does, as #1621's did.
 
-**A step that changes what older cases pin is preceded by the step that updates them.** When a criterion changes what existing cases outside the step's own Red pin (a script's output: a usage string, a constant, text compared verbatim or by checksum; their input, now refused; what their fakes must return; the calls or their order a fake records), the plan holds a step ahead of the changing one that updates those older cases (not a `⟦skill-edit⟧` step's sentence, below: it carries its own pin updates); Green may not edit a test, so without it they turn red and no leaf allowed to edit them is ever launched.
+**A step that changes what older cases pin is preceded by the step that updates them.** When a criterion changes what existing cases outside the step's own Red pin (a script's output: a usage string, a constant, text compared verbatim or by checksum; their input, now refused; what their fakes must return; the calls or their order a fake records), the plan holds a step ahead of the changing one that updates those older cases (not a `⟦skill-edit⟧` step's sentence, below: it carries its own pin updates); Green may not edit a test, so without it they turn red with no leaf allowed to fix them.
 
 **A `⟦skill-edit⟧` step follows the steps building what its rows state;** a later-built row goes on a later one.
 
-**A step names exactly one observable outcome.** A behaviour and each distinct refusal, exit code or fail-closed branch its criterion names are planned as separate steps, one outcome per step: the Red phase's one-case rule ("One criterion, one case") allows a step exactly one new case, and verify-green's demand that every guard be pinned by a case rejects a guard no case pins, so a step naming two outcomes cannot satisfy both and cannot go green. The rule is keyed on the count of named outcomes, never on the mere presence of a guard: a step naming one outcome alone, a behaviour or one guard, is not split (#2553).
+**A step names exactly one observable outcome.** A behaviour and each distinct refusal, exit code or fail-closed branch its criterion names are planned as separate steps, one outcome per step: Red allows a step one new case ("One criterion, one case") and verify-green rejects a guard no case pins, so a step naming two outcomes cannot go green. The rule is keyed on the count of named outcomes, never on the mere presence of a guard: a step naming one outcome alone, a behaviour or one guard, is not split (#2553).
 
 **Before the ledger is written, each candidate step is checked against the before-state.** A step planned as a Red/Green behaviour change whose test would already pass there is never written as its own Red/Green step: it is dropped when the behaviour already holds before the run, or folded into the earlier step that makes it hold (below). This does not cover a deliberate already-holding step (below) or a `⟦replaces-case⟧` step, whose new case passes on the before-state by design.
 
@@ -404,22 +403,20 @@ plan comment with the rest) rather than dropping it silently.
    - [ ] <step 1: a behaviour-level criterion, one cycle's worth> ⟦criterion 1⟧
    - [ ] <step 2: a gap step no criterion covers>
    ```
-   Each step's text should be a distinctive, behaviour-level description — it doubles as the
-   substring you will pass to `tick-ledger.sh`. Prefer the issue's own acceptance-criteria
-   wording where it maps cleanly to one cycle. End each step's line with ` ⟦criterion k⟧`,
-   where k is the 1-based position of the acceptance criterion it serves, and leave a gap
-   step without one: `criterion-finished.sh` reads that notation to decide when the issue's
-   criterion may be ticked.
+   Each step's text is a distinctive, behaviour-level description: it doubles as the substring
+   passed to `tick-ledger.sh`. Prefer the issue's criteria wording where it maps to one cycle.
+   End each step's line with ` ⟦criterion k⟧`, k the 1-based position of the acceptance
+   criterion it serves, and leave a gap step without one: `criterion-finished.sh` reads it to
+   decide when the issue's criterion may be ticked.
 
    A criterion whose only observable is that the repository's test command passes — "the
    suites are green" — is not planned as a Red/Green step: it has no failing test to write,
-   so a Red leaf could only answer `UNTESTABLE` and the run would bail. Write it as one line,
+   so a Red leaf could only answer `UNTESTABLE`. Write it as one line,
    `- [ ] <criterion> ⟦full-suite⟧ ⟦criterion k⟧`, recorded as covered by the full-suite run.
 
    A criterion whose deliverable is the record of a manual check that only a person can make
-   is a human's act, not code: it is not planned as a Red/Green step and is never handed to a
-   developer leaf. Write it as one line, `- [ ] <criterion> ⟦human-owed⟧ ⟦criterion k⟧`, marked
-   owed by a human.
+   is not planned as a Red/Green step and is never handed to a developer leaf: write it as one
+   line, `- [ ] <criterion> ⟦human-owed⟧ ⟦criterion k⟧`.
 
    A go-red guard (a guard broken, its case watched going red, the code restored) is no such
    check: one line, ``- [ ] <criterion>, probe `<file>` `<old>` → `<new>` on `<case>` ⟦go-red⟧
@@ -429,8 +426,7 @@ plan comment with the rest) rather than dropping it silently.
 
    A criterion that is a property of the branch's own diff — something removed, something
    left unchanged, a change confined to named lines — is not planned as a Red/Green step: a
-   test could only check it by reading another suite's source text or the history, which pins
-   text, not behaviour. Write it as one line, `- [ ] <criterion> ⟦diff-checked⟧ ⟦criterion
+   test could check it only by reading source text or history, pinning text, not behaviour. Write it as one line, `- [ ] <criterion> ⟦diff-checked⟧ ⟦criterion
    k⟧`, judged against the diff by a blind verifier; its step adds no test. A criterion
    stating a rule future changes must keep is still a Red/Green step, since it constrains
    every later diff, not only this branch's.
@@ -466,21 +462,19 @@ plan comment with the rest) rather than dropping it silently.
    across, the old one removed (ADR 0030) — is planned as one step listing the phases it
    needs, in the order they run: `- [ ] <criterion> ⟦phases: expand, cover-new, migrate,
    contract-a, contract-b⟧ ⟦criterion k⟧`. `cover-new` is listed for every interface change
-   that adds a new interface; a phase with nothing to do is left out of the list.
-   When the criterion also asks for a test case (a case that refuses a sibling script's
-   start at the process boundary, say), plan that case as a separate Red/Green step tagged
-   with the same `⟦criterion k⟧`, so the case never exists only inside the phased step.
+   that adds a new interface; a phase with nothing to do is left out.
+   A test case the criterion also asks for (one refusing a sibling script's start at the
+   process boundary, say) is a separate Red/Green step tagged with the same `⟦criterion k⟧`,
+   never only inside the phased step.
 
    A change that supersedes existing frozen cases, and whose proxy over the new interface
-   would itself change pinned behaviour, is planned as one step listing `⟦phases: beside,
-   cover-new, dual-stub, migrate, contract-a, contract-b⟧`: `- [ ] <criterion> ⟦phases:
+   would itself change pinned behaviour, is planned as one step listing its phases: `- [ ] <criterion> ⟦phases:
    beside, cover-new, dual-stub, migrate, contract-a, contract-b⟧ ⟦criterion k⟧`. This shape
-   applies in place of `expand` (the list has `beside` where the interface-change list has
-   `expand`), and it is distinct from `⟦replaces-case⟧`, which swaps a bash case for a pytest
+   applies in place of `expand`, and it is distinct from `⟦replaces-case⟧`, which swaps a bash case for a pytest
    case asserting the same behaviour and supersedes no frozen pytest case.
 
    Each step's text carries every constraint the issue attaches to the cases that step covers,
-   because the leaves work from the step text and not from the issue: the case size it must
+   since leaves work from the step text, not the issue: the case size it must
    keep (a medium case, with a real process), "no production change", and any end-to-end path
    through real processes that must stay covered. A step that can be satisfied only by editing
    a test is planned as a test-only step, never as Red/Green, since Green may not edit a test.
@@ -577,20 +571,16 @@ Closes #<n> — work in progress: <k> steps planned. The ledger .tdd/issue-<n>.m
 4. **Mirror the plan** to the issue thread: post a `### 🗺️ Plan` comment, by running `$S/comment.sh <n> plan`, listing the steps,
    naming the test command preflight detected and every leaf will run, and noting that the
    ledger is the source of truth and each step will be blind-verified. The test command is
-   in that comment so a wrong one is visible on the thread before the first leaf starts,
-   rather than after a cycle has paid for it. The comment also states the hard timeout
+   there so a wrong one shows on the thread before the first leaf starts, not after a cycle paid for it. The comment also states the hard timeout
    preflight step 7 settled on and where it came from, **naming the tier the measurement was
    of** — `timeout 1200 s (6 × a 200 s full-tier baseline)`, or `timeout 900 s (floor; 40 s
-   full-tier baseline)`, or `timeout 900 s (VERI_TIMEOUT set by hand)` — so a reader of the
-   thread can see which number every leaf of this run is under, why, and that it was timed
-   against the work a leaf does rather than against the fast tier no leaf runs (#71).
-   Beside those two, the comment names the **skill commit** this run started on —
-   `git -C "$S" rev-parse HEAD`, the version of the procedure and scripts you are executing.
-   The thread is where a human reads a run back, so it is where the version has to be: a
-   `### 🛠️ Refactor` comment describing work the run never did is indistinguishable from a
-   true one without it.
-   When `VERI_SKILL_UNPINNED=1` is in your environment the launch found no skill commit to
-   pin, and the comment says `unpinned` in place of a commit rather than naming none.
+   full-tier baseline)`, or `timeout 900 s (VERI_TIMEOUT set by hand)` — so a reader sees
+   which number every leaf is under, why, and that it was timed against a leaf's work, not the
+   fast tier no leaf runs (#71). It also names the **skill commit** this run started on,
+   `git -C "$S" rev-parse HEAD`: a human reads a run back on the thread, and without the
+   version a `### 🛠️ Refactor` comment describing work the run never did looks like a true one.
+   When `VERI_SKILL_UNPINNED=1` is set the launch found no commit to pin, and the comment
+   says `unpinned` in its place.
 
 ### 2b. Start comment
 
