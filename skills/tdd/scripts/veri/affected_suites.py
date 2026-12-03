@@ -243,6 +243,8 @@ def suite_of(f, revisions=None):
         return pytest_skill_readers() if f == "skills/tdd/SKILL.md" and revisions else []
     if f == "README.md":
         return [p for p, text in pytest_texts() if b"README.md" in text]
+    if f == SCRIPTS + "/veri/README.md":
+        return existing(INDEX_NAMES_AUDIT)
     if f in SKILL_DOCS:
         name = basename(f).encode()
         return [p for p, text in pytest_texts() if name in text]
