@@ -180,6 +180,8 @@ full suite. A changed `veri/<m>.py` (or `tests/leg/<m>.py`, or its `<m>.sh` shim
 that imports or runs it by name (`veri.<m>`, `<m>.py`, `<m>.sh`, or the name of any shim whose `exec` line names `veri/<m>.py`, as a whole word), so a process file needs no name map;
 when no process file names it, it lists those naming a module that imports it directly, one hop and no further (#4425).
 In veri's own tree a range changing any `.py` file, a test file included, also lists `tests/py/test_ruff_tree_audit_process.py`, the ruff gate.
+A changed `veri/*.py` or `veri/README.md` lists `unit/test_index_names_match_use.py`; a changed
+`tests/py/test_*.py` or `unit/test_*.py`, `unit/test_local_stub_scripts.py`.
 Each run goes through `timed-test-run.sh`, which saves the whole output under the worktree's
 `.tdd/test-runs/` and never hands a leaf the runner's raw stream. A project that declares `veri: quiet test files:`
 gets that command, over the paths, as the `changed` run's command, its output reaching the leaf unchanged (its exit 2
