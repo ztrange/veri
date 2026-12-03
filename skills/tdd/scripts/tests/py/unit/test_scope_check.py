@@ -334,9 +334,8 @@ def test_3302_a_plain_step_naming_a_new_file_a_later_skill_edit_step_signs_as_it
 
     code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
 
-    assert code == 1
-    assert plain in err
-    assert "skills/tdd/NEW.md" in err
+    assert (code, err) == (1, "scope-check.sh: step creates skills/tdd/NEW.md, the unit skills/tdd/NEW.md "
+                              f"a later skill-edit step signs: {plain}\n")
     assert not (tdd / "events.jsonl").exists()
 
 
