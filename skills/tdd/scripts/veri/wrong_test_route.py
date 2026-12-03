@@ -83,7 +83,7 @@ def _exists(case):
 def _fixture(report, own_id):
     own_file = os.path.normpath(own_id.partition("::")[0]) if "::" in own_id else None
     for name in _named_cases(report):
-        if name.startswith(("test_", "Test")):
+        if name.startswith(("test_", "Test")) or _cited_as_pattern(report, name):
             continue
         for root, file, py_file, go_file, _js_file in _test_files():
             path = os.path.join(root, file)
@@ -93,6 +93,11 @@ def _fixture(report, own_id):
                 if defines_helper(name, handle.read(), py_file, go_file):
                     return os.path.normpath(path), name
     return None
+
+
+def _cited_as_pattern(report, name):
+    cited = re.compile(r"`%s`\s+is\s+the\s+correct\b|\bas\s+`%s`\s+does\b" % (re.escape(name), re.escape(name)))
+    return any(cited.search(claim) for claim in _claims(report, "WRONG_TEST"))
 
 
 def _text(report):
@@ -521,6 +526,7 @@ def main(argv):
         return 2
     if case is None and (_unparseable_claim(argv[0], argv[1]) or not rerouted and (
             _existing_other(_named_cases(argv[0]), argv[1])
+            or any(_cited_as_pattern(argv[0], c) for c in _named_cases(argv[0]))
             or any(_is_own(c, argv[1]) for c in _contradicted(argv[0])))):
         file, sep, _ = argv[1].partition("::")
         write(sys.stdout, "repair " + (file + sep if sep else "") + _case_name(argv[1]))

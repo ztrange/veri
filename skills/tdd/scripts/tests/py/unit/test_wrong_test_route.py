@@ -4624,3 +4624,26 @@ def test_main_4929_exits_2_naming_a_Test_class_spelled_contradicted_ghost_even_w
         wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=tmp_path)
 
     assert (code, stdout, stderr) == (2, "", "the contradicted case TestFooBar is defined in no test file\n")
+
+
+def test_main_4997_criterion_1_a_wrong_test_citing_an_own_file_helper_as_the_correct_pattern_routes_repair_of_the_own_case(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests"
+    suite.mkdir()
+    (suite / "test_wait_ci.py").write_text(
+        "def ready_pr_checks(tmp_path):\n    return tmp_path\n\n"
+        "def test_a_no_run_head_is_re_readied(tmp_path):\n    gh = tmp_path / 'gh'\n    assert gh\n")
+    own = "tests/test_wait_ci.py::test_a_no_run_head_is_re_readied"
+    report = tmp_path / "green-report.txt"
+    answers = []
+    for cited in ("`ready_pr_checks` is the correct fake to build it on.",
+                  "build the fake as `ready_pr_checks` does."):
+        report.write_text(
+            "SUITE: make test\n"
+            "WRONG_TEST: the Red case's inline fake `gh` serves no `check-runs?page=2`, so every read "
+            "after the re-ready fails `unexpected`; %s\n" % cited)
+        code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+        answers.append((code, stdout))
+
+    assert answers == [(0, "repair %s\n" % own)] * 2
