@@ -10,6 +10,7 @@ import add_ledger_step
 import event
 import prose_owed
 import requirements
+import run_dir
 from case_reader import is_test_path
 from ledger import STEP_RE, has_kind, read_ledger
 
@@ -171,9 +172,9 @@ def main(argv):
         if code == 1:
             subprocess.run(["git", "reset", "--hard", argv[3]])
         elif code == 0:
-            lease = os.path.join(os.path.dirname(os.path.abspath(argv[1])), "rebase-lease")
-            with open(lease, "w") as handle:
-                handle.write(argv[3] + "\n")
+            tdd = os.path.dirname(os.path.abspath(argv[1]))
+            with open(os.path.join(tdd, "rebase-lease"), "w") as handle:
+                handle.write(run_dir.rebase_remote_sha(os.path.dirname(tdd)) + "\n")
         return code
     if len(argv) == 3 and argv[0] == "insert":
         return insert(argv[1], argv[2])
