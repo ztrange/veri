@@ -301,18 +301,29 @@ def _trace_prompt(unit, rows, sentences):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
-def _trace(unit, rows, sentences):
+def _trace_lines():
+    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
+        return [line.strip() for line in extract(f.read()).splitlines()
+                if line.split()[:1] in [[word] for word in CLAIM_WORDS]]
+
+
+def _repeated_claims():
+    ids = [words[1] for words in map(str.split, _trace_lines()) if len(words) > 1]
+    return [claim_id for k, claim_id in enumerate(ids) if claim_id in ids[:k]]
+
+
+def _trace(unit, rows, sentences, repeated=()):
     name = "verify-trace-rows"
     stem = ".tdd/" + name
     prompt = stem + ".prompt"
     os.makedirs(".tdd", exist_ok=True)
     with open(prompt, "w") as f:
         f.write(_trace_prompt(unit, rows, sentences))
+        for claim_id in repeated:
+            f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
-    with open(stem + ".log", encoding="utf-8", errors="replace") as f:
-        lines = [line.strip() for line in extract(f.read()).splitlines()
-                 if line.split()[:1] in [[word] for word in CLAIM_WORDS]]
+    lines = _trace_lines()
     wanted = [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
     answered = [words[1] for words in map(str.split, lines)
                 if (words[0] == NOT_CODE and len(words) > 1)
@@ -439,7 +450,7 @@ def main(argv):
             if answer is not None:
                 break
             event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
-            answer = _trace(unit, rows, sentences)
+            answer = _trace(unit, rows, sentences, _repeated_claims())
         if answer is None:
             print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim",
                   file=sys.stderr)
