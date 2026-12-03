@@ -2874,3 +2874,17 @@ def test_an_id_first_line_of_an_unasked_id_is_quoted_exactly_as_written_5066(tmp
 
     added = prompts[1][len(prompts[0]):] if len(prompts) > 1 else ""
     assert (code, "`Z9 TRACED a.py:3`" in added, "TRACED Z9" in added) == (2, True, False), (code, err, added)
+
+
+@pytest.mark.parametrize("pair", ["TRACED S1 f.py:1\nTRACED S1 junk", "S1 TRACED f.py:1\nS1 TRACED junk"])
+def test_an_asked_claim_given_one_well_formed_and_one_malformed_line_is_named_answered_more_than_once_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, pair):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "TRACED A2 skills/widget.py:12\n" + pair])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    added = prompts[1][len(prompts[0]):] if len(prompts) > 1 else ""
+    line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
+    assert (code, "gave claim S1 more than one line" in added) == (2, True), (code, err, added)
+    assert line == ("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim;"
+                    " answered more than once: S1"), (code, err)
