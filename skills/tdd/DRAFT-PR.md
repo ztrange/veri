@@ -186,21 +186,22 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    Its exit 0 keeps the rebased branch, appends one `⟦suite-repair⟧` step naming every red suite, and the
    conductor commits the ledger with `.tdd/issue-<n>-added.md` (`git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md`)
    and returns to step 3, *The cycle loop*, for that repair step; the recorded `.tdd/rebase-lease` carries
-   `<pre-rebase-sha>` to the later pinned-lease push. Only its exit 1 (the insertion exits 1; the script has already run
+   `<pushed-sha>` to the later pinned-lease push. Only its exit 1 (the insertion exits 1; the script has already run
    `git reset --hard <pre-rebase-sha>`, so the bail's push is a fast-forward and the un-rebased branch is what is kept)
    does **bail**, as a **process** failure (`rebased-tip-red`), with the PR left a draft: it is never readied
    (`Read` `<base directory>/BAIL.md`). Its exit 2, no answer, does **bail** as a **system** failure (`no-verdict`,
    `Read` `<base directory>/BAIL.md`). On green, publish the rewritten history:
 
-       $S/push-branch.sh --force-with-lease=<branch>:<remote-sha>
+       $S/push-branch.sh --force-with-lease=<branch>:<pushed-sha>
 
-   `<remote-sha>` is the sha `refs/remotes/origin/<branch>` held before the rebase, the sha this run's
-   last landed push left on the remote; a branch never pushed leases on its absence (`<branch>:`).
-   The lease is not `<pre-rebase-sha>`: a commit made since the last push, still unpushed, would make
-   that lease refuse this run's own push. Wherever this step speaks of the push under the lease pinned to
-   `<pre-rebase-sha>`, it is this push, leased on `<remote-sha>`, the remote's sha as the branch stood
-   before that rebase. So a remote copy another writer moved in the meantime is refused rather than
-   clobbered. Never a bare force, which replaces the remote copy whatever is there.
+   `<pushed-sha>` is the sha `.tdd/pushed-sha` holds (`cat .tdd/pushed-sha`): `push-branch.sh` writes HEAD
+   there after every push that lands, so it is the commit this run's own last landed push left on the
+   remote. With no record the lease is on the branch's absence (`<branch>:`), which a branch already on the
+   remote refuses: the push fails closed. The lease is not `<pre-rebase-sha>`, since a commit made since the
+   last push, still unpushed, would make that lease refuse this run's own push; nor
+   `refs/remotes/origin/<branch>`, since any `git fetch` moves that ref onto another writer's commit. So a
+   remote copy another writer moved in the meantime is refused rather than clobbered. Never a bare force,
+   which replaces the remote copy whatever is there.
 
    An exit 1 from `rebase-onto-default.sh` — the rebase conflicted and was aborted, so HEAD
    is back where it stood with a clean tree — prints the conflicting files, one per line.
@@ -236,10 +237,10 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    failure (`no-verdict`, see `<base directory>/BAIL.md`). So does `verify.sh`'s exit 2 (through
    `run-verdict.sh`) for a tracked file the leaf left modified and uncommitted: no verifier is launched,
    `.tdd/verify-rebase.err` names the paths, and the push would ship HEAD without that change.
-   Only on a verify-rebase `PASS` does the run go on to ready the PR, and first as on exit 0: under `ci` the push under the lease pinned to `<pre-rebase-sha>` with no full test command before it, and under `VERI_REBASED_TIP_SUITE=local` the full test command once on the rebased tip (the regrade having already run before `verify-rebase`), a red result taking `$S/suite-red-resume.sh rebased-tip .tdd/issue-<n>.md <red-file> <pre-rebase-sha>`
+   Only on a verify-rebase `PASS` does the run go on to ready the PR, and first as on exit 0: under `ci` the push under the lease pinned to `<pushed-sha>` with no full test command before it, and under `VERI_REBASED_TIP_SUITE=local` the full test command once on the rebased tip (the regrade having already run before `verify-rebase`), a red result taking `$S/suite-red-resume.sh rebased-tip .tdd/issue-<n>.md <red-file> <pre-rebase-sha>`
    as above (its exit 0 appends the `⟦suite-repair⟧` step and returns to step 3; only its exit 1, after its own
    `git reset --hard <pre-rebase-sha>`, bails `rebased-tip-red`; its exit 2 bails `no-verdict`), and on green the push under
-   the lease pinned to `<pre-rebase-sha>` (see `<base directory>/BAIL.md`).
+   the lease pinned to `<pushed-sha>`, as on exit 0 (see `<base directory>/BAIL.md`).
 
    A rebase not resolved within budget — the leaf reports `REBASE: FAILED` or exits 1 or 2,
    a killed leaf among them, or `REVISE_BUDGET` runs out on verify-rebase `REJECT`s — has
@@ -643,13 +644,13 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    prints `<pre-rebase-sha>` then the onto sha, or aborts and exits non-zero leaving HEAD where it
    stood. Its exit 0 touches no `.tdd/ci-conflict-rebased` and never spends the run's one rebase: it goes on
    with the regrade block, under `VERI_REBASED_TIP_SUITE=local` the full suite once on the rebased tip (under `ci`, none), the push under the lease pinned
-   to the printed `<pre-rebase-sha>`, and the same `wait-ci.sh` line, a red rebased tip under `local` taking
+   to `<pushed-sha>`, and the same `wait-ci.sh` line, a red rebased tip under `local` taking
    sub-step 1's `rebased-tip-red` bail with its reset (`Read` `<base directory>/BAIL.md`). Its non-zero exit takes the rule unchanged:
    with `.tdd/ci-conflict-rebased` absent, `touch .tdd/ci-conflict-rebased` and rebase onto
    `origin/<default>` once, through the existing rebase path of sub-step 1: `$S/rebase-onto-default.sh`
    (no flag), its `develop-rebase` leaf and rebase verifier (`verify-rebase`) when it conflicts, the
    regrade block, then under `VERI_REBASED_TIP_SUITE=local` the full suite once on the rebased tip (under `ci`, none), and the push under the lease pinned
-   to `<pre-rebase-sha>` — then wait for CI again with the same `wait-ci.sh` line; with it present,
+   to `<pushed-sha>` — then wait for CI again with the same `wait-ci.sh` line; with it present,
    the conflict is adjudicated first and **bails** with cause `ci-conflict` unless the adjudicator
    answers `retry` or `route rebase` (`Read` `<base directory>/BAIL.md`).
    That adjudication, at the `ci-conflict` site (the CI wait after `pr-ready.sh`, the block's one wait), runs before any
@@ -662,7 +663,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    - `route rebase` (exit 1, printing `route rebase`): the one-rebase path again, `.tdd/ci-conflict-rebased`
      left in place — `$S/rebase-onto-default.sh` (no flag), its `develop-rebase` leaf and `verify-rebase` when it
      conflicts, the regrade block, under `VERI_REBASED_TIP_SUITE=local` the full suite once on the rebased tip, the push
-     under the lease pinned to `<pre-rebase-sha>` — then, in one new Bash call, the same `wait-ci.sh` line and every line
+     under the lease pinned to `<pushed-sha>` — then, in one new Bash call, the same `wait-ci.sh` line and every line
      of the block after it; a conflict again returns to this adjudication, so the budget, not the marker, bounds the repeats.
      A `verify-rebase` REJECT there spends `REVISE_BUDGET`: it goes round the revise loop with phase `rebase`, and a spent
      budget bails `rebase-unresolved`, as on sub-step 1's path (`Read` `<base directory>/REVISE.md`).
