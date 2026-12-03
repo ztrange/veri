@@ -192,11 +192,15 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    (`Read` `<base directory>/BAIL.md`). Its exit 2, no answer, does **bail** as a **system** failure (`no-verdict`,
    `Read` `<base directory>/BAIL.md`). On green, publish the rewritten history:
 
-       $S/push-branch.sh --force-with-lease=<branch>:<pre-rebase-sha>
+       $S/push-branch.sh --force-with-lease=<branch>:<remote-sha>
 
-   The lease is pinned to `<pre-rebase-sha>`, so a remote copy another writer moved in the
-   meantime is refused rather than clobbered. Never a bare force, which replaces the remote
-   copy whatever is there.
+   `<remote-sha>` is the sha `refs/remotes/origin/<branch>` held before the rebase, the sha this run's
+   last landed push left on the remote; a branch never pushed leases on its absence (`<branch>:`).
+   The lease is not `<pre-rebase-sha>`: a commit made since the last push, still unpushed, would make
+   that lease refuse this run's own push. Wherever this step speaks of the push under the lease pinned to
+   `<pre-rebase-sha>`, it is this push, leased on `<remote-sha>`, the remote's sha as the branch stood
+   before that rebase. So a remote copy another writer moved in the meantime is refused rather than
+   clobbered. Never a bare force, which replaces the remote copy whatever is there.
 
    An exit 1 from `rebase-onto-default.sh` — the rebase conflicted and was aborted, so HEAD
    is back where it stood with a clean tree — prints the conflicting files, one per line.
