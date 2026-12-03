@@ -362,6 +362,16 @@ def test_while_the_outage_file_exists_issue_n_of_another_issue_than_the_branchs_
     assert (code, "usage:" in err, world.local) == (2, True, LOCAL_STACK), err
 
 
+@pytest.mark.parametrize("pr", ["issue#", "issue#7a", "issue#-7", "Issue#7"])
+def test_while_the_outage_file_exists_issue_hash_in_any_form_but_digits_is_exit_2_with_the_usage_nothing_joined(
+        tmp_path, fake_processes, monkeypatch, run_cli, pr):
+    world = Offline(tmp_path).install(fake_processes, monkeypatch)
+
+    code, _, err = run_cli(queued_merge, [pr, world.wt, BRANCH, "-"])
+
+    assert (code, "usage:" in err, world.local) == (2, True, LOCAL_STACK), err
+
+
 def test_an_amend_git_refuses_is_exit_2_with_the_stack_unmoved(tmp_path, fake_processes, monkeypatch, run_cli):
     world = Offline(tmp_path, amend=128).install(fake_processes, monkeypatch)
 
