@@ -4647,3 +4647,32 @@ def test_main_4997_criterion_1_a_wrong_test_citing_an_own_file_helper_as_the_cor
         answers.append((code, stdout))
 
     assert answers == [(0, "repair %s\n" % own)] * 2
+
+
+@pytest.mark.parametrize("claim", [
+    "The case pins production behaviour, not a fixture defect. The fixture `ready_pr_checks` is already repaired"
+    " (it serves a `pull_request` `ci.yml`), and the case still fails `(2, 0) == (0, 1)` because `wait_ci.wait`"
+    " re-readies only when the state is `skipped` (`wait_ci.py:341`), while a `none` head on a ready, mergeable PR"
+    " exits 2 `no CI run for <sha>` at the grace (`ci_decision.py:159-166`). Making it pass needs the production"
+    " change of the plain criterion-2 step (re-ready on the no-run grace, counted on the `reready` mark and"
+    " `REREADY_BOUND`), which a `⟦fixture-repair⟧` step may not make. This step should be that green step, not a"
+    " fixture repair.",
+    "`ready_pr_checks` never sets the page cursor",
+], ids=["verbatim-run-4992-report", "helper-named-as-the-defect"])
+def test_main_4997_criterion_2_a_fixture_repair_step_wrong_test_never_routes_fixture(run_cli, tmp_path, claim):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests"
+    suite.mkdir()
+    (suite / "test_wait_ci.py").write_text(
+        "def ready_pr_checks(tmp_path):\n    return tmp_path\n\n"
+        "def test_a_no_run_head_is_re_readied(tmp_path):\n    gh = tmp_path / 'gh'\n    assert gh\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nWRONG_TEST: %s\n" % claim)
+    step = ("criterion 2: repairs the fixture 'ready_pr_checks' in tests/test_wait_ci.py, reproduced by a case in"
+            " tests/test_wait_ci.py ⟦fixture-repair⟧")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "tests/test_wait_ci.py::test_a_no_run_head_is_re_readied"],
+        env={"VERI_STEP": step}, cwd=tmp_path)
+
+    assert not stdout.startswith("fixture"), (code, stdout, stderr)
