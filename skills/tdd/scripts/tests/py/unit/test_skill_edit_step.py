@@ -2709,3 +2709,31 @@ def test_an_id_first_trace_answer_that_answers_an_asked_claim_twice_is_no_answer
 
     traced = skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"])
     assert (traced, skill_edit_step._trace_misses([("ON6", "x")], ["a", "b", "c", "d"])) == (None, (["S2"], [], []))
+
+
+def test_an_id_first_trace_answer_whose_traced_line_has_no_file_and_line_is_no_answer_naming_that_claim_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
+
+    def detach(line, **kw):
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
+            {"type": "result", "subtype": "success", "is_error": False,
+             "result": "A2 TRACED skills/widget.py:12\nS1 TRACED somewhere"}) + "\n")
+        return 0, "", ""
+
+    case = skill_edit(
+        unit="The widget is painted a deep blue.\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It is round.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
+    assert (code, bool(re.search(r"\bS1\b", line))) == (2, True), (code, err)

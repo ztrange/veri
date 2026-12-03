@@ -316,11 +316,17 @@ def _wanted_claims(rows, sentences):
     return [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
 
 
+def _well_formed(words):
+    return ((words[0] == NOT_CODE and len(words) > 1)
+            or (words[0] == TRACED and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
+            or (words[0] == UNTRACED and len(words) > 2))
+
+
 def _trace_misses(rows, sentences):
     """(claim ids answered more than once, claim ids never answered, claim ids answered but never asked) in the last
     trace answer, each id named once."""
     wanted = _wanted_claims(rows, sentences)
-    ids = [words[1] for words in map(str.split, _trace_lines()) if len(words) > 1]
+    ids = [words[1] for words in map(str.split, _trace_lines()) if _well_formed(words)]
     return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(ids) if claim_id in ids[:k])),
             [claim_id for claim_id in wanted if claim_id not in ids],
             list(dict.fromkeys(claim_id for claim_id in ids if claim_id not in wanted)))
@@ -345,10 +351,7 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
     fused.call(fused.script("wait-leaf.sh"), name)
     lines = _trace_lines()
     wanted = _wanted_claims(rows, sentences)
-    answered = [words[1] for words in map(str.split, lines)
-                if (words[0] == NOT_CODE and len(words) > 1)
-                or (words[0] == TRACED and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
-                or (words[0] == UNTRACED and len(words) > 2)]
+    answered = [words[1] for words in map(str.split, lines) if _well_formed(words)]
     if len(answered) != len(lines) or sorted(answered) != sorted(wanted):
         return None
     return [line for line in lines if line.split()[0] == UNTRACED]
