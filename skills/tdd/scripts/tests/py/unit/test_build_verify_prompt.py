@@ -1566,7 +1566,7 @@ def test_main_omits_a_checked_later_step_from_a_green_prompts_later_steps_and_re
     assert ("wibblet sorts" in green, "quuxlet nitzes" in green, "wibblet sorts" in red) == (True, False, False)
 
 
-def test_the_green_prompts_first_mutation_probe_runs_the_affected_suites_alone_and_its_survivor_re_probe_adds_the_fast_command_4859_4989(
+def test_the_green_prompts_first_mutation_probe_runs_the_affected_suites_alone_and_its_survivor_re_probe_the_fast_command_alone_4859_4989_5039(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
@@ -1574,9 +1574,9 @@ def test_the_green_prompts_first_mutation_probe_runs_the_affected_suites_alone_a
         ["--fast-cmd", "make unit-3041", "green", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"]) == 0
     prompt = " ".join(capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape").split())
 
-    probe_lines = re.findall(r"mutation-probe\.sh <file> <old> <new> -- [^`]*`", prompt)
-    assert [("make unit-3041" in line, "affected-suites.sh" in line) for line in probe_lines] == [
-        (False, True), (True, True)]
+    probe_commands = re.findall(r"mutation-probe\.sh <file> <old> <new> -- ([^`]*)`", prompt)
+    assert [("make unit-3041" in command, command == "make unit-3041") for command in probe_commands] == [
+        (False, False), (True, True)]
 
 
 def test_3104_supersede_base_that_is_not_lowercase_hex_exits_2_and_prints_no_prompt(
@@ -2341,3 +2341,26 @@ def test_the_green_prompt_fills_discarded_exit_with_the_discarded_exit_script_be
     assert code == 0
     assert f"omissions: {scripts}/discarded-exit.sh\n" in prompt
     assert "{{DISCARDED_EXIT}}" not in prompt
+
+
+@pytest.mark.parametrize("tree", ["own", "one test file", "quiet"])
+def test_5039_each_green_mutation_probe_names_the_command_its_tier_s_timed_run_names_so_the_green_record_can_match(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt, tree):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    if tree == "own":
+        (repo / "skills" / "tdd" / "scripts" / "tests" / "py").mkdir(parents=True)
+    else:
+        declared = {"one test file": b'veri: one test file: `pytest -q "$1"`\n',
+                    "quiet": b"veri: quiet test files: `pytest -q --tb=no`\n"}[tree]
+        (repo / "CLAUDE.md").write_bytes(declared)
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"the spec\n")
+    monkeypatch.chdir(repo)
+    code, prompt, _ = run_cli(build_verify_prompt, ["--fast-cmd", 'make unit ARGS="-x y"', "green", str(spec),
+                                                    "tests/test_a.py", "test_a"])
+    timed = dict(re.findall(r"timed-test-run\.sh (fast|changed) '[^'\n]*' (.+)", prompt))
+    probes = re.findall(r"mutation-probe\.sh <file> <old> <new> -- (.+?)`", prompt)
+
+    assert code == 0
+    assert probes == [timed["changed"], timed["fast"]]

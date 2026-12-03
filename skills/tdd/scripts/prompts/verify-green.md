@@ -50,18 +50,27 @@ A developer agent has written the implementation intended to make the target tes
    would name a guard, argument or clause whose removal turns no case of the `changed` run
    red and no case of the fast command red, the latter established by the survivor re-probe
    below. Establish each by a mutation of your own: remove the code through
-   `{{MUTATION_PROBE}} <file> <old> <new> -- <the command running the test files affected-suites.sh prints>`,
-   the `changed` tier only. This first probe is the one exception to the coverage paragraph
+   `{{MUTATION_PROBE}} <file> <old> <new> -- {{AFFECTED_RUN_LINE}}`,
+   the `changed` tier only, writing after `--` the very command check 2's `changed` run gave
+   the wrapper after its test files argument: the same paths, in the same order, quoted the
+   same way. This first probe is the one exception to the coverage paragraph
    included in check 2 (`_verify-coverage-probe.md`): it runs the `changed` tier alone, while
-   check 2's runs on the unmutated tree and the survivor re-probe run the fast command and the
-   `changed` tier. It edits, runs the command and restores the file; if it exits 0 (the
+   check 2's runs on the unmutated tree run the fast command and the `changed` tier, and the
+   survivor re-probe runs the fast command, so the two probes together run both tiers under the
+   mutation. It edits, runs the command and restores the file; if it exits 0 (the
    `changed` run went red under the mutation) a test requires the code, and you do not reject
    it as unrequired; if it exits 1 (the suites stay green) the code is a survivor, which you
-   probe again before you name it; an exit of 2 gives no verdict. Probe each survivor again
-   through
-   `{{MUTATION_PROBE}} <file> <old> <new> -- <one command running {{FAST_CMD}} and the test files affected-suites.sh prints, together>`,
+   probe again before you name it; an exit of 2 gives no verdict. Probe each survivor again,
+   with the fast command alone, through
+   `{{MUTATION_PROBE}} <file> <old> <new> -- {{FAST_CMD}}`,
+   written exactly as check 2's `fast` run gave it to the wrapper, never joined with the
+   `changed` run into one command (no `sh -c` around both, no `&&`), since the first probe
+   already ran the `changed` tier under the same mutation;
    and name it as unrequired only when that re-probe also exits 1; a re-probe exit 0 means a
-   test requires the code, and an exit of 2 gives no verdict. Keep each probe's stderr: never
+   test requires the code, and an exit of 2 gives no verdict. Each probe's command, written
+   so, is the one check 2 recorded green on the unmutated tree, so the probe skips its own run
+   of the unmutated file; any other spelling runs that unmutated run again and costs a whole
+   tier per probe. Keep each probe's stderr: never
    redirect it to `/dev/null` or elsewhere, since `suite stayed green under the mutation` on
    stderr is what marks a survivor and a refused probe names its reason there. If a probe
    exits 2 and its stderr names an allowed address domain, any email address in
