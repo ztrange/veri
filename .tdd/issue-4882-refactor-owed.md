@@ -1,0 +1,3 @@
+### With a stack named, `status.sh --report`'s Waiting section prints `<run> <pr> done, not joined` for a done run whose `(#n)` subject is on neither the local `<stack>`, `origin/<stack>` nor the default branch ⟦criterion 1⟧
+- Long Function: Extract Function — `waiting_lines` in `skills/tdd/scripts/veri/status.py` (body over 30 lines) could hand the per-journal done-run line, from finding the `pr` through the three-way line choice, to its own function; it's not duplication removal, so it isn't applied in this phase
+- out-of-scope | Large Module: Move Function — `skills/tdd/scripts/veri/status.py` is 807 lines, over the 400-line threshold; it predates this cycle and splitting it is outside this issue's bounds
