@@ -17,8 +17,7 @@ import run_records
 import tunables
 
 SCRIPTS = paths.scripts_of(__file__)
-USAGE = ("usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
-         "  an empty <sha> leases on <branch>'s absence; a landed push records HEAD in .tdd/pushed-sha")
+USAGE = "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]"
 LEASE = re.compile(r"--force-with-lease=[^:]+:(?:[0-9a-f]{7,40})?")
 REJECTIONS = ("non-fast-forward", "fetch first", "stale info")
 
