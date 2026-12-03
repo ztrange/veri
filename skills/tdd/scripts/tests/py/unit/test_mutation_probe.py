@@ -427,3 +427,31 @@ def test_5039_main_exits_2_naming_the_unmutated_file_and_makes_no_mutated_run_wh
     assert (code, held) == (2, [original])
     assert "mutation-probe.sh: command fails on the unmutated file" in err
     assert target.read_bytes() == original
+
+
+@pytest.mark.parametrize("recorded_lock, held", [("lock", [b"def alpha():\n    return 2\n"]), (None, None)],
+                         ids=["the lock file's digest", "no lock"])
+def test_5039_main_reads_the_green_record_under_the_main_checkouts_venv_lock_digest(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path, recorded_lock, held
+):
+    import hashlib
+
+    import green_record
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "requirements-dev.txt").write_text("pytest==8.0.0 --hash=sha256:00\n")
+    digest = hashlib.sha256((tmp_path / "requirements-dev.txt").read_bytes()).hexdigest()
+    monkeypatch.chdir(tmp_path)
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
+    green_record.write(str(tmp_path), "changed", ["check"], "a" * 40, digest if recorded_lock else None, "1 passed\n")
+    seen = []
+
+    def exit_code(line, **kwargs):
+        seen.append(target.read_bytes())
+        return (0 if target.read_bytes() == original else 1, "", "")
+
+    fake_processes.answers({"check": exit_code})
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
+    assert (code, seen) == (0, held or [original, b"def alpha():\n    return 2\n"]), err

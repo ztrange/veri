@@ -84,3 +84,27 @@ def test_issue_4860_drop_deletes_the_record_file_and_names_it_or_answers_none_wh
     file = str(tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json"))
 
     assert (green_record.drop(top), green_record.drop(top)) == (file, None)
+
+
+@pytest.mark.parametrize("tree_field", ['"tree": null, ', ""], ids=["a null tree", "no tree key"])
+def test_5039_held_green_answers_false_when_no_tree_can_be_computed_even_beside_a_record_of_no_tree(
+        tree_field, tmp_path, monkeypatch, green_record):
+    monkeypatch.setattr(green_record, "tree", lambda top: None)
+    file = tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")
+    file.parent.mkdir(parents=True)
+    key = json.dumps(json.dumps(["fast", ["t"], None]))
+    file.write_text('{' + tree_field + '"records": {' + key + ': {"exit": 0, "text": "x\\n"}}}')
+
+    assert green_record.held_green(str(tmp_path), ["t"], None) is False
+
+
+@pytest.mark.parametrize("bad_key", ["null", "5", json.dumps([["a", "list"], ["t"], None])],
+                         ids=["a null key", "a number key", "a list-valued tier"])
+def test_5039_held_green_skips_a_record_key_not_of_the_tier_command_lock_shape_without_raising(
+        bad_key, tmp_path, monkeypatch, green_record):
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
+    file = tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")
+    file.parent.mkdir(parents=True)
+    file.write_text(json.dumps({"tree": "a" * 40, "records": {bad_key: {"exit": 0, "text": "x\n"}}}))
+
+    assert green_record.held_green(str(tmp_path), ["t"], None) is False
