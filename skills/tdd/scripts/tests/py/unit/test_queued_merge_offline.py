@@ -332,6 +332,17 @@ def test_the_rebased_tip_is_amended_with_one_veri_joined_trailer_before_the_stac
     assert moved == [wt + "update-ref refs/heads/stack %s %s" % (AMENDED, LOCAL_STACK)], err
 
 
+def test_while_the_outage_file_exists_issue_n_of_the_branchs_issue_joins_offline_with_its_veri_joined_trailer(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path).install(fake_processes, monkeypatch)
+
+    code, out, err = run_cli(queued_merge, ["issue#7", world.wt, BRANCH, "-"])
+
+    assert (code, out, world.local, world.networked(), world.pulls) == (
+        0, "joined offline, no tag %s\n" % AMENDED, AMENDED, [], []), err
+    assert trailers(world)[0] == "Veri-Joined: issue#7 %s" % BRANCH, err
+
+
 def test_an_amend_git_refuses_is_exit_2_with_the_stack_unmoved(tmp_path, fake_processes, monkeypatch, run_cli):
     world = Offline(tmp_path, amend=128).install(fake_processes, monkeypatch)
 
