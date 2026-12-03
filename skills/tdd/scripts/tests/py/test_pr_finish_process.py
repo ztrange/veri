@@ -174,7 +174,7 @@ def test_4033_4034_the_file_a_failed_metrics_render_left_does_not_stop_run_done_
 
 
 @pytest.mark.process("pr-ready-wait.sh with git, a bare remote and every inner script real but wait-ci.sh, a stand-in "
-                     "whose slice ran out, then the run's readers: run_end, run_activity, run_conductor.closed and "
+                     "whose slice ran out, then the run's readers: run_end, run_activity, issue_thread.closed and "
                      "run-finished.sh, against a stub gh")
 @pytest.mark.parametrize("alive", [True, False], ids=["conductor still waiting", "conductor died in the wait"])
 def test_4332_while_the_first_ci_wait_is_pending_no_reader_takes_the_run_as_done(tmp_path, run_cli, monkeypatch,
@@ -182,7 +182,7 @@ def test_4332_while_the_first_ci_wait_is_pending_no_reader_takes_the_run_as_done
     import conftest
     fused = importlib.import_module("veri.fused")
     run_end, run_activity = importlib.import_module("run_end"), importlib.import_module("run_activity")
-    run_conductor, run_finished = importlib.import_module("run_conductor"), importlib.import_module("veri.run_finished")
+    issue_thread, run_finished = importlib.import_module("issue_thread"), importlib.import_module("veri.run_finished")
     run = Run(tmp_path, run_cli)
     real = fused.run_script
 
@@ -193,12 +193,12 @@ def test_4332_while_the_first_ci_wait_is_pending_no_reader_takes_the_run_as_done
     assert (code, out.splitlines()[-1]) == (3, "waiting on wait-ci.sh"), out + err
     if alive:
         conftest.live_conductor(monkeypatch, run.wt / ".tdd", "12")
-    monkeypatch.setattr(run_conductor, "run_worktree", lambda issue: str(run.wt))
+    monkeypatch.setattr(issue_thread, "run_worktree", lambda issue: str(run.wt))
     monkeypatch.setattr(run_finished.layout, "main_tree", lambda **_: str(tmp_path))
 
     marks = [json.loads(line) for line in (run.wt / ".tdd" / "events.jsonl").read_text().splitlines()]
     finished = run_cli(run_finished, ["12"], cwd=str(tmp_path), env={"PATH": run.path, "CALLS": str(run.calls)})
-    assert (run_end.run_end(str(run.wt))[2], run_conductor.closed("12")) == ({}, False)
+    assert (run_end.run_end(str(run.wt))[2], issue_thread.closed("12")) == ({}, False)
     assert run_activity.activity(str(run.wt)).state == ("running" if alive else "stale")
     assert finished[0] == 1 and finished[1].startswith("not-done "), finished
     assert [m["event"] for m in marks if m["event"] in ("done", "metrics-cut")] == ["metrics-cut"]

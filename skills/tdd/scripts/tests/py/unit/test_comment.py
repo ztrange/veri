@@ -360,7 +360,7 @@ def test_done_lets_an_unreadable_skip_verify_pin_raise_instead_of_reading_it_as_
 def test_the_posted_done_comment_passes_the_conductors_done_check_and_matches_the_done_metrics_family(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
-    conductor = importlib.import_module("run_conductor")
+    issue_thread = importlib.import_module("issue_thread")
     metrics = importlib.import_module("metrics")
     pr = "https://github.com/o/r/pull/12"
     posted = []
@@ -376,9 +376,9 @@ def test_the_posted_done_comment_passes_the_conductors_done_check_and_matches_th
     assert code == 0
     thread = [{"author_association": "OWNER", "user": {"login": "veri-operator"}, "body": posted[0],
                "created_at": "2026-11-08T00:00:00Z"}]
-    monkeypatch.setattr(conductor, "last_resume", lambda issue: 0)
-    monkeypatch.setattr(conductor.github, "gh_json_page", lambda jq, path: json.dumps(thread))
-    assert conductor.verdict_posted("7") is True
+    monkeypatch.setattr(issue_thread, "last_resume", lambda issue: 0)
+    monkeypatch.setattr(issue_thread.github, "gh_json_page", lambda jq, path: json.dumps(thread))
+    assert issue_thread.verdict_posted("7") is True
     pattern = dict(metrics.COMMENT_FAMILIES)["✅ Done"]
     assert re.search(pattern, posted[0])
 
