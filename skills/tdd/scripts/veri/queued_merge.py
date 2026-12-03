@@ -1146,7 +1146,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     pr, worktree, branch, message = argv
-    if not re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/\d+", pr):
+    if not re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/\d+|issue#\d+", pr):
         print(USAGE, file=sys.stderr)
         return 2
     clone, issue = _main_clone(worktree), run_dir.branch_issue(branch)
