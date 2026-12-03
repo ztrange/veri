@@ -688,3 +688,14 @@ def test_5044_a_develop_red_launch_whose_leaf_owner_names_a_dead_pid_still_write
     code, out, err, fake = red(fake=fake)
 
     assert (red.wt / ".tdd" / "develop-red.out").read_text() == "the new leaf's report\n", out
+
+
+def test_5044_a_develop_red_launch_refused_because_another_live_leaf_owns_the_worktree_keeps_the_step_start(red):
+    earlier = b"step=an earlier attempt\nsha=1234567\n"
+    (red.wt / ".tdd" / "issue-12-step-start").write_bytes(earlier)
+    fake = _owned(red, os.getpid())
+
+    code, out, err, fake = red(fake=fake)
+
+    assert code == 2, out
+    assert (red.wt / ".tdd" / "issue-12-step-start").read_bytes() == earlier

@@ -184,8 +184,8 @@ def load_wait(wt, n, owner, step=None):
 
 
 def launch(where, wt, name, command, *args, env, out, err, clear=()):
-    """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed, then
-    detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
+    """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed,
+    then detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
     code, said, _ = call(script("stop-requested.sh"), cwd=wt)
     mode = said.strip()
     if code not in (0, 3) or (code == 0 and mode != "at-ledger"):

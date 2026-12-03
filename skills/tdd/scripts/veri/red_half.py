@@ -140,8 +140,9 @@ def waited(wt, n, where, name, step):
 
 
 def develop(n, wt, settled, step):
-    """Red 1: refresh the spec (0, 2 and 3 go on), build the red prompt, record the step's start (the HEAD the leaf
-    launches on, STEP_START) and launch develop-red (RH2, RH3)."""
+    """Red 1: refresh the spec (0, 2 and 3 go on), build the red prompt, launch develop-red and record the step's
+    start (the HEAD the leaf launched on, STEP_START), so a launch refused for a live leaf leaves the record as it was
+    (RH2, RH3, #5044)."""
     refreshed = fused.call(fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt)[0]
     if refreshed == 1:
         raise fused.Stop("1", fused.label("refresh-spec.sh", n, SPEC % n) + " exit 1", 1)
@@ -149,12 +150,12 @@ def develop(n, wt, settled, step):
                   out=".tdd/develop-red.prompt")
     with fused.quiet():
         head = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
-    with open(os.path.join(wt, STEP_START % n), "w") as f:
-        f.write("step=%s\nsha=%s\n" % (step, head))
     fused.launch("1", wt, "develop-red", "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]),
                  out=".tdd/develop-red.out", err=".tdd/develop-red.err",
                  clear=(".tdd/red-prediction.md", ".tdd/red-run-output.txt"))
+    with open(os.path.join(wt, STEP_START % n), "w") as f:
+        f.write("step=%s\nsha=%s\n" % (step, head))
     values = {"refresh": refreshed}
     fused.save_wait(wt, n, NAME, "develop-red", values)
     return values
