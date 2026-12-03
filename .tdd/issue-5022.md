@@ -7,4 +7,4 @@
 - [x] Tighten the prose of `skills/tdd/SKILL.md#Launching a leaf — detach, then wait in the foreground`: reword its sentences more briefly, cutting at least 400 bytes from the section, with no row of the unit's list losing meaning, no section moved out and no command line or sentence a test pins changed (pins: skills/tdd/scripts/tests/py/unit/test_skill_leaf_launch.py); predicate: `wc -c < skills/tdd/SKILL.md` prints 137197 or less ⟦skill-edit⟧ ⟦criterion 1⟧
 - [x] The branch's diff leaves the `SKILL_CEILING_3174` assignment in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` unchanged, so it still evaluates to 139698 ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] Every unit of `skills/tdd/SKILL.md` whose text the branch's diff changes has its line in `skills/tdd/GRADED` rewritten on the branch by a skill-edit regrade, and no unit's rows in `skills/tdd/REQUIREMENTS.md` change ⟦diff-checked⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
