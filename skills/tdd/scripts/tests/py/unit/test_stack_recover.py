@@ -390,3 +390,13 @@ def test_an_issue_join_whose_branch_exists_locally_pushes_its_commit_to_it_then_
     reads = [call for call in world.log if call[0] == "gh"]
     assert (code, out.split()[:1], written, reads) == (
         0, [TIP], [A + ":refs/heads/tdd/11-a", TIP + ":refs/heads/stack"], []), err
+
+
+def test_an_issue_join_whose_branch_does_not_exist_locally_pushes_nothing_to_it_still_pushes_the_stack_and_exits_0(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = World(monkeypatch, tmp_path, commits=(A,), trailers={A: "issue#11 tdd/11-a\n"})
+
+    code, out, err = run_cli(stack_recover, [])
+
+    written = [args[-1] for args in world.pushed if "--delete" not in args]
+    assert (code, written) == (0, [TIP + ":refs/heads/stack"]), err
