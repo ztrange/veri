@@ -514,7 +514,7 @@ of at scoping time.
    `⟦diff-checked⟧` step precedes unit U's `⟦skill-edit⟧` step and names U's file not yet in the
    repo, or, while U's `GRADED` file signs U, a row ID (a whole word) under `## U` in the
    `REQUIREMENTS.md` beside U's file: its suite would be red until U is signed; fold the change into
-   U's `⟦skill-edit⟧` step. Other steps naming them pass, a Red/Green step implementing U's rows
+   U's `⟦skill-edit⟧` step. Other steps naming them pass, a Red/Green step building U's rows
    among them. Rerun it after an exit 1. It exits 2, naming the unit, when a `⟦skill-edit⟧` step's unit (its first path-shaped backticked
    token) has no `### <unit>` or `### <unit> (new)` heading in the spec's `## Requirements`, or the spec
    has no `## Requirements` at all, or the step has no such token (stderr
