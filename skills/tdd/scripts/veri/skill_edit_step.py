@@ -344,9 +344,11 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
         for claim_id in missing:
             f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
-        for claim_id in unknown:
-            f.write("\n\nYour last answer gave claim %s, which this prompt never asked: answer only the claims listed,"
-                    " exactly one line each." % claim_id)
+        asked_not = [[claim_id] for claim_id in unknown]
+        for line in [line for line in (_trace_lines() if unknown else []) if line.split()[1:2] in asked_not]:
+            f.write("\n\nYour last answer held the line `%s`, which answers no claim this prompt asked: answer only"
+                    " the claims listed, exactly one line each, shaped `TRACED <id> <file>:<line>`,"
+                    " `UNTRACED <id> <why>` or `NOT-CODE <id>`." % line)
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
     lines = _trace_lines()

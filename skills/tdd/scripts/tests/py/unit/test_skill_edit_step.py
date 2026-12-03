@@ -2737,3 +2737,37 @@ def test_an_id_first_trace_answer_whose_traced_line_has_no_file_and_line_is_no_a
 
     line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
     assert (code, bool(re.search(r"\bS1\b", line))) == (2, True), (code, err)
+
+
+def test_a_trace_answer_holding_a_claim_word_line_of_an_unasked_id_relaunches_with_a_prompt_quoting_that_line_and_stating_the_three_line_shapes_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
+    answers = ["TRACED A2 skills/widget.py:12\nNOT-CODE S1\nNOT-CODE fits the row",
+               "TRACED A2 skills/widget.py:12\nNOT-CODE S1"]
+    prompts = []
+
+    def detach(line, **kw):
+        prompts.append((tmp_path / ".tdd" / "verify-trace-rows.prompt").read_text())
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
+            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answers.pop(0)}) + "\n")
+        return 0, "", ""
+
+    case = skill_edit(
+        unit="The widget is painted a deep blue.\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It is round.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    added = prompts[1][len(prompts[0]):] if len(prompts) > 1 else ""
+    shapes = ["TRACED <id> <file>:<line>", "UNTRACED <id> <why>", "NOT-CODE <id>"]
+    assert (code, len(prompts)) == (0, 2), (code, err, prompts)
+    assert ("NOT-CODE fits the row" in added, [s for s in shapes if s not in added], "gave claim fits" in added) == (
+        True, [], False), added
