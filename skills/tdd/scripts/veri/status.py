@@ -547,6 +547,7 @@ def waiting_lines(stack=None, unread=None):
         if log.returncode and not stack_absent(stack):
             unread = "git log origin/%s failed (exit %d)" % (stack, log.returncode)
         subjects += log.stdout.splitlines()
+    local = subject_log(stack).stdout.splitlines() if stack else []
     for path, events in journals():
         for e in events:
             if e.get("event") == "bail" and e["ts"] > since:
@@ -561,6 +562,8 @@ def waiting_lines(stack=None, unread=None):
         numbers = {name, "#" + str(pr).rsplit("/", 1)[-1]}
         if pr is not None and not any(t.endswith("(%s)" % n) for t in subjects for n in numbers):
             lines.append("%s PR %s merge state unknown: %s" % (name, pr, unread) if unread
+                         else "%s %s joined on %s (local)" % (name, pr, stack)
+                         if any(t.endswith("(%s)" % n) for t in local for n in numbers)
                          else "%s %s done, not joined" % (name, pr) if stack
                          else "%s PR %s ready to merge" % (name, pr))
     for record in decision_log.read(run_dir.main_tree(missing="")):
