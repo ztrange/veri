@@ -17,8 +17,8 @@ import stack_branch
 import stack_fix
 
 USAGE = "usage: stack-recover.sh"
-# The trailer an offline join leaves on the stack commit it made: the run's pull request url and its branch.
-TRAILER = re.compile(r"(https://[^/\s]+/[^\s]+/pull/\d+) (\S+)")
+# The trailer an offline join leaves on the stack commit it made: the run's pull request url or issue, and its branch.
+TRAILER = re.compile(r"(https://[^/\s]+/[^\s]+/pull/\d+|issue#\d+) (\S+)")
 # A push refused because origin's ref is not what the lease expected.
 LEASE = re.compile(r"stale info|\[rejected\]")
 # A pull request url a TRAILER matched: its repository and its number.
@@ -129,7 +129,7 @@ def _held(stack, window):
     code = _leased(local, stack, fetched, "the joined branches are pushed")
     if code:
         return code
-    for _, pr, _ in joins:
+    for pr in [pr for _, pr, _ in joins if PULL.fullmatch(pr)]:
         answers = merge_common.settle(lambda pr=pr: _pull(pr), window)
         if not merge_common.merged(answers[-1]):
             last = answers[-1] or {}

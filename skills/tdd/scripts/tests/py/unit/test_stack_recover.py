@@ -377,3 +377,16 @@ def test_a_pull_request_read_answering_no_json_or_no_json_object_is_read_again_w
 
     reads = [call[1].rsplit("/", 1)[1] for call in world.log if call[0] == "gh"]
     assert (code, out, reads) == (0, "%s %s\n" % (TIP, URL), ["11", "11", "11", "12"]), err
+
+
+def test_an_issue_join_whose_branch_exists_locally_pushes_its_commit_to_it_then_the_stack_reads_no_pull_request_and_exits_0_printing_the_tip(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = World(monkeypatch, tmp_path, commits=(A,), trailers={A: "issue#11 tdd/11-a\n"},
+                  refs={"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE, "refs/heads/tdd/11-a": A})
+
+    code, out, err = run_cli(stack_recover, [])
+
+    written = [args[-1] for args in world.pushed if "--delete" not in args]
+    reads = [call for call in world.log if call[0] == "gh"]
+    assert (code, out.split()[:1], written, reads) == (
+        0, [TIP], [A + ":refs/heads/tdd/11-a", TIP + ":refs/heads/stack"], []), err
