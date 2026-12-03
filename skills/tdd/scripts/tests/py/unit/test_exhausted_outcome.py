@@ -284,6 +284,23 @@ def test_5019_step_ahead_refuses_a_jest_or_vitest_name_holding_a_quote_or_a_carr
             for line, (code, stdout, stderr) in results.items()} == {line: (2, "", True, True) for line in lines}, results
 
 
+def test_5019_step_ahead_refuses_a_jest_or_vitest_name_holding_a_shell_metacharacter_its_file_defines(run_cli, tmp_path, exhausted_outcome):
+    red = _suite(tmp_path)
+    (tmp_path / "src").mkdir()
+    titles = ("costs $5", "runs `ls` first", "saves; then quits", "pipes a | b", "this & that")
+    (tmp_path / "src" / "a.test.ts").write_text("".join(f'it("{title}", () => {{}});\n' for title in titles))
+    lines = [f"STEP_AHEAD: src/a.test.ts::{title}" for title in titles]
+
+    defined = [importlib.import_module("veri.case_reader").file_defines(str(tmp_path / "src" / "a.test.ts"), title)
+               for title in titles]
+    results = {line: run_cli(exhausted_outcome, ["--step-ahead", red], stdin=line + "\n", cwd=tmp_path)
+               for line in lines}
+
+    assert defined == [True] * len(titles)
+    assert {line: (code, stdout, line in stderr) for line, (code, stdout, stderr) in results.items()} == {
+        line: (2, "", True) for line in lines}, results
+
+
 def test_3917_step_ahead_prints_each_id_rebuilt_from_its_checked_parts(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "tests" / "py" / "test_cls.py").write_text(
