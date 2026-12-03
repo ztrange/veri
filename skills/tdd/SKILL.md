@@ -1208,13 +1208,11 @@ that push; else the ending call's code (a bail's too).
      median to project with — loop back to the top of **step 3** for the next unchecked
      ledger step.
      On exit **1** the projection is over the ceiling: **park the run** here, while parking
-     is cheap: the ledger is committed, so a resume loses none of what was spent.
-     Park it by running `$S/park-issue.sh <n> '<cause>' '<unblock>'`, never by posting a
-     comment with `gh` directly. The `<cause>` carries the projection: the spent, steps
-     remaining, median and projection figures `run-affordable.sh` printed, and the ceiling
-     (`VERI_RUN_BUDGET`, the second line `step-budget.sh` printed). The `<unblock>` gives the
-     two answers available, in this order — split the issue, or raise `VERI_RUN_BUDGET` and
-     resume, a decision no leaf may make.
+     is cheap (the ledger is committed, so a resume loses nothing spent), by running
+     `$S/park-issue.sh <n> '<cause>' '<unblock>'`, never a `gh` comment: the cause carries the
+     spent, steps remaining, median and projection figures `run-affordable.sh` printed and the
+     ceiling (`VERI_RUN_BUDGET`, `step-budget.sh`'s second line), the unblock the two answers,
+     in order: split the issue, or raise `VERI_RUN_BUDGET` and resume (no leaf may decide).
      This park is **not a bail**: nothing failed, and the ledger is at a state a resume
      already handles — so `classify-bail.sh` is not called on it.
      On exit **2** no answer could be obtained — a missing event log, a bad
