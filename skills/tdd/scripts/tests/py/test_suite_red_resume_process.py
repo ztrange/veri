@@ -192,6 +192,7 @@ def test_2884_rebased_tip_exit_0_records_the_pre_rebase_sha_in_rebase_lease_besi
     git(repo, "commit", "-q", "-m", "feat: main moved (#1)")
     red = tmp_path / "red"
     red.write_text("test_a.py — FAIL a\n")
+    (repo / ".tdd" / "rebase-remote-sha").write_text(pre_rebase + "\n")
 
     ran = script("suite-red-resume.sh", "rebased-tip", str(ledger), str(red), pre_rebase, cwd=repo)
 
