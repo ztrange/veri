@@ -26,7 +26,10 @@ directory, `<resolved base dir>`, everywhere below, never the path the harness r
 directory.
 
 **You run in the user's own session, so your questions go straight to the user, never through
-`vjudge`** (P22's exception).
+`vjudge`** (P22's exception) — **save in a fallback `vdev` runs** (`vdev` starts one on a
+`vbail` report naming `fallback <n>`). There a question you would ask the user ends the fallback
+instead: write it to a file, return that file's path as your report, and `vdev` parks the issue
+with `$S/park-issue.sh --question-file` naming it.
 
 **The rigour lives in the order of operations and in what each phase is allowed to touch, not in
 machinery.** There is no blind verifier and no bail/revise loop.
@@ -124,6 +127,13 @@ as a decision — the agent does not drop, split or re-phrase a step on its own.
    not a starting point: report which cases fail and ask whether to repair them first; no step is
    developed on it. Developing on a red suite means no phase below can tell its own failure from
    the inherited one.
+
+**In a fallback `vdev` runs, the run's branch is the starting point, not a fresh one.** Work in
+the run's worktree `.tdd/wt/<n>`, on the run's branch, and keep that branch's commits. The ledger
+`.tdd/issue-<n>.md` already on it is the plan: its unticked lines are the steps left, and no new
+plan is written. Run the all-tier baseline on the branch's tip: a failing case the branch itself
+added is the unfinished step's Red, carried into that step's cycle; any other failing case ends
+the fallback on a question, written to a file as the opening says.
 
 ## Plan the change as behavioural steps
 
@@ -246,7 +256,7 @@ Then back to the next step's Red.
   Report the counts.
 - **A step you dropped, split or could not test is named in the PR body** with why — the plan was
   visible, so its deviations are too. With a ledger, the same goes for an unticked line.
-- Branch → push → draft PR. **This skill never merges.**
+- Branch → push → draft PR (in a fallback, the run's branch and its PR).
 
 Before the PR is marked ready, the break and the mutation runs below, each through a subagent that
 returns one line per criterion or mutant. A step's Red only proved its test fails against code that
@@ -267,6 +277,9 @@ did not exist yet; these prove the finished code is pinned.
 Mark the PR ready only once every criterion's test went red, no mutant survives, and the body says
 so.
 
+**`vish` merges at will, as `vdev` does.** Once the PR is ready and a fresh review of it is OK, it
+is merged as a run's PR is, a fallback's PR included.
+
 ## What it does not do
 
 veri's `/tdd` (`skills/tdd/`) does all of this and carries, additionally: a conductor process
@@ -274,9 +287,9 @@ driving subagent leaves, blind verification of every phase by an agent that neve
 reasoning, the ledger as the run's source of truth (resume, refactor-pending marks), an event log
 with per-step cost budgets, a bounded revise loop with bail causes, and GitHub-issue orchestration —
 issue comments per phase, a WIP draft PR opened at plan time, metrics. **None of that is here, and
-`vish` never starts a veri run and never merges.** Borrowed, and only when the request names an
+`vish` never starts a veri run.** Borrowed, and only when the request names an
 issue: the claim label and the ticked ledger — written for the user and for a later veri run,
-never read back by this skill.
+never read back by this skill save in a fallback, whose plan is the run's ledger.
 
 That machinery buys verification you cannot rubber-stamp and a run that survives its own
 context; it costs a worktree per issue and a lot of leaf-seconds.
