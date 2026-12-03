@@ -17,7 +17,8 @@ import run_records
 import tunables
 
 SCRIPTS = paths.scripts_of(__file__)
-USAGE = "usage: push-branch.sh [--force-with-lease=<branch>:<sha>]"
+USAGE = ("usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
+         "  an empty <sha> leases on <branch>'s absence; a landed push records HEAD in .tdd/pushed-sha")
 LEASE = re.compile(r"--force-with-lease=[^:]+:(?:[0-9a-f]{7,40})?")
 REJECTIONS = ("non-fast-forward", "fetch first", "stale info")
 
@@ -55,6 +56,16 @@ def output(args):
 
 def current_branch():
     return output(["git", "rev-parse", "--abbrev-ref", "HEAD"])
+
+
+def remember():
+    """Record HEAD, the commit a push just landed, in `.tdd/pushed-sha`: the next rewritten push leases on it, so a
+    commit only a fetch brought in is never taken for this run's own. Only where the run's `.tdd/` already exists.
+    A HEAD that moved during the push records a sha the remote lacks, so that next push is refused: fails closed."""
+    record_file = run_dir.run_file(run_dir.worktree_root_from_files(), "pushed-sha")
+    if os.path.isdir(os.path.dirname(record_file)):
+        with open(record_file, "w", encoding="utf-8") as handle:
+            handle.write(output(["git", "rev-parse", "HEAD"]) + "\n")
 
 
 def failed(attempts):
@@ -111,6 +122,7 @@ def push(argv, landed):
         if pushed.returncode == 0:
             if leased_push:
                 os.remove(lease_file)
+            remember()
             landed.append(True)
             return 0
         out = pushed.stdout.rstrip("\n")

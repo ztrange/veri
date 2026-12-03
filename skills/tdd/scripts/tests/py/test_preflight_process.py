@@ -465,6 +465,7 @@ def test_5049_a_resume_rebase_over_an_unpushed_commit_pushes_the_rebased_branch_
                  ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
         run(*args, cwd=wt)
     pushed = run("rev-parse", "tdd/12-x", cwd=origin).strip()
+    (wt / ".tdd" / "pushed-sha").write_text(pushed + "\n")  # what push-branch.sh records on a landed push
     (wt / "unpushed.txt").write_text("unpushed\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "chore: a conductor commit never pushed (#12)"]):
         run(*args, cwd=wt)

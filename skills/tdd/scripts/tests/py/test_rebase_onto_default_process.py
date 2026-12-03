@@ -1605,12 +1605,18 @@ def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_
         0, [onto], onto + "\n", onto, outage)
 
 
-@pytest.mark.process("git: a real pushed run branch carrying an unpushed commit, rebased onto an origin that moved")
-def test_5049_a_rebase_over_an_unpushed_commit_records_the_remote_tracking_sha_from_before_its_fetch_in_rebase_remote_sha(
+
+@pytest.mark.process("git, rebase-onto-default.sh and push-branch.sh: a real pushed run branch carrying an unpushed "
+                     "commit whose rebase conflicts, resolved by hand and re-recorded with --resolved, then pushed")
+def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_leases_on_the_sha_the_runs_last_landed_push_recorded(
         monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    push_branch = importlib.import_module("veri.push_branch")
+    run_dir = importlib.import_module("veri.run_dir")
+    monkeypatch.setattr(importlib.import_module("veri.pointer_comment"), "after_push", lambda: None)
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
         monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+    landed_env = {"VERI_ISSUE": "1", "VERI_ACTOR": "conductor", "VERI_PUSH_BACKOFF": "0", "VERI_PUSH_RETRIES": "0"}
 
     def git(repo, *args):
         return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
@@ -1627,59 +1633,28 @@ def test_5049_a_rebase_over_an_unpushed_commit_records_the_remote_tracking_sha_f
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+    (clone / ".tdd").mkdir()
     git(clone, "checkout", "-q", "-b", "tdd/1-a-run")
     commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
-    git(clone, "push", "-q", "--set-upstream", "origin", "tdd/1-a-run")
-    pushed = git(clone, "rev-parse", "refs/remotes/origin/tdd/1-a-run")
-    commit(clone, "regrade.txt", "unpushed\n", "docs: regrade the prose the branch signed")
-    pre = git(clone, "rev-parse", "HEAD")
-    commit(seed, "other.txt", "another run's work\n", "feat: another run merged (#2)")
+    assert run_cli(push_branch, [], env=landed_env, cwd=clone)[0] == 0
+    pushed = git(clone, "rev-parse", "HEAD")
+    commit(clone, "file.txt", "the run's edit\n", "docs: regrade the prose the branch signed (#1)")
+    commit(seed, "file.txt", "another run's edit\n", "feat: another run merged (#2)")
     git(seed, "push", "-q", str(origin), "main")
     onto = git(seed, "rev-parse", "HEAD")
-    (clone / ".tdd").mkdir()  # a main clone's run state, ignored
-    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
-    record = clone / ".tdd" / "rebase-remote-sha"
+    assert run_cli(rebase_onto_default, [], cwd=clone, env={"VERI_STATE_LABEL_ISSUE": "1"})[0] == 1
+    # The develop-rebase leaf redoes the rebase onto <onto-sha> and resolves it.
+    subprocess.run(["git", "-C", str(clone), "rebase", onto], text=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    (clone / "file.txt").write_text("both edits\n")
+    git(clone, "add", "file.txt")
+    git(clone, "-c", "core.editor=true", "rebase", "--continue")
+    assert run_cli(rebase_onto_default, ["--resolved", onto], cwd=clone)[0] == 0
+    tip = git(clone, "rev-parse", "HEAD")
 
-    code, out, err = run_cli(rebase_onto_default, [], cwd=clone, env={"VERI_STATE_LABEL_ISSUE": "1"})
+    lease = run_dir.pushed_sha(str(clone))
+    code, out, err = run_cli(push_branch, ["--force-with-lease=tdd/1-a-run:%s" % lease], env=landed_env, cwd=clone)
 
-    assert (code, out) == (0, f"{pre}\n{onto}\n")
-    assert pre != pushed
-    assert (record.is_file() and record.read_text()) == f"{pushed}\n"
-
-
-@pytest.mark.process("git: a real run branch never pushed, rebased onto an origin that moved")
-def test_5049_a_rebase_of_a_never_pushed_branch_records_an_empty_rebase_remote_sha(
-        monkeypatch, tmp_path, rebase_onto_default, run_cli):
-    for who in ("AUTHOR", "COMMITTER"):
-        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
-        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
-
-    def git(repo, *args):
-        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
-
-    def commit(repo, name, body, message):
-        (repo / name).write_text(body)
-        git(repo, "add", "-A")
-        git(repo, "commit", "-q", "-m", message)
-
-    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
-    commit(seed, "file.txt", "base\n", "initial")
-    git(seed, "push", "-q", str(origin), "main")
-    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
-    git(clone, "checkout", "-q", "-b", "tdd/1-a-run")
-    commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
-    pre = git(clone, "rev-parse", "HEAD")
-    commit(seed, "other.txt", "another run's work\n", "feat: another run merged (#2)")
-    git(seed, "push", "-q", str(origin), "main")
-    onto = git(seed, "rev-parse", "HEAD")
-    (clone / ".tdd").mkdir()  # a main clone's run state, ignored
-    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
-    record = clone / ".tdd" / "rebase-remote-sha"
-
-    code, out, err = run_cli(rebase_onto_default, [], cwd=clone, env={"VERI_STATE_LABEL_ISSUE": "1"})
-
-    assert (code, out) == (0, f"{pre}\n{onto}\n")
-    assert (record.is_file() and record.read_text()) == "\n"
+    assert lease == pushed
+    assert (code, git(origin, "rev-parse", "tdd/1-a-run"), run_dir.pushed_sha(str(clone))) == (0, tip, tip), err

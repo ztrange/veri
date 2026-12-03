@@ -315,12 +315,13 @@ def handed_back(n, wt, ledger):
 
 
 def leased_push(wt):
-    """Publish a resume rebase that moved the branch, once the fast tier is green: the lease pinned to the remote sha
-    the rebase recorded, never a bare force, and only from a clean tree (RP5, RP10)."""
+    """Publish a resume rebase that moved the branch, once the fast tier is green: the lease pinned to the sha this
+    run's own last landed push left on the remote (`.tdd/pushed-sha`), never a bare force, and only from a clean tree
+    (RP5, RP10)."""
     if checked(3, "git", "status", "--porcelain", cwd=wt).strip():
         raise Stop(3, "tree-check", 1)
     branch = checked(3, "git", "rev-parse", "--abbrev-ref", "HEAD", cwd=wt).strip()
-    remote = run_dir.rebase_remote_sha(wt)
+    remote = run_dir.pushed_sha(wt)
     checked(3, script("push-branch.sh"), "--force-with-lease=%s:%s" % (branch, remote), cwd=wt)
 
 

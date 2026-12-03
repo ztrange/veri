@@ -129,11 +129,6 @@ def resolved(args):
 
 def rebase(argv):
     graded_only = "--graded-only" in argv
-    try:
-        branch = output("symbolic-ref", "--short", "HEAD")
-        remote_sha = output("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}")
-    except OSError:
-        branch = remote_sha = ""
     down = github_outage.git_operations_down(run_dir.main_tree_from_files())
     try:
         default = stack_branch.run_base(remote=not down)[0] or ""
@@ -217,9 +212,6 @@ def rebase(argv):
     # A run's branch now sits on <onto>: re-record its branch base.
     if record_branch_base(onto, 0):
         return 2
-    if run_dir.branch_issue(branch):
-        record = run_dir.run_file(run_dir.worktree_root_from_files(), "rebase-remote-sha")
-        pathlib.Path(record).write_text(f"{remote_sha}\n")
     sys.stdout.write(f"{pre}\n{onto}\n")
     return 0
 

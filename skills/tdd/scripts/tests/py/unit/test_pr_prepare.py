@@ -122,15 +122,15 @@ def _calls(fake):
     return [(c[0], c[1]) for c in fake.calls]
 
 
-def _remote_sha(prep, sha=PRE):
-    (prep.wt / ".tdd" / "rebase-remote-sha").write_text(sha + "\n")
+def _pushed_sha(prep, sha=PRE):
+    (prep.wt / ".tdd" / "pushed-sha").write_text(sha + "\n")
 
 
 def test_4031_a_clean_rebase_regrades_runs_the_local_suite_checks_the_tree_pushes_under_the_lease_and_skips_the_pass(
         prep):
     pr_prepare = importlib.import_module("veri.pr_prepare")
     remote = "c" * 40
-    _remote_sha(prep, remote)
+    _pushed_sha(prep, remote)
     code, out, err, fake = prep()
 
     assert code == 0, out + err
@@ -361,7 +361,7 @@ def test_4031_a_wait_whose_slice_ran_out_exits_3_on_a_waiting_on_line(prep):
 
 def test_4031_called_again_after_an_exit_3_it_only_waits_again_then_pushes_and_marks_once(prep):
     _pid(prep, "111\nTue Nov 17 07:00:00 2026\n")
-    _remote_sha(prep)
+    _pushed_sha(prep)
     first = prep(answers={("detach-command.sh", ("wait", "rebased-full-12")): (3, "")})[0]
     code, out, err, fake = prep()
 

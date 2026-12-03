@@ -156,12 +156,12 @@ def test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops(drive,
 LEASE = "--force-with-lease=tdd/12-my-slug:" + PRE
 
 
-def _remote_sha(drive, sha=PRE):
-    (drive.wt / ".tdd" / "rebase-remote-sha").write_text(sha + "\n")
+def _pushed_sha(drive, sha=PRE):
+    (drive.wt / ".tdd" / "pushed-sha").write_text(sha + "\n")
 
 
 def test_4023_a_moved_branch_is_pushed_with_the_pinned_lease_after_the_green_fast_tier_and_before_the_full_tier(drive):
-    _remote_sha(drive)
+    _pushed_sha(drive)
     code, out, fake = drive(ledger=True, handed_back=True)
 
     seq = [(c[0], c[1][:2]) for c in fake.calls]
@@ -189,7 +189,7 @@ def test_4023_a_dirty_tree_before_the_leased_push_stops_at_3_tree_check_with_exi
 
 @pytest.mark.parametrize("push", [1, 2])
 def test_4023_a_failed_leased_push_stops_with_its_code_before_the_full_tier(drive, push):
-    _remote_sha(drive)
+    _pushed_sha(drive)
     code, out, fake = drive(ledger=True, handed_back=True, answers={("push-branch.sh", None): (push, "")})
 
     assert (code, out.splitlines()[-1], fake.names()[-1]) == (push, "stopped at 3 push-branch.sh " + LEASE,
@@ -234,7 +234,7 @@ def test_4023_a_rebase_that_did_not_move_the_branch_settles_its_stray_paths_and_
 
 
 def test_4023_a_stop_after_resume_clean_prints_its_stray_and_rebased_from_lines_before_the_stopped_at_line(drive):
-    _remote_sha(drive)
+    _pushed_sha(drive)
     code, out, fake = drive(ledger=True, handed_back=True, answers={**STRAY, ("push-branch.sh", None): (1, "")})
 
     assert out.splitlines()[-4:] == ["stray=src/a.py", "stray=notes.txt", "rebased_from=" + PRE,
