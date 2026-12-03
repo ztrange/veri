@@ -301,15 +301,26 @@ def _trace_prompt(unit, rows, sentences):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
+CLAIM_ID = re.compile(r"[A-Za-z][A-Za-z0-9-]*\d[A-Za-z]*")
+
+
 def _verb_first(line):
+    """`line` with an id-first claim line (`<id> <VERB> ...`) turned verb-first; any other line as it is. Only a first
+    word shaped like a claim id flips, so prose such as `All TRACED claims cite HEAD.` stays prose."""
     words = line.split()
-    return " ".join([words[1], words[0]] + words[2:]) if words[1:2] in [[word] for word in CLAIM_WORDS] else line
+    flips = words[1:2] in [[word] for word in CLAIM_WORDS] and CLAIM_ID.fullmatch(words[0])
+    return " ".join([words[1], words[0]] + words[2:]) if flips else line
+
+
+def _trace_answer():
+    """(the line as written, the line verb-first) for each claim-word line of the last trace answer."""
+    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
+        pairs = [(line, _verb_first(line)) for line in map(str.strip, extract(f.read()).splitlines())]
+    return [(line, verb) for line, verb in pairs if verb.split()[:1] in [[word] for word in CLAIM_WORDS]]
 
 
 def _trace_lines():
-    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
-        return [line for line in map(_verb_first, map(str.strip, extract(f.read()).splitlines()))
-                if line.split()[:1] in [[word] for word in CLAIM_WORDS]]
+    return [verb for _, verb in _trace_answer()]
 
 
 def _wanted_claims(rows, sentences):
@@ -323,14 +334,15 @@ def _well_formed(words):
 
 
 def _trace_misses(rows, sentences):
-    """(asked claim ids answered more than once, claim ids never answered, claim ids answered but never asked) in the
-    last trace answer, each id named once."""
+    """(asked claim ids answered more than once, claim ids never answered, words a claim-word line names as its id,
+    well-formed or not, that were never asked) in the last trace answer, each id named once."""
     wanted = _wanted_claims(rows, sentences)
-    ids = [words[1] for words in map(str.split, _trace_lines()) if _well_formed(words)]
+    lines = list(map(str.split, _trace_lines()))
+    ids = [words[1] for words in lines if _well_formed(words)]
     return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(ids)
                                if claim_id in wanted and claim_id in ids[:k])),
             [claim_id for claim_id in wanted if claim_id not in ids],
-            list(dict.fromkeys(claim_id for claim_id in ids if claim_id not in wanted)))
+            list(dict.fromkeys(words[1] for words in lines if words[1:] and words[1] not in wanted)))
 
 
 def _trace(unit, rows, sentences, misses=((), (), ())):
@@ -346,7 +358,7 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
         for claim_id in missing:
             f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
         asked_not = [[claim_id] for claim_id in unknown]
-        for line in [line for line in (_trace_lines() if unknown else []) if line.split()[1:2] in asked_not]:
+        for line in [line for line, verb in (_trace_answer() if unknown else []) if verb.split()[1:2] in asked_not]:
             f.write("\n\nYour last answer held the line `%s`, which answers no claim this prompt asked: answer only"
                     " the claims listed, exactly one line each, shaped `TRACED <id> <file>:<line>`,"
                     " `UNTRACED <id> <why>` or `NOT-CODE <id>`." % line)
