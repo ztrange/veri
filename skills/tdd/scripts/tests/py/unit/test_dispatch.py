@@ -1997,6 +1997,14 @@ def test_main_prints_one_line_per_skip_naming_the_skipped_issue_the_overlapping_
     assert "".join(world.said) == "skip 12 skills/tdd/scripts/veri/dispatch.py https://github.com/o/r/pull/90\n"
 
 
+def test_5027_main_skips_a_solvable_issue_a_foreign_process_occupies_naming_it_and_the_pid_and_launches_the_next(dispatch):
+    world = FakeWorld({"queue": ["12", "15"], "occupants": {"12": ["4242"]}})
+
+    dispatch.main(["--target", "1"], world=world)
+
+    assert (world.launched, "".join(world.said)) == (["15"], "skip 12 occupied by pid 4242\n")
+
+
 def test_main_has_the_skip_line_in_a_block_buffered_redirected_stdout_file_when_its_next_wait_begins_issue_3613(
         monkeypatch, tmp_path, dispatch):
     _overlap_case(
