@@ -1603,3 +1603,45 @@ def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_
     assert (code, out.splitlines()[-1:], record.read_text() if record.exists() else None,
             git(clone, "rev-parse", "HEAD~1"), [a for a in asked if {"fetch", "ls-remote"} & set(a)] == []) == (
         0, [onto], onto + "\n", onto, outage)
+
+
+@pytest.mark.process("git: a real pushed run branch carrying an unpushed commit, rebased onto an origin that moved")
+def test_5049_a_rebase_over_an_unpushed_commit_records_the_remote_tracking_sha_from_before_its_fetch_in_rebase_remote_sha(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def commit(repo, name, body, message):
+        (repo / name).write_text(body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", message)
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    commit(seed, "file.txt", "base\n", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/1-a-run")
+    commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
+    git(clone, "push", "-q", "--set-upstream", "origin", "tdd/1-a-run")
+    pushed = git(clone, "rev-parse", "refs/remotes/origin/tdd/1-a-run")
+    commit(clone, "regrade.txt", "unpushed\n", "docs: regrade the prose the branch signed")
+    pre = git(clone, "rev-parse", "HEAD")
+    commit(seed, "other.txt", "another run's work\n", "feat: another run merged (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    onto = git(seed, "rev-parse", "HEAD")
+    (clone / ".tdd").mkdir()  # a main clone's run state, ignored
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+    record = clone / ".tdd" / "rebase-remote-sha"
+
+    code, out, err = run_cli(rebase_onto_default, [], cwd=clone, env={"VERI_STATE_LABEL_ISSUE": "1"})
+
+    assert (code, out) == (0, f"{pre}\n{onto}\n")
+    assert pre != pushed
+    assert (record.is_file() and record.read_text()) == f"{pushed}\n"
