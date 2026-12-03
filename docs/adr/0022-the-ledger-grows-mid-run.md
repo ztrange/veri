@@ -1,5 +1,7 @@
 # The ledger grows mid-run, under a fifth budget: plan growth
 
+**2026-12-02:** superseded in part by [ADR-0042](0042-a-plan-grows-as-far-as-it-needs.md): nothing bounds plan growth any more, so the cap, `## Owed steps` filing and `step-too-big` below are gone. The rest of this record stands.
+
 **2026-11-16:** the budget is now `VERI_STEP_GROWTH_PERCENT`, relative to the verified plan: ⌈percent × P ÷ 100⌉ `⟦added⟧` steps, P the steps at the newest plan commit (PRD 013.9); the absolute `VERI_STEP_GROWTH` below is retired.
 
 Until now the ledger was written once, at scoping, and never grew. From here on a run may add
