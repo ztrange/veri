@@ -92,6 +92,8 @@ def step_ahead(red_test_id):
         if not file_defines(file, names[-1], names[:-1]):
             return _refuse("names a case its file does not define", line)
         case = os.fsencode("::".join([file, *names]) + param)
+        if b" " in case:
+            case = b"'" + case + b"'"
         if case not in cases:
             cases.append(case)
     if not cases:
