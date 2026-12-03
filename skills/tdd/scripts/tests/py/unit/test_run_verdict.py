@@ -479,3 +479,14 @@ def test_main_hands_missing_test_and_its_value_on_to_verify_unchanged_and_files_
 
     assert ((run / ".tdd" / "verify-pin.reason").read_text(),
             sorted(p.name for p in (run / ".tdd").glob("*.stderr")), execs) == ("", ["verify-pin.stderr"], [argv])
+
+
+def test_the_usage_line_names_missing_test_in_its_pin_form_5042(tmp_path):
+    run_verdict = staged_module(tmp_path / "scripts")
+
+    assert run_verdict.USAGE == (
+        "usage: run-verdict.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--frozen-edit <sha>] [--step-green <sha>]"
+        " --branch-base <sha> <phase> <issue-spec-file> <test-path> [<target-test-id>]"
+        "\n       run-verdict.sh [--step '<STEP>'] --branch-base <sha> [--missing-test '<behaviour>']"
+        " pin <issue-spec-file> <test-id>..."
+        "\n       run-verdict.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")
