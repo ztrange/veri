@@ -182,7 +182,8 @@ def test_5053_a_ci_repair_step_under_a_refactor_spec_runs_the_cycle_from_red_hal
 
     code, out, err, stages = step(ledger=LEDGER % "CI's job passes again ⟦ci-repair⟧")
 
-    assert ("seam=none code=1 reason=kind next=REFACTOR-KIND.md" in out, stages.names()[:1]) == (False, ["red-half.sh"]), out + err
+    assert "reason=kind" not in out, out + err
+    assert (code, stages.names(), out.splitlines()[-1]) == (1, ["red-half.sh"], "seam=green-half code=1 reason=unmodelled next=" + GREEN), out + err
 
 
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
