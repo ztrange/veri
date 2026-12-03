@@ -375,9 +375,7 @@ run no step. Step count alone never triggers this.
 primary alignment, but read `## What to build` (and any notes) as a second source and look
 for gaps: a behaviour the prose asks for that no criterion covers still gets a step. Phrase
 that step as a testable criterion of your own and add it to the ledger (it goes into the
-plan comment with the rest) rather than dropping it silently. A behaviour left unplanned
-surfaces mid-run as a plan amendment — a late extra step, or a verifier's remark — instead
-of at scoping time.
+plan comment with the rest) rather than dropping it silently.
 
 **A step that brings in code (a port, a new module) comes after the steps whose tests pin its branches, or brings in only those its own test requires;** verify-green rejects a branch no test of the step requires (#760). A branch the code cannot be written without (a loop's fall-through return, a required `else`) is pinned by an earlier step or merged into the step needing it (#775, #2607).
 
@@ -556,9 +554,8 @@ of at scoping time.
    [ "$rc" != 0 ] || { git add … && git commit …; }
    ```
 3. **Push the branch and open the draft PR** — the run's claim, made as the first act after
-   the plan commit, from inside the worktree. The one exception: while `.tdd/github-outage` in the
-   main working tree names Pull Requests, no draft PR is opened and the run goes on; its `done`
-   event then carries `pr=issue#<n>`.
+   the plan commit, from inside the worktree; while `.tdd/github-outage` names Pull Requests, no
+   draft PR is opened, the run goes on, and its `done` event carries `pr=issue#<n>`.
    ```
    $S/push-branch.sh
    VERI_ISSUE=<n> $S/event.sh stage-start stage=draft-pr; t=$(date +%s)
