@@ -342,3 +342,15 @@ def test_a_failed_push_leaves_the_lease_so_the_next_push_with_origin_back_replac
 
     assert (failed[0], lease_after_failure, remote_after_failure) == (0, pre, pre)
     assert (pushed[0], remote_at(remote), lease.exists()) == (0, git(repo, "rev-parse", "HEAD"), False)
+
+
+@pytest.mark.process("git push --force-with-lease to a bare repository")
+def test_5049_force_with_lease_with_nothing_after_the_colon_lands_a_branch_the_remote_lacks(
+        tmp_path, run_cli, push_branch):
+    remote = bare(tmp_path / "origin.git")
+    repo = run_repo(tmp_path / "work", remote)
+
+    code, _, _ = run_cli(push_branch, ["--force-with-lease=%s:" % BRANCH],
+                         env={**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}, cwd=repo)
+
+    assert (code, remote_at(remote)) == (0, git(repo, "rev-parse", "HEAD"))
