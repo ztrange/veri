@@ -5713,6 +5713,22 @@ def test_cli_a_trusted_parked_comment_posted_since_the_last_resume_with_no_done_
         0, ["resume"], [], []), stderr + repr(gh_calls)
 
 
+def test_cli_trusted_comments_since_the_last_resume_that_are_neither_done_nor_parked_still_bail_needs_user_and_post_the_needs_user_comment_5009(
+        tmp_path, monkeypatch, run_cli):
+    past_the_guards(monkeypatch)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    step_done = authored("OWNER", "### ✅ Step done — 1\n\nabc1234", login="veri-operator")
+    revise = authored("OWNER", "### ♻️ Revise — green\n\nWhich option do you want?", login="veri-operator")
+    gh_calls = conductor_over_a_thread(monkeypatch, tmp_path, {"1": [step_done, revise]})
+
+    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
+
+    posted = [call for call in gh_calls if "needs-user" in " ".join(call)]
+    last = events_named(tmp_path)[-1]
+    assert (code, last.get("event"), last.get("cause"), len(posted)) == (0, "bail", "needs-user", 1), stderr + repr(gh_calls)
+
+
 def test_cli_a_trusted_done_comment_on_page_2_after_a_full_page_of_untrusted_ones_still_suppresses_the_needs_user_bail_3970(
         tmp_path, monkeypatch, run_cli):
     past_the_guards(monkeypatch)
