@@ -284,15 +284,24 @@ def graded_at(rev):
 
 def signed(base):
     """`grade-prose.sh --signed <base>`: one `<requirements file>\t<unit>` line per unit signed_units lists between
-    `<base>` and HEAD; exit 0, an empty list included, or 2 when git cannot read either tree."""
+    `<base>` and HEAD that is not current; exit 0, an empty list included, or 2 when git cannot read either tree."""
     import git
     try:
         pairs = signed_units(graded_at(base), graded_at("HEAD"))
     except git.GitFailed as e:
         print("grade-prose.sh: --signed %s: %s" % (base, e), file=sys.stderr)
         return 2
-    sys.stdout.write("".join("%s\t%s\n" % pair for pair in pairs))
+    stale = [(p, u) for p, u in pairs if not current(p, u)]
+    sys.stdout.write("".join("%s\t%s\n" % pair for pair in stale))
     return 0
+
+
+def current(path, unit):
+    """Whether `unit`'s GRADED signature equals its signature under `path`; False when its file cannot be read."""
+    try:
+        return graded_signature(unit) == signature(path, unit)
+    except OSError:
+        return False
 
 
 def graded_lines(graded):
