@@ -2358,7 +2358,7 @@ def test_5039_each_green_mutation_probe_names_the_command_its_tier_s_timed_run_n
     spec.write_bytes(b"the spec\n")
     monkeypatch.chdir(repo)
     code, prompt, _ = run_cli(build_verify_prompt, ["--fast-cmd", 'make unit ARGS="-x y"', "green", str(spec),
-                                                    "tests/test_a.py", "test_a"])
+                                                    TESTPATH, "test_slugify_lowercases"])
     timed = dict(re.findall(r"timed-test-run\.sh (fast|changed) '[^'\n]*' (.+)", prompt))
     probes = re.findall(r"mutation-probe\.sh <file> <old> <new> -- (.+?)`", prompt)
 
