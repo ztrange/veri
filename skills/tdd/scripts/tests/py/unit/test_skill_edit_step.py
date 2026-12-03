@@ -2345,7 +2345,7 @@ def test_when_the_retries_run_out_the_no_verdict_line_names_each_repeated_missin
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
 
-    line = next((l for l in err.splitlines() if l.startswith("skill-edit-step.sh: no-verdict:")), "")
+    line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
     named = [claim for claim in ("A2", "S1", "S7") if re.search(r"\b%s\b" % claim, line)]
     assert (code, named) == (2, ["A2", "S1", "S7"]), (code, err)
 
