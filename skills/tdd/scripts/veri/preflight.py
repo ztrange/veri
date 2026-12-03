@@ -320,11 +320,7 @@ def leased_push(wt):
     if checked(3, "git", "status", "--porcelain", cwd=wt).strip():
         raise Stop(3, "tree-check", 1)
     branch = checked(3, "git", "rev-parse", "--abbrev-ref", "HEAD", cwd=wt).strip()
-    try:
-        with open(run_dir.run_file(wt, "rebase-remote-sha"), encoding="utf-8") as f:
-            remote = f.read().strip()
-    except FileNotFoundError:
-        remote = ""
+    remote = run_dir.rebase_remote_sha(wt)
     checked(3, script("push-branch.sh"), "--force-with-lease=%s:%s" % (branch, remote), cwd=wt)
 
 

@@ -130,3 +130,12 @@ def issue_file(run, issue, suffix=""):
 def ledger(run, issue):
     """`<run>/.tdd/issue-<issue>.md`: the run's committed ledger. str, never raises."""
     return issue_file(run, issue, ".md")
+
+
+def rebase_remote_sha(run):
+    """The sha `<run>/.tdd/rebase-remote-sha` holds, stripped; "" when the file is absent."""
+    try:
+        with open(run_file(run, "rebase-remote-sha"), encoding="utf-8") as f:
+            return f.read().strip()
+    except FileNotFoundError:
+        return ""

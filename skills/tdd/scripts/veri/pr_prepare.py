@@ -161,11 +161,7 @@ def push(wt):
     if porcelain(wt):
         raise fused.Stop("1", "tree-check", 1)
     branch = answered("git", "branch", "--show-current", cwd=wt).strip()
-    try:
-        with open(run_dir.run_file(wt, "rebase-remote-sha"), encoding="utf-8") as f:
-            remote = f.read().strip()
-    except FileNotFoundError:
-        remote = ""
+    remote = run_dir.rebase_remote_sha(wt)
     fused.checked("1", fused.script("push-branch.sh"), "--force-with-lease=%s:%s" % (branch, remote), cwd=wt)
 
 
