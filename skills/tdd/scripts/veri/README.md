@@ -85,7 +85,6 @@ Rules this file states that no audit enforces; they rely on review.
 What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines, the reading of test and requirements sources and the `bypassPermissions` probe. Builds on no other group; every other group may build on it.
 
 - `covering_tests`: a `HOLDS` red report's `COVERING_TESTS:` ids.
-- `fused`: what a fused script shares: an inner call from this skill's scripts directory, printed with its exit code, a `Stop` at the first call that is not clean, its `stopped at` line, and the settled `key=value` file.
 - `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `report.sh`: read `KEY: value` lines off a leaf report.
 - `requirements.sh`: the prose units and requirement rows of a file.
@@ -118,20 +117,6 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `no_arguments(argv, usage)`: for a script that takes none, `None` when `argv` is empty, else refuses (2) naming the first argument, then the usage.
 - `to_contract(code)`: the code when it is 0, 1, 2 or 3, else 2.
 - `whole_number(text, minimum=1)`: the int of `text` when it is ASCII digits only (leading zeros allowed; no sign, space or non-ASCII digit) and at least `minimum`, else `None`.
-
-## fused
-What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
-- `script(name)`: `name` in this skill's own scripts directory.
-- `run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, run=subprocess.run)`: one process's `(code, stdout, stderr)`, printing nothing; `call` prints around it.
-- `label(name, *args)`: the call as one line, a newline inside an argument written `\n`.
-- `call(name, *args, **kw)`: one process (`stdin`, `out` and `err` redirections, a `run` such as `github.bounded`), printing a line naming the call and its exit code, then its stdout, and passing its stderr through. `checked(where, name, *args, ok=(0,), **kw)`: `call`, raising `Stop` on an exit outside `ok`; its stdout otherwise. `shown(name, *args, out=None, err=None, stdin=None, **_)`: the line naming a call, with its redirections. `run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, run=subprocess.run)`: `(code, stdout, stderr)` of one process, printing nothing.
-- `quiet()`: a context within which `call` prints only the line naming each call, never its stdout (`revise.sh`, PRD 038.9 RVS14).
-- `Stop(where, what, code)`: the first outcome that is not clean. `stopped(stop)`: prints its `stopped at <where> <what>` line; the exit code, the inner code when neither 0 nor 3, else 1.
-- `conductor(wt)`: `{"pid", "started"}` as `<wt>/.tdd/conductor.pid` names them, `None` without one: the conductor a wait record is written for (FC7).
-- `settle(wt, n, name, lines)`: writes `.tdd/issue-<n>-<name>` and prints its lines; 0. `read_settled(path)`: its `{key: value}`; OSError when unreadable. `read_lines(lines)`: the `{key: value}` of a settled file's lines. `settled_file(wt, n, name)`: that file's path.
-- The fused halves of a step (PRD 027.4-027.6): `entry(argv, name, run)`, their main (usage and 2, the `stopped at` line on a `Stop`, `waiting on <name>` and 3 on a `Waiting(name)`, a wait whose slice ran out); `step_env(n, step, **more)` and `mark(where, wt, n, step, *fields, **more)`, the run context and a conductor mark.
-- `launch(where, wt, name, command, *args, env, out, err, clear=())`: a leaf under *Launching a leaf* (FC8), stopped with exit 2 by `refused_by(where, wt)` before it removes or opens any file while `.tdd/leaf.owner` names a live leaf (`supervise.still_alive_owner`, supervise.sh's own rule), so a refused launch leaves every leaf output as it was (#5044). `wait(wt, n, owner, name, rejected_step=None)`: `wait-leaf.sh`, raising on 3, else the leaf's code with the wait record removed, or, with `rejected_step`, moved to owner `<owner>-rejected` naming that step on a `verdict-<phase>` exit 1, for `revise.sh` to hand back (PRD 038.9). `save_wait`/`load_wait(wt, n, owner, …)`: the wait record `.tdd/issue-<n>-<owner>-wait` (`wait_record(wt, n, owner)` its path), discarded under another conductor (FC5-FC7).
-- `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.
 
 ## git
 - `git(*args, **kwargs)`: `subprocess.run(["git", *args], **kwargs)`; the CompletedProcess, never raises on a non-zero exit.
@@ -482,6 +467,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 
 - `detach-command.sh`: start a command detached and wait for it.
 - `detach-leaf.sh`: launch a leaf detached.
+- `fused`: what a fused script shares: an inner call from this skill's scripts directory, printed with its exit code, a `Stop` at the first call that is not clean, its `stopped at` line, and the settled `key=value` file.
 - `diff-leaf-deviation.sh`: check a leaf's diff stayed within what its phase may change.
 - `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `harvest-usage.sh`: turn a leaf log's usage into a `usage` event.
@@ -498,6 +484,20 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 
 ## extract_result
 - `extract(data)`: the text of the last report-bearing `result` record of a stream-json log, newline-terminated; `data` unchanged when it has no result.
+
+## fused
+What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
+- `script(name)`: `name` in this skill's own scripts directory.
+- `run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, run=subprocess.run)`: one process's `(code, stdout, stderr)`, printing nothing; `call` prints around it.
+- `label(name, *args)`: the call as one line, a newline inside an argument written `\n`.
+- `call(name, *args, **kw)`: one process (`stdin`, `out` and `err` redirections, a `run` such as `github.bounded`), printing a line naming the call and its exit code, then its stdout, and passing its stderr through. `checked(where, name, *args, ok=(0,), **kw)`: `call`, raising `Stop` on an exit outside `ok`; its stdout otherwise. `shown(name, *args, out=None, err=None, stdin=None, **_)`: the line naming a call, with its redirections. `run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, run=subprocess.run)`: `(code, stdout, stderr)` of one process, printing nothing.
+- `quiet()`: a context within which `call` prints only the line naming each call, never its stdout (`revise.sh`, PRD 038.9 RVS14).
+- `Stop(where, what, code)`: the first outcome that is not clean. `stopped(stop)`: prints its `stopped at <where> <what>` line; the exit code, the inner code when neither 0 nor 3, else 1.
+- `conductor(wt)`: `{"pid", "started"}` as `<wt>/.tdd/conductor.pid` names them, `None` without one: the conductor a wait record is written for (FC7).
+- `settle(wt, n, name, lines)`: writes `.tdd/issue-<n>-<name>` and prints its lines; 0. `read_settled(path)`: its `{key: value}`; OSError when unreadable. `read_lines(lines)`: the `{key: value}` of a settled file's lines. `settled_file(wt, n, name)`: that file's path.
+- The fused halves of a step (PRD 027.4-027.6): `entry(argv, name, run)`, their main (usage and 2, the `stopped at` line on a `Stop`, `waiting on <name>` and 3 on a `Waiting(name)`, a wait whose slice ran out); `step_env(n, step, **more)` and `mark(where, wt, n, step, *fields, **more)`, the run context and a conductor mark.
+- `launch(where, wt, name, command, *args, env, out, err, clear=())`: a leaf under *Launching a leaf* (FC8), stopped with exit 2 by `refused_by(where, wt)` before it removes or opens any file while `.tdd/leaf.owner` names a live leaf (`supervise.still_alive_owner`, supervise.sh's own rule), so a refused launch leaves every leaf output as it was (#5044). `wait(wt, n, owner, name, rejected_step=None)`: `wait-leaf.sh`, raising on 3, else the leaf's code with the wait record removed, or, with `rejected_step`, moved to owner `<owner>-rejected` naming that step on a `verdict-<phase>` exit 1, for `revise.sh` to hand back (PRD 038.9). `save_wait`/`load_wait(wt, n, owner, …)`: the wait record `.tdd/issue-<n>-<owner>-wait` (`wait_record(wt, n, owner)` its path), discarded under another conductor (FC5-FC7).
+- `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.
 
 ## leaf
 - `launch(name, prompt, *args, env=None)`: runs the leaf through `supervise.sh`; the CompletedProcess with stdout captured.
