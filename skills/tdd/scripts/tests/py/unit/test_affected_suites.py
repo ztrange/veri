@@ -134,6 +134,19 @@ def test_main_leaves_out_the_pyflakes_gate_case_for_a_range_changing_only_a_shim
         0, "skills/tdd/scripts/tests/py/unit/test_foo_bar.py\n", "")
 
 
+def test_4986_main_leaves_out_the_index_names_audit_for_a_range_changing_only_a_shim(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    _install(fake_processes, fake_git(["skills/tdd/scripts/foo-bar.sh"]))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "skills/tdd/scripts/veri").mkdir(parents=True)
+    (tmp_path / "skills/tdd/scripts/veri/foo_bar.py").write_text("")
+    (tmp_path / "skills/tdd/scripts/tests/py/unit").mkdir(parents=True)
+    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_foo_bar.py").write_text("")
+    (tmp_path / "skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py").write_text("")
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0, "skills/tdd/scripts/tests/py/unit/test_foo_bar.py\n", "")
+
+
 def test_main_leaves_out_the_pyflakes_gate_case_for_a_foreign_trees_range_changing_a_py_file(
         tmp_path, monkeypatch, capsys, affected, fake_processes):
     gate = "skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py"
