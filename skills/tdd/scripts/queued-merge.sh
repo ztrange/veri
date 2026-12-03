@@ -1,7 +1,7 @@
 #!/bin/sh
 # queued-merge.sh — a merge that waits its turn on the merge lock: a shim over veri/queued_merge.py.
 #
-# Usage:   queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url> <worktree> <branch> <tag-message|->
+# Usage:   queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url|issue#<n>> <worktree> <branch> <tag-message|->
 #          queued-merge.sh --local-green
 # Exit:    0 merged and cleaned up. After the merge call, whatever its code, the PR's state is re-read
 #          up to VERI_MERGE_SETTLE_READS times (default 10), VERI_MERGE_SETTLE_SLEEP s apart (default 3),
