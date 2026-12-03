@@ -62,7 +62,10 @@ def _closes(stack, default, cut):
     joined = _read("reading the pull requests merged into %s" % stack, github.joined_issues, stack)
     span = "origin/%s..%s" % (default, cut)
     named = re.findall(r"\(#(\d+)\)$", _read("git log of " + span, git.out, "log", "--format=%s", span), re.M)
-    issues = list(dict.fromkeys(named))
+    trailers = _read("git log of " + span, git.out, "log",
+                     "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", span)
+    offline = re.findall(r"^issue#(\d+) ", trailers, re.M)
+    issues = list(dict.fromkeys(named + offline))
     only = [n for n in issues if int(n) not in joined]
     if only:
         print("stack-land: issues named only by commit subjects in origin/%s..%s, given no Closes line: %s"
