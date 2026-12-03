@@ -103,18 +103,55 @@ def test_main_refuses_a_bogus_argument_with_its_usage_and_no_process(monkeypatch
     assert calls == []
     assert (code, captured.out, captured.err) == (
         2, "",
-        "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '--bogus'\n"
-        "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n")
+        "push-branch.sh: the only argument is --rebased-from=<sha>, got '--bogus'\n"
+        "usage: push-branch.sh [--rebased-from=<sha>]\n")
 
 
-def test_main_pushes_a_valid_lease_ahead_of_set_upstream(monkeypatch, capsys, push_branch, fake_processes):
-    calls = fake_processes(lambda line, **_: (0, "", ""))
+TRACKING = "git rev-parse --verify --quiet refs/remotes/origin/b^{commit}"
+ANCESTOR = "git merge-base --is-ancestor def5678 abc1234"
+
+
+def rebased_push(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events, tracking, ancestor):
+    """push-branch.sh --rebased-from=abc1234 on branch b, origin's tracking ref answering <tracking> and the ancestor
+    check <ancestor>: (exit code, calls, stderr, events)."""
+    answers = {"git rev-parse --abbrev-ref HEAD": (0, "b\n"), TRACKING: tracking, ANCESTOR: (ancestor, "")}
+    calls = fake_processes(merged(lambda line: answers.get(line, (0, ""))))
+    events.refuse_event_sh()
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_PUSH_RETRIES", "0")
     monkeypatch.delenv("VERI_PUSH_BACKOFF", raising=False)
+    code = push_branch.main(["--rebased-from=abc1234"])
+    return code, calls, capsys.readouterr().err, unstaged(events)
 
-    push_branch.main(["--force-with-lease=b:abc1234"])
 
-    assert calls[:1] == ["git push --force-with-lease=b:abc1234 --set-upstream origin HEAD"]
+def test_5049_a_rebased_push_leases_on_the_tracking_ref_its_pre_rebase_history_holds(
+        tmp_path, monkeypatch, capsys, push_branch, fake_processes, events):
+    code, calls, err, records = rebased_push(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events,
+                                             (0, "def5678\n"), 0)
+
+    assert (code, calls, err, records) == (0, ["git rev-parse --abbrev-ref HEAD", TRACKING, ANCESTOR,
+                                               "git push --force-with-lease=b:def5678 --set-upstream origin HEAD"],
+                                           "", [])
+
+
+def test_5049_a_rebased_push_with_no_tracking_ref_leases_on_the_branch_being_absent(
+        tmp_path, monkeypatch, capsys, push_branch, fake_processes, events):
+    code, calls, err, records = rebased_push(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events,
+                                             (1, ""), 0)
+
+    assert (code, calls, err, records) == (0, ["git rev-parse --abbrev-ref HEAD", TRACKING,
+                                               "git push --force-with-lease=b: --set-upstream origin HEAD"], "", [])
+
+
+def test_5049_a_rebased_push_whose_tracking_ref_is_not_in_the_pre_rebase_history_is_refused_with_no_push(
+        tmp_path, monkeypatch, capsys, push_branch, fake_processes, events):
+    code, calls, err, records = rebased_push(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events,
+                                             (0, "def5678\n"), 1)
+
+    assert (code, calls, err, records) == (
+        1, ["git rev-parse --abbrev-ref HEAD", TRACKING, ANCESTOR],
+        "push refused: origin/b at def5678 is not in the pre-rebase history abc1234; another writer moved the branch\n",
+        [record("push-rejected", remote_sha="def5678", error="origin/b not in the pre-rebase history abc1234")])
 
 
 def test_main_reports_a_non_fast_forward_rejection_once_and_records_push_rejected(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events):
@@ -194,8 +231,8 @@ def test_main_lands_a_lease_push_silently_and_records_the_last_attempts_merged_o
         captured = capsys.readouterr()
         return code, calls, captured.out, captured.err, unstaged(events)
 
-    lease = "--force-with-lease=feature:abc1234"
-    leased_push = f"git push {lease} --set-upstream origin HEAD"
+    lease = "--rebased-from=abc1234"
+    leased_push = "git push --force-with-lease=feature: --set-upstream origin HEAD"
     push = "git push --set-upstream origin HEAD"
     remote = {
         "git rev-parse --abbrev-ref HEAD": [(0, "feature\n", "")],
@@ -205,17 +242,21 @@ def test_main_lands_a_lease_push_silently_and_records_the_last_attempts_merged_o
     stale_info = " ! [rejected]  HEAD -> feature (stale info)"
 
     observed = (
-        run_with([lease], {leased_push: [(0, "To origin\n", "  new branch \n")]}),
+        run_with([lease], {leased_push: [(0, "To origin\n", "  new branch \n")],
+                           "git rev-parse --abbrev-ref HEAD": [(0, "feature\n", "")],
+                           "git rev-parse --verify --quiet refs/remotes/origin/feature^{commit}": [(1, "", "")]}),
         run_with([], {push: [(1, "", "  To origin\n" + fetch_first + "  \n\n")], **remote})[4],
         run_with([lease], {leased_push: [(1, "", stale_info + "\n")],
-                           "git rev-parse --abbrev-ref HEAD": [(0, "feature\n", "")],
+                           "git rev-parse --verify --quiet refs/remotes/origin/feature^{commit}": [(1, "", "")],
+                           "git rev-parse --abbrev-ref HEAD": [(0, "feature\n", ""), (0, "feature\n", "")],
                            "git ls-remote origin refs/heads/feature": [(0, "def5678\trefs/heads/feature\n", "")]})[::3],
         run_with([], {push: [(128, "first out\n", "first err\n"),
                              (128, "  last out \n", "  last err \n\n")]}, retries="1")[4],
     )
 
     assert observed == (
-        (0, [leased_push], "", "", []),
+        (0, ["git rev-parse --abbrev-ref HEAD", "git rev-parse --verify --quiet refs/remotes/origin/feature^{commit}",
+             leased_push], "", "", []),
         [record("push-rejected", remote_sha="def5678", error=f"  To origin\n{fetch_first}  ")],
         (1, "push rejected (non-fast-forward): origin/feature is at def5678\n"),
         [record("push-failed", error="  last out \n  last err ", attempts="2")],
@@ -225,8 +266,8 @@ def test_main_lands_a_lease_push_silently_and_records_the_last_attempts_merged_o
 def test_main_returns_2_on_a_failed_event_write_bad_tunable_or_bad_argument_and_1_with_an_empty_remote_sha(tmp_path, monkeypatch, capsys, push_branch, fake_processes, events):
     push = "git push --set-upstream origin HEAD"
     rejected = " ! [rejected]        HEAD -> feature (non-fast-forward)"
-    bad_argument = "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '{}'\n" \
-                   "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
+    bad_argument = "push-branch.sh: the only argument is --rebased-from=<sha>, got '{}'\n" \
+                   "usage: push-branch.sh [--rebased-from=<sha>]\n"
 
     runs = []
 
@@ -259,8 +300,8 @@ def test_main_returns_2_on_a_failed_event_write_bad_tunable_or_bad_argument_and_
         run_with([], (1, rejected + "\n"), ls_remote_code=128),
         run_with([], unreachable, retries="x"),
         run_with([], unreachable, backoff="-1"),
-        run_with(["--force-with-lease=b:abc1234", "extra"], unreachable),
-        run_with(["--force-with-lease=b:HEAD"], unreachable),
+        run_with(["--rebased-from=abc1234", "extra"], unreachable),
+        run_with(["--rebased-from=HEAD"], unreachable),
     )
 
     assert observed == (
@@ -271,8 +312,8 @@ def test_main_returns_2_on_a_failed_event_write_bad_tunable_or_bad_argument_and_
          [record("push-rejected", remote_sha="", error=rejected)]),
         (2, [], "push-branch.sh: VERI_PUSH_RETRIES must be a non-negative integer, got 'x'\n", []),
         (2, [], "push-branch.sh: VERI_PUSH_BACKOFF must be a non-negative integer, got '-1'\n", []),
-        (2, [], bad_argument.format("--force-with-lease=b:abc1234 extra"), []),
-        (2, [], bad_argument.format("--force-with-lease=b:HEAD"), []),
+        (2, [], bad_argument.format("--rebased-from=abc1234 extra"), []),
+        (2, [], bad_argument.format("--rebased-from=HEAD"), []),
     )
 
 

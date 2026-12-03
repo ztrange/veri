@@ -164,13 +164,3 @@ def test_main_tree_from_files_with_no_repository_above_start_answers_start_itsel
     (tmp_path / "x").mkdir()
 
     assert run_dir.main_tree_from_files(tmp_path / "x") == str(tmp_path / "x")
-
-
-def test_5049_record_pushed_writes_the_sha_where_the_runs_tdd_exists_and_nothing_where_it_does_not(tmp_path):
-    run_dir = importlib.import_module("veri.run_dir")
-    (tmp_path / "run" / ".tdd").mkdir(parents=True)
-
-    run_dir.record_pushed(str(tmp_path / "run"), "abc1234")
-    run_dir.record_pushed(str(tmp_path / "bare"), "abc1234")
-
-    assert (run_dir.pushed_sha(str(tmp_path / "run")), (tmp_path / "bare").exists()) == ("abc1234", False)

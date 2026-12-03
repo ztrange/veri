@@ -288,7 +288,7 @@ def check_readiness(user_answer=""):
 # The calls PREFLIGHT.md step 3 names for a worktree issue-worktree.sh handed back, in the order this script makes them
 # (RP4, RP5); unit/test_preflight_steps.py fails when one of them is missing here (RP15).
 HANDED_BACK = ("resume-clean.sh", "rebase-onto-default.sh", "event.sh resume-rebase",
-               "tests-frozen.sh rerecord-rebased", "push-branch.sh --force-with-lease")
+               "tests-frozen.sh rerecord-rebased", "push-branch.sh --rebased-from")
 
 # What step 3 settles for the rest of the run (RP6, RP7): "run", resume or fresh; and for a handed-back worktree the
 # paths resume-clean.sh printed under "stray", and under "rebased_from" the pre-rebase sha when the rebase moved the
@@ -314,15 +314,12 @@ def handed_back(n, wt, ledger):
     checked(3, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
 
 
-def leased_push(wt):
-    """Publish a resume rebase that moved the branch, once the fast tier is green: the lease pinned to the sha this
-    run's own last landed push left on the remote (`.tdd/pushed-sha`), never a bare force, and only from a clean tree
-    (RP5, RP10)."""
+def leased_push(wt, pre):
+    """Publish a resume rebase that moved the branch, once the fast tier is green: push-branch.sh leases on origin's
+    tracking ref only when the pre-rebase sha holds it, never a bare force, and only from a clean tree (RP5, RP10)."""
     if checked(3, "git", "status", "--porcelain", cwd=wt).strip():
         raise Stop(3, "tree-check", 1)
-    branch = checked(3, "git", "rev-parse", "--abbrev-ref", "HEAD", cwd=wt).strip()
-    remote = run_dir.pushed_sha(wt)
-    checked(3, script("push-branch.sh"), "--force-with-lease=%s:%s" % (branch, remote), cwd=wt)
+    checked(3, script("push-branch.sh"), "--rebased-from=%s" % pre, cwd=wt)
 
 
 def recorded_base(n, wt, main):
@@ -446,7 +443,7 @@ def start_full(n, wt, fast, body_file, fast_began, code, detect, env):
         return stopped(3, "detach-command.sh wait", code)
     baseline = 0 if fast_began is None else math.ceil(time.monotonic() - fast_began)
     if CARRIED.get("rebased_from"):
-        leased_push(wt)
+        leased_push(wt, CARRIED["rebased_from"])
     if body_file is None:
         body_file = issue_body(n, wt)
     full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()

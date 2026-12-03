@@ -433,10 +433,12 @@ def test_step_1_run_from_a_subdirectory_passes_a_worktree_registered_under_the_r
     assert step_one_in(repo / "src", monkeypatch) is None
 
 
-@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --force-with-lease and git against a bare origin, all "
-                     "real, in a handed-back worktree of a pushed run branch carrying an unpushed local commit")
-def test_5049_a_resume_rebase_over_an_unpushed_commit_pushes_the_rebased_branch_without_a_refusal(
-        tmp_path, monkeypatch, run_cli):
+@pytest.mark.process("rebase-onto-default.sh, push-branch.sh --rebased-from and git against a bare origin, all "
+                     "real, in a handed-back worktree of a pushed run branch")
+@pytest.mark.parametrize("reached_origin", ["pushed, then an unpushed local commit",
+                                            "push-branch.sh, then a commit BAIL.md step 5 pushed with git push -u"])
+def test_5049_a_resume_rebase_over_a_moved_main_pushes_the_rebased_branch_without_a_refusal(
+        tmp_path, monkeypatch, run_cli, reached_origin):
     preflight = importlib.import_module("veri.preflight")
     real = preflight.run_script
     identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
@@ -462,13 +464,21 @@ def test_5049_a_resume_rebase_over_an_unpushed_commit_pushes_the_rebased_branch_
     (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n")
     (wt / "work.txt").write_text("work\n")
     for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
-                 ["commit", "-q", "-m", "work"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
+                 ["commit", "-q", "-m", "work"]):
         run(*args, cwd=wt)
-    pushed = run("rev-parse", "tdd/12-x", cwd=origin).strip()
-    (wt / ".tdd" / "pushed-sha").write_text(pushed + "\n")  # what push-branch.sh records on a landed push
-    (wt / "unpushed.txt").write_text("unpushed\n")
-    for args in (["add", "-A"], ["commit", "-q", "-m", "chore: a conductor commit never pushed (#12)"]):
-        run(*args, cwd=wt)
+    (wt / "later.txt").write_text("later\n")
+    if reached_origin.startswith("pushed"):
+        run("push", "-q", "-u", "origin", "tdd/12-x", cwd=wt)
+        for args in (["add", "-A"], ["commit", "-q", "-m", "chore: a conductor commit never pushed (#12)"]):
+            run(*args, cwd=wt)
+    else:
+        monkeypatch.setattr(importlib.import_module("veri.pointer_comment"), "after_push", lambda: None)
+        pushed = run_cli(importlib.import_module("veri.push_branch"), [], cwd=str(wt),
+                         env={**identity, "VERI_ISSUE": "12", "VERI_ACTOR": "conductor", "VERI_PUSH_RETRIES": "0"})
+        assert pushed[0] == 0, pushed
+        for args in (["add", "-A"], ["commit", "-q", "-m", "chore: the bail's ledger commit (#12)"],
+                     ["push", "-q", "-u", "origin", "tdd/12-x"]):
+            run(*args, cwd=wt)
     pre = run("rev-parse", "HEAD", cwd=wt).strip()
     (other / "moved.txt").write_text("moved\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "main moved"], ["push", "-q", "origin", "HEAD:main"]):
@@ -495,6 +505,6 @@ def test_5049_a_resume_rebase_over_an_unpushed_commit_pushes_the_rebased_branch_
 
     events = wt / ".tdd" / "events.jsonl"
     tip = run("rev-parse", "HEAD", cwd=wt).strip()
-    assert pre != pushed and tip != pre
+    assert tip != pre
     assert (code, run("rev-parse", "tdd/12-x", cwd=origin).strip(),
             events.is_file() and "push-rejected" in events.read_text()) == (0, tip, False), out + err

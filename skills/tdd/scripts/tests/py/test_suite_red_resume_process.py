@@ -192,7 +192,6 @@ def test_2884_rebased_tip_exit_0_records_the_pre_rebase_sha_in_rebase_lease_besi
     git(repo, "commit", "-q", "-m", "feat: main moved (#1)")
     red = tmp_path / "red"
     red.write_text("test_a.py — FAIL a\n")
-    (repo / ".tdd" / "pushed-sha").write_text(pre_rebase + "\n")
 
     ran = script("suite-red-resume.sh", "rebased-tip", str(ledger), str(red), pre_rebase, cwd=repo)
 
@@ -435,7 +434,7 @@ def test_3113_test_only_exits_0_for_an_untracked_test_file(tmp_path):
 
 @pytest.mark.process("suite-red-resume.sh and push-branch.sh against a bare origin, all real, over a pushed run branch "
                      "carrying an unpushed local commit and rebased onto a moved main")
-def test_5049_rebased_tip_leases_on_the_pushed_sha_so_the_push_over_an_unpushed_commit_lands(tmp_path):
+def test_5049_rebased_tip_records_the_pre_rebase_sha_so_the_push_over_an_unpushed_commit_lands(tmp_path):
     origin, wt = tmp_path / "origin.git", tmp_path / "wt"
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
     git(tmp_path, "clone", "-q", str(origin), str(wt))
@@ -451,7 +450,6 @@ def test_5049_rebased_tip_leases_on_the_pushed_sha_so_the_push_over_an_unpushed_
     git(wt, "add", "-A")
     git(wt, "commit", "-q", "-m", "work")
     git(wt, "push", "-q", "-u", "origin", "tdd/42-x")
-    pushed = git(wt, "rev-parse", "HEAD").strip()
     (wt / "unpushed.txt").write_text("unpushed\n")
     git(wt, "add", "-A")
     git(wt, "commit", "-q", "-m", "chore: a conductor commit never pushed (#42)")
@@ -462,7 +460,6 @@ def test_5049_rebased_tip_leases_on_the_pushed_sha_so_the_push_over_an_unpushed_
     git(wt, "commit", "-q", "-m", "feat: main moved (#1)")
     git(wt, "push", "-q", "origin", "main")
     git(wt, "checkout", "-q", "tdd/42-x")
-    (wt / ".tdd" / "pushed-sha").write_text(pushed + "\n")
     git(wt, "rebase", "-q", "main")
     tip = git(wt, "rev-parse", "HEAD").strip()
     red = tmp_path / "red"

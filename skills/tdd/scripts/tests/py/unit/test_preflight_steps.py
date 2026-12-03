@@ -17,7 +17,7 @@ def test_3771_steps_list_names_exactly_the_numbered_steps_of_preflight_md():
 
 # The calls PREFLIGHT.md step 3 names for a worktree issue-worktree.sh handed back (RP15).
 HANDED_BACK_IN_STEP_3 = ("resume-clean.sh", "rebase-onto-default.sh", "event.sh resume-rebase",
-                         "tests-frozen.sh rerecord-rebased", "push-branch.sh --force-with-lease")
+                         "tests-frozen.sh rerecord-rebased", "push-branch.sh --rebased-from")
 
 
 def test_4023_every_call_preflight_md_step_3_names_for_a_handed_back_worktree_is_in_the_scripts_ordered_list():

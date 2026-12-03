@@ -49,7 +49,7 @@ def run(n):
             os.remove(fused.wait_record(wt, n, NAME))
             if code != 0:
                 raise fused.Stop("1", "detach-command.sh wait %s exit %d" % (RUN % n, code), code)
-        push(wt)
+        push(wt, values["rebased_from"])
     skip(wt, n)
     return fused.settle(wt, n, NAME, ["%s=%s" % (key, values[key]) for key in
                                       ("rebased", "rebased_from", "rebased_tip_suite")])
@@ -155,15 +155,13 @@ def commit(wt, n, regraded):
         answered("git", "commit", "-q", "-m", SUBJECT % n, "--", *regraded, cwd=wt)
 
 
-def push(wt):
+def push(wt, pre):
     """The tree check immediately before the push (RB6, D10), any path at all refusing it (the regrade commit left its
-    GRADED files clean), then the push under the lease pinned to the sha this run's own last landed push left on the
-    remote, `.tdd/pushed-sha` (RB5)."""
+    GRADED files clean), then the push of the branch rebased from <pre>, which push-branch.sh leases on origin's
+    tracking ref only when <pre> holds it (RB5)."""
     if porcelain(wt):
         raise fused.Stop("1", "tree-check", 1)
-    branch = answered("git", "branch", "--show-current", cwd=wt).strip()
-    remote = run_dir.pushed_sha(wt)
-    fused.checked("1", fused.script("push-branch.sh"), "--force-with-lease=%s:%s" % (branch, remote), cwd=wt)
+    fused.checked("1", fused.script("push-branch.sh"), "--rebased-from=%s" % pre, cwd=wt)
 
 
 def skip(wt, n):

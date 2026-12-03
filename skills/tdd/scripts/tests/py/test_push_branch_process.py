@@ -160,7 +160,7 @@ def test_a_push_to_a_missing_origin_sleeps_the_backoff_the_case_sets_and_never_t
 
 
 @pytest.mark.process("git push --force-with-lease to a bare repository")
-def test_force_with_lease_replaces_a_remote_still_at_the_sha_refuses_one_that_has_moved_on_and_with_no_argument_replaces_nothing(
+def test_rebased_from_replaces_a_remote_its_pre_rebase_history_holds_refuses_one_another_writer_moved_and_never_forces(
         tmp_path, run_cli, push_branch):
     branch = "tdd/238-lease"
     env = {**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}
@@ -171,28 +171,76 @@ def test_force_with_lease_replaces_a_remote_still_at_the_sha_refuses_one_that_ha
         git(repo, "push", "-q", "origin", branch)
         return remote, repo, git(repo, "rev-parse", "HEAD")
 
+    def moved_by_another_writer(repo, seen):
+        moved = git(repo, "commit-tree", "-p", seen, "-m", "someone else's push", seen + "^{tree}")
+        git(repo, "push", "-q", "origin", "%s:refs/heads/%s" % (moved, branch))
+        return moved
+
     remote, repo, seen = fixture("holds")
     git(repo, "commit", "-q", "--amend", "-m", "rebased")
-    held = run_cli(push_branch, ["--force-with-lease=%s:%s" % (branch, seen)], env=env, cwd=repo)
+    held = run_cli(push_branch, ["--rebased-from=%s" % seen], env=env, cwd=repo)
     replaced = remote_at(remote, branch) == git(repo, "rev-parse", "HEAD")
 
-    remote, repo, seen = fixture("stale")
-    moved = git(repo, "commit-tree", "-p", seen, "-m", "someone else's push", seen + "^{tree}")
-    git(repo, "push", "-q", "origin", "%s:refs/heads/%s" % (moved, branch))
+    remote, repo, seen = fixture("unseen")
+    moved = moved_by_another_writer(repo, seen)
+    git(repo, "update-ref", "refs/remotes/origin/%s" % branch, seen)
     git(repo, "commit", "-q", "--amend", "-m", "rebased")
-    stale = run_cli(push_branch, ["--force-with-lease=%s:%s" % (branch, seen)], env=env, cwd=repo)
-    after_stale = remote_at(remote, branch)
+    unseen = run_cli(push_branch, ["--rebased-from=%s" % seen], env=env, cwd=repo)
+    after_unseen = remote_at(remote, branch)
     plain = run_cli(push_branch, [], env=env, cwd=repo)
     after_plain = remote_at(remote, branch)
     forced = run_cli(push_branch, ["--force"], env=env, cwd=repo)
     after_forced = remote_at(remote, branch)
 
     assert held[0] == 0 and replaced
-    assert stale[0] == 1 and after_stale == moved
+    assert unseen[0] == 1 and after_unseen == moved
     assert plain[0] == 1 and after_plain == moved
-    assert forced == (2, "", "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '--force'\n"
-                             "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n")
+    assert forced == (2, "", "push-branch.sh: the only argument is --rebased-from=<sha>, got '--force'\n"
+                             "usage: push-branch.sh [--rebased-from=<sha>]\n")
     assert after_forced == moved
+
+
+@pytest.mark.process("git fetch then git push --force-with-lease to a bare repository")
+def test_5049_a_rebased_from_push_whose_fetched_tracking_ref_is_not_in_the_pre_rebase_history_is_refused_with_no_push(
+        tmp_path, run_cli, push_branch, events):
+    remote = bare(tmp_path / "origin.git")
+    repo = run_repo(tmp_path / "work", remote)
+    git(repo, "push", "-q", "origin", BRANCH)
+    pre = git(repo, "rev-parse", "HEAD")
+    moved = git(repo, "commit-tree", "-p", pre, "-m", "someone else's push", pre + "^{tree}")
+    git(repo, "push", "-q", "origin", "%s:refs/heads/%s" % (moved, BRANCH))
+    git(repo, "update-ref", "refs/remotes/origin/%s" % BRANCH, pre)
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "commit", "-q", "--amend", "-m", "rebased")
+
+    code, out, err = run_cli(push_branch, ["--rebased-from=%s" % pre],
+                             env={**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}, cwd=repo)
+
+    assert (code, out, remote_at(remote)) == (1, "", moved)
+    assert "origin/%s at %s is not in the pre-rebase history %s" % (BRANCH, moved, pre) in err
+    assert [r["remote_sha"] for r in events.records(repo) if r["event"] == "push-rejected"] == [moved]
+
+
+@pytest.mark.process("git push --force-with-lease to a bare repository")
+def test_5049_a_rebased_from_push_with_no_tracking_ref_lands_where_origin_lacks_the_branch_and_is_refused_where_it_has_it(
+        tmp_path, run_cli, push_branch):
+    env = {**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}
+    absent_remote = bare(tmp_path / "absent.git")
+    absent = run_repo(tmp_path / "absent", absent_remote)
+    pre = git(absent, "rev-parse", "HEAD")
+    git(absent, "commit", "-q", "--amend", "-m", "rebased")
+    landed = run_cli(push_branch, ["--rebased-from=%s" % pre], env=env, cwd=absent)
+
+    present_remote = bare(tmp_path / "present.git")
+    present = run_repo(tmp_path / "present", present_remote)
+    git(present, "push", "-q", "origin", BRANCH)
+    git(present, "update-ref", "-d", "refs/remotes/origin/%s" % BRANCH)
+    held = git(present, "rev-parse", "HEAD")
+    git(present, "commit", "-q", "--amend", "-m", "rebased")
+    refused = run_cli(push_branch, ["--rebased-from=%s" % held], env=env, cwd=present)
+
+    assert (landed[0], remote_at(absent_remote)) == (0, git(absent, "rev-parse", "HEAD"))
+    assert (refused[0], remote_at(present_remote)) == (1, held)
 
 
 @pytest.mark.process("push-branch.sh run through a symlink to the skill directory from another working directory")
@@ -215,15 +263,15 @@ def test_cli_run_through_a_symlink_from_another_directory_answers_as_in_place_re
 
 def test_a_bad_argument_and_a_bad_push_retries_each_exit_2_with_nothing_on_stdout_and_their_stderr_text(
         tmp_path, run_cli, push_branch):
-    usage = "usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]\n"
-    only = "push-branch.sh: the only argument is --force-with-lease=<branch>:[<sha>], got '%s'\n"
+    usage = "usage: push-branch.sh [--rebased-from=<sha>]\n"
+    only = "push-branch.sh: the only argument is --rebased-from=<sha>, got '%s'\n"
 
     answers = {argv[0]: run_cli(push_branch, argv, env={"VERI_PUSH_BACKOFF": "0"}, cwd=tmp_path)
-               for argv in (["--bogus"], ["--force-with-lease"], ["--force-with-lease=tdd/1-x"])}
+               for argv in (["--bogus"], ["--force-with-lease=tdd/1-x:abc1234"], ["--rebased-from=HEAD"])}
     tunable = run_cli(push_branch, [], env={"VERI_PUSH_RETRIES": "x", "VERI_PUSH_BACKOFF": "0"}, cwd=tmp_path)
 
     assert answers == {arg: (2, "", only % arg + usage)
-                       for arg in ("--bogus", "--force-with-lease", "--force-with-lease=tdd/1-x")}
+                       for arg in ("--bogus", "--force-with-lease=tdd/1-x:abc1234", "--rebased-from=HEAD")}
     assert tunable == (2, "", "push-branch.sh: VERI_PUSH_RETRIES must be a non-negative integer, got 'x'\n")
 
 
@@ -257,7 +305,7 @@ def test_a_push_under_the_rebase_lease_that_lands_removes_the_lease_file_so_the_
 
 
 @pytest.mark.process("git push --force-with-lease to a bare repository")
-def test_force_with_lease_naming_a_sha_the_remote_never_had_pushes_under_the_sha_the_rebase_lease_records(
+def test_rebased_from_naming_a_sha_the_remote_never_had_pushes_under_the_sha_the_rebase_lease_records(
         tmp_path, run_cli, push_branch):
     remote = bare(tmp_path / "origin.git")
     repo = run_repo(tmp_path / "work", remote)
@@ -266,7 +314,7 @@ def test_force_with_lease_naming_a_sha_the_remote_never_had_pushes_under_the_sha
     git(repo, "commit", "-q", "--amend", "-m", "rebased")
     never_had = git(repo, "commit-tree", "-m", "a later rebase's pre-rebase sha", "HEAD^{tree}")
 
-    code, _, _ = run_cli(push_branch, ["--force-with-lease=%s:%s" % (BRANCH, never_had)],
+    code, _, _ = run_cli(push_branch, ["--rebased-from=%s" % never_had],
                          env={**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}, cwd=repo)
 
     assert (code, remote_at(remote)) == (0, git(repo, "rev-parse", "HEAD"))
@@ -342,50 +390,3 @@ def test_a_failed_push_leaves_the_lease_so_the_next_push_with_origin_back_replac
 
     assert (failed[0], lease_after_failure, remote_after_failure) == (0, pre, pre)
     assert (pushed[0], remote_at(remote), lease.exists()) == (0, git(repo, "rev-parse", "HEAD"), False)
-
-
-@pytest.mark.process("git push --force-with-lease to a bare repository")
-def test_5049_force_with_lease_with_nothing_after_the_colon_lands_a_branch_the_remote_lacks(
-        tmp_path, run_cli, push_branch):
-    remote = bare(tmp_path / "origin.git")
-    repo = run_repo(tmp_path / "work", remote)
-
-    code, _, _ = run_cli(push_branch, ["--force-with-lease=%s:" % BRANCH],
-                         env={**LANDED_ENV, "VERI_PUSH_RETRIES": "0"}, cwd=repo)
-
-    assert (code, remote_at(remote)) == (0, git(repo, "rev-parse", "HEAD"))
-
-
-@pytest.mark.process("git push to a bare repository, landed, then refused once another writer moved the branch")
-def test_5049_a_landed_push_records_head_in_pushed_sha_and_a_refused_one_leaves_that_record(
-        tmp_path, run_cli, push_branch):
-    remote = bare(tmp_path / "origin.git")
-    repo = run_repo(tmp_path / "work", remote)
-    record = repo / ".tdd" / "pushed-sha"
-    landed = git(repo, "rev-parse", "HEAD")
-
-    first = run_cli(push_branch, [], env=LANDED_ENV, cwd=repo)[0]
-    recorded = record.read_text() if record.exists() else None
-    writer = tmp_path / "writer"
-    subprocess.run(["git", "clone", "-q", "-b", BRANCH, str(remote), str(writer)], check=True, capture_output=True)
-    commit_all(writer, "another writer", **{"theirs.txt": "theirs\n"})
-    git(writer, "push", "-q", "origin", BRANCH)
-    commit_all(repo, "feat: the next step (#191)", **{"next.txt": "next\n"})
-    refused = run_cli(push_branch, ["--force-with-lease=%s:%s" % (BRANCH, landed)], env=LANDED_ENV, cwd=repo)[0]
-
-    assert (first, recorded) == (0, landed + "\n")
-    assert (refused, record.read_text(), remote_at(remote)) == (1, landed + "\n", git(writer, "rev-parse", "HEAD"))
-
-
-@pytest.mark.process("git push to a bare repository from a clone with no .tdd/ directory")
-def test_5049_a_landed_push_from_a_tree_with_no_run_state_directory_creates_none(tmp_path, run_cli, push_branch):
-    remote = bare(tmp_path / "origin.git")
-    repo = tmp_path / "plain"
-    new_repo(repo)
-    commit_all(repo, "initial", **{"a.txt": "a\n"})
-    git(repo, "checkout", "-q", "-b", BRANCH)
-    git(repo, "remote", "add", "origin", str(remote))
-
-    code = run_cli(push_branch, [], env=LANDED_ENV, cwd=repo)[0]
-
-    assert (code, remote_at(remote), (repo / ".tdd").exists()) == (0, git(repo, "rev-parse", "HEAD"), False)

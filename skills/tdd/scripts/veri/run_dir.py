@@ -130,22 +130,3 @@ def issue_file(run, issue, suffix=""):
 def ledger(run, issue):
     """`<run>/.tdd/issue-<issue>.md`: the run's committed ledger. str, never raises."""
     return issue_file(run, issue, ".md")
-
-
-def pushed_sha(run):
-    """The sha `<run>/.tdd/pushed-sha` holds, stripped: the commit this run's own last landed push left on the remote,
-    the only lease a rewritten history pushes under; "" when the file is absent, a lease on the branch's absence."""
-    try:
-        with open(run_file(run, "pushed-sha"), encoding="utf-8") as f:
-            return f.read().strip()
-    except FileNotFoundError:
-        return ""
-
-
-def record_pushed(run, sha):
-    """Write <sha> to `<run>/.tdd/pushed-sha`, the commit a landed push of the run's branch left on the remote, which
-    pushed_sha reads back as the next rewritten push's lease. Nothing where `<run>/.tdd/` does not exist."""
-    record = run_file(run, "pushed-sha")
-    if os.path.isdir(os.path.dirname(record)):
-        with open(record, "w", encoding="utf-8") as f:
-            f.write(sha + "\n")

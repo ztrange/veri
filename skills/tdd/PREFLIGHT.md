@@ -150,15 +150,11 @@ by the steps below. Steps 1 to 7 stay stated here.
    (round up). This measurement is free — the run happens anyway — and it is taken once, so
    a suite that gets slower mid-run does not move the timeout under a leaf.
    Once that baseline is green, a resume rebase that moved the branch is published with
-   `$S/push-branch.sh --force-with-lease=<branch>:<pushed-sha>`, where `<pushed-sha>` is the sha
-   `.tdd/pushed-sha` holds: `push-branch.sh` writes HEAD there after every push that lands, so it is
-   the commit this run's own last landed push left on the remote. With no record the lease is on the
-   branch's absence (`<branch>:`), which a branch already on the remote refuses: the push fails closed.
-   The lease is not `<pre-rebase-sha>`, since a commit made since the last push, still unpushed, would
-   make that lease refuse this run's own push; nor `refs/remotes/origin/<branch>`, since any `git fetch`
-   moves that ref onto another writer's commit. The push is never a bare force: the pinned lease
-   refuses it when the remote branch is no longer the commit this run last pushed, so another writer's
-   push is refused rather than clobbered.
+   `$S/push-branch.sh --rebased-from=<pre-rebase-sha>`, where `<pre-rebase-sha>`
+   is the HEAD recorded before `rebase-onto-default.sh` ran. It is never a bare force: it leases on
+   `refs/remotes/origin/<branch>` only when that sha is in `<pre-rebase-sha>`'s history, on the
+   branch being absent from origin when there is no such ref, and otherwise refuses with no push
+   (exit 1, a `push-rejected` event), since a tracking sha the pre-rebase history lacks is a commit another writer pushed.
 
    **Then time the full tier too.** Get its command from
    `$S/detect-test-command.sh --tier all --issue "$body"`, run it once through `detach-command.sh` in the same start-then-wait shape as the preflight baseline, its wait too `VERI_ISSUE=<n> $S/detach-command.sh wait <name> --alone '<alone-cmd>'`,

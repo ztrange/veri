@@ -1,9 +1,10 @@
 #!/bin/sh
 # push-branch.sh — copy the run's branch to the remote, from the worktree it runs in: a shim over veri/push_branch.py.
 #
-# usage: push-branch.sh [--force-with-lease=<branch>:[<sha>]]
-#          --force-with-lease replaces the remote copy only if it is still at <sha>, or, with <sha> empty, only if
-#          <branch> is absent there. Never a bare force. A push that lands records HEAD in .tdd/pushed-sha.
+# usage: push-branch.sh [--rebased-from=<sha>]
+#          --rebased-from=<sha> pushes a branch rebased from <sha>, its pre-rebase HEAD, under a lease on
+#          refs/remotes/origin/<branch>, only when that sha is in <sha>'s history; with no such ref, a lease on the
+#          branch being absent from origin; else no push, exit 1. Never a bare force.
 # Exit:    0 pushed, or origin unreachable after the retries (recorded push-failed); 1 a non-fast-forward
 #          or stale-lease rejection (recorded push-rejected); 2 a bad argument, a bad tunable or a failed
 #          event write
