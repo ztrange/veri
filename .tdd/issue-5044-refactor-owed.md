@@ -1,0 +1,2 @@
+### A `run-step.sh <n>` call with no `--from`, when `.tdd/issue-<n>-green-half-wait` (this conductor's) names a leaf and `.tdd/leaf.owner` names a live pid, calls `green-half.sh` first and never `red-half.sh` ⟦criterion 1⟧
+- test-only | Large Module: Move Function — skills/tdd/scripts/tests/py/unit/test_run_step.py is 1263 lines; splitting its cases by concern into sibling test files would change only files under tests/ and predates this cycle
