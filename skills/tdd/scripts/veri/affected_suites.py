@@ -360,7 +360,7 @@ def main(argv):
             placed += existing(PYFLAKES_GATE)
         if fnmatch.fnmatch(unquoted(f), VERI_MODULES):
             placed += existing(INDEX_NAMES_AUDIT)
-        if any(fnmatch.fnmatch(unquoted(f), PY_TESTS + p) for p in ("/test_*_process.py", "/unit/test_*.py")):
+        if any(fnmatch.fnmatch(unquoted(f), PY_TESTS + p) for p in ("/test_*.py", "/unit/test_*.py")):
             placed += existing(LOCAL_STUB_AUDIT)
         try:
             placed += suite_of(f, revisions)
