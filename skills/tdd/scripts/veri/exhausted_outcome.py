@@ -63,7 +63,7 @@ def _resolved(path, root):
 
 
 def _step_ahead_case(line, value, red, sep, root):
-    """The case a STEP_AHEAD value names, quoted when spaced; None when it is the red test itself;
+    """The case a STEP_AHEAD value names, never quoted; None when it is the red test itself;
     2 after refusing the line."""
     if b"::" not in value:
         if os.fsdecode(value) == red:
@@ -85,8 +85,7 @@ def _step_ahead_case(line, value, red, sep, root):
         return _refuse("names no existing file", line)
     if not file_defines(file, names[-1], [] if js else names[:-1]):
         return _refuse("names a case its file does not define", line)
-    case = os.fsencode("::".join([file, *names]) + param)
-    return b"'" + case + b"'" if b" " in case else case
+    return os.fsencode("::".join([file, *names]) + param)
 
 
 def step_ahead(red_test_id):

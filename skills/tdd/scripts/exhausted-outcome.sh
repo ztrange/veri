@@ -23,9 +23,11 @@
 # --step-ahead <red-test-id>, run only after the plain read exits 3: reads the leaf's `STEP_AHEAD: <file>::<case>` lines,
 # the older cases a test-only step ahead of this one would update.
 # stdout:  one line `prep <file>::<case> …` naming each once, rebuilt from its checked parts (a
-#          [param] is checked against the grammar only), skipping <red-test-id>'s case · or nothing.
+#          [param] is checked against the grammar only), printed bare, never quoted, skipping
+#          <red-test-id>'s case · or nothing.
 # exit:    0 printed · 3 no line remains · 2 a value with no `::`, not of the form
-#          <path>::<name>[::<name>…][[param]], naming a path outside the working tree, naming no
+#          <path>::<name>[::<name>…][[param]] (each name [A-Za-z_]\w*; for a *.test|spec.[jt]sx? file
+#          [\w ,-]+, spaces allowed, no param, describe chain not checked), naming a path outside the working tree, naming no
 #          existing file, or naming a case its file
 #          (or, for a class id, its class chain) does not define (stdout empty, stderr naming the line).
 #

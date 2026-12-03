@@ -248,7 +248,8 @@ answer. Each is a branch of its own:
   $S/exhausted-outcome.sh --step-ahead '<target-test-id>' < .tdd/develop-exhausted.out > .tdd/exhausted-answer.txt 2> .tdd/exhausted-step-ahead.err; echo $?
   ```
   - **its exit 0 — a step ahead.** `.tdd/exhausted-answer.txt` holds one `prep <file>::<case> …`
-    line: act on it as *The `prep` answer* paragraph above says — discard the stuck step's
+    line, its ids bare: a Jest/Vitest id may hold spaces, so paste the text after `prep ` whole into
+    the step's `'<text>'`, never split on spaces (it holds no quote). Act on it as *The `prep` answer* paragraph above says — discard the stuck step's
     uncommitted work, insert one `⟦diff-checked⟧ ⟦added⟧` step before the stuck step, commit
     the ledger, and on `add-ledger-step.sh` exit 1 bail `step-add-declined`, on exit 2 judge, then bail, `step-add-refused` —
     writing the `reroute` event with `at=exhausted`:
