@@ -1,6 +1,6 @@
 # Plan for #5066 — skill-edit-step.sh relaunches verify-trace-rows naming a prose word as a claim, and reads the id-first answer that follows as no line for every claim, bailing no-verdict
 
-- [x] A trace answer of one id-first line per asked claim (`ON6 NOT-CODE`, `S1 TRACED <file>:<line>`, ...) is read as those claims answered: `_trace` in `skills/tdd/scripts/veri/skill_edit_step.py` returns the UNTRACED lines (none for an all-TRACED/NOT-CODE answer) instead of `None`, so the step does not bail `no-verdict` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] A trace answer of one id-first line per asked claim (`ON6 NOT-CODE`, `S1 TRACED <file>:<line>`, ...) is read as those claims answered: `_trace` in `skills/tdd/scripts/veri/skill_edit_step.py` returns the UNTRACED lines (none for an all-TRACED/NOT-CODE answer) instead of `None`, so the step does not bail `no-verdict` ⟦criterion 1⟧
 - [ ] An id-first trace answer that leaves one asked claim out is still read as no answer: `_trace` returns `None` (no-verdict, exit 2) and the missing claim is named among the claims with no line ⟦criterion 2⟧
 - [ ] An id-first trace answer that answers one asked claim twice is still read as no answer: `_trace` returns `None` (no-verdict, exit 2) and that claim is named as answered more than once ⟦criterion 2⟧
 - [ ] An id-first trace answer whose `TRACED` line carries no `<file>:<line>` (e.g. `S1 TRACED somewhere`) is still read as no answer: `skill-edit-step.sh` bails `no-verdict` (exit 2) and its no-verdict line names that claim (`S1`) ⟦criterion 2⟧
