@@ -19,6 +19,7 @@ from paths import PY_TESTS
 
 USAGE = "usage: affected-suites.sh <base>..<head>"
 SCRIPTS = "skills/tdd/scripts"
+VERI_MODULES = SCRIPTS + "/veri/*.py"
 PYTEST_DIRS = (PY_TESTS, PY_TESTS + "/unit")
 PYFLAKES_GATE = os.path.dirname(PY_TESTS) + "/py/test_ruff_tree_audit_process.py"
 INDEX_NAMES_AUDIT = os.path.dirname(PY_TESTS) + "/py/unit/test_index_names_match_use.py"
@@ -197,7 +198,7 @@ def tree_index():
     cwd = os.getcwd()
     if cwd not in TREES:
         imports = {}
-        for p in suites(SCRIPTS + "/veri/*.py") + suites(SCRIPTS + "/tests/leg/*.py"):
+        for p in suites(VERI_MODULES) + suites(SCRIPTS + "/tests/leg/*.py"):
             for imported in dict.fromkeys(IMPORT.findall(read(p) or b"")):
                 imports.setdefault(imported.decode(), []).append(basename(p, ".py"))
         shims = {}
@@ -261,7 +262,7 @@ def suite_of(f, revisions=None):
             if has_line(script, line):
                 found += suite_of(script)
         return found
-    if match(SCRIPTS + "/veri/*.py", SCRIPTS + "/tests/leg/*.py"):  # tests/leg/: the pytest leg, out of veri/ (#4051)
+    if match(VERI_MODULES, SCRIPTS + "/tests/leg/*.py"):  # tests/leg/: the pytest leg, out of veri/ (#4051)
         name = basename(f, ".py")
         return pytest_files_of(name)
     if match(SCRIPTS + "/*.sh"):
@@ -354,7 +355,7 @@ def main(argv):
     for f in files.split("\n"):
         if unquoted(f).endswith(".py"):  # the pyflakes gate checks every .py file, a test file's included (#4746)
             placed += existing(PYFLAKES_GATE)
-        if fnmatch.fnmatch(unquoted(f), SCRIPTS + "/veri/*.py"):
+        if fnmatch.fnmatch(unquoted(f), VERI_MODULES):
             placed += existing(INDEX_NAMES_AUDIT)
         try:
             placed += suite_of(f, revisions)
