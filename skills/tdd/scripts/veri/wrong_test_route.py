@@ -507,7 +507,7 @@ def main(argv):
         if where is None:
             write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
             return 2
-    fixture = None if case is not None or rerouted else _fixture(argv[0], argv[1])
+    fixture = None if case is not None or rerouted or "⟦fixture-repair⟧" in step else _fixture(argv[0], argv[1])
     if fixture is not None:
         write(sys.stdout, "fixture %s %s" % fixture)
         return 0
