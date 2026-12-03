@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import sys
+import types
 from datetime import datetime
 
 import pytest
@@ -2011,6 +2012,74 @@ def test_5027_main_skips_a_solvable_issue_whose_occupancy_check_failed_saying_so
     dispatch.main(["--target", "1"], world=world)
 
     assert (world.launched, "".join(world.said)) == (["15"], "skip 12 occupancy check failed\n")
+
+
+def test_5027_main_prints_the_occupied_skip_line_once_however_many_polls_skip_the_issue(dispatch):
+    occupied = {"queue": ["12"], "occupants": {"12": ["4242"]}}
+    world = FakeWorld(occupied, occupied, occupied)
+
+    dispatch.main(["--target", "1"], world=world)
+
+    assert ([tick for key, tick in world.reads if key == "occupants"], "".join(world.said)) == (
+        [0, 1, 2], "skip 12 occupied by pid 4242\n")
+
+
+def test_5027_main_prints_no_queue_blocked_line_and_keeps_watching_when_every_solvable_issue_is_occupied(dispatch):
+    world = FakeWorld({"queue": ["12"], "occupants": {"12": ["4242"]}})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, world.waits, world.launched, "".join(world.said),
+            [line for line in world.notified_lines if line.startswith("queue-blocked")]) == (
+        None, 1, [], "skip 12 occupied by pid 4242\n", [])
+
+
+def test_5027_main_names_only_the_overlap_prs_in_queue_blocked_when_the_rest_of_the_queue_is_occupied(dispatch):
+    url = "https://github.com/o/r/pull/90"
+    world = FakeWorld({"queue": ["12", "15"], "overlaps": {"12": ("a.py", url)}, "occupants": {"15": None}})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, world.launched, "".join(world.said)) == (
+        0, [], f"skip 12 a.py {url}\nskip 15 occupancy check failed\nqueue-blocked {url}\n")
+
+
+def _lsof_answering(directory, stdout):
+    """A fake of lsof's runner: the process boundary only. It answers <stdout> for `lsof -t +D <directory>`."""
+    def run(argv, **kwargs):
+        assert argv == ["lsof", "-t", "+D", directory]
+        return types.SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+    return run
+
+
+def _real_world_occupied_by(monkeypatch, tmp_path, dispatch, stdout):
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["12", "15"], {}, lambda: {})
+    worktree = tmp_path / ".tdd" / "wt" / "12"
+    worktree.mkdir(parents=True)
+    real = importlib.import_module("veri.dispatch_live").occupants
+    monkeypatch.setattr(dispatch, "occupants",
+                        lambda directory: real(directory, run=_lsof_answering(str(worktree), stdout)))
+    return launches
+
+
+def test_5027_the_real_world_reads_lsof_over_the_issues_run_worktree_and_skips_an_issue_another_pid_occupies(
+        monkeypatch, capsys, tmp_path, dispatch):
+    launches = _real_world_occupied_by(monkeypatch, tmp_path, dispatch, "4242\n")
+
+    with pytest.raises(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == (["15"], "skip 12 occupied by pid 4242\n")
+
+
+def test_5027_the_real_world_launches_an_issue_whose_run_worktree_only_dispatchs_own_pid_occupies(
+        monkeypatch, capsys, tmp_path, dispatch):
+    launches = _real_world_occupied_by(monkeypatch, tmp_path, dispatch, f"{os.getpid()}\n")
+
+    with pytest.raises(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == (["12"], "")
 
 
 def test_main_has_the_skip_line_in_a_block_buffered_redirected_stdout_file_when_its_next_wait_begins_issue_3613(

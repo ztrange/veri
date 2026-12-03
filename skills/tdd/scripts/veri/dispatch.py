@@ -230,7 +230,9 @@ def _stalled(state, world):
 # The .tdd/dispatch-notified line the queue-blocked rule owns: the last line it printed, so a restarted dispatch.sh
 # prints it again only for a different set of blocking PRs. A new line is a closing line: it ends the watch (exit 0),
 # since vdev reads advice only when a closing line ends it,
-# and a fully blocked queue with no live run ends no other way.
+# and a fully blocked queue with no live run ends no other way. It names only the PRs an overlap skip found: an issue
+# skipped because its run worktree is occupied (#5027) blocks on no PR, so a queue every issue of which is occupied
+# prints no queue-blocked line and keeps watching, retrying the launch at most once per VERI_DISPATCH_OVERLAP_POLL.
 BLOCKED_LINE = "queue-blocked "
 
 
@@ -290,8 +292,9 @@ def _launch_into_a_free_slot(state, world, live):
     if state.auto:
         state.target = max(1, min(state.target, len(live) + len(free)))
     state.held_at = world.clock() if not free and (queue or live) else None
-    if queue and not free and not live and not state.pending:
-        line = BLOCKED_LINE + " ".join(sorted({world.overlap(issue, changed)[1] for issue in queue}))
+    blocking = sorted({found[1] for issue in queue if (found := world.overlap(issue, changed))})
+    if blocking and not free and not live and not state.pending:
+        line = BLOCKED_LINE + " ".join(blocking)
         lines = world.notified()
         if line not in lines:
             world.record_notified([kept for kept in lines if not kept.startswith(BLOCKED_LINE)] + [line])
