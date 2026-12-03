@@ -1263,6 +1263,9 @@ def test_5044_a_call_without_from_while_its_green_half_wait_names_a_live_leaf_ca
     assert stages.names() == ["green-half.sh", "refactor-half.sh", "step-close.sh"], err
 
 
+DEAD_PID = 2 ** 22 + 1  # above macOS's and Linux's default pid_max: no process answers `kill 0` on it
+
+
 def test_5044_a_call_without_from_while_another_conductors_green_half_wait_names_a_live_leaf_starts_at_red_half(
         step):
     import json
@@ -1270,7 +1273,7 @@ def test_5044_a_call_without_from_while_another_conductors_green_half_wait_names
     (tdd / "conductor.pid").write_text("%d\nstarted\n" % os.getpid())
     (tdd / "issue-12-green-half-wait").write_text(json.dumps(
         {"conductor": {"pid": "1", "started": "earlier"}, "at": "verdict-green", "values": {}, "step": STEP}))
-    (tdd / "leaf.owner").write_text("%d verify-green\n" % os.getpid())
+    (tdd / "leaf.owner").write_text("%d verify-green\n" % DEAD_PID)
 
     code, out, err, stages = step()
 
