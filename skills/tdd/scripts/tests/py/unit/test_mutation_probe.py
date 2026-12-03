@@ -400,3 +400,30 @@ def test_5039_main_makes_its_control_run_first_when_no_green_record_matches_the_
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
     assert (code, held) == (0, [original, b"def alpha():\n    return 2\n"]), err
     assert target.read_bytes() == original
+
+
+@pytest.mark.parametrize("record", [None, ("c" * 40, ["check"], None)], ids=["no record", "a record for another tree"])
+def test_5039_main_exits_2_naming_the_unmutated_file_and_makes_no_mutated_run_when_the_control_run_fails(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path, record
+):
+    import green_record
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
+    if record is not None:
+        sha, command, digest = record
+        green_record.write(str(tmp_path), "changed", command, sha, digest, "1 passed\n")
+    held = []
+
+    def exit_code(line, **kwargs):
+        held.append(target.read_bytes())
+        return (1, "", "")
+
+    fake_processes.answers({"check": exit_code})
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
+    assert (code, held) == (2, [original])
+    assert "mutation-probe.sh: command fails on the unmutated file" in err
+    assert target.read_bytes() == original
