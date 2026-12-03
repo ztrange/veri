@@ -1,0 +1,1 @@
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_comment_readers_trust.py — FAILED test_every_module_reading_comments_decides_trust_through_github_trusted_comment - AssertionError: the detector no longer finds [run_conductor] ⟦ci-repair⟧ ⟦criterion 3⟧
