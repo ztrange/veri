@@ -1,0 +1,1 @@
+- [ ] `skills/tdd/SCRIPTS.md`'s `verify.sh` and `run-verdict.sh` entries name `[--missing-test '<behaviour>']` in their pin form (`... --branch-base <sha> [--missing-test '<behaviour>'] pin <spec-file> <test-id>…`), so `unit/test_skill_reference_usage.py` stays green once those scripts' usage blocks name the flag ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
