@@ -264,6 +264,26 @@ def test_5019_step_ahead_refuses_a_spaced_name_on_a_python_test_file_with_the_gr
     assert (code, stdout, line in stderr, "is not a <path>::<name>" in stderr) == (2, "", True, True), stderr
 
 
+def test_5019_step_ahead_refuses_a_jest_or_vitest_name_holding_a_quote_or_a_carriage_return_its_file_defines(run_cli, tmp_path, exhausted_outcome):
+    red = _suite(tmp_path)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.test.ts").write_text(
+        'it("shows the user\'s panel", () => {});\n'
+        'it(\'shows the "empty" row\', () => {});\n'
+        'it("shows the\r panel", () => {});\n', newline="")
+    titles = ("shows the user's panel", 'shows the "empty" row', "shows the\r panel")
+    lines = [f"STEP_AHEAD: src/a.test.ts::{title}" for title in titles]
+
+    defined = [importlib.import_module("veri.case_reader").file_defines(str(tmp_path / "src" / "a.test.ts"), title)
+               for title in titles[:2]]
+    results = {line: run_cli(exhausted_outcome, ["--step-ahead", red], stdin=line + "\n", cwd=tmp_path)
+               for line in lines}
+
+    assert defined == [True, True]
+    assert {line: (code, stdout, line in stderr, "is not a <path>::<name>" in stderr)
+            for line, (code, stdout, stderr) in results.items()} == {line: (2, "", True, True) for line in lines}, results
+
+
 def test_3917_step_ahead_prints_each_id_rebuilt_from_its_checked_parts(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "tests" / "py" / "test_cls.py").write_text(
