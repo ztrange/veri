@@ -353,6 +353,15 @@ def test_with_no_outage_file_issue_n_of_the_branchs_issue_is_exit_2_with_the_usa
     assert (code, locks, "usage:" in err) == (2, [], True), err
 
 
+def test_while_the_outage_file_exists_issue_n_of_another_issue_than_the_branchs_is_exit_2_with_the_usage_nothing_joined(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path).install(fake_processes, monkeypatch)
+
+    code, _, err = run_cli(queued_merge, ["issue#8", world.wt, BRANCH, "-"])
+
+    assert (code, "usage:" in err, world.local) == (2, True, LOCAL_STACK), err
+
+
 def test_an_amend_git_refuses_is_exit_2_with_the_stack_unmoved(tmp_path, fake_processes, monkeypatch, run_cli):
     world = Offline(tmp_path, amend=128).install(fake_processes, monkeypatch)
 
