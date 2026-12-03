@@ -535,18 +535,20 @@ def stack_span(root):
 
 
 def waiting_lines(stack=None, unread=None):
-    """Waiting: the bails since status-last, each run whose done pull request has no `(#n)` subject on local main nor,
-    with <stack> named, on origin/<stack> (a joined run is not waiting for a merge), and the decisions since. Where the
+    """Waiting: the bails since status-last, each run whose done pull request has no `(#n)` subject on local main
+    (with <stack> named, as joined on origin/<stack>, else on the local <stack>, else not joined), and the decisions
+    since. Where the
     stack's subjects could not be read (<unread> says why, or its git log fails), such a run is listed as merge state
     unknown, never as ready to merge and never left out."""
     since = status_last_time() or 0
     lines = []
     subjects = main_subjects()
+    origin = []
     if stack and unread is None:
         log = subject_log("origin/" + stack)
         if log.returncode and not stack_absent(stack):
             unread = "git log origin/%s failed (exit %d)" % (stack, log.returncode)
-        subjects += log.stdout.splitlines()
+        origin = log.stdout.splitlines()
     local = subject_log(stack).stdout.splitlines() if stack else []
     for path, events in journals():
         for e in events:
@@ -562,6 +564,8 @@ def waiting_lines(stack=None, unread=None):
         numbers = {name, "#" + str(pr).rsplit("/", 1)[-1]}
         if pr is not None and not any(t.endswith("(%s)" % n) for t in subjects for n in numbers):
             lines.append("%s PR %s merge state unknown: %s" % (name, pr, unread) if unread
+                         else "%s %s joined on %s (origin)" % (name, pr, stack)
+                         if any(t.endswith("(%s)" % n) for t in origin for n in numbers)
                          else "%s %s joined on %s (local)" % (name, pr, stack)
                          if any(t.endswith("(%s)" % n) for t in local for n in numbers)
                          else "%s %s done, not joined" % (name, pr) if stack

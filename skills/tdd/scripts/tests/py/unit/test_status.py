@@ -330,6 +330,21 @@ def test_report_lists_a_done_run_as_joined_on_the_local_stack_when_its_subject_i
         0, ["#2750 issue#2750 joined on stacky (local)"]), (out, err)
 
 
+def test_report_lists_a_done_run_as_joined_on_origin_stack_when_its_subject_is_on_origin_stack_issue_4882(
+        tmp_path, monkeypatch, fake_processes, run_cli, status):
+    report_tree(tmp_path, monkeypatch, status,
+                {"2750": [{"ts": 1793600050, "awake": 50, "event": "done", "pr": "issue#2750"}]})
+    stack_reads(monkeypatch, status, span=("stacky", "main", []))
+    fake_processes.answers({"": logs_answer({"main": "fix: elsewhere (#1)\n",
+                                             "origin/stacky": "feat: joined (#2750)\nfix: elsewhere (#1)\n",
+                                             "stacky": "feat: joined (#2750)\nfix: elsewhere (#1)\n"})})
+
+    code, out, err = run_cli(status, ["--report"])
+
+    assert (code, [line for line in section(out, "Waiting") if line.startswith("#")]) == (
+        0, ["#2750 issue#2750 joined on stacky (origin)"]), (out, err)
+
+
 STACK = [("a1" * 20, "feat: one (#11)"), ("a2" * 20, "test: one more (#11)"), ("b1" * 20, "feat: two (#12)"),
          ("c1" * 20, "feat: three (#13)")]
 
