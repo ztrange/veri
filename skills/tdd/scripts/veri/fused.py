@@ -184,17 +184,27 @@ def load_wait(wt, n, owner, step=None):
 
 
 def launch(where, wt, name, command, *args, env, out, err, clear=()):
-    """A leaf under *Launching a leaf* (FC8): the stop check, the completion files and <clear> removed, then
+    """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed, then
     detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
     code, said, _ = call(script("stop-requested.sh"), cwd=wt)
     mode = said.strip()
     if code not in (0, 3) or (code == 0 and mode != "at-ledger"):
         raise Stop(where, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
+    refused_by(where, wt)
     for path in (".tdd/%s.exit" % name, ".tdd/%s.pid" % name) + tuple(clear):
         with contextlib.suppress(FileNotFoundError):
             os.remove(os.path.join(wt, path))
     checked(where, script("detach-leaf.sh"), script("supervise.sh"), name, script(command), *args, cwd=wt, env=env,
             out=out, err=err)
+
+
+def refused_by(where, wt):
+    """Stop at <where> with exit 2 while `.tdd/leaf.owner` names a live leaf, as supervise.sh would refuse the launch,
+    before a launch touches any file: a refused launch leaves every leaf output as it was (#5044)."""
+    from supervise import still_alive_owner
+    owner = still_alive_owner(os.path.join(wt, ".tdd", "leaf.owner"), wt)
+    if owner is not None:
+        raise Stop(where, "leaf %s (pid %s) is still alive in this worktree" % (owner[1] or "?", owner[0]), 2)
 
 
 def wait(wt, n, owner, name, rejected_step=None):

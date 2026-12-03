@@ -403,7 +403,9 @@ def preserve_killed_attempt(name, attempt, env):
               f" (issue {issue} step {step} {name} attempt {attempt})", file=sys.stderr)
 
 
-def still_alive_owner(ownerfile):
+def still_alive_owner(ownerfile, root=""):
+    """(pid, name) of the leaf <ownerfile> names while it is alive: its pid answers `kill 0` under the start time on
+    line 2, when there is one, and `<root>/.tdd/<name>.exit` does not exist; None otherwise."""
     try:
         with open(ownerfile) as f:
             line, started = f.readline(), f.readline().strip()
@@ -412,7 +414,7 @@ def still_alive_owner(ownerfile):
     fields = line.split(None, 1)
     owner_pid = fields[0] if fields else ""
     owner_name = fields[1].strip() if len(fields) > 1 else ""
-    if os.path.exists(run_dir.run_file("", f"{owner_name}.exit")) or not re.fullmatch(r"0*[1-9][0-9]*", owner_pid):
+    if os.path.exists(run_dir.run_file(root, f"{owner_name}.exit")) or not re.fullmatch(r"0*[1-9][0-9]*", owner_pid):
         return None
     try:
         os.kill(int(owner_pid), 0)
