@@ -209,28 +209,13 @@ by the steps below. Steps 1 to 7 stay stated here.
    Then run `$S/refactor-budget.sh --issue 0` once, which reads `VERI_ISSUE_REFACTOR_BUDGET`,
    the structural pass's budget, the same way: exit 0 and exit 3 both mean it parses.
 
-   Then the plan-growth budget, `VERI_STEP_GROWTH_PERCENT`, which `add-ledger-step.sh` and
-   `ledger-growth.sh` read the same way: it must be unset (50), or a whole number ≥ 0. There is
-   nothing to run, since that script refuses an anchor it cannot find before it ever looks at
-   the budget, so read the value here:
-   ```
-   [[ -z "${VERI_STEP_GROWTH_PERCENT+x}" || "$VERI_STEP_GROWTH_PERCENT" =~ ^[0-9]+$ ]]
-   ```
-   Anything else is false, **including set-but-empty** (`stopped at 5 VERI_STEP_GROWTH_PERCENT`).
-   The old absolute knob, `VERI_STEP_GROWTH`, is retired and must be unset: any value, empty
-   included, is false (`stopped at 5 VERI_STEP_GROWTH`), and the output names
-   `VERI_STEP_GROWTH_PERCENT`, since a count set for the old knob would otherwise be silently
-   ignored. Caught here
-   it costs nothing; left to the first leaf that tries to grow the plan, it surfaces as a
-   refused insertion mid-cycle, with the branch, the worktree and the plan already built.
-
    Then the missing-reroute budget, which `wrong-test-route.sh` reads: it must be unset, or a
    whole number ≥ 0 (unset means 3):
    ```
    [[ "${VERI_MISSING_REROUTE_BUDGET:-3}" =~ ^[0-9]+$ ]]
    ```
-   It is a seventh budget axis, never folded into `REVISE_BUDGET`,
-   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET`, `VERI_STEP_GROWTH_PERCENT` or
+   It is a budget axis of its own, never folded into `REVISE_BUDGET`,
+   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET` or
    `VERI_SKILL_EDIT_BUDGET`.
 
    Then `VERI_QUALITY_REPAIRS`, the `⟦quality-repair⟧` steps one ledger may hold (default 1): it must be unset,
@@ -266,8 +251,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    Then the adjudication budget: run `$S/adjudicate.sh --check-budget` once, which reads
    `${VERI_ADJUDICATE_BUDGET:-2}`, a non-negative whole number. Exit 0 means it parses; exit 2, its
    stderr naming `VERI_ADJUDICATE_BUDGET`, is a refusal before the baseline, like a bad
-   `VERI_REFACTOR_BUDGET`. It is an eighth budget axis, never folded into `REVISE_BUDGET`,
-   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET`, `VERI_STEP_GROWTH_PERCENT`,
+   `VERI_REFACTOR_BUDGET`. It is a budget axis of its own, never folded into `REVISE_BUDGET`,
+   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET`,
    `VERI_SKILL_EDIT_BUDGET` or `VERI_MISSING_REROUTE_BUDGET`.
 6. **Leaf models parse.** Run `$S/leaf-model.sh develop-red`,
    `$S/leaf-model.sh revise-green` and `$S/leaf-model.sh verify-green` once each. All three,

@@ -37,44 +37,30 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   the step's criterion cannot be pinned as a lightweight, behavior-level test → **process**
   failure (the criterion as phrased cannot be tested as behavior, not that the plumbing
   broke).
-- `step-too-big` — a split was refused for the growth cap, ⌈`VERI_STEP_GROWTH_PERCENT` × P ÷ 100⌉
-  (default 50; P the steps of the verified plan, the ledger at the commit `ledger-growth.sh
-  plan-sha` prints), so the smaller steps are filed
-  under `## Owed steps` rather than in the plan → **process** failure (the step was too big for
-  one green; `add-ledger-step.sh` exit 1 says so, and nothing in the plumbing broke). Three
-  splits lead here, because all three grow the plan and share that one budget: a Green
-  developer leaf's `SPLIT:`, the split the revise-exhausted leaf answers, and the split the
-  over-budget leaf answers.
 - `step-added-off-route` — `ledger-growth.sh` exited **1** at a ledger commit: a step line the
   plan commit did not hold has no matching record from `add-ledger-step.sh` (in the tracked
   `.tdd/issue-<n>-added.md` or its `step-added` events), lacks `⟦added⟧` when its record shows
-  no repair or `--planned` insertion, or the `⟦added⟧` lines exceed `VERI_STEP_GROWTH_PERCENT` of
-  the plan's steps →
+  no repair or `--planned` insertion →
   **process** failure (the plan grew by a route other than `add-ledger-step.sh`; stderr names
   the line). No commit is made over it. To resume, take the named line out of the uncommitted
-  ledger, or put it back in through `add-ledger-step.sh` within `VERI_STEP_GROWTH_PERCENT`, commit, and
+  ledger, or put it back in through `add-ledger-step.sh`, commit, and
   resume the run.
 - `step-add-refused` → **system** failure: `add-ledger-step.sh` exited 2 at any of its call
-  sites because the anchor matched no step or several, `VERI_STEP_GROWTH_PERCENT` was unreadable or
-  the retired `VERI_STEP_GROWTH` was set (any value: the old absolute count no longer bounds
-  growth), no plan commit could be read, or
+  sites because the anchor matched no step or several, or
   `--criterion` was malformed (the conductor passed a call the script refused, not a
   methodology answer). The bail can follow an adjudication (`Read`
   `<base directory>/ADJUDICATE.md`): it keeps this cause and class.
-- `prep-owed` — `add-ledger-step.sh` refused with exit **1** the step a `prep` answer asks
-  for (the insertion would exceed `VERI_STEP_GROWTH_PERCENT` of the plan's steps) → **process** failure (the methodology
-  spoke: the prep step is owed and the plan has no room for it, and the plumbing did not
-  break); the bail comment names the cases the step was to update.
+- `step-add-declined` — `add-ledger-step.sh` exited **1** at a split, prep, `TIDY_FIRST:` or
+  diff-rename insertion: an unreadable `⟦replaces-case⟧` text or a second one-per-run repair step,
+  so nothing was inserted → **process** failure (the methodology spoke, the plumbing did not
+  break). A prep bail's comment names the cases the step was to update; a `TIDY_FIRST:` bail's
+  names the refactoring.
 - `no-seam` — a legacy step's `develop-seam` leaf answered `REACHES: no`: the region has no seam
   that drives it without an edit → **process** failure, carrying the leaf's reason.
 - `surround-owed` — the planned stop of a legacy run made before the Surround phase existed:
   every step's seam is confirmed and its next phase is `surround` → **process** failure.
 - `surround-short` — a legacy step's mutant table stayed shorter than `VERI_SURROUND_MUTANTS`
   after its one free relaunch of `develop-surround` → **process** failure.
-- `tidy-first-owed` — `add-ledger-step.sh` refused with exit **1** the step a green leaf's
-  `TIDY_FIRST:` answer asks for (the ledger at `VERI_STEP_GROWTH_PERCENT` of the plan's steps;
-  the text is parked under `## Owed steps`) → **process** failure (the methodology spoke: the
-  tidy step is owed and the plan has no room for it); the bail comment names the refactoring.
 - `pr-ready-failed` — `pr-ready.sh` exited non-zero at the Draft PR step (GitHub refused or
   never answered the ready request, after its refusal retries) → **system** failure (#2581). The bail can follow an
   adjudication (`Read` `<base directory>/ADJUDICATE.md`): it keeps this cause and class.
@@ -158,7 +144,7 @@ To bail:
    adjudicator as `ADJUDICATE.md`'s *Procedure* says. On `deviate` (exit 4) the run does not
    bail: it takes the rule's resume action. For `graded-edit` that is: keep the step's commit,
    append through `add-ledger-step.sh` one `⟦added⟧` `⟦skill-edit⟧` step naming each unit
-   `graded-changed.sh` printed (it counts against `VERI_STEP_GROWTH_PERCENT`), then go on from
+   `graded-changed.sh` printed, then go on from
    the refusing step's next sub-step; an `add-ledger-step.sh` refusal bails with the original
    cause. Any other answer, or either budget spent or unreadable (exit 3 or 2), goes on to
    sub-step 1 with the original cause and class. `bail.sh` does not run this sub-step.

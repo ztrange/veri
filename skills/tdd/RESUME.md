@@ -113,9 +113,8 @@ them.
    resume starts and that no ledger step's `⟦criterion k⟧` serves — scope a human amended in —
    with `add-ledger-step.sh --planned --criterion k`, one call per criterion, committed as a
    `plan:` commit before the cycle loop with `git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md`,
-   so the insertion records travel with the ledger. Those steps are planned steps, not `⟦added⟧` growth,
-   and do not count against `VERI_STEP_GROWTH_PERCENT`. Every other insertion during the resume omits
-   --planned, stays `⟦added⟧` and counts. A conductor never sets or raises `VERI_STEP_GROWTH_PERCENT`,
+   so the insertion records travel with the ledger. Those steps are planned steps, not `⟦added⟧` growth.
+   Every other insertion during the resume omits --planned and stays `⟦added⟧`. A conductor never sets or raises
    `REVISE_BUDGET`, `VERI_REFACTOR_BUDGET`, `VERI_STUCK_RETRIES` or `VERI_NO_VERDICT_RETRIES`
    mid-run, in its environment or in a scratch helper, and a budget it cannot fit inside is a bail.
 4. Post a `### ▶️ Resuming` comment by running `$S/comment.sh <n> resuming --note-file <path>`, naming that step and, when `$stray` is non-empty, the
@@ -123,8 +122,7 @@ them.
    by no verifier and now gone. Mark the pick-up in the log —
    `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$(cat .tdd/issue-<n>.md | $S/ledger-steps.sh current-or-last-done)" $S/event.sh resume` — then, when
    `.tdd/resume-suite-red` exists, run `$S/suite-red-resume.sh insert .tdd/issue-<n>.md .tdd/resume-suite-red`, commit the
-   ledger with `.tdd/issue-<n>-added.md`, and hand the inserted `⟦suite-repair⟧` step to the cycle loop first. When `insert` exits 1 — the growth cap filed the step as
-   owed — bail with cause `suite-red`, naming the branch-red suites; when it exits 2 — no answer, or a reorder of pending `⟦skill-edit⟧` steps that a non-skill-edit step separates — bail with cause `no-verdict`, carrying that stderr line, and insert no step. `insert` inserts no step when the union of the units of the consecutive pending `⟦skill-edit⟧` steps from the first unchecked step explains the whole red; the first such `⟦skill-edit⟧` step is then handed to the cycle loop first, and a red those units do not jointly explain still gets the `⟦suite-repair⟧` step;
+   ledger with `.tdd/issue-<n>-added.md`, and hand the inserted `⟦suite-repair⟧` step to the cycle loop first. When `insert` exits 1 — the insertion was declined — bail with cause `suite-red`, naming the branch-red suites; when it exits 2 — no answer, or a reorder of pending `⟦skill-edit⟧` steps that a non-skill-edit step separates — bail with cause `no-verdict`, carrying that stderr line, and insert no step. `insert` inserts no step when the union of the units of the consecutive pending `⟦skill-edit⟧` steps from the first unchecked step explains the whole red; the first such `⟦skill-edit⟧` step is then handed to the cycle loop first, and a red those units do not jointly explain still gets the `⟦suite-repair⟧` step;
    then **reuse the claim the previous run left on the branch**, which every tick of the cycle
    loop edits and step 4 rewrites:
    ```

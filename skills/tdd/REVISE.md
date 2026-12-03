@@ -30,7 +30,7 @@ git clean -f -- <test-path>
 ```
 Then insert one step before the stuck step with `$S/add-ledger-step.sh .tdd/issue-<n>.md before "<stuck step>" '<text>' 2> .tdd/add-ledger-step.err`, whose text carries the mark `⟦diff-checked⟧` and no `⟦criterion k⟧` tag (`add-ledger-step.sh` refuses, exit 2, a text that holds one, and gives the new step the stuck step's tag itself), names every case `prep` printed, and says they are updated to hold both before and after the stuck step's change, with no production code edited. Commit the ledger in a `plan:` commit, and write `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="<stuck step>" $S/event.sh reroute kind=prep case=<cases>` naming the cases. The inserted step runs as any `⟦diff-checked⟧` step does, so the blind `diff` verifier judges the edit (a reported case that is a real regression is not waved through); once it is ticked, the stuck step starts again from Red.
 
-The inserted step counts toward `VERI_STEP_GROWTH_PERCENT`: `add-ledger-step.sh` exit 1 **bails** with cause `prep-owed`, naming the cases; **`add-ledger-step.sh` exit 2**, its stderr kept in `.tdd/add-ledger-step.err`: with `$S/adjudicate.sh left <n>` exit 0, first launch `adjudicate-step-add-refused` through `supervise.sh`, before any `bail` event (`Read` `<base directory>/ADJUDICATE.md`); then, whatever the answer (`retry` included), **bail** with cause `step-add-refused`, calling `add-ledger-step.sh` no more (see `<base directory>/BAIL.md`). When the insertion succeeds, write no bail event.
+`add-ledger-step.sh` exit 1 **bails** with cause `step-add-declined`, naming the cases; **`add-ledger-step.sh` exit 2**, its stderr kept in `.tdd/add-ledger-step.err`: with `$S/adjudicate.sh left <n>` exit 0, first launch `adjudicate-step-add-refused` through `supervise.sh`, before any `bail` event (`Read` `<base directory>/ADJUDICATE.md`); then, whatever the answer (`retry` included), **bail** with cause `step-add-refused`, calling `add-ledger-step.sh` no more (see `<base directory>/BAIL.md`). When the insertion succeeds, write no bail event.
 
 For attempt `k = 1 … REVISE_BUDGET`:
 
@@ -181,7 +181,7 @@ bullet in DIFF-CHECKED.md describes.
 A `diff` REJECT whose reason names a pytest, Go or JS case as renamed and changed (#2594) launches no revise
 leaf and spends no `REVISE_BUDGET` attempt. The conductor replaces the step with two steps through
 `add-ledger-step.sh instead-of` — first amend the case under its old name, then rename it with the
-body unchanged — and commits the plan; `add-ledger-step.sh` exit 1 bails with cause `step-too-big`.
+body unchanged — and commits the plan; `add-ledger-step.sh` exit 1 bails with cause `step-add-declined`.
 
 If all `REVISE_BUDGET` attempts are still `REJECT`, the step is **not** bailed on the spot. A
 criterion no blind verifier could be satisfied about in that many attempts is usually a
@@ -219,9 +219,8 @@ answer. Each is a branch of its own:
   Then loop back to `next-unchecked.sh`, which now hands over the first of them. The ledger is
   committed before the run goes on because the committed ledger is what a resumed run reads:
   uncommitted, the replacement steps are lost and the step that could not be satisfied is
-  handed out again. **`add-ledger-step.sh` exit 1 → bail with cause `step-too-big`**, exactly
-  as a Green leaf's volunteered split does when it meets
-  `VERI_STEP_GROWTH_PERCENT`: the criteria are filed under `## Owed steps` and the plan is unchanged (see `<base directory>/BAIL.md`).
+  handed out again. **`add-ledger-step.sh` exit 1 → bail with cause `step-add-declined`**, exactly
+  as a Green leaf's declined split does: nothing is inserted and the plan is unchanged (see `<base directory>/BAIL.md`).
   **`add-ledger-step.sh` exit 2**, its stderr kept in `.tdd/add-ledger-step.err` as that split's call writes it: with
   `$S/adjudicate.sh left <n>` exit 0, first launch `adjudicate-step-add-refused` through `supervise.sh`, before any `bail`
   event (`Read` `<base directory>/ADJUDICATE.md`); then, whatever the answer (`retry` included), **bail** with cause
@@ -251,14 +250,13 @@ answer. Each is a branch of its own:
   - **its exit 0 — a step ahead.** `.tdd/exhausted-answer.txt` holds one `prep <file>::<case> …`
     line: act on it as *The `prep` answer* paragraph above says — discard the stuck step's
     uncommitted work, insert one `⟦diff-checked⟧ ⟦added⟧` step before the stuck step, commit
-    the ledger, and on `add-ledger-step.sh` exit 1 bail `prep-owed`, on exit 2 judge, then bail, `step-add-refused` —
+    the ledger, and on `add-ledger-step.sh` exit 1 bail `step-add-declined`, on exit 2 judge, then bail, `step-add-refused` —
     writing the `reroute` event with `at=exhausted`:
     ```
     VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="<stuck step>" $S/event.sh reroute kind=prep case=<cases> at=exhausted
     ```
     Once the inserted step is ticked, the stuck step starts again from Red and its revise loop
-    starts again at attempt 1: the spent budget is not carried, and `VERI_STEP_GROWTH_PERCENT` bounds
-    the repeats.
+    starts again at attempt 1: the spent budget is not carried.
   - **its exit 3 — no step ahead either.** Read the same output once more, for a fix the leaf
     stated — a concrete change the step's own phase may make that would satisfy the rejection:
     ```
