@@ -12,7 +12,7 @@ import stem_walk
 USAGE = "usage: unwired.sh [--accepted <record>] <branch-base>"
 NOT_CODE = frozenset((".md", ".txt", ".rst", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".lock", ".csv"))
 GO_PACKAGE = re.compile(rb"^package\s+(\w+)", re.M)
-GO_DECLARED = re.compile(rb"^func\s+(\w+)", re.M)
+GO_DECLARED = re.compile(rb"^(?:func\s+(?:\([^)]*\)\s*)?|(?:type|var|const)\s+)(\w+)", re.M)
 
 
 def code(path):
