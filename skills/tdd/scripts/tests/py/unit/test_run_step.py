@@ -1278,3 +1278,32 @@ def test_5044_a_call_without_from_while_another_conductors_green_half_wait_names
     code, out, err, stages = step()
 
     assert stages.names()[:1] == ["red-half.sh"], err
+
+
+def test_5044_a_call_while_an_earlier_calls_leaf_is_alive_and_no_wait_record_resumes_it_waits_for_it_first(
+        step, monkeypatch):
+    run_step = importlib.import_module("veri.run_step")
+    owner = step.wt / ".tdd" / "leaf.owner"
+    owner.write_text("%d verify-green\n" % os.getpid())
+    seen = []
+
+    def sleep(_):
+        seen.append(owner.read_text())
+        owner.write_text("%d verify-green\n" % DEAD_PID)
+    monkeypatch.setattr(run_step, "SLEEP", sleep, raising=False)
+
+    code, out, err, stages = step()
+
+    assert seen and out.startswith("waited for leaf verify-green (pid %d)\n" % os.getpid()), (out, err)
+    assert stages.names() == list(STAGES), err
+
+
+def test_5044_a_call_whose_leaf_owner_names_a_dead_pid_starts_at_once_and_says_nothing_of_waiting(step, monkeypatch):
+    run_step = importlib.import_module("veri.run_step")
+    (step.wt / ".tdd" / "leaf.owner").write_text("%d verify-green\n" % DEAD_PID)
+    monkeypatch.setattr(run_step, "SLEEP", lambda _: pytest.fail("waited on a dead leaf"), raising=False)
+
+    code, out, err, stages = step()
+
+    assert "waited for leaf" not in out, out
+    assert stages.names() == list(STAGES), err

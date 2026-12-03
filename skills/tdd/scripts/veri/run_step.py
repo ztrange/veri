@@ -5,6 +5,7 @@ import contextlib
 import os
 import re
 import sys
+import time
 
 import fused
 import fused_step
@@ -17,6 +18,8 @@ import run_dir
 from next_pending_refactor import refactor_pending
 
 NAME = "run-step"
+SLEEP = time.sleep  # the leaf-owner poll's wait, swapped by the in-process cases
+LEAF_POLL = 5
 USAGE = "usage: run-step.sh <n> [--from <stage>] [--hand <stage>]…"
 LEDGER = run_dir.ledger("", "%s")
 RED = "SKILL.md#Red — one failing test (developer leaf), then verify-red (blind)"
@@ -159,7 +162,29 @@ def main(argv):
         start = order.index(start_at)
     else:
         start = 0 if kinds else series_start(wt, n, step, order)
+    if not resumes(wt, n, order[start]):
+        wait_for_leaf(wt)
     return run_stages((wt, n, step), order, start, hand)
+
+
+def resumes(wt, n, stage):
+    """Whether a wait record of this conductor resumes <stage>, its revise or its reroute: that record waits on the
+    live leaf itself."""
+    return any(fused.load_wait(wt, n, owner) is not None for owner in (stage, revise_stage.NAME, reroute_stage.NAME))
+
+
+def wait_for_leaf(wt):
+    """Wait until no live leaf owns <wt>, as `.tdd/leaf.owner` names it, saying `waited for leaf <name> (pid <p>)` on
+    stdout when one was: a leaf an earlier call left running keeps its outputs, never truncated by a relaunch (#5044)."""
+    from supervise import still_alive_owner
+    ownerfile = os.path.join(wt, ".tdd", "leaf.owner")
+    owner = still_alive_owner(ownerfile, wt)
+    if owner is None:
+        return
+    while still_alive_owner(ownerfile, wt) is not None:
+        SLEEP(LEAF_POLL)
+    sys.stdout.write("waited for leaf %s (pid %s)\n" % (owner[1] or "?", owner[0]))
+    sys.stdout.flush()
 
 
 def series_start(wt, n, step, order):
