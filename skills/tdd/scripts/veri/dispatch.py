@@ -16,7 +16,7 @@ import role_state
 import run_dir as layout
 import tunables
 import watch_runs
-from dispatch_live import World, lane, launch, now, restart_pending, run_dir, state_file
+from dispatch_live import World, lane, launch, now, occupants, restart_pending, run_dir, state_file
 from dispatch_reads import (
     PR_URL,
     TRANSIENT_RETRY_BOUND,
@@ -239,6 +239,19 @@ def _restarting(world, live):
     return {i for i in world.run_worktrees() if i not in live and world.restarting(i)}
 
 
+def _unoccupied(issue, reported, world):
+    """Whether no process but dispatch's own works inside <issue>'s run worktree; a skip prints one line naming the issue
+    and the occupying pids, or the failed occupancy check, once per skip in <reported>."""
+    pids = world.occupants(issue)
+    if pids == []:
+        return True
+    skip = (issue, "occupancy check failed" if pids is None else "occupied by pid " + " ".join(pids))
+    if skip not in reported:
+        reported.add(skip)
+        world.say(f"skip {skip[0]} {skip[1]}\n")
+    return False
+
+
 def _launch_into_a_free_slot(state, world, live):
     """Launch the first launchable issue while fewer than the target runs hold a slot and nothing pauses launching."""
     ledger = state.previous and world.has_ledger(state.previous)
@@ -252,7 +265,8 @@ def _launch_into_a_free_slot(state, world, live):
     try:
         queue = world.solvable()
         changed = world.run_pr_paths()
-        free = [issue for issue in queue if launchable(issue, changed, state.reported, world)]
+        free = [issue for issue in queue
+                if launchable(issue, changed, state.reported, world) and _unoccupied(issue, state.reported, world)]
         free = prioritize(free, world.role_state())
     except role_state.Malformed as why:
         world.complain(f"dispatch.sh: malformed override line in {world.role_state_file()}: {why.line}\n")

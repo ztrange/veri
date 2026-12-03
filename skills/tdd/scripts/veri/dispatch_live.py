@@ -47,6 +47,28 @@ def launch(issue):
                              stdin=subprocess.DEVNULL, stdout=out, stderr=out)
 
 
+# The seconds one `lsof +D` over a run worktree may take before the occupancy check counts as failed.
+LSOF_TIMEOUT = 30
+
+
+def occupants(directory, run=subprocess.run):
+    """The pids other than this process's with a file or working directory under <directory> (`lsof +D`), [] when
+    <directory> does not exist; None when lsof could not say, so a caller fails closed. lsof exits 1 both when it finds
+    nothing and on some errors: only exit 1 with nothing on stdout or stderr reads as free."""
+    if not os.path.isdir(directory):
+        return []
+    try:
+        done = run(["lsof", "-t", "+D", directory], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                   timeout=LSOF_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode == 1 and not done.stdout and not done.stderr:
+        return []
+    if done.returncode != 0:
+        return None
+    return [pid for pid in done.stdout.split() if pid != str(os.getpid())]
+
+
 def lane():
     return tunables.lane_of(tunables.get("VERI_LABEL", unless_empty=True))
 
@@ -118,6 +140,10 @@ class World:
 
     def overlap(self, issue, changed):
         return via("overlap")(issue, changed)
+
+    def occupants(self, issue):
+        """The pids other than dispatch's inside <issue>'s run worktree; None when the check failed."""
+        return via("occupants")(via("run_dir")(issue))
 
     def rate_limit_reset(self):
         return github.rate_limit_reset(subprocess.run)

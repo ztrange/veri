@@ -17,6 +17,8 @@ Keys a tick may carry, each with the default an empty world would answer:
     queue         solvable issues, or an exception to raise          []
     pr_paths      {pr url: changed paths}                            {}
     overlaps      {issue: (path, pr url)}                            {}
+    occupants     {issue: pids inside .tdd/wt/<n> other than dispatch's,
+                   or None when the check failed}                    []
     no_ledger     issues whose ledger does not exist yet             []
     role_state    the role state file's lines                        the constructor's
     clock         seconds                                            the tick's index * 60
@@ -112,6 +114,9 @@ class FakeWorld:
 
     def overlap(self, issue, changed):
         return self._answer("overlaps", {}).get(issue)
+
+    def occupants(self, issue):
+        return self._answer("occupants", {}).get(issue, [])
 
     def rate_limit_reset(self):
         return self._answer("reset", 0)
