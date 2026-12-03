@@ -62,6 +62,32 @@ def _resolved(path, root):
     return None if rel == ".." or rel.startswith(".." + os.sep) else rel
 
 
+def _step_ahead_case(line, value, red, sep, root):
+    """The case a STEP_AHEAD value names, quoted when spaced; None when it is the red test itself;
+    2 after refusing the line."""
+    if b"::" not in value:
+        if os.fsdecode(value) == red:
+            return None
+        return _refuse("names no <file>::<case>", line)
+    checked = STEP_AHEAD_ID_RE.fullmatch(value) or JS_STEP_AHEAD_ID_RE.fullmatch(value)
+    if not checked:
+        return _refuse("is not a <path>::<name>[::<name>...][[param]] id", line)
+    file = os.path.normpath(os.fsdecode(checked.group(1)))
+    names = os.fsdecode(checked.group(2)).split("::")[1:]
+    param = os.fsdecode(checked.group(3) or b"")
+    resolved = _resolved(file, root)
+    if red == ("::".join([resolved or file, *names]) + param if sep else names[-1] + param):
+        return None
+    if os.path.isabs(file) or file == ".." or file.startswith(".." + os.sep) or resolved is None:
+        return _refuse("names a path outside the repository", line)
+    if not os.path.isfile(file):
+        return _refuse("names no existing file", line)
+    if not file_defines(file, names[-1], names[:-1]):
+        return _refuse("names a case its file does not define", line)
+    case = os.fsencode("::".join([file, *names]) + param)
+    return b"'" + case + b"'" if b" " in case else case
+
+
 def step_ahead(red_test_id):
     root = os.path.realpath(".")
     red_file, sep, red_rest = red_test_id.partition("::")
@@ -71,30 +97,10 @@ def step_ahead(red_test_id):
         value = _after(line, "STEP_AHEAD")
         if value is None:
             continue
-        value = value.rstrip(BLANKS)
-        if b"::" not in value:
-            if os.fsdecode(value) == red:
-                continue
-            return _refuse("names no <file>::<case>", line)
-        checked = STEP_AHEAD_ID_RE.fullmatch(value) or JS_STEP_AHEAD_ID_RE.fullmatch(value)
-        if not checked:
-            return _refuse("is not a <path>::<name>[::<name>...][[param]] id", line)
-        file = os.path.normpath(os.fsdecode(checked.group(1)))
-        names = os.fsdecode(checked.group(2)).split("::")[1:]
-        param = os.fsdecode(checked.group(3) or b"")
-        resolved = _resolved(file, root)
-        if red == ("::".join([resolved or file, *names]) + param if sep else names[-1] + param):
-            continue
-        if os.path.isabs(file) or file == ".." or file.startswith(".." + os.sep) or resolved is None:
-            return _refuse("names a path outside the repository", line)
-        if not os.path.isfile(file):
-            return _refuse("names no existing file", line)
-        if not file_defines(file, names[-1], names[:-1]):
-            return _refuse("names a case its file does not define", line)
-        case = os.fsencode("::".join([file, *names]) + param)
-        if b" " in case:
-            case = b"'" + case + b"'"
-        if case not in cases:
+        case = _step_ahead_case(line, value.rstrip(BLANKS), red, sep, root)
+        if isinstance(case, int):
+            return case
+        if case is not None and case not in cases:
             cases.append(case)
     if not cases:
         return 3
