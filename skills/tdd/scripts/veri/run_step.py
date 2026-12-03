@@ -145,7 +145,7 @@ def main(argv):
         sys.stderr.write("run-step.sh: no open step in %s\n" % (LEDGER % n))
         return 3
     kinds = red_half.refused(step)
-    if not kinds and refactor_kind(wt, n):
+    if not kinds and not ledger.has_kind(step, "⟦ci-repair⟧") and refactor_kind(wt, n):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
         # a special kind keeps its own route there, ⟦diff-checked⟧'s diff-step included.
         sys.stdout.write("seam=none code=1 reason=kind next=%s\n" % REFACTOR_KIND)
