@@ -121,7 +121,9 @@ def _held(stack, window):
                        % (stack, stack, " ".join(str(failed).split())))
     # Each lease is origin's branch as fetched, read before anything is pushed.
     leases = [_rev("refs/remotes/origin/" + branch) or "" for _, _, branch in joins]
-    for (sha, _, branch), lease in zip(joins, leases, strict=True):
+    for (sha, pr, branch), lease in zip(joins, leases, strict=True):
+        if not PULL.fullmatch(pr) and _rev("refs/heads/" + branch) is None:
+            continue
         code = _leased(sha, branch, lease, "the stack not pushed")
         if code:
             return code
