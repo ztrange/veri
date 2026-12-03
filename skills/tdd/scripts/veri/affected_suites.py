@@ -361,7 +361,7 @@ def main(argv):
         if fnmatch.fnmatch(unquoted(f), VERI_MODULES):
             placed += existing(INDEX_NAMES_AUDIT)
         if fnmatch.fnmatch(unquoted(f), PY_TESTS + "/test_*_process.py"):
-            placed.append(LOCAL_STUB_AUDIT)
+            placed += existing(LOCAL_STUB_AUDIT)
         try:
             placed += suite_of(f, revisions)
         except Unplaced:
