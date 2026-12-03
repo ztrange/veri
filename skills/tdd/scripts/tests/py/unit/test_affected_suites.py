@@ -923,6 +923,7 @@ def test_main_prints_a_pytest_file_with_a_literal_heading_and_an_unrelated_file_
 
 def spelled_suites_missing(source, tests):
     import re
+    source = re.sub(r'PY_TESTS \+ "/', '"py/', source)
     spelled = sorted(set(re.findall(r'["/]((?:unit/|py/)?[\w-]+\.test\.sh|(?:py/(?:unit/)?)?test_\w+\.py)"', source)))
     return spelled, [p for p in spelled if not (tests / p).is_file()]
 
