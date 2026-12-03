@@ -599,6 +599,30 @@ def test_main_5030_escalates_to_repair_only_for_a_wrong_test_naming_the_own_case
                        ("green-reject", 3, "revise\n")]
 
 
+def test_main_5030_prints_revise_for_a_wrong_test_naming_only_the_own_case_after_a_green_revise_event_once_the_step_rerouted(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    own = "test_main_returns_zero"
+    own_id = "tests/py/unit/test_" + "ledger" + ".py::" + own
+    (suite / ("test_" + "ledger" + ".py")).write_text("def %s():\n    pass\n" % own)
+    (tmp_path / ".tdd").mkdir()
+    step = "wrong-test-route.sh escalates a repeated wrong test of the own case"
+    monkeypatch.setenv("VERI_STEP", step)
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event": "resume"}\n{"event": "reroute", "step": "%s", "kind": "repair"}\n'
+        '{"event": "revise", "step": "%s", "phase": "green", "budget": "2"}\n' % (step, step))
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: %s asserts the opposite of the criterion\n" % own)
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own_id], cwd=tmp_path)
+
+    assert (code, stdout) == (3, "revise\n")
+
+
 def test_main_1765_prints_repair_for_a_wrong_test_naming_a_pytest_function_in_the_step_red_record_even_the_own_target(
         run_cli, tmp_path, monkeypatch):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
