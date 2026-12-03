@@ -12,7 +12,8 @@ SCRIPTS = paths.scripts_of(__file__)
 
 
 def takes_a_value(word):
-    return word in ("--step", "--fast-cmd", "--supersede-base", "--branch-base", "--step-green", "--frozen-edit")
+    return word in ("--step", "--fast-cmd", "--supersede-base", "--branch-base", "--step-green", "--frozen-edit",
+                    "--missing-test")
 
 
 def unopenable(path, error):

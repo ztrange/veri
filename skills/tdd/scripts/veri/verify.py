@@ -276,7 +276,7 @@ PHASE_GATES = {"diff": diff_gate, "rebase": rebase_gate, "red": red_gate}
 
 def main(argv):
     options = {"--step": "", "--fast-cmd": "", "--supersede-base": "", "--branch-base": "", "--step-green": "",
-               "--frozen-edit": ""}
+               "--frozen-edit": "", "--missing-test": ""}
     words = list(argv)
     while words and takes_a_value(words[0]):
         if len(words) < 2 or not words[1]:
@@ -328,7 +328,8 @@ def main(argv):
                                             root=event.toplevel() or ".",
                                             ledger=ledger, supersede_base=options["--supersede-base"],
                                             step_green=options["--step-green"],
-                                            frozen_edit=options["--frozen-edit"], test_ids=test_ids)
+                                            frozen_edit=options["--frozen-edit"], test_ids=test_ids,
+                                            missing_test=options["--missing-test"])
     if code:
         return entry.to_contract(code)
     gate = PHASE_GATES.get(words[0])
