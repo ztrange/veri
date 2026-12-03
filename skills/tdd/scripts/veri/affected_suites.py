@@ -340,6 +340,17 @@ def audits_for(path):
     return audits
 
 
+def placements(files, revisions):
+    placed, unplaced = [], []
+    for f in files:
+        placed += audits_for(unquoted(f))
+        try:
+            placed += suite_of(f, revisions)
+        except Unplaced:
+            unplaced.append(f)
+    return placed, unplaced
+
+
 def main(argv):
     if not argv or not argv[0]:
         return entry.refuse(usage=USAGE)
@@ -365,14 +376,7 @@ def main(argv):
     if not run_line.own_tree_at(base):
         return foreign([unquoted(f) for f in files.split("\n")])
 
-    placed, unplaced = [], []
-    for f in files.split("\n"):
-        placed += audits_for(unquoted(f))
-        try:
-            placed += suite_of(f, revisions)
-        except Unplaced:
-            unplaced.append(f)
-
+    placed, unplaced = placements(files.split("\n"), revisions)
     if unplaced:
         print("affected-suites: no rule places %s; no test file covers them, so the full suite at the PR runs them"
               % ",".join(unplaced), file=sys.stderr)
