@@ -18,7 +18,7 @@ BLANKS = b" \t\n\r\f\v"
 # Every character of a step-ahead id reaches the diff verifier's --step, so the whole id is checked:
 # a path, one or more ::-separated identifiers, an optional [param] of word characters, dots and dashes.
 STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+)((?:::[A-Za-z_]\w*)+)(\[[\w.-]*\])?", re.ASCII)
-JS_STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+)(::[\w ]+)()", re.ASCII)
+JS_STEP_AHEAD_ID_RE = re.compile(rb"([\w./-]+\.test\.ts)(::[\w ]+)()", re.ASCII)
 
 
 def _read_stdin():

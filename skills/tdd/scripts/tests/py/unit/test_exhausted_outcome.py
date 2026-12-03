@@ -253,6 +253,17 @@ def test_5019_step_ahead_accepts_a_jest_or_vitest_case_whose_name_holds_spaces(r
     }
 
 
+def test_5019_step_ahead_refuses_a_spaced_name_on_a_python_test_file_with_the_grammar_message(run_cli, tmp_path, exhausted_outcome):
+    red = _suite(tmp_path)
+    (tmp_path / "t").mkdir()
+    (tmp_path / "t" / "test_x.py").write_text("def test_a():\n    pass\n")
+    line = "STEP_AHEAD: t/test_x.py::Foo Bar"
+
+    code, stdout, stderr = run_cli(exhausted_outcome, ["--step-ahead", red], stdin=line + "\n", cwd=tmp_path)
+
+    assert (code, stdout, line in stderr, "is not a <path>::<name>" in stderr) == (2, "", True, True), stderr
+
+
 def test_3917_step_ahead_prints_each_id_rebuilt_from_its_checked_parts(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "tests" / "py" / "test_cls.py").write_text(
