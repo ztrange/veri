@@ -147,7 +147,7 @@ skills/tdd/DIFF-CHECKED.md 6ff49d600c112e5640db4d8dfe5e5d9d1083aaa8acb6db769d85b
 skills/tdd/scripts/prompts/develop-red.md c3be6c53e5dbc41b21aa2d16ddbbc88c7544bfab66a63b6cdb440ae158c8d320 2026-12-01 384cafdc9f4c49f09ae85ec21da6f230 748391c71624
 skills/tdd/scripts/prompts/_develop-red-run-and-report.md 6cb958ec1b8f18a2ca2fc14e4d8b3e76cd4d94b82eb04137c4d262b182e83ca3 2026-12-01 a74c18d75ab8496d9f1bdb6d8db44aa6 748391c71624
 skills/tdd/PIN.md ff245aff6461c45f9be72009269fd03c5078645eedbff82adf599013dfddf444 2026-12-01 44a54bd92fb54c3b87c4a73b1e9a1f07 748391c71624
-skills/tdd/SKILL.md#Red%20—%20one%20failing%20test%20(developer%20leaf),%20then%20verify-red%20(blind) eeaa34e2f1ff3cce628b6c0880feea80b0a54aca1f1fb88bfe8e3136b211ab22 2026-12-01 58425ff1c85343bc9fe723662f39abba 748391c71624
+skills/tdd/SKILL.md#Red%20—%20one%20failing%20test%20(developer%20leaf),%20then%20verify-red%20(blind) f64b25ca002de31705dd8660c5681e07093da1c82c54d14f4eaa3b92de86f36a 2026-12-02 c703b190055041fe9dfa3bb5ed61dc84 748391c71624
 skills/tdd/scripts/prompts/develop-surround.md 13483b091859982f6c76c5f50454c20e061310f57b24e18ff6156ea0ef9b7b39 2026-12-02 2779aacff5544457ba0913ef5724c7d8 748391c71624
 skills/tdd/scripts/prompts/_develop-diff-test-quality.md 0954b2a7825e381952fe992d71f981268b122c527b93549527e8fe087747ef3f 2026-12-02 2cf70c0f9f914a5f897f009a7037bef3 748391c71624
 skills/tdd/scripts/prompts/verify-plan.md 2455ead3c4e813833e62dee18a5e80179e9f2def556101619554efabe0fe0d3a 2026-12-02 9ef967afcc2f4490b8f50839b1230d0d 748391c71624

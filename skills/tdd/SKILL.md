@@ -783,10 +783,9 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
    If the wait exits **2 (killed-stuck)**, the leaf hung or ran away — **bail**
    cleanly, after the stop check in *Launching a leaf*; do not retry (see `<base directory>/BAIL.md`).
 2. **Verify (blind).** Branch on the leaf's `AGAINST_UNMODIFIED` line.
-   On **`UNTESTABLE`** there is no test on disk for a blind verifier to judge, so skip verify-red and verify-pin entirely and **bail** immediately with cause
-   `untestable-criterion`, carrying the leaf's `WHY:` as the reason (see `<base directory>/BAIL.md`). This is
-   a **process** failure: the criterion as phrased cannot be tested as behavior, not that
-   the plumbing broke.
+   On **`UNTESTABLE`** (no test on disk to judge) skip verify-red and verify-pin and **bail** at once with cause
+   `untestable-criterion`, the leaf's `WHY:` as the reason (see `<base directory>/BAIL.md`): a **process**
+   failure (the criterion cannot be tested as behavior), not broken plumbing.
    On **`FAILS`**, check the prediction before any verifier: run `red-divergence.sh` on the
    leaf's report and branch on **its** exit code:
    ```
@@ -795,18 +794,14 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
    - **Exit 1 — prediction not written before the run:** the prediction file is missing or newer than the run's output. Narrate "prediction not written before the run" in the `### 🔴 Red` comment, passed to `comment.sh red` through `--note-file`, not a divergence, and write that line to `.tdd/verify-red.reason`. It still spends the attempt like a `REJECT`: skip verify-red and verify-pin and enter the revise loop for red (when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`).
    - **Exit 3 — `PREDICTION: MATCHED`:** nothing was surprising. The script printed
      nothing; carry on with the verifier below.
-   - **Exit 0 or 2 — diverged, or a prediction nobody can read:** the test failed for a
-     reason other than the one it was written to catch (exit 0), or the report carries no
-     readable `PREDICTION:` line at all (exit 2), which is handled the same way — an
-     unreadable prediction is not a matched one. **Skip verify-red and verify-pin**, keep the reason the script wrote
-     to `.tdd/verify-red.reason` (on exit 2 write your own one-line reason there instead —
-     the report had no prediction to read), mark it with
-     `$S/event.sh prediction-diverged` so the divergence is in the run log, preserve the
-     attempt beside that mark with
-     `$S/preserve-attempt.sh <n> "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" develop-red 1 prediction-diverged` so the tree the
-     surprising test came from survives the next leaf that overwrites it (best-effort: note
-     it if it fails and carry on), and enter the
-     **revise loop** for red exactly as a verify-red `REJECT` does — the revise leaf answers `.tdd/verify-red.reason`, and the attempt spends
+   - **Exit 0 or 2 — diverged, or unreadable:** the test failed for a reason other than the one
+     it was written to catch (exit 0), or the report has no readable `PREDICTION:` line (exit 2):
+     an unreadable prediction is not a matched one. **Skip verify-red and verify-pin**, keep the script's
+     reason in `.tdd/verify-red.reason` (on exit 2 write your own one-line reason there), mark
+     `$S/event.sh prediction-diverged`, and beside it run
+     `$S/preserve-attempt.sh <n> "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" develop-red 1 prediction-diverged` so the
+     surprising test's tree survives the next leaf (best-effort: note a failure and carry on); then enter the
+     **revise loop** for red exactly as a verify-red `REJECT` does — the revise leaf answers `.tdd/verify-red.reason`, the attempt spending
      `REVISE_BUDGET` like any other (when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`).
 
    Run `$S/unreplaced-cases.sh "<step line>" .tdd/develop-red.out 2> .tdd/unreplaced-cases.err` on a `⟦replaces-case⟧` step once the
@@ -875,10 +870,9 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
    `check --step` exits 0, because its fix is often an edit to the very test file the full run or CI left red.
    A step whose trailing marker is `⟦fixture-repair⟧` is frozen like any other, except for the one fixture file its
    text names (`repairs the fixture '<name>' in <path>,`): `check --step` exits 1 naming any other changed test file.
-   Either way, note the **wait's exit code** — the verdict — and read the reason back out of
-   `.tdd/verify-<phase>.reason` to narrate it. The file is named for the **verifier** that
-   wrote it (`red`, `pin`, `green`, `refactor`), and each verification of that phase
-   overwrites it.
+   Either way, note the **wait's exit code** (the verdict) and narrate the reason from
+   `.tdd/verify-<phase>.reason`, named for the **verifier** that wrote it (`red`, `pin`, `green`,
+   `refactor`) and overwritten by each verification of that phase.
 3. **Narrate + branch (the `FAILS` path).** Post a `### 🔴 Red` comment, by running `$S/comment.sh <n> red --note-file <path>`, with the test, the
    failing output, the leaf's `PREDICTED_FAILURE:` and whether the prediction **matched or
    diverged** — with its `PREDICTION_NOTE:` when it diverged. Both halves, always: a thread carrying only one of
@@ -886,20 +880,17 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
    `$S/comment.sh <n> verify-red`, carrying the verifier's reason.
    - **PASS (exit 0):** continue to Green.
    - **REJECT (exit 1) whose reason file `.tdd/verify-red.reason` begins with a `GATE:` line:**
-     the step's Red is routed back to the Red phase, not into the revise loop. Launch the
-     `red-repair` red over the step's own target test through `supervise.sh`
+     the Red goes back to the Red phase, not the revise loop: launch the `red-repair` red over the step's own target test through `supervise.sh`
      (`$S/build-develop-prompt.sh red-repair .tdd/issue-<n>-spec.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" '<test-cmd>' <target-test-id> .tdd/verify-red.reason`, the
-     reason file being the brief), write no `revise` mark and spend no `REVISE_BUDGET`
-     attempt, then run verify-red again. The route is taken **once per step**: a second
-     `GATE:` REJECT in the same step after it is an ordinary verify-red REJECT, below.
+     reason file its brief), writing no `revise` mark and spending no `REVISE_BUDGET`
+     attempt, then run verify-red again. Taken **once per step**: a later
+     `GATE:` REJECT in the step is an ordinary verify-red REJECT, below.
    - **REJECT (exit 1):** enter the **revise loop** — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. It
      returns either PASS (continue to Green) or budget-exhausted (**bail**, process failure) (`Read` `<base directory>/BAIL.md`).
-   - **Malformed / killed-stuck (exit 2):** the verdict could not be obtained (unparseable
-     or the verifier leaf was killed) — **bail** as a system failure, not a
-     clean process stop (see `<base directory>/BAIL.md`). A verifier that exited cleanly with no verdict has already been
-     relaunched by `verify.sh` itself, up to `VERI_NO_VERDICT_RETRIES` times (default 1,
-     ADR-0020), so exit 2 arrives here only once that budget is spent — never relaunch it
-     again from the conductor.
+   - **Malformed / killed-stuck (exit 2):** no verdict (unparseable, or the verifier was killed):
+     **bail** as a system failure, not a clean process stop (see `<base directory>/BAIL.md`). `verify.sh`
+     already relaunched a verifier that exited cleanly with no verdict, up to `VERI_NO_VERDICT_RETRIES` times
+     (default 1, ADR-0020), so exit 2 arrives only once that budget is spent: never relaunch it from the conductor.
 
 #### Green — minimum implementation (developer leaf), then verify-green (blind)
 
