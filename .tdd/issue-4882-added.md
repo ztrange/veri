@@ -1,0 +1,2 @@
+- [ ] With a stack named, a done run whose `Veri-Joined` trailer is on `origin/<stack>` (and on the local `<stack>`), not on the default branch, is printed `<run> <pr> joined on <stack> (origin)` ⟦criterion 1⟧
+- [ ] With a stack named, a done run whose `Veri-Joined` trailer is on neither the local `<stack>`, `origin/<stack>` nor the default branch is printed `<run> <pr> done, not joined` ⟦criterion 1⟧
