@@ -11,9 +11,12 @@ import tunables
 SCRIPTS = paths.scripts_of(__file__)
 
 
+VALUE_FLAGS = ("--step", "--fast-cmd", "--supersede-base", "--branch-base", "--step-green", "--frozen-edit",
+               "--missing-test")
+
+
 def takes_a_value(word):
-    return word in ("--step", "--fast-cmd", "--supersede-base", "--branch-base", "--step-green", "--frozen-edit",
-                    "--missing-test")
+    return word in VALUE_FLAGS
 
 
 def unopenable(path, error):

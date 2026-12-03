@@ -26,7 +26,7 @@ from js_tests import CALL
 from leaf_model import env_value, resolve
 from leaf_role import leaf_role
 from paths import SCRIPTS
-from run_verdict import takes_a_value
+from run_verdict import VALUE_FLAGS, takes_a_value
 
 
 def write_ban_command(python, module):
@@ -276,8 +276,7 @@ PHASE_GATES = {"diff": diff_gate, "rebase": rebase_gate, "red": red_gate}
 
 
 def main(argv):
-    options = {"--step": "", "--fast-cmd": "", "--supersede-base": "", "--branch-base": "", "--step-green": "",
-               "--frozen-edit": "", "--missing-test": ""}
+    options = dict.fromkeys(VALUE_FLAGS, "")
     words = list(argv)
     while words and takes_a_value(words[0]):
         if len(words) < 2 or not words[1]:
