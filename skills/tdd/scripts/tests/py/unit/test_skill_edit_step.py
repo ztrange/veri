@@ -2321,6 +2321,35 @@ def test_a_trace_answer_leaving_a_claim_out_and_answering_an_unknown_one_relaunc
     assert (code, len(prompts), named) == (0, 2, ["S1", "S7"]), (code, err, added)
 
 
+def test_when_the_retries_run_out_the_no_verdict_line_names_each_repeated_missing_and_unknown_claim_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    trace = importlib.import_module("veri.skill_edit_step")._trace
+
+    def detach(line, **kw):
+        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
+            {"type": "result", "subtype": "success", "is_error": False,
+             "result": "TRACED A2 skills/widget.py:12\nNOT-CODE A2\nNOT-CODE S7"}) + "\n")
+        return 0, "", ""
+
+    case = skill_edit(
+        unit="The widget is painted a deep blue.\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=lambda *a: (tmp_path / "unit.md").write_text(
+            "The widget is painted a deep blue. It is round.\n") and 0,
+        guard=lambda unit, base, pins: [])
+    monkeypatch.setattr(case.step, "_trace", trace)
+    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
+                            "wait-leaf.sh": (0, "", "")})
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    line = next((l for l in err.splitlines() if l.startswith("skill-edit-step.sh: no-verdict:")), "")
+    named = [claim for claim in ("A2", "S1", "S7") if re.search(r"\b%s\b" % claim, line)]
+    assert (code, named) == (2, ["A2", "S1", "S7"]), (code, err)
+
+
 def test_a_trace_answer_that_leaves_a_claim_with_no_line_exits_2_naming_no_verdict_and_runs_no_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
     trace = importlib.import_module("veri.skill_edit_step")._trace
 

@@ -467,8 +467,10 @@ def main(argv):
             event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
             answer = _trace(unit, rows, sentences, _trace_misses(rows, sentences))
         if answer is None:
-            print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim",
-                  file=sys.stderr)
+            named = "".join("; %s: %s" % (kind, " ".join(ids)) for kind, ids in zip(
+                ("answered more than once", "no line", "never asked"), _trace_misses(rows, sentences)) if ids)
+            print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
+                  + named, file=sys.stderr)
             return 2, []
         untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
         if untraced_rows:
