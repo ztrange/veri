@@ -163,3 +163,28 @@ def test_issue_5015_a_go_file_whose_function_a_same_directory_same_package_file_
 def test_issue_5015_an_added_file_whose_only_callers_are_not_go_files_of_its_directory_and_package_is_printed(
         tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, added):
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, [added]) == (1, added + "\n", "")
+
+
+def test_issue_5015_a_go_file_whose_method_on_a_receiver_a_package_file_calls_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"pkg/server.go": "package pkg\n\nfunc Run(s *Server) { s.dispatch() }\n",
+            "pkg/sender.go": "package pkg\n\nfunc (s *Server) dispatch() {}\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["pkg/sender.go"]) == (0, "", "")
+
+
+@pytest.mark.parametrize("declared, used", [
+    ("type Envelope struct{}", "var e Envelope"), ("var Outbox = 1", "_ = Outbox"),
+    ("const Limit = 1", "_ = Limit")], ids=["type", "var", "const"])
+def test_issue_5015_a_go_file_whose_type_variable_or_constant_a_package_file_references_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes, declared, used):
+    tree = {"pkg/server.go": "package pkg\n\nfunc Run() {\n\t" + used + "\n}\n",
+            "pkg/sender.go": "package pkg\n\n" + declared + "\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["pkg/sender.go"]) == (0, "", "")
+
+
+def test_issue_5015_a_go_file_whose_declared_function_only_it_calls_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"pkg/server.go": "package pkg\n\nfunc Run() {}\n",
+            "pkg/sender.go": "package pkg\n\nfunc dispatch() { dispatch() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["pkg/sender.go"]) == (1, "pkg/sender.go\n", "")
