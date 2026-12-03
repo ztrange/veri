@@ -254,6 +254,17 @@ def test_5019_step_ahead_accepts_a_jest_or_vitest_case_whose_name_holds_spaces(r
     }
 
 
+def test_5019_step_ahead_accepts_a_spaced_jest_or_vitest_name_holding_a_hyphen_and_a_comma(run_cli, tmp_path, exhausted_outcome):
+    red = _suite(tmp_path)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.test.ts").write_text('it("shows the panel - empty, again", () => {});\n')
+    line = "STEP_AHEAD: src/a.test.ts::shows the panel - empty, again"
+
+    code, stdout, stderr = run_cli(exhausted_outcome, ["--step-ahead", red], stdin=line + "\n", cwd=tmp_path)
+
+    assert (code, stderr) == (0, ""), stderr
+
+
 def test_5019_step_ahead_accepts_a_spaced_jest_or_vitest_name_in_any_test_file_kind_and_nested_under_a_describe(run_cli, tmp_path, exhausted_outcome):
     red = _suite(tmp_path)
     (tmp_path / "src").mkdir()
