@@ -470,6 +470,14 @@ def _contradicted_file(report, case):
     return given[-1] if given else _defining_file(case)
 
 
+def _routes_to_repair(report, own_id, step, rerouted):
+    return _unparseable_claim(report, own_id) or not rerouted and (
+        _existing_other(_named_cases(report), own_id)
+        or any(_cited_as_pattern(report, c) for c in _named_cases(report))
+        or any(_is_own(c, own_id) for c in _contradicted(report))
+        or _green_revised(step) and any(_is_own(c, own_id) for c in _wrong_test_cases(report)))
+
+
 def main(argv):
     if len(argv) != 4 or argv[0] != "--spec" or not all(argv[1:]):
         write(sys.stderr, USAGE)
@@ -532,11 +540,7 @@ def main(argv):
     if unresolved:
         write(sys.stderr, "the superseded case %s is defined in no test file or in several" % " ".join(unresolved))
         return 2
-    if case is None and (_unparseable_claim(argv[0], argv[1]) or not rerouted and (
-            _existing_other(_named_cases(argv[0]), argv[1])
-            or any(_cited_as_pattern(argv[0], c) for c in _named_cases(argv[0]))
-            or any(_is_own(c, argv[1]) for c in _contradicted(argv[0]))
-            or _green_revised(step) and any(_is_own(c, argv[1]) for c in _wrong_test_cases(argv[0])))):
+    if case is None and _routes_to_repair(argv[0], argv[1], step, rerouted):
         file, sep, _ = argv[1].partition("::")
         write(sys.stdout, "repair " + (file + sep if sep else "") + _case_name(argv[1]))
         return 0
