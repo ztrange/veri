@@ -259,8 +259,24 @@ def take_over_cut(path, branch):
         code = worktree_add("--no-track", "-b", branch, path, "origin/" + branch)
     if code != 0:
         return entry.to_contract(code)
+    record_landed(path, remote_ref)
     sys.stdout.write(path + "\n")
     return 0
+
+
+def record_landed(path, remote_ref):
+    """Seed `<path>/.tdd/pushed-sha` with the sha <remote_ref> holds as the worktree is cut from it: the remote state
+    this run adopts is the last push that landed for it, so a rewritten push leases on that sha (#5049) and not on the
+    branch's absence, which git would refuse. Read once at the cut, so a later fetch never moves it.
+    Nothing when no worktree stands at <path>."""
+    if not os.path.isdir(path):
+        return
+    read = git_module.git("rev-parse", "--verify", "--quiet", remote_ref + "^{commit}", capture_output=True, text=True)
+    if read.returncode == 0 and read.stdout.strip():
+        record = run_dir.run_file(path, "pushed-sha")
+        os.makedirs(os.path.dirname(record), exist_ok=True)
+        with open(record, "w", encoding="utf-8") as f:
+            f.write(read.stdout.strip() + "\n")
 
 
 def created_meanwhile(stack):
@@ -347,6 +363,8 @@ def cut(path, branch, take_over=False, root="."):
         code = worktree_add(path, branch)
     elif (on_origin := ref_exists(remote_ref)) and took_by_this_lane(issue_of(branch)):
         code = worktree_add("--no-track", "-b", branch, path, "origin/" + branch)
+        if code == 0:
+            record_landed(path, remote_ref)
     elif len(names := sorted({*(own := local_issue_branches(issue_of(branch))),
                               *origin_issue_branches(issue_of(branch))})) == 1 and own:
         branch = names[0]
@@ -354,6 +372,8 @@ def cut(path, branch, take_over=False, root="."):
     elif len(names) == 1 and took_by_this_lane(issue_of(branch)):
         branch = names[0]
         code = worktree_add("--no-track", "-b", branch, path, "origin/" + branch)
+        if code == 0:
+            record_landed(path, "refs/remotes/origin/" + branch)
     else:
         if len(names) > 1:
             return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"

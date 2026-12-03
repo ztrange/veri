@@ -1948,3 +1948,29 @@ def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry
 
     merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
     assert (code, "mutation record" in err, len(merges), "mutation_record" in imported) == (0, False, 1, False), err
+
+
+def spy_record_pushed(monkeypatch):
+    """run_dir.record_pushed swapped for an in-process spy recording each (run, sha) it was given."""
+    recorded = []
+    monkeypatch.setattr(queued_merge.run_dir, "record_pushed", lambda run, sha: recorded.append((run, sha)))
+    return recorded
+
+
+def test_5049_a_landed_leased_push_of_the_run_branch_records_the_pushed_head_as_the_runs_last_landed_push(
+        fake_processes, monkeypatch, run_cli):
+    recorded = spy_record_pushed(monkeypatch)
+    scenario(fake_processes)
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    assert (code, recorded) == (0, [("/wt", PUSHED_HEAD)])
+
+
+def test_5049_a_refused_leased_push_of_the_run_branch_records_nothing(fake_processes, monkeypatch, run_cli):
+    recorded = spy_record_pushed(monkeypatch)
+    scenario(fake_processes, fail=("--force-with-lease=feature",))
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    assert (code != 0, recorded) == (True, [])

@@ -636,3 +636,14 @@ def test_a_base_sha_file_that_holds_no_one_sha_is_exit_2_naming_it_nothing_rebas
 
     rebases = [c for c in world.calls if c.startswith("git -C %s rebase " % world.wt)]
     assert (code, "issue-7-base-sha" in err, rebases, pushed(world), len(released(world))) == (2, True, [], [], 1), err
+
+
+def test_5049_a_joins_landed_push_of_the_run_branch_records_the_checked_tip_as_the_runs_last_landed_push(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = World(tmp_path).install(fake_processes, monkeypatch)
+    recorded = []
+    monkeypatch.setattr(queued_merge.run_dir, "record_pushed", lambda run, sha: recorded.append((run, sha)))
+
+    code, _, err = join(run_cli, world)
+
+    assert (code, recorded) == (0, [(world.wt, REBASED)]), err

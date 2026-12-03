@@ -140,3 +140,12 @@ def pushed_sha(run):
             return f.read().strip()
     except FileNotFoundError:
         return ""
+
+
+def record_pushed(run, sha):
+    """Write <sha> to `<run>/.tdd/pushed-sha`, the commit a landed push of the run's branch left on the remote, which
+    pushed_sha reads back as the next rewritten push's lease. Nothing where `<run>/.tdd/` does not exist."""
+    record = run_file(run, "pushed-sha")
+    if os.path.isdir(os.path.dirname(record)):
+        with open(record, "w", encoding="utf-8") as f:
+            f.write(sha + "\n")
