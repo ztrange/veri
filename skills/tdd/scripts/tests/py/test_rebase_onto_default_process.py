@@ -1506,6 +1506,81 @@ def test_4922_a_branch_row_whose_id_the_new_base_does_not_hold_keeps_it_and_the_
         0, True, True, False, ["docs: the run's rows (#4922)"], "")
 
 
+@pytest.mark.process("git: a real clone whose branch already holds a duplicate requirement ID before an unrelated rebase")
+def test_5098_a_duplicate_id_the_branch_tip_already_held_exits_2_naming_it_and_its_file_and_adds_no_renumber_commit(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("X1", "A.")]))
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/5098-a-run")
+    (clone / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("X1", "A.")]) + _4922_table("b.md", [("X1", "B.")]))
+    git(clone, "commit", "-q", "-am", "docs: a duplicate within the branch (#5098)")
+    (seed / "other.txt").write_text("another run's work\n")
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "feat: another run merged (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, _, err = run_cli(rebase_onto_default, [], cwd=clone)
+
+    subjects = git(clone, "log", "--format=%s", "origin/main..HEAD").splitlines()
+    assert (code, "X1" in err, "REQUIREMENTS.md" in err,
+            "docs: renumber requirement rows the rebase base already holds" in subjects) == (2, True, True, False), err
+
+
+@pytest.mark.process("git: a real clone whose branch repeats a row ID only in a tracked file other than REQUIREMENTS.md")
+def test_5098_a_row_id_repeated_only_outside_a_requirements_file_is_not_refused_and_the_rebase_exits_0(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    (seed / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("X1", "A.")]))
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/5098-a-run")
+    notes = _4922_table("a.md", [("X1", "A.")]) + _4922_table("b.md", [("X1", "B.")])
+    (clone / "notes.md").write_text(notes)
+    git(clone, "add", "-A")
+    git(clone, "commit", "-q", "-m", "docs: notes repeating a row ID (#5098)")
+    (seed / "other.txt").write_text("another run's work\n")
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "feat: another run merged (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    (clone / ".tdd").mkdir()
+    (clone / ".git" / "info" / "exclude").write_text(".tdd/\n")
+
+    code, _, err = run_cli(rebase_onto_default, [], cwd=clone)
+
+    rebased = git(clone, "merge-base", "--is-ancestor", "origin/main", "HEAD") == ""
+    assert (code, rebased, (clone / "notes.md").read_text() == notes,
+            git(clone, "log", "--format=%s", "origin/main..HEAD").splitlines()) == (
+        0, True, True, ["docs: notes repeating a row ID (#5098)"]), err
+
+
 @pytest.mark.process("git: a real clone whose branch deleted a REQUIREMENTS.md the moved origin main still holds")
 def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_prints_both_shas(
         monkeypatch, tmp_path, rebase_onto_default, run_cli):
