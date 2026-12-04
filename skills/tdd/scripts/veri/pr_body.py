@@ -6,10 +6,23 @@ import re
 import sys
 
 import github
+import run_dir
 import run_records
 
 BEGIN, END = "<!-- veri:run-body -->", "<!-- /veri:run-body -->"
 USAGE = "usage: pr-body.sh <pr-number> <body-file>"
+
+
+def draft_body(n, k):
+    """Step 2.3's draft PR body for issue <n> with <k> steps planned."""
+    return ("%s\nCloses #%s — work in progress: %d steps planned. The ledger %s is the source of truth.\n%s"
+            % (BEGIN, n, k, os.path.relpath(run_dir.ledger(".", n)), END))
+
+
+def draft_args(base, branch, title, body):
+    """The `gh` arguments opening <branch>'s draft PR onto <base>, printing its url."""
+    return ("api", "repos/{owner}/{repo}/pulls", "-F", "draft=true", "-f", "base=" + base, "-f", "head=" + branch,
+            "-f", "title=" + title, "-f", "body=" + body, "-q", ".html_url")
 
 
 def main(argv):

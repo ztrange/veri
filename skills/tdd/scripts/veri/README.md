@@ -880,6 +880,9 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `settle_window()`: `((reads, sleep), None)` from `VERI_MERGE_SETTLE_READS` and `VERI_MERGE_SETTLE_SLEEP`, or `(None, refusal)` when either is unusable. `settle(read, window, wait_first=False)`: the answers of `read()` over the window, ending at the first that `merged(pull)` (its `merged` is `True`).
 - `ci_wait(wait)`: `wait()`'s exit code once it answers other than 3, calling it again on a 3.
 
+## pr_body
+- `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
+
 ## stack_culprit
 - `verdict(code, output, case)`: what an alone run of a case says: `True` red (non-zero, with a failure line naming the case), `False` not red (exit 0), `ABSENT` (not found or not collected, its output matching `ABSENT_OUTPUT`), `None` no answer; the exit code alone never decides.
 - `owners(subjects)`: per subject, oldest first, the issues its commit belongs to by KT5's subject rule (those it names, else the nearest earlier subject's).
@@ -1032,7 +1035,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## plan_publish
 - `gh(where, *args, wt)`: one bounded, redacted `gh` call printed as an inner call, raising `Stop` at `where` on any exit but 0; its stdout otherwise.
-- `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
 
 ## run_start
 - `preflight_file(n)`: the settled file `preflight.sh` wrote for issue `<n>`, under its worktree when called from the main tree, else under this directory's `.tdd/`.
