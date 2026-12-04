@@ -166,7 +166,7 @@ def changed_command(wt, branch_base, paths):
     if line == run_line.UNDECLARED:
         return None
     joined = " ".join(paths) if line in run_line.OWN else shlex.join(paths)
-    return shlex.split(os.fsdecode(line).replace("<those paths>", joined))
+    return run_line.argv(os.fsdecode(line).replace("<those paths>", joined))
 
 
 def _quietly(wt, env, out, name, *args):

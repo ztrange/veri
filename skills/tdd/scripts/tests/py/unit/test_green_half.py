@@ -849,6 +849,16 @@ def test_5083_pre_run_hands_a_chained_fast_line_to_timed_test_run_as_sh_c(green,
     assert _pre_runs(fake)[0] == (("fast", "", "sh", "-c", chained), str(green.wt), ".tdd/green-pre-run-fast.out")
 
 
+def test_5083_changed_command_hands_a_chained_fast_fallback_line_to_timed_test_run_as_sh_c(green, monkeypatch):
+    chained = b"npm run lint && npm run typecheck && npm test"
+    _lines(monkeypatch, (chained, chained))
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (0, "tests/a.py\n")}))
+
+    assert code == 0, out
+    assert _pre_runs(fake)[1] == (("changed", "tests/a.py", "sh", "-c", chained.decode()), str(green.wt),
+                                  ".tdd/green-pre-run-changed.out")
+
+
 def test_5083_run_line_argv_hands_a_line_chained_with_or_or_semicolon_to_sh_c():
     run_line = importlib.import_module("veri.run_line")
 
