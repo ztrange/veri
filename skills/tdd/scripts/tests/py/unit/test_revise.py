@@ -432,6 +432,49 @@ def test_4770_a_revised_red_reporting_passes_re_verifies_as_pin_over_the_steps_t
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
 
 
+def _missing_reroute(revise, own_against):
+    """A step whose own Red reported <own_against> and whose `missing` reroute added a case reporting PASSES, its
+    `reroute` event naming the behaviour."""
+    (revise.wt / ".tdd" / "develop-red.out").write_text(
+        "TEST_PATH: tests/test_a.py\nTARGET_TEST: tests/test_a.py::test_one\nAGAINST_UNMODIFIED: %s\n" % own_against)
+    (revise.wt / ".tdd" / "develop-red-missing.out").write_text(
+        "TEST_PATH: tests/test_c.py\nTARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: PASSES\n")
+    (revise.wt / ".tdd" / "events.jsonl").write_text(json.dumps(
+        {"event": "reroute", "actor": "conductor", "step": STEP, "kind": "missing",
+         "case": "the widget rounds down"}) + "\n")
+
+
+@pytest.mark.parametrize("own_against, target", [("FAILS", "tests/test_c.py::test_added"),
+                                                  ("PASSES", "tests/test_a.py::test_one")])
+def test_5042_a_revised_pin_of_a_missing_reroutes_case_re_verifies_pin_targets_case_with_its_missing_test(
+        revise, own_against, target):
+    """REVISE.md sub-step 5, SKILL.md's `missing` entry: the re-verify of a rejected pin of a case a `missing` reroute
+    added targets what pin-target.sh prints (the last red-missing case saying PASSES when the step's own Red FAILS,
+    else the step's own case) and passes --missing-test with the behaviour the reroute event names."""
+    _red(revise)
+    _missing_reroute(revise, own_against)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    verdict = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")
+    words = list(verdict[1])
+    pin = words.index("pin")
+    assert words[pin + 1:] == [".tdd/issue-12-spec.md", target], (code, err)
+    assert words[words.index("--missing-test") + 1] == "MISSING_TEST: the widget rounds down", words
+    assert words.index("--missing-test") < pin, words
+
+
+def test_5042_a_revised_pin_with_no_missing_reroute_passes_no_missing_test(revise):
+    """A pin no `missing` reroute added keeps the step's own case and passes no --missing-test."""
+    _red(revise)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
+    assert "--missing-test" not in words, words
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
+
+
 def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering_tests_with_no_restore(revise):
     """PRD 044.2, #4907: a revised red whose report says `AGAINST_UNMODIFIED: HOLDS` is re-verified as a pin over the
     tracked ids its `COVERING_TESTS:` line names, each its own argument with its spaces; no restore-production.sh

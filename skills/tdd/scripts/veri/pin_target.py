@@ -20,23 +20,34 @@ def _fields(path):
     return fields
 
 
+def target(step_report, *missing_reports):
+    """The verify-pin target: <step_report>'s TARGET_TEST, or, when it says AGAINST_UNMODIFIED: FAILS, the last
+    <missing_reports> one saying PASSES; None when that report has none. ValueError, its message the reason, when the
+    step's report FAILS and no red-missing report PASSES."""
+    fields = _fields(step_report)
+    if fields.get(AGAINST_UNMODIFIED, "").strip() == "FAILS":
+        passing = [f for f in map(_fields, missing_reports) if f.get(AGAINST_UNMODIFIED, "").strip() == "PASSES"]
+        if not passing:
+            raise ValueError(f"pin-target: the step red report says {AGAINST_UNMODIFIED}: FAILS and"
+                             f" no red-missing report says {AGAINST_UNMODIFIED}: PASSES")
+        fields = passing[-1]
+    found = fields.get("TARGET_TEST")
+    return None if found is None else found.strip()
+
+
 def main(argv):
     if not argv:
         print(USAGE, file=sys.stderr)
         return 2
-    fields = _fields(argv[0])
-    if fields.get(AGAINST_UNMODIFIED, "").strip() == "FAILS":
-        passing = [f for f in map(_fields, argv[1:]) if f.get(AGAINST_UNMODIFIED, "").strip() == "PASSES"]
-        if not passing:
-            print(f"pin-target: the step red report says {AGAINST_UNMODIFIED}: FAILS and"
-                  f" no red-missing report says {AGAINST_UNMODIFIED}: PASSES", file=sys.stderr)
-            return 2
-        fields = passing[-1]
-    target = fields.get("TARGET_TEST")
-    if target is not None:
-        print(target.strip())
-        return 0
-    return 2
+    try:
+        found = target(*argv)
+    except ValueError as why:
+        print(why, file=sys.stderr)
+        return 2
+    if found is None:
+        return 2
+    print(found)
+    return 0
 
 
 if __name__ == "__main__":

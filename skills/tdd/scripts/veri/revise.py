@@ -14,6 +14,7 @@ import fused
 import fused_step
 import green_half
 import ledger
+import pin_target
 import red_half
 import refactor_half
 import replaces_case
@@ -352,12 +353,39 @@ def read(wt, path):
 
 
 def launch_pin(where, n, wt, settled, step, values, ids=None):
-    """verdict-pin over <ids>, or the step's own Red case as one id."""
+    """verdict-pin over <ids>; else, on a step a `missing` reroute added a case to, what pin-target.sh prints with
+    `--missing-test 'MISSING_TEST: <behaviour>'`, the behaviour the step's last `missing` reroute event names, as the
+    conductor's first pin of that case (SKILL.md's `missing` entry, REVISE.md sub-step 5); else the step's own Red case
+    as one id."""
+    missing = None if ids else missing_pin(where, wt, step)
+    if missing:
+        ids, extra = [missing[0]], ["--missing-test", "MISSING_TEST: " + missing[1]]
+    else:
+        extra = []
     fused.launch(where, wt, "verdict-pin", "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
-                 "--branch-base", fused_step.branch_base(where, wt, n), "pin",
+                 "--branch-base", fused_step.branch_base(where, wt, n), *extra, "pin",
                  SPEC % n, *(ids or [fused_step.red_test_id(values["test_path"], values["target_test"])]),
                  env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-pin.reason",
                  err=".tdd/verify-pin.err")
+
+
+def missing_pin(where, wt, step):
+    """(target, behaviour) of the case the step's last `missing` reroute added: pin-target.sh's choice over
+    `.tdd/develop-red.out` and `.tdd/develop-red-missing.out`, never a revise report, which carries no TARGET_TEST:
+    line, and that reroute event's behaviour; None when no `missing` reroute names the step. No target or no behaviour
+    stops with exit 2."""
+    behaviours = [e.get("case", "") for e in event_log.events(wt, "reroute", skip_unreadable=True)
+                  if e.get("kind") == "missing" and ledger.same_step(e.get("step", ""), step)]
+    if not behaviours:
+        return None
+    try:
+        found = pin_target.target(os.path.join(wt, ".tdd", "develop-red.out"),
+                                  os.path.join(wt, ".tdd", "develop-red-missing.out"))
+    except (ValueError, OSError) as why:
+        raise fused.Stop(where, str(why), 2) from None
+    if not found or not behaviours[-1].strip():
+        raise fused.Stop(where, "pin-target: no target or no missing behaviour for the rerouted case", 2)
+    return found, behaviours[-1].strip()
 
 
 def verify(n, wt, settled, step, values, as_phase=None, ids=None):
