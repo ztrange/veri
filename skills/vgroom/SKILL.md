@@ -92,7 +92,10 @@ names.
 
 **An issue already opted in is groomed too.** Triage re-checks it like any other: `gone`,
 `duplicate`, stale rows (`$S/stale-rows.sh <issue>`, read by its exits as `## Before labelling
-ready` says) and whether its body still meets `../vfile/SKILL.md`'s `## The issue body`. The groom
+ready` says), its requirement rows against the held ones (once `stale-rows.sh` exits 0 or 3, an
+issue with a `## Requirements` section has its body run through `$S/requirements-preflight.sh
+<body-file>`, read by its exits as *The requirements preflight* says, so an exit 2 parks it) and
+whether its body still meets `../vfile/SKILL.md`'s `## The issue body`. The groom
 removes its opt-in label only with the reason stated in that issue's report line, and never
 otherwise; a `ready` one keeps the label it has.
 
