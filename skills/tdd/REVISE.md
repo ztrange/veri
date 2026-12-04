@@ -122,7 +122,11 @@ For attempt `k = 1 … REVISE_BUDGET`:
    `.tdd/verdict-<phase>.exit`, and `$S/comment.sh <n> verify-revised <phase>` posts
    `### 🔎 verify-<phase> (revised) — SKIPPED (switched off)`, never `PASS`; then continue as on the PASS
    below, posting no second comment. A revised red whose report says `AGAINST_UNMODIFIED: PASSES`
-   re-verifies as `pin`, and a `pin` step whose text names a go-red control still launches it (`PIN.md`). Otherwise:
+   re-verifies as `pin`, and a `pin` step whose text names a go-red control still launches it (`PIN.md`).
+   When `<phase>` is `rebase`, before `verify-rebase` is launched again, first commit the work the
+   `revise-rebase` leaf left in tracked files, then run DRAFT-PR.md's regrade block, so the re-verify judges a
+   clean tip that owes no grade; that hand-off is stated in DRAFT-PR.md (`Read` `<base directory>/DRAFT-PR.md`,
+   the rebase sub-step). For a phase not switched off:
    ```
    rm -f .tdd/verdict-<phase>.exit .tdd/verdict-<phase>.pid
    VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$(cat .tdd/issue-<n>.md | $S/ledger-steps.sh current-or-last-done)" $S/detach-leaf.sh $S/supervise.sh verdict-<phase> $S/run-verdict.sh --branch-base <base> --step "$(cat .tdd/issue-<n>.md | $S/ledger-steps.sh current-or-last-done)" --fast-cmd '<fast-cmd>' <phase> .tdd/issue-<n>-spec.md <test-path> [target] > .tdd/verify-<phase>.reason 2> .tdd/verify-<phase>.err
