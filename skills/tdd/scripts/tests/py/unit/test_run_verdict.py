@@ -470,7 +470,7 @@ def test_main_hands_missing_test_and_its_value_on_to_verify_unchanged_and_files_
     monkeypatch.setattr(os, "execv", lambda path, args: execs.append(args[1:]))
     monkeypatch.setattr(signal, "signal", lambda signum, handler: None)
     behaviour = "a bare TRACED line still makes the no-verdict relaunch, it's never an IndexError"
-    argv = ["--step", "t", "--branch-base", "abc1234", "--missing-test", behaviour,
+    argv = ["--step", "t", "--branch-base", "abc1234", "--missing-test", "MISSING_TEST: " + behaviour,
             "pin", "spec.md", "tests/py/unit/test_x.py::test_x"]
 
     run_verdict.main(list(argv))

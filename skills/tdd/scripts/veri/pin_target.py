@@ -25,8 +25,12 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     fields = _fields(argv[0])
-    if fields.get(AGAINST_UNMODIFIED) == "FAILS":
-        passing = [f for f in map(_fields, argv[1:]) if f.get(AGAINST_UNMODIFIED) == "PASSES"]
+    if fields.get(AGAINST_UNMODIFIED, "").strip() == "FAILS":
+        passing = [f for f in map(_fields, argv[1:]) if f.get(AGAINST_UNMODIFIED, "").strip() == "PASSES"]
+        if not passing:
+            print(f"pin-target: the step red report says {AGAINST_UNMODIFIED}: FAILS and"
+                  f" no red-missing report says {AGAINST_UNMODIFIED}: PASSES", file=sys.stderr)
+            return 2
         fields = passing[-1]
     target = fields.get("TARGET_TEST")
     if target is not None:
