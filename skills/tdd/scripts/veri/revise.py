@@ -384,6 +384,8 @@ def missing_pin(where, wt, step):
     try:
         found, from_red_missing = pin_target.choose(os.path.join(wt, ".tdd", "develop-red.out"),
                                                     os.path.join(wt, ".tdd", "develop-red-missing.out"))
+    except UnicodeDecodeError as why:
+        raise fused.Stop(where, str(why), 2) from None
     except ValueError:
         return None
     except OSError as why:

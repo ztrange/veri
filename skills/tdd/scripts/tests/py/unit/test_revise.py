@@ -524,6 +524,28 @@ def test_5042_a_failing_steps_added_case_that_failed_then_revised_to_pass_pins_t
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
 
 
+def test_5042_an_undecodable_red_report_stops_the_revised_pin_with_exit_2(revise):
+    """A red report pin-target cannot decode is no answer, not the step's own case: the revise stops with exit 2
+    and launches no verify-pin."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS")
+    (revise.wt / ".tdd" / "develop-red.out").write_bytes(b"TARGET_TEST: tests/test_a.py::test_one\xff\n")
+    code, err, words = _revised_pin(revise)
+
+    assert (code, words) == (2, None), (code, err)
+
+
+def test_5042_a_missing_red_missing_report_stops_the_revised_pin_with_exit_2(revise):
+    """A `missing` reroute names the step but its red-missing report is gone: the revise stops with exit 2 and
+    launches no verify-pin."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS")
+    (revise.wt / ".tdd" / "develop-red-missing.out").unlink()
+    code, err, words = _revised_pin(revise)
+
+    assert (code, words) == (2, None), (code, err)
+
+
 def test_5042_another_steps_missing_reroute_does_not_reach_this_steps_pin(revise):
     """Only a `missing` reroute naming the current step picks the pin's target: an earlier step's reroute, its
     red-missing report left behind, adds no --missing-test and keeps the step's own case."""
