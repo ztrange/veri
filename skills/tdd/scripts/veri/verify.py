@@ -26,7 +26,7 @@ from js_tests import CALL
 from leaf_model import env_value, resolve
 from leaf_role import leaf_role
 from paths import SCRIPTS
-from run_verdict import VALUE_FLAGS, takes_a_value
+from verify_flags import VALUE_FLAGS, takes_a_value
 
 
 def write_ban_command(python, module):
