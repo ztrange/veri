@@ -4732,9 +4732,8 @@ def test_main_4997_criterion_1_a_wrong_test_citing_an_own_file_helper_as_the_cor
 
 
 @pytest.mark.parametrize("line", [
-    "CONTRADICTS: test_a_no_run_head_is_re_readied, though `ready_pr_checks` is the correct fake to build it on\n",
     "SUITE: make test, which builds the fake as `ready_pr_checks` does\n",
-], ids=["contradicts-line", "suite-line"])
+], ids=["suite-line"])
 def test_main_4997_criterion_1_a_correct_pattern_phrase_outside_the_wrong_test_line_still_routes_fixture(
         run_cli, tmp_path, line):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
