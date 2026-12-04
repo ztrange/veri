@@ -540,18 +540,50 @@ def _complaints(argv):
             % (row_id(r), texts[row_id(r)], _row_text(r)) for r in clashes(issue_rows, path, unit)]
 
 
+def _before_author(issue, unit, flags, undo):
+    """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
+    step, None)."""
+    added, change = flags["--added"], flags["--change"]
+    path, graded_file = requirements.list_path(unit), grade_prose.graded_path(unit)
+    signed = _signature(_read_existing([graded_file]).get(graded_file), unit)
+    listed, texts = _listed_ids(path, unit), listed_texts(path, unit)
+    fresh = any(row_id(r) not in listed or _row_text(r) != texts.get(row_id(r)) for r in unit_rows(issue, unit))
+    moved = apply(issue, unit)
+    rows = [(i, t) for i, t in listed_texts(path, unit).items() if texts.get(i) != t]
+    if not _claimed(path, unit):
+        if added is not None:
+            print("added step names a unit no requirements list claims, so nothing would change: " + added,
+                  file=sys.stderr)
+            undo()
+            return 2, None
+        return 3, None
+    if os.path.getsize(unit_file(unit)):
+        stop = _traced(unit, rows, [])[0] if added is not None and change is None else None
+        if stop:
+            undo()
+            return stop, None
+        graded, said = _grade(path, unit)
+    else:
+        graded, said = 1, "FAIL: unit is empty\n"
+    if (added is not None and graded == 0 and change is None and not fresh
+            and signed == _signature(_read_existing([graded_file]).get(graded_file), unit)):
+        print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
+        undo()
+        return 2, None
+    return None, (moved, rows, graded, said)
+
+
 def main(argv):
     flags = {"--added": None, "--change": None}
     while len(argv) >= 4 and argv[0] in flags:
         flags[argv[0]], argv = argv[1], argv[2:]
-    added, change = flags["--added"], flags["--change"]
+    change = flags["--change"]
     complaints = _complaints(argv)
     for complaint in complaints:
         print(complaint, file=sys.stderr)
     if complaints:
         return 2
     issue, unit, *pins = argv
-    issue_rows = unit_rows(issue, unit)
     base = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     path = requirements.list_path(unit)
     graded_file = grade_prose.graded_path(unit)
@@ -561,33 +593,10 @@ def main(argv):
     def undo():
         _restore(snapshot, path, file, graded_file)
 
-    listed = _listed_ids(path, unit)
-    texts = listed_texts(path, unit)
-    fresh = any(row_id(r) not in listed or _row_text(r) != texts.get(row_id(r))
-                for r in issue_rows)
-    moved = apply(issue, unit)
-    rows = [(i, t) for i, t in listed_texts(path, unit).items() if texts.get(i) != t]
-    if not _claimed(path, unit):
-        if added is not None:
-            print("added step names a unit no requirements list claims, so nothing would change: " + added,
-                  file=sys.stderr)
-            undo()
-            return 2
-        return 3
-    if os.path.getsize(file):
-        stop = _traced(unit, rows, [])[0] if added is not None and change is None else None
-        if stop:
-            undo()
-            return stop
-        graded, said = _grade(path, unit)
-    else:
-        graded, said = 1, "FAIL: unit is empty\n"
-    if (added is not None and graded == 0 and change is None and not fresh
-            and _signature(snapshot.get(graded_file), unit)
-            == _signature(_read_existing([graded_file]).get(graded_file), unit)):
-        print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
-        undo()
-        return 2
+    stop, applied = _before_author(issue, unit, flags, undo)
+    if stop:
+        return stop
+    moved, rows, graded, said = applied
     authored = graded == 1 or change is not None
 
     def guard():
