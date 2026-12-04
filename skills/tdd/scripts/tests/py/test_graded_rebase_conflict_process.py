@@ -27,7 +27,7 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
 @pytest.mark.process("a real two-branch git repository with a bare origin, rebase-onto-default.sh, the DRAFT-PR.md regrade block and prose-owed.sh")
 def test_2575_a_graded_conflict_resolved_with_the_branch_side_is_re_signed_by_the_regrade_block_and_leaves_prose_owed_exiting_0(tmp_path):
     skill = (SCRIPTS.parents[2] / "skills" / "tdd" / "DRAFT-PR.md").read_text()
-    draft = skill[skill.index("regrades every unit the run signed"):]
+    draft = skill[skill.index("each unit the run signed whose signature is not current"):]
     block = re.search(r"```\n(.*?)```", draft, re.S).group(1).replace("<default>", "main")
     env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
@@ -85,7 +85,7 @@ HEADED_REQUIREMENTS = "".join("## skills/tdd/SKILL.md#%s\n\n| ID | Requirement |
 @pytest.mark.process("a real git repository with an origin, the DRAFT-PR.md regrade block, grade-prose.sh and a stub grader")
 def test_4429_the_regrade_block_regrades_branch_signed_heading_units_decoded_and_not_a_line_the_merge_base_holds(tmp_path):
     skill = (SCRIPTS.parents[2] / "skills" / "tdd" / "DRAFT-PR.md").read_text()
-    draft = skill[skill.index("regrades every unit the run signed"):]
+    draft = skill[skill.index("each unit the run signed whose signature is not current"):]
     block = re.search(r"```\n(.*?)```", draft, re.S).group(1).replace("<default>", "main")
     env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
