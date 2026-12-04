@@ -231,7 +231,7 @@ def apply(issue, unit):
     rows = _numbered(rows, have | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
     held = _held_texts(lines, unit)
-    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held]
+    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != "(dropped)"]
     reworded = {row_id(r): r for r in rows if _full_text(r) not in held}
     last = None
     for number, line in _section_table_lines(lines, unit):
