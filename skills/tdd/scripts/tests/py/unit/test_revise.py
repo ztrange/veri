@@ -432,36 +432,85 @@ def test_4770_a_revised_red_reporting_passes_re_verifies_as_pin_over_the_steps_t
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
 
 
-def _missing_reroute(revise, own_against):
-    """A step whose own Red reported <own_against> and whose `missing` reroute added a case reporting PASSES, its
-    `reroute` event naming the behaviour."""
+def _missing_reroute(revise, own_against, added="TARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: PASSES\n",
+                     events=({"kind": "missing", "case": "the widget rounds down"},)):
+    """A step whose own Red reported <own_against> and whose `missing` reroute added a case reporting <added>, its
+    `reroute` <events> naming the step."""
     (revise.wt / ".tdd" / "develop-red.out").write_text(
         "TEST_PATH: tests/test_a.py\nTARGET_TEST: tests/test_a.py::test_one\nAGAINST_UNMODIFIED: %s\n" % own_against)
-    (revise.wt / ".tdd" / "develop-red-missing.out").write_text(
-        "TEST_PATH: tests/test_c.py\nTARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: PASSES\n")
-    (revise.wt / ".tdd" / "events.jsonl").write_text(json.dumps(
-        {"event": "reroute", "actor": "conductor", "step": STEP, "kind": "missing",
-         "case": "the widget rounds down"}) + "\n")
+    (revise.wt / ".tdd" / "develop-red-missing.out").write_text("TEST_PATH: tests/test_c.py\n" + added)
+    (revise.wt / ".tdd" / "events.jsonl").write_text("".join(
+        json.dumps({"event": "reroute", "actor": "conductor", "step": STEP, **e}) + "\n" for e in events))
 
 
-@pytest.mark.parametrize("own_against, target", [("FAILS", "tests/test_c.py::test_added"),
-                                                  ("PASSES", "tests/test_a.py::test_one")])
-def test_5042_a_revised_pin_of_a_missing_reroutes_case_re_verifies_pin_targets_case_with_its_missing_test(
-        revise, own_against, target):
-    """REVISE.md sub-step 5, SKILL.md's `missing` entry: the re-verify of a rejected pin of a case a `missing` reroute
-    added targets what pin-target.sh prints (the last red-missing case saying PASSES when the step's own Red FAILS,
-    else the step's own case) and passes --missing-test with the behaviour the reroute event names."""
-    _red(revise)
-    _missing_reroute(revise, own_against)
+def _revised_pin(revise):
+    """revise red whose revised report PASSES: (code, err, verdict-pin's words or None)."""
     report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
     code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+    verdict = next((c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin"), None)
+    return code, err, (None if verdict is None else list(verdict[1]))
 
-    verdict = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")
-    words = list(verdict[1])
+
+def test_5042_a_revised_pin_of_a_missing_reroutes_case_re_verifies_pin_targets_case_with_its_missing_test(revise):
+    """REVISE.md sub-step 5, SKILL.md's `missing` entry: on a step whose own Red FAILS, the re-verify of a rejected pin
+    of the case a `missing` reroute added targets what pin-target.sh prints (the last red-missing case saying PASSES)
+    and passes --missing-test with the behaviour the reroute event names."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS")
+    code, err, words = _revised_pin(revise)
+
     pin = words.index("pin")
-    assert words[pin + 1:] == [".tdd/issue-12-spec.md", target], (code, err)
+    assert words[pin + 1:] == [".tdd/issue-12-spec.md", "tests/test_c.py::test_added"], (code, err)
     assert words[words.index("--missing-test") + 1] == "MISSING_TEST: the widget rounds down", words
     assert words.index("--missing-test") < pin, words
+
+
+def test_5042_a_revised_pin_on_a_pin_step_with_a_missing_reroute_keeps_its_own_case_and_passes_no_missing_test(revise):
+    """#3324: on a pin step (its own Red PASSES) the pin judges the step's own case against the step's criterion, so a
+    `missing` reroute adds no --missing-test, whose behaviour that case does not assert."""
+    _red(revise)
+    _missing_reroute(revise, "PASSES")
+    code, err, words = _revised_pin(revise)
+
+    assert "--missing-test" not in words, words
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
+
+
+def test_5042_the_missing_test_is_the_behaviour_of_the_steps_last_missing_reroute(revise):
+    """Two `missing` reroutes of the step: the flag carries the last one's behaviour."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS", events=({"kind": "missing", "case": "the widget rounds up"},
+                                              {"kind": "missing", "case": "the widget rounds down"}))
+    code, err, words = _revised_pin(revise)
+
+    assert words[words.index("--missing-test") + 1] == "MISSING_TEST: the widget rounds down", (code, err, words)
+
+
+def test_5042_a_reroute_of_another_kind_passes_no_missing_test(revise):
+    """Only a `missing` reroute's behaviour reaches the pin: a `red` reroute of a failing step keeps its own case."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS", events=({"kind": "red", "case": "tests/test_a.py::test_one"},))
+    code, err, words = _revised_pin(revise)
+
+    assert "--missing-test" not in words, words
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
+
+
+@pytest.mark.parametrize("added, events", [
+    ("AGAINST_UNMODIFIED: PASSES\n", ({"kind": "missing", "case": "the widget rounds down"},)),
+    ("TARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: PASSES\n", ({"kind": "missing", "case": " "},)),
+    ("TARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: FAILS\n",
+     ({"kind": "missing", "case": "the widget rounds down"},)),
+], ids=["no-target", "no-behaviour", "no-passing-red-missing"])
+def test_5042_a_missing_reroutes_pin_with_no_target_or_behaviour_is_exit_2_launching_no_verdict_pin(
+        revise, added, events):
+    """A failing step's `missing` reroute whose added case gives pin-target.sh no target, or whose event names no
+    behaviour, stops with exit 2 instead of pinning the step's own case, which is red at the base."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS", added=added, events=events)
+    code, err, words = _revised_pin(revise)
+
+    assert (code, words) == (2, None), err
 
 
 def test_5042_a_revised_pin_with_no_missing_reroute_passes_no_missing_test(revise):

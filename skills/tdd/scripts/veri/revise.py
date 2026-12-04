@@ -353,10 +353,11 @@ def read(wt, path):
 
 
 def launch_pin(where, n, wt, settled, step, values, ids=None):
-    """verdict-pin over <ids>; else, on a step a `missing` reroute added a case to, what pin-target.sh prints with
-    `--missing-test 'MISSING_TEST: <behaviour>'`, the behaviour the step's last `missing` reroute event names, as the
-    conductor's first pin of that case (SKILL.md's `missing` entry, REVISE.md sub-step 5); else the step's own Red case
-    as one id."""
+    """verdict-pin over <ids>; else, on a step whose own Red FAILS and a `missing` reroute added a case to, what
+    pin-target.sh prints, that red-missing case, with `--missing-test 'MISSING_TEST: <behaviour>'`, the behaviour the
+    step's last `missing` reroute event names, as the conductor's first pin of that case (SKILL.md's `missing` entry,
+    REVISE.md sub-step 5); else the step's own Red case as one id, with no --missing-test, a pin step's included, whose
+    case does not assert the added behaviour (#3324)."""
     missing = None if ids else missing_pin(where, wt, step)
     if missing:
         ids, extra = [missing[0]], ["--missing-test", "MISSING_TEST: " + missing[1]]
@@ -372,17 +373,20 @@ def launch_pin(where, n, wt, settled, step, values, ids=None):
 def missing_pin(where, wt, step):
     """(target, behaviour) of the case the step's last `missing` reroute added: pin-target.sh's choice over
     `.tdd/develop-red.out` and `.tdd/develop-red-missing.out`, never a revise report, which carries no TARGET_TEST:
-    line, and that reroute event's behaviour; None when no `missing` reroute names the step. No target or no behaviour
-    stops with exit 2."""
+    line, and that reroute event's behaviour; None when no `missing` reroute names the step, or when the choice is the
+    step's own case (its Red PASSES), which does not assert that behaviour. No target or no behaviour stops with
+    exit 2."""
     behaviours = [e.get("case", "") for e in event_log.events(wt, "reroute", skip_unreadable=True)
                   if e.get("kind") == "missing" and ledger.same_step(e.get("step", ""), step)]
     if not behaviours:
         return None
     try:
-        found = pin_target.target(os.path.join(wt, ".tdd", "develop-red.out"),
-                                  os.path.join(wt, ".tdd", "develop-red-missing.out"))
+        found, from_red_missing = pin_target.choose(os.path.join(wt, ".tdd", "develop-red.out"),
+                                                    os.path.join(wt, ".tdd", "develop-red-missing.out"))
     except (ValueError, OSError) as why:
         raise fused.Stop(where, str(why), 2) from None
+    if not from_red_missing:
+        return None
     if not found or not behaviours[-1].strip():
         raise fused.Stop(where, "pin-target: no target or no missing behaviour for the rerouted case", 2)
     return found, behaviours[-1].strip()

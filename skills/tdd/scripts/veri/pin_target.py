@@ -20,19 +20,26 @@ def _fields(path):
     return fields
 
 
-def target(step_report, *missing_reports):
-    """The verify-pin target: <step_report>'s TARGET_TEST, or, when it says AGAINST_UNMODIFIED: FAILS, the last
-    <missing_reports> one saying PASSES; None when that report has none. ValueError, its message the reason, when the
-    step's report FAILS and no red-missing report PASSES."""
+def choose(step_report, *missing_reports):
+    """(target, from_red_missing): the verify-pin target, <step_report>'s TARGET_TEST, or, when it says
+    AGAINST_UNMODIFIED: FAILS, the last <missing_reports> one saying PASSES, the target None when that report has none;
+    from_red_missing True only in that second case, the case a `missing` reroute added. ValueError, its message the
+    reason, when the step's report FAILS and no red-missing report PASSES."""
     fields = _fields(step_report)
-    if fields.get(AGAINST_UNMODIFIED, "").strip() == "FAILS":
+    from_red_missing = fields.get(AGAINST_UNMODIFIED, "").strip() == "FAILS"
+    if from_red_missing:
         passing = [f for f in map(_fields, missing_reports) if f.get(AGAINST_UNMODIFIED, "").strip() == "PASSES"]
         if not passing:
             raise ValueError(f"pin-target: the step red report says {AGAINST_UNMODIFIED}: FAILS and"
                              f" no red-missing report says {AGAINST_UNMODIFIED}: PASSES")
         fields = passing[-1]
     found = fields.get("TARGET_TEST")
-    return None if found is None else found.strip()
+    return (None if found is None else found.strip()), from_red_missing
+
+
+def target(step_report, *missing_reports):
+    """choose()'s target alone."""
+    return choose(step_report, *missing_reports)[0]
 
 
 def main(argv):
