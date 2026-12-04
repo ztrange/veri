@@ -3,13 +3,13 @@ fused halves of a step, ending on step-tick.sh (PRD 038.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
-import shlex
 import sys
 
 import add_ledger_step
 import fused
 import fused_step
 import run_dir
+import run_line
 import run_start
 import tunables
 from ledger import STEP_RE, added_file, handed_out, has_kind, read_ledger
@@ -232,7 +232,7 @@ def fast_tier_clean(n, wt):
     for any failed recipe) with a bounded report naming no failed and no errored case: the owed prose is then the
     tier's only failure. No counts is False."""
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
-    code, out, _ = fused.call(fused.script("timed-test-run.sh"), "fast", "", *shlex.split(fast), cwd=wt)
+    code, out, _ = fused.call(fused.script("timed-test-run.sh"), "fast", "", *run_line.argv(fast), cwd=wt)
     if code == 0:
         return True
     counts = re.search(r", (\d+) passed, (\d+) failed, (\d+) error$", out.split("\n", 1)[0])

@@ -732,3 +732,15 @@ def test_5071_on_a_resumed_run_with_no_wait_record_a_committed_diff_checked_step
     assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (False, ["verdict-diff"])
     assert _short(fake.call("detach-leaf.sh")[1])[-1] == STEP_BASE
     assert code == 3, err
+
+
+def test_5083_fast_tier_clean_hands_a_chained_fast_line_to_timed_test_run_as_sh_c(diff):
+    chained = "npm run lint && npm run typecheck && npm test"
+    (diff.wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (diff.wt, chained))
+    diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, OWING_UNIT + "\n"),
+                                                      ("git", "diff"): (0, "skills/tdd/SKILL.md\n"),
+                                                      ("timed-test-run.sh", "fast"): (0, "")})
+
+    assert code == 0, err
+    assert [c[1] for c in fake.calls if c[0] == "timed-test-run.sh"] == [("fast", "", "sh", "-c", chained)]
