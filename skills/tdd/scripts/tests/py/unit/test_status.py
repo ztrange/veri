@@ -360,6 +360,21 @@ def test_report_lists_a_done_run_as_joined_on_the_local_stack_when_its_veri_join
         0, ["#2750 issue#2750 joined on stacky (local)"]), (out, err)
 
 
+def test_report_lists_a_done_run_as_joined_on_origin_stack_when_its_veri_joined_trailer_is_on_origin_stack_issue_4882(
+        tmp_path, monkeypatch, fake_processes, run_cli, status):
+    report_tree(tmp_path, monkeypatch, status,
+                {"2750": [{"ts": 1793600050, "awake": 50, "event": "done", "pr": "issue#2750"}]})
+    stack_reads(monkeypatch, status, span=("stacky", "main", []))
+    joined = "feat: joined\n\nVeri-Joined: issue#2750 tdd/2750-joined\nfix: elsewhere (#1)\n"
+    fake_processes.answers({"": logs_answer({"main": "fix: elsewhere (#1)\n", "origin/stacky": joined,
+                                             "stacky": joined})})
+
+    code, out, err = run_cli(status, ["--report"])
+
+    assert (code, [line for line in section(out, "Waiting") if line.startswith("#")]) == (
+        0, ["#2750 issue#2750 joined on stacky (origin)"]), (out, err)
+
+
 def test_report_reads_the_veri_joined_trailer_through_git_log_and_matches_its_whole_issue_number_issue_4882(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status,
