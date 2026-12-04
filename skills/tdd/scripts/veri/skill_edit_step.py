@@ -1,11 +1,11 @@
 """skill-edit-step.sh's entry point, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import collections
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import types
 
 import event
 import fused
@@ -22,7 +22,6 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
-DROPPED = "(dropped)"
 SECTION_PREFIX = "## "
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
@@ -219,6 +218,7 @@ def _duplicated_rewords(issue_rows, path, unit):
 
 def apply(issue, unit):
     path = requirements.list_path(unit)
+    dropped = "(dropped)"
     moved = not _claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
     rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
@@ -229,19 +229,19 @@ def apply(issue, unit):
     if not rows and not claimed:
         return moved
     if not claimed:
-        _write_list(path, unit, [r for r in rows if _row_text(r) != DROPPED])
+        _write_list(path, unit, [r for r in rows if _row_text(r) != dropped])
         return moved
     have = _listed_ids(path, unit)
     rows = _numbered(rows, have | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
     held = _held_texts(lines, unit)
-    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != DROPPED]
+    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != dropped]
     reworded = {row_id(r): r for r in rows if _full_text(r) not in held}
     last = None
     for number, line in _section_table_lines(lines, unit):
         last = number
         row = reworded.get(row_id(line), line)
-        lines[number] = None if _row_text(row) == DROPPED else row
+        lines[number] = None if _row_text(row) == dropped else row
     lines[last + 1:last + 1] = new
     _write(path, [line for line in lines if line is not None])
     return moved
@@ -383,16 +383,13 @@ def _grade(path, unit):
     return grading.code, grading.out
 
 
-_Guarded = collections.namedtuple("_Guarded", "unit base issue pins own")
-
-
-def _guard(guarded):
+def _guard(unit, base, issue, pins, own=()):
     try:
-        stray = skill_edit_guard.offending(guarded.unit, guarded.base, guarded.pins)
+        stray = skill_edit_guard.offending(unit, base, pins)
     except skill_edit_guard.Refusal as refusal:
         print(refusal, file=sys.stderr)
         return 2, ""
-    offending = [p for p in stray if p != guarded.issue and p not in guarded.own]
+    offending = [p for p in stray if p != issue and p not in own]
     return int(bool(offending)), "".join(p + "\n" for p in offending)
 
 
@@ -460,9 +457,6 @@ def _traced(unit, rows, sentences):
               + "\n".join(untraced_rows), file=sys.stderr)
         return 1, []
     return None, answer
-
-
-_Authoring = collections.namedtuple("_Authoring", "unit pins change rows guard")
 
 
 def _restore_stray(tree, present, named):
@@ -597,7 +591,7 @@ def main(argv):
     authored = graded == 1 or change is not None
 
     def guard():
-        return _guard(_Guarded(unit, base, issue, pins, [graded_file]))
+        return _guard(unit, base, issue, pins, [graded_file])
 
     if authored:
         stray, named = guard()
@@ -606,7 +600,8 @@ def main(argv):
             undo()
             return 2
     _change[0] = change
-    graded, said = _author_attempts(_Authoring(unit, pins, change, rows, guard), (graded, said), snapshot)
+    graded, said = _author_attempts(types.SimpleNamespace(unit=unit, pins=pins, change=change, rows=rows, guard=guard),
+                                    (graded, said), snapshot)
     if graded:
         undo()
         if graded == 1:
