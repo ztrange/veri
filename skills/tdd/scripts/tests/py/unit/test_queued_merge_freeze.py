@@ -6,6 +6,7 @@ import pytest
 from test_queued_merge_join import BRANCH, ENV, PR, World, join, pushed, released
 from veri import queued_merge
 
+from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS
 
 RED = "%040x" % 9
@@ -21,7 +22,7 @@ def spy_stack_red(monkeypatch, world, answer=(0, "%s %s failure\n" % (RED, URL))
         asked.append((worktree, [c for c in world.calls if " fetch " in c or " rebase " in c or " push " in c]))
         return answer
 
-    monkeypatch.setattr(queued_merge, "_stack_red", stack_red)
+    queued_merge_patch(monkeypatch, "_stack_red", stack_red)
     return asked
 
 
@@ -109,6 +110,6 @@ def test_the_stack_red_call_is_bounded_a_hung_child_killed_and_answered_2(tmp_pa
     monkeypatch.setattr(os, "killpg", lambda group, sig: [c.send_signal(sig) for c in fake.popens if c.pid == group])
     monkeypatch.setenv("VERI_GIT_NETWORK_TIMEOUT", "1")
 
-    code, out = queued_merge._stack_red(str(tmp_path))
+    code, out = queued_merge_read("_stack_red")(str(tmp_path))
 
     assert (code, out, [p.signals != [] for p in fake.popens]) == (2, "", [True])

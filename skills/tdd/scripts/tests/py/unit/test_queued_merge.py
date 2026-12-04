@@ -8,6 +8,7 @@ import pathlib
 import pytest
 from veri import queued_merge
 
+from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS
 
 PR = "https://github.com/o/r/pull/7"
@@ -18,7 +19,7 @@ MERGE_SHA = "fedcba9"
 TAG_OID = "7a90000"
 GUARDED_DELETE = "git -C /wt update-ref -d refs/tags/v0.11 %s" % TAG_OID
 PID = str(os.getpid())
-WAIT_CI = os.path.join(queued_merge.SCRIPTS, "wait-ci.sh")
+WAIT_CI = os.path.join(queued_merge_read("SCRIPTS"), "wait-ci.sh")
 
 
 @pytest.fixture
@@ -368,7 +369,7 @@ def test_2695_queued_merge_waits_for_fetch_retry_sleep_between_fetches_of_a_lagg
         return fake_processes(lag)
 
     scenario(lagging)
-    monkeypatch.setattr(queued_merge.time, "sleep", waits.append)
+    monkeypatch.setattr(queued_merge_read("time"), "sleep", waits.append)
 
     code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_FETCH_RETRY_SLEEP": "0.25"})
 
@@ -687,7 +688,7 @@ def test_3979_queued_merge_whose_merge_call_exits_non_zero_and_whose_window_answ
 def test_3500_queued_merge_with_no_settle_tunables_set_rereads_an_open_pr_ten_times_each_after_a_three_second_wait(fake_processes, run_cli, monkeypatch):
     calls = scenario(fake_processes, fail=("pulls/7/merge",))
     waits = []
-    monkeypatch.setattr(queued_merge.time, "sleep", waits.append)
+    monkeypatch.setattr(queued_merge_read("time"), "sleep", waits.append)
 
     code, _, _ = run_cli(queued_merge, ARGV)
 
@@ -1417,7 +1418,7 @@ def test_3500_queued_merge_of_an_open_pr_whose_head_is_already_an_ancestor_of_or
 
 
 def test_3500_queued_merge_whose_pr_read_fails_after_the_fetch_exits_2_naming_it_on_stderr_before_any_rebase_or_push_and_frees_the_lock(fake_processes, run_cli, monkeypatch):
-    monkeypatch.setattr(queued_merge, "_pull", lambda repo, pr: None)
+    queued_merge_patch(monkeypatch, "_pull", lambda repo, pr: None)
 
     calls = scenario(fake_processes)
 
@@ -1431,7 +1432,7 @@ def test_3500_queued_merge_whose_pr_read_fails_after_the_fetch_exits_2_naming_it
 def test_3500_scenario_fixture_answers_not_an_ancestor_for_a_strictly_behind_pr_head_against_origin_main(fake_processes):
     scenario(fake_processes, behind=True)
 
-    ran = queued_merge._git("/wt", "merge-base", "--is-ancestor", "9999999", "origin/main")
+    ran = queued_merge_read("_git")("/wt", "merge-base", "--is-ancestor", "9999999", "origin/main")
 
     assert ran.returncode == 1
 
@@ -1471,7 +1472,7 @@ def test_3500_queued_merge_of_an_open_pr_whose_pull_record_carries_no_head_sha_e
 def test_queued_merge_with_empty_settle_tunables_rereads_an_open_pr_ten_times_each_after_a_three_second_wait(fake_processes, run_cli, monkeypatch):
     calls = scenario(fake_processes, fail=("pulls/7/merge",))
     waits = []
-    monkeypatch.setattr(queued_merge.time, "sleep", waits.append)
+    monkeypatch.setattr(queued_merge_read("time"), "sleep", waits.append)
 
     code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_MERGE_SETTLE_READS": "", "VERI_MERGE_SETTLE_SLEEP": ""})
 
@@ -1493,7 +1494,7 @@ def test_queued_merge_with_an_empty_fetch_retry_sleep_waits_one_second_between_f
         return fake_processes(lagging)
 
     scenario(lag)
-    monkeypatch.setattr(queued_merge.time, "sleep", waits.append)
+    monkeypatch.setattr(queued_merge_read("time"), "sleep", waits.append)
 
     code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_FETCH_RETRY_SLEEP": ""})
 
@@ -1529,7 +1530,7 @@ def test_3980_queued_merge_whose_exception_escapes_while_a_rebase_is_stopped_kee
         raise OSError("events.jsonl is not writable")
 
     calls = scenario(phantom_world)
-    monkeypatch.setattr(queued_merge.event, "mark", broken_mark)
+    monkeypatch.setattr(queued_merge_read("event"), "mark", broken_mark)
 
     code, _, err = run_cli(queued_merge, ARGV)
 

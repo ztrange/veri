@@ -7,6 +7,8 @@ import re
 import pytest
 from veri import queued_merge
 
+from conftest import queued_merge_patch, queued_merge_read
+
 PID = str(os.getpid())
 TIP = "3333333"
 
@@ -142,7 +144,7 @@ def test_a_green_run_whose_freeze_file_cannot_be_removed_is_exit_2_naming_it(tmp
     def refuse(path):
         raise PermissionError(13, "Permission denied", path)
 
-    monkeypatch.setattr(queued_merge.os, "remove", refuse)
+    monkeypatch.setattr(queued_merge_read("os"), "remove", refuse)
 
     code, _, err = green(run_cli, world)
 
@@ -157,7 +159,7 @@ NAMED = re.compile(r"ztrange|mario|ferreira|github\.com/\w|#[0-9]+|[\"'/](main|m
 def test_the_skip_freeze_and_local_green_code_and_stack_red_name_no_repository_issue_branch_label_or_person():
     from veri import stack_red
 
-    sources = {name: inspect.getsource(getattr(queued_merge, name)) for name in (
+    sources = {name: inspect.getsource(queued_merge_read(name)) for name in (
         "_skip_suite", "_freeze", "_failed_cases", "_local_green", "_green_tip", "_green_run")}
     for module in (stack_red,):
         with open(module.__file__, encoding="utf-8") as f:
@@ -182,7 +184,7 @@ def test_an_error_raised_mid_suite_still_removes_the_worktree_it_added_and_frees
     def boom(*args):
         raise RuntimeError("interrupted mid-suite")
 
-    monkeypatch.setattr(queued_merge, "_green_run", boom)
+    queued_merge_patch(monkeypatch, "_green_run", boom)
 
     code, _, err = green(run_cli, world)
 
