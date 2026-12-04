@@ -163,6 +163,25 @@ def test_apply_run_a_second_time_after_dropping_a_row_appends_no_dropped_row_lea
     assert (tmp_path / "REQUIREMENTS.md").read_text() == after_first
 
 
+def test_apply_run_a_second_time_after_dropping_every_row_of_a_claimed_unit_leaves_the_list_byte_identical_5099(tmp_path, skill_edit):
+    skill_edit_step = skill_edit(
+        listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n",
+        issue="## Requirements\n\n### unit.md\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1<reword> | (dropped) | Moved. |\n"
+        "| A2<reword> | (dropped) | Moved. |\n",
+        stubbed=False).step
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
+    after_first = (tmp_path / "REQUIREMENTS.md").read_text()
+    assert after_first == "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
+
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == after_first
+
+
 def test_apply_on_an_unclaimed_unit_writes_no_row_for_a_dropped_id_it_never_held_and_still_writes_the_other_rows_5099(tmp_path, skill_edit):
     skill_edit_step = skill_edit(
         unit="The widget is painted a deep blue.\n", listing=None,
