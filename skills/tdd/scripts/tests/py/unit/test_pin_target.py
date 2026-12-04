@@ -137,3 +137,19 @@ def test_main_exits_2_naming_the_reason_when_a_failing_step_red_report_has_no_pa
 
     assert (code, out, "no red-missing report says AGAINST_UNMODIFIED: PASSES" in err,
             "Traceback" in err) == (2, "", True, False), err
+
+
+@pytest.mark.parametrize("verdict", ["AGAINST_UNMODIFIED: HOLDS\n", ""], ids=["holds", "no-line"])
+def test_main_skips_a_red_missing_report_that_holds_or_names_no_verdict_5042(tmp_path, run_cli, pin_target, verdict):
+    """Only a red-missing report saying PASSES is a target: one saying HOLDS, or with no AGAINST_UNMODIFIED: line,
+    is skipped like one saying FAILS."""
+    red = tmp_path / "develop-red.out"
+    red.write_text("TEST_PATH: t.py\nTARGET_TEST: a\nAGAINST_UNMODIFIED: FAILS\n")
+    passing = tmp_path / "develop-red-missing-1.out"
+    passing.write_text("TEST_PATH: t.py\nTARGET_TEST: b\nAGAINST_UNMODIFIED: PASSES\n")
+    other = tmp_path / "develop-red-missing-2.out"
+    other.write_text("TEST_PATH: t.py\nTARGET_TEST: c\n" + verdict)
+
+    code, out, err = run_cli(pin_target, [str(red), str(passing), str(other)], cwd=tmp_path)
+
+    assert (code, out) == (0, "b\n"), err
