@@ -576,6 +576,7 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 ## verify_flags
 - `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`, `--missing-test`).
 - `takes_a_value(word)`: whether `word` is one of `VALUE_FLAGS`.
+- `usage(script, flags)`: `script`'s usage text, its one-test form taking `flags` before the phase, then its `pin` and `branch` forms.
 
 # Budgets and cost
 
