@@ -72,15 +72,17 @@ def contradictions(unit, rows):
             for new, old in re.findall(r"^CONTRADICTION: (\S+) (\S+)$", reply, re.M)]
 
 
-def main(argv):
-    if not argv:
-        sys.stderr.write(USAGE)
-        return 2
-    issue = argv[0]
+def issue_units(issue):
+    """The unit headings under the issue's `## Requirements`, in first-seen order."""
     units = []
     for heading, line in skill_edit_step.issue_requirements_lines(issue):
         if line.startswith("### ") and heading not in units:
             units.append(heading)
+    return units
+
+
+def row_checks(issue, units):
+    """(malformed, clashing, contradicted): malformed rows, row IDs held with other text, and contradictions."""
     malformed = []
     clashing = []
     contradicted = []
@@ -95,17 +97,26 @@ def main(argv):
         clashing += [skill_edit_step.row_id(r)
                      for r in skill_edit_step.clashes(rows, requirements.list_path(unit), unit)]
         contradicted += contradictions(unit, rows)
+    return malformed, clashing, contradicted
+
+
+def missing_headings(ledger_path, units):
+    """(missing, unitless): the ledger's skill-edit units no heading names, and its skill-edit steps with no unit."""
     missing = []
     unitless = []
-    if len(argv) > 1:
-        for line in open(argv[1]):
-            step = re.sub(r"^- \[.\] ", "", line.rstrip("\n"))
-            marked = ledger.is_skill_edit(step)
-            unit = ledger.unit_of(line) if line.startswith("- [") and marked else None
-            if line.startswith("- [") and marked and not unit:
-                unitless.append(step)
-            if unit and not any(skill_edit_step.names_unit(h, unit) for h in units):
-                missing.append(unit)
+    for line in open(ledger_path):
+        step = re.sub(r"^- \[.\] ", "", line.rstrip("\n"))
+        marked = ledger.is_skill_edit(step)
+        unit = ledger.unit_of(line) if line.startswith("- [") and marked else None
+        if line.startswith("- [") and marked and not unit:
+            unitless.append(step)
+        if unit and not any(skill_edit_step.names_unit(h, unit) for h in units):
+            missing.append(unit)
+    return missing, unitless
+
+
+def measured_mismatches(issue):
+    """Each `Measured:` line whose command prints other than its value."""
     measured = []
     for line in requirements.read_lines(issue):
         found = re.fullmatch(r"Measured: `(.+)` prints `(.+)`", line)
@@ -114,19 +125,42 @@ def main(argv):
             printed = os.popen(command).read()
             if printed.removesuffix("\n") != value:
                 measured.append("%s: expected %s, printed %s" % (line, value, printed))
+    return measured
+
+
+def taken_numbers(issue):
+    """Each numbered path the issue names that does not exist while another file holds its number."""
     taken = []
     for line in requirements.read_lines(issue):
         for named in re.finditer(r"([\w./-]*/)(\d+-)[\w.-]*\.\w+", line):
             if not os.path.exists(named.group()):
                 taken += ["%s: number taken by %s" % (named.group(), other)
                           for other in glob.glob(named.group(1) + named.group(2) + "*")]
+    return taken
+
+
+def unheaded_units(issue, units):
+    """Each listed unit a criterion names that no `### ` heading under `## Requirements` names."""
     sectioned = any(line.strip() == "## Requirements" for line in requirements.read_lines(issue))
     graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
     headed = units + [skill_edit_step.unit_file(h) for h in units]
-    unheaded = ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
-                for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
-                for unit in graded if sectioned and names_path(line, unit)
-                and not any(skill_edit_step.names_unit(h, unit) for h in headed)]
+    return ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
+            for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
+            for unit in graded if sectioned and names_path(line, unit)
+            and not any(skill_edit_step.names_unit(h, unit) for h in headed)]
+
+
+def main(argv):
+    if not argv:
+        sys.stderr.write(USAGE)
+        return 2
+    issue = argv[0]
+    units = issue_units(issue)
+    malformed, clashing, contradicted = row_checks(issue, units)
+    missing, unitless = missing_headings(argv[1], units) if len(argv) > 1 else ([], [])
+    measured = measured_mismatches(issue)
+    taken = taken_numbers(issue)
+    unheaded = unheaded_units(issue, units)
     for defect in malformed:
         sys.stderr.write(defect + "\n")
     for step in unitless:
