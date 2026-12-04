@@ -81,7 +81,8 @@ def renumber_requirement_ids(onto):
         used = set(ids)
         for n, line in enumerate(lines):
             m = ROW_ID.match(line)
-            if m and ids.count(m.groups()) > 1 and line.rstrip("\n") not in old:
+            if m and ids.count(m.groups()) > 1 and line.rstrip("\n") not in old \
+                    and line.split("|")[2].strip() != "(dropped)":
                 top = max(int(d) for p, d in used if p == m.group(1))
                 used.add((m.group(1), str(top + 1)))
                 lines[n] = line.replace(m.group(0), f"| {m.group(1)}{top + 1} |", 1)
