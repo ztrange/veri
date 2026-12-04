@@ -667,13 +667,14 @@ def test_5071_after_a_killed_develop_diff_leaf_that_committed_the_next_call_laun
     killed = diff(answers={("wait-leaf.sh", "develop-diff"): (2, ""), **committed})
     assert killed[0] == 2, killed[2]
 
-    code, out, err, fake = diff(answers={("wait-leaf.sh", "verdict-diff"): (3, ""), **committed})
+    moved = {("git", "log"): (0, "d" * 40 + "\n")}
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "verdict-diff"): (3, ""), **committed, **moved})
 
     assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (False, ["verdict-diff"])
     verdict = fake.call("detach-leaf.sh")
     assert _short(verdict[1]) == ("supervise.sh", "verdict-diff", "run-verdict.sh", "--step", STEP, "--fast-cmd",
                                   "make unit", "--branch-base", BRANCH_BASE, "diff", ".tdd/issue-12-spec.md",
-                                  STEP_BASE)
+                                  "cccccccccccccccccccccccccccccccccccccccc")
     assert code == 3, err
 
 
