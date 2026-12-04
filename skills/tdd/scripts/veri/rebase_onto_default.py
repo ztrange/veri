@@ -249,6 +249,15 @@ def run_rebase(onto, callers, graded_only):
     return failed_rebase(callers, graded_only)
 
 
+def record_rebased(pre, onto):
+    renumber_requirement_ids(onto)
+    # A run's branch now sits on <onto>: re-record its branch base.
+    if record_branch_base(onto, 0):
+        return 2
+    sys.stdout.write(f"{pre}\n{onto}\n")
+    return 0
+
+
 def rebase(argv):
     graded_only = "--graded-only" in argv
     onto, refused = resolve_onto()
@@ -283,12 +292,7 @@ def rebase(argv):
         return keep_appends(saved, appends)
     if outcome:
         return outcome
-    renumber_requirement_ids(onto)
-    # A run's branch now sits on <onto>: re-record its branch base.
-    if record_branch_base(onto, 0):
-        return 2
-    sys.stdout.write(f"{pre}\n{onto}\n")
-    return 0
+    return record_rebased(pre, onto)
 
 
 if __name__ == "__main__":
