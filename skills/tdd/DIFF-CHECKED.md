@@ -22,7 +22,10 @@ tier, rejecting the step when either is red, and judges it against the run's rec
 write `skipped` to `.tdd/verdict-diff.exit`, and take the PASS branch below. The leaf, `suite-reported.sh` and `diff-leaf-deviation.sh` still run before it.
 
 A supervisor exit 2 on the `develop-diff` leaf is a `killed-stuck` bail, as for any developer
-leaf (see `<base directory>/BAIL.md`). After its wait exits 0 and before the verifier is launched, run `$S/suite-reported.sh develop-diff 2> .tdd/suite-reported.err`:
+leaf (see `<base directory>/BAIL.md`), and the next `diff-step.sh <n>` call judges the commit the killed leaf left: when
+`git diff --name-only <step-base-sha>..HEAD` names a file other than the ledger, it relaunches no `develop-diff` and
+runs no `suite-reported.sh`, going straight to `diff-leaf-deviation.sh` and the verifier; only with no such file does
+it launch a new `develop-diff`. After its wait exits 0 and before the verifier is launched, run `$S/suite-reported.sh develop-diff 2> .tdd/suite-reported.err`:
 exit 2 means the leaf left no `SUITE:` line, so launch no verifier; if `$S/adjudicate.sh left <n>` exits 0, launch `adjudicate-report-missing` through `supervise.sh` with `.tdd/suite-reported.err` as the stderr file, its prompt built by `$S/build-adjudicate-prompt.sh <n> report-missing 2 .tdd/suite-reported.err suite-reported.sh develop-diff` (`Read` `<base directory>/ADJUDICATE.md`); on that `left` call's exit 3, or on any answer, `retry` included, **bail** as a system failure with cause `report-missing`, with no verifier, no second `suite-reported.sh` call and no relaunch, the bail event written by `BAIL.md`'s step 3 command with that cause, never a line guarded by a shell variable (`Read` `<base directory>/BAIL.md`). The `diff` revise leaf asks for the line too, so after its wait
 exits 0 the same check, `$S/suite-reported.sh revise-diff-<k> 2> .tdd/suite-reported.err` for the `revise-diff-<k>` leaf, runs
 before the re-verify with the same exit 2 outcome, its adjudication included, `revise-diff-<k>` in place of `develop-diff` as the prompt's command. After the `develop-diff` leaf's wait exits 0, and after each
