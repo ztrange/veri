@@ -91,7 +91,8 @@ reads the plan out of these headings. A draft's body has its own (*Draft mode*).
   `skill-edit-step.sh` (exit 2).
   A row that amends an existing row writes its ID cell as **`<ID><reword>`** (for example
   `SC85<reword>`) with its **full new text**. A row new to the unit uses **`<prefix><next>`** (for
-  example `SC<next>`) or an ID no row of the unit holds. A **bare ID that already exists with
+  example `SC<next>`) and **never a concrete ID**, since another run can take a concrete ID before
+  this issue's run starts. A **bare ID that already exists with
   different text** is refused by `skill-edit-step.sh` (exit 2), so never write one. A new row
   whose **Requirement and Why cells** the unit's own section already holds, **under any ID**, is
   **not appended again**; the compare reads **that unit's own section only**, not other units.
@@ -150,8 +151,7 @@ reported, not made** (P11).
 4. **Preflight the `## Requirements` rows** (an issue with a `## Requirements` section only).
    Write the body to a file and run `requirements-preflight.sh <body-file>` **before**
    filing it over REST (`gh api repos/{owner}/{repo}/issues`); file only on exit 0. On exit 2, fix **every row the stderr names**: a new
-   row takes the next free ID (one past the highest number the unit's own section holds for the
-   prefix), and a row amending a held ID is written `<ID><reword>` with its full new text. Then
+   row's ID cell is rewritten to `<prefix><next>`, and a row amending a held ID is written `<ID><reword>` with its full new text. Then
    re-run the check.
 5. **Count the criteria** (every issue but a `legacy` one). `$S` is `skills/tdd/scripts/`, reached
    from this skill's base directory as `../tdd/scripts/`. Write the drafted body to a file and pass
