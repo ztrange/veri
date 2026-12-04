@@ -1,0 +1,1 @@
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_no_group_imports_against_the_directions_the_index_states - AssertionError: imports against veri/README.md's directions: ['build_verify_prompt -> verify_flags'] ⟦ci-repair⟧ ⟦criterion 4⟧
