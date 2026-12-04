@@ -459,6 +459,42 @@ def _snapshot(lines):
     return snapshot
 
 
+def _refactor_skip_reason(green, where, bodies, recorded_helpers):
+    name, at, case = where
+    digest, verified, head, before = bodies
+    green_text = case_history.text_at(green, name, quiet=True)
+    if verified is None or head is None or digest not in {body_digest(verified), body_digest(head), *map(
+            body_digest, (b for c, b in old_cut_cases_all(green_text) if c == case)),
+            *([body_digest(before)] if before else [])}:
+        return "body digest matches neither green nor HEAD"
+    # The record may hold the case's own file's digest (record, rerecord-earlier) or, for a Go case, the digest
+    # over its file plus its sibling _test.go files this command writes below (#4606): either one matching green
+    # is green's. Accepting only the first would skip a case a later step's refactor edits again.
+    green_helpers = set()
+    for transitive, scoped in itertools.product((True, False), (True, False)):
+        green_helpers.add(case_identity.helper_digest(green_text, verified, transitive=transitive, scoped=scoped))
+        green_helpers.add(body_digest("\n".join(sorted(case_identity.assertion_lines(
+            case_identity.called_helpers(green, name, verified, transitive, scoped))))))
+    if (digest != body_digest(head) or digest == body_digest(verified)) and recorded_helpers.get(
+            (name, case), next(iter(green_helpers))) not in green_helpers:
+        return "helpers digest differs from green's"
+    helpers = case_identity.called_helpers("HEAD", at, head)
+    called = set(re.findall(r"^(?:func|def)\s+(\w+)", helpers, re.M))
+    head_lines = [line for line in case_identity.checked_lines(head) if line.split("(")[0] not in called]
+    verified_lines = case_identity.checked_lines(verified)
+    verified_count = collections.Counter(verified_lines + case_identity.checked_lines(
+        case_identity.called_helpers(green, name, verified + "\n" + head)))
+    carried = collections.Counter(head_lines + case_identity.checked_lines(helpers))
+    if head_lines != verified_lines and carried != verified_count:
+        return "assertion lines of case plus helpers differ from green's"
+    if head_lines == verified_lines and len(case_identity.checked_lines(helpers)) \
+            != len(case_identity.checked_lines(case_identity.called_helpers(green, name, verified))):
+        return "helper assertion count differs from green's"
+    if not carried and case_identity.squeezed(head) != case_identity.squeezed(verified):
+        return "case has no assertion lines and its body changed"
+    return None
+
+
 def rerecord_refactored(ledger, green):
     with open(ledger, encoding="utf-8") as handle:
         lines = handle.read().splitlines()
@@ -501,37 +537,10 @@ def rerecord_refactored(ledger, green):
         if head is None:
             at = os.path.normpath(case_identity.moved_path(name, case, [digest]))
             head = nth("HEAD", at, case, k)
-        green_text = case_history.text_at(green, name, quiet=True)
         before = nth(green + "^", name, case, k) if repaired else None
-        if verified is None or head is None or digest not in {body_digest(verified), body_digest(head), *map(
-                body_digest, (b for c, b in old_cut_cases_all(green_text) if c == case)),
-                *([body_digest(before)] if before else [])}:
-            return skip(name, case, record, "body digest matches neither green nor HEAD")
-        # The record may hold the case's own file's digest (record, rerecord-earlier) or, for a Go case, the digest
-        # over its file plus its sibling _test.go files this command writes below (#4606): either one matching green
-        # is green's. Accepting only the first would skip a case a later step's refactor edits again.
-        green_helpers = set()
-        for transitive, scoped in itertools.product((True, False), (True, False)):
-            green_helpers.add(case_identity.helper_digest(green_text, verified, transitive=transitive, scoped=scoped))
-            green_helpers.add(body_digest("\n".join(sorted(case_identity.assertion_lines(
-                case_identity.called_helpers(green, name, verified, transitive, scoped))))))
-        if (digest != body_digest(head) or digest == body_digest(verified)) and recorded_helpers.get(
-                (name, case), next(iter(green_helpers))) not in green_helpers:
-            return skip(name, case, record, "helpers digest differs from green's")
-        helpers = case_identity.called_helpers("HEAD", at, head)
-        called = set(re.findall(r"^(?:func|def)\s+(\w+)", helpers, re.M))
-        head_lines = [line for line in case_identity.checked_lines(head) if line.split("(")[0] not in called]
-        verified_lines = case_identity.checked_lines(verified)
-        verified_count = collections.Counter(verified_lines + case_identity.checked_lines(
-            case_identity.called_helpers(green, name, verified + "\n" + head)))
-        carried = collections.Counter(head_lines + case_identity.checked_lines(helpers))
-        if head_lines != verified_lines and carried != verified_count:
-            return skip(name, case, record, "assertion lines of case plus helpers differ from green's")
-        if head_lines == verified_lines and len(case_identity.checked_lines(helpers)) \
-                != len(case_identity.checked_lines(case_identity.called_helpers(green, name, verified))):
-            return skip(name, case, record, "helper assertion count differs from green's")
-        if not carried and case_identity.squeezed(head) != case_identity.squeezed(verified):
-            return skip(name, case, record, "case has no assertion lines and its body changed")
+        reason = _refactor_skip_reason(green, (name, at, case), (digest, verified, head, before), recorded_helpers)
+        if reason:
+            return skip(name, case, record, reason)
         head_text = case_history.text_at("HEAD", at, quiet=True)
         return body_line(at, case, head) + "\n" + frozen_record.helpers_line(
             at, case,
