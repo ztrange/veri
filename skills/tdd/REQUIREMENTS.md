@@ -205,6 +205,21 @@
 | CY4 | The check fires at most once per step: after the crossing branch has run, later leaves are not checked and nothing re-arms it. | A step that costs 3x its budget is asked about once, not at every leaf. |
 | CY5 | A crossing is not a failure, because the budget weighs cost and not whether the work is right; this is stated once, and no exit code changes meaning (1 stays process failure, 2 system failure, 3 nothing to do). | Without it a crossing could be read as a bail. |
 | CY430 | The section points to `<base directory>/OVER-BUDGET.md` for a crossing (the figure `step-cost.sh` printed is over the step budget), telling the reader to `Read` it on a crossing, then and not before; the section itself states no crossing branch. | The crossing branch is needed only on a crossing, so the section read on every step stays short. |
+| CY6 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY7 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY8 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY9 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY10 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY11 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY12 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY13 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY63 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY64 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY65 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| EV188 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| DU1 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY361 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
+| CY429 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
 
 ## skills/tdd/SKILL.md#Before the Red of a `⟦suite-repair⟧` step — is the suite still red?
 
