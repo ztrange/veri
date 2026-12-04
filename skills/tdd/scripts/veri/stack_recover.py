@@ -170,14 +170,24 @@ def _cleaned(tip, joins):
     return 0
 
 
-def _runs_pushed(main):
-    """Push the branch of each run with a `.tdd/issue-<n>-branch-base` record in <main>, read from its worktree."""
+def _joined_on_origin(stack):
+    """The branches a Veri-Joined trailer on origin/<stack> names."""
+    said = git.out("log", "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", "origin/" + stack, cwd=".")
+    return {found[2] for found in map(TRAILER.fullmatch, said.split("\n")) if found}
+
+
+def _runs_pushed(main, stack):
+    """Push the branch of each run with a `.tdd/issue-<n>-branch-base` record in <main>, read from its worktree, that
+    no Veri-Joined trailer on origin/<stack> names."""
     state = os.path.join(main, ".tdd")
-    for name in os.listdir(state) if os.path.isdir(state) else []:
-        record = re.fullmatch(r"issue-(\d+)-branch-base", name)
-        if record:
-            run = run_dir.worktree(main, record[1])
-            git.network("push", "origin", git.out("symbolic-ref", "--short", "HEAD", cwd=run), cwd=".")
+    records = [re.fullmatch(r"issue-(\d+)-branch-base", name) for name in
+               (os.listdir(state) if os.path.isdir(state) else [])]
+    issues = [record[1] for record in records if record]
+    joined = _joined_on_origin(stack) if issues else set()
+    for issue in issues:
+        branch = git.out("symbolic-ref", "--short", "HEAD", cwd=run_dir.worktree(main, issue))
+        if branch not in joined:
+            git.network("push", "origin", branch, cwd=".")
     return 0
 
 
@@ -214,7 +224,7 @@ def main(argv):
         stack_fix.script("merge-lock.sh", "release", "--pid", pid)
     if isinstance(held, int):
         return held
-    return _cleaned(*held) or _runs_pushed(main_tree)
+    return _cleaned(*held) or _runs_pushed(main_tree, stack)
 
 
 if __name__ == "__main__":
