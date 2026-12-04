@@ -30,3 +30,9 @@ def test_5109_argv_hands_a_line_with_an_unquoted_output_redirection_to_sh_c():
     run_line = importlib.import_module("veri.run_line")
 
     assert run_line.argv("make test >out.txt") == ["sh", "-c", "make test >out.txt"]
+
+
+def test_5109_argv_hands_a_line_with_an_unquoted_input_redirection_to_sh_c():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert run_line.argv("make test <in.txt") == ["sh", "-c", "make test <in.txt"]
