@@ -1,0 +1,1 @@
+not-done | transform-rejected | Large Module: Extract Class — skill_edit_step.py is 590 lines, all pre-existing; splitting the requirement-list writing (apply, _write_list, _create, _section_table_lines) into its own module is outside this issue's bounds
