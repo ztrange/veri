@@ -381,13 +381,16 @@ def _grade(path, unit):
     return grading.code, grading.out
 
 
-def _guard(unit, base, issue, pins, own=()):
+_Guarded = collections.namedtuple("_Guarded", "unit base issue pins own")
+
+
+def _guard(guarded):
     try:
-        stray = skill_edit_guard.offending(unit, base, pins)
+        stray = skill_edit_guard.offending(guarded.unit, guarded.base, guarded.pins)
     except skill_edit_guard.Refusal as refusal:
         print(refusal, file=sys.stderr)
         return 2, ""
-    offending = [p for p in stray if p != issue and p not in own]
+    offending = [p for p in stray if p != guarded.issue and p not in guarded.own]
     return int(bool(offending)), "".join(p + "\n" for p in offending)
 
 
@@ -592,7 +595,7 @@ def main(argv):
     authored = graded == 1 or change is not None
 
     def guard():
-        return _guard(unit, base, issue, pins, [graded_file])
+        return _guard(_Guarded(unit, base, issue, pins, [graded_file]))
 
     if authored:
         stray, named = guard()
