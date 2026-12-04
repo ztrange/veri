@@ -1,0 +1,5 @@
+# Plan for #5033 — wrong-test-route routes to fixture a helper fix that needs a production API; the fixture-repair step can never go green
+
+- [ ] A green report whose `WRONG_TEST:` line names a helper defined in the step's own test file and whose `CONTRADICTS:` line names the step's own case makes `wrong-test-route.sh` print `repair <own case>` (exit 0), not `fixture`, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_wrong_test_route.py` ⟦criterion 1⟧
+- [ ] A green report whose `WRONG_TEST:` line names both a helper defined in the step's own test file and the step's own case, with no `CONTRADICTS:` line, makes `wrong-test-route.sh` print `repair <own case>` (exit 0), not `fixture`, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_wrong_test_route.py` ⟦criterion 2⟧
+- [ ] A green report naming only a helper defined in the step's own test file, and not the step's own case, still makes `wrong-test-route.sh` print `fixture <path> <name>`: the existing `test_main_2172_*` fixture cases in `skills/tdd/scripts/tests/py/unit/test_wrong_test_route.py` pass unchanged ⟦criterion 3⟧
