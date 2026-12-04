@@ -546,3 +546,62 @@ def test_when_the_stack_push_or_its_cleanup_does_not_exit_clean_a_run_with_a_bra
     scripts = [ran[0] for ran in world.scripts if ran[0] not in ("merge-lock.sh", "stack-pr.sh")]
     reads = [call for call in world.log if call[0] == "gh"]
     assert (code != 0, branch, scripts, reads) == (True, [], [], []), (err, world.log)
+
+
+J = "e" * 40  # a commit on origin/<stack> whose Veri-Joined trailer names tdd/7-x
+K = "f" * 40  # a newer commit on origin/<stack> with no Veri-Joined trailer
+ON_ORIGIN = {K: "", J: "issue#7 tdd/7-x"}  # origin/<stack>'s commits, newest first, to their Veri-Joined trailers
+
+
+def test_a_run_with_a_branch_base_record_whose_branch_a_veri_joined_trailer_on_origin_stack_names_is_left_alone(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = World(monkeypatch, tmp_path, refs={"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE,
+                                               "refs/heads/tdd/7-x": D, "tdd/7-x": D},
+                  trailers={sha: said + "\n" if said else "" for sha, said in ON_ORIGIN.items()})
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7-branch-base").write_text(BASE + "\n")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (tmp_path / ".git" / "worktrees" / "7").mkdir(parents=True)
+    (tmp_path / ".git" / "worktrees" / "7" / "HEAD").write_text("ref: refs/heads/tdd/7-x\n")
+    run.mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / ".git" / "worktrees" / "7"))
+    git, github = importlib.import_module("veri.git"), importlib.import_module("veri.github")
+    faked_out, faked_network = git.out, git.network
+
+    def out(*args, cwd=None):
+        if args in (("rev-parse", "--abbrev-ref", "HEAD"), ("symbolic-ref", "--short", "HEAD"),
+                    ("branch", "--show-current")):
+            world.log.append(("git",) + args)
+            return "tdd/7-x"
+        if args == ("symbolic-ref", "HEAD"):
+            world.log.append(("git",) + args)
+            return "refs/heads/tdd/7-x"
+        if args[:1] == ("log",) and "origin/stack..stack" not in args:
+            world.log.append(("git",) + args)
+            shas = list(ON_ORIGIN)[::-1] if "--reverse" in args else list(ON_ORIGIN)
+            form = next((arg.split("=", 1)[1] for arg in args if arg.startswith(("--format=", "--pretty="))), "%H")
+            return "\n".join(re.sub(r"%\(trailers[^)]*\)", ON_ORIGIN[sha], form.replace("%H", sha)) for sha in shas)
+        return faked_out(*args, cwd=cwd)
+
+    def network(*args, cwd=None):
+        if args[:1] == ("push",) and "--delete" not in args and ":" not in args[-1]:
+            world.log.append(("git",) + args)
+            world.pushed.append(args)
+            return subprocess.CompletedProcess(["git", *args], 0, "", "")
+        return faked_network(*args, cwd=cwd)
+
+    def run_gh(*args, stderr=None):
+        world.log.append(("gh",) + args)
+        return subprocess.CompletedProcess(["gh", *args], 0, "", "")
+
+    monkeypatch.setattr(git, "out", out)
+    monkeypatch.setattr(git, "network", network)
+    monkeypatch.setattr(github, "run_gh", run_gh)
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    branch = [args for args in world.pushed
+              if "--delete" not in args and args[-1].rsplit(":", 1)[-1] in ("tdd/7-x", "refs/heads/tdd/7-x")]
+    scripts = [ran[0] for ran in world.scripts if ran[0] not in ("merge-lock.sh", "stack-pr.sh")]
+    reads = [call for call in world.log if call[0] == "gh"]
+    assert (code, branch, scripts, reads) == (0, [], [], []), (err, world.log)
