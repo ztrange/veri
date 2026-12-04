@@ -675,7 +675,7 @@ A crossing is not a failure, because the budget weighs what a step costs, not wh
 is right — every verdict may still be a PASS — so no exit code changes meaning: `1` is still a
 process failure, `2` still a system one, `3` still nothing to do.
 
-On a crossing — the figure `step-cost.sh` printed is over the step budget — `Read`
+When the check crosses — the figure `step-cost.sh` printed is over the step budget — `Read`
 `<base directory>/OVER-BUDGET.md` then, and not before: it holds what a crossing runs. No
 crossing, no read.
 
