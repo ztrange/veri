@@ -226,10 +226,10 @@ def apply(issue, unit):
         _create(unit, path, rows)
         return True
     claimed = _claimed(path, unit)
-    if not rows and not claimed:
-        return moved
     if not claimed:
-        _write_list(path, unit, [r for r in rows if _row_text(r) != dropped])
+        kept = [r for r in rows if _row_text(r) != dropped]
+        if kept:
+            _write_list(path, unit, kept)
         return moved
     have = _listed_ids(path, unit)
     rows = _numbered(rows, have | {row_id(r) for r in rows})
