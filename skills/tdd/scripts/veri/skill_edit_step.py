@@ -1,5 +1,6 @@
 """skill-edit-step.sh's entry point, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import os
 import re
 import subprocess
@@ -27,6 +28,7 @@ ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
 CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
+TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
 
 
 def row_id(row):
@@ -299,10 +301,10 @@ def _unit_text_in(snapshot, unit):
         return ""
 
 
-def _trace_prompt(unit, rows, sentences):
-    claims = list(rows) + [("S%d" % k, s) for k, s in enumerate(sentences, 1)]
+def _trace_prompt(request):
+    claims = list(request.rows) + [("S%d" % k, s) for k, s in enumerate(request.sentences, 1)]
     with open(os.path.join(SCRIPTS, "prompts", "trace-rows.md")) as f:
-        template = f.read().replace("{{UNIT}}", unit)
+        template = f.read().replace("{{UNIT}}", request.unit)
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
@@ -358,7 +360,7 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
     prompt = stem + ".prompt"
     os.makedirs(".tdd", exist_ok=True)
     with open(prompt, "w") as f:
-        f.write(_trace_prompt(unit, rows, sentences))
+        f.write(_trace_prompt(TraceRequest(unit, rows, sentences)))
         repeated, missing, unknown = misses
         for claim_id in repeated:
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
@@ -434,21 +436,21 @@ def _tree():
     return tree, present
 
 
-def _traced(unit, rows, sentences):
+def _traced(request):
     """(None, the UNTRACED sentence lines) when the trace lets the step go on, else (the exit code that ends it,
     [])."""
-    if not rows and not sentences:
+    if not request.rows and not request.sentences:
         return None, []
-    answer = _trace(unit, rows, sentences)
+    answer = _trace(*request)
     for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if answer is not None:
             break
         event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
-        answer = _trace(unit, rows, sentences, _trace_misses(rows, sentences))
+        answer = _trace(*request, _trace_misses(request.rows, request.sentences))
     if answer is None:
         kinds = ("answered more than once", "no line", "never asked")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
-                        for kind, ids in zip(kinds, _trace_misses(rows, sentences), strict=True) if ids)
+                        for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences), strict=True) if ids)
         print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
               + named, file=sys.stderr)
         return 2, []
@@ -472,7 +474,7 @@ def _regrade(job, snapshot):
     file = unit_file(job.unit)
     sentences = _changed_sentences(_unit_text_in(snapshot, job.unit),
                                    _unit_text_in(_read_existing([file]), job.unit))
-    stop, untraced = _traced(job.unit, job.rows, sentences)
+    stop, untraced = _traced(TraceRequest(job.unit, job.rows, sentences))
     if stop:
         return stop, None
     if untraced:
@@ -559,7 +561,7 @@ def _before_author(issue, unit, flags, undo):
             return 2, None
         return 3, None
     if os.path.getsize(unit_file(unit)):
-        stop = _traced(unit, rows, [])[0] if added is not None and change is None else None
+        stop = _traced(TraceRequest(unit, rows, []))[0] if added is not None and change is None else None
         if stop:
             undo()
             return stop, None
