@@ -396,8 +396,10 @@ def main_subjects(ref="main"):
 
 
 def subject_log(ref):
-    """`git log <ref> --format=%s` in the main tree, as the CompletedProcess."""
-    return subprocess.run(["git", "-C", run_dir.main_tree(missing=""), "log", ref, "--format=%s"],
+    """`git log <ref>` in the main tree, each commit's subject then its `Veri-Joined` trailers, as the
+    CompletedProcess."""
+    return subprocess.run(["git", "-C", run_dir.main_tree(missing=""), "log", ref,
+                           "--format=%s%n%(trailers:key=Veri-Joined)"],
                           capture_output=True, text=True)
 
 
@@ -535,8 +537,10 @@ def stack_span(root):
 
 
 def carries(subjects, numbers):
-    """Whether any of <subjects> ends `(<n>)` for any <n> of <numbers>."""
-    return any(t.endswith("(%s)" % n) for t in subjects for n in numbers)
+    """Whether any of <subjects> ends `(<n>)`, or is a `Veri-Joined: issue<n> <branch>` trailer, for any <n> of
+    <numbers>."""
+    return any(t.endswith("(%s)" % n) or t.split()[:2] == ["Veri-Joined:", "issue" + n]
+               for t in subjects for n in numbers)
 
 
 def waiting_lines(stack=None, unread=None):
