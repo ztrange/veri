@@ -146,6 +146,7 @@
 | RD32 | `## Install` says `/vready` makes one paid Haiku call, about $0.004, to prove a leaf may bypass permission prompts. | Spend is said before it is made. |
 | RD33 | `## Install` says a run's preflight runs the permission rows once per clone, recording them in `.tdd/permissions-checked`, again when the gh login, `origin`'s URL or the check changes, and on `VERI_RECHECK_PERMISSIONS=1`, and that each re-check makes `/vready`'s paid Haiku call. | Spend is said before it is made. |
 | RD114 | `## Install`'s `/vinstall` paragraph names the skills `LINKED` holds in `skills/tdd/scripts/veri/install_links.py`, and its sentence listing the earlier links `/vinstall` removes, each reported as `removed <name>`, names every skill `RETIRED` holds there, the operator skill PRD 026.5 retired included. | An installed project otherwise keeps a dangling link to the retired skill, and the reader learns why it vanished. |
+| RD115 | `README.md` says veri has one operator role, the dev session (`/vdev`), and names no coordinator role or `vcoord` skill, save its `## Install` sentence listing the earlier links `/vinstall` removes, where `vcoord` is one of the skills `RETIRED` holds. | PRD 026 retired the coordinator; the grader judges whether the README still describes a second operator role, which no substring sweep can. |
 
 ## CONTEXT.md
 
