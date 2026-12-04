@@ -153,3 +153,15 @@ def test_main_skips_a_red_missing_report_that_holds_or_names_no_verdict_5042(tmp
     code, out, err = run_cli(pin_target, [str(red), str(passing), str(other)], cwd=tmp_path)
 
     assert (code, out) == (0, "t.py::b\n"), err
+
+
+def test_main_joins_a_bare_target_with_the_test_path_of_the_report_it_comes_from_5055(
+        tmp_path, run_cli, pin_target):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TEST_PATH: tests/test_step.py\nTARGET_TEST: test_a\nAGAINST_UNMODIFIED: FAILS\n")
+    missing = tmp_path / "develop-red-missing.out"
+    missing.write_text("TEST_PATH: tests/test_x.py\nTARGET_TEST: test_y\nAGAINST_UNMODIFIED: PASSES\n")
+
+    code, out, err = run_cli(pin_target, [str(red), str(missing)], cwd=tmp_path)
+
+    assert (code, out) == (0, "tests/test_x.py::test_y\n"), err
