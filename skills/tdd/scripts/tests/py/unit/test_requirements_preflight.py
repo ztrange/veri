@@ -667,3 +667,18 @@ def test_4852_an_acceptance_criterion_naming_a_graded_unit_in_a_body_with_no_req
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_5089_a_criterion_naming_a_listed_unit_the_body_heads_as_new_exits_0_with_no_missing_heading_line(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    table = "| ID | Requirement | Why |\n|---|---|---|\n| G1 | The gadget is named. | because |\n"
+    (tmp_path / "gadget.md").write_text("Gadget notes.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## gadget.md\n\n" + table)
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Acceptance criteria\n\n- [ ] `gadget.md` states the gadget rule.\n\n"
+        "## Requirements\n\n### gadget.md (new)\n\n" + table)
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, "no ### heading for unit" in err) == (0, False), (code, out, err)
