@@ -18,3 +18,9 @@ def test_5109_argv_splits_a_line_whose_only_and_and_sits_inside_a_double_quoted_
     run_line = importlib.import_module("veri.run_line")
 
     assert run_line.argv('make test ARGS="x && y"') == ["make", "test", "ARGS=x && y"]
+
+
+def test_5109_argv_hands_a_line_with_an_unspaced_semicolon_to_sh_c():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert run_line.argv("make lint; make unit") == ["sh", "-c", "make lint; make unit"]
