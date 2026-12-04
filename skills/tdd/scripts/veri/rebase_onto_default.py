@@ -221,17 +221,24 @@ def resolve_onto():
     return onto, 0
 
 
+def reapply_set_aside(saved):
+    if saved.is_file():
+        if git("apply", text=True, input=saved.read_text(), stderr=subprocess.DEVNULL).returncode != 0:
+            return refuse(f"could not re-apply the set-aside appends; kept at"
+                          f" {saved_files(saved)}")
+        saved.unlink()
+    return 0
+
+
 def rebase(argv):
     graded_only = "--graded-only" in argv
     onto, refused = resolve_onto()
     if refused:
         return refused
     saved =git_file("set-aside-tdd-appends.diff")
-    if saved.is_file():
-        if git("apply", text=True, input=saved.read_text(), stderr=subprocess.DEVNULL).returncode != 0:
-            return refuse(f"could not re-apply the set-aside appends; kept at"
-                          f" {saved_files(saved)}")
-        saved.unlink()
+    refused = reapply_set_aside(saved)
+    if refused:
+        return refused
     if git("merge-base", "--is-ancestor", onto, "HEAD", text=True).returncode == 0:
         # Up to date still re-records: a rebase whose record write failed must not leave the old base behind.
         return record_branch_base(onto, 3)
