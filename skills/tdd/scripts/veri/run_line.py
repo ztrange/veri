@@ -53,7 +53,6 @@ import paths
 PYTEST_DIR = paths.PY_TESTS
 OWN = (b'make test TESTS="<those paths>"', b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
-CONTROL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ";;"})
 
 
 def own_tree(root="."):
@@ -124,5 +123,6 @@ def run_lines(root=".", branch_base=""):
 
 
 def argv(line):
+    control_operators = frozenset({"&&", "||", ";", "|", "&", ";;"})
     words = shlex.split(line)
-    return ["sh", "-c", line] if CONTROL_OPERATORS.intersection(words) else words
+    return ["sh", "-c", line] if control_operators.intersection(words) else words
