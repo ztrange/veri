@@ -207,8 +207,8 @@ answer. Each is a branch of its own:
 
 - **exit 0 — split.** `.tdd/exhausted-answer.txt` holds the criteria the leaf named, one per
   line, and they **replace** the step nothing could satisfy rather than queue ahead of it —
-  the criterion itself was what was wrong. Replace the step by the split `SKILL.md`'s *The
-  step's cost check* states on its exit 0, tree restored first because the step's rejected
+  the criterion itself was what was wrong. Replace the step by the replacement split
+  `OVER-BUDGET.md` states on its exit 0 (`Read` `<base directory>/OVER-BUDGET.md`), tree restored first because the step's rejected
   work is uncommitted and would otherwise become the first replacement step's inherited
   start. Two values differ from that split: the criteria come from
   `.tdd/exhausted-answer.txt`, and `step-split` carries `at=exhausted`.
