@@ -106,8 +106,9 @@ BLOCK = ('S=$1; shift; rc=0; while [ "$#" -gt 1 ]; do "$S/grade-prose.sh" "$1" "
 
 
 def regrade(wt, n):
-    """Sub-step 1's regrade block (RB3) started detached as `regrade-<n>`: every unit the branch signed since its merge
-    base with origin/<default>, as `grade-prose.sh --signed` lists it (decoded, beside its REQUIREMENTS.md), then
+    """Sub-step 1's regrade block (RB3) started detached as `regrade-<n>`: each unit the branch signed since its merge
+    base with origin/<default> whose GRADED signature is not current, as `grade-prose.sh --signed` lists it (decoded,
+    beside its REQUIREMENTS.md; a unit whose signature is current is left out, so it is not regraded), then
     `grade-prose.sh --convert`. A failing git call or listing is no answer (exit 2), never its own code.
     Returns the porcelain before the block, against which the files it modified are read."""
     default = default_branch(wt)
