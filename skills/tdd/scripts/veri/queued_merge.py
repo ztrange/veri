@@ -20,7 +20,7 @@ import run_dir
 import run_records
 import stack_branch
 import tunables
-from github import NoAnswer, TimedOut, bounded_group, gh_api, gh_json_page
+from github import NoAnswer, TimedOut, bounded_group, gh_api, gh_json_page, run_gh
 
 USAGE = ("usage: queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url|issue#<n>> <worktree> <branch> "
          "<tag-message|->\n"
@@ -1149,6 +1149,9 @@ def main(argv):
     pr, worktree, branch, message = argv
     issue = run_dir.branch_issue(branch)
     by_issue = issue is not None and pr == "issue#" + issue  # branch_issue is digits only: no second digit check
+    if by_issue and not _outage(worktree):
+        pr = run_gh("api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q",
+                    ".[0].html_url // empty").stdout.strip()
     if not re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/\d+", pr) and not (by_issue and _outage(worktree)):
         print(USAGE, file=sys.stderr)
         return 2

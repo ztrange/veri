@@ -1,6 +1,7 @@
 """veri/queued_merge.py joining a run to the local stack branch while `.tdd/github-outage` exists (PRD 033.2a), in-process:
 git, merge-lock.sh, detect-test-command.sh, prose-owed.sh and sh faked as processes; the pull request read through
 queued_merge._pull, spied in-process, so a read of it shows."""
+import json
 import os
 
 import pytest
@@ -352,6 +353,26 @@ def test_with_no_outage_file_issue_n_of_the_branchs_issue_is_exit_2_with_the_usa
     locks = [c for c in world.calls if c.startswith("merge-lock.sh")]
     assert (code, locks) == (2, []), err
 
+
+def test_with_no_outage_file_issue_n_of_the_branchs_issue_joins_online_with_the_url_of_the_pull_request_headed_by_the_branch(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path, outage=False).install(fake_processes, monkeypatch)
+    plain = world.answer
+
+    def answer(line, **kwargs):
+        if line.startswith("gh ") and BRANCH in line and ("pulls" in line or "pr list" in line):
+            if " -q " in line or " --jq " in line:
+                return 0, PR + "\n", ""
+            return 0, json.dumps([{"html_url": PR, "url": PR, "number": 7, "head": {"ref": BRANCH}}]), ""
+        return plain(line, **kwargs)
+    world.answer = answer
+    fake_processes.answers({}, default=answer)
+    by_url = run_cli(queued_merge, [PR, world.wt, BRANCH, "-"])[0], list(world.pulls)
+    world.pulls.clear()
+
+    code, _, err = run_cli(queued_merge, ["issue#7", world.wt, BRANCH, "-"])
+
+    assert (code, world.pulls) == by_url, err
 
 def test_while_the_outage_file_exists_issue_n_of_another_issue_than_the_branchs_is_exit_2_with_the_usage_nothing_joined(
         tmp_path, fake_processes, monkeypatch, run_cli):
