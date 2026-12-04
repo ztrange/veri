@@ -232,6 +232,20 @@ def _trailer(key):
     return "%%(trailers:key=%s,valueonly,unfold,separator=%%x1d)" % key
 
 
+def _joined_by(values, short, subject, trailers):
+    """(issue, pull request url, api path) of a commit's Veri-Joined <values>, the last two None for an `issue#<n>`
+    join; ValueError naming the commit when they are not one run's."""
+    found = JOINED.fullmatch(values[0].strip())
+    offline = ISSUE_JOINED.fullmatch(values[0].strip())
+    issue = (found and run_dir.branch_issue(found[3])) or (
+        offline and run_dir.branch_issue(offline[2]) == offline[1] and offline[1])
+    if len(values) > 1 or not issue:
+        raise ValueError("%s %s: Veri-Joined %r is not one `<pr-url> tdd/<n>-<slug>`" % (short, subject, trailers))
+    if not found:
+        return issue, None, None
+    return issue, found[0].split(" ")[0], "repos/%s/pulls/%s" % (found[1], found[2])
+
+
 def joined_runs(tip, default):
     """The offline joins `<tip>..origin/<default>` landed, oldest first: (issue, pull request url, api path,
     [(sha, short sha, subject)]) each. A run is a commit of <tip>'s history outside origin's carrying a Veri-Joined
@@ -249,12 +263,7 @@ def joined_runs(tip, default):
         values = [value for value in trailers.split("\x1d") if value]
         if not values:
             continue
-        found = JOINED.fullmatch(values[0].strip())
-        offline = ISSUE_JOINED.fullmatch(values[0].strip())
-        issue = (found and run_dir.branch_issue(found[3])) or (
-            offline and run_dir.branch_issue(offline[2]) == offline[1] and offline[1])
-        if len(values) > 1 or not issue:
-            raise ValueError("%s %s: Veri-Joined %r is not one `<pr-url> tdd/<n>-<slug>`" % (short, subject, trailers))
+        joined = _joined_by(values, short, subject, trailers)
         bases = [value.strip() for value in ontos.split("\x1d") if value.strip()]
         if len(bases) != 1 or not re.fullmatch(r"[0-9a-f]{40}", bases[0]):
             raise ValueError("%s %s: Veri-Joined-Onto %r is not the one commit sha the join was made onto"
@@ -266,8 +275,7 @@ def joined_runs(tip, default):
                              % (short, subject, bases[0][:12], short, (error.stderr or "").strip())) from error
         if own and own[-1][:4] in landed:
             commits = [landed[record[:4]] for record in own if record[:4] in landed]
-            runs.append((issue, found[0].split(" ")[0], "repos/%s/pulls/%s" % (found[1], found[2]), commits) if found
-                        else (issue, None, None, commits))
+            runs.append((*joined, commits))
     return runs
 
 
