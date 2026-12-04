@@ -1,0 +1,2 @@
+### A line holding an unquoted output redirection (`make test >out.txt`) returns `["sh", "-c", "make test >out.txt"]`: a redirection is a shell operator too; a small case in `skills/tdd/scripts/tests/py/unit/test_run_line.py`, failing on the current code
+- test-only | the five cases in skills/tdd/scripts/tests/py/unit/test_run_line.py repeat the same import-then-assert body; a pytest.mark.parametrize would merge them, but it rewrites frozen assertion lines, so it is not applied

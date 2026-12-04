@@ -1,0 +1,1 @@
+- [ ] An unquoted input redirection (`make test <in.txt`) runs as `sh -c <line>`: `run_line.argv("make test <in.txt")` returns `["sh", "-c", "make test <in.txt"]`; a small case in `skills/tdd/scripts/tests/py/unit/test_run_line.py`, failing on the current code ⟦added⟧
