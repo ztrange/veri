@@ -1152,6 +1152,9 @@ def main(argv):
     if by_issue and not _outage(worktree):
         pr = run_gh("api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q",
                     ".[0].html_url // empty").stdout.strip()
+        if not pr:
+            print("no pull request has the head %s; stack-recover.sh opens it" % branch, file=sys.stderr)
+            return 2
     if not re.fullmatch(r"https://github\.com/[^/]+/[^/]+/pull/\d+", pr) and not (by_issue and _outage(worktree)):
         print(USAGE, file=sys.stderr)
         return 2

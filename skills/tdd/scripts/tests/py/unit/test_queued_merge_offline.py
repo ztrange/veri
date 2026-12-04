@@ -374,6 +374,17 @@ def test_with_no_outage_file_issue_n_of_the_branchs_issue_joins_online_with_the_
 
     assert (code, world.pulls) == by_url, err
 
+
+def test_with_no_outage_file_and_no_pull_request_headed_by_the_branch_issue_n_is_exit_2_naming_stack_recover_before_the_lock(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path, outage=False).install(fake_processes, monkeypatch)
+
+    code, _, err = run_cli(queued_merge, ["issue#7", world.wt, BRANCH, "-"])
+
+    locks = [c for c in world.calls if c.startswith("merge-lock.sh")]
+    assert (code, "stack-recover.sh" in err, locks) == (2, True, []), err
+
+
 def test_while_the_outage_file_exists_issue_n_of_another_issue_than_the_branchs_is_exit_2_with_the_usage_nothing_joined(
         tmp_path, fake_processes, monkeypatch, run_cli):
     world = Offline(tmp_path).install(fake_processes, monkeypatch)
