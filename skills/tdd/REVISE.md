@@ -193,7 +193,11 @@ If all `REVISE_BUDGET` attempts are still `REJECT`, the step is **not** bailed o
 criterion no blind verifier could be satisfied about in that many attempts is usually a
 criterion carrying more than one behaviour — the very condition `SPLIT:` exists for — so send
 one last leaf and ask it which of the two is true of this step, rather than deciding that
-yourself. The reason file the last re-verify overwrote is the whole of what it is told:
+yourself. The reason file the last re-verify overwrote is the whole of what it is told.
+A step that has already had its fix attempt (*its exit 0 — a fix* below), in red or in green,
+is the one exception: its exhaustion, in either phase, is its second, so it launches no second
+`develop-exhausted` leaf and bails `revise-exhausted` at once as a **process** failure,
+recording the last rejection reason. Otherwise launch the leaf:
 
 ```
 $S/build-develop-prompt.sh exhausted .tdd/issue-<n>-spec.md "$(cat .tdd/issue-<n>.md | $S/ledger-steps.sh current-or-last-done)" '<test-cmd>' .tdd/verify-<phase>.reason > .tdd/develop-exhausted.prompt
@@ -276,12 +280,16 @@ answer. Each is a branch of its own:
       `revise-<phase>` attempt (`revise-green` or `revise-red`), `k = REVISE_BUDGET + 1`: save its
       reason as step 1 says but skip the comparison, and go on from step 2 (Mirror) through
       step 5 (Re-verify), so its prompt carries the fix. That attempt is the step's only one
-      past the budget, once per step: its `PASS` continues the step as any revise's does, and
-      its `REJECT` is the step's second exhaustion, which launches no second `develop-exhausted`
-      leaf and bails `revise-exhausted` as the exit 3 below does, recording that attempt's
-      rejection reason. For any other `<phase>`, or a step that has had its fix attempt, bail as
-      the exit 3 below does, with the statement beside the last rejection reason in the bail
-      comment.
+      past the budget, once per step across both phases, red and green together, never one per
+      phase: its `PASS` continues the step as any revise's does, and its `REJECT`, a red fix
+      attempt's as much as a green one's, is the step's second exhaustion, which launches no
+      second `develop-exhausted` leaf and bails `revise-exhausted` as the exit 3 below does,
+      recording that attempt's rejection reason. A step that spent its fix attempt in one phase
+      (red or green) has spent it for the other too: a later exhaustion of that step in the
+      other phase launches no second `develop-exhausted` leaf either and bails
+      `revise-exhausted` the same way, recording that phase's last rejection reason. For any
+      other `<phase>`, bail as the exit 3 below does, with the statement beside the last
+      rejection reason in the bail comment.
     - **its exit 3 — no fix either.** There is nothing new to act on: **bail the step**
       with cause `revise-exhausted` as a **process** failure (the methodology could not satisfy
       the blind verifier within budget), recording the **last rejection reason** — exactly the
@@ -301,6 +309,6 @@ A **supervisor exit 2** on that leaf is a bail like any other developer leaf's
 finished with a bad verdict, the second a leaf that never produced one, the third how many
 transforms one step's tidying is worth. A `REJECT` is veri working as designed — the blind verifier
 refusing to rubber-stamp — so the bounded revise is a *correction*, never an excuse to keep
-hammering past the budget; the one attempt past it is the single `revise-green` a fix the
-exhausted leaf stated earns, once per step.
+hammering past the budget; the one attempt past it is the single `revise-green` (or
+`revise-red`) a fix the exhausted leaf stated earns, once per step across both phases.
 
