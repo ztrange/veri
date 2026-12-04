@@ -12,6 +12,7 @@ import git
 import github
 import ledger
 import merge_common
+import plan_publish
 import run_dir
 import run_records
 import stack_branch
@@ -201,11 +202,8 @@ def _drafted(issue, branch, stack):
         return
     title = github.run_gh("api", "repos/{owner}/{repo}/issues/%s" % issue, "-q", ".title").stdout.strip()
     k = len(ledger.ledger_steps(git.out("show", "%s:.tdd/issue-%s.md" % (branch, issue), cwd=".")))
-    body = ("<!-- veri:run-body -->\nCloses #%s — work in progress: %d steps planned. The ledger .tdd/issue-%s.md is"
-            " the source of truth.\n<!-- /veri:run-body -->" % (issue, k, issue))
-    made = github.run_gh("api", "repos/{owner}/{repo}/pulls", "-F", "draft=true", "-f", "base=" + stack,
-                         "-f", "head=" + branch, "-f", "title=WIP: %s (#%s)" % (title, issue), "-f", "body=" + body,
-                         "-q", ".html_url")
+    made = github.run_gh(*plan_publish.draft_args(stack, branch, "WIP: %s (#%s)" % (title, issue),
+                                                   plan_publish.draft_body(issue, k)))
     print("opened %s issue#%s" % (made.stdout.strip(), issue))
 
 

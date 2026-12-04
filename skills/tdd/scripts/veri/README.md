@@ -1032,6 +1032,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## plan_publish
 - `gh(where, *args, wt)`: one bounded, redacted `gh` call printed as an inner call, raising `Stop` at `where` on any exit but 0; its stdout otherwise.
+- `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
 
 ## run_start
 - `preflight_file(n)`: the settled file `preflight.sh` wrote for issue `<n>`, under its worktree when called from the main tree, else under this directory's `.tdd/`.
