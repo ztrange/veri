@@ -504,7 +504,8 @@ def test_4852_the_contradiction_grader_runs_on_the_model_grader_conf_names(tmp_p
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(grade_prose, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "claude-conf-grader-model"})
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -514,7 +515,7 @@ def test_4852_the_contradiction_grader_runs_on_the_model_grader_conf_names(tmp_p
 
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path, env={"VERI_MODEL": "claude-haiku-5-5"})
 
-    assert (code, [(env or {}).get("VERI_MODEL") for env in handed]) == (0, [grade_prose.grader_model()]), (code, out, err)
+    assert (code, [(env or {}).get("VERI_MODEL") for env in handed]) == (0, ["claude-conf-grader-model"]), (code, out, err)
 
 
 def test_4852_a_held_row_the_issue_rewords_is_not_put_to_the_grader_while_the_other_held_rows_are(tmp_path, run_cli, monkeypatch):
