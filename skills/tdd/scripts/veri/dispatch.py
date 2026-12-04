@@ -93,6 +93,7 @@ class State:
         self.missing = {}  # issue: the clock() time its silent exit was first seen
         self.holding = []  # the runs this poll holds for a silent-exit decision: never called stalled meanwhile
         self.held_at = None  # the clock() time the queue last had nothing launchable
+        self.conductors = {}  # issue: the conductor identity last seen while the run was live
 
 
 def _merge_failed(state, world):
@@ -126,12 +127,15 @@ def _logged_runs(world):
     return list(dict.fromkeys(runs[marks[0]:]))
 
 
-def _reported(issue, world):
-    """True when an earlier call printed <issue>'s exit and dispatch.log names no launch of it since: its
-    `exited <n> <k>` line, <k> the log's launched-line count when the exit was printed. A relaunch supersedes it."""
+def _reported(issue, world, conductor=None):
+    """True when <issue>'s exit is already printed by the same conductor: its `exited <n> <k> [<conductor>]` line,
+    <k> the log's launched-line count when the exit was printed, with no launch of it in dispatch.log since and, when
+    <conductor> (the identity this call saw the run live under) is given, that line naming the same conductor. A
+    relaunch or a new conductor (a hand resume, which logs no launch) supersedes it."""
     runs = world.launched_runs()
-    return any(issue not in runs[int(words[2]):] for words in map(str.split, world.notified())
-               if len(words) == 3 and f"{words[0]} " == EXITED and words[1] == issue and words[2].isdigit())
+    return any(issue not in runs[int(words[2]):] and (conductor is None or words[3:] == [conductor])
+               for words in map(str.split, world.notified())
+               if len(words) in (3, 4) and f"{words[0]} " == EXITED and words[1] == issue and words[2].isdigit())
 
 
 def _without_worktree(state, world, issue):
@@ -171,7 +175,7 @@ def _exits(state, world, live):
             if issue not in state.pending:
                 state.pending.append(issue)
             continue
-        if _reported(issue, world):
+        if _reported(issue, world, state.conductors.get(issue)):
             continue
         line = world.closing_line(issue)
         if line.startswith("silent-exit") and world.clock() - state.missing.setdefault(issue, world.clock()) < 30:
@@ -180,7 +184,9 @@ def _exits(state, world, live):
             state.holding.append(issue)
             continue
         kept = [line for line in world.notified() if not line.startswith(f"{EXITED}{issue} ")]
-        world.record_notified(kept + [f"{EXITED}{issue} {len(world.launched_runs())}"])
+        conductor = state.conductors.get(issue) or world.conductor_identity(issue)
+        world.record_notified(kept + [f"{EXITED}{issue} {len(world.launched_runs())}"
+                                      + (f" {conductor}" if conductor else "")])
         world.say(line + "\n")
         return 0
     return None
@@ -427,6 +433,10 @@ def step(state, world):
                         if issue not in state.seen and not _reported(issue, world)]
         state.seen += state.logged
     state.logged = [issue for issue in state.logged if issue not in live]
+    for issue in live:
+        conductor = world.conductor_identity(issue)
+        if conductor is not None:
+            state.conductors[issue] = conductor
     code = _merge_failed(state, world)
     if code is None:
         code = _exits(state, world, live)

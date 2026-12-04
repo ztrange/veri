@@ -4309,15 +4309,16 @@ def test_4806_the_real_world_writes_the_lanes_role_state_file_whole(dispatch, mo
 
 def test_5090_a_run_seen_live_whose_exit_is_already_recorded_and_not_relaunched_reports_nothing_when_it_leaves_live(
         dispatch):
-    world = FakeWorld({"live": ["7"]}, {"closing": {"7": "done 7 https://github.com/o/r/pull/9"}},
-                      notified=["logged 0", "exited 7 0"])
+    world = FakeWorld({"live": ["7"], "conductors": {"7": "4242@Fri_Dec_4_10:00:00_2026"}},
+                      {"closing": {"7": "done 7 https://github.com/o/r/pull/9"}},
+                      notified=["logged 0", "exited 7 0 4242@Fri_Dec_4_10:00:00_2026"])
 
     state, watching = dispatch.step(dispatch.State(target=0), world)
     world.wait()
     state, code = dispatch.step(state, world)
 
     assert (watching, code, world.said, [line for line in world.notified_lines if line.startswith("exited ")]) == (
-        None, None, [], ["exited 7 0"])
+        None, None, [], ["exited 7 0 4242@Fri_Dec_4_10:00:00_2026"])
 
 
 def test_5090_a_run_seen_live_whose_recorded_exit_is_followed_by_a_launch_reports_its_next_exit_once(dispatch):
@@ -4332,3 +4333,32 @@ def test_5090_a_run_seen_live_whose_recorded_exit_is_followed_by_a_launch_report
     assert (watching, code, rearmed, world.said,
             [line for line in world.notified_lines if line.startswith("exited ")]) == (
         None, 0, None, ["done 7 https://github.com/o/r/pull/9\n"], ["exited 7 1"])
+
+
+def test_5090_a_run_seen_live_under_a_new_conductor_after_its_recorded_exit_reports_its_next_exit_with_no_launch_logged(
+        dispatch):
+    world = FakeWorld({"live": ["7"], "conductors": {"7": "5151@Fri_Dec_4_11:00:00_2026"}},
+                      {"closing": {"7": "bail 7"}},
+                      notified=["logged 0", "exited 7 0 4242@Fri_Dec_4_10:00:00_2026"])
+
+    state, watching = dispatch.step(dispatch.State(target=0), world)
+    world.wait()
+    state, code = dispatch.step(state, world)
+
+    assert (watching, code, world.said, [line for line in world.notified_lines if line.startswith("exited ")]) == (
+        None, 0, ["bail 7\n"], ["exited 7 0 5151@Fri_Dec_4_11:00:00_2026"])
+
+
+def test_5090_the_real_world_names_a_conductor_by_its_pid_files_pid_and_start_time(dispatch, monkeypatch, tmp_path):
+    monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
+    run = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
+    run.mkdir(parents=True)
+
+    (run / "conductor.pid").write_text("4242\nFri Dec  4 10:00:00 2026\n")
+    both = dispatch.World().conductor_identity("7")
+    (run / "conductor.pid").write_text("4242\n")
+    one_line = dispatch.World().conductor_identity("7")
+    (run / "conductor.pid").unlink()
+
+    assert (both, one_line, dispatch.World().conductor_identity("7")) == (
+        "4242@Fri_Dec_4_10:00:00_2026", "4242@", None)

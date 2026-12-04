@@ -93,6 +93,19 @@ class World:
     def conductor_alive(self, issue):
         return issue in pid_file.conductor_processes()
 
+    def conductor_identity(self, issue):
+        """The conductor <issue>'s conductor.pid names, one word: `<pid>@<start time, its spaces as _>` (`<pid>@` for
+        a one-line file); None with no file or no pid on line 1."""
+        path = layout.run_file(via("run_dir")(issue), "conductor.pid")
+        pid = pid_file.number_in(path)
+        if pid is None:
+            return None
+        try:
+            started = pid_file.start_recorded(path)
+        except OSError:
+            return None
+        return f"{pid}@{'_'.join(started.split())}"
+
     def restarting(self, issue):
         return via("restart_pending")(issue)
 
