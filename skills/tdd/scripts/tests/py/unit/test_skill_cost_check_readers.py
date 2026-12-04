@@ -1,4 +1,4 @@
-"""Cases for which suites still read SKILL.md's `#### The step's cost check` subsection by its content."""
+"""Cases for which suites still read the cost check's crossing branch, OVER-BUDGET.md, by its content."""
 import pathlib
 
 import pytest
@@ -7,11 +7,12 @@ import subsection_readers
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
+OVER_BUDGET_MD = SKILL_MD.with_name("OVER-BUDGET.md")
 HEADING = "#### The step's cost check"
 
 MARKERS = (
     "The step's cost check", "cost check", "develop-over-budget", "step-over-budget",
-    "over-budget-answer", "at=over-budget",
+    "over-budget-answer", "at=over-budget", "- **exit 3",
 )
 
 ALLOWED = {
@@ -22,11 +23,12 @@ ALLOWED = {
 }
 
 
-SPEC = subsection_readers.Subsection(HEADING, MARKERS)
+SPEC = subsection_readers.Subsection(
+    HEADING, MARKERS, source_names=subsection_readers.SKILL_NAMES + r"|OVER_BUDGET(?:_MD)?", gate=("SKILL", "OVER_BUDGET"))
 
 
 def _subsection_and_rest():
-    return subsection_readers.cut_subsection(SKILL_MD.read_text(encoding="utf-8"), HEADING)
+    return subsection_readers.flat(OVER_BUDGET_MD.read_text(encoding="utf-8")), subsection_readers.flat(SKILL_MD.read_text(encoding="utf-8"))
 
 
 @pytest.mark.tree_audit("every test file under skills/tdd/scripts/tests/py")
