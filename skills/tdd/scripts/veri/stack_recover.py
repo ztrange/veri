@@ -180,20 +180,25 @@ def _joined_on_origin(stack):
 
 def _runs_pushed(main, stack):
     """Push the branch of each run with a `.tdd/issue-<n>-branch-base` record in <main>, read from its worktree, that
-    no Veri-Joined trailer on origin/<stack> names, then run its rebase-onto-default.sh in that worktree."""
+    no Veri-Joined trailer on origin/<stack> names, then run its rebase-onto-default.sh in that worktree: 2 when any
+    of those exits non-zero, after the rest, else 0."""
     state = os.path.join(main, ".tdd")
     records = [re.fullmatch(r"issue-(\d+)-branch-base", name) for name in
                (os.listdir(state) if os.path.isdir(state) else [])]
     issues = [record[1] for record in records if record]
     joined = _joined_on_origin(stack) if issues else set()
+    failed = 0
     for issue in issues:
         run = run_dir.worktree(main, issue)
         branch = git.out("symbolic-ref", "--short", "HEAD", cwd=run)
         if branch not in joined:
             git.network("push", "origin", branch, cwd=".")
             _drafted(issue, branch, stack)
-            stack_fix.script("rebase-onto-default.sh", cwd=run)
-    return 0
+            code, _ = stack_fix.script("rebase-onto-default.sh", cwd=run)
+            if code:
+                print("stack-recover: issue#%s's rebase-onto-default.sh exits %d" % (issue, code), file=sys.stderr)
+                failed = 2
+    return failed
 
 
 def _drafted(issue, branch, stack):
