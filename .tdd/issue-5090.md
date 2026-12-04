@@ -1,0 +1,4 @@
+# Plan for #5090 — dispatch.sh re-reports an already-reported exit when the run enters through live_runs
+
+- [ ] A unit case in `skills/tdd/scripts/tests/py/unit/test_dispatch.py`, in a fake world where a run enters `state.seen` through `world.live_runs()` and then leaves `live` while its `exited <n> <k>` line is already recorded in dispatch-notified with no launch logged since, makes `dispatch.step` report nothing for that run and write no second `exited <n> <k>` line (`_exits()` checks `_reported(issue, world)` before saying the line); a small unit case, no process ⟦criterion 1⟧
+- [ ] A unit case in `skills/tdd/scripts/tests/py/unit/test_dispatch.py`, in the same fake world but with a `launched` line for the run logged after its recorded `exited <n> <k>` line, makes `dispatch.step` report the run's next exit exactly once (a relaunched run is not silenced); a small unit case, no process ⟦criterion 2⟧
