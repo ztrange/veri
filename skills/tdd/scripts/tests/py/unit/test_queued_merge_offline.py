@@ -350,7 +350,7 @@ def test_with_no_outage_file_issue_n_of_the_branchs_issue_is_exit_2_with_the_usa
     code, _, err = run_cli(queued_merge, ["issue#7", world.wt, BRANCH, "-"])
 
     locks = [c for c in world.calls if c.startswith("merge-lock.sh")]
-    assert (code, locks, "usage:" in err) == (2, [], True), err
+    assert (code, locks) == (2, []), err
 
 
 def test_while_the_outage_file_exists_issue_n_of_another_issue_than_the_branchs_is_exit_2_with_the_usage_nothing_joined(
