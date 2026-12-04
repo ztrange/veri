@@ -41,14 +41,7 @@ def run(n):
     if step is None or not has_kind(step, KIND):
         sys.stderr.write("diff-step.sh: no open %s step in %s\n" % (KIND, LEDGER % n))
         return 2
-    resumed = fused.load_wait(wt, n, NAME)
-    at, values = resumed if resumed is not None else ("develop-diff-killed", {"step_base": step_base(n, wt),
-                                                                             "leaf": "develop-diff"})
-    if at == "develop-diff-killed":
-        if committed_since(n, wt, values["step_base"]):
-            at = verify(n, wt, settled, step, values)
-        else:
-            at, values = develop(n, wt, settled, step, values["step_base"])
+    at, values = resume(n, wt, settled, step)
     if at == "develop-diff":
         code = fused.wait(wt, n, NAME, "develop-diff")
         if code != 0:
@@ -69,6 +62,19 @@ def run(n):
             flip(n, wt, step, values)
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
+
+
+def resume(n, wt, settled, step):
+    """(at, values) the call goes on from: the wait record's, else a killed develop-diff's; a killed one with a commit
+    since its step base goes to verdict-diff, without one to a new develop-diff."""
+    resumed = fused.load_wait(wt, n, NAME)
+    at, values = resumed if resumed is not None else ("develop-diff-killed", {"step_base": step_base(n, wt),
+                                                                             "leaf": "develop-diff"})
+    if at != "develop-diff-killed":
+        return at, values
+    if committed_since(n, wt, values["step_base"]):
+        return verify(n, wt, settled, step, values), values
+    return develop(n, wt, settled, step, values["step_base"])
 
 
 def committed_since(n, wt, base):
