@@ -24,8 +24,13 @@ test is `{{TARGET_TEST}}`). Confirm the Red step is sound.
 2. **It fails for the right reason.** The failure must be the *missing behavior from the
    spec*: an absent function, script, file, route or field, or a wrong returned value. An
    error on exactly the name the step introduces is a valid red — in bash, Python or JS a
-   name that does not exist yet errors before any assertion runs, so a test that cannot
-   even reach its assertions for that reason is red, not broken. Any *other* error before
+   name that does not exist yet errors before any assertion runs, and a type-check or
+   compile error that the project's test command reports before any test runs, that the
+   module or name the step introduces does not exist (TypeScript's TS2307 "Cannot find
+   module" on it, for one), counts the same, so a test that cannot even reach its
+   assertions for that reason is red, not broken. A Red whose change adds production code
+   to clear such an error, a signature-only stub of the module the step introduces
+   included, is a REJECT, since Red writes no production code. Any *other* error before
    an assertion is a REJECT: a typo'd name, a wrong path, a missing fixture, a syntax error
    in the test, or an unrelated environment problem.
    A test whose only failure is a NameError, or an equivalent undefined-name error, on a name
