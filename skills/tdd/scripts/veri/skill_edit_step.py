@@ -21,6 +21,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
+DROPPED = "(dropped)"
 NO_HEADING = "## Requirements has no ### heading for unit: "
 CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 
@@ -225,19 +226,19 @@ def apply(issue, unit):
     if not rows and not claimed:
         return moved
     if not claimed:
-        _write_list(path, unit, [r for r in rows if _row_text(r) != "(dropped)"])
+        _write_list(path, unit, [r for r in rows if _row_text(r) != DROPPED])
         return moved
     have = _listed_ids(path, unit)
     rows = _numbered(rows, have | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
     held = _held_texts(lines, unit)
-    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != "(dropped)"]
+    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != DROPPED]
     reworded = {row_id(r): r for r in rows if _full_text(r) not in held}
     last = None
     for number, line in _section_table_lines(lines, unit):
         last = number
         row = reworded.get(row_id(line), line)
-        lines[number] = None if _row_text(row) == "(dropped)" else row
+        lines[number] = None if _row_text(row) == DROPPED else row
     lines[last + 1:last + 1] = new
     _write(path, [line for line in lines if line is not None])
     return moved
