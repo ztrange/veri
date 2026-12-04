@@ -478,6 +478,11 @@ def _refactor_skip_reason(green, where, bodies, recorded_helpers):
     if (digest != body_digest(head) or digest == body_digest(verified)) and recorded_helpers.get(
             (name, case), next(iter(green_helpers))) not in green_helpers:
         return "helpers digest differs from green's"
+    return _assertion_lines_skip_reason(green, where, verified, head)
+
+
+def _assertion_lines_skip_reason(green, where, verified, head):
+    name, at, _ = where
     helpers = case_identity.called_helpers("HEAD", at, head)
     called = set(re.findall(r"^(?:func|def)\s+(\w+)", helpers, re.M))
     head_lines = [line for line in case_identity.checked_lines(head) if line.split("(")[0] not in called]
