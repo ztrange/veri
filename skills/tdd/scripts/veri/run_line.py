@@ -37,7 +37,7 @@ Interface:
                           git tree in which <branch_base> names no commit; a commit holding no CLAUDE.md reads as one
                           declaring nothing.
   argv(line)              the argv running the command line <line> (str): `["sh", "-c", <line>]` when its split words
-                          hold a bare shell control operator, else its split words.
+                          hold a bare shell operator (control or redirection), else its split words.
 
 Blindness: the only inputs are <root>'s files, as detect-test-command.sh reads them (its CLAUDE.md lines first), and
 the CLAUDE.md git holds at <branch_base>, a commit name build-verify-prompt.sh already takes and hex-checks. No other
@@ -123,5 +123,5 @@ def run_lines(root=".", branch_base=""):
 
 
 def argv(line):
-    control_operators = frozenset({";", "|", "&", ">"})
-    return ["sh", "-c", line] if control_operators.intersection(shlex.shlex(line)) else shlex.split(line)
+    shell_operators = frozenset({";", "|", "&", ">"})
+    return ["sh", "-c", line] if shell_operators.intersection(shlex.shlex(line)) else shlex.split(line)
