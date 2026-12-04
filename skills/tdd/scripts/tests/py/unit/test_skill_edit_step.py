@@ -213,6 +213,21 @@ def test_apply_twice_on_an_unclaimed_unit_with_only_dropped_rows_it_never_held_l
     assert (tmp_path / "REQUIREMENTS.md").read_text() == original
 
 
+def test_apply_creating_a_new_unit_writes_no_row_for_a_dropped_id_it_never_held_and_still_writes_the_other_rows_5099(tmp_path, skill_edit):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### unit.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| Z9<reword> | (dropped) | Moved. |\n",
+        stubbed=False).step
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
+
+    rows = [line for line in (tmp_path / "REQUIREMENTS.md").read_text().splitlines() if line.startswith("|")]
+    assert rows[2:] == ["| A1 | The widget is blue. | because |"], rows
+
+
 def test_apply_leaves_the_list_byte_for_byte_when_the_issue_has_no_requirements_section_or_none_for_the_unit(tmp_path, skill_edit):
     skill_edit_step = skill_edit(listing=None, issue=None, stubbed=False).step
     (tmp_path / "other.md").write_text("Other unit.\n")

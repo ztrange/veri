@@ -223,12 +223,12 @@ def apply(issue, unit):
     moved = not _claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
     rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
+    kept = [r for r in rows if _row_text(r) != dropped]
     if rows and not os.path.exists(unit_file(unit)):
-        _create(unit, path, rows)
+        _create(unit, path, kept)
         return True
     claimed = _claimed(path, unit)
     if not claimed:
-        kept = [r for r in rows if _row_text(r) != dropped]
         if kept:
             _write_list(path, unit, kept)
         return moved
