@@ -164,6 +164,8 @@ def _exits(state, world, live):
             if issue not in state.pending:
                 state.pending.append(issue)
             continue
+        if _reported(issue, world):
+            continue
         line = world.closing_line(issue)
         if line.startswith("silent-exit") and world.clock() - state.missing.setdefault(issue, world.clock()) < 30:
             if issue not in state.pending:
