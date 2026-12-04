@@ -9,5 +9,5 @@
 - [x] With a stack named, a done run whose `pr` is `issue#<n>` and whose commit carries the trailer `Veri-Joined: issue#<n> <branch>` (no `(#n)` subject) on the local `<stack>` only is printed `<run> issue#<n> joined on <stack> (local)` ⟦criterion 1⟧
 - [x] With a stack named, a done run whose `Veri-Joined` trailer is on `origin/<stack>` (and on the local `<stack>`), not on the default branch, is printed `<run> <pr> joined on <stack> (origin)` ⟦criterion 1⟧
 - [x] With a stack named, a done run landed on the default branch (its `(#n)` subject or its `Veri-Joined` trailer on the default branch) is not listed in Waiting, even when it is also on the local `<stack>` or `origin/<stack>` ⟦criterion 1⟧
-- [ ] `skills/tdd/SCRIPTS.md`'s `status.sh` entry states the three Waiting lines for a done run (`done, not joined`, `joined on <stack> (local)`, `joined on <stack> (origin)`) and that a run landed on the default branch is not listed (ON7) ⟦skill-edit⟧ ⟦criterion 2⟧
+- [x] `skills/tdd/SCRIPTS.md`'s `status.sh` entry states the three Waiting lines for a done run (`done, not joined`, `joined on <stack> (local)`, `joined on <stack> (origin)`) and that a run landed on the default branch is not listed (ON7) ⟦skill-edit⟧ ⟦criterion 2⟧
 - [ ] Nothing the branch touched names a repository, issue, branch, label or person ⟦diff-checked⟧ ⟦criterion 3⟧
