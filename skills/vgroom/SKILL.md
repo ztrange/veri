@@ -186,15 +186,25 @@ Before labelling an issue ready, run `$S/stale-rows.sh <issue>` against it:
 - **exit 1** — a requirement row no longer holds. Park the issue with
   `$S/park-issue.sh <issue> <cause> <unblock>`, the cause naming the row, the unit and the
   failing line `stale-rows.sh` printed. The issue is **not** labelled ready.
-- **exit 0** and **exit 3** — go on to the input check (below).
+- **exit 0** and **exit 3** — go on to the requirements preflight (below).
 - **exit 2** — no answer could be obtained: report it and leave the issue as it was, neither
   labelled ready nor parked.
 
 The groom never rewrites a requirement row.
 
-**The input check.** Once `stale-rows.sh` exits 0 or 3, a read-only subagent runs
-`../vfile/SKILL.md`'s *Before filing* check 2 (*Check the inputs*) on the issue's acceptance
-criteria: every input a criterion names exists, and its literal rule meets its goal.
+**The requirements preflight.** Once `stale-rows.sh` exits 0 or 3, an issue with a
+`## Requirements` section has its body written to a file and passed to
+`$S/requirements-preflight.sh <body-file>`; an issue without one goes straight to the input check.
+
+- **exit 0** — go on to the input check (below).
+- **exit 2** — park the issue with `$S/park-issue.sh <issue> <cause> <unblock>`, the cause
+  naming each line `requirements-preflight.sh` printed on stderr. The issue is **not** labelled
+  ready.
+
+**The input check.** Once `stale-rows.sh` exits 0 or 3 and any requirements preflight exits 0,
+a read-only subagent runs `../vfile/SKILL.md`'s *Before filing* check 2 (*Check the inputs*) on
+the issue's acceptance criteria: every input a criterion names exists, and its literal rule meets
+its goal.
 
 A sweep criterion (one that searches the tree for a pattern) is checked by running: the
 subagent runs the criterion's search pattern against the default branch, runs its own
