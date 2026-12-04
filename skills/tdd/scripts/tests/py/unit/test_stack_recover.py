@@ -93,6 +93,8 @@ class World:
             quiet = "--jq" in args or "-q" in args
             if args[:2] == ("pr", "create"):
                 said = DRAFT + "\n"
+            elif args[:1] == ("api",) and "draft=true" in args:
+                said = DRAFT + "\n" if quiet else json.dumps({"html_url": DRAFT, "number": 70, "draft": True})
             elif args[:1] == ("api",) and "POST" in args:
                 said = json.dumps({"html_url": DRAFT, "number": 70, "draft": True, "state": "open"})
             elif args[:2] == ("pr", "list"):
@@ -1107,4 +1109,89 @@ def test_a_branch_base_record_whose_run_worktree_has_been_removed_does_not_crash
                      in ("tdd/8-x", "tdd/9-x")})
     opened = sorted(line.rsplit(" ", 1)[-1] for line in out_.splitlines() if line.startswith("opened "))
     assert (code, sorted(rebases), pushed, opened) == (0, ["8", "9"], ["tdd/8-x", "tdd/9-x"], ["issue#8", "issue#9"]), (
+        out_, err, world.log)
+
+
+def _one_not_joined_run(monkeypatch, tmp_path, push=(0, ""), listing=(0, "[]"), create=(0, PR7)):
+    """A World with one not-joined run, issue 7 on tdd/7-x with no live conductor, whose plain push answers <push>
+    (exit code, stderr), whose `pulls?head=` listing answers <listing> (exit code, stdout) and whose draft creation
+    answers <create> (exit code, stdout)."""
+    world = World(monkeypatch, tmp_path, refs={"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE,
+                                               "refs/heads/tdd/7-x": D, "tdd/7-x": D})
+    (tmp_path / ".tdd" / "wt" / "7" / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd" / "issue-7-branch-base").write_text(BASE + "\n")
+    git, github = importlib.import_module("veri.git"), importlib.import_module("veri.github")
+    faked_out, faked_network, faked_gh = git.out, git.network, github.run_gh
+    world.creates = []
+
+    def out(*args, cwd=None):
+        if args == ("symbolic-ref", "--short", "HEAD"):
+            return "tdd/7-x"
+        if args[:1] == ("show",) and args[-1].endswith(":.tdd/issue-7.md"):
+            return "# Plan for #7\n\n- [ ] the step ⟦criterion 1⟧\n"
+        return faked_out(*args, cwd=cwd)
+
+    def network(*args, cwd=None):
+        if args == ("push", "origin", "tdd/7-x"):
+            world.log.append(("git",) + args)
+            return subprocess.CompletedProcess(["git", *args], push[0], "", push[1])
+        return faked_network(*args, cwd=cwd)
+
+    def run_gh(*args, stderr=None):
+        if args[:1] == ("api",) and "pulls?head=" in args[-1]:
+            world.log.append(("gh",) + args)
+            return subprocess.CompletedProcess(["gh", *args], listing[0], listing[1], "")
+        if any(arg == "draft=true" for arg in args):
+            world.creates.append(args)
+            return subprocess.CompletedProcess(["gh", *args], create[0], create[1], "")
+        return faked_gh(*args, stderr=stderr)
+
+    monkeypatch.setattr(git, "out", out)
+    monkeypatch.setattr(git, "network", network)
+    monkeypatch.setattr(github, "run_gh", run_gh)
+    monkeypatch.setattr(github, "gh_api", lambda path, stderr=None: run_gh("api", path, stderr=stderr))
+    return world
+
+
+def _rebased(world):
+    return [call for call in world.scripts if call[0] == "rebase-onto-default.sh"]
+
+
+def test_a_run_whose_push_fails_gets_no_draft_and_no_rebase_and_the_recovery_exits_2(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = _one_not_joined_run(monkeypatch, tmp_path, push=(1, "rejected"))
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    assert (code, world.creates, _rebased(world), "opened" in out_, "issue#7" in err) == (
+        2, [], [], False, True), (out_, err, world.log)
+
+
+def test_a_run_whose_draft_creation_fails_prints_no_opened_line_and_the_recovery_exits_2(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = _one_not_joined_run(monkeypatch, tmp_path, create=(1, ""))
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    assert (code, len(world.creates), "opened" in out_, "issue#7" in err) == (2, 1, False, True), (
+        out_, err, world.log)
+
+
+def test_an_empty_pull_request_listing_is_no_answer_so_the_run_gets_no_draft_and_the_recovery_exits_2(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = _one_not_joined_run(monkeypatch, tmp_path, listing=(0, ""))
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    assert (code, world.creates, "opened" in out_, "Traceback" in err, "issue#7" in err) == (
+        2, [], False, False, True), (out_, err, world.log)
+
+
+def test_a_run_whose_push_draft_and_listing_answer_gets_its_opened_line_and_its_rebase(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = _one_not_joined_run(monkeypatch, tmp_path)
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    assert (code, out_.splitlines()[-1], len(_rebased(world))) == (0, "opened %s issue#7" % PR7, 1), (
         out_, err, world.log)

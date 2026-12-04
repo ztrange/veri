@@ -183,7 +183,8 @@ def _joined_on_origin(stack):
 def _runs_pushed(main, stack):
     """Push the branch of each run with a `.tdd/issue-<n>-branch-base` record in <main>, read from its worktree, that
     no Veri-Joined trailer on origin/<stack> names, then run its rebase-onto-default.sh in that worktree: 2 when any
-    of those exits non-zero, after the rest, else 0. A run whose conductor is live is named and left alone, and a
+    of those exits non-zero, after the rest, else 0. A run whose push, pull request listing or draft creation fails is
+    named, gets no draft or rebase, and makes the exit 2. A run whose conductor is live is named and left alone, and a
     record whose worktree is gone is skipped."""
     state = os.path.join(main, ".tdd")
     records = [re.fullmatch(r"issue-(\d+)-branch-base", name) for name in
@@ -200,8 +201,15 @@ def _runs_pushed(main, stack):
             continue
         branch = git.out("symbolic-ref", "--short", "HEAD", cwd=run)
         if branch not in joined:
-            git.network("push", "origin", branch, cwd=".")
-            _drafted(issue, branch, stack)
+            pushed = git.network("push", "origin", branch, cwd=".")
+            if pushed.returncode:
+                print(PREFIX + "issue#%s's push of %s exits %d: %s; no draft pull request opened, not rebased" % (
+                    issue, branch, pushed.returncode, " ".join((pushed.stderr or "").split())), file=sys.stderr)
+                failed = 2
+                continue
+            if not _drafted(issue, branch, stack):
+                failed = 2
+                continue
             code, _ = stack_fix.script("rebase-onto-default.sh", cwd=run)
             if code:
                 print(PREFIX + "issue#%s's rebase-onto-default.sh exits %d" % (issue, code), file=sys.stderr)
@@ -211,15 +219,30 @@ def _runs_pushed(main, stack):
 
 def _drafted(issue, branch, stack):
     """Open <branch>'s draft pull request onto <stack> with step 2.3's body when GitHub lists none for it, printing
-    `opened <pr-url> issue#<issue>`."""
-    found = json.loads(github.gh_api("repos/{owner}/{repo}/pulls?head={owner}:" + branch).stdout)
+    `opened <pr-url> issue#<issue>`: True when it has one, False, named on stderr, when the listing or the creation
+    gave no answer."""
+    listed = github.gh_api("repos/{owner}/{repo}/pulls?head={owner}:" + branch)
+    try:
+        found = json.loads(listed.stdout) if listed.returncode == 0 else None
+    except ValueError:
+        found = None
+    if not isinstance(found, list):
+        print(PREFIX + "issue#%s: GitHub gave no answer listing %s's pull requests (exit %d); no draft opened, not"
+              " rebased" % (issue, branch, listed.returncode), file=sys.stderr)
+        return False
     if found:
-        return
+        return True
     title = github.run_gh("api", "repos/{owner}/{repo}/issues/%s" % issue, "-q", ".title").stdout.strip()
     k = len(ledger.ledger_steps(git.out("show", "%s:%s" % (branch, run_dir.ledger("", issue)), cwd=".")))
     made = github.run_gh(*pr_body.draft_args(stack, branch, "WIP: %s (#%s)" % (title, issue),
                                              pr_body.draft_body(issue, k)))
-    print("opened %s issue#%s" % (made.stdout.strip(), issue))
+    url = (made.stdout or "").strip()
+    if made.returncode or not url:
+        print(PREFIX + "issue#%s: opening %s's draft pull request exits %d with no url; not rebased" % (
+            issue, branch, made.returncode), file=sys.stderr)
+        return False
+    print("opened %s issue#%s" % (url, issue))
+    return True
 
 
 def main(argv):
