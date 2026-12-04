@@ -170,11 +170,23 @@ def _cleaned(tip, joins):
     return 0
 
 
+def _runs_pushed(main):
+    """Push the branch of each run with a `.tdd/issue-<n>-branch-base` record in <main>, read from its worktree."""
+    state = os.path.join(main, ".tdd")
+    for name in os.listdir(state) if os.path.isdir(state) else []:
+        record = re.fullmatch(r"issue-(\d+)-branch-base", name)
+        if record:
+            run = run_dir.worktree(main, record[1])
+            git.network("push", "origin", git.out("symbolic-ref", "--short", "HEAD", cwd=run), cwd=".")
+    return 0
+
+
 def main(argv):
     if argv:
         return entry.refuse(usage=USAGE)
     try:
-        outage = os.path.exists(os.path.join(run_dir.main_tree_from_files(), ".tdd", "github-outage"))
+        main_tree = run_dir.main_tree_from_files()
+        outage = os.path.exists(os.path.join(main_tree, ".tdd", "github-outage"))
     except OSError as error:
         return _refuse("the main working tree cannot be read (%s), so whether GitHub is out is not known" % error)
     if outage:
@@ -200,7 +212,9 @@ def main(argv):
     finally:
         # Every way out frees the lock, an interrupt among them: merge-lock.sh never takes over a dead holder's lock.
         stack_fix.script("merge-lock.sh", "release", "--pid", pid)
-    return held if isinstance(held, int) else _cleaned(*held)
+    if isinstance(held, int):
+        return held
+    return _cleaned(*held) or _runs_pushed(main_tree)
 
 
 if __name__ == "__main__":
