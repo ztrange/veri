@@ -605,3 +605,66 @@ def test_a_run_with_a_branch_base_record_whose_branch_a_veri_joined_trailer_on_o
     scripts = [ran[0] for ran in world.scripts if ran[0] not in ("merge-lock.sh", "stack-pr.sh")]
     reads = [call for call in world.log if call[0] == "gh"]
     assert (code, branch, scripts, reads) == (0, [], [], []), (err, world.log)
+
+
+PR7 = "https://github.com/owner/repo/pull/77"  # the draft pull request GitHub opens for tdd/7-x
+
+
+def test_a_not_joined_run_whose_branch_already_has_a_pull_request_gets_none_opened_and_no_opened_line(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = World(monkeypatch, tmp_path, refs={"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE,
+                                               "refs/heads/tdd/7-x": D, "tdd/7-x": D})
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7-branch-base").write_text(BASE + "\n")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (tmp_path / ".git" / "worktrees" / "7").mkdir(parents=True)
+    (tmp_path / ".git" / "worktrees" / "7" / "HEAD").write_text("ref: refs/heads/tdd/7-x\n")
+    run.mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / ".git" / "worktrees" / "7"))
+    git, github = importlib.import_module("veri.git"), importlib.import_module("veri.github")
+    faked_out, faked_network = git.out, git.network
+    existing = {"html_url": PR7, "number": 77, "draft": True, "state": "open",
+                "head": {"ref": "tdd/7-x"}, "base": {"ref": "stack"}}
+    opens = []
+
+    def out(*args, cwd=None):
+        if args in (("rev-parse", "--abbrev-ref", "HEAD"), ("symbolic-ref", "--short", "HEAD"),
+                    ("branch", "--show-current")):
+            world.log.append(("git",) + args)
+            return "tdd/7-x"
+        if args == ("symbolic-ref", "HEAD"):
+            world.log.append(("git",) + args)
+            return "refs/heads/tdd/7-x"
+        return faked_out(*args, cwd=cwd)
+
+    def network(*args, cwd=None):
+        if args[:1] == ("push",) and "--delete" not in args and ":" not in args[-1]:
+            world.log.append(("git",) + args)
+            world.pushed.append(args)
+            return subprocess.CompletedProcess(["git", *args], 0, "", "")
+        return faked_network(*args, cwd=cwd)
+
+    def run_gh(*args, stderr=None):
+        world.log.append(("gh",) + args)
+        if "POST" in args or args[:2] == ("pr", "create"):
+            opens.append(args)
+            return subprocess.CompletedProcess(["gh", *args], 0, PR7 + "\n", "")
+        if args[:2] in (("pr", "list"), ("pr", "view")):
+            said = PR7 if "-q" in args or "--jq" in args else json.dumps([existing] if args[1] == "list" else existing)
+            return subprocess.CompletedProcess(["gh", *args], 0, said + "\n", "")
+        if args[:1] == ("api",) and "pulls" in args[-1] and not re.search(r"/pulls/\d+$", args[-1]):
+            return subprocess.CompletedProcess(["gh", *args], 0, json.dumps([existing]) + "\n", "")
+        return subprocess.CompletedProcess(["gh", *args], 0, "[]\n", "")
+
+    def gh_api(path, stderr=None):
+        return run_gh("api", path, stderr=stderr)
+
+    monkeypatch.setattr(git, "out", out)
+    monkeypatch.setattr(git, "network", network)
+    monkeypatch.setattr(github, "run_gh", run_gh)
+    monkeypatch.setattr(github, "gh_api", gh_api)
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    opened = [line for line in out_.splitlines() if line.startswith("opened ")]
+    assert (code, opened, opens) == (0, [], []), (out_, err, world.log)
