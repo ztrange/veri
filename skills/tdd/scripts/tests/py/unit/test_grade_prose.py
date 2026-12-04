@@ -2055,7 +2055,7 @@ def test_5050_signed_leaves_out_a_unit_the_branch_signed_whose_graded_signature_
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n")
     monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
     monkeypatch.chdir(tmp_path)
-    graded = "unit.md" + SIG % grade_prose.signature("REQUIREMENTS.md", "unit.md")
+    graded = "unit.md" + SIG % "f361d178d1bf7ebb72a81b0081587b3f694b6e7676453da140311f85bba28073"
     (tmp_path / "GRADED").write_text(graded)
     monkeypatch.setattr(grade_prose, "graded_at", lambda rev: {} if rev == "base" else {"GRADED": graded})
 
