@@ -20,6 +20,7 @@ import stack_branch
 import stack_fix
 
 USAGE = "usage: stack-recover.sh"
+PREFIX = "stack-recover: "
 # The trailer an offline join leaves on the stack commit it made: the run's pull request url or issue, and its branch.
 TRAILER = re.compile(r"(https://[^/\s]+/[^\s]+/pull/\d+|issue#\d+) (\S+)")
 # A push refused because origin's ref is not what the lease expected.
@@ -30,7 +31,7 @@ PULL = re.compile(r"https://[^/]+/(.+)/pull/(\d+)")
 
 def _refuse(line):
     """Say <line> on stderr, behind this script's prefix: no answer (exit 2)."""
-    return entry.refuse(line, prefix="stack-recover: ")
+    return entry.refuse(line, prefix=PREFIX)
 
 
 def _rev(ref):
@@ -86,7 +87,7 @@ def _leased(sha, branch, lease, kept):
                        "%s:refs/heads/%s" % (sha, branch), cwd=".")
     said = " ".join((push.stderr or "").split())
     if push.returncode and LEASE.search(said):
-        print("stack-recover: the leased push of %s to %s was refused: origin's %s is not %s as fetched (%s); %s"
+        print(PREFIX + "the leased push of %s to %s was refused: origin's %s is not %s as fetched (%s); %s"
               % (sha, branch, branch, lease or "absent", said, kept), file=sys.stderr)
         return 1
     if push.returncode:
@@ -103,21 +104,21 @@ def _held(stack, window):
             fetch.returncode, " ".join(fetch.stderr.split())))
     local, fetched = _rev("refs/heads/" + stack), _rev("refs/remotes/origin/" + stack)
     if local is None or (fetched and _ancestor(local, fetched)):
-        print("stack-recover: the local %s is absent, at origin/%s or behind it: nothing joined offline, nothing to"
+        print(PREFIX + "the local %s is absent, at origin/%s or behind it: nothing joined offline, nothing to"
               " push" % (stack, stack), file=sys.stderr)
         return 3
     if fetched is None:
-        print("stack-recover: origin/%s is gone after the fetch, while the local %s is at %s: the stack moved on"
+        print(PREFIX + "origin/%s is gone after the fetch, while the local %s is at %s: the stack moved on"
               " GitHub, so what to push is the human's call; nothing pushed" % (stack, stack, local), file=sys.stderr)
         return 1
     if not _ancestor(fetched, local):
-        print("stack-recover: origin/%s at %s is not an ancestor of the local %s at %s: the stack moved on GitHub, and"
+        print(PREFIX + "origin/%s at %s is not an ancestor of the local %s at %s: the stack moved on GitHub, and"
               " rebasing it is the human's call; nothing pushed" % (stack, fetched, stack, local), file=sys.stderr)
         return 1
     try:
         joins = _joins(stack)
     except _Garbled as garbled:
-        print("stack-recover: %s; nothing pushed" % garbled, file=sys.stderr)
+        print(PREFIX + "%s; nothing pushed" % garbled, file=sys.stderr)
         return 1
     except git.GitFailed as failed:
         return _refuse("reading origin/%s..%s failed: %s; nothing pushed"
@@ -161,7 +162,7 @@ def _cleaned(tip, joins):
                     ref, run.returncode, " ".join((run.stderr or "").split())))
     code, said = stack_fix.script("stack-pr.sh", limit=stack_fix.NETWORK)
     for line in failed:
-        print("stack-recover: the stack and the joined branches are pushed, but %s; owed: delete it" % line,
+        print(PREFIX + "the stack and the joined branches are pushed, but %s; owed: delete it" % line,
               file=sys.stderr)
     if code:
         return _refuse("stack-pr.sh exits %d: the stack and the joined branches are pushed%s, but no tracking pull"
@@ -192,7 +193,7 @@ def _runs_pushed(main, stack):
     for issue in issues:
         run = run_dir.worktree(main, issue)
         if pid_file.live_conductor(run):
-            print("stack-recover: issue#%s live: left to its own next rebase" % issue, file=sys.stderr)
+            print(PREFIX + "issue#%s live: left to its own next rebase" % issue, file=sys.stderr)
             continue
         branch = git.out("symbolic-ref", "--short", "HEAD", cwd=run)
         if branch not in joined:
@@ -200,7 +201,7 @@ def _runs_pushed(main, stack):
             _drafted(issue, branch, stack)
             code, _ = stack_fix.script("rebase-onto-default.sh", cwd=run)
             if code:
-                print("stack-recover: issue#%s's rebase-onto-default.sh exits %d" % (issue, code), file=sys.stderr)
+                print(PREFIX + "issue#%s's rebase-onto-default.sh exits %d" % (issue, code), file=sys.stderr)
                 failed = 2
     return failed
 
@@ -237,7 +238,7 @@ def main(argv):
     except stack_branch.Refused as refused:
         return _refuse("stack-branch.sh exits 2: %s" % refused)
     if stack is None:
-        print("stack-recover: stack-branch.sh exits 3: the repository's CLAUDE.md names no stack branch, so nothing was"
+        print(PREFIX + "stack-branch.sh exits 3: the repository's CLAUDE.md names no stack branch, so nothing was"
               " joined offline", file=sys.stderr)
         return 3
     pid = str(os.getpid())
