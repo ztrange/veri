@@ -193,6 +193,32 @@ def process_case_shim_has_a_floor_interpreter(request, monkeypatch):
     monkeypatch.setattr(subprocess.Popen, "__init__", checked)
 
 
+def _queued_merge_bindings(name):
+    public = name.lstrip("_")
+    found = [(module, spelling)
+             for loaded, module in sorted(sys.modules.items())
+             if loaded == "queued_merge" or loaded.startswith("queued_merge_")
+             for spelling in ("_" + public, public)
+             if spelling in vars(module)
+             and not (name.startswith("_") and isinstance(vars(module)[spelling], type(sys)))]
+    assert found, "no queued_merge module defines %s" % name
+    return found
+
+
+def queued_merge_read(name):
+    """The one value `name` holds on every loaded queued_merge module defining it, under either spelling (a
+    `_`-prefixed name never matches a module object); AssertionError when none defines it or they differ."""
+    first, *rest = [getattr(module, spelling) for module, spelling in _queued_merge_bindings(name)]
+    assert all(value == first for value in rest), "the queued_merge modules disagree on %s" % name
+    return first
+
+
+def queued_merge_patch(monkeypatch, name, value):
+    """monkeypatch `name` on every binding queued_merge_read would read; AssertionError when there is none."""
+    for module, spelling in _queued_merge_bindings(name):
+        monkeypatch.setattr(module, spelling, value)
+
+
 def interpreter_venv():
     """The venv a process case hands a shim as VERI_VENV: the one running pytest, else the outer VERI_VENV or
     ~/.veri-tools/venv. A case with a scratch HOME and no VERI_VENV would leave the shim on PATH's python3,

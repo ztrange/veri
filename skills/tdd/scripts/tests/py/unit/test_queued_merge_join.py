@@ -5,6 +5,7 @@ import os
 import pytest
 from veri import queued_merge
 
+from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS
 
 PR = "https://github.com/o/r/pull/7"
@@ -60,7 +61,7 @@ class World:
                 return None if first == "none" else first
             return self.reads.pop(0) if self.reads else None
 
-        monkeypatch.setattr(queued_merge, "_pull", pull)
+        queued_merge_patch(monkeypatch, "_pull", pull)
         self.fake = fake_processes.answers({}, default=self.answer)
         return self
 
@@ -168,7 +169,7 @@ def spy_tracking(monkeypatch, world, answer=(0, "")):
         tracked.append((worktree, bool(world.stack_pushed()), len(world.pulls)))
         return answer
 
-    monkeypatch.setattr(queued_merge, "_track", track)
+    queued_merge_patch(monkeypatch, "_track", track)
     return tracked
 
 
@@ -219,7 +220,7 @@ def test_the_stack_pr_call_has_a_bound_of_its_own_a_hung_child_killed_and_answer
     monkeypatch.setattr(os, "killpg", lambda group, sig: [c.send_signal(sig) for c in fake.popens if c.pid == group])
     monkeypatch.setenv("VERI_GIT_NETWORK_TIMEOUT", "1")
 
-    code, said = queued_merge._track(str(tmp_path))
+    code, said = queued_merge_read("_track")(str(tmp_path))
 
     assert (code, "VERI_GIT_NETWORK_TIMEOUT" in said, [p.signals != [] for p in fake.popens]) == (2, True, [True])
 

@@ -7,6 +7,8 @@ import os
 import pytest
 from veri import queued_merge
 
+from conftest import queued_merge_patch
+
 PR = "https://github.com/o/r/pull/7"
 BRANCH = "tdd/7-slug"
 PID = str(os.getpid())
@@ -70,8 +72,8 @@ class Offline:
             self.reds.append((worktree, len(self.fake.calls)))
             return self.red
 
-        monkeypatch.setattr(queued_merge, "_pull", pull)
-        monkeypatch.setattr(queued_merge, "_stack_red", stack_red)
+        queued_merge_patch(monkeypatch, "_pull", pull)
+        queued_merge_patch(monkeypatch, "_stack_red", stack_red)
         self.fake = fake_processes.answers({}, default=self.answer)
         return self
 
