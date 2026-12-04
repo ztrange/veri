@@ -12,6 +12,7 @@ import pytest
 BASE = "1" * 40  # origin/<stack> as fetched
 TIP = "9" * 40  # the local <stack>'s tip
 URL = "https://github.com/owner/repo/pull/50"  # the stack's tracking pull request
+DRAFT = "https://github.com/owner/repo/pull/70"  # the draft pull request GitHub opens for a run's branch
 
 
 @pytest.fixture
@@ -28,10 +29,12 @@ class World:
     nothing. origin (git.network) fetches with <fetch>, an (exit code, stderr) pair, and answers every push with
     <pushes>' entry for the ref it writes (`refs/heads/<name>`, or the name a delete names), else (0, ""). GitHub reads
     each pull request of <pulls> (its number to its record, or to a list of raw answers given in turn), every other one
-    as merged. The sibling scripts answer
-    <answers>' entry, (exit code, stdout): merge-lock.sh (0, ""), stack-pr.sh (0, URL), any other (0, ""). Every git,
-    script and GitHub call is kept, in order, in <log>: ("git", *args), (script, *args) and ("gh", path); the pushes,
-    deletes among them, in <pushed>, and the scripts in <scripts>."""
+    as merged, and finds no pull request in a listing (`[]`, or nothing under --jq/-q); a pull request it is asked to
+    create (`gh api -X POST …/pulls` or `gh pr create`) is opened as DRAFT. The sibling scripts, run from any <cwd>,
+    answer <answers>' entry, (exit code, stdout): merge-lock.sh (0, ""), stack-pr.sh (0, URL), any other, so
+    rebase-onto-default.sh, (0, ""). Every git, script and GitHub call is kept, in order, in <log>: ("git", *args),
+    (script, *args), ("gh", path) for a gh_api read and ("gh", *args) for any other gh call; the pushes, deletes among
+    them, in <pushed>, and the scripts in <scripts>."""
 
     def __init__(self, monkeypatch, tmp_path, named="stack", refs=None, branches=None, ancestors=((BASE, TIP),),
                  commits=(), trailers=None, fetch=(0, ""), pushes=None, pulls=None, answers=None, log_fails=False):
@@ -74,19 +77,38 @@ class World:
             code, said = pushes.get(written, (0, ""))
             return subprocess.CompletedProcess(["git", *args], code, "", said)
 
+        def read(path):
+            number = re.fullmatch(r"repos/[^/]+/[^/]+/pulls/(\d+)", path)
+            if not number and re.search(r"/pulls(\?|$)", path):
+                return "[]"
+            said = pulls.get(int(number[1]), {"state": "closed", "merged": True}) if number else {}
+            return said.pop(0) if isinstance(said, list) else json.dumps(said)
+
         def gh_api(path, stderr=None):
             self.log.append(("gh", path))
-            number = re.fullmatch(r"repos/[^/]+/[^/]+/pulls/(\d+)", path)
-            said = pulls.get(int(number[1]), {"state": "closed", "merged": True}) if number else {}
-            raw = said.pop(0) if isinstance(said, list) else json.dumps(said)
-            return subprocess.CompletedProcess(["gh", "api", path], 0, raw, "")
+            return subprocess.CompletedProcess(["gh", "api", path], 0, read(path), "")
+
+        def run_gh(*args, stderr=None):
+            self.log.append(("gh",) + args)
+            quiet = "--jq" in args or "-q" in args
+            if args[:2] == ("pr", "create"):
+                said = DRAFT + "\n"
+            elif args[:1] == ("api",) and "POST" in args:
+                said = json.dumps({"html_url": DRAFT, "number": 70, "draft": True, "state": "open"})
+            elif args[:2] == ("pr", "list"):
+                said = "" if quiet else "[]\n"
+            elif args[:1] == ("api",):
+                said = "" if quiet else read(next(arg for arg in args[1:] if not arg.startswith("-")))
+            else:
+                said = ""
+            return subprocess.CompletedProcess(["gh", *args], 0, said, "")
 
         def answer(root):
             if isinstance(named, BaseException):
                 raise named
             return named
 
-        def script(name, *args, limit=None):
+        def script(name, *args, limit=None, cwd=None):
             self.log.append((name,) + args)
             self.scripts.append((name,) + args)
             return answers.get(name, (0, ""))
@@ -94,6 +116,7 @@ class World:
         monkeypatch.setattr(git, "out", out)
         monkeypatch.setattr(git, "network", network)
         monkeypatch.setattr(github, "gh_api", gh_api)
+        monkeypatch.setattr(github, "run_gh", run_gh)
         monkeypatch.setattr(importlib.import_module("veri.stack_branch"), "named", answer)
         monkeypatch.setattr(importlib.import_module("veri.stack_fix"), "script", script)
 
@@ -624,7 +647,8 @@ def test_a_not_joined_run_whose_branch_already_has_a_pull_request_gets_none_open
     git, github = importlib.import_module("veri.git"), importlib.import_module("veri.github")
     faked_out, faked_network = git.out, git.network
     existing = {"html_url": PR7, "number": 77, "draft": True, "state": "open",
-                "head": {"ref": "tdd/7-x"}, "base": {"ref": "stack"}}
+                "head": {"ref": "tdd/7-x", "label": "owner:tdd/7-x", "repo": {"full_name": "owner/repo"}},
+                "base": {"ref": "stack", "repo": {"full_name": "owner/repo"}}}
     opens = []
 
     def out(*args, cwd=None):
