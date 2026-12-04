@@ -485,7 +485,7 @@ def _refactor_skip_reason(green, where, bodies, recorded_helpers):
     verified_count = collections.Counter(verified_lines + case_identity.checked_lines(
         case_identity.called_helpers(green, name, verified + "\n" + head)))
     carried = collections.Counter(head_lines + case_identity.checked_lines(helpers))
-    if head_lines != verified_lines and carried != verified_count:
+    if (head_lines != verified_lines or not head_lines) and carried != verified_count:
         return "assertion lines of case plus helpers differ from green's"
     if head_lines == verified_lines and len(case_identity.checked_lines(helpers)) \
             != len(case_identity.checked_lines(case_identity.called_helpers(green, name, verified))):
