@@ -530,7 +530,7 @@ def rerecord_refactored(ledger, green):
         if head_lines == verified_lines and len(case_identity.checked_lines(helpers)) \
                 != len(case_identity.checked_lines(case_identity.called_helpers(green, name, verified))):
             return skip(name, case, record, "helper assertion count differs from green's")
-        if not verified_lines and case_identity.squeezed(head) != case_identity.squeezed(verified):
+        if not carried and case_identity.squeezed(head) != case_identity.squeezed(verified):
             return skip(name, case, record, "case has no assertion lines and its body changed")
         head_text = case_history.text_at("HEAD", at, quiet=True)
         return body_line(at, case, head) + "\n" + frozen_record.helpers_line(
