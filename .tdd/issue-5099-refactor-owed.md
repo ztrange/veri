@@ -16,3 +16,4 @@ not-done | transform-rejected | skills/tdd/scripts/veri/skill_edit_step.py,skill
 - test-only | Duplicated Code: Extract Function — in `tests/py/unit/test_skill_edit_step.py`, the `_write_list` and `_create` #5099 cases repeat the same issue rows, `apply` call and table-row assertion
 - test-only | Duplicated Code: Extract Function — `tests/py/unit/test_skill_edit_step.py` repeats the `unit.md` listing and the `## Requirements` / `### unit.md` table header across the `apply` cases
 - test-only | Large Module: Extract Class — `tests/py/unit/test_skill_edit_step.py` is over 400 lines and could be split by the function under test
+not-done | uncovered | Magic Literal: Replace Magic Literal — `".tdd"` is written out in `_trace`, `_tree` and `_restore_stray`; this cycle did not write those uses
