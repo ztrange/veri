@@ -107,3 +107,31 @@ def test_main_exits_2_printing_nothing_when_no_red_missing_report_passes_and_the
     code, out, err = run_cli(pin_target, [str(red), str(missing)], cwd=tmp_path)
 
     assert (code, out) == (2, ""), err
+
+
+def test_main_reads_against_unmodified_with_trailing_whitespace_as_its_stripped_value_5042(
+        tmp_path, run_cli, pin_target):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TEST_PATH: t.py\nTARGET_TEST: a\nAGAINST_UNMODIFIED: FAILS \n")
+    missing = tmp_path / "develop-red-missing.out"
+    missing.write_text("TEST_PATH: t.py\nTARGET_TEST: b\nAGAINST_UNMODIFIED: PASSES\t\n")
+
+    code, out, err = run_cli(pin_target, [str(red), str(missing)], cwd=tmp_path)
+
+    assert (code, out) == (0, "b\n"), err
+
+
+@pytest.mark.parametrize("missing_reports", [[], ["TARGET_TEST: b\nAGAINST_UNMODIFIED: FAILS\n"]])
+def test_main_exits_2_naming_the_reason_when_a_failing_step_red_report_has_no_passing_red_missing_report_5042(
+        tmp_path, run_cli, pin_target, missing_reports):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TEST_PATH: t.py\nTARGET_TEST: a\nAGAINST_UNMODIFIED: FAILS\n")
+    paths = []
+    for i, text in enumerate(missing_reports):
+        paths.append(tmp_path / f"develop-red-missing-{i}.out")
+        paths[-1].write_text(text)
+
+    code, out, err = run_cli(pin_target, [str(red), *map(str, paths)], cwd=tmp_path)
+
+    assert (code, out, "no red-missing report says AGAINST_UNMODIFIED: PASSES" in err,
+            "Traceback" in err) == (2, "", True, False), err

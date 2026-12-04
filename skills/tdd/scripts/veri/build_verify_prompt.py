@@ -131,10 +131,6 @@ def main(argv):
     argv, test_ids = pin_ids(argv)
     if len(argv) > 4:
         return refuse("build-verify-prompt: too many arguments")
-    if len(options["--missing-test"].splitlines()) > 1:
-        return refuse("build-verify-prompt: --missing-test takes one line")
-    if options["--missing-test"] and argv[0] != "pin":
-        return refuse("build-verify-prompt: --missing-test is a pin phase input")
     if argv[0] == "surround" and options["--ledger"]:
         return refuse("build-verify-prompt: surround takes the pin phase's inputs, and --ledger is not one")
     base = options["--supersede-base"]
@@ -312,6 +308,24 @@ def _refused(message=None):
     return refuse(message), b""
 
 
+MISSING_TEST_PREFIX = "MISSING_TEST: "
+
+
+def _missing_test_refusal(phase, missing_test):
+    """The message refusing a --missing-test value, or None: it is the pin phase's one verifier-written
+    `MISSING_TEST: <behaviour>` line, so no developer text (an `IMPOSSIBLE:` line, prose) reaches the blind verifier."""
+    if not missing_test:
+        return None
+    if len(missing_test.splitlines()) > 1:
+        return "build-verify-prompt: --missing-test takes one line"
+    if phase != "pin":
+        return "build-verify-prompt: --missing-test is a pin phase input"
+    if not missing_test.startswith(MISSING_TEST_PREFIX) or not missing_test[len(MISSING_TEST_PREFIX):].strip():
+        return (f"build-verify-prompt: --missing-test takes one '{MISSING_TEST_PREFIX}<behaviour>' line,"
+                " the verifier's own, never a developer report")
+    return None
+
+
 def _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit):
     """The message refusing an option's value, its pairing or the phase's name, or None."""
     for flag, value in (("--branch-base", branch_base), ("--step-green", step_green), ("--frozen-edit", frozen_edit)):
@@ -393,6 +407,10 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
         return _refused(refused)
+    refused = _missing_test_refusal(phase, missing_test)
+    if refused is not None:
+        return _refused(refused)
+    missing_test = missing_test[len(MISSING_TEST_PREFIX):].strip()
     refusal = pin_ids_refusal(test_ids)
     if refusal:
         return _refused(refusal)

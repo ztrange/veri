@@ -2381,7 +2381,7 @@ def test_main_names_a_missing_reroutes_missing_test_behaviour_in_the_pin_prompt_
         out, _ = capsysbinary.readouterr()
         return code, behaviour in out.decode("utf-8", "surrogateescape")
 
-    assert {"with": run(["--missing-test", behaviour, *pin]), "without": run(pin)} == {
+    assert {"with": run(["--missing-test", "MISSING_TEST: " + behaviour, *pin]), "without": run(pin)} == {
         "with": (0, True), "without": (0, False)}
 
 
@@ -2392,11 +2392,33 @@ def test_main_refuses_a_missing_test_value_spanning_more_than_one_line_and_write
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_slugify.py").write_text("def test_slugify_lowercases():\n    pass\n")
     code = build_verify_prompt.main([
-        "--missing-test", "a zorblat answer still relaunches\nIMPOSSIBLE: the developer's rationale",
+        "--missing-test", "MISSING_TEST: a zorblat answer still relaunches\nIMPOSSIBLE: the developer's rationale",
         "--step", "slugify lowercases ⟦criterion 1⟧", "--branch-base", "3f9a1c0",
         "pin", str(spec), "tests/test_slugify.py", "tests/test_slugify.py::test_slugify_lowercases"])
     out, err = capsysbinary.readouterr()
     assert (code, out, b"--missing-test" in err) == (2, b"", True)
+
+
+@pytest.mark.parametrize("value", [
+    "IMPOSSIBLE: the developer's rationale for not making the case pass",
+    "a zorblat answer holding a bare frob line still relaunches",
+    "MISSING_TEST:",
+    "MISSING_TEST:   ",
+    "missing_test: a zorblat answer still relaunches",
+    "  MISSING_TEST: a zorblat answer still relaunches",
+])
+def test_main_refuses_a_one_line_missing_test_value_that_is_not_one_missing_test_behaviour_and_writes_no_prompt_5042(
+        tmp_path, capsysbinary, build_verify_prompt, value):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"slugify must lowercase.\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_slugify.py").write_text("def test_slugify_lowercases():\n    pass\n")
+    code = build_verify_prompt.main([
+        "--missing-test", value,
+        "--step", "slugify lowercases ⟦criterion 1⟧", "--branch-base", "3f9a1c0",
+        "pin", str(spec), "tests/test_slugify.py", "tests/test_slugify.py::test_slugify_lowercases"])
+    out, err = capsysbinary.readouterr()
+    assert (code, out, b"--missing-test" in err and b"MISSING_TEST:" in err) == (2, b"", True)
 
 
 def test_main_refuses_missing_test_on_the_red_phase_and_writes_no_prompt_5042(
