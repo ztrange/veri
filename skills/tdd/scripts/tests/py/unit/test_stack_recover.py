@@ -981,3 +981,70 @@ def test_a_runs_rebase_onto_default_sh_exiting_other_than_0_is_named_with_its_is
              and re.search(r"\b%s\b" % failed, line) and re.search(r"\b1\b", line)]
     assert (code, sorted(rebases), pushed, opened, named != []) == (
         2, ["7", "8"], ["tdd/7-x", "tdd/8-x"], ["issue#7", "issue#8"], True), (out_, err, world.log)
+
+
+def test_a_not_joined_run_whose_conductor_is_live_is_named_live_on_stderr_and_nothing_of_it_is_pushed_opened_or_rebased_the_exit_unchanged(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    tips = {"7": D, "8": "e" * 40}
+    refs = {"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE}
+    for issue, sha in tips.items():
+        refs.update({"refs/heads/tdd/%s-x" % issue: sha, "tdd/%s-x" % issue: sha})
+    world = World(monkeypatch, tmp_path, refs=refs)
+    (tmp_path / ".tdd").mkdir()
+    for issue in tips:
+        (tmp_path / ".tdd" / ("issue-%s-branch-base" % issue)).write_text(BASE + "\n")
+        (tmp_path / ".git" / "worktrees" / issue).mkdir(parents=True)
+        (tmp_path / ".git" / "worktrees" / issue / "HEAD").write_text("ref: refs/heads/tdd/%s-x\n" % issue)
+        (tmp_path / ".tdd" / "wt" / issue / ".tdd").mkdir(parents=True)
+        (tmp_path / ".tdd" / "wt" / issue / ".git").write_text(
+            "gitdir: %s\n" % (tmp_path / ".git" / "worktrees" / issue))
+    (tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "conductor.pid").write_text("4242\n")
+    git, stack_fix = importlib.import_module("veri.git"), importlib.import_module("veri.stack_fix")
+    pid_file = importlib.import_module("veri.pid_file")
+    faked_out, faked_network, faked_script = git.out, git.network, stack_fix.script
+    rebases = []
+
+    def run_of(cwd):
+        name = os.path.basename(os.path.normpath(str(cwd))) if cwd is not None else None
+        return name if name in tips else None
+
+    def reading(path):
+        return ("4242", None) if run_of(path) == "7" else (None, "no conductor.pid")
+
+    def out(*args, cwd=None):
+        issue = run_of(cwd)
+        if issue and args in (("rev-parse", "--abbrev-ref", "HEAD"), ("symbolic-ref", "--short", "HEAD"),
+                              ("branch", "--show-current")):
+            world.log.append(("git",) + args)
+            return "tdd/%s-x" % issue
+        if issue and args == ("symbolic-ref", "HEAD"):
+            world.log.append(("git",) + args)
+            return "refs/heads/tdd/%s-x" % issue
+        return faked_out(*args, cwd=cwd)
+
+    def network(*args, cwd=None):
+        if args[:1] == ("push",) and "--delete" not in args and ":" not in args[-1]:
+            world.log.append(("git",) + args)
+            world.pushed.append(args)
+            return subprocess.CompletedProcess(["git", *args], 0, "", "")
+        return faked_network(*args, cwd=cwd)
+
+    def script(name, *args, limit=None, cwd=None):
+        if name == "rebase-onto-default.sh":
+            rebases.append(run_of(cwd))
+        return faked_script(name, *args, limit=limit, cwd=cwd)
+
+    monkeypatch.setattr(pid_file, "_reading", reading)
+    monkeypatch.setattr(git, "out", out)
+    monkeypatch.setattr(git, "network", network)
+    monkeypatch.setattr(stack_fix, "script", script)
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    pushed = sorted({args[-1].rsplit(":", 1)[-1].replace("refs/heads/", "") for args in world.pushed
+                     if "--delete" not in args and args[-1].rsplit(":", 1)[-1].replace("refs/heads/", "")
+                     in ("tdd/7-x", "tdd/8-x")})
+    opened = sorted(line.rsplit(" ", 1)[-1] for line in out_.splitlines() if line.startswith("opened "))
+    live = [line for line in err.splitlines() if line.endswith("issue#7 live: left to its own next rebase")]
+    assert (code, sorted(rebases), pushed, opened, len(live)) == (0, ["8"], ["tdd/8-x"], ["issue#8"], 1), (
+        out_, err, world.log)
