@@ -559,32 +559,43 @@ def waiting_lines(stack=None, unread=None):
             unread = "git log origin/%s failed (exit %d)" % (stack, log.returncode)
         origin = log.stdout.splitlines()
     local = subject_log(stack).stdout.splitlines() if stack else []
+    refs = {"stack": stack, "main": subjects, "origin": origin, "local": local}
     for path, events in journals():
         for e in events:
             if e.get("event") == "bail" and e["ts"] > since:
                 lines.append("%s %s" % (run_name(path), e["cause"]))
-        pr = None
-        for e in events:
-            if e.get("event") == "done" and "pr" in e:
-                pr = e["pr"]
-            elif e.get("event") == "merged":
-                pr = None
-        name = run_name(path)
-        numbers = {name, "#" + str(pr).rsplit("/", 1)[-1]}
-        if pr is not None and not carries(subjects, numbers):
-            lines.append("%s PR %s merge state unknown: %s" % (name, pr, unread) if unread
-                         else "%s %s joined on %s (origin)" % (name, pr, stack)
-                         if carries(origin, numbers)
-                         else "%s %s joined on %s (local)" % (name, pr, stack)
-                         if carries(local, numbers)
-                         else "%s %s done, not joined" % (name, pr) if stack
-                         else "%s PR %s ready to merge" % (name, pr))
+        line = done_run_line(run_name(path), events, refs, unread)
+        if line:
+            lines.append(line)
     for record in decision_log.read(run_dir.main_tree(missing="")):
         if decision_log.epoch(record) >= since:
             shown = {key: printed_field(record[key]) for key in ("question", "decision", "rule")}
             lines.append(("owner decided" if record["by"] == "owner" else "decided")
                          + ": %(question)s → %(decision)s (rule: %(rule)s)" % shown)
     return "\n".join(lines) or "none"
+
+
+def done_run_line(name, events, refs, unread):
+    """Waiting's line for run <name>'s done pull request in its journal <events>, None when it has none or its `(#n)`
+    subject is on local main: <refs> holds the stack's name and the subjects of `main`, `origin` (origin/<stack>) and
+    `local` (<stack>)."""
+    pr = None
+    for e in events:
+        if e.get("event") == "done" and "pr" in e:
+            pr = e["pr"]
+        elif e.get("event") == "merged":
+            pr = None
+    numbers = {name, "#" + str(pr).rsplit("/", 1)[-1]}
+    if pr is None or carries(refs["main"], numbers):
+        return None
+    stack = refs["stack"]
+    return ("%s PR %s merge state unknown: %s" % (name, pr, unread) if unread
+            else "%s %s joined on %s (origin)" % (name, pr, stack)
+            if carries(refs["origin"], numbers)
+            else "%s %s joined on %s (local)" % (name, pr, stack)
+            if carries(refs["local"], numbers)
+            else "%s %s done, not joined" % (name, pr) if stack
+            else "%s PR %s ready to merge" % (name, pr))
 
 
 PRINTED_FIELD_MAX = 300
