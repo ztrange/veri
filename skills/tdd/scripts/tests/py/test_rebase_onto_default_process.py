@@ -1585,7 +1585,7 @@ def test_5098_a_row_id_repeated_only_outside_a_requirements_file_is_not_refused_
 def test_5098_a_dropped_row_whose_id_the_new_base_took_is_not_given_a_new_id_by_the_renumber(
         monkeypatch, tmp_path, rebase_onto_default, run_cli):
     a, b = [("PL1", "a one")], [("PL2", "b one")]
-    _, text, _ = _4922_rebase(
+    code, text, _ = _4922_rebase(
         monkeypatch, tmp_path, run_cli, rebase_onto_default,
         base=_4922_table("a.md", a) + _4922_table("b.md", b),
         branch=_4922_table("a.md", a) + _4922_table("b.md", [*b, ("PL3", "(dropped)")]),
@@ -1593,7 +1593,7 @@ def test_5098_a_dropped_row_whose_id_the_new_base_took_is_not_given_a_new_id_by_
 
     dropped = [line.split("|")[1].strip() for line in text.splitlines()
                if line.startswith("| PL") and line.split("|")[2].strip() == "(dropped)"]
-    assert dropped == ["PL3"], text
+    assert (code, "| PL3 | main three |" in text, dropped) == (0, True, ["PL3"]), text
 
 
 @pytest.mark.process("git: a real clone whose branch deleted a REQUIREMENTS.md the moved origin main still holds")
