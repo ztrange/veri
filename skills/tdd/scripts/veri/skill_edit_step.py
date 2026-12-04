@@ -1,5 +1,6 @@
 """skill-edit-step.sh's entry point, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import os
 import re
 import subprocess
@@ -430,6 +431,86 @@ def _tree():
     return tree, present
 
 
+def _traced(unit, rows, sentences):
+    """(None, the UNTRACED sentence lines) when the trace lets the step go on, else (the exit code that ends it,
+    [])."""
+    if not rows and not sentences:
+        return None, []
+    answer = _trace(unit, rows, sentences)
+    for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
+        if answer is not None:
+            break
+        event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
+        answer = _trace(unit, rows, sentences, _trace_misses(rows, sentences))
+    if answer is None:
+        kinds = ("answered more than once", "no line", "never asked")
+        named = "".join("; %s: %s" % (kind, " ".join(ids))
+                        for kind, ids in zip(kinds, _trace_misses(rows, sentences), strict=True) if ids)
+        print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
+              + named, file=sys.stderr)
+        return 2, []
+    untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
+    if untraced_rows:
+        print("skill-edit-step.sh: row-untraced: the verify-trace-rows leaf traced no code for a row\n"
+              + "\n".join(untraced_rows), file=sys.stderr)
+        return 1, []
+    return None, answer
+
+
+_Authoring = collections.namedtuple("_Authoring", "unit pins change rows guard")
+
+
+def _restore_stray(tree, present, named):
+    _restore(tree, *[n for n in named.splitlines()
+                     if n in tree or (os.path.normpath(n) not in present
+                                      and not {".git", ".tdd"} & set(os.path.normpath(n).split(os.sep)))])
+
+
+def _regrade(job, snapshot):
+    """(None, the verdict on the authored unit) when the trace lets the step go on, else (the exit code that ends it,
+    None)."""
+    file = unit_file(job.unit)
+    sentences = _changed_sentences(_unit_text_in(snapshot, job.unit),
+                                   _unit_text_in(_read_existing([file]), job.unit))
+    stop, untraced = _traced(job.unit, job.rows, sentences)
+    if stop:
+        return stop, None
+    if untraced:
+        return None, (1, "".join(line + "\n" for line in untraced))
+    return None, _grade(requirements.list_path(job.unit), job.unit)
+
+
+def _author_attempts(job, verdict, snapshot):
+    """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
+    ends the step early."""
+    graded, said = verdict
+    file, path = unit_file(job.unit), requirements.list_path(job.unit)
+    before = _read_existing([file, path, *job.pins])
+    for attempt in range(1, int(tunables.get(BUDGET)) + 1):
+        if graded != 1 and not (job.change is not None and attempt == 1):
+            break
+        _attempt[0] = attempt
+        _pins[0] = job.pins
+        tree, present = _tree()
+        if _author(job.unit, path, said):
+            return 2, ""
+        graded, said = job.guard()
+        if graded == 1:
+            _restore_stray(tree, present, said)
+        if not graded:
+            stop, regraded = _regrade(job, snapshot)
+            if stop:
+                _restore(before, *before)
+                return stop, ""
+            graded, said = regraded
+        if (job.change is not None and graded == 0
+                and all(_read_existing([f]).get(f) == before.get(f) for f in (file, path))):
+            graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
+        if graded == 1:
+            _restore(before, *before)
+    return graded, said
+
+
 def _complaints(argv):
     """The lines refusing the request, none when it is sound."""
     if len(argv) < 2:
@@ -481,31 +562,6 @@ def main(argv):
     def undo():
         _restore(snapshot, path, file, graded_file)
 
-    def traced(sentences):
-        """(None, the UNTRACED sentence lines) when the trace lets the step go on, else (the exit code that ends it,
-        [])."""
-        if not rows and not sentences:
-            return None, []
-        answer = _trace(unit, rows, sentences)
-        for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
-            if answer is not None:
-                break
-            event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
-            answer = _trace(unit, rows, sentences, _trace_misses(rows, sentences))
-        if answer is None:
-            kinds = ("answered more than once", "no line", "never asked")
-            named = "".join("; %s: %s" % (kind, " ".join(ids))
-                            for kind, ids in zip(kinds, _trace_misses(rows, sentences), strict=True) if ids)
-            print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
-                  + named, file=sys.stderr)
-            return 2, []
-        untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
-        if untraced_rows:
-            print("skill-edit-step.sh: row-untraced: the verify-trace-rows leaf traced no code for a row\n"
-                  + "\n".join(untraced_rows), file=sys.stderr)
-            return 1, []
-        return None, answer
-
     listed = _listed_ids(path, unit)
     texts = listed_texts(path, unit)
     fresh = any(row_id(r) not in listed or _row_text(r) != texts.get(row_id(r))
@@ -520,7 +576,7 @@ def main(argv):
             return 2
         return 3
     if os.path.getsize(file):
-        stop = traced([])[0] if added is not None and change is None else None
+        stop = _traced(unit, rows, [])[0] if added is not None and change is None else None
         if stop:
             undo()
             return stop
@@ -545,34 +601,7 @@ def main(argv):
             undo()
             return 2
     _change[0] = change
-    before = _read_existing([file, path, *pins])
-    for attempt in range(1, int(tunables.get(BUDGET)) + 1):
-        if graded != 1 and not (change is not None and attempt == 1):
-            break
-        _attempt[0] = attempt
-        _pins[0] = pins
-        tree, present = _tree()
-        if _author(unit, path, said):
-            undo()
-            return 2
-        graded, said = guard()
-        if graded == 1:
-            _restore(tree, *[n for n in said.splitlines()
-                             if n in tree or (os.path.normpath(n) not in present
-                                              and not {".git", ".tdd"} & set(os.path.normpath(n).split(os.sep)))])
-        if not graded:
-            sentences = _changed_sentences(_unit_text_in(snapshot, unit), _unit_text_in(_read_existing([file]), unit))
-            stop, untraced = traced(sentences)
-            if stop:
-                _restore(before, *before)
-                undo()
-                return stop
-            graded, said = (1, "".join(line + "\n" for line in untraced)) if untraced else _grade(path, unit)
-        if (change is not None and graded == 0
-                and all(_read_existing([f]).get(f) == before.get(f) for f in (file, path))):
-            graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
-        if graded == 1:
-            _restore(before, *before)
+    graded, said = _author_attempts(_Authoring(unit, pins, change, rows, guard), (graded, said), snapshot)
     if graded:
         undo()
         if graded == 1:
