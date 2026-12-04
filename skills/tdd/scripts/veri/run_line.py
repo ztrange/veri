@@ -124,4 +124,6 @@ def run_lines(root=".", branch_base=""):
 
 def argv(line):
     shell_operators = frozenset({";", "|", "&", ">", "<"})
-    return ["sh", "-c", line] if shell_operators.intersection(shlex.shlex(line)) else shlex.split(line)
+    tokens = shlex.shlex(line, posix=True)
+    tokens.commenters = ""
+    return ["sh", "-c", line] if shell_operators.intersection(tokens) else shlex.split(line)

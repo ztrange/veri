@@ -36,3 +36,15 @@ def test_5109_argv_hands_a_line_with_an_unquoted_input_redirection_to_sh_c():
     run_line = importlib.import_module("veri.run_line")
 
     assert run_line.argv("make test <in.txt") == ["sh", "-c", "make test <in.txt"]
+
+
+def test_5109_argv_hands_a_line_with_a_hash_inside_a_word_before_an_operator_to_sh_c():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert run_line.argv("make TESTS=a#b && make c") == ["sh", "-c", "make TESTS=a#b && make c"]
+
+
+def test_5109_argv_splits_a_line_with_a_backslash_escaped_quote():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert run_line.argv("make a ARGS=it\\'s") == ["make", "a", "ARGS=it's"]
