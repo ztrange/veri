@@ -53,6 +53,8 @@ def run(n):
         if code != 0:
             fused.save_wait(wt, n, NAME, "develop-diff-killed", values)
             raise fused.Stop("develop", "wait-leaf.sh develop-diff exit %d" % code, code)
+        fused.checked("develop", fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
+                      err=".tdd/suite-reported.err")
         at = verify(n, wt, settled, step, values)
     if at == "verdict-diff":
         code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=step)
@@ -167,13 +169,11 @@ def develop(n, wt, settled, step):
 
 
 def verify(n, wt, settled, step, values):
-    """The leaf's checks, then the verifier: suite-reported.sh (its 2, no SUITE: line, stops for the conductor's
-    adjudication), diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both going on), then, unless a ⟦test-quality⟧
-    step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (one over a commit is no answer, exit
-    2: the claim that nothing was committed is checked, never trusted), verdict-diff, or its recorded skip with `diff`
-    switched off (ADR-0033): the leaf launched, or None."""
+    """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both going on),
+    then, unless a ⟦test-quality⟧ step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (one
+    over a commit is no answer, exit 2: the claim that nothing was committed is checked, never trusted), verdict-diff,
+    or its recorded skip with `diff` switched off (ADR-0033): the leaf launched, or None."""
     leaf = values["leaf"]
-    fused.checked("develop", fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
