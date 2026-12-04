@@ -205,21 +205,6 @@
 | CY4 | The check fires at most once per step: after the crossing branch has run, later leaves are not checked and nothing re-arms it. | A step that costs 3x its budget is asked about once, not at every leaf. |
 | CY5 | A crossing is not a failure, because the budget weighs cost and not whether the work is right; this is stated once, and no exit code changes meaning (1 stays process failure, 2 system failure, 3 nothing to do). | Without it a crossing could be read as a bail. |
 | CY432 | The section points to `<base directory>/OVER-BUDGET.md` for a crossing (the figure `step-cost.sh` printed is over the step budget), telling the reader to `Read` it on a crossing, then and not before; the section itself states no crossing branch. | The crossing branch is needed only on a crossing, so the section read on every step stays short. |
-| CY433 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY434 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY435 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY436 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY437 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY438 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY439 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY440 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY441 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY442 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY443 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| EV195 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| DU2 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY444 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
-| CY445 | (dropped) | Moved to the `skills/tdd/OVER-BUDGET.md` unit with the crossing branch it states. |
 
 ## skills/tdd/SKILL.md#Before the Red of a `⟦suite-repair⟧` step — is the suite still red?
 
@@ -1729,4 +1714,4 @@
 | EV188 | In this section, every sentence that sends the run into an event (a bail, phrased as "**bail**", "bails as …", "bail with cause …", "bails with cause …", "→ bail", "is a bail" or a bare "bail" instruction, bolded or not; a resume; a skill-edit step) names the file to Read for that event under `<base directory>/` (`BAIL.md`, `RESUME.md`, `SKILL-EDIT.md`). | Split from EV1. A leaf or conductor that reaches an event with no pointer improvises the procedure instead of reading it (PRD 010). |
 | CY361 | At §3 *The step's cost check* (the over-budget split), an `add-ledger-step.sh` exit 2 keeps its stderr in `.tdd/add-ledger-step.err` and, with `adjudicate.sh left <n>` exit 0, launches `adjudicate-step-add-refused` through `supervise.sh` before any `bail` event (`Read` `<base directory>/ADJUDICATE.md`); every outcome, `retry` included, then bails `step-add-refused` and `add-ledger-step.sh` is not called again. | Split from CY177. The site names the rule in one line, and RETRY reruns nothing here. |
 | CY429 | An over-budget step is split by inserting its parts with `add-ledger-step.sh`, never through a `ledger-growth.sh` split subcommand; its exit 1 bails `step-add-declined`, and the section names no retired plan-growth cause (CY10 reworded). | The split subcommand and the cause it fed are gone; 1 stays apart from 2. |
-| DU3 | `OVER-BUDGET.md`, exit 0 (split) bullet: this bullet states the replacement split in full, in its code block (`git reset --hard HEAD`, `git clean -f -- <test-path>`, the `step-added` and `step-split at=over-budget` marks, one `add-ledger-step.sh .tdd/issue-<n>.md instead-of …` call and `git add -A && git commit -m "plan: replace <STEP summary> with <count> smaller steps (#<n>)"`), and it calls itself a copy of no other path's split. | This is the one statement of the replacement split; REVISE.md's exhausted split names it. |
+| DU1 | `OVER-BUDGET.md`, exit 0 (split) bullet: this bullet states the replacement split in full, in its code block (`git reset --hard HEAD`, `git clean -f -- <test-path>`, the `step-added` and `step-split at=over-budget` marks, one `add-ledger-step.sh .tdd/issue-<n>.md instead-of …` call and `git add -A && git commit -m "plan: replace <STEP summary> with <count> smaller steps (#<n>)"`), and it calls itself a copy of no other path's split. | This is the one statement of the replacement split; REVISE.md's exhausted split names it. |
