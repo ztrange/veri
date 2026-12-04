@@ -23,6 +23,7 @@ BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
 SECTION_PREFIX = "## "
+ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
 CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
@@ -543,7 +544,7 @@ def _complaints(argv):
 def _before_author(issue, unit, flags, undo):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
-    added, change = flags["--added"], flags["--change"]
+    added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
     path, graded_file = requirements.list_path(unit), grade_prose.graded_path(unit)
     signed = _signature(_read_existing([graded_file]).get(graded_file), unit)
     listed, texts = _listed_ids(path, unit), listed_texts(path, unit)
@@ -574,10 +575,10 @@ def _before_author(issue, unit, flags, undo):
 
 
 def main(argv):
-    flags = {"--added": None, "--change": None}
+    flags = {ADDED_FLAG: None, CHANGE_FLAG: None}
     while len(argv) >= 4 and argv[0] in flags:
         flags[argv[0]], argv = argv[1], argv[2:]
-    change = flags["--change"]
+    change = flags[CHANGE_FLAG]
     complaints = _complaints(argv)
     for complaint in complaints:
         print(complaint, file=sys.stderr)
