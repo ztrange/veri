@@ -4,7 +4,9 @@ from conftest import ROOT
 
 # Root CLAUDE.md at 8cc6b5d1bc plus 1,200 B headroom; raise it here, as a reviewed change. Raised from 1,000 B by
 # #4860: main's CLAUDE.md was 1 B under the old cap, so even CM318's one line (the green-run record) did not fit.
-CAP = 19215 + 1200
+# Raised to 1,500 B by #5042: CLAUDE.md sat 1 B under the cap, and CM320's clause (the blind verifier's new
+# `--missing-test` input) is an invariant that must be stated where the other inputs are.
+CAP = 19215 + 1500
 
 # The entry for the text above the first `##` heading.
 PREAMBLE = "(above the first ##)"
