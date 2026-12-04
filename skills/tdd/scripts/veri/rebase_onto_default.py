@@ -258,6 +258,13 @@ def record_rebased(pre, onto):
     return 0
 
 
+def restore_appends(saved, appends, reapplied):
+    if reapplied:
+        saved.unlink()
+        return 0
+    return keep_appends(saved, appends)
+
+
 def rebase(argv):
     graded_only = "--graded-only" in argv
     onto, refused = resolve_onto()
@@ -286,10 +293,10 @@ def rebase(argv):
         if appends:
             reapplied = git("apply", text=True, input=appends + "\n",
                             stderr=subprocess.DEVNULL).returncode == 0
-    if appends and reapplied:
-        saved.unlink()
-    if appends and not reapplied:
-        return keep_appends(saved, appends)
+    if appends:
+        refused = restore_appends(saved, appends, reapplied)
+        if refused:
+            return refused
     if outcome:
         return outcome
     return record_rebased(pre, onto)
