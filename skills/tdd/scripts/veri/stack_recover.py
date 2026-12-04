@@ -10,6 +10,7 @@ import sys
 import entry
 import git
 import github
+import ledger
 import merge_common
 import run_dir
 import run_records
@@ -188,7 +189,24 @@ def _runs_pushed(main, stack):
         branch = git.out("symbolic-ref", "--short", "HEAD", cwd=run_dir.worktree(main, issue))
         if branch not in joined:
             git.network("push", "origin", branch, cwd=".")
+            _drafted(issue, branch, stack)
     return 0
+
+
+def _drafted(issue, branch, stack):
+    """Open <branch>'s draft pull request onto <stack> with step 2.3's body when GitHub lists none for it, printing
+    `opened <pr-url> issue#<issue>`."""
+    found = json.loads(github.gh_api("repos/{owner}/{repo}/pulls?head={owner}:" + branch).stdout)
+    if found:
+        return
+    title = github.run_gh("api", "repos/{owner}/{repo}/issues/%s" % issue, "-q", ".title").stdout.strip()
+    k = len(ledger.ledger_steps(git.out("show", "%s:.tdd/issue-%s.md" % (branch, issue), cwd=".")))
+    body = ("<!-- veri:run-body -->\nCloses #%s — work in progress: %d steps planned. The ledger .tdd/issue-%s.md is"
+            " the source of truth.\n<!-- /veri:run-body -->" % (issue, k, issue))
+    made = github.run_gh("api", "repos/{owner}/{repo}/pulls", "-F", "draft=true", "-f", "base=" + stack,
+                         "-f", "head=" + branch, "-f", "title=WIP: %s (#%s)" % (title, issue), "-f", "body=" + body,
+                         "-q", ".html_url")
+    print("opened %s issue#%s" % (made.stdout.strip(), issue))
 
 
 def main(argv):
