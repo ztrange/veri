@@ -504,7 +504,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   does not contain, or a record it cannot write is exit **2**, the record untouched.
   **Exit 0** rebased, stdout the pre-rebase sha then the onto sha; **1** a
   conflict, aborted, stdout the conflicting files; **2** git refused the rebase, no base branch resolved (a
-  `stack-branch.sh` exit 2 included), origin not fetched, or the remote-tracking ref stale; **3** the branch already
+  `stack-branch.sh` exit 2 included), origin not fetched, the remote-tracking ref stale, or a requirement ID the
+  branch itself gave two rows, refused before the rebase starts and naming each `<path>: <ID>`: an ID that more than
+  one row of a tracked `REQUIREMENTS.md` at the pre-rebase tip carries, a `(dropped)` row not counted, and that file
+  at the branch base (the run's recorded one, else the branch's merge base with the onto sha) did not already carry
+  twice, so no renumber commit hides it; **3** the branch already
   contains the base, nothing touched. It marks its run as stage `rebase`: a `stage-start` before it and a `stage-end`
   after it whose `status` is its exit code, both carrying the run's issue (`VERI_ISSUE`, else `VERI_STATE_LABEL_ISSUE`,
   which the conductor exports); run from a main working tree (its `.git` a directory), both lines go to the issue's
