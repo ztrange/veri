@@ -23,6 +23,8 @@ BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
 DROPPED = "(dropped)"
+SECTION_PREFIX = "## "
+REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
 CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 
@@ -73,8 +75,8 @@ def _unknown_heading(issue):
 def _rows_outside_requirements(issue, unit):
     inside = False
     for line in requirements.read_lines(issue):
-        if line.startswith("## "):
-            inside = line[3:].strip() == unit
+        if line.startswith(SECTION_PREFIX):
+            inside = line[len(SECTION_PREFIX):].strip() == unit
         elif inside and line.startswith("|"):
             return True
     return False
@@ -88,7 +90,7 @@ def _refusal(issue, unit):
         return "rows for %s are not under ## Requirements" % unit
     if any(heading is None and line.startswith("|") for heading, line in issue_requirements_lines(issue)):
         return "a ## Requirements row is under no ### unit heading"
-    if (any(line.strip() == "## Requirements" for line in requirements.read_lines(issue))
+    if (any(line.strip() == REQUIREMENTS_HEADING for line in requirements.read_lines(issue))
             and not any(names_unit(h, unit) for h, _ in issue_requirements_lines(issue))):
         return NO_HEADING + unit
     if _headerless(issue, unit):
@@ -138,7 +140,7 @@ def _listed_ids(path, unit):
 
 def _append_section(path, unit, table):
     existing = _trimmed(requirements.read_lines(path)) if os.path.exists(path) else []
-    _write(path, existing + [""] * bool(existing) + ["## " + unit, ""] + table + [""])
+    _write(path, existing + [""] * bool(existing) + [SECTION_PREFIX + unit, ""] + table + [""])
 
 
 def _write_list(path, unit, rows):
@@ -153,10 +155,10 @@ def _create(unit, path, rows):
 
 def _move_table(unit, path):
     lines = requirements.read_lines(unit)
-    start = next((n for n, line in enumerate(lines) if line.strip() == "## Requirements"), None)
+    start = next((n for n, line in enumerate(lines) if line.strip() == REQUIREMENTS_HEADING), None)
     if start is None:
         return False
-    end = next((n for n in range(start + 1, len(lines)) if lines[n].startswith("## ")), len(lines))
+    end = next((n for n in range(start + 1, len(lines)) if lines[n].startswith(SECTION_PREFIX)), len(lines))
     table = [line for line in lines[start:end] if line.startswith("|")]
     if not table:
         return False
@@ -188,8 +190,8 @@ def _full_text(row):
 def _section_table_lines(lines, unit):
     in_unit = False
     for number, line in enumerate(lines):
-        if line.startswith("## "):
-            in_unit = line[3:] == unit
+        if line.startswith(SECTION_PREFIX):
+            in_unit = line[len(SECTION_PREFIX):] == unit
         elif in_unit and line.startswith("|"):
             yield number, line
 
