@@ -1042,3 +1042,30 @@ def test_rerecord_refactored_refuses_a_case_with_no_assertion_lines_whose_helper
     kept = any(held_at_a in record.read_text().splitlines() for record in _records(tmp_path))
 
     assert (a_code, b_code, kept) == (0, 1, True)
+
+
+def test_check_earlier_exits_0_after_rerecord_refactored_re_records_a_case_whose_asserts_an_earlier_refactor_moved_into_a_helper_5116(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    suite = tmp_path / ROOT_SUITE
+    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
+    suite.write_text("\n\n".join([CASE % ("base", 0), BODY % ("one", 1)]))
+    run_cli(tests_frozen, ["record", "--step", STEPS[1], ROOT_SUITE], cwd=tmp_path)
+    repo.commit("A red", all=True)
+    _ledger(tmp_path, A="done")
+    a_green = repo.commit("A green", all=True)
+    suite.write_text(suite.read_text().replace("    assert x\n", "    _check(x)\n\n\ndef _check(x):\n    assert x\n"))
+    repo.commit("refactor: extract _check", all=True)
+    (tmp_path / VERDICT).write_text("0")
+    run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, a_green], cwd=tmp_path)
+    suite.write_text(suite.read_text() + "\n\n" + CASE % ("later", 9))
+    run_cli(tests_frozen, ["record", "--step", STEPS[2], ROOT_SUITE], cwd=tmp_path)
+    repo.commit("B red", all=True)
+    _ledger(tmp_path, A="done", B="pending")
+    b_green = repo.commit("B green", all=True)
+    suite.write_text(suite.read_text().replace("x = 1\n", "x = 2 - 1\n"))
+    repo.commit("refactor: tidy test_one", all=True)
+    run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, b_green], cwd=tmp_path)
+
+    code, out, err = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", "step C"], cwd=tmp_path)
+
+    assert (code, "test_one" in out + err) == (0, False)
