@@ -1010,7 +1010,7 @@ def test_rerecord_refactored_re_records_a_case_whose_asserts_an_earlier_refactor
     repo.commit("refactor: tidy test_one", all=True)
 
     b_code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, b_green], cwd=tmp_path)[0]
-    refactored = tests_frozen.body_line(ROOT_SUITE, "test_one", tests_frozen._bodies_of(suite.read_text(), "test_one")[0])
+    refactored = "body: test_suite.py\ttest_one\te7840afd28688b45bf8b9f0bff2633f6b51bc7efd37866f1a3278f1b44310265"
     held = any(refactored in record.read_text().splitlines() for record in _records(tmp_path))
 
     assert (a_code, b_code, held) == (0, 0, True)
