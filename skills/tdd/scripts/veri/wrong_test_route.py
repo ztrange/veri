@@ -475,7 +475,8 @@ def _routes_to_repair(report, own_id, step, rerouted):
         _existing_other(_named_cases(report), own_id)
         or any(_cited_as_pattern(report, c) for c in _named_cases(report))
         or any(_is_own(c, own_id) for c in _contradicted(report))
-        or _green_revised(step) and any(_is_own(c, own_id) for c in _wrong_test_cases(report)))
+        or _green_revised(step) and any(_is_own(c, own_id) for c in _wrong_test_cases(report))
+        or _fixture(report, own_id) is not None and any(_is_own(c, own_id) for c in _wrong_test_cases(report)))
 
 
 def main(argv):
@@ -525,7 +526,7 @@ def main(argv):
             return 2
     fixture = None if case is not None or rerouted or "⟦fixture-repair⟧" in step or any(
         _is_own(c, argv[1]) for c in _contradicted(argv[0])) else _fixture(argv[0], argv[1])
-    if fixture is not None:
+    if fixture is not None and not any(_is_own(c, argv[1]) for c in _wrong_test_cases(argv[0])):
         write(sys.stdout, "fixture %s %s" % fixture)
         return 0
     if _unparseable_claim(argv[0], argv[1]) and any(e.get("kind") == "repair" for e in _reroutes(step)[1:]):
