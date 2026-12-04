@@ -230,6 +230,19 @@ def reapply_set_aside(saved):
     return 0
 
 
+def set_aside_appends(saved):
+    changed = [line[3:] for line in output("status", "--porcelain", "--untracked-files=no").splitlines()]
+    outside = [path for path in changed if not path.startswith(".tdd/")]
+    if outside:
+        return "", refuse("tracked changes outside .tdd would block the rebase: " + " ".join(outside))
+    dirty = bool(changed)
+    appends = output("diff", "HEAD", "--", ".tdd") if dirty else ""
+    if appends:
+        saved.write_text(appends + "\n")
+        git("checkout", "HEAD", "--", ".tdd", text=True)
+    return appends, 0
+
+
 def rebase(argv):
     graded_only = "--graded-only" in argv
     onto, refused = resolve_onto()
@@ -248,15 +261,9 @@ def rebase(argv):
         return refuse("the branch already holds a duplicate requirement ID, so no rebase renumbers it: "
                       + "; ".join(held))
     callers = rebase_in_progress()
-    changed = [line[3:] for line in output("status", "--porcelain", "--untracked-files=no").splitlines()]
-    outside = [path for path in changed if not path.startswith(".tdd/")]
-    if outside:
-        return refuse("tracked changes outside .tdd would block the rebase: " + " ".join(outside))
-    dirty = bool(changed)
-    appends = output("diff", "HEAD", "--", ".tdd") if dirty else ""
-    if appends:
-        saved.write_text(appends + "\n")
-        git("checkout", "HEAD", "--", ".tdd", text=True)
+    appends, refused = set_aside_appends(saved)
+    if refused:
+        return refused
     outcome = 0
     try:
         rebased = git("rebase", "-q", onto, text=True, stdout=subprocess.DEVNULL).returncode == 0
