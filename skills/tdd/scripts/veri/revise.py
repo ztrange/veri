@@ -373,9 +373,10 @@ def launch_pin(where, n, wt, settled, step, values, ids=None):
 def missing_pin(where, wt, step):
     """(target, behaviour) of the case the step's last `missing` reroute added: pin-target.sh's choice over
     `.tdd/develop-red.out` and `.tdd/develop-red-missing.out`, never a revise report, which carries no TARGET_TEST:
-    line, and that reroute event's behaviour; None when no `missing` reroute names the step, or when the choice is the
-    step's own case (its Red PASSES), which does not assert that behaviour. No target or no behaviour stops with
-    exit 2."""
+    line, and that reroute event's behaviour; None when no `missing` reroute names the step, when the choice is the
+    step's own case (its Red PASSES), which does not assert that behaviour, or when no red-missing report PASSES: the
+    added case FAILed, so verify-red judged it, not a verify-pin, and its revise re-verifies as main did, over the
+    revised case (REVISE.md sub-step 5). No target or no behaviour stops with exit 2."""
     behaviours = [e.get("case", "") for e in event_log.events(wt, "reroute", skip_unreadable=True)
                   if e.get("kind") == "missing" and ledger.same_step(e.get("step", ""), step)]
     if not behaviours:
@@ -383,7 +384,9 @@ def missing_pin(where, wt, step):
     try:
         found, from_red_missing = pin_target.choose(os.path.join(wt, ".tdd", "develop-red.out"),
                                                     os.path.join(wt, ".tdd", "develop-red-missing.out"))
-    except (ValueError, OSError) as why:
+    except ValueError:
+        return None
+    except OSError as why:
         raise fused.Stop(where, str(why), 2) from None
     if not from_red_missing:
         return None
