@@ -5,6 +5,8 @@ import re
 from skill_sections import plain_lines as plain
 
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
+OVER_BUDGET = SKILL.with_name("OVER-BUDGET.md")
+SPLIT = r'\$S/add-ledger-step\.sh (--criterion [^ ]+ )?\.tdd/.*(instead-of|before "\$\(\$S/next-unchecked\.sh)'
 
 
 def skill_lines():
@@ -27,20 +29,21 @@ def outside_cost_check(calls):
 
 
 def split_calls():
-    return outside_cost_check(numbered(r'\$S/add-ledger-step\.sh (--criterion [^ ]+ )?\.tdd/.*(instead-of|before "\$\(\$S/next-unchecked\.sh)'))
+    return outside_cost_check(numbered(SPLIT))
 
 
 def test_1281_skill_md_s_three_split_add_ledger_step_calls_pass_no_criterion_and_say_a_split_keeps_its_anchor_s_criterion_the_uncovered_spec_call_passes_criterion_k_read_from_the_issue_s_numbered_acceptance_criteria_one_call_per_criterion_bailing_on_exit_2(tmp_path, monkeypatch, fake_processes):
     from veri import add_ledger_step
 
-    splits = [(n, line) for n, line in numbered(r'\$S/add-ledger-step\.sh (--criterion [^ ]+ )?\.tdd/.*(instead-of|before "\$\(\$S/next-unchecked\.sh)') if in_skill_md(n)]
-    for n, line in splits:
-        assert "--criterion" not in line, f"SKILL.md:{n}'s split call passes --criterion: {line.strip()}"
-    positions = {re.search(r"\.md (instead-of|before) ", line).group(1): n for n, line in splits}
-    assert sorted(positions) == ["before", "instead-of"], f"SKILL.md's split add-ledger-step.sh calls: {positions}"
-    for where, n in positions.items():
-        said = plain(skill_lines()[n - 1:n + 8])
-        assert re.search(r"no\s+--criterion: a split keeps its anchor's criterion", said), f"SKILL.md:{n}'s {where} split never says a split keeps its anchor's criterion"
+    sites = [("SKILL.md", SKILL.read_text().splitlines()), ("OVER-BUDGET.md", OVER_BUDGET.read_text().splitlines())]
+    splits = [(name, n, line, lines) for name, lines in sites for n, line in enumerate(lines, 1) if re.search(SPLIT, line)]
+    for name, n, line, _ in splits:
+        assert "--criterion" not in line, f"{name}:{n}'s split call passes --criterion: {line.strip()}"
+    positions = {re.search(r"\.md (instead-of|before) ", line).group(1): (name, n, lines) for name, n, line, lines in splits}
+    assert sorted(positions) == ["before", "instead-of"], f"the split add-ledger-step.sh calls of SKILL.md and OVER-BUDGET.md: {[(w, p[0], p[1]) for w, p in positions.items()]}"
+    for where, (name, n, lines) in positions.items():
+        said = plain(lines[n - 1:n + 8])
+        assert re.search(r"no\s+--criterion:\s+a\s+split\s+keeps\s+its\s+anchor's\s+criterion", said), f"{name}:{n}'s {where} split never says a split keeps its anchor's criterion"
     fake_processes.answers({"git log --format=%H %s": (0, "beef plan: scope #42 into 3 steps (#42)\n", ""),
                             "git show beef:./": (0, "- [ ] planned step\n" * 3, "")})
     kept = {}
