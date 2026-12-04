@@ -30,7 +30,7 @@ def cannot_start(verifier, why):
 USAGE = ("usage: run-verdict.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--frozen-edit <sha>] [--step-green <sha>]"
          " --branch-base <sha>"
          " <phase> <issue-spec-file> <test-path> [<target-test-id>]"
-         "\n       run-verdict.sh [--step '<STEP>'] --branch-base <sha> [--missing-test '<behaviour>']"
+         "\n       run-verdict.sh [--step '<STEP>'] --branch-base <sha> [--missing-test 'MISSING_TEST: <behaviour>']"
          " pin <issue-spec-file> <test-id>..."
          "\n       run-verdict.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")
 
