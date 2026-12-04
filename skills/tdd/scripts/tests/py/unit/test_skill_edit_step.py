@@ -145,6 +145,24 @@ def test_apply_drops_the_row_an_issue_marks_dropped_and_renumbers_no_other_row(t
     ], rows
 
 
+def test_apply_run_a_second_time_after_dropping_a_row_appends_no_dropped_row_leaving_the_list_byte_identical_5099(tmp_path, skill_edit):
+    skill_edit_step = skill_edit(
+        listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n"
+        "| A2 | The widget is round. | shape |\n"
+        "| A3 | The widget is shiny. | gloss |\n",
+        issue="## Requirements\n\n### unit.md\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A2<reword> | (dropped) | Moved. |\n",
+        stubbed=False).step
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
+    after_first = (tmp_path / "REQUIREMENTS.md").read_text()
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
+
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == after_first
+
+
 def test_apply_leaves_the_list_byte_for_byte_when_the_issue_has_no_requirements_section_or_none_for_the_unit(tmp_path, skill_edit):
     skill_edit_step = skill_edit(listing=None, issue=None, stubbed=False).step
     (tmp_path / "other.md").write_text("Other unit.\n")
