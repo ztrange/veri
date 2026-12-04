@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5091
 
-Wall time for the issue: 492 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 4 of 4 planned.
+Wall time for the issue: 459 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
+Steps done: 5 of 5 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5114.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.53 over 148 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $13.00 over 201 turns, in 8 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83534 tokens, largest 116528 tokens
 Conductor context: first turn 83533 tokens, largest 116455 tokens
@@ -14,7 +14,9 @@ Conductor context: first turn 83106 tokens, largest 113638 tokens
 Conductor context: first turn 83105 tokens, largest 116408 tokens
 Conductor context: first turn 83245 tokens, largest 109043 tokens
 Conductor context: first turn 109431 tokens, largest 116447 tokens
-Conductor context: first turn 83244 tokens, largest 110895 tokens
+Conductor context: first turn 83244 tokens, largest 116294 tokens
+Conductor context: first turn 83243 tokens, largest 115143 tokens
+Conductor context: first turn 83242 tokens, largest 110430 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -151,16 +153,67 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 128 | $0.07 | 111629 |
 | 129 | $0.08 | 116447 |
 | 130 | $0.17 | 35458 |
-| 131 | $0.52 | 83244 |
-| 132 | $0.02 | 83500 |
-| 133 | $0.05 | 87788 |
-| 134 | $0.04 | 90993 |
-| 135 | $0.06 | 96621 |
-| 136 | $0.03 | 97721 |
-| 137 | $0.03 | 98854 |
-| 138 | $0.03 | 100465 |
-| 139 | $0.03 | 102039 |
-| 140 | $0.09 | 110895 |
+| 131 | $0.53 | 83244 |
+| 132 | $0.03 | 83500 |
+| 133 | $0.06 | 87788 |
+| 134 | $0.05 | 90993 |
+| 135 | $0.07 | 96621 |
+| 136 | $0.04 | 97721 |
+| 137 | $0.04 | 98854 |
+| 138 | $0.04 | 100465 |
+| 139 | $0.04 | 102039 |
+| 140 | $0.10 | 110895 |
+| 141 | $0.04 | 112053 |
+| 142 | $0.03 | 112326 |
+| 143 | $0.04 | 112868 |
+| 144 | $0.04 | 114028 |
+| 145 | $0.05 | 116294 |
+| 146 | $0.16 | 37128 |
+| 147 | $0.03 | 38262 |
+| 148 | $0.03 | 40242 |
+| 149 | $0.02 | 41467 |
+| 150 | $0.08 | 48184 |
+| 151 | $0.03 | 50448 |
+| 152 | $0.04 | 52814 |
+| 153 | $0.03 | 53619 |
+| 154 | $0.04 | 56912 |
+| 155 | $0.03 | 57750 |
+| 156 | $0.11 | 69403 |
+| 157 | $0.03 | 70265 |
+| 158 | $0.03 | 71415 |
+| 159 | $0.03 | 71975 |
+| 160 | $0.03 | 72172 |
+| 161 | $0.03 | 73016 |
+| 162 | $0.02 | 73425 |
+| 163 | $0.03 | 73981 |
+| 164 | $0.03 | 74562 |
+| 165 | $0.03 | 75083 |
+| 166 | $0.03 | 75641 |
+| 167 | $0.03 | 77316 |
+| 168 | $0.04 | 78362 |
+| 169 | $0.05 | 81510 |
+| 170 | $0.03 | 82250 |
+| 171 | $0.53 | 83243 |
+| 172 | $0.04 | 83520 |
+| 173 | $0.06 | 87845 |
+| 174 | $0.05 | 90455 |
+| 175 | $0.08 | 96090 |
+| 176 | $0.04 | 96515 |
+| 177 | $0.09 | 104509 |
+| 178 | $0.11 | 113949 |
+| 179 | $0.05 | 115143 |
+| 180 | $0.15 | 35367 |
+| 181 | $0.03 | 36308 |
+| 182 | $0.52 | 83242 |
+| 183 | $0.02 | 83546 |
+| 184 | $0.05 | 87872 |
+| 185 | $0.08 | 95804 |
+| 186 | $0.02 | 96256 |
+| 187 | $0.03 | 97190 |
+| 188 | $0.03 | 98316 |
+| 189 | $0.03 | 99889 |
+| 190 | $0.03 | 101470 |
+| 191 | $0.09 | 110430 |
 
 #### Conductor comments, by family
 
@@ -185,31 +238,36 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 131 | 9.23 |
-| preflight | 3 | 0.08 |
-| untimed | 8 | 0.00 |
+| between | 181 | 12.66 |
+| preflight | 3 | 0.09 |
+| untimed | 10 | 0.00 |
 | develop-cover | 2 | 0.07 |
 | develop-transform | 1 | 0.04 |
 | verify-diff | 3 | 0.11 |
+| develop-green | 1 | 0.03 |
 
-Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-5.
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
 #### By phase
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 6 | 6 | 0 | 0 | 119 | 87 | 22 | 44 | 11905 | 750869 | 245169 | 0.81 |
+| plan | 8 | 8 | 0 | 0 | 149 | 108 | 26 | 52 | 14977 | 847676 | 320617 | 1.04 |
 | cover | 3 | 0 | 0 | 0 | 375 | 59 | 19 | 38 | 8340 | 390314 | 63627 | 0.28 |
 | transform | 6 | 3 | 0 | 0 | 1756 | 121 | 46 | 92 | 16565 | 1087629 | 133695 | 0.61 |
 | diff | 2 | 1 | 0 | 0 | 700 | 22 | 9 | 18 | 2994 | 171332 | 38096 | 0.14 |
-| branch | 1 | 1 | 0 | 0 | 414 | 17 | 6 | 12 | 2386 | 123316 | 20802 | 0.09 |
+| branch | 2 | 2 | 0 | 0 | 793 | 33 | 12 | 24 | 4623 | 245661 | 41471 | 0.17 |
+| red | 3 | 1 | 0 | 0 | 287 | 56 | 17 | 32 | 6660 | 333769 | 67791 | 0.38 |
+| green | 2 | 1 | 0 | 0 | 661 | 32 | 13 | 26 | 4280 | 295200 | 67126 | 0.24 |
+| refactor | 1 | 0 | 0 | 0 | 10 | 5 | 2 | 4 | 686 | 29609 | 19646 | 0.06 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 11 | 11 | 0 | 0 | 1877 | 157 | 48 | 96 | 21318 | 1272498 | 346153 | 1.21 |
-| developer | claude-sonnet-5-5 | 7 | 0 | 0 | 0 | 1487 | 149 | 54 | 108 | 20872 | 1250962 | 155236 | 0.72 |
+| verifier | claude-sonnet-5-5 | 16 | 16 | 0 | 0 | 3008 | 222 | 68 | 134 | 30301 | 1651049 | 500692 | 1.72 |
+| developer | claude-sonnet-5-5 | 9 | 0 | 0 | 0 | 1605 | 172 | 64 | 128 | 23957 | 1488826 | 202038 | 0.89 |
+| developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 118 | 42 | 12 | 24 | 4867 | 261315 | 49339 | 0.31 |
 
 #### Rework and waste, by phase
 
@@ -220,6 +278,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 0 | 0.00 | 1756 | 0.61 |
 | diff | 0 | 0.00 | 700 | 0.14 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 0 | 0.00 |
+| green | 0 | 0.00 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -229,8 +290,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | Replace Literal with Shared Constant: `build_verify_prompt.main` builds its options dict from `verify_flags.VALUE_FLAGS` plus its own `--ledger` flag instead of the `{"--step": "", ...}` literal, so none of `run_verdict.py`, `build_verify_prompt.py`, `verify.py` spells the value-flag set; no usage or refusal text changes and no test file is edited. Predicate, false before and true after: `[ -z "$(grep -l -E '^VALUE_FLAGS|^def takes_a_value\(|"--step": ""|"--supersede-base": ""' skills/tdd/scripts/veri/run_verdict.py skills/tdd/scripts/veri/build_verify_prompt.py skills/tdd/scripts/veri/verify.py)" ]` ⟦criterion 1⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 46 | 17 | 34 | 6089 | 333233 | 57828 | 0.24 | unknown | n/a | n/a | n/a |  |  | full |
 | Extract Function: a usage builder `def usage(...)` in `skills/tdd/scripts/veri/verify_flags.py` produces each of the three `USAGE` texts of `run_verdict.py`, `build_verify_prompt.py` and `verify.py`, byte-identical to today's, and the three modules build their `USAGE` from it, holding no `usage: ` literal; no test file is edited. Predicate, false before and true after: `[ "$(grep -c -E '^def (build_)?usage' skills/tdd/scripts/veri/verify_flags.py)" -ge 1 ] && [ -z "$(grep -l 'usage: ' skills/tdd/scripts/veri/run_verdict.py skills/tdd/scripts/veri/build_verify_prompt.py skills/tdd/scripts/veri/verify.py)" ]` ⟦criterion 3⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 80 | 28 | 56 | 11467 | 675685 | 70555 | 0.36 | unknown | n/a | n/a | n/a |  |  | full |
 | Every usage and refusal text is unchanged: the branch's diff leaves `skills/tdd/scripts/tests/py/test_build_verify_prompt_process.py`, `skills/tdd/scripts/tests/py/test_run_verdict_process.py`, `skills/tdd/scripts/tests/py/test_verify_process.py` and `skills/tdd/SCRIPTS.md` untouched (`git diff --exit-code origin/main...HEAD -- <those four paths>` exits 0) ⟦diff-checked⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 22 | 9 | 18 | 2994 | 171332 | 38096 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_no_group_imports_against_the_directions_the_index_states - AssertionError: imports against veri/README.md's directions: ['build_verify_prompt -> verify_flags'] ⟦ci-repair⟧ ⟦criterion 4⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 93 | 32 | 62 | 11626 | 658578 | 154563 | 0.68 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
+
+#### By refactor pass
+
+| step | pass | refactor | stopped | verdict | revise | wall s | $ |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_no_group_imports_against_the_directions_the_index_states - AssertionError: imports against veri/README.md's directions: ['build_verify_prompt -> verify_flags'] ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 10 | 0.06 |
 
 #### Structural pass
 
@@ -240,31 +308,36 @@ Stopped: nothing-structural
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
-| issue | 1 | ? | ? | nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_no_group_imports_against_the_directions_the_index_states - AssertionError: imports against veri/README.md's directions: ['build_verify_prompt -> verify_flags'] ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 69 | 118 | 140 | 71 | 210 | 150 | 148 | 128 | 196 | 192 | 216 | 238 |
-| fast | 150 | 136 | 156 | 113 | 97 |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 69 | 118 | 140 | 71 | 210 | 150 | 148 | 128 | 196 | 192 | 216 | 238 | 12 | 54 | 44 | 8 | 22 |
+| fast | 150 | 136 | 156 | 113 | 97 | 70 | 122 |  |  |  |  |  |  |  |  |  |  |
+| target | 387 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 1351 |
-| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 631 |
+| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 2068 |
+| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 1037 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| push | 11 | 11 | 0 | 0 | 0 | 0 | 21 |
+| push | 16 | 16 | 0 | 0 | 0 | 0 | 31 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 6 | 2 | 0 | 0 | 4 | 0 | 18 |
+| rebase | 9 | 2 | 0 | 0 | 7 | 0 | 24 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 6 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 278 |
+| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 52 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 102 | 204 | 42190 | 2523460 | 501389 | 11.46 (estimate) |
+| total | 144 | 286 | 59125 | 3401190 | 752069 | 15.92 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -274,5 +347,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 11 | 292574 | 65384 | 22 |
-| developer | claude-sonnet-5-5 | 7 | 100729 | 41608 | 14 |
+| verifier | claude-sonnet-5-5 | 16 | 412715 | 95104 | 32 |
+| developer | claude-sonnet-5-5 | 10 | 151649 | 59440 | 20 |
+| developer | claude-opus-5-5 | 1 | 22378 | 0 | 2 |
