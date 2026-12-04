@@ -61,8 +61,8 @@ def green_tick(where, wt, n, rev):
 
 def cost_check(wt, step):
     """*The step's cost check* after a leaf's wait (RH4): step-cost.sh exit 3 goes on and 2 stops; a figure over the
-    first line step-budget.sh prints stops with exit 1 at `cost-check`, unless the journal already holds the step's
-    step-over-budget event (the check fires once per step)."""
+    first line step-budget.sh prints stops with exit 1 at `cost-check`, the crossing OVER-BUDGET.md states, unless the
+    journal already holds the step's step-over-budget event (the check fires once per step)."""
     code, out, _ = call(script("step-cost.sh"), step, cwd=wt)
     if code == 3:
         return
