@@ -1533,6 +1533,7 @@
 | ON5 | The SCRIPTS.md entry for `queued-merge.sh` states that `issue#<n>` stands in for `<pr-url>` only while `.tdd/github-outage` exists, writing `Veri-Joined: issue#<n> <branch>`. It also states that a stack tip already carrying that trailer is exit 3, joined before. | The offline join needs no PR, so a run with Pull Requests down can still join. |
 | ON6 | The SCRIPTS.md entry for `stack-recover.sh` states that a `Veri-Joined: issue#<n> <branch>` join is pushed with the stack. No PR is read for it, and its branch is pushed only when it exists locally. | Without it, recovery refuses every stack an `issue#<n>` join wrote. |
 | SC673 | SCRIPTS.md's `build-verify-prompt.sh` entry names the pin phase's `MISSING_TEST:` behaviour input: one line `MISSING_TEST: <behaviour>`, the behaviour a `missing` reroute was routed on, refused (exit 2) when it spans more than one line or is any other line (not starting `MISSING_TEST: `, or with an empty behaviour). | The verifier stays blind: only the one verifier-named behaviour line reaches it, never a developer report. |
+| ON7 | The SCRIPTS.md entry for `status.sh` states the three Waiting lines for a done run: `done, not joined`, `joined on <stack> (local)` and `joined on <stack> (origin)`. It also states that a run landed on the default branch is not listed. | PRD 033 C10: during an outage the human must see which done runs are on the stack, and where. |
 
 ## skills/tdd/SKILL-EDIT.md
 
