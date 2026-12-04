@@ -225,7 +225,7 @@ def apply(issue, unit):
     if not rows and not claimed:
         return moved
     if not claimed:
-        _write_list(path, unit, rows)
+        _write_list(path, unit, [r for r in rows if _row_text(r) != "(dropped)"])
         return moved
     have = _listed_ids(path, unit)
     rows = _numbered(rows, have | {row_id(r) for r in rows})
