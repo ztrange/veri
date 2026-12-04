@@ -19,6 +19,7 @@ import paths
 import run_dir
 import run_records
 import stack_branch
+import stack_land
 import tunables
 from github import NoAnswer, TimedOut, bounded_group, gh_api, gh_json_page, run_gh
 
@@ -757,40 +758,6 @@ def _offline_cleanup(worktree, branch, released):
     return 0
 
 
-def _holder(worktree, stack):
-    """The worktree <stack> is checked out in, "" when none is; None when `git worktree list` fails."""
-    listed = _git(worktree, "worktree", "list", "--porcelain")
-    if listed.returncode:
-        return None
-    for block in listed.stdout.split("\n\n"):
-        lines = block.splitlines()
-        if lines and "branch refs/heads/" + stack in lines:
-            return lines[0].removeprefix("worktree ")
-    return ""
-
-
-def _local_stack(worktree, stack):
-    """The local <stack>'s sha, created at origin/<stack> as last fetched when absent: (sha, None), or ("", refusal)."""
-    holder = _holder(worktree, stack)
-    if holder is None:
-        return "", "git worktree list failed, so whether %s is checked out is not known" % stack
-    if holder:
-        return "", "the local %s is checked out in %s, a second writer" % (stack, holder)
-    fetched = _rev(worktree, "refs/remotes/origin/" + stack)
-    if not fetched:
-        return "", "origin/%s does not resolve as last fetched" % stack
-    onto = _rev(worktree, "refs/heads/" + stack)
-    if not onto:
-        made = _git(worktree, "branch", stack, fetched)
-        if made.returncode:
-            return "", "creating the local %s at origin/%s %s failed (exit %d): %s" % (
-                stack, stack, fetched, made.returncode, " ".join(made.stderr.split())[:200])
-        return fetched, None
-    if _git(worktree, "merge-base", "--is-ancestor", fetched, onto).returncode:
-        return "", "the local %s at %s does not descend from origin/%s at %s" % (stack, onto, stack, fetched)
-    return onto, None
-
-
 def _joined_offline(pr, worktree, branch, stack, skip=None):
     """The offline join with the lock held: the online join's guards that need no network (an unticked ledger step, the
     freeze stack-red.sh reads from `.tdd/stack-local-red` (exit 1 while it exits 0, 2 on any exit but 0 and 3), an
@@ -815,7 +782,7 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
     if not before:
         _say("the worktree's HEAD does not resolve; nothing joined")
         return 2
-    onto, refusal = _local_stack(worktree, stack)
+    onto, refusal = stack_land.local_stack(worktree, stack)
     if refusal:
         _say(refusal + "; nothing joined")
         return 2
