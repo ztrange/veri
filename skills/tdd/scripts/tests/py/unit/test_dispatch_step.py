@@ -191,6 +191,7 @@ def test_4605_bail_then_a_resume_this_call_sees_live_then_bail_again_says_bail_t
                       logged=["7"], notified=["logged 0"])
 
     dispatch.step(dispatch.State(target=0), world)
+    world.logged.append("7")
     world.wait()
     state, watching = dispatch.step(dispatch.State(target=0), world)
     world.wait()
