@@ -171,7 +171,8 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    the same message as the rebase.
    An exit 3 from `rebase-onto-default.sh` — the branch already contains `origin/<default>` —
    continues unchanged to sub-step 2. An exit 2 from `rebase-onto-default.sh` — no answer
-   could be obtained, such as an origin that cannot be fetched — does **bail**, as a
+   could be obtained, such as an origin that cannot be fetched, or a requirement ID the branch
+   itself gave two rows, which no rebase renumbers — does **bail**, as a
    **system** failure (`no-verdict`), with the PR left a draft (`Read` `<base directory>/BAIL.md`). An exit 0 — the branch was
    behind and the rebase applied cleanly — has changed the tree, and the first line it
    printed is `<pre-rebase-sha>`, the sha the branch held before the rebase. The rebased tip
