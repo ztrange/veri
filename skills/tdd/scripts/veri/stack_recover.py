@@ -12,6 +12,7 @@ import git
 import github
 import ledger
 import merge_common
+import pid_file
 import plan_publish
 import run_dir
 import run_records
@@ -181,7 +182,7 @@ def _joined_on_origin(stack):
 def _runs_pushed(main, stack):
     """Push the branch of each run with a `.tdd/issue-<n>-branch-base` record in <main>, read from its worktree, that
     no Veri-Joined trailer on origin/<stack> names, then run its rebase-onto-default.sh in that worktree: 2 when any
-    of those exits non-zero, after the rest, else 0."""
+    of those exits non-zero, after the rest, else 0. A run whose conductor is live is named and left alone."""
     state = os.path.join(main, ".tdd")
     records = [re.fullmatch(r"issue-(\d+)-branch-base", name) for name in
                (os.listdir(state) if os.path.isdir(state) else [])]
@@ -190,6 +191,9 @@ def _runs_pushed(main, stack):
     failed = 0
     for issue in issues:
         run = run_dir.worktree(main, issue)
+        if pid_file.live_conductor(run):
+            print("stack-recover: issue#%s live: left to its own next rebase" % issue, file=sys.stderr)
+            continue
         branch = git.out("symbolic-ref", "--short", "HEAD", cwd=run)
         if branch not in joined:
             git.network("push", "origin", branch, cwd=".")
