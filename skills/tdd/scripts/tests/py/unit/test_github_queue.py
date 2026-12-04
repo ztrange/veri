@@ -354,7 +354,8 @@ def test_close_landed_comments_on_the_issue_a_veri_joined_issue_trailer_names_wi
     author = ("Dev", "dev@example.invalid")
     own = [(*author, "100", "feat: alpha", "c" * 40, "ccccccc", "feat: alpha"),
            (*author, "200", "feat: bravo\n\nVeri-Joined: issue#12 tdd/12-a-run", join, "bbbbbbb", "feat: bravo")]
-    landed = [(*author, "100", "feat: alpha", "d" * 40, "ddddddd", "feat: alpha"),
+    landed = [(*author, "50", "fix: unrelated", "f" * 40, "fffffff", "fix: unrelated"),
+              (*author, "100", "feat: alpha", "d" * 40, "ddddddd", "feat: alpha"),
               (*author, "200", "feat: bravo\n\nVeri-Joined: issue#12 tdd/12-a-run", "e" * 40, "eeeeeee",
                "feat: bravo")]
     joined = (join, "bbbbbbb", "feat: bravo", "issue#12 tdd/12-a-run", tip)
