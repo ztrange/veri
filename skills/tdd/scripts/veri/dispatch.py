@@ -134,6 +134,27 @@ def _reported(issue, world):
                if len(words) == 3 and f"{words[0]} " == EXITED and words[1] == issue and words[2].isdigit())
 
 
+def _without_worktree(state, world, issue):
+    """The vanish and absent rules for a seen run no longer live that left no worktree: 2 when it vanished."""
+    if world.conductor_alive(issue):
+        if issue in state.absent:
+            state.absent.remove(issue)
+        if issue not in state.pending:
+            state.pending.append(issue)
+        return None
+    state.pending = [p for p in state.pending if p != issue]
+    if issue in state.absent:
+        world.wait()
+        if world.has_worktree(issue):
+            state.absent.remove(issue)
+            state.pending.append(issue)
+            return None
+        world.complain(f"run {issue} vanished: no worktree left behind\n")
+        return 2
+    state.absent.append(issue)
+    return None
+
+
 def _exits(state, world, live):
     """The vanish, restart, silent-exit and closing-line rules for each seen run no longer live."""
     state.holding = []
@@ -143,22 +164,8 @@ def _exits(state, world, live):
         if issue in state.logged and not world.has_worktree(issue):
             continue  # read back from dispatch.log, never seen live by this call: released, cleaned or merged
         if not world.has_worktree(issue):
-            if world.conductor_alive(issue):
-                if issue in state.absent:
-                    state.absent.remove(issue)
-                if issue not in state.pending:
-                    state.pending.append(issue)
-                continue
-            state.pending = [p for p in state.pending if p != issue]
-            if issue in state.absent:
-                world.wait()
-                if world.has_worktree(issue):
-                    state.absent.remove(issue)
-                    state.pending.append(issue)
-                    continue
-                world.complain(f"run {issue} vanished: no worktree left behind\n")
+            if _without_worktree(state, world, issue) == 2:
                 return 2
-            state.absent.append(issue)
             continue
         if world.restarting(issue):
             if issue not in state.pending:
