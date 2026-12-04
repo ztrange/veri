@@ -7,16 +7,9 @@ import sys
 
 import paths
 import tunables
+from verify_flags import takes_a_value
 
 SCRIPTS = paths.scripts_of(__file__)
-
-
-VALUE_FLAGS = ("--step", "--fast-cmd", "--supersede-base", "--branch-base", "--step-green", "--frozen-edit",
-               "--missing-test")
-
-
-def takes_a_value(word):
-    return word in VALUE_FLAGS
 
 
 def unopenable(path, error):
