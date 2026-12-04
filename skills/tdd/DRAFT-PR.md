@@ -230,7 +230,10 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    $S/wait-leaf.sh verdict-rebase   # foreground; on exit 3 call it again
    ```
    A verify-rebase `REJECT` goes round the revise loop with phase `rebase`, within
-   `REVISE_BUDGET` like any other phase (when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`). A malformed verdict does **bail** as a **system**
+   `REVISE_BUDGET` like any other phase (when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`). After each `revise-rebase` leaf and before `verify-rebase` runs again, commit
+   the leaf's work it left in tracked files, then run the regrade block below (`grade-prose.sh` on each unit the run signed
+   whose signature is not current), so `prose-owed.sh .` exits 0 on the tip the re-verify judges; a stale `GRADED` line
+   there, as after `develop-rebase`, spends no `revise` mark and no `REVISE_BUDGET` attempt. A malformed verdict does **bail** as a **system**
    failure (`no-verdict`, see `<base directory>/BAIL.md`). So does `verify.sh`'s exit 2 (through
    `run-verdict.sh`) for a tracked file the leaf left modified and uncommitted: no verifier is launched,
    `.tdd/verify-rebase.err` names the paths, and the push would ship HEAD without that change.
