@@ -243,6 +243,12 @@ def set_aside_appends(saved):
     return appends, 0
 
 
+def run_rebase(onto, callers, graded_only):
+    if git("rebase", "-q", onto, text=True, stdout=subprocess.DEVNULL).returncode == 0:
+        return 0
+    return failed_rebase(callers, graded_only)
+
+
 def rebase(argv):
     graded_only = "--graded-only" in argv
     onto, refused = resolve_onto()
@@ -266,9 +272,7 @@ def rebase(argv):
         return refused
     outcome = 0
     try:
-        rebased = git("rebase", "-q", onto, text=True, stdout=subprocess.DEVNULL).returncode == 0
-        if not rebased:
-            outcome = failed_rebase(callers, graded_only)
+        outcome = run_rebase(onto, callers, graded_only)
     finally:
         if appends:
             reapplied = git("apply", text=True, input=appends + "\n",
