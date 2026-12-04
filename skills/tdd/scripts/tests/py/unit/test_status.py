@@ -345,6 +345,45 @@ def test_report_lists_a_done_run_as_joined_on_origin_stack_when_its_subject_is_o
         0, ["#2750 issue#2750 joined on stacky (origin)"]), (out, err)
 
 
+def test_report_lists_a_done_run_as_joined_on_the_local_stack_when_its_veri_joined_trailer_is_on_the_local_stack_only_issue_4882(
+        tmp_path, monkeypatch, fake_processes, run_cli, status):
+    report_tree(tmp_path, monkeypatch, status,
+                {"2750": [{"ts": 1793600050, "awake": 50, "event": "done", "pr": "issue#2750"}]})
+    stack_reads(monkeypatch, status, span=("stacky", "main", []))
+    joined = "feat: joined\n\nVeri-Joined: issue#2750 tdd/2750-joined\nfix: elsewhere (#1)\n"
+    fake_processes.answers({"": logs_answer({"main": "fix: elsewhere (#1)\n", "origin/stacky": "fix: elsewhere (#1)\n",
+                                             "stacky": joined})})
+
+    code, out, err = run_cli(status, ["--report"])
+
+    assert (code, [line for line in section(out, "Waiting") if line.startswith("#")]) == (
+        0, ["#2750 issue#2750 joined on stacky (local)"]), (out, err)
+
+
+def test_report_reads_the_veri_joined_trailer_through_git_log_and_matches_its_whole_issue_number_issue_4882(
+        tmp_path, monkeypatch, fake_processes, run_cli, status):
+    report_tree(tmp_path, monkeypatch, status,
+                {"2750": [{"ts": 1793600050, "awake": 50, "event": "done", "pr": "issue#2750"}],
+                 "275": [{"ts": 1793600060, "awake": 60, "event": "done", "pr": "issue#275"}]})
+    stack_reads(monkeypatch, status, span=("stacky", "main", []))
+
+    def answer(line, **_):
+        words = line.split()
+        if not (line.startswith("git ") and "log" in words):
+            return 0, "", ""
+        if "stacky" not in words:
+            return 0, "fix: elsewhere (#1)\n", ""
+        if "%(trailers:key=Veri-Joined" in line:
+            return 0, "feat: joined\nVeri-Joined: issue#2750 tdd/2750-joined\n\nfix: elsewhere (#1)\n\n", ""
+        return 0, "feat: joined\nfix: elsewhere (#1)\n", ""
+    fake_processes.answers({"": answer})
+
+    code, out, err = run_cli(status, ["--report"])
+
+    assert (code, sorted(line for line in section(out, "Waiting") if line.startswith("#"))) == (
+        0, ["#275 issue#275 done, not joined", "#2750 issue#2750 joined on stacky (local)"]), (out, err)
+
+
 STACK = [("a1" * 20, "feat: one (#11)"), ("a2" * 20, "test: one more (#11)"), ("b1" * 20, "feat: two (#12)"),
          ("c1" * 20, "feat: three (#13)")]
 
