@@ -6,7 +6,6 @@ Contract under test:
   count observed and unclamped; every `add-ledger-step.sh` insertion has a `step-added` call
   beside it; and the exhausted-budget split and the needs-user park each leave a mark.
 """
-import importlib
 import pathlib
 import re
 import sys
@@ -14,10 +13,10 @@ import sys
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 BAIL = SKILL.with_name("BAIL.md")
 RESUME = SKILL.with_name("RESUME.md")
+OVER_BUDGET = SKILL.with_name("OVER-BUDGET.md")
 
 INSERTION = rb"\$s/add-ledger-step\.sh"
 
-COST_CHECK = "#### The step's cost check"
 WS = "[ \t\n\r\f\v]"
 
 _UPPER = bytes.maketrans(bytes(range(65, 91)), bytes(range(97, 123)))
@@ -27,7 +26,8 @@ _SPACE = rb"[ \t\n\r\f\v]"
 def _records():
     out, rec = [], b""
     for line in (SKILL.read_bytes() + b"\n\n" + SKILL.with_name("DRAFT-PR.md").read_bytes() + b"\n\n" + BAIL.read_bytes() + b"\n"
-                 + SKILL.with_name("PIN.md").read_bytes() + b"\n\n" + RESUME.read_bytes() + b"\n\n" + SKILL.with_name("SUITE-REPAIR.md").read_bytes()).split(b"\n"):
+                 + SKILL.with_name("PIN.md").read_bytes() + b"\n\n" + RESUME.read_bytes() + b"\n\n" + SKILL.with_name("SUITE-REPAIR.md").read_bytes()
+                 + b"\n\n" + OVER_BUDGET.read_bytes()).split(b"\n"):
         if re.match(rb"[0-9]+\. ", line) or re.match(_SPACE + rb"*- ", line):
             if rec:
                 out.append(rec)
@@ -102,13 +102,8 @@ def test_skill_marks_the_exhausted_budget_split_and_the_needs_user_park_in_the_e
     assert not problems, "\n".join(problems)
 
 
-def _file_lines():
-    return SKILL.read_text().splitlines()
-
-
 def _cost_check():
-    lines = importlib.import_module("skill_sections").section(SKILL, COST_CHECK).splitlines()
-    return _file_lines().index(COST_CHECK) + 1, lines
+    return 1, OVER_BUDGET.read_text().splitlines()
 
 
 def _exit_bullet_after(start, lines, frm, n):
@@ -121,30 +116,30 @@ def _exit_bullet_after(start, lines, frm, n):
 def _exit_3_problems(start, lines):
     carry_at = _exit_bullet_after(start, lines, start, 3)
     if carry_at is None:
-        return ["SKILL.md's cost check has no `- **exit 3` branch — where the carry-on writes nothing could not be read"]
+        return ["OVER-BUDGET.md has no `- **exit 3` branch — where the carry-on writes nothing could not be read"]
     problems = []
     for lineno in range(carry_at, start + len(lines)):
         line = lines[lineno - start]
         if lineno > carry_at and line[:1] and not line[0].isspace():
             break
         if re.search(r"event\.sh" + WS + "+[a-z]", line):
-            problems.append(f"the over-budget exit 3 branch writes a mark of its own at SKILL.md:{lineno}: {line[:130]}")
+            problems.append(f"the over-budget exit 3 branch writes a mark of its own at OVER-BUDGET.md:{lineno}: {line[:130]}")
     return problems
 
 
 def test_the_exit_3_case_still_names_a_mark_planted_in_the_exit_3_branch_by_its_line(tmp_path, monkeypatch):
     start, lines = _cost_check()
     carry_at = _exit_bullet_after(start, lines, start, 3)
-    assert carry_at, "SKILL.md's cost check has no `- **exit 3` branch — where to plant a mark could not be read"
+    assert carry_at, "OVER-BUDGET.md has no `- **exit 3` branch — where to plant a mark could not be read"
     planted_at = carry_at + 1
     planted = "  run `$S/event.sh step-not-split` before carrying on."
-    file_lines = SKILL.read_text().split("\n")
-    fixture = tmp_path / "SKILL.md"
+    file_lines = OVER_BUDGET.read_text().split("\n")
+    fixture = tmp_path / "OVER-BUDGET.md"
     fixture.write_text("\n".join(file_lines[:carry_at] + [planted] + file_lines[carry_at:]))
     assert fixture.read_text().split("\n")[planted_at - 1] == planted, (
         f"the fixture does not carry the planted mark at line {planted_at}, so what the exit 3 case names could not be asked")
     with monkeypatch.context() as m:
-        m.setattr(sys.modules[__name__], "SKILL", fixture)
+        m.setattr(sys.modules[__name__], "OVER_BUDGET", fixture)
         try:
             problems = _exit_3_problems(*_cost_check())
             assert not problems, "\n".join(problems)
@@ -152,5 +147,5 @@ def test_the_exit_3_case_still_names_a_mark_planted_in_the_exit_3_branch_by_its_
             named = str(failed)
         else:
             named = ""
-    assert f"SKILL.md:{planted_at}" in named, (
-        f"the exit 3 case did not name a mark planted in the exit 3 branch at SKILL.md:{planted_at}; it filed: {named or 'nothing'}")
+    assert f"OVER-BUDGET.md:{planted_at}" in named, (
+        f"the exit 3 case did not name a mark planted in the exit 3 branch at OVER-BUDGET.md:{planted_at}; it filed: {named or 'nothing'}")
