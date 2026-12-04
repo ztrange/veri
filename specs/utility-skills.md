@@ -81,7 +81,7 @@ against is forgetting, not forgery.
 | K5 | The author updates the prose, seeing the requirements and the grader's FAIL reasons, never a `Why` cell. | |
 | K6 | The grader judges the new prose against the whole list. On REJECT the author revises, up to a budget (`VERI_SKILL_EDIT_BUDGET`, default 3). When the budget is spent, the run bails as for an exhausted revise, naming the failing IDs. | |
 | K7 | Before signing, the step checks that the author's diff does not touch `GRADED`. If it does, the attempt is rejected. | Only the grading may sign (T4). |
-| K8 | On PASS, the step writes the signature (T4) and commits the list, the prose and `GRADED` together as the step's commit. Before the PR is readied, after the run's last rebase, every unit the run signed is regraded on the rebased tip; a REJECT there is handled as a red full suite. | A later step or the rebase can change a signed unit (T11); the signature has to hold for the tip that merges. |
+| K8 | On PASS, the step writes the signature (T4) and commits the list, the prose and `GRADED` together as the step's commit. Before the PR is readied, after the run's last rebase, each unit the run signed whose `GRADED` signature is not current is regraded on the rebased tip; a REJECT there is handled as a red full suite. | A later step or the rebase can change a signed unit (T11); the signature has to hold for the tip that merges. |
 | K9 | A resumed run redoes an unfinished ⟦skill-edit⟧ step from its start, with its budget reset. | A step takes minutes, and partial-step resume costs more than a redo. |
 | K10 | The step changes nothing outside the unit's own file and requirements list, except its `GRADED` line. | |
 
