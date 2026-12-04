@@ -692,3 +692,19 @@ def test_5071_after_a_killed_develop_diff_leaf_with_no_non_ledger_commit_the_nex
     assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (True, ["develop-diff"])
     assert _short(fake.call("detach-leaf.sh")[1])[:3] == ("supervise.sh", "develop-diff", "run-leaf.sh")
     assert (code, out.splitlines()[-1]) == (3, "waiting on develop-diff"), err
+
+
+def test_5071_a_killed_develop_diff_leaf_that_committed_with_no_suite_line_still_gets_verdict_diff_on_the_next_call(
+        diff):
+    """A develop-diff leaf killed after committing a non-ledger edit, its report holding no SUITE: line: the next call
+    judges the commit, never stopping at suite-reported.sh exit 2."""
+    committed = {("git", "diff"): (0, "src/a.py\n")}
+    diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")}, report="MARKER-5071 killed\n")
+    killed = diff(answers={("wait-leaf.sh", "develop-diff"): (2, ""), **committed}, report="MARKER-5071 killed\n")
+    assert killed[0] == 2, killed[2]
+
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "verdict-diff"): (3, ""), ("suite-reported.sh", None): (2, ""),
+                                         **committed}, report="MARKER-5071 killed\n")
+
+    assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (False, ["verdict-diff"])
+    assert code == 3, err
