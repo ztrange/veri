@@ -32,3 +32,9 @@ def _repo(tmp_path, files):
         (tmp_path / name).write_text(text)
     subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
     return tmp_path
+
+
+@pytest.mark.process("git init, add and grep over a throwaway repository")
+def test_sweep_names_a_non_prose_file_and_skips_a_markdown_file(tmp_path):
+    repo = _repo(tmp_path, {"Makefile": "# coordinator\n", "notes.md": "coordinator\n"})
+    assert sweep(repo) == ["Makefile:1"]
