@@ -197,28 +197,35 @@ def keep_appends(saved, appends):
                   f" {' '.join(str(p) for p in kept_files())}")
 
 
-def rebase(argv):
-    graded_only = "--graded-only" in argv
+def resolve_onto():
     down = github_outage.git_operations_down(run_dir.main_tree_from_files())
     try:
         default = stack_branch.run_base(remote=not down)[0] or ""
     except stack_branch.Refused as refused:
-        return refuse(str(refused))
+        return None, refuse(str(refused))
     if not default:
-        return refuse("refs/remotes/origin/HEAD is not set — no default branch to rebase onto")
+        return None, refuse("refs/remotes/origin/HEAD is not set — no default branch to rebase onto")
     if down:
         onto = output("rev-parse", default)
     elif git("fetch", "-q", "origin", text=True,
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-        return refuse("git fetch of origin failed")
+        return None, refuse("git fetch of origin failed")
     else:
         remote = git("ls-remote", "origin", f"refs/heads/{default}", text=True,
                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         if remote.returncode != 0:
-            return refuse(f"git ls-remote of refs/heads/{default} on origin failed")
+            return None, refuse(f"git ls-remote of refs/heads/{default} on origin failed")
         onto = output("rev-parse", f"origin/{default}")
         if onto != re.match(r"\S*", remote.stdout).group():
-            return refuse(f"origin/{default} is stale — it is not the sha origin reports")
+            return None, refuse(f"origin/{default} is stale — it is not the sha origin reports")
+    return onto, 0
+
+
+def rebase(argv):
+    graded_only = "--graded-only" in argv
+    onto, refused = resolve_onto()
+    if refused:
+        return refused
     saved =git_file("set-aside-tdd-appends.diff")
     if saved.is_file():
         if git("apply", text=True, input=saved.read_text(), stderr=subprocess.DEVNULL).returncode != 0:
