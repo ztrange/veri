@@ -53,7 +53,7 @@ import paths
 PYTEST_DIR = paths.PY_TESTS
 OWN = (b'make test TESTS="<those paths>"', b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
-CONTROL_OPERATORS = frozenset({"&&"})
+CONTROL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ";;"})
 
 
 def own_tree(root="."):

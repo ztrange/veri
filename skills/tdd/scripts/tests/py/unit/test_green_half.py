@@ -847,3 +847,17 @@ def test_5083_pre_run_hands_a_chained_fast_line_to_timed_test_run_as_sh_c(green,
 
     assert code == 0, out
     assert _pre_runs(fake)[0] == (("fast", "", "sh", "-c", chained), str(green.wt), ".tdd/green-pre-run-fast.out")
+
+
+def test_5083_run_line_argv_hands_a_line_chained_with_or_or_semicolon_to_sh_c():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert [run_line.argv(line) for line in ("npm run lint || true", "make lint ; make unit")] == [
+        ["sh", "-c", "npm run lint || true"], ["sh", "-c", "make lint ; make unit"]]
+
+
+def test_5083_run_line_argv_hands_a_line_piped_backgrounded_or_ending_a_case_branch_to_sh_c():
+    run_line = importlib.import_module("veri.run_line")
+    lines = ("npm test | tee out", "make lint & make unit", 'case "$CI" in "") make unit ;; esac')
+
+    assert [run_line.argv(line) for line in lines] == [["sh", "-c", line] for line in lines]
