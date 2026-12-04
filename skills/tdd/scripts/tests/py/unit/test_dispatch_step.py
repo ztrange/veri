@@ -187,11 +187,10 @@ def test_4605_bail_then_a_dispatch_relaunch_then_bail_again_between_calls_says_b
 
 
 def test_4605_bail_then_a_resume_this_call_sees_live_then_bail_again_says_bail_twice(dispatch):
-    world = FakeWorld({"closing": {"7": "bail 7"}}, {"live": ["7"]}, {"closing": {"7": "bail 7"}},
-                      logged=["7"], notified=["logged 0"])
+    world = FakeWorld({"closing": {"7": "bail 7"}}, {"live": ["7"], "conductors": {"7": "4242@Fri_Dec_4_10:00:00_2026"}},
+                      {"closing": {"7": "bail 7"}}, logged=["7"], notified=["logged 0"])
 
     dispatch.step(dispatch.State(target=0), world)
-    world.logged.append("7")
     world.wait()
     state, watching = dispatch.step(dispatch.State(target=0), world)
     world.wait()

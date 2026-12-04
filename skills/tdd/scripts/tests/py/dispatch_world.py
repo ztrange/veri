@@ -10,6 +10,7 @@ Keys a tick may carry, each with the default an empty world would answer:
     no_worktree   issues whose .tdd/wt/<n> is absent                 []
     alive         issues whose conductor process is alive            []
     restarting    issues whose restart is in flight                  []
+    conductors    {issue: its conductor.pid identity, `<pid>@<start>`} None
     worktrees     names under .tdd/wt                                []
     closing       {issue: its exit line, e.g. "done 7 <url>"}        silent-exit <n>
     activity      {issue: last write time of its run files}          no events file
@@ -81,6 +82,9 @@ class FakeWorld:
 
     def restarting(self, issue):
         return issue in self._answer("restarting", [])
+
+    def conductor_identity(self, issue):
+        return self._answer("conductors", {}).get(issue)
 
     def run_worktrees(self):
         return list(self._answer("worktrees", []))
