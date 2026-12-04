@@ -36,6 +36,8 @@ Interface:
                           that commit), so a branch that adds it gains nothing. Raises BaseUnresolved when <root> is a
                           git tree in which <branch_base> names no commit; a commit holding no CLAUDE.md reads as one
                           declaring nothing.
+  argv(line)              the argv running the command line <line> (str): `["sh", "-c", <line>]` when its split words
+                          hold a bare shell control operator, else its split words.
 
 Blindness: the only inputs are <root>'s files, as detect-test-command.sh reads them (its CLAUDE.md lines first), and
 the CLAUDE.md git holds at <branch_base>, a commit name build-verify-prompt.sh already takes and hex-checks. No other
@@ -51,6 +53,7 @@ import paths
 PYTEST_DIR = paths.PY_TESTS
 OWN = (b'make test TESTS="<those paths>"', b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
+CONTROL_OPERATORS = frozenset({"&&"})
 
 
 def own_tree(root="."):
@@ -118,3 +121,8 @@ def run_lines(root=".", branch_base=""):
     if quiet:
         changed = os.fsencode("%s <those paths>" % shlex.join(quiet))
     return changed, single
+
+
+def argv(line):
+    words = shlex.split(line)
+    return ["sh", "-c", line] if CONTROL_OPERATORS.intersection(words) else words

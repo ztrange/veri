@@ -148,7 +148,7 @@ def pre_run(n, wt, step, fast, branch_base):
     in a `.tdd/` file: a non-zero exit, a failed affected-suites.sh or a command it cannot build only leaves the
     verifier to make the run itself, so none stops the half."""
     env = fused.step_env(n, step, VERI_TEST_CMD=fast)
-    _quietly(wt, env, ".tdd/green-pre-run-fast.out", "timed-test-run.sh", "fast", "", *shlex.split(fast))
+    _quietly(wt, env, ".tdd/green-pre-run-fast.out", "timed-test-run.sh", "fast", "", *run_line.argv(fast))
     code, out = _quietly(wt, env, ".tdd/green-pre-run-affected.out", "affected-suites.sh", "HEAD")
     paths = [line for line in out.splitlines() if line.strip()] if code == 0 else []
     command = changed_command(wt, branch_base, paths) if paths else None

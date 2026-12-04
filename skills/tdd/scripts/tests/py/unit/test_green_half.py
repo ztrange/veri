@@ -837,3 +837,13 @@ def test_4860_a_non_zero_pre_run_does_not_stop_the_half_and_verify_green_launche
     assert code == 0, out
     assert [args[0] for args, _, _ in _pre_runs(fake)] == ["fast", "changed"]
     assert _verdict_launch(fake) == VERDICT_LAUNCH
+
+
+def test_5083_pre_run_hands_a_chained_fast_line_to_timed_test_run_as_sh_c(green, monkeypatch):
+    chained = "npm run lint && npm run typecheck && npm test"
+    (green.wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (green.wt, chained))
+    _lines(monkeypatch, run_line_own())
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (3, "")}))
+
+    assert code == 0, out
+    assert _pre_runs(fake)[0] == (("fast", "", "sh", "-c", chained), str(green.wt), ".tdd/green-pre-run-fast.out")
