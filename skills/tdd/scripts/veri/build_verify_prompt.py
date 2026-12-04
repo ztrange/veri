@@ -13,6 +13,7 @@ import git
 import paths
 import run_line
 import tunables
+import verify_flags
 from entry import write
 from ledger import (
     INTERFACE_PHASES,
@@ -118,8 +119,7 @@ def _author_less_block(issue):
 
 
 def main(argv):
-    options = {"--step": "", "--fast-cmd": "", "--branch-base": "", "--ledger": "", "--supersede-base": "",
-               "--step-green": "", "--frozen-edit": "", "--missing-test": ""}
+    options = dict.fromkeys((*verify_flags.VALUE_FLAGS, "--ledger"), "")
     while argv[:1] and argv[0] in options:
         if len(argv) < 2 or not argv[1]:
             return refuse(f"build-verify-prompt: {argv[0]} needs a value")

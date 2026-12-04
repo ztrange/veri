@@ -1,4 +1,4 @@
-"""The command-line flags run-verdict.sh and verify.sh share: which take a value."""
+"""The command-line flags run-verdict.sh, verify.sh and build-verify-prompt.sh share: which take a value."""
 
 VALUE_FLAGS = ("--step", "--fast-cmd", "--supersede-base", "--branch-base", "--step-green", "--frozen-edit",
                "--missing-test")
