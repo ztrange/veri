@@ -46,6 +46,8 @@ opens the issue with the headings the conductor's spec capture copies. Before an
 exists, **`/vplan`** turns an idea into a PRD of small sub-PRDs, each one sized for a
 single `/tdd` run.
 
+veri has one operator role, the dev session (`/vdev`).
+
 ## Design principles
 
 - **Generality comes from triangulation, never from hand-written code.** Each acceptance
