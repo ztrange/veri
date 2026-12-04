@@ -91,10 +91,12 @@ def test_main_prints_the_last_passing_red_missing_target_when_the_step_red_repor
     first.write_text("TEST_PATH: t.py\nTARGET_TEST: b\nAGAINST_UNMODIFIED: PASSES\n")
     second = tmp_path / "develop-red-missing-2.out"
     second.write_text("TEST_PATH: t.py\nTARGET_TEST: c\nAGAINST_UNMODIFIED: FAILS\n")
+    third = tmp_path / "develop-red-missing-3.out"
+    third.write_text("TEST_PATH: t.py\nTARGET_TEST: d\nAGAINST_UNMODIFIED: PASSES\n")
 
-    code, out, err = run_cli(pin_target, [str(red), str(first), str(second)], cwd=tmp_path)
+    code, out, err = run_cli(pin_target, [str(red), str(first), str(second), str(third)], cwd=tmp_path)
 
-    assert (code, out.strip()) == (0, "b"), err
+    assert (code, out.strip()) == (0, "d"), err
 
 
 def test_main_exits_2_printing_nothing_when_no_red_missing_report_passes_and_the_step_red_report_fails_5042(

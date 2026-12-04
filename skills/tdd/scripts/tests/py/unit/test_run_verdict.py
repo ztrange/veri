@@ -487,6 +487,6 @@ def test_the_usage_line_names_missing_test_in_its_pin_form_5042(tmp_path):
     assert run_verdict.USAGE == (
         "usage: run-verdict.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--frozen-edit <sha>] [--step-green <sha>]"
         " --branch-base <sha> <phase> <issue-spec-file> <test-path> [<target-test-id>]"
-        "\n       run-verdict.sh [--step '<STEP>'] --branch-base <sha> [--missing-test '<behaviour>']"
+        "\n       run-verdict.sh [--step '<STEP>'] --branch-base <sha> [--missing-test 'MISSING_TEST: <behaviour>']"
         " pin <issue-spec-file> <test-id>..."
         "\n       run-verdict.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")

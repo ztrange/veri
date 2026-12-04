@@ -10,7 +10,7 @@ import pytest
 from conftest import SCRIPTS
 
 USAGE = (b"usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>] [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]"
-         b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> [--missing-test '<behaviour>'] pin <issue-spec-file> <test-id>..."
+         b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> [--missing-test 'MISSING_TEST: <behaviour>'] pin <issue-spec-file> <test-id>..."
          b"\n       build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>\n")
 
 
@@ -2182,7 +2182,7 @@ def test_the_refactor_phase_without_step_green_refuses_with_the_usage_line_it_ha
     assert (code, out, err) == (2, b"", b"build-verify-prompt: refactor needs --step-green <sha>, the step's green tick\n"
                                 b"usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>]"
                                 b" [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]"
-                                b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> [--missing-test '<behaviour>'] pin <issue-spec-file> <test-id>..."
+                                b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> [--missing-test 'MISSING_TEST: <behaviour>'] pin <issue-spec-file> <test-id>..."
                                 b"\n       build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>\n")
 
 
@@ -2428,7 +2428,7 @@ def test_main_refuses_missing_test_on_the_red_phase_and_writes_no_prompt_5042(
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_slugify.py").write_text("def test_slugify_lowercases():\n    pass\n")
     code = build_verify_prompt.main([
-        "--missing-test", "a zorblat answer holding a bare frob line still relaunches",
+        "--missing-test", "MISSING_TEST: a zorblat answer holding a bare frob line still relaunches",
         "--step", "slugify lowercases ⟦criterion 1⟧", "--branch-base", "3f9a1c0",
         "red", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"])
     out, err = capsysbinary.readouterr()
