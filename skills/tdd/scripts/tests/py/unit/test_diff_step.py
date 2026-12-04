@@ -656,3 +656,39 @@ def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and
                     "failed": (0, False, True, fast), "error": (0, False, True, fast),
                     "none ran": (0, False, True, fast), "other exit": (0, False, True, fast),
                     "no counts": (0, False, True, fast), "broken": (0, False, True, fast)}
+
+
+def test_5071_after_a_killed_develop_diff_leaf_that_committed_the_next_call_launches_verdict_diff_not_a_new_leaf(diff):
+    """A develop-diff leaf killed after committing a non-ledger edit: the call that sees the kill stops exit 2, and the
+    next one judges the commit against the step base instead of building a new prompt and relaunching the leaf."""
+    committed = {("git", "diff"): (0, "src/a.py\n")}
+    diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    killed = diff(answers={("wait-leaf.sh", "develop-diff"): (2, ""), **committed})
+    assert killed[0] == 2, killed[2]
+
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "verdict-diff"): (3, ""), **committed})
+
+    assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (False, ["verdict-diff"])
+    verdict = fake.call("detach-leaf.sh")
+    assert _short(verdict[1]) == ("supervise.sh", "verdict-diff", "run-verdict.sh", "--step", STEP, "--fast-cmd",
+                                  "make unit", "--branch-base", BRANCH_BASE, "diff", ".tdd/issue-12-spec.md",
+                                  STEP_BASE)
+    assert code == 3, err
+
+
+
+@pytest.mark.parametrize("changed", ["", ".tdd/issue-12.md\n"])
+def test_5071_after_a_killed_develop_diff_leaf_with_no_non_ledger_commit_the_next_call_relaunches_develop_diff(
+        diff, changed):
+    """A develop-diff leaf killed with nothing committed since the step base, or only the ledger: the next call builds a
+    new prompt and relaunches develop-diff, launching no verdict-diff."""
+    since = {("git", "diff"): (0, changed)}
+    diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    killed = diff(answers={("wait-leaf.sh", "develop-diff"): (2, ""), **since})
+    assert killed[0] == 2, killed[2]
+
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "develop-diff"): (3, ""), **since})
+
+    assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (True, ["develop-diff"])
+    assert _short(fake.call("detach-leaf.sh")[1])[:3] == ("supervise.sh", "develop-diff", "run-leaf.sh")
+    assert (code, out.splitlines()[-1]) == (3, "waiting on develop-diff"), err

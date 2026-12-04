@@ -43,9 +43,15 @@ def run(n):
         return 2
     resumed = fused.load_wait(wt, n, NAME)
     at, values = resumed if resumed is not None else develop(n, wt, settled, step)
+    if at == "develop-diff-killed":
+        if committed_since(n, wt, values["step_base"]):
+            at = verify(n, wt, settled, step, values)
+        else:
+            at, values = develop(n, wt, settled, step)
     if at == "develop-diff":
         code = fused.wait(wt, n, NAME, "develop-diff")
         if code != 0:
+            fused.save_wait(wt, n, NAME, "develop-diff-killed", values)
             raise fused.Stop("develop", "wait-leaf.sh develop-diff exit %d" % code, code)
         at = verify(n, wt, settled, step, values)
     if at == "verdict-diff":
@@ -60,6 +66,12 @@ def run(n):
             flip(n, wt, step, values)
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
+
+
+def committed_since(n, wt, base):
+    """The paths a commit since <base> changed, the ledger aside."""
+    changed = fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % base, cwd=wt).splitlines()
+    return [path for path in changed if path != LEDGER % n]
 
 
 def route_possible_bug(n, wt, found):
