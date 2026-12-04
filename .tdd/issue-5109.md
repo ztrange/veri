@@ -1,6 +1,6 @@
 # Plan for #5109 — run_line.argv runs a chained command line as split words when its shell operator is unspaced (make lint&& make test)
 
 - [x] `run_line.argv("make lint&& make test")` returns `["sh", "-c", "make lint&& make test"]`: an unspaced `&&` glued to the word before it is a control operator; a small case in the new file `skills/tdd/scripts/tests/py/unit/test_run_line.py`, failing on the current code ⟦criterion 1⟧
-- [ ] A line whose only operator sits inside a quoted argument (`make test ARGS='a;b'`, and `make test ARGS="x && y"`) returns its split words (`["make", "test", "ARGS=a;b"]`, `["make", "test", "ARGS=x && y"]`), not `sh -c`: a small case in `skills/tdd/scripts/tests/py/unit/test_run_line.py` ⟦criterion 3⟧
+- [x] A line whose only operator sits inside a quoted argument (`make test ARGS='a;b'`, and `make test ARGS="x && y"`) returns its split words (`["make", "test", "ARGS=a;b"]`, `["make", "test", "ARGS=x && y"]`), not `sh -c`: a small case in `skills/tdd/scripts/tests/py/unit/test_run_line.py` ⟦criterion 3⟧
 - [ ] `run_line.argv("make lint; make unit")` returns `["sh", "-c", "make lint; make unit"]`: an unspaced `;` glued to the word before it is a control operator; a small case in `skills/tdd/scripts/tests/py/unit/test_run_line.py`, failing on the current code ⟦criterion 2⟧
 - [ ] A line holding an unquoted output redirection (`make test >out.txt`) returns `["sh", "-c", "make test >out.txt"]`: a redirection is a shell operator too; a small case in `skills/tdd/scripts/tests/py/unit/test_run_line.py`, failing on the current code

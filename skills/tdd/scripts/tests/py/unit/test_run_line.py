@@ -12,3 +12,9 @@ def test_5109_argv_splits_a_line_whose_only_operator_sits_inside_a_quoted_argume
     run_line = importlib.import_module("veri.run_line")
 
     assert run_line.argv("make test ARGS='a;b'") == ["make", "test", "ARGS=a;b"]
+
+
+def test_5109_argv_splits_a_line_whose_only_and_and_sits_inside_a_double_quoted_argument():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert run_line.argv('make test ARGS="x && y"') == ["make", "test", "ARGS=x && y"]
