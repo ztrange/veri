@@ -55,6 +55,17 @@ def union_graded(path):
 ROW_ID = re.compile(r"\|\s*([A-Za-z]+)(\d+)\s*\|")
 
 
+def held_duplicates(commit):
+    """Each `<path>: <ID>` a REQUIREMENTS.md at <commit> holds on more than one row."""
+    held = []
+    for path in output("ls-tree", "-r", "--name-only", commit).splitlines():
+        if pathlib.PurePath(path).name == "REQUIREMENTS.md":
+            rows = output("show", f"{commit}:{path}").splitlines()
+            ids = [m.group(1) + m.group(2) for m in map(ROW_ID.match, rows) if m]
+            held += [f"{path}: {i}" for i in sorted(set(ids), key=ids.index) if ids.count(i) > 1]
+    return held
+
+
 def renumber_requirement_ids(onto):
     """Renumber each row the rebase left sharing its ID in a REQUIREMENTS.md with a row of <onto>'s file (#4922).
 
@@ -159,6 +170,10 @@ def rebase(argv):
         # Up to date still re-records: a rebase whose record write failed must not leave the old base behind.
         return record_branch_base(onto, 3)
     pre = output("rev-parse", "HEAD")
+    held = held_duplicates(pre)
+    if held:
+        return refuse("the branch already holds a duplicate requirement ID, so no rebase renumbers it: "
+                      + "; ".join(held))
     callers = rebase_in_progress()
     changed = [line[3:] for line in output("status", "--porcelain", "--untracked-files=no").splitlines()]
     outside = [path for path in changed if not path.startswith(".tdd/")]
