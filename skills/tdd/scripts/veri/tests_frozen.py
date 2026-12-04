@@ -500,31 +500,11 @@ def _assertion_lines_skip_reason(green, where, verified, head):
     return None
 
 
-def rerecord_refactored(ledger, green):
-    with open(ledger, encoding="utf-8") as handle:
-        lines = handle.read().splitlines()
-    os.chdir(_toplevel())
-    try:
-        with open(".tdd/verdict-refactor.exit", encoding="utf-8") as handle:
-            if handle.read().strip() not in ("0", "skipped"):
-                return 3
-    except FileNotFoundError:
-        return 3
-
-    recorded_helpers = {}
-    for _, __, records in _earlier_records(lines, ""):
-        recorded_helpers.update(helper_records(records))
-
+def _refactored_rewrite(lines, green, exempt, recorded_helpers):
     def skip(name, case, record, reason):
         write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
         return record
 
-    exempt = set()
-    for line in lines:
-        item = ITEM_RE.match(line)
-        parsed = _parse_replaces(item.group(2)) if item else None
-        if parsed:
-            exempt.update((parsed[1], c) for c in parsed[0])
     seen = {}
     repaired = _is_suite_repair_green(lines, green)
 
@@ -550,6 +530,31 @@ def rerecord_refactored(ledger, green):
         return body_line(at, case, head) + "\n" + frozen_record.helpers_line(
             at, case,
             case_identity.helper_digest_beside(at, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
+    return rewrite
+
+
+def rerecord_refactored(ledger, green):
+    with open(ledger, encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
+    os.chdir(_toplevel())
+    try:
+        with open(".tdd/verdict-refactor.exit", encoding="utf-8") as handle:
+            if handle.read().strip() not in ("0", "skipped"):
+                return 3
+    except FileNotFoundError:
+        return 3
+
+    recorded_helpers = {}
+    for _, __, records in _earlier_records(lines, ""):
+        recorded_helpers.update(helper_records(records))
+
+    exempt = set()
+    for line in lines:
+        item = ITEM_RE.match(line)
+        parsed = _parse_replaces(item.group(2)) if item else None
+        if parsed:
+            exempt.update((parsed[1], c) for c in parsed[0])
+    rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers)
     snapshot = _snapshot(lines)
     if not rewrite_records(_earlier_records(lines, ""), rewrite):
         return 2
