@@ -495,3 +495,54 @@ def test_a_runs_branch_is_read_from_its_own_worktree_so_with_the_main_tree_on_st
     written = [args[-1].rsplit(":", 1)[-1].removeprefix("refs/heads/") for args in world.pushed[stack + 1:]
                if "--delete" not in args]
     assert (code, "tdd/7-x" in written, "stack" in written) == (0, True, False), (err, world.pushed)
+
+
+@pytest.mark.parametrize("failing", ["stack push", "cleanup"])
+def test_when_the_stack_push_or_its_cleanup_does_not_exit_clean_a_run_with_a_branch_base_record_not_joined_and_no_live_conductor_is_left_untouched(
+        monkeypatch, tmp_path, run_cli, stack_recover, failing):
+    world = World(monkeypatch, tmp_path, refs={"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE,
+                                               "refs/heads/tdd/7-x": D, "tdd/7-x": D},
+                  pushes={"refs/heads/stack": (128, "fatal: the remote hung up\n")} if failing == "stack push" else None,
+                  answers={"stack-pr.sh": (2, "")} if failing == "cleanup" else None)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7-branch-base").write_text(BASE + "\n")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (tmp_path / ".git" / "worktrees" / "7").mkdir(parents=True)
+    (tmp_path / ".git" / "worktrees" / "7" / "HEAD").write_text("ref: refs/heads/tdd/7-x\n")
+    run.mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / ".git" / "worktrees" / "7"))
+    git, github = importlib.import_module("veri.git"), importlib.import_module("veri.github")
+    faked_out, faked_network = git.out, git.network
+
+    def out(*args, cwd=None):
+        if args in (("rev-parse", "--abbrev-ref", "HEAD"), ("symbolic-ref", "--short", "HEAD"),
+                    ("branch", "--show-current")):
+            world.log.append(("git",) + args)
+            return "tdd/7-x"
+        if args == ("symbolic-ref", "HEAD"):
+            world.log.append(("git",) + args)
+            return "refs/heads/tdd/7-x"
+        return faked_out(*args, cwd=cwd)
+
+    def network(*args, cwd=None):
+        if args[:1] == ("push",) and "--delete" not in args and ":" not in args[-1]:
+            world.log.append(("git",) + args)
+            world.pushed.append(args)
+            return subprocess.CompletedProcess(["git", *args], 0, "", "")
+        return faked_network(*args, cwd=cwd)
+
+    def run_gh(*args, stderr=None):
+        world.log.append(("gh",) + args)
+        return subprocess.CompletedProcess(["gh", *args], 0, "", "")
+
+    monkeypatch.setattr(git, "out", out)
+    monkeypatch.setattr(git, "network", network)
+    monkeypatch.setattr(github, "run_gh", run_gh)
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    branch = [args for args in world.pushed
+              if "--delete" not in args and args[-1].rsplit(":", 1)[-1] in ("tdd/7-x", "refs/heads/tdd/7-x")]
+    scripts = [ran[0] for ran in world.scripts if ran[0] not in ("merge-lock.sh", "stack-pr.sh")]
+    reads = [call for call in world.log if call[0] == "gh"]
+    assert (code != 0, branch, scripts, reads) == (True, [], [], []), (err, world.log)
