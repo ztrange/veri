@@ -55,15 +55,39 @@ def union_graded(path):
 ROW_ID = re.compile(r"\|\s*([A-Za-z]+)(\d+)\s*\|")
 
 
-def held_duplicates(commit):
-    """Each `<path>: <ID>` a REQUIREMENTS.md at <commit> holds on more than one row."""
+def live_duplicates(commit, path):
+    """The IDs <commit>'s <path> gives to more than one row whose Requirement cell is not `(dropped)`."""
+    rows = git("show", f"{commit}:{path}", text=True, stdout=subprocess.PIPE,
+               stderr=subprocess.DEVNULL).stdout.splitlines()
+    ids = [m.group(1) + m.group(2) for m, row in ((ROW_ID.match(r), r) for r in rows)
+           if m and row.split("|")[2].strip() != "(dropped)"]
+    return [i for i in sorted(set(ids), key=ids.index) if ids.count(i) > 1]
+
+
+def held_duplicates(commit, base):
+    """Each `<path>: <ID>` a REQUIREMENTS.md at <commit> holds on more than one live row and <base> did not (#5098).
+
+    A duplicate <base> already held is not the branch's, and a `(dropped)` row beside a live one is the pair a rebase
+    that kept a dropped row's ID leaves, so neither is refused."""
     held = []
     for path in output("ls-tree", "-r", "--name-only", commit).splitlines():
         if pathlib.PurePath(path).name == "REQUIREMENTS.md":
-            rows = output("show", f"{commit}:{path}").splitlines()
-            ids = [m.group(1) + m.group(2) for m in map(ROW_ID.match, rows) if m]
-            held += [f"{path}: {i}" for i in sorted(set(ids), key=ids.index) if ids.count(i) > 1]
+            had = set(live_duplicates(base, path))
+            held += [f"{path}: {i}" for i in live_duplicates(commit, path) if i not in had]
     return held
+
+
+def branch_base(onto):
+    """The run's recorded branch base, else (no run, no record) HEAD's merge base with <onto>."""
+    issue = run_dir.branch_issue(output("symbolic-ref", "--quiet", "--short", "HEAD"))
+    try:
+        recorded = run_pins.branch_base(issue, run_dir.main_tree_from_files()) if issue else ""
+    except OSError:
+        recorded = ""
+    if recorded and git("merge-base", "--is-ancestor", recorded, "HEAD", text=True,
+                        stderr=subprocess.DEVNULL).returncode == 0:
+        return recorded
+    return output("merge-base", "HEAD", onto)
 
 
 def renumber_requirement_ids(onto):
@@ -205,7 +229,7 @@ def rebase(argv):
         # Up to date still re-records: a rebase whose record write failed must not leave the old base behind.
         return record_branch_base(onto, 3)
     pre = output("rev-parse", "HEAD")
-    held = held_duplicates(pre)
+    held = held_duplicates(pre, branch_base(onto))
     if held:
         return refuse("the branch already holds a duplicate requirement ID, so no rebase renumbers it: "
                       + "; ".join(held))
