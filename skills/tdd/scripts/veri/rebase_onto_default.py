@@ -139,6 +139,40 @@ def resolved(args):
     return 0
 
 
+def failed_rebase(callers, graded_only):
+    """The outcome of an unfinished `git rebase`: union GRADED-only conflicts under --graded-only, else abort."""
+    if callers:
+        return refuse("a rebase was already in progress; git rebase refused to start")
+    if not rebase_in_progress():
+        return refuse("git rebase was refused without a conflict")
+    while True:
+        conflicts = output("diff", "--name-only", "--diff-filter=U")
+        paths = conflicts.splitlines()
+        if not (graded_only and paths and all(pathlib.PurePath(c).name == "GRADED" for c in paths)):
+            break
+        for c in paths:
+            union_graded(c)
+        git("-c", "core.editor=true", "rebase", "--continue", text=True,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if rebase_in_progress():
+        git("rebase", "--abort", text=True)
+        sys.stdout.write(f"{conflicts}\n")
+        return 1
+    return 0
+
+
+def keep_appends(saved, appends):
+    """Keep the set-aside appends that would not re-apply under a fresh kept-tdd-appends.diff name, and refuse."""
+    files = re.findall(r"^\+\+\+ b/(.+)$", appends, re.M)
+    base = git_file("kept-tdd-appends.diff")
+    kept = next(k for k in (base.with_name(f"{base.name}.{n}") for n in range(1, 10**6))
+                if not k.exists())
+    saved.rename(kept)
+    return refuse(f"could not re-apply the uncommitted appends to"
+                  f" {' '.join(files)}; kept at"
+                  f" {' '.join(str(p) for p in kept_files())}")
+
+
 def rebase(argv):
     graded_only = "--graded-only" in argv
     down = github_outage.git_operations_down(run_dir.main_tree_from_files())
@@ -189,24 +223,7 @@ def rebase(argv):
     try:
         rebased = git("rebase", "-q", onto, text=True, stdout=subprocess.DEVNULL).returncode == 0
         if not rebased:
-            if callers:
-                outcome = refuse("a rebase was already in progress; git rebase refused to start")
-            elif not rebase_in_progress():
-                outcome = refuse("git rebase was refused without a conflict")
-            else:
-                while True:
-                    conflicts = output("diff", "--name-only", "--diff-filter=U")
-                    paths = conflicts.splitlines()
-                    if not (graded_only and paths and all(pathlib.PurePath(c).name == "GRADED" for c in paths)):
-                        break
-                    for c in paths:
-                        union_graded(c)
-                    git("-c", "core.editor=true", "rebase", "--continue", text=True,
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                if rebase_in_progress():
-                    git("rebase", "--abort", text=True)
-                    sys.stdout.write(f"{conflicts}\n")
-                    outcome = 1
+            outcome = failed_rebase(callers, graded_only)
     finally:
         if appends:
             reapplied = git("apply", text=True, input=appends + "\n",
@@ -214,14 +231,7 @@ def rebase(argv):
     if appends and reapplied:
         saved.unlink()
     if appends and not reapplied:
-        files = re.findall(r"^\+\+\+ b/(.+)$", appends, re.M)
-        base = git_file("kept-tdd-appends.diff")
-        kept = next(k for k in (base.with_name(f"{base.name}.{n}") for n in range(1, 10**6))
-                    if not k.exists())
-        saved.rename(kept)
-        return refuse(f"could not re-apply the uncommitted appends to"
-                      f" {' '.join(files)}; kept at"
-                      f" {' '.join(str(p) for p in kept_files())}")
+        return keep_appends(saved, appends)
     if outcome:
         return outcome
     renumber_requirement_ids(onto)
