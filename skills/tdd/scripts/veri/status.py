@@ -551,15 +551,7 @@ def waiting_lines(stack=None, unread=None):
     unknown, never as ready to merge and never left out."""
     since = status_last_time() or 0
     lines = []
-    subjects = main_subjects()
-    origin = []
-    if stack and unread is None:
-        log = subject_log("origin/" + stack)
-        if log.returncode and not stack_absent(stack):
-            unread = "git log origin/%s failed (exit %d)" % (stack, log.returncode)
-        origin = log.stdout.splitlines()
-    local = subject_log(stack).stdout.splitlines() if stack else []
-    refs = {"stack": stack, "main": subjects, "origin": origin, "local": local}
+    refs, unread = done_run_refs(stack, unread)
     for path, events in journals():
         for e in events:
             if e.get("event") == "bail" and e["ts"] > since:
@@ -573,6 +565,19 @@ def waiting_lines(stack=None, unread=None):
             lines.append(("owner decided" if record["by"] == "owner" else "decided")
                          + ": %(question)s → %(decision)s (rule: %(rule)s)" % shown)
     return "\n".join(lines) or "none"
+
+
+def done_run_refs(stack, unread):
+    """The <refs> done_run_line reads, and <unread> with origin/<stack>'s failed git log named when it was None."""
+    subjects = main_subjects()
+    origin = []
+    if stack and unread is None:
+        log = subject_log("origin/" + stack)
+        if log.returncode and not stack_absent(stack):
+            unread = "git log origin/%s failed (exit %d)" % (stack, log.returncode)
+        origin = log.stdout.splitlines()
+    local = subject_log(stack).stdout.splitlines() if stack else []
+    return {"stack": stack, "main": subjects, "origin": origin, "local": local}, unread
 
 
 def done_run_line(name, events, refs, unread):
