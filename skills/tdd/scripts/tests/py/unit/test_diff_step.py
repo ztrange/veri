@@ -104,7 +104,8 @@ def test_4435_a_diff_checked_step_runs_its_clean_path_in_order_over_three_sliced
     assert (first[0], first[1].splitlines()[-1]) == (3, "waiting on develop-diff")
     calls = [(c[0], _short(c[1])) for c in first[3].calls]
     assert calls[0] == ("git", ("log", "-1", "--format=%H", "--", ".tdd/issue-12.md"))
-    assert calls[1] == ("build-develop-prompt.sh", ("diff", ".tdd/issue-12-spec.md", step, "make unit", "make unit"))
+    assert calls[1] == ("git", ("diff", "--name-only", STEP_BASE + "..HEAD"))
+    assert calls[2] == ("build-develop-prompt.sh", ("diff", ".tdd/issue-12-spec.md", step, "make unit", "make unit"))
     assert first[3].call("build-develop-prompt.sh")[4]["out"] == ".tdd/develop-diff.prompt"
     launch = first[3].call("detach-leaf.sh")
     assert _short(launch[1]) == ("supervise.sh", "develop-diff", "run-leaf.sh", ".tdd/develop-diff.prompt",
@@ -707,4 +708,26 @@ def test_5071_a_killed_develop_diff_leaf_that_committed_with_no_suite_line_still
                                          **committed}, report="MARKER-5071 killed\n")
 
     assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (False, ["verdict-diff"])
+    assert code == 3, err
+
+
+def test_5071_on_a_resumed_run_with_no_wait_record_a_committed_diff_checked_step_goes_to_verdict_diff_not_develop_diff(
+        diff):
+    """A develop-diff leaf launched under one conductor, killed after committing a non-ledger edit, then resumed under
+    another conductor with no wait record left: the call judges the commit instead of relaunching the leaf."""
+    committed = {("git", "diff"): (0, "src/a.py\n")}
+    pid = diff.wt / ".tdd" / "conductor.pid"
+    pid.write_text("111\n1000\n")
+    diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    killed = diff(answers={("wait-leaf.sh", "develop-diff"): (2, ""), **committed})
+    assert killed[0] == 2, killed[2]
+    for record in (diff.wt / ".tdd").glob("issue-12-diff-step*-wait"):
+        record.unlink()
+    pid.write_text("222\n2000\n")
+
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "develop-diff"): (3, ""),
+                                         ("wait-leaf.sh", "verdict-diff"): (3, ""), **committed})
+
+    assert ("build-develop-prompt.sh" in fake.names(), fake.launched()) == (False, ["verdict-diff"])
+    assert _short(fake.call("detach-leaf.sh")[1])[-1] == STEP_BASE
     assert code == 3, err

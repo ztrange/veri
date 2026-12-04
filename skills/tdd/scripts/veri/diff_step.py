@@ -42,12 +42,13 @@ def run(n):
         sys.stderr.write("diff-step.sh: no open %s step in %s\n" % (KIND, LEDGER % n))
         return 2
     resumed = fused.load_wait(wt, n, NAME)
-    at, values = resumed if resumed is not None else develop(n, wt, settled, step)
+    at, values = resumed if resumed is not None else ("develop-diff-killed", {"step_base": step_base(n, wt),
+                                                                             "leaf": "develop-diff"})
     if at == "develop-diff-killed":
         if committed_since(n, wt, values["step_base"]):
             at = verify(n, wt, settled, step, values)
         else:
-            at, values = develop(n, wt, settled, step)
+            at, values = develop(n, wt, settled, step, values["step_base"])
     if at == "develop-diff":
         code = fused.wait(wt, n, NAME, "develop-diff")
         if code != 0:
@@ -153,10 +154,13 @@ def reject(n, wt, step, values, where, reason):
     raise fused.Stop(where, reason.strip(), 1)
 
 
-def develop(n, wt, settled, step):
-    """The step base sha, a committed fact (the ledger's last commit, DIFF-CHECKED.md), then the develop-diff leaf's
-    launch. (at, values) for the wait."""
-    base = fused.checked("develop", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
+def step_base(n, wt):
+    """The step base sha, a committed fact: the ledger's last commit (DIFF-CHECKED.md)."""
+    return fused.checked("develop", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
+
+
+def develop(n, wt, settled, step, base):
+    """The develop-diff leaf's launch over the step base <base>. (at, values) for the wait."""
     fast = settled["fast_cmd"]
     fused.checked("develop", fused.script("build-develop-prompt.sh"), "diff", SPEC % n, step, fast, fast, cwd=wt,
                   out=".tdd/develop-diff.prompt")
