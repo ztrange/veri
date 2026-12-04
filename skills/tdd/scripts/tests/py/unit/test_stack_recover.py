@@ -899,21 +899,16 @@ def test_a_not_joined_run_with_no_live_conductor_has_its_rebase_onto_default_sh_
 
 
 def test_stack_fix_script_starts_the_sibling_script_with_the_cwd_it_is_given_as_its_working_directory(
-        monkeypatch, tmp_path):
+        tmp_path, fake_processes):
     stack_fix = importlib.import_module("veri.stack_fix")
     run = tmp_path / ".tdd" / "wt" / "7"
     run.mkdir(parents=True)
-    started = []
-
-    def fake_run(argv, *args, **kwargs):
-        started.append((os.path.basename(argv[0]), None if kwargs.get("cwd") is None
-                        else os.path.realpath(kwargs["cwd"])))
-        return subprocess.CompletedProcess(argv, 0, "", None)
-
-    monkeypatch.setattr(stack_fix.subprocess, "run", fake_run)
+    fake = fake_processes.answers({"rebase-onto-default.sh": (0, "", "")})
 
     code, said = stack_fix.script("rebase-onto-default.sh", cwd=str(run))
 
+    started = [(os.path.basename(argv[0]), None if kwargs.get("cwd") is None else os.path.realpath(kwargs["cwd"]))
+               for argv, kwargs in fake.seen]
     assert (code, started) == (0, [("rebase-onto-default.sh", os.path.realpath(run))])
 
 

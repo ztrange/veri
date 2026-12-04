@@ -13,7 +13,7 @@ import github
 import ledger
 import merge_common
 import pid_file
-import plan_publish
+import pr_body
 import run_dir
 import run_records
 import stack_branch
@@ -216,9 +216,9 @@ def _drafted(issue, branch, stack):
     if found:
         return
     title = github.run_gh("api", "repos/{owner}/{repo}/issues/%s" % issue, "-q", ".title").stdout.strip()
-    k = len(ledger.ledger_steps(git.out("show", "%s:.tdd/issue-%s.md" % (branch, issue), cwd=".")))
-    made = github.run_gh(*plan_publish.draft_args(stack, branch, "WIP: %s (#%s)" % (title, issue),
-                                                   plan_publish.draft_body(issue, k)))
+    k = len(ledger.ledger_steps(git.out("show", "%s:%s" % (branch, run_dir.ledger("", issue)), cwd=".")))
+    made = github.run_gh(*pr_body.draft_args(stack, branch, "WIP: %s (#%s)" % (title, issue),
+                                             pr_body.draft_body(issue, k)))
     print("opened %s issue#%s" % (made.stdout.strip(), issue))
 
 

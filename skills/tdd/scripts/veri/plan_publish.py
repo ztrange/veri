@@ -12,6 +12,7 @@ import fused
 import fused_step
 import github
 import github_outage
+import pr_body
 import run_dir
 import run_start
 import tunables
@@ -208,23 +209,11 @@ def draft_pr(n, wt, settled, title, k, branch):
     base = out.strip() if code == 0 else settled["default_branch"]
     event(wt, n, "stage-start", "stage=draft-pr")
     began = time.monotonic()
-    code, out, shown = gh_call(*draft_args(base, branch, title, draft_body(n, k)), wt=wt)
+    code, out, shown = gh_call(*pr_body.draft_args(base, branch, title, pr_body.draft_body(n, k)), wt=wt)
     event(wt, n, "stage-end", "stage=draft-pr", "status=%d" % code, "secs=%d" % math.ceil(time.monotonic() - began))
     if code != 0:
         raise fused.Stop("2.3", shown + " exit %d" % code, code)
     return out.strip()
-
-
-def draft_body(n, k):
-    """Step 2.3's draft PR body for issue <n> with <k> steps planned."""
-    return ("<!-- veri:run-body -->\nCloses #%s — work in progress: %d steps planned. The ledger %s is "
-            "the source of truth.\n<!-- /veri:run-body -->" % (n, k, os.path.relpath(run_dir.ledger(".", n))))
-
-
-def draft_args(base, branch, title, body):
-    """The `gh` arguments opening <branch>'s draft PR onto <base>, printing its url."""
-    return ("api", "repos/{owner}/{repo}/pulls", "-F", "draft=true", "-f", "base=" + base, "-f", "head=" + branch,
-            "-f", "title=" + title, "-f", "body=" + body, "-q", ".html_url")
 
 
 def start_comment(n, k, branch):
