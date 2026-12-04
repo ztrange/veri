@@ -4318,3 +4318,17 @@ def test_5090_a_run_seen_live_whose_exit_is_already_recorded_and_not_relaunched_
 
     assert (watching, code, world.said, [line for line in world.notified_lines if line.startswith("exited ")]) == (
         None, None, [], ["exited 7 0"])
+
+
+def test_5090_a_run_seen_live_whose_recorded_exit_is_followed_by_a_launch_reports_its_next_exit_once(dispatch):
+    world = FakeWorld({"live": ["7"]}, {"closing": {"7": "done 7 https://github.com/o/r/pull/9"}},
+                      notified=["logged 0", "exited 7 0"], logged=["7"])
+
+    state, watching = dispatch.step(dispatch.State(target=0), world)
+    world.wait()
+    state, code = dispatch.step(state, world)
+    _, rearmed = dispatch.step(dispatch.State(target=0), world)
+
+    assert (watching, code, rearmed, world.said,
+            [line for line in world.notified_lines if line.startswith("exited ")]) == (
+        None, 0, None, ["done 7 https://github.com/o/r/pull/9\n"], ["exited 7 1"])
