@@ -33,16 +33,16 @@ class NotRed(Exception):
     """stack-red.sh exits 3: nothing to fix (exit 3)."""
 
 
-def script(name, *args, limit=None):
-    """Run the sibling script <name> with <args>: (exit code, stdout), its stderr passed through. With <limit> (a
-    tunable's name) its whole process group is killed at that bound and the call answers 2."""
+def script(name, *args, limit=None, cwd=None):
+    """Run the sibling script <name> with <args>, in <cwd> when given: (exit code, stdout), its stderr passed through.
+    With <limit> (a tunable's name) its whole process group is killed at that bound and the call answers 2."""
     argv = [os.path.join(SCRIPTS, name), *args]
     try:
         if limit:
             ran = github.bounded_group(argv, limit_name=limit, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                        text=True)
             return (2 if isinstance(ran, github.TimedOut) else ran.returncode), ran.stdout or ""
-        ran = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        ran = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, cwd=cwd)
     except OSError as error:
         print("stack-fix: %s could not start: %s" % (name, error), file=sys.stderr)
         return 2, ""

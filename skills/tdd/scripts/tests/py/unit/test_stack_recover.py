@@ -846,3 +846,72 @@ def test_a_not_joined_run_with_no_live_conductor_and_no_pull_request_gets_a_draf
     asked = [(title in (named(args, "title", "--title") or ""),
               "3 steps planned" in (named(args, "body", "--body") or "")) for args in opens]
     assert (code, asked) == (0, [(True, True)]), (out_, err, world.log)
+
+
+def test_a_not_joined_run_with_no_live_conductor_has_its_rebase_onto_default_sh_run_in_its_worktree_after_its_branchs_push_and_exits_0_when_it_exits_0(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = World(monkeypatch, tmp_path, refs={"refs/heads/stack": TIP, "refs/remotes/origin/stack": BASE,
+                                               "refs/heads/tdd/7-x": D, "tdd/7-x": D})
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7-branch-base").write_text(BASE + "\n")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (tmp_path / ".git" / "worktrees" / "7").mkdir(parents=True)
+    (tmp_path / ".git" / "worktrees" / "7" / "HEAD").write_text("ref: refs/heads/tdd/7-x\n")
+    run.mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / ".git" / "worktrees" / "7"))
+    git, stack_fix = importlib.import_module("veri.git"), importlib.import_module("veri.stack_fix")
+    faked_out, faked_network, faked_script = git.out, git.network, stack_fix.script
+    rebases = []
+
+    def out(*args, cwd=None):
+        if args in (("rev-parse", "--abbrev-ref", "HEAD"), ("symbolic-ref", "--short", "HEAD"),
+                    ("branch", "--show-current")):
+            world.log.append(("git",) + args)
+            return "tdd/7-x"
+        if args == ("symbolic-ref", "HEAD"):
+            world.log.append(("git",) + args)
+            return "refs/heads/tdd/7-x"
+        return faked_out(*args, cwd=cwd)
+
+    def network(*args, cwd=None):
+        if args[:1] == ("push",) and "--delete" not in args and ":" not in args[-1]:
+            world.log.append(("git",) + args)
+            world.pushed.append(args)
+            return subprocess.CompletedProcess(["git", *args], 0, "", "")
+        return faked_network(*args, cwd=cwd)
+
+    def script(name, *args, limit=None, cwd=None):
+        if name == "rebase-onto-default.sh":
+            rebases.append((len(world.log), None if cwd is None else os.path.realpath(cwd)))
+        return faked_script(name, *args, limit=limit, cwd=cwd)
+
+    monkeypatch.setattr(git, "out", out)
+    monkeypatch.setattr(git, "network", network)
+    monkeypatch.setattr(stack_fix, "script", script)
+
+    code, out_, err = run_cli(stack_recover, [])
+
+    pushes = [i for i, call in enumerate(world.log) if call[:2] == ("git", "push") and "--delete" not in call
+              and call[-1].rsplit(":", 1)[-1] in ("tdd/7-x", "refs/heads/tdd/7-x")]
+    after = [at > pushes[0] if pushes else None for at, _ in rebases]
+    assert (code, [where for _, where in rebases], after) == (0, [os.path.realpath(run)], [True]), (
+        out_, err, world.log)
+
+
+def test_stack_fix_script_starts_the_sibling_script_with_the_cwd_it_is_given_as_its_working_directory(
+        monkeypatch, tmp_path):
+    stack_fix = importlib.import_module("veri.stack_fix")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    run.mkdir(parents=True)
+    started = []
+
+    def fake_run(argv, *args, **kwargs):
+        started.append((os.path.basename(argv[0]), None if kwargs.get("cwd") is None
+                        else os.path.realpath(kwargs["cwd"])))
+        return subprocess.CompletedProcess(argv, 0, "", None)
+
+    monkeypatch.setattr(stack_fix.subprocess, "run", fake_run)
+
+    code, said = stack_fix.script("rebase-onto-default.sh", cwd=str(run))
+
+    assert (code, started) == (0, [("rebase-onto-default.sh", os.path.realpath(run))])
