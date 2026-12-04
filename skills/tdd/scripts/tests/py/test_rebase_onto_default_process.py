@@ -1596,6 +1596,39 @@ def test_5098_a_dropped_row_whose_id_the_new_base_took_is_not_given_a_new_id_by_
     assert (code, "| PL3 | main three |" in text, dropped) == (0, True, ["PL3"]), text
 
 
+@pytest.mark.process("git: a real clone whose branch base already held a duplicate requirement ID")
+def test_5098_a_duplicate_id_the_branch_base_already_held_is_not_the_branchs_and_the_rebase_exits_0(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    code, text, status = _4922_rebase(
+        monkeypatch, tmp_path, run_cli, rebase_onto_default,
+        base=_4922_table("a.md", [("PL1", "a one")]) + _4922_table("b.md", [("PL1", "b one")]),
+        branch=_4922_table("a.md", [("PL1", "a one"), ("PL2", "a two")]) + _4922_table("b.md", [("PL1", "b one")]),
+        main=_4922_table("a.md", [("PL1", "a one")]) + _4922_table("b.md", [("PL1", "b one"), ("PL3", "b three")]))
+
+    assert (code, "| PL2 | a two |" in text, "| PL3 | b three |" in text, text.count("| PL1 |"), status) == (
+        0, True, True, 2, ""), text
+
+
+@pytest.mark.process("git: a real clone rebased twice after its (dropped) row kept an ID the moved origin main took")
+def test_5098_a_second_rebase_after_a_dropped_row_kept_an_id_the_base_took_exits_0(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    a, b = [("PL1", "a one")], [("PL2", "b one")]
+    first, _, _ = _4922_rebase(
+        monkeypatch, tmp_path, run_cli, rebase_onto_default,
+        base=_4922_table("a.md", a) + _4922_table("b.md", b),
+        branch=_4922_table("a.md", a) + _4922_table("b.md", [*b, ("PL3", "(dropped)")]),
+        main=_4922_table("a.md", [*a, ("PL3", "main three")]) + _4922_table("b.md", b))
+    seed, clone = tmp_path / "seed", tmp_path / "clone"
+    (seed / "other.txt").write_text("another run's work\n")
+    origin = str(tmp_path / "origin.git")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "feat: another run merged (#3)"], ["push", "-q", origin, "main"]):
+        subprocess.run(["git", "-C", str(seed), *args], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    second, _, err = run_cli(rebase_onto_default, [], cwd=clone)
+
+    assert (first, second, (clone / "other.txt").is_file()) == (0, 0, True), err
+
+
 @pytest.mark.process("git: a real clone whose branch deleted a REQUIREMENTS.md the moved origin main still holds")
 def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_prints_both_shas(
         monkeypatch, tmp_path, rebase_onto_default, run_cli):
