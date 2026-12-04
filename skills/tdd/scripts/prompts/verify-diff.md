@@ -5,8 +5,9 @@
 The step under judgement is a criterion about this branch's own diff: something removed,
 left unchanged, or confined to named lines. No test is its deliverable. The run branched
 at `{{BASE_SHA}}`. Judge the step's criterion against `git diff {{BASE_SHA}}..HEAD` alone,
-and do not read the range's commit messages: `git log` and `git show` on the range carry
-the author's rationale.
+except a clause the step's text scopes to this step ("in this step"), which you judge
+against `git diff {{STEP_BASE_SHA}}..HEAD`. Do not read the range's commit messages:
+`git log` and `git show` on the range carry the author's rationale.
 
 {{SUPERSEDE}}
 {{STEP}}### The issue's behavior spec
