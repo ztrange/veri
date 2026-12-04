@@ -117,7 +117,9 @@ it takes the next, so the order holds per session; two sessions on one tree inte
        one line, with the entry the replay names on stderr.
 
      Where `$S/stack-branch.sh` exits 0, land the outage's joins (*Landing the offline joins*,
-     below); otherwise stop.
+     below); otherwise stop. There, each `opened <pr-url> issue#<n>` line `stack-recover.sh` prints
+     is a run not joined that now has a draft PR, and each `issue#<n> live` line on its stderr is a
+     run whose conductor is live, left to its own next rebase: tell the human each in one line.
    - Exit 3, nothing printed: another session holds the rest, or the mode ended elsewhere; say
      nothing. Stop.
    - Exit 2: report it once. Stop.
