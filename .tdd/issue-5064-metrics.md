@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5064
 
-Wall time for the issue: 1743 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 2159 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 2 of 2 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5104.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $1.59 over 32 turns, in 1 sessions, on opus (estimate).
+Conductor own spending: $1.62 over 33 turns, in 1 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83165 tokens, largest 116642 tokens
 
@@ -46,6 +46,7 @@ Conductor context: first turn 83165 tokens, largest 116642 tokens
 | 30 | $0.02 | 47651 |
 | 31 | $0.02 | 48653 |
 | 32 | $0.08 | 57389 |
+| 33 | $0.03 | 59725 |
 
 #### Conductor comments, by family
 
@@ -70,7 +71,7 @@ Conductor context: first turn 83165 tokens, largest 116642 tokens
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 30 | 1.55 |
+| between | 31 | 1.58 |
 | preflight | 1 | 0.03 |
 | push | 1 | 0.01 |
 
@@ -136,15 +137,17 @@ Stopped: nothing-structural
 | preflight | 1 | 1 | 0 | 0 | 0 | 0 | 31 |
 | baseline | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| push | 4 | 4 | 0 | 0 | 0 | 0 | 11 |
+| push | 5 | 5 | 0 | 0 | 0 | 0 | 13 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 3 | 0 | 1 | 1 | 1 | 0 | 6 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
+| ci-wait | 1 | 1 | 0 | 0 | 0 | 0 | 387 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 60 | 110 | 59895 | 1099232 | 452622 | 3.43 (estimate) |
+| total | 60 | 110 | 59895 | 1099232 | 452622 | 3.46 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
