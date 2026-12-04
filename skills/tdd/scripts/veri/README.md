@@ -545,6 +545,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `structural-predicate.sh`: read a predicate leaf's report on stdin.
 - `suite-reported.sh`: read a suite's reported result.
 - `tidy-first.sh`: read a green leaf's `TIDY_FIRST:` answer into the step it asks for.
+- `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
 
 ## candidates
 - `KEY`: the `CANDIDATES:` marker. `line(text)`: what follows it and any ASCII whitespace on one line (str or bytes), found through `report`; `None` for another line.
@@ -556,6 +557,11 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `has_heading(text, heading)`: whether `## <heading>` is a line of the bytes.
 - `expand_includes(text, prompts, chain=())`: `text` with every `{{INCLUDE:x}}` partial inlined; raises `IncludeRefused` for a missing or self-including partial.
 - `fill(text, pairs)`: `text` with each `{{NAME}}` replaced in order from `(name, value)` pairs; a callable value runs only while its placeholder is still in the text.
+
+## verify_flags
+- `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`, `--missing-test`).
+- `takes_a_value(word)`: whether `word` is one of `VALUE_FLAGS`.
+- `usage(script, flags)`: `script`'s usage text, its one-test form taking `flags` before the phase, then its `pin` and `branch` forms.
 
 # Verdicts and verification
 
@@ -571,12 +577,6 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
 - `leaf_tree_guard`: snapshot the repository before a verifier leaf, report what the leaf changed and put it back; `start(args, **kwargs)` (a `subprocess.run` answering a 127 CompletedProcess when the program cannot start) and `git(*args, env=None)` (its stdout captured, stderr dropped) are the process boundary `verify` shares.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
-- `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
-
-## verify_flags
-- `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`, `--missing-test`).
-- `takes_a_value(word)`: whether `word` is one of `VALUE_FLAGS`.
-- `usage(script, flags)`: `script`'s usage text, its one-test form taking `flags` before the phase, then its `pin` and `branch` forms.
 
 # Budgets and cost
 
