@@ -123,5 +123,5 @@ def run_lines(root=".", branch_base=""):
 
 
 def argv(line):
-    control_operators = frozenset({";", "|", "&"})
+    control_operators = frozenset({";", "|", "&", ">"})
     return ["sh", "-c", line] if control_operators.intersection(shlex.shlex(line)) else shlex.split(line)
