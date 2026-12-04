@@ -4799,3 +4799,23 @@ def test_main_5033_criterion_1_a_wrong_test_naming_an_own_file_helper_contradict
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
 
     assert (code, stdout) == (0, "repair %s\n" % own), stderr
+
+
+def test_main_5033_criterion_2_a_wrong_test_naming_an_own_file_helper_and_the_own_case_routes_repair_of_it(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests"
+    suite.mkdir()
+    (suite / "test_sdk_mount.py").write_text(
+        "def retry_panel(hook):\n    return hook.state\n\n"
+        "def test_a_failed_mount_offers_a_retry_button(tmp_path):\n    assert retry_panel\n")
+    own = "tests/test_sdk_mount.py::test_a_failed_mount_offers_a_retry_button"
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: `retry_panel` renders no retry button, since it reads no `retry` from the hook,"
+        " so test_a_failed_mount_offers_a_retry_button cannot pass\n")
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "repair %s\n" % own), stderr
