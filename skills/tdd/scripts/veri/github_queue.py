@@ -11,12 +11,13 @@ lock on `.tdd/github-queue.lock`, a file never removed; the queue is rewritten b
 
 `close-landed <tip-sha>` queues, then replays, one `### ✅ Landed` comment per issue an offline join landed: it fetches
 origin, reads `<tip-sha>..origin/<default>`, the commits the stack landed as, and credits each run, the commit carrying
-a `Veri-Joined: <pr-url> <branch>` trailer, only the landed copies of `<onto>..<join>`, `<onto>` being its
-`Veri-Joined-Onto: <sha>` trailer, so a subject needs no `(#<n>)` suffix and an online join, a repair or a held pull
-request is credited to no run. A run whose join has not landed gets no comment, and a join without one full-sha
-`Veri-Joined-Onto` exits 2. Only a run whose pull request reads as merged gets its comment; the comment's key is
-derived from the issue and the landed commits, not the tip, so a second run over the same landed commits posts
-nothing, whatever tip it is given, and a later landing of more of an issue's commits posts it a second comment."""
+a `Veri-Joined: <pr-url> <branch>` or `Veri-Joined: issue#<n> <branch>` trailer, only the landed copies of
+`<onto>..<join>`, `<onto>` being its `Veri-Joined-Onto: <sha>` trailer, so a subject needs no `(#<n>)` suffix and an
+online join, a repair or a held pull request is credited to no run. A run whose join has not landed gets no comment,
+and a join without one full-sha `Veri-Joined-Onto` exits 2. Only a run whose pull request reads as merged gets its
+comment, and an `issue#<n>` run, which has no pull request to read, gets its comment; the comment's key is derived from
+the issue and the landed commits, not the tip, so a second run over the same landed commits posts nothing, whatever
+tip it is given, and a later landing of more of an issue's commits posts it a second comment."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
 import fcntl
@@ -43,6 +44,7 @@ OUTAGE_FILE = ".tdd/github-outage"  # github_outage.FILE; a Conductors module no
 MARKER = "<!-- veri-queued %s -->"
 SHA = re.compile(r"[0-9a-f]{7,40}")
 JOINED = re.compile(r"https://[^/\s]+/([^/\s]+/[^/\s]+)/pull/(\d+) (\S+)")
+ISSUE_JOINED = re.compile(r"issue#(\d+) (\S+)")
 
 
 def root(start=None):
@@ -248,7 +250,9 @@ def joined_runs(tip, default):
         if not values:
             continue
         found = JOINED.fullmatch(values[0].strip())
-        issue = found and run_dir.branch_issue(found[3])
+        offline = ISSUE_JOINED.fullmatch(values[0].strip())
+        issue = (found and run_dir.branch_issue(found[3])) or (
+            offline and run_dir.branch_issue(offline[2]) == offline[1] and offline[1])
         if len(values) > 1 or not issue:
             raise ValueError("%s %s: Veri-Joined %r is not one `<pr-url> tdd/<n>-<slug>`" % (short, subject, trailers))
         bases = [value.strip() for value in ontos.split("\x1d") if value.strip()]
@@ -262,7 +266,8 @@ def joined_runs(tip, default):
                              % (short, subject, bases[0][:12], short, (error.stderr or "").strip())) from error
         if own and own[-1][:4] in landed:
             commits = [landed[record[:4]] for record in own if record[:4] in landed]
-            runs.append((issue, found[0].split(" ")[0], "repos/%s/pulls/%s" % (found[1], found[2]), commits))
+            runs.append((issue, found[0].split(" ")[0], "repos/%s/pulls/%s" % (found[1], found[2]), commits) if found
+                        else (issue, None, None, commits))
     return runs
 
 
@@ -298,7 +303,7 @@ def close_landed(top, tip):
         return 3
     landed, failed = {}, False
     for issue, url, path, commits in runs:
-        answer = merged(path)
+        answer = merged(path) if path else True
         if answer is None:
             failed = True
             print("github-queue.sh: no answer reading #%s's pull request %s; no Landed comment for it"

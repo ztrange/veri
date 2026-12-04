@@ -326,3 +326,72 @@ def test_4803_a_rewrite_whose_write_fails_leaves_the_queue_as_it_was(hub, monkey
         hub.queue.replay(str(hub.root))
 
     assert (hub.root / ".tdd" / "github-queue").read_text() == before
+
+
+def offline_joined_log(tip, joined, own, landed):
+    """A fake `git.out` answering close-landed's three log reads: <joined> the `(sha, short, subject, trailer, onto)`
+    commit of `<tip>..` outside origin, <own> the authored records of `<onto>..<join>`, <landed> those of
+    `<tip>..origin/<default>`."""
+    def records(rows):
+        return "".join("\x1e" + "\x1f".join(row) + "\n" for row in rows).rstrip("\n")
+
+    def out(*args, cwd=None):
+        revs = [a for a in args if not a.startswith("-")][1:]
+        if "^refs/remotes/origin/main" in revs:
+            return records([joined])
+        if revs == ["%s..refs/remotes/origin/main" % tip]:
+            return records(landed)
+        if revs == ["%s..%s" % (joined[4], joined[0])]:
+            return records(own)
+        raise AssertionError("unexpected git %r" % (args,))
+    return out
+
+
+def test_close_landed_comments_on_the_issue_a_veri_joined_issue_trailer_names_without_reading_a_pull_request(
+        hub, monkeypatch, run_cli):
+    git = importlib.import_module("git")
+    tip, join = "a" * 40, "b" * 40
+    author = ("Dev", "dev@example.invalid")
+    own = [(*author, "100", "feat: alpha", "c" * 40, "ccccccc", "feat: alpha"),
+           (*author, "200", "feat: bravo\n\nVeri-Joined: issue#12 tdd/12-a-run", join, "bbbbbbb", "feat: bravo")]
+    landed = [(*author, "100", "feat: alpha", "d" * 40, "ddddddd", "feat: alpha"),
+              (*author, "200", "feat: bravo\n\nVeri-Joined: issue#12 tdd/12-a-run", "e" * 40, "eeeeeee",
+               "feat: bravo")]
+    joined = (join, "bbbbbbb", "feat: bravo", "issue#12 tdd/12-a-run", tip)
+    monkeypatch.setattr(git, "out", offline_joined_log(tip, joined, own, landed))
+    monkeypatch.setattr(git, "network", lambda *a, **k: __import__("subprocess").CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(git, "default_branch", lambda *a, **k: "main")
+    pulls = []
+
+    def gh_api(path, stderr=None):
+        pulls.append(path)
+        return __import__("subprocess").CompletedProcess([path], 0, json.dumps({"merged": True}), "")
+    monkeypatch.setattr(hub.github, "gh_api", gh_api)
+
+    code, out, err = run_cli(hub.queue, ["close-landed", tip], cwd=hub.root)
+
+    assert code == 0, err
+    assert pulls == []
+    assert [n for n, _ in hub.posted] == ["12"]
+    assert hub.posted[0][1].startswith("### ✅ Landed\n\n- ddddddd feat: alpha\n- eeeeeee feat: bravo\n")
+
+
+def test_close_landed_refuses_a_veri_joined_issue_trailer_naming_another_issue_than_its_branchs_and_queues_nothing(
+        hub, monkeypatch, run_cli):
+    git = importlib.import_module("git")
+    tip, join = "a" * 40, "b" * 40
+    author = ("Dev", "dev@example.invalid")
+    message = "feat: bravo\n\nVeri-Joined: issue#99 tdd/12-a-run"
+    own = [(*author, "200", message, join, "bbbbbbb", "feat: bravo")]
+    landed = [(*author, "200", message, "e" * 40, "eeeeeee", "feat: bravo")]
+    joined = (join, "bbbbbbb", "feat: bravo", "issue#99 tdd/12-a-run", tip)
+    monkeypatch.setattr(git, "out", offline_joined_log(tip, joined, own, landed))
+    monkeypatch.setattr(git, "network", lambda *a, **k: __import__("subprocess").CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(git, "default_branch", lambda *a, **k: "main")
+
+    code, out, err = run_cli(hub.queue, ["close-landed", tip], cwd=hub.root)
+
+    assert code == 2, (out, err)
+    assert "bbbbbbb" in err
+    assert hub.left() is None
+    assert hub.posted == []
