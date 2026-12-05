@@ -244,6 +244,26 @@ def test_5164_two_conductor_usage_lines_and_no_conductor_log_give_a_conductor_ob
             printed["total"]["cost_usd"]) == (2.0, 2, 7, 2.5)
 
 
+def test_5164_a_closed_log_session_costing_what_a_matched_line_does_and_an_open_one_are_priced_from_the_log_beside_two_conductor_usage_lines(
+        tmp_path, monkeypatch, capsys, metrics):
+    lines = [dict(usage("conductor", "1.25"), step="", num_turns="2"),
+             dict(usage("conductor", "0.75"), step="", num_turns="5")]
+    write_log(tmp_path, [usage("developer", "0.50"), *lines])
+    init = {"type": "system", "subtype": "init"}
+    closed = [{"type": "result", "total_cost_usd": dollars, "num_turns": turns}
+              for dollars, turns in ((1.25, 2), (0.75, 5), (1.25, 3))]
+    still_open = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": {"input_tokens": 1_000_000}}}
+    records = [record for session in (*closed, still_open) for record in (init, session)]
+    (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)
+
+    conductor = printed["conductor"]
+    assert (conductor["cost_usd"], conductor["sessions"], conductor["turns"], conductor["estimated"],
+            printed["total"]["cost_usd"]) == (7.25, 4, 11, True, 7.75)
+
+
 def mark(ts, event, phase="", step="", **fields):
     return {"ts": ts, "awake": ts, "issue": "108", "actor": "conductor", "phase": phase, "step": step, "event": event,
             "attempt": "", **fields}
