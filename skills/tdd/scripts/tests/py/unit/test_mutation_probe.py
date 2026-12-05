@@ -485,3 +485,26 @@ def test_5157_a_probe_timeout_that_is_not_a_whole_number_of_at_least_1_is_refuse
     )
     assert (code, "VERI_MUTATION_PROBE_TIMEOUT" in err, fake.calls) == (2, True, []), err
     assert target.read_text() == "alpha\n"
+
+
+def test_5185_probe_mutated_run_drops_the_tree_audits(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path):
+    import green_record
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    target = tmp_path / "target.py"
+    target.write_text("def alpha():\n    return 1\n")
+    tests = "skills/tdd/scripts/tests/py"
+    paths = [
+        f"{tests}/test_ruff_tree_audit_process.py",
+        f"{tests}/unit/test_session_cost.py",
+        f"{tests}/unit/test_index_names_match_use.py",
+        f"{tests}/test_session_cost_process.py",
+        f"{tests}/unit/test_local_stub_scripts.py",
+    ]
+    command = ["make", "test", "TESTS=" + " ".join(paths)]
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
+    green_record.write(str(tmp_path), "changed", command, "a" * 40, green_record.lock(str(tmp_path)), "1 passed\n")
+    fake = fake_processes.answers({"make": (1, "", "")})
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", *command])
+    kept = f"{tests}/unit/test_session_cost.py {tests}/test_session_cost_process.py"
+    assert (code, fake.argvs) == (0, [["make", "test", "TESTS=" + kept]]), err

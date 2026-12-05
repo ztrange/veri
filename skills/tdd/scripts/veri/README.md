@@ -665,6 +665,10 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `surround-mutants.sh`: run a legacy step's mutant table through `mutation-probe.sh`.
 - `timed-test-run.sh`: run a test command, a `changed` one only when its suites name every path `affected-suites.sh` lists against `HEAD`, save its whole output under `.tdd/test-runs/`, print in its place a declared quiet command's own output (its exit 2 named a broken run), a foreign tree's `changed` run's exit code and last 20 lines, or else a bounded report, and journal one `test-run` event.
 
+## affected_suites
+- `listing(revisions)`: the suites `affected-suites.sh` prints for `revisions`, as `(exit code, paths)`.
+- `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from a mutated run's `TESTS=`.
+
 ## ci_on_pr
 - `runs_on_pull_requests()`: True when `declared` gives `"1"` or, `""`, a workflow of the current directory triggers on `pull_request` or was not read (`pull_request_trigger` gives None); ValueError carrying the refusal on a bad value.
 - `declared(root=".")`: `VERI_CI_ON_PR` as `"0"` or `"1"`; when it is unset or empty, the `veri: ci on pr:` line of `root`'s `CLAUDE.md` as `"0"` or `"1"`, else `""`; ValueError naming the variable or the line on any other value. `queued_merge` passes its worktree; the other callers read the directory they run in.

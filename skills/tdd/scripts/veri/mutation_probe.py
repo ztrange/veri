@@ -10,6 +10,7 @@ from pathlib import Path
 import event
 import green_record
 import tunables
+from affected_suites import TREE_AUDITS
 from event_log import run_keeping_journal
 
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
@@ -57,6 +58,13 @@ def control_held_green(command):
     if not top:
         return False
     return green_record.held_green(top, command, green_record.lock(top))
+
+
+def without_tree_audits(argument):
+    if not argument.startswith("TESTS="):
+        return argument
+    kept = [path for path in argument.removeprefix("TESTS=").split() if path not in TREE_AUDITS]
+    return "TESTS=" + " ".join(kept)
 
 
 def run_both_bounded(control_fails, mutated_run):
@@ -117,9 +125,10 @@ def before_state(argv):
 
 def run_control_then_mutated(path, saved, mutated, command):
     pipe = subprocess.PIPE
+    audit_free = [without_tree_audits(a) for a in command]
     return run_both_bounded(
         lambda bound: not control_held_green(command) and control_run_fails({path: saved}, command, timeout=bound),
-        lambda bound: run_with({path: mutated}, command, stdout=pipe, stderr=pipe, text=True, timeout=bound),
+        lambda bound: run_with({path: mutated}, audit_free, stdout=pipe, stderr=pipe, text=True, timeout=bound),
     )
 
 
