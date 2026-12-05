@@ -1004,6 +1004,18 @@ def conductor_figures(sessions, lines):
     return figures, sum(r.get("total_cost_usd") or 0 for r in unlined)
 
 
+def read_conductor(issue, beside, roots, tally):
+    """The conductor's `Fold` fields: its sessions and turns, read beside the events file `beside` (none when that is
+    None), its model pinned under `roots`, and its spend, the unmatched sessions' dollars added to `tally`'s total."""
+    sessions, turn_rows = [], []
+    if beside is not None:
+        sessions, turn_rows = conductor_sessions(issue, beside)
+    figures, unlined_dollars = conductor_figures(sessions, tally.conductor_lines)
+    tally.total[DOLLARS] += unlined_dollars
+    model = (run_pins.conductor_model(issue, *roots) or "") if sessions else ""
+    return dict(figures, sessions=sessions, turn_rows=turn_rows, conductor_model=model)
+
+
 BESIDE = "the run whose .tdd/ holds the journal"
 
 
@@ -1017,6 +1029,8 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
         run, beside, roots = os.path.dirname(os.path.dirname(os.path.abspath(path))), path, pin_roots()
     elif run is not None:
         beside, roots = run_dir.run_file(run, "events.jsonl"), pin_roots(run)
+    else:
+        beside, roots = None, None
     marks, former = reworded(read_events(path))
     marks, cut = cut_as_done(marks) if cut else (marks, None)
     clocked = bool(marks) and all("awake" in mark for mark in marks if "ts" in mark)
@@ -1039,12 +1053,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
     wall_span, awake_span = wall_and_awake_spans(tally.opening, ending, clocked)
     planned, full_suite, ledger_done = planned_steps(ledger) if ledger is not None else (None, 0, 0)
     pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
-    sessions, turn_rows = [], []
-    if run is not None:
-        sessions, turn_rows = conductor_sessions(issue, beside)
-    conductor, unlined_dollars = conductor_figures(sessions, tally.conductor_lines)
-    tally.total[DOLLARS] += unlined_dollars
-    model = (run_pins.conductor_model(issue, *roots) or "") if sessions else ""
+    conductor = read_conductor(issue, beside, roots, tally)
     transcripts = tunables.get("VERI_SESSION_TRANSCRIPTS")
     first_event = min((mark["ts"] for mark in marks if "ts" in mark), default=None)
     done_at = max((mark["ts"] for mark in marks if mark.get("event") == "done" and "ts" in mark), default=None)
@@ -1072,7 +1081,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 ended=ended, cause=cause, ending=ending,
                 bails=[{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                        for mark in marks if mark.get("event") == "bail"],
-                sessions=sessions, turn_rows=turn_rows, conductor_model=model, **conductor,
+                **conductor,
                 operator_sessions=operator_sessions,
                 issue_wall=awake_span_or_wall(tally.opening, ending, clocked),
                 asleep=None if awake_span is None or wall_span is None else max(0, wall_span - awake_span),
@@ -1099,7 +1108,9 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 gradings=tally.gradings, first_tries=tally.first_tries(),
                 revise_green=revise_green_outcomes(marks, models),
                 runs=runs_of(marks), stages=stages_of(marks), reject_outcomes=reject_outcomes(marks),
-                former=former, conductor_by_phase=conductor_by_phase(marks, turn_rows.turns) if sessions else None)
+                former=former,
+                conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)
+                if conductor["sessions"] else None)
 
 
 def known(number):
