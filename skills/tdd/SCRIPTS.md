@@ -808,8 +808,9 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   tree, keyed on the worktree's tree (`git write-tree` of a temporary copy of its index, uncommitted and untracked,
   not-ignored files included, the worktree's own index left unchanged), the tier, the command and the sha256 of the
   main checkout's `requirements-dev.txt` (null without one), holding the exit code and the printed text only; a run
-  during which the tree changed, or whose key a git call could not compute, records nothing, and a record for a new tree
-  drops the other trees'. The same tier and command on a matching key print the recorded text and a
+  during which the tree changed other than by added files (#5135), or whose key a git call could not compute, records
+  nothing; one that only added files is recorded under the tree it ended on, and a record keeps the records of the tree
+  the run began on and of the tree it ended on and drops every other tree's. The same tier and command on a matching key print the recorded text and a
   `timed-test-run.sh: reused the green run recorded for tree <sha>` line without running, exit 0, and write the
   `test-run` event with `reused=1`. `supervise.sh` deletes the worktree's record file when any leaf not named `verify-*`
   exits, whatever its status, writing a `test-records-dropped` event, so no record a developer leaf leaves survives it;
