@@ -61,10 +61,11 @@ def control_held_green(command):
 
 
 def without_tree_audits(argument):
-    if not argument.startswith("TESTS="):
+    prefix = "TESTS="
+    if not argument.startswith(prefix):
         return argument
-    kept = [path for path in argument.removeprefix("TESTS=").split() if path not in TREE_AUDITS]
-    return "TESTS=" + " ".join(kept)
+    kept = [path for path in argument.removeprefix(prefix).split() if path not in TREE_AUDITS]
+    return prefix + " ".join(kept)
 
 
 def run_both_bounded(control_fails, mutated_run):
