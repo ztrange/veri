@@ -10,6 +10,13 @@ import pytest
 BODY = "## What happened\n\nIt broke.\n\n## Blocked by\n\nNone.\n\nTest command: make test\n"
 
 
+@pytest.fixture(autouse=True)
+def in_origin_repo(tmp_path, monkeypatch):
+    """Every case parks from origin_repo's scratch main working tree, never from the tree pytest runs in: a park there
+    would append its `park` line to that tree's `.tdd/events.jsonl`, a real run's."""
+    monkeypatch.chdir(origin_repo(tmp_path)[0])
+
+
 @pytest.fixture
 def park(monkeypatch):
     """park_issue with every gh write faked; returns (module, calls, edited bodies)."""
@@ -554,7 +561,7 @@ def origin_repo(tmp_path):
     """A main working tree at <tmp_path>/repo whose origin is o/r, made without git, and the path of issue 42's journal
     (VERI_HOME is <tmp_path>)."""
     repo = tmp_path / "repo"
-    (repo / ".git").mkdir(parents=True)
+    (repo / ".git").mkdir(parents=True, exist_ok=True)
     (repo / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
     return repo, tmp_path / "runs" / "o-r" / "42.jsonl"
 
