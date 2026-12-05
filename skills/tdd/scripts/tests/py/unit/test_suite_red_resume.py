@@ -1004,6 +1004,17 @@ def test_pre_existing_exits_3_naming_each_file_as_passing_alone_when_every_named
     for name in ("tests/test_a.py", "tests/test_b.py"):
         assert any(name in line and "alone" in line and "pass" in line for line in err.splitlines()), err
 
+def test_pre_existing_exits_3_when_every_file_passes_alone_on_the_rebased_tip_whatever_its_run_on_the_pre_rebase_sha_5167(run_cli, tmp_path, fake_processes):
+    green = (0, "== 3 passed in 0.1s ==\n")
+    code, out, err, _ = _pre_existing_case(
+        run_cli, tmp_path, fake_processes,
+        {"tests/test_a.py": (green, (2, "make: *** [test] Error 2\n")), "tests/test_b.py": (green, _red("tests/test_b.py::test_z"))},
+        ["abc1234", "tests/test_a.py", "tests/test_b.py"])
+
+    assert (code, out) == (3, ""), err
+    assert "no failing case" not in err
+
+
 
 def test_pre_existing_exits_1_naming_the_case_red_alone_beside_a_file_passing_alone_on_the_rebased_tip_5167(run_cli, tmp_path, fake_processes):
     green = (0, "== 3 passed in 0.1s ==\n")

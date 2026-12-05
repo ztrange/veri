@@ -190,6 +190,8 @@ def rerun_alone(command, sha, files):
     try:
         for name in files:
             tip = red_cases(command, name, None)
+            if tip == []:
+                continue
             before = red_cases(command, name, tree) if os.path.isfile(os.path.join(tree, name)) else []
             for where, cases in (("the rebased tip", tip), (sha, before)):
                 if cases is None:
