@@ -305,3 +305,13 @@ def test_5159_strict_event_sh_appends_a_vish_takeover_naming_its_hand_mode_to_th
     assert code == 0, err
     journal = tmp_path / "runs" / "acme-widgets" / "7.jsonl"
     assert [(line["event"], line["mode"]) for line in map(json.loads, journal.read_text().splitlines())] == [("vish-takeover", "hand")]
+
+
+def test_5159_strict_event_sh_refuses_a_vish_takeover_naming_an_undeclared_mode(clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["vish-takeover", "mode=other"], env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 2, err
+    journal = tmp_path / "runs" / "acme-widgets" / "7.jsonl"
+    assert not journal.exists() or journal.read_bytes() == b""
