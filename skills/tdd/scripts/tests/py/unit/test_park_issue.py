@@ -548,21 +548,32 @@ def test_a_question_dense_with_local_paths_is_cut_on_its_redacted_text_and_the_p
     assert "characters of the question file cut here" in comment
 
 
-def test_issue_5161_a_successful_park_appends_one_park_line_to_the_issue_journal_after_the_comment_and_none_to_events_jsonl(
-        park, run_cli, monkeypatch, tmp_path):
-    park_issue, calls, edited = park
+def origin_repo(tmp_path):
+    """A main working tree at <tmp_path>/repo whose origin is o/r, made without git, and the path of issue 42's journal
+    (VERI_HOME is <tmp_path>)."""
     repo = tmp_path / "repo"
     (repo / ".git").mkdir(parents=True)
     (repo / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    return repo, tmp_path / "runs" / "o-r" / "42.jsonl"
+
+
+def park_lines(journal):
+    """The `park` events of <journal>, in order; none when it does not exist."""
+    lines = journal.read_text().splitlines() if journal.exists() else []
+    return [e for e in map(json.loads, lines) if e["event"] == "park"]
+
+
+def test_issue_5161_a_successful_park_appends_one_park_line_to_the_issue_journal_after_the_comment_and_none_to_events_jsonl(
+        park, run_cli, monkeypatch, tmp_path):
+    park_issue, calls, edited = park
+    repo, journal = origin_repo(tmp_path)
     (repo / ".tdd").mkdir()
     (repo / ".tdd" / "events.jsonl").write_text("")
     question = tmp_path / "question.md"
     question.write_text(QUESTION)
-    journal = tmp_path / "runs" / "o-r" / "42.jsonl"
 
     def parks():
-        lines = journal.read_text().splitlines() if journal.exists() else []
-        return [(e["cause"], e["blocked_by"], e["question"]) for e in map(json.loads, lines) if e["event"] == "park"]
+        return [(e["cause"], e["blocked_by"], e["question"]) for e in park_lines(journal)]
 
     parks_when_commenting = []
     monkeypatch.setattr(park_issue.github, "gh_issue_comment",
@@ -580,13 +591,9 @@ def test_issue_5161_a_successful_park_appends_one_park_line_to_the_issue_journal
 def test_issue_5161_a_park_with_neither_flag_appends_one_park_line_with_an_empty_blocked_by_and_question_no(
         park, run_cli, tmp_path):
     park_issue, calls, edited = park
-    repo = tmp_path / "repo"
-    (repo / ".git").mkdir(parents=True)
-    (repo / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
-    journal = tmp_path / "runs" / "o-r" / "42.jsonl"
+    repo, journal = origin_repo(tmp_path)
 
     code, out, err = run_cli(park_issue, ["42", "pin-recheck exit 2", "a human decides"], cwd=repo)
 
     assert (code, err) == (0, "")
-    lines = journal.read_text().splitlines()
-    assert [(e["blocked_by"], e["question"]) for e in map(json.loads, lines) if e["event"] == "park"] == [("", "no")]
+    assert [(e["blocked_by"], e["question"]) for e in park_lines(journal)] == [("", "no")]
