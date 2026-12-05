@@ -10,6 +10,7 @@ import git
 
 USAGE = "usage: stack-branch.sh [repo-root]"
 MARKER = "veri: stack branch:"
+VERI_JOINED_FORMAT = "--format=%(trailers:key=Veri-Joined,valueonly,unfold)"
 
 
 class Refused(Exception):

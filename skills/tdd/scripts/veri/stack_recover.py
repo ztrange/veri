@@ -57,7 +57,7 @@ def _joins(stack):
     first commit whose trailer is anything else; git.GitFailed when git cannot read the range."""
     joins = []
     for sha in git.out("log", "--reverse", "--format=%H", "origin/%s..%s" % (stack, stack), cwd=".").split():
-        said = git.out("show", "-s", "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", sha, cwd=".")
+        said = git.out("show", "-s", stack_branch.VERI_JOINED_FORMAT, sha, cwd=".")
         lines = [line.strip() for line in said.splitlines() if line.strip()]
         if not lines:
             continue
@@ -176,7 +176,7 @@ def _cleaned(tip, joins):
 
 def _joined_on_origin(stack):
     """The branches a Veri-Joined trailer on origin/<stack> names."""
-    said = git.out("log", "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", "origin/" + stack, cwd=".")
+    said = git.out("log", stack_branch.VERI_JOINED_FORMAT, "origin/" + stack, cwd=".")
     return {found[2] for found in map(TRAILER.fullmatch, said.split("\n")) if found}
 
 
