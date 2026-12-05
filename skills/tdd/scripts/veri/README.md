@@ -505,6 +505,10 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `launch(where, wt, name, command, *args, env, out, err, clear=())`: a leaf under *Launching a leaf* (FC8), stopped with exit 2 by `refused_by(where, wt)` before it removes or opens any file while `.tdd/leaf.owner` names a live leaf (`supervise.still_alive_owner`, supervise.sh's own rule), so a refused launch leaves every leaf output as it was (#5044). `wait(wt, n, owner, name, rejected_step=None)`: `wait-leaf.sh`, raising on 3, else the leaf's code with the wait record removed, or, with `rejected_step`, moved to owner `<owner>-rejected` naming that step on a `verdict-<phase>` exit 1, for `revise.sh` to hand back (PRD 038.9). `save_wait`/`load_wait(wt, n, owner, …)`: the wait record `.tdd/issue-<n>-<owner>-wait` (`wait_record(wt, n, owner)` its path), discarded under another conductor (FC5-FC7).
 - `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.
 
+## harvest_usage
+- `harvest(name, env)`: appends the `usage` event for leaf `name` from its log's closing result record.
+- `usage_pairs(record)`: the `key=value` event fields of one closing result record that carries `usage`.
+
 ## leaf
 - `launch(name, prompt, *args, env=None)`: runs the leaf through `supervise.sh`; the CompletedProcess with stdout captured.
 
