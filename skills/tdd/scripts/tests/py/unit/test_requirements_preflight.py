@@ -900,3 +900,33 @@ def test_the_contradiction_grader_prompt_says_it_has_no_tools_and_judges_from_th
     said = (re.search(r"\bno tools\b", prompt, re.I) is not None,
             re.search(r"\bjudge\b[^.]*\brows\b[^.]*\balone\b", prompt, re.I) is not None)
     assert said == (True, True), prompt
+
+
+def test_a_grader_reply_that_is_a_tool_call_written_as_text_is_a_miss_on_every_launch_and_exits_2_as_no_answer_5193(
+        tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    tool_call = ('{"type":"result","subtype":"success","is_error":false,"num_turns":1,'
+                 '"result":"Bash({\\"command\\": \\"cat BAIL.md\\"})"}\n')
+    launched = []
+
+    def launch(name, prompt, *args, env=None):
+        launched.append(name)
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(tool_call)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F9 | The widget is round. | shape |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], env={"VERI_NO_VERDICT_RETRIES": "2"}, cwd=tmp_path)
+
+    assert (launched, code, "unit.md: the contradiction grader gave no answer" in err) == (
+        ["grade-contradiction"] * 3, 2, True), (code, out, err)
