@@ -104,6 +104,23 @@ def test_issue_5135_a_green_run_that_creates_an_untracked_file_and_edits_a_track
 
 
 @pytest.mark.process("real git comparing the trees and a real sh -c run as the wrapped command")
+def test_issue_5135_a_green_run_that_deletes_an_untracked_file_records_nothing(
+        tmp_path, run_cli, timed_test_run):
+    root = new_repo(tmp_path / "repo")
+    commit_all(root, "c", **{".gitignore": ".tdd/\n"})
+    (root / "stray").write_text("s\n")
+    starts = tmp_path / "starts"
+    argv = ["fast", "", "sh", "-c", 'echo ran >> "$1"; rm -f stray', "sh", str(starts)]
+
+    first = run_cli(timed_test_run, argv, cwd=root)
+    recorded = (root / ".tdd" / "test-records" / "repo.json").exists()
+    second = run_cli(timed_test_run, argv, cwd=root)
+
+    assert (first[0], second[0], (root / "stray").exists(), recorded) == (0, 0, False, False)
+    assert ("reused the green run" in second[1], starts.read_text()) == (False, "ran\nran\n")
+
+
+@pytest.mark.process("real git comparing the trees and a real sh -c run as the wrapped command")
 def test_issue_5135_a_green_run_that_creates_an_untracked_file_is_reused_on_the_second_call(
         tmp_path, run_cli, timed_test_run):
     root = new_repo(tmp_path / "repo")
