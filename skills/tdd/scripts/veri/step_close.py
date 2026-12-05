@@ -42,12 +42,13 @@ def run(n):
         return 2
     settled_after = settled_verdict(wt, n)
     verdict_log, uncovered = fused_step.verdict(wt)
-    if fused_step.record(NAME, wt, n, step, (("verdict_log", verdict_log),)) is None:
+    here = fused_step.StageRun(NAME, wt, n)
+    if fused_step.record(here, step, (("verdict_log", verdict_log),)) is None:
         return 1
     if settled_after != verdict_log:
         # The log is the flags' committed source: a record settled after another verdict (or none) gains them, so a
         # revised PASS's uncovered behaviour is never skipped (#4029); a log the record was settled after adds nothing.
-        fused_step.gain(NAME, wt, n, "refactor-half", "uncovered_spec", uncovered, step)
+        fused_step.gain(here, "refactor-half", "uncovered_spec", uncovered, step)
     for uncovered in read_half(wt, n).get("uncovered_spec", []):
         raise fused.Stop("6", "uncovered_spec=" + uncovered, 1)
     # The step's green commit is the last that changed its refactor-pending line's count: a later plan commit that
@@ -57,7 +58,7 @@ def run(n):
     green_sha = fused.checked("6", "git", "log", "-1", "--format=%H", "-S", line, "--", LEDGER % n, cwd=wt).strip()
     if not green_sha:
         raise fused.Stop("6", "no green commit for %s in %s" % (step, LEDGER % n), 2)
-    fused_step.refresh(NAME, wt, n, "refactor-half", {"green_sha": green_sha})
+    fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
     checks(wt, n, green_sha)
     try:
         commit(wt, n, step)

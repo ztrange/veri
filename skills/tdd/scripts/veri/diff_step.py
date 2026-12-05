@@ -98,7 +98,8 @@ def quality_repair(n, wt, found):
     step and committed as a plan: commit; add-ledger-step.sh refusing it is no answer, exit 2 before the tick."""
     text = "fix the bug a strengthened test found: POSSIBLE-BUG: %s ⟦diff-checked⟧ ⟦quality-repair⟧" % " ".join(
         found.replace("⟦", "[").replace("⟧", "]").split())
-    code = fused_step.append_repair("tick", wt, n, text, "plan: quality-repair step")
+    here = fused_step.StageRun("tick", wt, n)
+    code = fused_step.append_repair(here, text, "plan: quality-repair step")
     if code != 0:
         raise fused.Stop("tick", "add-ledger-step.sh exit %d" % code, 2)
 

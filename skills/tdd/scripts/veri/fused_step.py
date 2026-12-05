@@ -3,6 +3,7 @@ step they take, the step's cost check and whether the run switched a phase's ver
 import os
 import re
 import sys
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
@@ -24,6 +25,13 @@ class StepRun(NamedTuple):
     wt: str
     step: str
     values: dict
+
+
+@dataclass(frozen=True)
+class StageRun:
+    stage: str
+    wt: str
+    n: str
 
 
 def inputs(name, n, *files):
@@ -132,11 +140,11 @@ def detail(line, last=False):
     return (parts[-1] if last else " | ".join(parts[1:])) if len(parts) > 1 else line.split(":", 1)[-1].strip()
 
 
-def refresh(stage, wt, n, record, facts):
+def refresh(here, record, facts):
     """Records are caches (PRD 038.1 SC1, SC2): rewrite `.tdd/issue-<n>-<record>` so each key of <facts> holds the value
     its committed source gave, the key's first line replaced, or one added, each rewrite one `record-refreshed` event of
-    <stage>; a record that already agrees is not written. A refused event stops it with exit 2."""
-    path = os.path.join(wt, ".tdd", "issue-%s-%s" % (n, record))
+    <here.stage>; a record that already agrees is not written. A refused event stops it with exit 2."""
+    path = os.path.join(here.wt, ".tdd", "issue-%s-%s" % (here.n, record))
     with open(path, encoding="utf-8", errors="surrogateescape") as f:
         lines = f.read().splitlines()
     changed = False
@@ -150,26 +158,27 @@ def refresh(stage, wt, n, record, facts):
         else:
             lines[at] = key + "=" + value
         changed = True
-        if event.mark(wt, {"issue": n, "actor": "conductor", "step": facts.get("step", "")}, "record-refreshed",
-                      ["stage=" + stage, "key=" + key, "old=" + old, "new=" + value]):
-            raise Stop(stage, "record-refreshed event refused", 2)
+        if event.mark(here.wt, {"issue": here.n, "actor": "conductor", "step": facts.get("step", "")},
+                      "record-refreshed", ["stage=" + here.stage, "key=" + key, "old=" + old, "new=" + value]):
+            raise Stop(here.stage, "record-refreshed event refused", 2)
     if changed:
         with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
             f.write("".join(line + "\n" for line in lines))
 
 
-def gain(stage, wt, n, record, key, values, step):
+def gain(here, record, key, values, step):
     """Records are caches for a key a record may hold more than once (PRD 038.1 SC1, #4029): add one `<key>=<value>`
-    line to `.tdd/issue-<n>-<record>` for each of <values> it lacks, each one `record-refreshed` event of <stage> with
-    an empty old value; a record that already holds them all is not written. A refused event stops it with exit 2."""
-    path = os.path.join(wt, ".tdd", "issue-%s-%s" % (n, record))
+    line to `.tdd/issue-<n>-<record>` for each of <values> it lacks, each one `record-refreshed` event of
+    <here.stage> with an empty old value; a record that already holds them all is not written. A refused event stops it
+    with exit 2."""
+    path = os.path.join(here.wt, ".tdd", "issue-%s-%s" % (here.n, record))
     with open(path, encoding="utf-8", errors="surrogateescape") as f:
         lines = f.read().splitlines()
     added = [value for value in dict.fromkeys(values) if key + "=" + value not in lines]
     for value in added:
-        if event.mark(wt, {"issue": n, "actor": "conductor", "step": step}, "record-refreshed",
-                      ["stage=" + stage, "key=" + key, "old=", "new=" + value]):
-            raise Stop(stage, "record-refreshed event refused", 2)
+        if event.mark(here.wt, {"issue": here.n, "actor": "conductor", "step": step}, "record-refreshed",
+                      ["stage=" + here.stage, "key=" + key, "old=", "new=" + value]):
+            raise Stop(here.stage, "record-refreshed event refused", 2)
     if added:
         with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
             f.write("".join(line + "\n" for line in lines + [key + "=" + value for value in added]))
@@ -189,19 +198,19 @@ def read_by(stage, wt, n, step):
     return None
 
 
-def record(stage, wt, n, step, facts=()):
-    """The {key: value} of the record <stage> reads (read_by), its step and each of <facts> (key, value) refreshed from
-    their committed sources; None, the seam line naming the first stage it reads printed, when no record it reads
+def record(here, step, facts=()):
+    """The {key: value} of the record <here.stage> reads (read_by), its step and each of <facts> (key, value) refreshed
+    from their committed sources; None, the seam line naming the first stage it reads printed, when no record it reads
     names <step> (PRD 038.1 SC3, SC4, SC8). A record that exists but cannot be read raises OSError."""
     import seam_contract
-    writer = read_by(stage, wt, n, step)
+    writer = read_by(here.stage, here.wt, here.n, step)
     if writer is None:
-        owed = seam_contract.READS[stage][0]
+        owed = seam_contract.READS[here.stage][0]
         sys.stdout.write("seam=%s code=1 reason=record next=seam-settle.sh %s %s%s\n" % (
-            stage, n, owed, "".join(" %s=…" % key for key in seam_contract.CONTRACTS[owed])))
+            here.stage, here.n, owed, "".join(" %s=…" % key for key in seam_contract.CONTRACTS[owed])))
         return None
-    path = os.path.join(wt, ".tdd", "issue-%s-%s" % (n, writer))
-    refresh(stage, wt, n, writer, dict((("step", step),) + tuple(facts)))
+    path = os.path.join(here.wt, ".tdd", "issue-%s-%s" % (here.n, writer))
+    refresh(here, writer, dict((("step", step),) + tuple(facts)))
     return read_settled(path)
 
 
@@ -236,16 +245,16 @@ def branch_base(where, wt, n):
         raise Stop(where, "branch-base record of issue %s" % n, 2) from None
 
 
-def append_repair(where, wt, n, text, subject):
+def append_repair(here, text, subject):
     """<text> appended as a step after the ledger's last step through add-ledger-step.sh, then the ledger and its
-    added-steps record committed as one plan: commit, <subject>, stopping at <where>: add-ledger-step.sh's exit code,
-    nothing committed unless 0."""
-    path = run_dir.ledger(wt, n)
+    added-steps record committed as one plan: commit, <subject>, stopping at <here.stage>:
+    add-ledger-step.sh's exit code, nothing committed unless 0."""
+    path = run_dir.ledger(here.wt, here.n)
     steps = [line for line in read_ledger(path).split("\n") if STEP_RE.fullmatch(line)]
     code = add_ledger_step.add(path, "after", steps[-1], [text])
     if code != 0:
         return code
     paths = [path, added_file(path)]
-    checked(where, "git", "add", "--", *paths, cwd=wt)
-    checked(where, "git", "commit", "-q", "-m", subject, "--", *paths, cwd=wt)
+    checked(here.stage, "git", "add", "--", *paths, cwd=here.wt)
+    checked(here.stage, "git", "commit", "-q", "-m", subject, "--", *paths, cwd=here.wt)
     return 0

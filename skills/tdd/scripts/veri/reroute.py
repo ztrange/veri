@@ -72,7 +72,8 @@ def run(n, report):
     settled, wt = given
     step = fused_step.first_step(wt, n, handed_out)
     step_at = (wt, n, step)
-    red = fused_step.record(NAME, wt, n, step)
+    here = fused_step.StageRun(NAME, wt, n)
+    red = fused_step.record(here, step)
     if red is None:
         return 1
     own = leaf_report.red_test_id(red["test_path"], red["target_test"])

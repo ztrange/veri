@@ -73,7 +73,8 @@ def repair(n, wt):
     reason = " ".join(reason.replace("⟦", "[").replace("⟧", "]").replace("⟂", "").split())
     step = "fix what verify-branch rejected: %s%s ⟦branch-repair⟧" % (
         reason or "see .tdd/verify-branch.reason", "" if missing else " ⟦diff-checked⟧")
-    code = fused_step.append_repair("1", wt, n, step, "plan: verify-branch repair step")
+    here = fused_step.StageRun("1", wt, n)
+    code = fused_step.append_repair(here, step, "plan: verify-branch repair step")
     return code or 1
 
 
