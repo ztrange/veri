@@ -52,10 +52,16 @@ def main(argv):
               for number in ran_conductor(block["input"].get("command", ""))}
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
+    path = os.path.join(directory, payload["session_id"] + ".jsonl")
+    if os.path.exists(path):
+        with open(path) as recorded:
+            last = recorded.read().splitlines()[-1:]
+        if last and json.loads(last[0]).get("cost_usd") == dollars:
+            return 0
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
               "command": command, "turns": turns, "cost_usd": dollars,
               "issues": ",".join(map(str, sorted(issues))), "repo": repo, "checkpoint": "stop"}
-    with open(os.path.join(directory, payload["session_id"] + ".jsonl"), "a") as out:
+    with open(path, "a") as out:
         out.write(json.dumps(record) + "\n")
     return 0
 
