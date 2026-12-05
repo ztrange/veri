@@ -36,7 +36,7 @@ def choose(step_report, *missing_reports):
         fields = passing[-1]
     found = fields.get("TARGET_TEST")
     if found is not None:
-        from fused_step import red_test_id
+        from report import red_test_id
         found = red_test_id(fields.get("TEST_PATH"), found.strip())
     return found, from_red_missing
 

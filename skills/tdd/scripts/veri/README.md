@@ -162,6 +162,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## report
 - `report_read(text, keys, *, optional_space=False, terminated_only=False)`: `{key: value}` for the `KEY: value` lines of a leaf report.
 - `report_values(text, key, *, occurrence="every", space="required", bullet=False, splitlines=False, strip=False)`: the values of `text`'s `key:` lines (str or bytes), each reader's own rule as options: `occurrence` `first`, `last` (value or None) or `every` (list); `space` `required`, `optional` or `kept` (a bare prefix, nothing removed); `bullet` lets a `- ` or `* ` precede the key; `splitlines` splits as `str.splitlines` rather than on `\n`; `strip` strips each line first.
+- `red_test_id(test_path, target)`: the Red case's id, `<target>` when it holds `::`, else `<test_path>::<target>`.
 
 ## requirements
 - `lists(path="REQUIREMENTS.md")`: the REQUIREMENTS.md files that exist. `tracked(name)`: git-tracked files of that name; RuntimeError when `git ls-files` fails.
@@ -999,7 +1000,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `summary(step)`: the step's ledger text without its trailing markers, as a commit subject reads it (the #431/#437 rule).
 - `branch_base(where, wt, n)`: the run's branch base as the conductor recorded it in the main working tree above `wt` (`run_pins`), each verdict launch's `--branch-base`; a record missing or unreadable is a `Stop` with exit 2 naming it (#4375).
 - `green_tick(where, wt, n, rev)`: the newest ledger commit reachable from `rev` that changes a ledger line, or `None`: the step's green tick, which `refactor-half.sh`'s touched files (#4510) and verify-refactor's `--step-green`, the bounds of its check 8 (#4544), read.
-- `red_test_id(test_path, target)`: the Red case's id, `<target>` when it holds `::`, else `<test_path>::<target>`.
 - `refresh(stage, wt, n, record, facts)`: `.tdd/issue-<n>-<record>` rewritten so each key of `facts` holds its committed source's value, one `record-refreshed` event of `stage` per rewritten key.
 - `gain(stage, wt, n, record, key, values, step)`: one `<key>=<value>` line added to `.tdd/issue-<n>-<record>` per value it lacks, for a key a record may hold more than once (step-close's `uncovered_spec`, #4029), one `record-refreshed` event each.
 - `read_by(stage, wt, n, step)`: the first stage of `seam_contract.READS[stage]` whose record names `step` by `ledger.same_step`, or `None`.

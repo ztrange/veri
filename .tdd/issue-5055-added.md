@@ -1,1 +1,1 @@
-- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states — AssertionError: imports against veri/README.md's directions: ['pin_target -> fused_step'] ⟦ci-repair⟧ ⟦criterion 3⟧
+- [x] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states — AssertionError: imports against veri/README.md's directions: ['pin_target -> fused_step'] ⟦ci-repair⟧ ⟦criterion 3⟧

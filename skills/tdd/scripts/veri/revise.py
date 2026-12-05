@@ -18,6 +18,7 @@ import pin_target
 import red_half
 import refactor_half
 import replaces_case
+import report as leaf_report
 import run_dir
 import tunables
 from next_pending_refactor import refactor_pending
@@ -365,7 +366,7 @@ def launch_pin(where, n, wt, settled, step, values, ids=None):
         extra = []
     fused.launch(where, wt, "verdict-pin", "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
                  "--branch-base", fused_step.branch_base(where, wt, n), *extra, "pin",
-                 SPEC % n, *(ids or [fused_step.red_test_id(values["test_path"], values["target_test"])]),
+                 SPEC % n, *(ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]),
                  env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-pin.reason",
                  err=".tdd/verify-pin.err")
 
@@ -437,11 +438,11 @@ def wrote_no_test(values):
 
 def frozen(wt, n, step, values):
     """tests-frozen.sh record of the step's Red case: True recorded; False its exit 1, its stdout the reason."""
-    red_test_id = fused_step.red_test_id(values["test_path"], values["target_test"])
+    red_test_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
     paths = [values["test_path"]]
     rerouted = rerouted_red(wt, n, step)
     if rerouted is not None:  # a rerouted case's revise: the step's own Red case stays the one checked (PRD 038.10)
-        red_test_id = fused_step.red_test_id(rerouted["test_path"], rerouted["target_test"])
+        red_test_id = leaf_report.red_test_id(rerouted["test_path"], rerouted["target_test"])
         paths = list(dict.fromkeys(rerouted["rerouted"] + paths))
     code, said, _ = fused.call(fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
                                *paths, cwd=wt)

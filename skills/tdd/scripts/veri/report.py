@@ -70,3 +70,8 @@ def report_read(text, keys, *, optional_space=False, terminated_only=False):
                 fields[key] = value
                 break
     return fields
+
+
+def red_test_id(test_path, target):
+    """The Red case's id: <target> when it names its file (`::`), else <test_path>::<target>."""
+    return target if "::" in target else test_path + "::" + target

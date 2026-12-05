@@ -10,6 +10,7 @@ import event_log
 import fused
 import fused_step
 import green_half as green_half_script
+import report as leaf_report
 import run_dir
 import seam_contract
 from ledger import handed_out, same_step
@@ -78,7 +79,7 @@ def refused(stage, pairs, values):
 def red_half(wt, n, values, step):
     target = values["target_test"]
     return ["test_path=" + values["test_path"], "target_test=" + target,
-            "red_test_id=" + fused_step.red_test_id(values["test_path"], target), "against_unmodified=FAILS"]
+            "red_test_id=" + leaf_report.red_test_id(values["test_path"], target), "against_unmodified=FAILS"]
 
 
 def green_half(wt, n, values, step):

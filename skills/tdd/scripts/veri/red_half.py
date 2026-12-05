@@ -10,6 +10,7 @@ import fused
 import fused_step
 import ledger
 import replaces_case
+import report as leaf_report
 import run_dir
 from ledger import handed_out
 
@@ -101,7 +102,7 @@ def finish(n, wt, step, values):
     """Red 2's record and Red 3's comments on the PASS path (RH9-RH12): the frozen tests recorded with the Red case,
     red-setup.sh's record, the tree checked, the Red and verify-red comments, and the settled file."""
     target = values["target_test"]
-    red_test_id = fused_step.red_test_id(values["test_path"], target)
+    red_test_id = leaf_report.red_test_id(values["test_path"], target)
     revised = values.get("revised")  # revise.sh recorded both on the revised report and posted verify-revised
     if not revised:
         fused.checked("2", fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,

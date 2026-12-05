@@ -12,6 +12,7 @@ import fused
 import fused_step
 import ledger
 import red_half
+import report as leaf_report
 import run_dir
 from ledger import handed_out
 
@@ -69,7 +70,7 @@ def run(n, report):
     red = fused_step.record(NAME, wt, n, step)
     if red is None:
         return 1
-    own = fused_step.red_test_id(red["test_path"], red["target_test"])
+    own = leaf_report.red_test_id(red["test_path"], red["target_test"])
     resumed = pending(wt, n, step)
     if resumed is None:
         at, values = launch(step_at, settled, report, own, red)
