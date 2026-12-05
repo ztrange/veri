@@ -98,8 +98,11 @@ def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record
 
     run_conductor.conduct("", "5164", dict(os.environ))
 
-    filled = dict(pair.split("=", 1) for pair in importlib.import_module("veri.harvest_usage").usage_pairs(record))
-    expected = dict(filled, issue="5164", actor="conductor", phase="", step="", event="usage")
+    expected = {"event": "usage", "issue": "5164", "actor": "conductor", "phase": "", "step": "",
+                "duration_ms": "228265", "duration_api_ms": "84513", "num_turns": "12", "total_cost_usd": "1.2345",
+                "input_tokens": "31", "output_tokens": "4200", "cache_read_input_tokens": "90000",
+                "cache_creation_input_tokens": "1500", "model": "claude-opus",
+                "model_usage": '{"claude-opus": {"costUSD": 1.2345}}'}
     found = {}
     for name, path in (("worktree", worktree / ".tdd" / "events.jsonl"),
                        ("journal", tmp_path / "home" / "runs" / "acme-widgets" / "5164.jsonl")):
@@ -109,7 +112,7 @@ def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record
                          if key not in ("ts", "awake", "attempt", "skill_commit")}
                         for row in rows if row["event"] == "usage"])
     appended = (["conductor-start", "usage"], [expected])
-    assert (filled["total_cost_usd"], found) == ("1.2345", {"worktree": appended, "journal": appended})
+    assert found == {"worktree": appended, "journal": appended}
 
 
 @pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
