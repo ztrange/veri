@@ -192,7 +192,7 @@ def _rejoined(pr, worktree, branch, stack, before, onto):
     """The rebased tip is the local <stack>'s own tip <onto>: the run adds no commit to it. Exit 3 when <onto> carries
     this run's `Veri-Joined: <pr> <branch>` trailer (a retry after an offline join whose cleanup failed), the branch put
     back to <before>; exit 2 otherwise. Either way nothing is amended and the stack does not move."""
-    shown = common.git(worktree, "show", "-s", "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", onto)
+    shown = common.git(worktree, "show", "-s", stack_branch.VERI_JOINED_FORMAT, onto)
     if shown.returncode:
         return checks.put_back(worktree, before, "git show %s failed (exit %d), so whether the run joined it is not "
                                "known" % (onto, shown.returncode))

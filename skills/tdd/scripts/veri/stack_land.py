@@ -63,7 +63,7 @@ def _closes(stack, default, cut):
     span = "origin/%s..%s" % (default, cut)
     named = re.findall(r"\(#(\d+)\)$", _read("git log of " + span, git.out, "log", "--format=%s", span), re.M)
     trailers = _read("git log of " + span, git.out, "log",
-                     "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", span)
+                     stack_branch.VERI_JOINED_FORMAT, span)
     offline = re.findall(r"^issue#(\d+) ", trailers, re.M)
     issues = list(dict.fromkeys(named + offline))
     joined = joined | {int(n) for n in offline}
