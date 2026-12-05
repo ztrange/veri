@@ -44,11 +44,8 @@ class Revise(Exception):
         self.phase = phase
 
 
-class Route(NamedTuple):
+class Route(NamedTuple("Route", [("report", str), ("own", str), ("red", dict)])):
     """What a reroute is asked to route: the verifier report, the step's own Red case id and red-half's record."""
-    report: str
-    own: str
-    red: dict
 
 
 def main(argv):
