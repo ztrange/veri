@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5081
 
-Wall time for the issue: 4386 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 9 of 10 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Wall time for the issue: 1284 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
+Steps done: 10 of 10 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5129.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $16.40 over 303 turns, in 9 sessions, on opus (estimate).
+Conductor own spending: $17.56 over 317 turns, in 9 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83480 tokens, largest 114883 tokens
 Conductor context: first turn 85115 tokens, largest 103755 tokens
@@ -20,7 +20,8 @@ Conductor context: first turn 83153 tokens, largest 109996 tokens
 Conductor context: first turn 83155 tokens, largest 116564 tokens
 Conductor context: first turn 66321 tokens, largest 68754 tokens
 Conductor context: first turn 69163 tokens, largest 70816 tokens
-Conductor context: first turn 71240 tokens, largest 80643 tokens
+Conductor context: first turn 71240 tokens, largest 82511 tokens
+Conductor context: first turn 83112 tokens, largest 118676 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -307,13 +308,27 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 278 | $0.02 | 69163 |
 | 279 | $0.03 | 70262 |
 | 280 | $0.02 | 70816 |
-| 281 | $0.02 | 71240 |
-| 282 | $0.02 | 72193 |
-| 283 | $0.02 | 73134 |
-| 284 | $0.03 | 74701 |
+| 281 | $0.03 | 71240 |
+| 282 | $0.03 | 72193 |
+| 283 | $0.03 | 73134 |
+| 284 | $0.04 | 74701 |
 | 285 | $0.03 | 76214 |
-| 286 | $0.04 | 79891 |
-| 287 | $0.02 | 80643 |
+| 286 | $0.06 | 79891 |
+| 287 | $0.03 | 80643 |
+| 288 | $0.03 | 81609 |
+| 289 | $0.04 | 82511 |
+| 290 | $0.52 | 83112 |
+| 291 | $0.03 | 85208 |
+| 292 | $0.06 | 90331 |
+| 293 | $0.10 | 100253 |
+| 294 | $0.03 | 101715 |
+| 295 | $0.06 | 106089 |
+| 296 | $0.04 | 108534 |
+| 297 | $0.03 | 109273 |
+| 298 | $0.03 | 110380 |
+| 299 | $0.03 | 111455 |
+| 300 | $0.04 | 113315 |
+| 301 | $0.07 | 118676 |
 
 #### Conductor comments, by family
 
@@ -338,7 +353,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 258 | 15.19 |
+| between | 272 | 16.36 |
 | plan | 1 | 0.19 |
 | verify-plan | 4 | 0.16 |
 | verify-diff | 12 | 0.45 |
@@ -355,11 +370,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 10 | 8 | 2 | 0 | 1316 | 766 | 126 | 132 | 106466 | 4354756 | 1024779 | 4.06 |
-| diff | 11 | 5 | 0 | 0 | 3774 | 380 | 92 | 150 | 54537 | 3268156 | 451272 | 2.00 |
+| plan | 11 | 9 | 2 | 0 | 1624 | 806 | 136 | 146 | 112055 | 4708426 | 1096392 | 4.33 |
+| diff | 12 | 6 | 0 | 0 | 4126 | 398 | 99 | 162 | 57022 | 3458011 | 488989 | 2.14 |
 | cover | 5 | 0 | 0 | 0 | 419 | 89 | 30 | 60 | 12740 | 732444 | 139868 | 0.55 |
 | transform | 10 | 5 | 0 | 0 | 2205 | 408 | 127 | 166 | 60675 | 4364672 | 634908 | 2.63 |
 | test-quality | 1 | 0 | 0 | 0 | 81 | 76 | 16 | 8 | 11476 | 206125 | 153924 | 0.52 |
+| branch | 1 | 1 | 0 | 0 | 266 | 42 | 14 | 14 | 6065 | 298678 | 71801 | 0.27 |
 
 #### REJECT outcomes
 
@@ -371,7 +387,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 21 | 18 | 2 | 0 | 3686 | 1035 | 203 | 242 | 145322 | 5911828 | 1395259 | 5.53 |
+| verifier | claude-sonnet-5-5 | 24 | 21 | 2 | 0 | 4612 | 1135 | 234 | 282 | 159461 | 6754031 | 1576390 | 6.21 |
 | developer | claude-sonnet-5-5 | 16 | 0 | 0 | 0 | 4109 | 684 | 188 | 274 | 100572 | 7014325 | 1009492 | 4.23 |
 
 #### Rework and waste, by phase
@@ -379,10 +395,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| diff | 0 | 0.00 | 3110 | 1.69 |
+| diff | 0 | 0.00 | 1138 | 1.37 |
 | cover | 0 | 0.00 | 141 | 0.23 |
 | transform | 0 | 0.00 | 980 | 0.93 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -397,7 +414,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | Move Functions of the online merge's tag cut and cleanup, `_merge_commit`, `_tag`, `_untag` and `_cleanup`, into a new `skills/tdd/scripts/veri/queued_merge_cleanup.py` placed in one group of `skills/tdd/scripts/veri/README.md`, no behaviour change and no test edited: true when `grep -c -E '^def _?(merge_commit|tag|untag|cleanup)\(' skills/tdd/scripts/veri/queued_merge_cleanup.py` prints 4, the same grep on `skills/tdd/scripts/veri/queued_merge.py` prints 0, and `wc -l skills/tdd/scripts/veri/queued_merge.py skills/tdd/scripts/veri/queued_merge_*.py | awk '$2 != "total" && $1 > 400 {print; bad = 1} END {exit bad}'` exits 0 ⟦criterion 1⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 92 | 28 | 42 | 13674 | 791268 | 147902 | 0.59 | unknown | n/a | n/a | n/a |  |  | full |
 | The branch adds no import of `queued_merge` to any module under `skills/tdd/scripts/veri/`, so the split has no import cycle: `grep -l -E '^(import queued_merge\b|from queued_merge import)' skills/tdd/scripts/veri/*.py` prints nothing ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 10 | 18 | 4423 | 181580 | 44410 | 0.17 | unknown | n/a | n/a | n/a |  |  | full |
 | The branch changes neither the shim `skills/tdd/scripts/queued-merge.sh` nor its process cases `skills/tdd/scripts/tests/py/test_queued_merge_process.py` nor `skills/tdd/SCRIPTS.md`: `git diff --exit-code origin/main...HEAD -- skills/tdd/scripts/queued-merge.sh skills/tdd/scripts/tests/py/test_queued_merge_process.py skills/tdd/SCRIPTS.md` exits 0 ⟦diff-checked⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 100 | 25 | 24 | 14835 | 350717 | 188652 | 0.66 | unknown | unknown | unknown | unknown |  |  | full |
-| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_queued_merge.py::test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry_whose_old_text_is_gone_merges_and_queued_merge_imports_no_mutation_record: only `queued_merge.py`'s imports are parsed, so a split module such as `queued_merge_cleanup` or `queued_merge_common` importing `mutation_record` would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 1 | 0 | 61 | 15 | 30 | 8476 | 365614 | 81167 | 0.32 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_queued_merge.py::test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry_whose_old_text_is_gone_merges_and_queued_merge_imports_no_mutation_record: only `queued_merge.py`'s imports are parsed, so a split module such as `queued_merge_cleanup` or `queued_merge_common` importing `mutation_record` would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 4 | 2 | 0 | 0 | 1 | 0 | 79 | 22 | 42 | 10961 | 555469 | 118884 | 0.46 | 568 | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -413,27 +430,27 @@ Stopped: nothing-structural
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 111 | 75 | 118 | 158 | 111 | 150 | 0 | 106 | 158 | 145 | 166 | 185 | 113 | 110 | 93 | 125 | 466 | 272 | 258 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 92 | 19 | 35 | 40 | 28 | 69 | 37 | 37 | 129 | 27 | 29 | 29 | 61 | 20 | 32 | 30 | 35 | 25 | 25 | 34 | 22 | 22 | 71 | 41 | 30 | 24 | 38 | 27 | 16 | 63 | 33 | 0 | 47 |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 111 | 75 | 118 | 158 | 111 | 150 | 0 | 106 | 158 | 145 | 166 | 185 | 113 | 110 | 93 | 125 | 466 | 272 | 258 | 173 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 92 | 19 | 35 | 40 | 28 | 69 | 37 | 37 | 129 | 27 | 29 | 29 | 61 | 20 | 32 | 30 | 35 | 25 | 25 | 34 | 22 | 22 | 71 | 41 | 30 | 24 | 38 | 27 | 16 | 63 | 33 | 0 | 47 | 28 |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 2327 |
-| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 1309 |
+| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 2757 |
+| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 1531 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 64 |
-| push | 25 | 25 | 0 | 0 | 0 | 0 | 55 |
+| push | 29 | 29 | 0 | 0 | 0 | 0 | 66 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 8 | 4 | 0 | 0 | 4 | 0 | 54 |
+| rebase | 10 | 6 | 0 | 0 | 4 | 0 | 96 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 391 | 516 | 245894 | 12926153 | 2404751 | 26.16 (estimate) |
+| total | 422 | 556 | 260033 | 13768356 | 2585882 | 28.00 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -443,5 +460,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 20 | 586384 | 74916 | 40 |
+| verifier | claude-sonnet-5-5 | 23 | 654690 | 93645 | 46 |
 | developer | claude-sonnet-5-5 | 16 | 237517 | 98648 | 32 |
