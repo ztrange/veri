@@ -50,8 +50,8 @@ def main(argv):
     try:
         with open(payload["transcript_path"]) as lines:
             rows = [json.loads(line) for line in lines]
-    except FileNotFoundError as exc:
-        entry.refuse(f"missing transcript: {exc}", prefix=PREFIX)
+    except (KeyError, OSError) as exc:
+        entry.refuse(f"unreadable transcript: {exc!r}", prefix=PREFIX)
         return 0
     turns, _cache_read, dollars = priced_turns(rows)
     if not turns:

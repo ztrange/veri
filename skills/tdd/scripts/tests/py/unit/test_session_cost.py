@@ -601,3 +601,37 @@ def test_a_stop_payload_whose_veri_home_is_a_regular_file_exits_0_with_at_most_o
     assert (code, out) == (0, "")
     assert len(err.splitlines()) <= 1
     assert home.read_text() == "not a directory\n"
+
+
+def test_a_stop_payload_whose_transcript_path_names_a_directory_exits_0_with_at_most_one_stderr_line_and_writes_no_file(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(tmp_path), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out) == (0, "")
+    assert len(err.splitlines()) <= 1
+    assert list(home.iterdir()) == []
+
+
+def test_a_stop_payload_lacking_transcript_path_exits_0_with_at_most_one_stderr_line_and_writes_no_file(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out) == (0, "")
+    assert len(err.splitlines()) <= 1
+    assert list(home.iterdir()) == []
