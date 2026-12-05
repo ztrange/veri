@@ -523,3 +523,15 @@ def test_a_stop_payload_whose_transcript_holds_no_priced_usage_appends_nothing_a
 
     assert (code, out, err) == (0, "", "")
     assert list(home.iterdir()) == []
+
+
+def test_an_unreadable_stop_payload_exits_0_with_at_most_one_stderr_line_and_writes_no_file(tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    home = tmp_path / "home"
+    home.mkdir()
+
+    code, out, err = run_cli(session_cost, [], stdin="not json {", env={"VERI_HOME": str(home)})
+
+    assert (code, out) == (0, "")
+    assert len(err.splitlines()) <= 1
+    assert list(home.iterdir()) == []

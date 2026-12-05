@@ -37,7 +37,11 @@ def main(argv):
     refused = entry.no_arguments(argv, USAGE)
     if refused:
         return refused
-    payload = json.load(sys.stdin)
+    try:
+        payload = json.load(sys.stdin)
+    except json.JSONDecodeError as exc:
+        entry.refuse(f"session-cost.sh: unreadable payload: {exc}")
+        return 0
     with open(payload["transcript_path"]) as lines:
         rows = [json.loads(line) for line in lines]
     turns, _cache_read, dollars = priced_turns(rows)
