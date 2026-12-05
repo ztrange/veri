@@ -25,6 +25,7 @@ TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
 NEW_SUFFIX = " (new)"
 SECTION_PREFIX = "## "
+ROW_MARK = "|"
 ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
@@ -55,7 +56,7 @@ def names_unit(heading, unit):
 
 def _unit_table_lines(issue, unit):
     rows = [line for heading, line in issue_requirements_lines(issue)
-            if names_unit(heading, unit) and line.startswith("|")]
+            if names_unit(heading, unit) and line.startswith(ROW_MARK)]
     return rows
 
 
@@ -80,7 +81,7 @@ def _rows_outside_requirements(issue, unit):
     for line in requirements.read_lines(issue):
         if line.startswith(SECTION_PREFIX):
             inside = line[len(SECTION_PREFIX):].strip() == unit
-        elif inside and line.startswith("|"):
+        elif inside and line.startswith(ROW_MARK):
             return True
     return False
 
@@ -91,7 +92,7 @@ def _refusal(issue, unit):
         return "Requirements heading names no existing unit: " + unknown
     if _rows_outside_requirements(issue, unit):
         return "rows for %s are not under ## Requirements" % unit
-    if any(heading is None and line.startswith("|") for heading, line in issue_requirements_lines(issue)):
+    if any(heading is None and line.startswith(ROW_MARK) for heading, line in issue_requirements_lines(issue)):
         return "a ## Requirements row is under no ### unit heading"
     if (any(line.strip() == REQUIREMENTS_HEADING for line in requirements.read_lines(issue))
             and not any(names_unit(h, unit) for h, _ in issue_requirements_lines(issue))):
@@ -148,7 +149,7 @@ def _listed_ids(path, unit):
 def _file_ids(path):
     """The IDs the table rows of every section of the list hold."""
     lines = requirements.read_lines(path) if os.path.exists(path) else []
-    return {row_id(line) for line in lines if line.startswith("|")}
+    return {row_id(line) for line in lines if line.startswith(ROW_MARK)}
 
 
 def _id_sections(path):
@@ -157,7 +158,7 @@ def _id_sections(path):
     for line in requirements.read_lines(path) if os.path.exists(path) else []:
         if line.startswith(SECTION_PREFIX):
             section = line[len(SECTION_PREFIX):]
-        elif line.startswith("|"):
+        elif line.startswith(ROW_MARK):
             holders[row_id(line)] = section
     return holders
 
@@ -183,7 +184,7 @@ def _move_table(unit, path):
     if start is None:
         return False
     end = next((n for n in range(start + 1, len(lines)) if lines[n].startswith(SECTION_PREFIX)), len(lines))
-    table = [line for line in lines[start:end] if line.startswith("|")]
+    table = [line for line in lines[start:end] if line.startswith(ROW_MARK)]
     if not table:
         return False
     _append_section(path, unit, table)
@@ -216,7 +217,7 @@ def _section_table_lines(lines, unit):
     for number, line in enumerate(lines):
         if line.startswith(SECTION_PREFIX):
             in_unit = line[len(SECTION_PREFIX):] == unit
-        elif in_unit and line.startswith("|"):
+        elif in_unit and line.startswith(ROW_MARK):
             yield number, line
 
 
