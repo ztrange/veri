@@ -7,21 +7,38 @@ import json
 import math
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import time
+import types
 
 import event
-import fused
 import git
 import github_outage
+import preflight_support
 import ready_check
 import run_dir
 import run_pins
 import run_records
 import stack_branch
 import tunables
+from preflight_support import (
+    CARRIED,
+    Stop,
+    call,
+    carried_lines,
+    checked,
+    detached,
+    issue_body,
+    label,
+    leased_push,
+    load_pending,
+    run_script,
+    save_pending,
+    script,
+    stopped,
+    wait_on,
+)
 
 USAGE = "usage: preflight.sh <n> <slug>"
 
@@ -36,99 +53,7 @@ STEPS = [
     (7, "size the hard timeout"),
 ]
 
-SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
-
-
-def script(name):
-    return os.path.join(SCRIPTS, name)
-
-
-def run_script(name, *args, cwd=None, env=None):
-    proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
-    return proc.returncode, proc.stdout, proc.stderr
-
-
-def label(name, *args):
-    return " ".join([os.path.basename(name), *args])
-
-
-def call(name, *args, cwd=None, env=None):
-    code, out, err = run_script(name, *args, cwd=cwd, env=env)
-    sys.stdout.write(label(name, *args) + " exit " + str(code) + "\n" + out)
-    sys.stderr.write(err)
-    return code, out, err
-
-
-class Stop(Exception):
-    def __init__(self, step, what, code):
-        self.step, self.what, self.code = step, what, code
-
-
-def checked(step, name, *args, ok=(0,), **kw):
-    code, out, _ = call(name, *args, **kw)
-    if code not in ok:
-        raise Stop(step, label(name, *args), code)
-    return out
-
-
-DETACH = script("detach-command.sh")
 BASELINE_FULL_TIER = script("baseline-full-tier.sh")
-
-
-def wait_on(name, wt, env):
-    return call(DETACH, "wait", name, cwd=wt, env=env)[0]
-
-
-def detached(name, cmd, wt, env):
-    checked(3, DETACH, "start", name, "sh", "-c", cmd, cwd=wt, env=env)
-    return wait_on(name, wt, env)
-
-
-def issue_body(n, wt):
-    body = checked(3, "gh", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", cwd=wt)
-    fd, body_file = tempfile.mkstemp(prefix="veri-preflight-body-")
-    with os.fdopen(fd, "w") as f:
-        f.write(body)
-    return body_file
-
-
-def pending_in(wt, n):
-    return run_dir.issue_file(wt, n, "-preflight-wait")
-
-
-def save_pending(wt, n, *fields):
-    """Record the wait preflight exits 3 on: its <fields>, the conductor it ran under (FC7), and what step 3 settled
-    before it (CARRIED), so a second call neither repeats nor loses it (RP8)."""
-    with open(pending_in(wt, n), "w") as f:
-        json.dump({"conductor": fused.conductor(wt), "fields": list(fields), "carried": CARRIED}, f)
-
-
-def load_pending(wt, n):
-    """The fields of the wait a first call recorded, CARRIED restored from it; None when there is no usable record. A
-    record another conductor wrote is removed: its wait would hand back a dead run's code (FC7)."""
-    try:
-        with open(pending_in(wt, n)) as f:
-            record = json.load(f)
-        fields, carried = record["fields"], record["carried"]
-        theirs = record.get("conductor")
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return None
-    if theirs != fused.conductor(wt):
-        os.remove(pending_in(wt, n))
-        return None
-    CARRIED.update(carried)
-    return fields
-
-
-def carried_lines():
-    """The `stray=` and `rebased_from=` lines a handed-back worktree carries (RP6, RP7)."""
-    return (["stray=" + path for path in CARRIED.get("stray", [])]
-            + (["rebased_from=" + CARRIED["rebased_from"]] if CARRIED.get("rebased_from") else []))
-
-
-def stopped(step, what, code):
-    sys.stdout.write("".join(line + "\n" for line in carried_lines()) + "stopped at %d %s\n" % (step, what))
-    return code
 
 
 def check_environment(answered=None):
@@ -290,12 +215,6 @@ def check_readiness(user_answer=""):
 HANDED_BACK = ("resume-clean.sh", "rebase-onto-default.sh", "event.sh resume-rebase",
                "tests-frozen.sh rerecord-rebased", "push-branch.sh --rebased-from")
 
-# What step 3 settles for the rest of the run (RP6, RP7): "run", resume or fresh; and for a handed-back worktree the
-# paths resume-clean.sh printed under "stray", and under "rebased_from" the pre-rebase sha when the rebase moved the
-# branch. Filled by one run of main().
-CARRIED = {}
-
-
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
     rebase onto the default branch and, when that moved the branch, mark it and re-record the frozen tests (RP4)."""
@@ -312,14 +231,6 @@ def handed_back(n, wt, ledger):
     checked(3, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
     checked(3, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
-
-
-def leased_push(wt, pre):
-    """Publish a resume rebase that moved the branch, once the fast tier is green: push-branch.sh leases on origin's
-    tracking ref only when the pre-rebase sha holds it, never a bare force, and only from a clean tree (RP5, RP10)."""
-    if checked(3, "git", "status", "--porcelain", cwd=wt).strip():
-        raise Stop(3, "tree-check", 1)
-    checked(3, script("push-branch.sh"), "--rebased-from=%s" % pre, cwd=wt)
 
 
 def recorded_base(n, wt, main):
@@ -621,6 +532,19 @@ def full_after(n, wt, fast, body_file, fast_began, code, detect, env):
         return started
     baseline, full, alone, began, reused, code = started
     return baseline, full, fast, alone, began, reused, code
+
+
+class _Preflight(types.ModuleType):
+    """An attribute set on preflight is set on each split-out module that defines the name too."""
+
+    def __setattr__(self, name, value):
+        super().__setattr__(name, value)
+        for module in (preflight_support,):
+            if name in vars(module):
+                setattr(module, name, value)
+
+
+sys.modules[__name__].__class__ = _Preflight
 
 
 if __name__ == "__main__":

@@ -953,6 +953,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `prd_report`: report.sh's renderer, run in-process.
 - `preflight-refused.sh`: record that preflight refused an issue.
 - `preflight.sh`: the checks before a run starts.
+- `preflight_support`: the process helpers, pending wait and carried state `preflight`'s modules share.
 - `plan-publish.sh`: SKILL.md step 2's fixed tail once the plan is written, in one call.
 - `run-start.sh`: SKILL.md step 1's fixed calls after preflight, in one call.
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
