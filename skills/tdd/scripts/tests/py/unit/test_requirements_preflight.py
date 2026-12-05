@@ -1,6 +1,7 @@
 """In-process cases for veri/requirements_preflight.py, the module requirements-preflight.sh is a shim over."""
 import importlib
 import os
+import re
 import subprocess
 
 import pytest
@@ -889,3 +890,13 @@ def test_a_digits_reword_row_id_new_to_the_unit_but_held_by_another_section_of_t
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, "EV183" in err) == (2, True), (code, out, err)
+
+
+def test_the_contradiction_grader_prompt_says_it_has_no_tools_and_judges_from_the_given_rows_alone_5193():
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+
+    prompt = requirements_preflight.contradiction_prompt("unit.md", ["A1: x"], ["| A2 | y | z |"])
+
+    said = (re.search(r"\bno tools\b", prompt, re.I) is not None,
+            re.search(r"\bjudge\b[^.]*\brows\b[^.]*\balone\b", prompt, re.I) is not None)
+    assert said == (True, True), prompt

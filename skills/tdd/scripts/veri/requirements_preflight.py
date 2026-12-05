@@ -31,7 +31,8 @@ GRADER = "grade-contradiction"
 def contradiction_prompt(unit, held, added):
     """The grader's prompt: the unit's held rows, the issue's new rows, and the CONTRADICTION reply protocol."""
     return ("An issue adds requirement rows to the unit %s. Say whether any new row contradicts a held row: "
-            "both cannot be true of the unit at once.\n\nHeld rows:\n%s\nNew rows:\n%s\n"
+            "both cannot be true of the unit at once. You have no tools: judge from the held and new rows below alone."
+            "\n\nHeld rows:\n%s\nNew rows:\n%s\n"
             "End your reply with one line per contradiction, `CONTRADICTION: <new-row-id> <held-row-id>`, "
             "or the single line `CONTRADICTION: none`.\n"
             % (unit, "".join(r + "\n" for r in held), "".join(r + "\n" for r in added)))
