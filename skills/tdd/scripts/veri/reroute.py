@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import sys
+from typing import NamedTuple
 
 import fused
 import fused_step
@@ -43,6 +44,13 @@ class Revise(Exception):
         self.phase = phase
 
 
+class Route(NamedTuple):
+    """What a reroute is asked to route: the verifier report, the step's own Red case id and red-half's record."""
+    report: str
+    own: str
+    red: dict
+
+
 def main(argv):
     if len(argv) != 2 or not argv[0].isdigit():
         sys.stderr.write(USAGE + "\n")
@@ -73,7 +81,7 @@ def run(n, report):
     own = leaf_report.red_test_id(red["test_path"], red["target_test"])
     resumed = pending(wt, n, step)
     if resumed is None:
-        at, values = launch(step_at, settled, report, own, red)
+        at, values = launch(step_at, settled, Route(report, own, red))
     else:
         at, values = resumed
     if at == values["leaf"]:
@@ -220,9 +228,10 @@ def pending(wt, n, step):
     return resumed
 
 
-def routed(step_at, report, own, red):
+def routed(step_at, route):
     """wrong-test-route.sh's (kind, rest) for a rerouted red; every other answer raises."""
     wt, n, step = step_at
+    report, own, red = route
     if report == REASON % "green" and fused_step.verify_switched_off(wt, n, "green"):
         raise fused.Stop("route", report + " with green switched off", 1)
     shown = fused.label("wrong-test-route.sh", "--spec", SPEC % n, report, own)
@@ -240,10 +249,11 @@ def routed(step_at, report, own, red):
     return kind, rest
 
 
-def launch(step_at, settled, report, own, red):
+def launch(step_at, settled, route):
     """The route, then the rerouted red: the `reroute` event, its prompt and its leaf launched (RRT2). (at, values)."""
     wt, n, step = step_at
-    kind, rest = routed(step_at, report, own, red)
+    report, own, red = route
+    kind, rest = routed(step_at, route)
     fused.mark("route", wt, n, step, "reroute", "kind=" + kind, "case=" + rest)
     phase = RUNS[kind]
     leaf = "develop-" + phase
