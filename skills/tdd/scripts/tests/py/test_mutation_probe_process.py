@@ -327,9 +327,11 @@ def test_issue_2900_before_state_probe_exits_2_without_running_the_command_when_
     git("add", ".")
     git("commit", "-q", "-m", "base")
     (tmp_path / "quote.txt").write_text("10\n")
+    (tmp_path / "untracked.txt").write_text("scratch\n")
     result = subprocess.run([str(PROBE), "--before", "abcdef1234567", "--keep", "test.sh", "--", "touch", "ran.marker"],
                             cwd=tmp_path, capture_output=True, text=True, timeout=20)
-    assert (result.returncode, (tmp_path / "ran.marker").exists()) == (2, False), result.stderr
+    assert (result.returncode, (tmp_path / "ran.marker").exists(), (tmp_path / "untracked.txt").exists()) == (
+        2, False, True), result.stderr
 
 
 @pytest.mark.process("git, mutation-probe.sh --before and the sh command it would run against a scratch repo")
