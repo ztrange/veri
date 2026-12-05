@@ -446,11 +446,13 @@ def test_4852_an_acceptance_criterion_holding_a_graded_unit_path_only_inside_a_l
     (tmp_path / "CLAUDE.md").write_text("Working notes.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## CLAUDE.md\n\n" + head + "| C1 | The notes name the tiers. | because |\n")
     issue = tmp_path / "issue.md"
-    issue.write_text("## Acceptance criteria\n\n- [ ] `docs/CLAUDE.md` and `MY_CLAUDE.md` state the widget rule.\n")
+    issue.write_text(
+        "## Requirements\n\nNo new rows.\n\n"
+        "## Acceptance criteria\n\n- [ ] `docs/CLAUDE.md` and `MY_CLAUDE.md` state the widget rule.\n")
 
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
-    assert (code, err) == (0, ""), (code, out, err)
+    assert (code, out, err) == (0, "", ""), (code, out, err)
 
 
 def test_4852_a_graded_unit_path_named_only_outside_the_acceptance_criteria_exits_0(tmp_path, run_cli):
