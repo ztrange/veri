@@ -221,7 +221,7 @@ def _drafted(issue, branch, stack):
     """Open <branch>'s draft pull request onto <stack> with step 2.3's body when GitHub lists none for it, printing
     `opened <pr-url> issue#<issue>`: True when it has one, False, named on stderr, when the listing or the creation
     gave no answer."""
-    listed = github.gh_api("repos/{owner}/{repo}/pulls?head={owner}:" + branch)
+    listed = github.gh_api(github.head_pulls_path(branch))
     try:
         found = json.loads(listed.stdout) if listed.returncode == 0 else None
     except ValueError:
