@@ -226,6 +226,17 @@ def pre_existing(sha, files):
     return 0
 
 
+def rebased_tip(ledger, red_file, sha):
+    code = insert(ledger, red_file)
+    if code == 1:
+        subprocess.run(["git", "reset", "--hard", sha])
+    elif code == 0:
+        lease = os.path.join(os.path.dirname(os.path.abspath(ledger)), "rebase-lease")
+        with open(lease, "w") as handle:
+            handle.write(sha + "\n")
+    return code
+
+
 def main(argv):
     if len(argv) >= 1 and argv[0] == "pre-existing":
         return pre_existing(argv[1] if len(argv) > 1 else "", argv[2:])
@@ -234,14 +245,7 @@ def main(argv):
     if len(argv) == 4 and argv[0] == "flake":
         return flake(argv[1], argv[2], argv[3])
     if len(argv) == 4 and argv[0] == "rebased-tip":
-        code = insert(argv[1], argv[2])
-        if code == 1:
-            subprocess.run(["git", "reset", "--hard", argv[3]])
-        elif code == 0:
-            lease = os.path.join(os.path.dirname(os.path.abspath(argv[1])), "rebase-lease")
-            with open(lease, "w") as handle:
-                handle.write(argv[3] + "\n")
-        return code
+        return rebased_tip(*argv[1:])
     if len(argv) == 3 and argv[0] == "insert":
         return insert(argv[1], argv[2])
     if len(argv) != 4 or argv[0] != "check":
