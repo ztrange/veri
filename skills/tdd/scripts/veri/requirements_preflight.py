@@ -111,7 +111,8 @@ def row_checks(issue, units):
                 rows.append(row)
         clashing += [skill_edit_step.row_id(r)
                      for r in skill_edit_step.clashes(rows, requirements.list_path(unit), unit)]
-        foreign += skill_edit_step.foreign_rows(rows, requirements.list_path(unit), unit.removesuffix(" (new)"))
+        foreign += skill_edit_step.foreign_rows(rows, requirements.list_path(unit),
+                                                unit.removesuffix(skill_edit_step.NEW_SUFFIX))
         contradicted += contradictions(unit, rows)
     return malformed, clashing, foreign, contradicted
 
