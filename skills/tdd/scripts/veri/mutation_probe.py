@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import entry
 import event
 import green_record
 import tunables
@@ -16,6 +17,10 @@ from event_log import run_keeping_journal
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
 MESSAGE_PREFIX = "mutation-probe.sh: "
+
+
+def refuse(message):
+    return entry.refuse(message, prefix=MESSAGE_PREFIX)
 
 
 def put(path, content):
@@ -106,15 +111,12 @@ def before_state(argv):
         return 2
     sha, keep, command = argv[1], argv[3], argv[5:]
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha):
-        sys.stderr.write(f"{MESSAGE_PREFIX}{sha} is not 7-40 lowercase hex\n")
-        return 2
+        return refuse(f"{sha} is not 7-40 lowercase hex")
     if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"], capture_output=True).returncode:
-        sys.stderr.write(f"{MESSAGE_PREFIX}{sha} does not resolve to a commit\n")
-        return 2
+        return refuse(f"{sha} does not resolve to a commit")
     restored = contents_at(sha, keep)
     if not restored:
-        sys.stderr.write(f"{MESSAGE_PREFIX}no file differs from {sha}\n")
-        return 2
+        return refuse(f"no file differs from {sha}")
     ran = run_both_bounded(
         lambda bound: control_run_fails({}, command, timeout=bound),
         lambda bound: run_with(restored, command, timeout=bound),
@@ -164,18 +166,15 @@ def main(argv):
     if domain:
         for address in re.findall(r"[^\s@]+@[^\s@]+", argv[1] + " " + argv[2]):
             if address.rsplit("@", 1)[1] != domain:
-                sys.stderr.write(f"{MESSAGE_PREFIX}{address} is outside the allowed address domain {domain}\n")
-                return 2
+                return refuse(f"{address} is outside the allowed address domain {domain}")
     path = Path(argv[0])
     saved = path.read_bytes()
     occurrences = saved.count(argv[1].encode())
     if occurrences > 1:
-        sys.stderr.write(f"{MESSAGE_PREFIX}{argv[1]} has {occurrences} occurrences, not one\n")
-        return 2
+        return refuse(f"{argv[1]} has {occurrences} occurrences, not one")
     mutated = saved.replace(argv[1].encode(), argv[2].encode())
     if mutated == saved:
-        sys.stderr.write(f"{MESSAGE_PREFIX}file not mutated\n")
-        return 2
+        return refuse("file not mutated")
     ran = run_control_then_mutated(path, saved, mutated, argv[4:])
     if ran is None:
         return 2
@@ -183,5 +182,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
