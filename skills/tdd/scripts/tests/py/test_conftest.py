@@ -482,9 +482,9 @@ def test_a_process_case_that_starts_push_branch_sh_into_its_backoff_without_veri
         "import pytest\n"
         "@pytest.mark.process('push-branch.sh pushing to an unreachable origin')\n"
         "def test_probe():\n"
-        "    env = {**os.environ, 'VERI_PUSH_RETRIES': '1', 'VERI_ISSUE': '1376', 'VERI_ACTOR': 'conductor'}\n"
+        "    env = {**os.environ, 'VERI_HOME': %r, 'VERI_PUSH_RETRIES': '1', 'VERI_ISSUE': '1376', 'VERI_ACTOR': 'conductor'}\n"
         "    subprocess.run([%r], cwd=%r, env=env, capture_output=True)\n"
-        % (str(pathlib.Path(__file__).resolve().parents[2] / "push-branch.sh"), str(repo)))
+        % (os.environ["VERI_HOME"], str(pathlib.Path(__file__).resolve().parents[2] / "push-branch.sh"), str(repo)))
 
     ran = child_pytest(tmp_path, probe, os.environ)
 
