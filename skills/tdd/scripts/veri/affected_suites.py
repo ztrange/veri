@@ -234,15 +234,37 @@ def process_files_of(name):
     return process_files_naming(name) or [p for user in importers(name) for p in process_files_naming(user)]
 
 
+def skill_suites(f, revisions):
+    if f != "skills/tdd/SKILL.md" or not revisions:
+        return []
+    section = edited_section(f, revisions)
+    if section:
+        return pytest_readers(forms(*section)) + pytest_whole_readers()
+    return pytest_skill_readers()
+
+
+def prompt_suites():
+    names = ("py/test_build_develop_prompt_process.py", "py/test_build_verify_prompt_process.py",
+             "py/unit/test_build_develop_prompt.py", "py/unit/test_build_verify_prompt.py")
+    renderers = [existing(SCRIPTS + "/tests/" + n) for n in names]
+    return [s for found in renderers for s in found]
+
+
+def lib_suites(f):
+    line = sourcing(basename(f).encode(), rb"(\\)?")
+    found = []
+    for script in suites(SCRIPTS + "/*.sh"):
+        if has_line(script, line):
+            found += suite_of(script)
+    return found
+
+
 def suite_of(f, revisions=None):
     def match(*patterns):
         return any(fnmatch.fnmatchcase(f, p) for p in patterns)
 
     if match("CLAUDE.md", "Makefile", "skills/*/SKILL.md"):
-        section = f == "skills/tdd/SKILL.md" and revisions and edited_section(f, revisions)
-        if section:
-            return pytest_readers(forms(*section)) + pytest_whole_readers()
-        return pytest_skill_readers() if f == "skills/tdd/SKILL.md" and revisions else []
+        return skill_suites(f, revisions)
     if f == "README.md":
         return [p for p, text in pytest_texts() if b"README.md" in text]
     if f == SCRIPTS + "/veri/README.md":
@@ -255,17 +277,9 @@ def suite_of(f, revisions=None):
     if match(SCRIPTS + "/tests/fixtures/*"):
         return []
     if match(SCRIPTS + "/prompts/*.md"):
-        names = ("py/test_build_develop_prompt_process.py", "py/test_build_verify_prompt_process.py",
-                 "py/unit/test_build_develop_prompt.py", "py/unit/test_build_verify_prompt.py")
-        renderers = [existing(SCRIPTS + "/tests/" + n) for n in names]
-        return [s for found in renderers for s in found]
+        return prompt_suites()
     if match(SCRIPTS + "/lib/*.sh"):
-        line = sourcing(basename(f).encode(), rb"(\\)?")
-        found = []
-        for script in suites(SCRIPTS + "/*.sh"):
-            if has_line(script, line):
-                found += suite_of(script)
-        return found
+        return lib_suites(f)
     if match(VERI_MODULES, SCRIPTS + "/tests/leg/*.py"):  # tests/leg/: the pytest leg, out of veri/ (#4051)
         name = basename(f, ".py")
         return pytest_files_of(name)
