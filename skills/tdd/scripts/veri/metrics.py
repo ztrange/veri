@@ -165,18 +165,6 @@ def start_session(opened):
     opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[])
 
 
-def close_unended(sessions, turn_rows, opened):
-    count_families(turn_rows, opened["families"], None)
-    turn_rows.turns += [[at, own, dollars if opened["priced"] else None]
-                        for at, own, dollars, _base in opened["turns_of"]]
-    if opened["turns"]:
-        sessions.append({"total_cost_usd": opened["cost"] if opened["priced"] else None,
-                         "num_turns": opened["turns"], "open": True})
-    if opened["contexts"]:
-        turn_rows.session_contexts.append(opened["contexts"])
-    start_session(opened)
-
-
 def result_session(record, sessions, shown_turns):
     """(the session a `result` record closes, the record with this session's own cost). A wake of the last of
     `sessions` takes that one out of the list and into the session returned."""
@@ -209,15 +197,38 @@ def share_session_cost(turn_rows, opened, total):
         turn_rows.estimated = True
 
 
-def take_result(record, sessions, turn_rows, opened):
-    session, record = result_session(record, sessions, len(opened["turns_of"]))
-    sessions.append(session)
-    count_families(turn_rows, opened["families"], (record.get("usage") or {}).get("output_tokens"))
-    share_session_cost(turn_rows, opened, record.get("total_cost_usd"))
-    turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
-    if opened["contexts"]:
-        turn_rows.session_contexts.append(opened["contexts"])
-    start_session(opened)
+class ConductorLog:
+    """The sessions a conductor's stream log has closed so far, its turns as `TurnRows`, and the session it is in."""
+
+    def __init__(self):
+        self.sessions = []
+        self.turn_rows = TurnRows()
+        self.opened = {}
+        start_session(self.opened)
+
+    def close_unended(self):
+        opened, turn_rows = self.opened, self.turn_rows
+        count_families(turn_rows, opened["families"], None)
+        turn_rows.turns += [[at, own, dollars if opened["priced"] else None]
+                            for at, own, dollars, _base in opened["turns_of"]]
+        if opened["turns"]:
+            self.sessions.append({"total_cost_usd": opened["cost"] if opened["priced"] else None,
+                                  "num_turns": opened["turns"], "open": True})
+        self.end_session()
+
+    def take_result(self, record):
+        opened, turn_rows = self.opened, self.turn_rows
+        session, record = result_session(record, self.sessions, len(opened["turns_of"]))
+        self.sessions.append(session)
+        count_families(turn_rows, opened["families"], (record.get("usage") or {}).get("output_tokens"))
+        share_session_cost(turn_rows, opened, record.get("total_cost_usd"))
+        turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
+        self.end_session()
+
+    def end_session(self):
+        if self.opened["contexts"]:
+            self.turn_rows.session_contexts.append(self.opened["contexts"])
+        start_session(self.opened)
 
 
 def repeated_message(names, earlier, turn_rows, open_family_rows):
@@ -275,11 +286,8 @@ def conductor_sessions(issue, path):
     """The conductor's sessions read off its stream log, and its turns as `TurnRows`. A session ends at its `result`
     record; one a `system` `init` record or the log's end finds without one (killed, or still going) is kept as an
     open session priced from its own turns' usage."""
-    sessions = []
-    turn_rows = TurnRows()
+    log = ConductorLog()
     seen_ids = {}
-    opened = {}
-    start_session(opened)
     with contextlib.suppress(OSError):
         with open(main_checkout_file(path, "conductor-%s.log" % issue)) as stream_log:
             for text in stream_log:
@@ -288,14 +296,14 @@ def conductor_sessions(issue, path):
                     if not isinstance(record, dict):
                         continue
                     if record.get("type") == "system" and record.get("subtype") == "init":
-                        close_unended(sessions, turn_rows, opened)
+                        log.close_unended()
                     elif record.get("type") == "result":
-                        take_result(record, sessions, turn_rows, opened)
+                        log.take_result(record)
                         seen_ids = {key: kept for key, kept in seen_ids.items() if kept}
                     elif record.get("type") == "assistant":
-                        take_assistant(record, turn_rows, opened, seen_ids)
-        close_unended(sessions, turn_rows, opened)
-    return sessions, turn_rows
+                        take_assistant(record, log.turn_rows, log.opened, seen_ids)
+        log.close_unended()
+    return log.sessions, log.turn_rows
 
 
 def unmatched_sessions(sessions, lines):
