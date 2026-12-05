@@ -371,6 +371,18 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   report committed before the PR is readied (`DRAFT-PR.md` sub-step 2) ends at that line; `--json` reads `done` alone. Every figure in it is a number, or `null` when
   it is not known, never a zero standing for unknown; the object holds counts and sums, and no rate. Any other argument
   after the issue number is exit 2, the usage line on stderr and nothing on stdout.
+- `$S/session-cost.sh` — the `Stop` hook `vdev`'s frontmatter declares: records what the session has spent so far. It
+  takes no argument and reads the hook's JSON payload on stdin, using its `session_id`, `transcript_path` and `cwd`.
+  It prices the whole transcript with the function `metrics.session_spend` prices with and appends one JSON line to
+  `$VERI_HOME/sessions/<session_id>.jsonl` (`VERI_HOME` defaulting to `~/.veri`), creating the directory, with the keys
+  `event` (`session-cost`), `ts` (epoch seconds), `session` (the session id), `command` (the leading slash command
+  of the transcript's first user message), `turns` and `cost_usd` (cumulative over the transcript), `issues` (the
+  issue numbers of every `run-conductor.sh <n>` the session's tool calls ran, comma-joined ascending, empty when none),
+  `repo` (the `owner/repo` of the `cwd` clone's `origin` remote, empty without one) and `checkpoint` (`stop`). A
+  `stop` line is appended only when it changes something: when the file's last line already holds the same `cost_usd`
+  nothing is appended, and a transcript with no priced usage appends nothing and creates no file. It always exits
+  **0**, since a `Stop` hook's exit 2 would block the session: an unreadable payload, a missing or unreadable
+  transcript, an unwritable directory or any other failure appends nothing and writes at most one line to stderr.
 - `$S/over-budget.sh <tier> <seconds> <usual>` — say whether one recorded test-command run
   was slow enough to be worth a word: **exit 0** = over budget, **exit 1** = not, **exit 2** =
   `VERI_UNIT_BUDGET` or `VERI_TIME_WARN_RATIO` cannot be read (the same misconfiguration
