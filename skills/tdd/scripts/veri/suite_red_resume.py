@@ -176,7 +176,7 @@ def red_cases(command, name, cwd):
 
 def pre_existing(sha, files):
     """Rerun each red test file alone on the rebased tip and on <sha>, in a temporary detached worktree; exit 0 when
-    every case red on the tip is red on <sha> too."""
+    every case red on the tip is red on <sha> too, exit 3 when every file passes alone on the tip."""
     if not SHA_RE.fullmatch(sha) or not files:
         print(USAGE, file=sys.stderr)
         return 2
@@ -214,8 +214,9 @@ def pre_existing(sha, files):
     if new:
         return 1
     if not old:
-        complain("no case is red on the rebased tip when its red files rerun alone: nothing to show pre-existing")
-        return 1
+        for name in files:
+            complain(f"{name} passes alone on the rebased tip")
+        return 3
     print("".join(case + "\n" for case in old), end="")
     return 0
 
