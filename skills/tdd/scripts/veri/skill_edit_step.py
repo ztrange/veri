@@ -534,6 +534,16 @@ def _author_attempts(job, verdict, snapshot):
     return graded, said
 
 
+def foreign_rows(rows, path, unit):
+    """The lines refusing each row whose ID is new to the unit but held by another section of the list, save a row
+    whose Requirement and Why the unit holds under any ID."""
+    listed, sections = _listed_ids(path, unit), _id_sections(path)
+    held = _unit_held_texts(path, unit)
+    return ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
+            % (own, sections[own]) for r in rows for own in [row_id(r).removesuffix(REWORD)]
+            if own in sections and own not in listed and _full_text(r) not in held]
+
+
 def _complaints(argv):
     """The lines refusing the request, none when it is sound."""
     if len(argv) < 2:
@@ -559,11 +569,7 @@ def _complaints(argv):
                   for pair in _duplicated_rewords(issue_rows, path, unit)]
     if duplicated:
         return duplicated
-    listed, sections = _listed_ids(path, unit), _id_sections(path)
-    held = _unit_held_texts(path, unit)
-    foreign = ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
-               % (own, sections[own]) for r in issue_rows for own in [row_id(r).removesuffix(REWORD)]
-               if own in sections and own not in listed and _full_text(r) not in held]
+    foreign = foreign_rows(issue_rows, path, unit)
     if foreign:
         return foreign
     texts = listed_texts(path, unit)
