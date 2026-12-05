@@ -518,3 +518,74 @@ def test_5157_a_timed_out_control_run_ends_with_the_probes_own_refusal_and_no_in
     target, code, err = probe_under_a_one_second_bound(tmp_path, "sh", "-c", "exec sleep 30")
     timed_out = any("control run" in line and "VERI_MUTATION_PROBE_TIMEOUT" in line for line in err.splitlines())
     assert (code, timed_out, "UnboundLocalError" in err) == (2, True, False), err
+
+
+@pytest.mark.process("git, mutation-probe.sh --before and the sh command it runs, which sleeps on the before-state files only")
+def test_5157_a_before_state_run_that_outlives_the_probe_timeout_exits_2_naming_the_run_and_bound_and_restores_the_swapped_files(tmp_path):
+    def git(*words):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
+                              capture_output=True, text=True, timeout=20, check=True).stdout
+    new_repo(tmp_path)
+    (tmp_path / "quote.txt").write_text("0\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").strip()
+    (tmp_path / "quote.txt").write_text("10\n")
+    (tmp_path / "added.txt").write_text("added\n")
+    (tmp_path / "test.sh").write_text("if grep -qx 0 quote.txt; then sleep 30; fi\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "feature")
+    probe = subprocess.Popen(
+        [str(PROBE), "--before", base, "--keep", "test.sh", "--", "sh", "test.sh"],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        try:
+            _, err = probe.communicate(timeout=10)
+            code = probe.returncode
+        except subprocess.TimeoutExpired:
+            code, err = "still running after 10 s", ""
+    finally:
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+            probe.communicate()
+    named = any("mutated run" in line and re.search(r"(?<!\d)1(?!\d)", line) for line in err.splitlines())
+    tree = {name: (tmp_path / name).read_text() if (tmp_path / name).exists() else None for name in ("quote.txt", "added.txt")}
+    assert (code, named, tree) == (2, True, {"quote.txt": "10\n", "added.txt": "added\n"}), err
+
+
+@pytest.mark.process("git, mutation-probe.sh --before run twice and the sh command it runs, which prints or sleeps on the before-state files only")
+def test_5157_a_before_state_run_relays_its_output_within_the_bound_and_past_it_ends_with_only_the_probes_own_refusal(tmp_path):
+    def git(*words):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
+                              capture_output=True, text=True, timeout=20, check=True).stdout
+    new_repo(tmp_path)
+    (tmp_path / "quote.txt").write_text("0\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").strip()
+    (tmp_path / "quote.txt").write_text("10\n")
+    (tmp_path / "prints.sh").write_text("if grep -qx 0 quote.txt; then printf 'out\\nlast'; printf 'err\\nend' >&2; fi\n")
+    (tmp_path / "sleeps.sh").write_text("if grep -qx 0 quote.txt; then exec sleep 30; fi\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "feature")
+    within = subprocess.run([str(PROBE), "--before", base, "--keep", "prints.sh", "--", "sh", "prints.sh"],
+                            cwd=tmp_path, capture_output=True, timeout=20)
+    assert (within.returncode, within.stdout, within.stderr) == (1, b"out\nlast", b"err\nend")
+    probe = subprocess.Popen(
+        [str(PROBE), "--before", base, "--keep", "sleeps.sh", "--", "sh", "sleeps.sh"],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        try:
+            _, err = probe.communicate(timeout=10)
+            code = probe.returncode
+        except subprocess.TimeoutExpired:
+            code, err = "still running after 10 s", ""
+    finally:
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+            probe.communicate()
+    refused = any("mutated run" in line and "VERI_MUTATION_PROBE_TIMEOUT" in line for line in err.splitlines())
+    internal = "UnboundLocalError" in err or "Traceback" in err or "internal error" in err
+    assert (code, refused, internal) == (2, True, False), err

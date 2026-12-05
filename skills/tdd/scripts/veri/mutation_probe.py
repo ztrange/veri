@@ -1,5 +1,6 @@
 """mutation-probe.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
 import re
 import signal
 import subprocess
@@ -15,6 +16,16 @@ USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
 
 
+def run_in_own_group(command, timeout, **kwargs):
+    with subprocess.Popen(command, start_new_session=True, **kwargs) as process:
+        try:
+            out, err = process.communicate(timeout=timeout)
+        except BaseException:
+            os.killpg(process.pid, signal.SIGKILL)
+            raise
+    return subprocess.CompletedProcess(command, process.returncode, out, err)
+
+
 def run_with(contents, command, **kwargs):
     saved = {path: path.read_bytes() if path.exists() else None for path in contents}
     try:
@@ -23,7 +34,7 @@ def run_with(contents, command, **kwargs):
                 path.unlink(missing_ok=True)
             else:
                 path.write_bytes(content)
-        return run_keeping_journal(lambda: subprocess.run(command, **kwargs))
+        return run_keeping_journal(lambda: run_in_own_group(command, **kwargs))
     finally:
         for path, content in saved.items():
             if content is None:
@@ -46,6 +57,11 @@ def control_held_green(command):
     if not top:
         return False
     return green_record.held_green(top, command, green_record.lock(top))
+
+
+def refuse_outlived(run, bound):
+    sys.stderr.write(f"mutation-probe.sh: the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
+    return 2
 
 
 def before_state(argv):
@@ -71,7 +87,11 @@ def before_state(argv):
         return 2
     if control_run_fails({}, command):
         return 2
-    returncode = run_with(restored, command).returncode
+    bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
+    try:
+        returncode = run_with(restored, command, timeout=bound).returncode
+    except subprocess.TimeoutExpired:
+        return refuse_outlived("mutated", bound)
     if returncode == 0:
         return 1
     return 0
@@ -106,10 +126,10 @@ def main(argv):
         if not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:], timeout=bound):
             return 2
         run = "mutated"
-        ran = run_with({path: mutated}, argv[4:], capture_output=True, text=True, timeout=bound)
+        pipe = subprocess.PIPE
+        ran = run_with({path: mutated}, argv[4:], stdout=pipe, stderr=pipe, text=True, timeout=bound)
     except subprocess.TimeoutExpired:
-        sys.stderr.write(f"mutation-probe.sh: the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
-        return 2
+        return refuse_outlived(run, bound)
     sys.stdout.write(ran.stdout)
     sys.stderr.write(ran.stderr)
     if ran.returncode == 0:
