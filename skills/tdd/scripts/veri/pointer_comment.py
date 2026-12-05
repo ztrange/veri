@@ -28,7 +28,7 @@ def branch():
 def pr_url(name):
     if name == "none":
         return "none"
-    pulls = github.rest_items("repos/{owner}/{repo}/pulls?state=all&per_page=100&head={owner}:%s" % name)
+    pulls = github.rest_items(github.head_pulls_path(name, "state=all&per_page=100&"))
     return next((p.get("html_url") or p.get("url") for p in pulls if (p.get("head") or {}).get("ref") == name), "none")
 
 
