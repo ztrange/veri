@@ -151,3 +151,19 @@ def test_issue_5135_a_green_run_that_modifies_an_untracked_file_records_nothing(
 
     assert (first[0], second[0], (root / "stray").read_text(), recorded) == (0, 0, "s\nedited\nedited\n", False)
     assert ("reused the green run" in second[1], starts.read_text()) == (False, "ran\nran\n")
+
+
+@pytest.mark.process("real git comparing the trees and a real sh -c run as the wrapped command")
+def test_5135_a_tracked_edit_after_a_recorded_run_that_created_a_file_reruns(tmp_path, run_cli, timed_test_run):
+    root = new_repo(tmp_path / "repo")
+    commit_all(root, "c", **{".gitignore": ".tdd/\n", "tracked": "t\n"})
+    starts = tmp_path / "starts"
+    argv = ["fast", "", "sh", "-c", 'echo ran >> "$1"; echo x > artifact', "sh", str(starts)]
+
+    first = run_cli(timed_test_run, argv, cwd=root)
+    recorded = (root / ".tdd" / "test-records" / "repo.json").exists()
+    (root / "tracked").write_text("edited\n")
+    second = run_cli(timed_test_run, argv, cwd=root)
+
+    assert (first[0], second[0], recorded) == (0, 0, True)
+    assert ("reused the green run" in second[1], starts.read_text()) == (False, "ran\nran\n")
