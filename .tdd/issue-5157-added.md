@@ -1,0 +1,1 @@
+- [ ] In `--before` mode, a control run on the working-tree files that outlives `VERI_MUTATION_PROBE_TIMEOUT` makes `mutation-probe.sh` exit 2, stderr naming the control run and the bound, the working-tree files untouched ⟦criterion 2⟧
