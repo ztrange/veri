@@ -584,11 +584,7 @@ def conduct(text, issue, env, claim=None):
             reader.join()
             os.close(terminal)
         result = collectors.results[-1] if collectors.results else None
-        records = collectors.records
-        if records and "usage" in records[-1]:
-            with contextlib.suppress(SystemExit):
-                event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
-                           "usage", harvest_usage.usage_pairs(records[-1]), rewrite_metrics=True)
+        record_conductor_usage(issue, collectors.records)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
         code = 127
@@ -622,6 +618,13 @@ def conduct(text, issue, env, claim=None):
         except github.NoAnswer:
             sys.stderr.write("run-conductor: needs-user comment on issue #%s was refused by GitHub\n" % issue)
     return 141 if code == 0 and collectors.unread else code
+
+
+def record_conductor_usage(issue, records):
+    if records and "usage" in records[-1]:
+        with contextlib.suppress(SystemExit):
+            event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
+                       "usage", harvest_usage.usage_pairs(records[-1]), rewrite_metrics=True)
 
 
 def relay(stream, terminal, collectors):
