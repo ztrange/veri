@@ -110,8 +110,8 @@ def tip_checks(worktree, stack):
 
 
 def stack_red(worktree):
-    """stack-red.sh run in <worktree>: (exit code, its stdout), its stderr passed through. Bounded like queued_merge's
-    _track."""
+    """stack-red.sh run in <worktree>: (exit code, its stdout), its stderr passed through. Bounded like
+    queued_merge_join's _track."""
     run = common.bounded([os.path.join(common.SCRIPTS, "stack-red.sh")], common.NETWORK, cwd=worktree,
                          stdout=subprocess.PIPE, text=True)
     return run.returncode, run.stdout or ""
