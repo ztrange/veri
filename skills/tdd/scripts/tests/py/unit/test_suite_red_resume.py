@@ -1005,6 +1005,17 @@ def test_pre_existing_exits_3_naming_each_file_as_passing_alone_when_every_named
         assert any(name in line and "alone" in line and "pass" in line for line in err.splitlines()), err
 
 
+def test_pre_existing_exits_1_naming_the_case_red_alone_beside_a_file_passing_alone_on_the_rebased_tip_5167(run_cli, tmp_path, fake_processes):
+    green = (0, "== 3 passed in 0.1s ==\n")
+    code, out, err, _ = _pre_existing_case(
+        run_cli, tmp_path, fake_processes,
+        {"tests/test_a.py": (green, green), "tests/test_b.py": (_red("tests/test_b.py::test_z"), green)},
+        ["abc1234", "tests/test_a.py", "tests/test_b.py"])
+
+    assert (code, out) == (1, "")
+    assert "tests/test_b.py::test_z is not red on abc1234" in err
+
+
 def test_5127_pre_existing_counts_a_red_file_the_pre_rebase_sha_does_not_hold_as_new_without_running_it_there(run_cli, tmp_path, fake_processes):
     code, _, err, calls = _pre_existing_case(
         run_cli, tmp_path, fake_processes,
