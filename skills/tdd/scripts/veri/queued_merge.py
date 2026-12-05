@@ -20,7 +20,7 @@ import queued_merge_offline as offline
 import run_dir
 import stack_branch
 import tunables
-from github import NoAnswer, TimedOut, gh_json_page, run_gh
+from github import FIRST_PULL_URL, NoAnswer, TimedOut, gh_json_page, head_pulls_path, run_gh
 
 USAGE = green.USAGE
 SCRIPTS = paths.resolved_scripts_of(__file__)
@@ -202,8 +202,7 @@ def main(argv):
     issue = run_dir.branch_issue(branch)
     by_issue = issue is not None and pr == "issue#" + issue  # branch_issue is digits only: no second digit check
     if by_issue and not offline.outage(worktree):
-        pr = run_gh("api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q",
-                    ".[0].html_url // empty").stdout.strip()
+        pr = run_gh("api", head_pulls_path(branch), "-q", FIRST_PULL_URL).stdout.strip()
         if not pr:
             print("no pull request has the head %s; stack-recover.sh opens it" % branch, file=sys.stderr)
             return 2
