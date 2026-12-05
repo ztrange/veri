@@ -24,44 +24,6 @@ USAGE = "usage: stack-land.sh [--now]"
 RULES = r"base branch policy|Repository rule violations"
 
 
-def _in(worktree, *args):
-    return git.git("-C", worktree, *args, capture_output=True, text=True)
-
-
-def _holder(worktree, stack):
-    """The worktree <stack> is checked out in, "" when none is; None when `git worktree list` fails."""
-    listed = _in(worktree, "worktree", "list", "--porcelain")
-    if listed.returncode:
-        return None
-    for block in listed.stdout.split("\n\n"):
-        lines = block.splitlines()
-        if lines and "branch refs/heads/" + stack in lines:
-            return lines[0].removeprefix("worktree ")
-    return ""
-
-
-def local_stack(worktree, stack):
-    """The local <stack>'s sha, created at origin/<stack> as last fetched when absent: (sha, None), or ("", refusal)."""
-    holder = _holder(worktree, stack)
-    if holder is None:
-        return "", "git worktree list failed, so whether %s is checked out is not known" % stack
-    if holder:
-        return "", "the local %s is checked out in %s, a second writer" % (stack, holder)
-    fetched = _in(worktree, "rev-parse", "--verify", "refs/remotes/origin/" + stack).stdout.strip()
-    if not fetched:
-        return "", "origin/%s does not resolve as last fetched" % stack
-    onto = _in(worktree, "rev-parse", "--verify", "refs/heads/" + stack).stdout.strip()
-    if not onto:
-        made = _in(worktree, "branch", stack, fetched)
-        if made.returncode:
-            return "", "creating the local %s at origin/%s %s failed (exit %d): %s" % (
-                stack, stack, fetched, made.returncode, " ".join(made.stderr.split())[:200])
-        return fetched, None
-    if _in(worktree, "merge-base", "--is-ancestor", fetched, onto).returncode:
-        return "", "the local %s at %s does not descend from origin/%s at %s" % (stack, onto, stack, fetched)
-    return onto, None
-
-
 def _pulls_onto(stack):
     """The urls of the open pull requests whose base is <stack>, kept only when the answer itself names <stack> as the
     base ref and the pull request's head is in this repository (Pull.cross_repository): a fork's, which anyone can open,
