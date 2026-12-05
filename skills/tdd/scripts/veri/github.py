@@ -696,6 +696,13 @@ def pulls_in(text):
     return [_pull(raw) for raw in json_documents.items(text)]
 
 
+FIRST_PULL_URL = ".[0].html_url // empty"
+
+
+def head_pulls_path(branch, query=""):
+    return "repos/{owner}/{repo}/pulls?" + query + "head={owner}:" + branch
+
+
 def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None):
     """The pull request listing as text, REST pages concatenated, for a caller that decides over a
     partial answer (NoAnswer.answer) or a list that is not JSON; open_pulls reads it. <fields> are the
