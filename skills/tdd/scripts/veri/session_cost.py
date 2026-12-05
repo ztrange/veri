@@ -30,7 +30,7 @@ def main(argv):
     issues = {int(number)
               for row in rows if row["type"] == "assistant"
               for block in row["message"].get("content", []) if block["type"] == "tool_use"
-              for number in re.findall(r'run-conductor\.sh["\']? (\d+)', block["input"].get("command", ""))}
+              for number in re.findall(r'run-conductor\.sh["\']? (\d+)(?![\d>])', block["input"].get("command", ""))}
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
