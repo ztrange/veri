@@ -1,0 +1,4 @@
+### `suite-red-resume.sh pre-existing <sha> <file>…` where every named file passes alone on the rebased tip exits 3 and names each file on stderr as passing alone, not exit 1, pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` ⟦criterion 1⟧
+- Long Function: Extract Function — `pre_existing` in `skills/tdd/scripts/veri/suite_red_resume.py` has a body over 30 lines; extract the per-file rerun loop and its temporary worktree handling into its own function
+- test-only | Magic Literal: Replace Magic Literal — the worktree path `.tdd/pre-rebase-abc1234` and its `git worktree remove` argv are written out in 3 or more places in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py`
+- test-only | Long Parameter List: Introduce Parameter Object — `_pre_existing_case` in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` takes more than 4 parameters
