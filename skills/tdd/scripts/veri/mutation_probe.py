@@ -43,7 +43,7 @@ def run_with(contents, command, **kwargs):
                 path.write_bytes(content)
 
 
-def control_run_fails(contents, command, timeout=None):
+def control_run_fails(contents, command, timeout):
     if run_with(contents, command, timeout=timeout).returncode:
         sys.stderr.write("mutation-probe.sh: command fails on the unmutated file\n")
         return True
@@ -85,13 +85,15 @@ def before_state(argv):
     if not restored:
         sys.stderr.write(f"mutation-probe.sh: no file differs from {sha}\n")
         return 2
-    if control_run_fails({}, command):
-        return 2
     bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
+    run = "control"
     try:
+        if control_run_fails({}, command, timeout=bound):
+            return 2
+        run = "mutated"
         returncode = run_with(restored, command, timeout=bound).returncode
     except subprocess.TimeoutExpired:
-        return refuse_outlived("mutated", bound)
+        return refuse_outlived(run, bound)
     if returncode == 0:
         return 1
     return 0

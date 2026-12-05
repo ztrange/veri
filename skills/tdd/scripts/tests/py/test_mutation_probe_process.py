@@ -589,3 +589,37 @@ def test_5157_a_before_state_run_relays_its_output_within_the_bound_and_past_it_
     refused = any("mutated run" in line and "VERI_MUTATION_PROBE_TIMEOUT" in line for line in err.splitlines())
     internal = "UnboundLocalError" in err or "Traceback" in err or "internal error" in err
     assert (code, refused, internal) == (2, True, False), err
+
+
+@pytest.mark.process("git, mutation-probe.sh --before and the sh command it runs, which sleeps on the working-tree files only")
+def test_5157_a_before_state_control_run_that_outlives_the_probe_timeout_exits_2_naming_the_run_and_bound_and_leaves_the_files(tmp_path):
+    def git(*words):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
+                              capture_output=True, text=True, timeout=20, check=True).stdout
+    new_repo(tmp_path)
+    (tmp_path / "quote.txt").write_text("0\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").strip()
+    (tmp_path / "quote.txt").write_text("10\n")
+    (tmp_path / "added.txt").write_text("added\n")
+    (tmp_path / "test.sh").write_text("if grep -qx 10 quote.txt; then exec sleep 20; fi\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "feature")
+    probe = subprocess.Popen(
+        [str(PROBE), "--before", base, "--keep", "test.sh", "--", "sh", "test.sh"],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        try:
+            _, err = probe.communicate(timeout=10)
+            code = probe.returncode
+        except subprocess.TimeoutExpired:
+            code, err = "still running after 10 s", ""
+    finally:
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+            probe.communicate()
+    named = any("control run" in line and re.search(r"(?<!\d)1(?!\d)", line) for line in err.splitlines())
+    tree = {name: (tmp_path / name).read_text() if (tmp_path / name).exists() else None for name in ("quote.txt", "added.txt")}
+    assert (code, named, tree) == (2, True, {"quote.txt": "10\n", "added.txt": "added\n"}), err
