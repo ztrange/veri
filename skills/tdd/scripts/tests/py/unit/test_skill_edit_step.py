@@ -895,6 +895,21 @@ def test_a_bare_row_id_new_to_the_unit_but_held_by_another_section_of_the_list_e
     assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
 
 
+def test_a_digits_reword_row_id_new_to_the_unit_but_held_by_another_section_of_the_list_exits_2_before_authoring_naming_the_id_leaving_the_list_byte_identical_5151(tmp_path, skill_edit, run_cli):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    listing = "## a.md\n\n" + table + "| EV182 | x | y |\n\n## a.md#H\n\n" + table + "| EV183 | p | q |\n"
+    case = skill_edit(
+        unit=None, listing=listing,
+        issue="## Requirements\n\n### a.md\n\n" + table + "| EV183<reword> | new | why |\n",
+        guard=lambda *a: [])
+    (tmp_path / "a.md").write_text("Intro.\n\n## H\n\nBody.\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "a.md"])
+
+    assert (code, "EV183" in err, len(case.launched)) == (2, True, 0), (code, out, err)
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
+
+
 def test_a_bare_row_the_unit_already_holds_under_another_id_is_neither_refused_nor_appended_again_though_another_section_now_holds_its_old_id_5151(tmp_path, skill_edit, run_cli):
     table = "| ID | Requirement | Why |\n|---|---|---|\n"
     listing = ("## a.md\n\n" + table + "| EV182 | x | y |\n| EV184 | new | why |\n\n"

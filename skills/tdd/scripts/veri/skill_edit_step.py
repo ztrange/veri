@@ -562,8 +562,8 @@ def _complaints(argv):
     listed, sections = _listed_ids(path, unit), _id_sections(path)
     held = _unit_held_texts(path, unit)
     foreign = ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
-               % (row_id(r), sections[row_id(r)]) for r in issue_rows
-               if row_id(r) in sections and row_id(r) not in listed and _full_text(r) not in held]
+               % (own, sections[own]) for r in issue_rows for own in [row_id(r).removesuffix(REWORD)]
+               if own in sections and own not in listed and _full_text(r) not in held]
     if foreign:
         return foreign
     texts = listed_texts(path, unit)
