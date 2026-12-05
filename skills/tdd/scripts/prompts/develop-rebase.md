@@ -48,7 +48,15 @@ both sides' intent survives.
    {{INCLUDE:_exit-status-back.md}} so a red run stays red.
    One red is expected: a `prose-owed.sh` failure in that run, on a unit whose `GRADED` row the
    rebase touched, stays until the conductor regrades. It is not yours to fix and no ground to
-   report `REBASE: FAILED`; any other red still is.
+   report `REBASE: FAILED`. Nor is a failing case that already failed on `{{PRE_REBASE_SHA}}`:
+   rerun only the red test files there, alone, in a temporary worktree the call removes,
+
+       {{PRE_EXISTING_RED}} pre-existing {{PRE_REBASE_SHA}} <each red test file>
+
+   and on its exit 0, every red file red before the rebase too, report `REBASE: RESOLVED` and name
+   those cases in your report as red before the rebase: the conductor's repair step fixes them. Any
+   other red still is ground for `REBASE: FAILED`, as is that call's exit 1 (a file the rebase
+   turned red, named on its stderr) or exit 2.
 4. Do not push. The conductor pushes and re-verifies the resolution.
 5. Do not edit the ledger `.tdd/issue-<n>.md` beyond what the rebase itself carries: every
    {{INCLUDE:_develop-ledger-tick.md}} {{INCLUDE:_develop-ledger-mark.md}}
