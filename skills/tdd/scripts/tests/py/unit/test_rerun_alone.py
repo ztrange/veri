@@ -346,3 +346,16 @@ def test_a_node_id_whose_file_exists_only_under_a_subdirectory_is_run_alone_by_t
     assert targets(fake) == ["api/tests/test_store.py::test_saves"]
     assert code == 0
     assert len(flake_events(tmp_path)) == 1
+
+
+def test_a_target_existing_only_more_than_one_level_down_is_run_alone_by_that_path_and_flakes_5156(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "packages" / "web" / "src" / "store").mkdir(parents=True)
+    (tmp_path / "packages" / "web" / "src" / "store" / "a.test.ts").write_text("")
+    fake = alone(fake_processes, red_when=lambda t: not (tmp_path / t).exists())
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert targets(fake) == ["packages/web/src/store/a.test.ts"]
+    assert code == 0
+    assert len(flake_events(tmp_path)) == 1

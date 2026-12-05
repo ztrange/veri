@@ -21,7 +21,7 @@ def named_targets(text):
 
 def under_subdirectory(target):
     path, separator, case = target.partition("::")
-    return next(iter(glob.glob("*/" + path)), path) + separator + case
+    return next(iter(glob.glob("**/" + path, recursive=True)), path) + separator + case
 
 
 def rerun(alone_cmd, red_file):
