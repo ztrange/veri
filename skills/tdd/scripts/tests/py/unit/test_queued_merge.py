@@ -1931,10 +1931,15 @@ def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry
     (worktree / ".tdd" / "issue-3255-mutations.md").write_text(
         "file 11\nlib/calc.py\nold-b64 %d\n%s\nnew-b64 %d\n%s\n\n" % (len(old), old, len(new), new))
     body = json.dumps({"body": "Closes #3255 — the capability\n"})
-    source = pathlib.Path(queued_merge.__file__).read_text(encoding="utf-8")
-    imported = {alias.name for node in ast.walk(ast.parse(source)) if isinstance(node, (ast.Import, ast.ImportFrom))
-                for alias in node.names} | {node.module for node in ast.walk(ast.parse(source))
-                                            if isinstance(node, ast.ImportFrom)}
+    modules, imported = ["queued_merge"], set()
+    for module in modules:
+        source = pathlib.Path(queued_merge.__file__).with_name(module + ".py").read_text(encoding="utf-8")
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = [alias.name for alias in node.names] + [getattr(node, "module", None)]
+                imported.update(names)
+                modules.extend(name for name in names
+                               if str(name).startswith("queued_merge_") and name not in modules)
 
     def with_body(answer):
         def wrapped(line, **kwargs):
