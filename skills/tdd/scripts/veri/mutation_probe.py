@@ -67,7 +67,7 @@ def without_tree_audits(argument):
     if not argument.startswith(prefix):
         return argument
     kept = [path for path in argument.removeprefix(prefix).split() if path not in TREE_AUDITS]
-    return prefix + " ".join(kept)
+    return prefix + " ".join(kept) if kept else argument
 
 
 def run_both_bounded(control_fails, mutated_run):
