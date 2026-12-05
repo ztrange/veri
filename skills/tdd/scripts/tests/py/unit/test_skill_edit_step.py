@@ -880,6 +880,21 @@ def test_apply_numbers_an_unclaimed_units_prefix_next_row_above_the_highest_id_o
     assert ids == ["EV184"], ids
 
 
+def test_a_bare_row_id_new_to_the_unit_but_held_by_another_section_of_the_list_exits_2_before_authoring_naming_the_id_and_that_section_leaving_the_list_byte_identical_5151(tmp_path, skill_edit, run_cli):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    listing = "## a.md\n\n" + table + "| EV182 | x | y |\n\n## a.md#H\n\n" + table + "| EV183 | p | q |\n"
+    case = skill_edit(
+        unit=None, listing=listing,
+        issue="## Requirements\n\n### a.md\n\n" + table + "| EV183 | new | why |\n",
+        guard=lambda *a: [])
+    (tmp_path / "a.md").write_text("Intro.\n\n## H\n\nBody.\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "a.md"])
+
+    assert (code, "EV183" in err and "a.md#H" in err, len(case.launched)) == (2, True, 0), (code, out, err)
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
+
+
 def test_apply_numbers_two_next_rows_of_one_prefix_in_issue_order_as_max_plus_1_then_max_plus_2_2262(tmp_path, skill_edit):
     skill_edit_step = _next_case_2262(
         skill_edit,

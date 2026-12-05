@@ -146,6 +146,17 @@ def _file_ids(path):
     return {row_id(line) for line in lines if line.startswith("|")}
 
 
+def _id_sections(path):
+    """The section holding each ID of the list's table rows."""
+    holders, section = {}, None
+    for line in requirements.read_lines(path) if os.path.exists(path) else []:
+        if line.startswith(SECTION_PREFIX):
+            section = line[len(SECTION_PREFIX):]
+        elif line.startswith("|"):
+            holders[row_id(line)] = section
+    return holders
+
+
 def _append_section(path, unit, table):
     existing = _trimmed(requirements.read_lines(path)) if os.path.exists(path) else []
     _write(path, existing + [""] * bool(existing) + [SECTION_PREFIX + unit, ""] + table + [""])
@@ -544,6 +555,11 @@ def _complaints(argv):
                   for pair in _duplicated_rewords(issue_rows, path, unit)]
     if duplicated:
         return duplicated
+    listed, sections = _listed_ids(path, unit), _id_sections(path)
+    foreign = ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
+               % (i, sections[i]) for i in map(row_id, issue_rows) if i in sections and i not in listed]
+    if foreign:
+        return foreign
     texts = listed_texts(path, unit)
     return ["Requirement row ID already held with different text: %s (existing: %s) (incoming: %s)"
             % (row_id(r), texts[row_id(r)], _row_text(r)) for r in clashes(issue_rows, path, unit)]
