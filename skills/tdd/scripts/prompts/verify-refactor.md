@@ -43,8 +43,12 @@ Render one verdict on the settled result.
    added since `{{STEP_GREEN_SHA}}^`, then a place in the cycle's files (check 8) that repeats it,
    ignoring whitespace and identifier names, each as `<file>:<first>-<last>`; exit 3 means it
    printed no pair. Read both sites of each pair. A pair that meets the catalogue's Duplicated
-   Code row is a REJECT naming Duplicated Code and both sites' file and line range, whether or
-   not `{{BASE_SHA}}..HEAD` is empty; a pair that does not meet the row is not a REJECT.
+   Code row and has at least one site outside a `tests/` directory is a REJECT naming Duplicated
+   Code and both sites' file and line range, whether or not `{{BASE_SHA}}..HEAD` is empty; a pair
+   that does not meet the row is not a REJECT. A pair whose two sites are both under a `tests/`
+   directory is not a REJECT and does not keep the verdict from PASS: name it in REASON: as a
+   test-only candidate, because the refactor leaf reports test-only transforms and never applies
+   them.
    The settled code must not have smuggled in untested generality — generality is only earned
    through triangulation, not hand-written here.
 3. **A missing case is a flag, not a REJECT.** An obvious unhandled edge case the spec
@@ -69,8 +73,8 @@ Render one verdict on the settled result.
 6. **Empty range.** An empty range, which a reset of the leaf's commits leaves, is not a
    REJECT by itself: judge the settled result as it stands. When you find no catalogue smell
    in the range's files, do not reject the absence of a transform: a refactor is not owed
-   where nothing smells. A Duplicated Code pair check 2 finds is a smell, and stays a REJECT on
-   an empty range.
+   where nothing smells. A Duplicated Code pair that check 2 makes a REJECT is a smell, and stays
+   a REJECT on an empty range.
 7. **Out of scope.** A shortfall against a criterion outside the step under judgement is
    named in REASON: as out of scope and is not by itself a REJECT: a behavior-preserving
    refactor may not add another step's work, so demanding it here is a demand no revise
