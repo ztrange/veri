@@ -3,6 +3,7 @@
 | ID | Requirement | Why |
 |---|---|---|
 | EV182 | In the whole-file view (the text above the first heading and the own text of every section no heading unit claims: today the title section, *Procedure* and *3. The cycle loop*), every sentence that sends the run into an event (a bail, phrased as "**bail**", "bails as …", "bail with cause …", "bails with cause …", "→ bail", "is a bail" or a bare "bail" instruction, bolded or not; a resume; a skill-edit step) names the file to Read for that event under `<base directory>/` (`BAIL.md`, `RESUME.md`, `SKILL-EDIT.md`). | Split from EV1. A leaf or conductor that reaches an event with no pointer improvises the procedure instead of reading it (PRD 010). |
+| EV183 | In *3. The cycle loop*, the code block that hands the conductor the next step with `next-unchecked.sh` also carries `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-<n>.md)" $S/event.sh step-start`, the step's mark in the event log, and the paragraph after it says that mark starts the step's clock because the step has no issue comment of its own. | Without the mark beside the hand-over the event log has no step start, so a step's duration cannot be read from the log. |
 
 ## skills/tdd/SKILL.md#The two roles, and why the verifier is blind
 
