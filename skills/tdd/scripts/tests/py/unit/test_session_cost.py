@@ -230,3 +230,69 @@ def test_a_stop_payload_from_a_clone_with_an_origin_remote_records_its_owner_and
     assert (code, out, err) == (0, "", "")
     line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
     assert line["repo"] == "acme/widgets"
+
+
+def test_a_stop_payload_for_a_transcript_whose_tool_calls_ran_run_conductor_records_each_issue_number_once_comma_joined_ascending(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+
+    def ran(message_id, command):
+        call = {"type": "tool_use", "id": "toolu_" + message_id, "name": "Bash", "input": {"command": command}}
+        return {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+                "message": {"id": message_id, "model": "claude-opus-5-5", "usage": usage, "content": [call]}}
+
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            ran("msg_1", "/skills/tdd/scripts/run-conductor.sh 3154"),
+            ran("msg_2", "/skills/tdd/scripts/run-conductor.sh 900"),
+            ran("msg_3", "/skills/tdd/scripts/run-conductor.sh 3154")]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
+    assert line["issues"] == "900,3154"
+
+
+def test_a_stop_payload_for_a_transcript_with_text_thinking_and_commandless_tool_calls_records_the_numbers_run_through_a_quoted_path(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+
+    def said(message_id, block):
+        return {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+                "message": {"id": message_id, "model": "claude-opus-5-5", "usage": usage, "content": [block]}}
+
+    def called(message_id, name, tool_input):
+        return said(message_id, {"type": "tool_use", "id": "toolu_" + message_id, "name": name, "input": tool_input})
+
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            said("msg_1", {"type": "thinking", "thinking": "Read the plan first.", "signature": "sig"}),
+            said("msg_2", {"type": "text", "text": "Starting the run."}),
+            called("msg_3", "Read", {"file_path": "/skills/tdd/SKILL.md"}),
+            called("msg_4", "Bash", {"command": '"$S/run-conductor.sh" 3154'}),
+            called("msg_5", "Bash", {"command": '"$S/run-conductor.sh" 900'})]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
+    assert line["issues"] == "900,3154"
