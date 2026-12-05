@@ -43,7 +43,7 @@ def test_main_prints_a_steps_usage_events_total_cost_usd_sum_to_two_decimals_and
 @pytest.mark.parametrize("log, expected", [
     ('{"ts": 1, "issue": "448", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.30134540000000004"}\n'
      '{"ts": 2, "issue": "448", "actor": "developer", "phase": "green", "step": "step two", "event": "usage", "total_cost_usd": "1.0"}\n'
-     '{"ts": 3, "issue": "448", "actor": "conductor", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n',
+     '{"ts": 3, "issue": "448", "actor": "developer", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n',
      (0, "1.55\n")),
     ('{"ts": 1, "issue": "448", "actor": "verifier", "phase": "red", "step": "step one", "event": "verdict", "verdict": "PASS"}\n'
      '{"ts": 2, "issue": "448", "actor": "developer", "phase": "green", "step": "step one", "event": "test-run", "exit": "0"}\n',
@@ -62,10 +62,10 @@ def test_main_run_sums_every_usage_event_step_less_ones_included_and_returns_3_w
 
 @pytest.mark.parametrize("log, expected", [
     ('{"ts": 1, "issue": "448", "actor": "developer", "phase": "red", "step": "step two", "event": "usage", "total_cost_usd": "1.0"}\n'
-     '{"ts": 2, "issue": "448", "actor": "conductor", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
+     '{"ts": 2, "issue": "448", "actor": "developer", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
      '{"ts": 3, "issue": "448", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.30134540000000004"}\n'
      '{"ts": 4, "issue": "448", "actor": "verifier", "phase": "red", "step": "step two", "event": "usage", "total_cost_usd": "0.5"}\n'
-     '{"ts": 5, "issue": "448", "actor": "conductor", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
+     '{"ts": 5, "issue": "448", "actor": "developer", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
      '{"ts": 6, "issue": "448", "actor": "verifier", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.12"}\n',
      (0, "1.50 2\n0.35 2\n0.42 2\n")),
     ('{"ts": 1, "issue": "448", "actor": "verifier", "phase": "red", "step": "step one", "event": "verdict", "verdict": "PASS"}\n',
@@ -196,8 +196,8 @@ def test_main_sums_step_less_events_for_an_empty_argument_and_returns_2_for_an_u
     run = tmp_path / "run"
     (run / ".tdd").mkdir(parents=True)
     (run / ".tdd" / "events.jsonl").write_text(
-        '{"ts": 1, "issue": "448", "actor": "conductor", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
-        '{"ts": 2, "issue": "448", "actor": "conductor", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
+        '{"ts": 1, "issue": "448", "actor": "developer", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
+        '{"ts": 2, "issue": "448", "actor": "developer", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
         '{"ts": 3, "issue": "448", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "1.0"}\n')
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
