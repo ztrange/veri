@@ -161,6 +161,116 @@ def count_families(turn_rows, open_turn_rows, result_output):
     open_turn_rows.clear()
 
 
+def start_session(opened):
+    opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[])
+
+
+def close_unended(sessions, turn_rows, opened):
+    count_families(turn_rows, opened["families"], None)
+    turn_rows.turns += [[at, own, dollars if opened["priced"] else None]
+                        for at, own, dollars, _base in opened["turns_of"]]
+    if opened["turns"]:
+        sessions.append({"total_cost_usd": opened["cost"] if opened["priced"] else None,
+                         "num_turns": opened["turns"], "open": True})
+    if opened["contexts"]:
+        turn_rows.session_contexts.append(opened["contexts"])
+    start_session(opened)
+
+
+def result_session(record, sessions, shown_turns):
+    """(the session a `result` record closes, the record with this session's own cost). A wake of the last of
+    `sessions` takes that one out of the list and into the session returned."""
+    counted_turns = record.get("num_turns")
+    # a session's turns: the more of those its result counts and those the log shows, so no
+    # turn by_phase attributes is missing from the per-run count
+    turns = max(counted_turns, shown_turns) if isinstance(counted_turns, int) else shown_turns
+    session = record if turns == counted_turns else dict(record, num_turns=turns)
+    woken = record.get("session_id")
+    if woken is not None and sessions and sessions[-1].get("session_id") == woken:
+        # a wake of the same session (#4599): its total is cumulative, its turns its own
+        earlier = sessions.pop()
+        session = dict(session, num_turns=turns + (earlier.get("num_turns") or 0))
+        if isinstance(record.get("total_cost_usd"), (int, float)) and \
+                isinstance(earlier.get("total_cost_usd"), (int, float)):
+            record = dict(record, total_cost_usd=record["total_cost_usd"] - earlier["total_cost_usd"])
+    return session, record
+
+
+def share_session_cost(turn_rows, opened, total):
+    open_rows = opened["rows"]
+    if open_rows and opened["priced"] and total is not None:
+        share = (total - sum(base for _, base in open_rows)) / len(open_rows)
+        running, shown = 0.0, 0
+        for position, base in open_rows:
+            running += base + share
+            cents = round(running * 100) - shown
+            shown += cents
+            turn_rows[position][1] = "$%.2f" % (cents / 100)
+        turn_rows.estimated = True
+
+
+def take_result(record, sessions, turn_rows, opened):
+    session, record = result_session(record, sessions, len(opened["turns_of"]))
+    sessions.append(session)
+    count_families(turn_rows, opened["families"], (record.get("usage") or {}).get("output_tokens"))
+    share_session_cost(turn_rows, opened, record.get("total_cost_usd"))
+    turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
+    if opened["contexts"]:
+        turn_rows.session_contexts.append(opened["contexts"])
+    start_session(opened)
+
+
+def repeated_message(names, earlier, turn_rows, open_family_rows):
+    """Whether a record of a message already seen, `earlier` its families, is no turn of its own; the families it
+    adds to that message are recorded."""
+    flushed = not any(row[0] is earlier for row in open_family_rows)
+    if earlier is None or (names and flushed and (not set(names) & set(earlier) or set(names) == set(earlier))):
+        return False
+    added = [n for n in names if n not in earlier]
+    earlier.extend(added)
+    if flushed:
+        count_families(turn_rows, [(added, None, 0)], None)
+    return True
+
+
+def add_turn(record, names, turn_rows, opened):
+    message = record.get("message") or {}
+    usage = message.get("usage") or {}
+    opened["turns"] += 1
+    model_name = message.get("model") or ""
+    model_family = family(model_name) or ("opus" if not model_name else None)
+    opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
+    context = sum((usage.get(key) or 0) for key in CONTEXT_KEYS)
+    opened["contexts"].append(context)
+    own_output = usage.get("output_tokens") or 0
+    if model_family is None:
+        opened["turns_of"].append([moment(record.get("timestamp")), own_output, None, None])
+        opened["priced"] = False
+        turn_rows.append([str(len(turn_rows) + 1), "unpriced", str(context)])
+        return
+    prices = PRICES[model_family]
+    output_dollars = (usage.get("output_tokens") or 0) * prices["output"] / 1e6
+    turn_dollars = usage_dollars(usage, prices)
+    opened["cost"] += turn_dollars
+    base_dollars = turn_dollars - output_dollars
+    opened["turns_of"].append([moment(record.get("timestamp")), own_output, turn_dollars, base_dollars])
+    opened["rows"].append((len(turn_rows), base_dollars))
+    turn_rows.append([str(len(turn_rows) + 1), "$%.2f" % base_dollars, str(context)])
+
+
+def take_assistant(record, turn_rows, opened, seen_ids):
+    message = record.get("message") or {}
+    calls = json.dumps([block.get("input") for block in message.get("content") or []
+                        if isinstance(block, dict) and block.get("type") == "tool_use"],
+                       ensure_ascii=False)
+    names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
+    if message.get("id") is not None:
+        if repeated_message(names, seen_ids.get(message["id"]), turn_rows, opened["families"]):
+            return
+        seen_ids[message["id"]] = names
+    add_turn(record, names, turn_rows, opened)
+
+
 def conductor_sessions(issue, path):
     """The conductor's sessions read off its stream log, and its turns as `TurnRows`. A session ends at its `result`
     record; one a `system` `init` record or the log's end finds without one (killed, or still going) is kept as an
@@ -169,22 +279,7 @@ def conductor_sessions(issue, path):
     turn_rows = TurnRows()
     seen_ids = {}
     opened = {}
-
-    def start():
-        opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[])
-
-    def close_unended():
-        count_families(turn_rows, opened["families"], None)
-        turn_rows.turns += [[at, own, dollars if opened["priced"] else None]
-                            for at, own, dollars, _base in opened["turns_of"]]
-        if opened["turns"]:
-            sessions.append({"total_cost_usd": opened["cost"] if opened["priced"] else None,
-                             "num_turns": opened["turns"], "open": True})
-        if opened["contexts"]:
-            turn_rows.session_contexts.append(opened["contexts"])
-        start()
-
-    start()
+    start_session(opened)
     with contextlib.suppress(OSError):
         with open(main_checkout_file(path, "conductor-%s.log" % issue)) as stream_log:
             for text in stream_log:
@@ -193,82 +288,13 @@ def conductor_sessions(issue, path):
                     if not isinstance(record, dict):
                         continue
                     if record.get("type") == "system" and record.get("subtype") == "init":
-                        close_unended()
+                        close_unended(sessions, turn_rows, opened)
                     elif record.get("type") == "result":
-                        shown_turns = len(opened["turns_of"])
-                        counted_turns = record.get("num_turns")
-                        # a session's turns: the more of those its result counts and those the log shows, so no
-                        # turn by_phase attributes is missing from the per-run count
-                        turns = max(counted_turns, shown_turns) if isinstance(counted_turns, int) else shown_turns
-                        session = record if turns == counted_turns else dict(record, num_turns=turns)
-                        woken = record.get("session_id")
-                        if woken is not None and sessions and sessions[-1].get("session_id") == woken:
-                            # a wake of the same session (#4599): its total is cumulative, its turns its own
-                            earlier = sessions.pop()
-                            session = dict(session, num_turns=turns + (earlier.get("num_turns") or 0))
-                            if isinstance(record.get("total_cost_usd"), (int, float)) and \
-                                    isinstance(earlier.get("total_cost_usd"), (int, float)):
-                                record = dict(record,
-                                              total_cost_usd=record["total_cost_usd"] - earlier["total_cost_usd"])
-                        sessions.append(session)
-                        count_families(turn_rows, opened["families"], (record.get("usage") or {}).get("output_tokens"))
-                        total = record.get("total_cost_usd")
-                        open_rows = opened["rows"]
-                        if open_rows and opened["priced"] and total is not None:
-                            share = (total - sum(base for _, base in open_rows)) / len(open_rows)
-                            running, shown = 0.0, 0
-                            for position, base in open_rows:
-                                running += base + share
-                                cents = round(running * 100) - shown
-                                shown += cents
-                                turn_rows[position][1] = "$%.2f" % (cents / 100)
-                            turn_rows.estimated = True
-                        turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
-                        if opened["contexts"]:
-                            turn_rows.session_contexts.append(opened["contexts"])
-                        start()
+                        take_result(record, sessions, turn_rows, opened)
                         seen_ids = {key: kept for key, kept in seen_ids.items() if kept}
                     elif record.get("type") == "assistant":
-                        message = record.get("message") or {}
-                        usage = message.get("usage") or {}
-                        calls = json.dumps([block.get("input") for block in message.get("content") or []
-                                            if isinstance(block, dict) and block.get("type") == "tool_use"],
-                                           ensure_ascii=False)
-                        names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
-                        if message.get("id") is not None:
-                            earlier = seen_ids.get(message["id"])
-                            flushed = not any(row[0] is earlier for row in opened["families"])
-                            if earlier is not None and not (
-                                    names and flushed
-                                    and (not set(names) & set(earlier) or set(names) == set(earlier))):
-                                added = [n for n in names if n not in earlier]
-                                earlier.extend(added)
-                                if flushed:
-                                    count_families(turn_rows, [(added, None, 0)], None)
-                                continue
-                            seen_ids[message["id"]] = names
-                        opened["turns"] += 1
-                        model_name = message.get("model") or ""
-                        model_family = family(model_name) or ("opus" if not model_name else None)
-                        opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
-                        context = sum((usage.get(key) or 0) for key in CONTEXT_KEYS)
-                        opened["contexts"].append(context)
-                        own_output = usage.get("output_tokens") or 0
-                        if model_family is None:
-                            opened["turns_of"].append([moment(record.get("timestamp")), own_output, None, None])
-                            opened["priced"] = False
-                            turn_rows.append([str(len(turn_rows) + 1), "unpriced", str(context)])
-                            continue
-                        prices = PRICES[model_family]
-                        output_dollars = (usage.get("output_tokens") or 0) * prices["output"] / 1e6
-                        turn_dollars = usage_dollars(usage, prices)
-                        opened["cost"] += turn_dollars
-                        base_dollars = turn_dollars - output_dollars
-                        opened["turns_of"].append(
-                            [moment(record.get("timestamp")), own_output, turn_dollars, base_dollars])
-                        opened["rows"].append((len(turn_rows), base_dollars))
-                        turn_rows.append([str(len(turn_rows) + 1), "$%.2f" % base_dollars, str(context)])
-        close_unended()
+                        take_assistant(record, turn_rows, opened, seen_ids)
+        close_unended(sessions, turn_rows, opened)
     return sessions, turn_rows
 
 
