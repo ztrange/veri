@@ -691,8 +691,10 @@ def test_5137_a_grader_reply_with_no_contradiction_line_is_retried_and_a_followi
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
     leaf = importlib.import_module("veri.leaf")
     replies = [NO_CONTRADICTION.replace("\\nCONTRADICTION: none", ""), NO_CONTRADICTION]
+    launched = []
 
     def launch(name, prompt, *args, env=None):
+        launched.append(name)
         os.makedirs(".tdd", exist_ok=True)
         with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
             log.write(replies.pop(0))
@@ -709,7 +711,7 @@ def test_5137_a_grader_reply_with_no_contradiction_line_is_retried_and_a_followi
 
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
-    assert code == 0, (code, out, err)
+    assert (launched, code) == (["grade-contradiction", "grade-contradiction"], 0), (code, out, err)
 
 
 def test_5137_with_no_verdict_retries_0_a_first_reply_with_no_contradiction_line_exits_2_as_no_answer(tmp_path, run_cli, monkeypatch):
