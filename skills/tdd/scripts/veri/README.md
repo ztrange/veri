@@ -716,6 +716,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests-frozen.sh`: record and check that a step's tests stay frozen.
 - `transform-touches-tests.sh`: whether a transform touched tests.
 - `wrong-test-route.sh`: route a wrong test to its repair.
+- `wrong_test_claims`: the claim lines of a report `wrong-test-route.sh` routes on, and its walk over the test files.
 
 ## case_history
 Every query runs in the current directory through `git.git`; a git failure becomes None, False or "" and only an unstartable git raises OSError.
