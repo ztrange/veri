@@ -64,17 +64,8 @@ def skill_edit_step(unit, reds):
     return f"fix the full-suite failure by editing `{unit}`: " + "; ".join(reds) + " ⟦skill-edit⟧"
 
 
-def insert(ledger, branch_file):
-    text, failed = attempt(lambda: read_nonempty(branch_file))
-    if failed:
-        return failed
+def candidate_units(text):
     reds = text.splitlines()
-    steps = [line for line in read_ledger(ledger).split("\n") if STEP_RE.fullmatch(line)]
-    ticks = [STEP_RE.fullmatch(line).group(2) for line in steps]
-    unchecked = [line for line, tick in zip(steps, ticks, strict=True) if tick == " "]
-    if any("fix the full-suite failure by editing" in line
-           for line, tick in zip(steps, ticks, strict=True) if tick != " "):
-        return 1
     names = suites(text)
     basenames = {os.path.basename(name) for name in names}
     graded_only = basenames <= GRADE_SUITES | set(ROWS_SUITES)
@@ -86,6 +77,20 @@ def insert(ledger, branch_file):
         listed = [unit for path in requirements.lists() for unit in requirements.listed_units(path)]
         candidates = [unit for unit in listed if all(unit in red for red in reds)]
     pinned = [unit for unit in candidates if all(unit in red for red in reds)]
+    return reds, candidates, pinned
+
+
+def insert(ledger, branch_file):
+    text, failed = attempt(lambda: read_nonempty(branch_file))
+    if failed:
+        return failed
+    steps = [line for line in read_ledger(ledger).split("\n") if STEP_RE.fullmatch(line)]
+    ticks = [STEP_RE.fullmatch(line).group(2) for line in steps]
+    unchecked = [line for line, tick in zip(steps, ticks, strict=True) if tick == " "]
+    if any("fix the full-suite failure by editing" in line
+           for line, tick in zip(steps, ticks, strict=True) if tick != " "):
+        return 1
+    reds, candidates, pinned = candidate_units(text)
     pending = []
     for line in unchecked:
         if not has_kind(line, "⟦skill-edit⟧"):
