@@ -17,6 +17,7 @@ from event_log import run_keeping_journal
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
 MESSAGE_PREFIX = "mutation-probe.sh: "
+NO_ANSWER = 2
 
 
 def refuse(message):
@@ -108,7 +109,7 @@ def contents_at(sha, keep):
 def before_state(argv):
     if len(argv) < 6 or argv[2] != "--keep" or argv[4] != "--":
         sys.stderr.write(BEFORE_USAGE + "\n")
-        return 2
+        return NO_ANSWER
     sha, keep, command = argv[1], argv[3], argv[5:]
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha):
         return refuse(f"{sha} is not 7-40 lowercase hex")
@@ -122,7 +123,7 @@ def before_state(argv):
         lambda bound: run_with(restored, command, timeout=bound),
     )
     if ran is None:
-        return 2
+        return NO_ANSWER
     if ran.returncode == 0:
         return 1
     return 0
@@ -145,13 +146,13 @@ def judge_mutated(ran):
         return 1
     if ran.returncode == 4:
         sys.stderr.write(f"{MESSAGE_PREFIX}the mutated run exited 4, pytest's usage error\n")
-        return 2
+        return NO_ANSWER
     load_failure = re.search(
         r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", ran.stdout + ran.stderr
     )
     if load_failure:
         sys.stderr.write(f"{MESSAGE_PREFIX}the mutated file failed to load: {load_failure[0]}\n")
-        return 2
+        return NO_ANSWER
     return 0
 
 
@@ -161,7 +162,7 @@ def main(argv):
         return before_state(argv)
     if len(argv) < 5 or argv[3] != "--":
         sys.stderr.write(USAGE + "\n")
-        return 2
+        return NO_ANSWER
     domain = tunables.get("VERI_MUTATION_ADDRESS_DOMAIN")
     if domain:
         for address in re.findall(r"[^\s@]+@[^\s@]+", argv[1] + " " + argv[2]):
@@ -177,7 +178,7 @@ def main(argv):
         return refuse("file not mutated")
     ran = run_control_then_mutated(path, saved, mutated, argv[4:])
     if ran is None:
-        return 2
+        return NO_ANSWER
     return judge_mutated(ran)
 
 
