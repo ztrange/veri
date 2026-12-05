@@ -315,3 +315,16 @@ def test_pytest_failed_node_id_with_a_space_reruns_alone_whole_as_one_argument_a
     assert fake.argvs == [["sh", "-c", alone_cmd, "sh", "tests/test_x.py::test_y[a b]"]]
     event = (tmp_path / ".tdd" / "events.jsonl").read_text()
     assert '"files": "tests/test_x.py::test_y[a b]"' in event
+
+
+def test_a_target_existing_only_under_a_subdirectory_is_run_alone_by_that_path_and_flakes_5156(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "web" / "src" / "store").mkdir(parents=True)
+    (tmp_path / "web" / "src" / "store" / "a.test.ts").write_text("")
+    fake = alone(fake_processes, red_when=lambda t: not (tmp_path / t).exists())
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert targets(fake) == ["web/src/store/a.test.ts"]
+    assert code == 0
+    assert len(flake_events(tmp_path)) == 1
