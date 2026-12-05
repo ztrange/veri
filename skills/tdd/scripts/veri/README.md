@@ -176,7 +176,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `strip_session_env(env)`: removes the Claude Code session variables, and values carrying a session id, from `env`.
 
 ## stack_branch
-- `named(root, remote=True)`: the stack branch `<root>/CLAUDE.md` names, `None` when it names none; raises `Refused` (stack-branch.sh's exit 2, its text naming the line) for an empty name, the default branch, or a name `git check-ref-format --branch` refuses. With `remote=False` the default branch is read from `refs/remotes/origin/HEAD` alone, asking origin nothing (`queued_merge`'s offline join).
+- `named(root, remote=True)`: the stack branch `<root>/CLAUDE.md` names, `None` when it names none; raises `Refused` (stack-branch.sh's exit 2, its text naming the line) for an empty name, the default branch, or a name `git check-ref-format --branch` refuses. With `remote=False` the default branch is read from `refs/remotes/origin/HEAD` alone, asking origin nothing (`queued_merge_offline`'s join).
 - `run_base(root=None, remote=True)`: `(branch, stacked)`, the one answer to which branch a run is cut from, rebased onto and diffed against: the stack only when the run's cut recorded it in `<root>/.tdd/issue-<n>-base` (written by `issue-worktree.sh`) and it is still the named stack, else `git.default_branch(root, remote)` exactly as without a stack; raises `Refused` for a garbled or outdated record, naming both.
 - `ahead(root=".")`: `(stack, default, commits)`, the named stack, the default branch and `origin/<default>..origin/<stack>` as `[(sha, subject)]` oldest first, read after a fetch of origin; `commits` empty when origin has no stack; `None` when no stack is named; `Refused` (exit 2 to its callers) for a name that cannot be a stack, a fetch with no answer, a default branch told two ways or not on origin, or a failed log. `stack-pr.sh`'s and `stack-green.sh`'s range.
 - `recorded_base(root)`: `(path, text)` of the one `<root>/.tdd/issue-<n>-base` a stacked cut recorded, `None` when there is none; `Refused` when there are several.
@@ -865,7 +865,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `pr-body.sh`: write a pull request's body.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
-- `queued_merge_checks`: the content and tip checks both of `queued_merge`'s joins share.
+- `queued_merge_offline`: `queued_merge`'s offline join, onto the local stack during an outage, and its full-suite gate.
 - `queued-merge.sh`: merge a pull request in turn and clean up; during an outage join offline (`--skip-suite` skips its gate), and `--local-green` lifts the local freeze.
 - `record-test-commands.sh`: commit a project's test commands to its CLAUDE.md on the branch `veri-install` and open its pull request.
 - `ready-check.sh`: the checks before a pull request is readied.
@@ -891,6 +891,15 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.
+
+## queued_merge_checks
+The content and tip checks both of `queued_merge`'s joins share.
+- `unchecked_steps(worktree, branch)`: 0 when the run's committed ledger has no unticked line but its `⟦full-suite⟧` ones, 1 naming the first other one, 2 when the ledger cannot be read.
+- `base_sha(worktree, branch)`: the sha the run's cut recorded, `None` when there is no record; raises `Garbled` when the record is not one commit sha.
+- `content_differs(worktree, before, onto, base=None)`: `None` when the rebased HEAD's tree is the merge of `before` with `onto`, else the refusal. `put_back(worktree, before, message)`: refuses with `message`, the branch put back to `before`; exit 2.
+- `tip_checks(worktree, stack)`: the fast tier and `prose-owed.sh` on the rebased tip: 0 green, 1 red or a unit owing a grade, 2 no answer.
+- `changed(worktree, checked)`: `None` when HEAD is still `checked` and nothing is uncommitted, else what changed.
+- `stack_red(worktree)`: `(exit code, stdout)` of `stack-red.sh` run there.
 
 ## queued_merge_common
 The git and process helpers `queued_merge`'s jobs share; each takes the worktree, or the merge lock holder's `pid`, it acts on.
