@@ -179,23 +179,13 @@ def red_cases(command, name, cwd):
     return list(dict.fromkeys(cases)) or None
 
 
-def pre_existing(sha, files):
-    """Rerun each red test file alone on the rebased tip and on <sha>, in a temporary detached worktree; exit 0 when
-    every case red on the tip is red on <sha> too, exit 3 when every file passes alone on the tip."""
-    if not SHA_RE.fullmatch(sha) or not files:
-        print(USAGE, file=sys.stderr)
-        return 2
-    command = detect_test_command.resolved("one test file", None, ".")
-    if command is None:
-        complain("no `veri: one test file:` command to rerun a test file alone with")
-        return 2
-    command = os.fsdecode(command)
+def rerun_alone(command, sha, files):
     tree = os.path.join(".tdd", f"pre-rebase-{sha}")
     subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
     added = subprocess.run(["git", "worktree", "add", "--detach", tree, sha], capture_output=True, text=True)
     if added.returncode:
         complain(f"git worktree add {tree} {sha}: " + ((added.stderr or "").strip().splitlines() or ["failed"])[0])
-        return 2
+        return None
     old, new, broken = [], [], []
     try:
         for name in files:
@@ -210,6 +200,23 @@ def pre_existing(sha, files):
             new += [case for case in tip if case not in before]
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
+    return old, new, broken
+
+
+def pre_existing(sha, files):
+    """Rerun each red test file alone on the rebased tip and on <sha>, in a temporary detached worktree; exit 0 when
+    every case red on the tip is red on <sha> too, exit 3 when every file passes alone on the tip."""
+    if not SHA_RE.fullmatch(sha) or not files:
+        print(USAGE, file=sys.stderr)
+        return 2
+    command = detect_test_command.resolved("one test file", None, ".")
+    if command is None:
+        complain("no `veri: one test file:` command to rerun a test file alone with")
+        return 2
+    runs = rerun_alone(os.fsdecode(command), sha, files)
+    if runs is None:
+        return 2
+    old, new, broken = runs
     if broken:
         for line in broken:
             complain(line)
