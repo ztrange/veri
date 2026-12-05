@@ -1,5 +1,7 @@
 """VERI_EVENT_STRICT=1: event.sh and event.mark refuse an event veri/event_table.py does not allow (PRD 030.1, ET3, ET4), and a
 value its key's declared format rejects (PRD 030.6, FS1, FS2)."""
+import json
+
 import pytest
 from veri import event
 
@@ -115,7 +117,8 @@ def test_4221_strict_writes_a_verdict_naming_the_sha_of_the_tree_it_judged_and_r
     err = capfd.readouterr().err
 
     assert (judged, refused) == (0, 2)
-    assert [len(path.read_bytes().splitlines()) for path in journals(clone, tmp_path)] == [1, 1]
+    trees = [[json.loads(line)["tree"] for line in path.read_text().splitlines()] for path in journals(clone, tmp_path)]
+    assert trees == [["a" * 40], ["a" * 40]]
     assert "verdict" in err and "tree" in err and "sha" in err
 
 
