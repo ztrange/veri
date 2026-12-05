@@ -1,0 +1,5 @@
+### `step-cost.sh --steps` over a journal holding `usage` lines with `actor` `conductor` gives the same output as the same journal without them: `step_cost.step_costs` drops every conductor `usage` line before its mode branch, so `<step-text>` and `--run` skip them too ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the `--run` and `--steps` mode strings in `skills/tdd/scripts/veri/step_cost.py`, written out in `USAGE`, in the unknown-option check and in the mode branches of `step_costs`
+- Leaky Scope: Move Statements into Function — `LOG` in `skills/tdd/scripts/veri/step_cost.py` is read only by `step_costs`, and `USAGE` only by `main`
+- test-only | Duplicated Code: Extract Function — a helper in `skills/tdd/scripts/tests/py/unit/test_step_cost.py` for the repeated "make `.tdd`, write `events.jsonl`, chdir" setup
+- test-only | Duplicated Code: Extract Function — a helper in `test_step_cost.py` for the repeated loop that collects `(code, stdout)` per argument into `observed`, including the one in this cycle's new case
