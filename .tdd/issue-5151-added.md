@@ -1,0 +1,1 @@
+- [ ] `skill-edit-step.sh` exits 2 before authoring on a `<digits><reword>` row whose ID is new to the unit but held by another section of the same `REQUIREMENTS.md`, naming the ID, and the file left unchanged (small case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py`, driven in-process with `run_cli`) ⟦added⟧ ⟦criterion 2⟧
