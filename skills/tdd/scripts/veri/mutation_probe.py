@@ -26,21 +26,22 @@ def run_in_own_group(command, timeout, **kwargs):
     return subprocess.CompletedProcess(command, process.returncode, out, err)
 
 
+def set_content(path, content):
+    if content is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_bytes(content)
+
+
 def run_with(contents, command, **kwargs):
     saved = {path: path.read_bytes() if path.exists() else None for path in contents}
     try:
         for path, content in contents.items():
-            if content is None:
-                path.unlink(missing_ok=True)
-            else:
-                path.write_bytes(content)
+            set_content(path, content)
         return run_keeping_journal(lambda: run_in_own_group(command, **kwargs))
     finally:
         for path, content in saved.items():
-            if content is None:
-                path.unlink(missing_ok=True)
-            else:
-                path.write_bytes(content)
+            set_content(path, content)
 
 
 def control_run_fails(contents, command, timeout):
