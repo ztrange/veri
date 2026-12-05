@@ -134,3 +134,20 @@ def test_issue_5135_a_green_run_that_creates_an_untracked_file_is_reused_on_the_
     assert (first[0], second[0]) == (0, 0)
     reused = re.search(r"^timed-test-run\.sh: reused the green run recorded for tree [0-9a-f]{40}$", second[1], re.M)
     assert (reused is not None, starts.read_text()) == (True, "ran\n")
+
+
+@pytest.mark.process("real git comparing the trees and a real sh -c run as the wrapped command")
+def test_issue_5135_a_green_run_that_modifies_an_untracked_file_records_nothing(
+        tmp_path, run_cli, timed_test_run):
+    root = new_repo(tmp_path / "repo")
+    commit_all(root, "c", **{".gitignore": ".tdd/\n"})
+    (root / "stray").write_text("s\n")
+    starts = tmp_path / "starts"
+    argv = ["fast", "", "sh", "-c", 'echo ran >> "$1"; echo edited >> stray', "sh", str(starts)]
+
+    first = run_cli(timed_test_run, argv, cwd=root)
+    recorded = (root / ".tdd" / "test-records" / "repo.json").exists()
+    second = run_cli(timed_test_run, argv, cwd=root)
+
+    assert (first[0], second[0], (root / "stray").read_text(), recorded) == (0, 0, "s\nedited\nedited\n", False)
+    assert ("reused the green run" in second[1], starts.read_text()) == (False, "ran\nran\n")
