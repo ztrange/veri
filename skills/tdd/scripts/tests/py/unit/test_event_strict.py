@@ -285,3 +285,12 @@ def test_5159_strict_event_sh_writes_a_vish_handback_naming_its_released_outcome
     assert code == 0, err
     written = [[json.loads(line) for line in path.read_text().splitlines()] for path in journals(clone, tmp_path)]
     assert [[(line["event"], line["outcome"]) for line in lines] for lines in written] == [[("vish-handback", "released")]] * 2
+
+
+def test_5159_strict_event_sh_refuses_a_vish_handback_naming_an_undeclared_outcome(clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["vish-handback", "outcome=other"], env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 2, err
+    assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []
