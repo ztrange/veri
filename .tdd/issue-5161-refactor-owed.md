@@ -1,0 +1,2 @@
+### A successful `park-issue.sh <n> <cause> <unblock> --blocked-by <a>,<b> --question-file <path>` appends, after posting its `### ⏸ Parked` comment, exactly one `park` line to issue `<n>`'s journal carrying `cause` (the cause argument), `blocked_by` `<a>,<b>` and `question` `yes`, and appends nothing to the main working tree's `.tdd/events.jsonl` ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_park_issue.py` (577 lines), for example moving the question-file size-limit cases into their own test file
