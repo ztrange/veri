@@ -198,12 +198,11 @@ def share_session_cost(turn_rows, opened, total):
 
 
 class ConductorLog:
-    """The sessions a conductor's stream log has closed so far, its turns as `TurnRows`, and the session it is in."""
+    """The sessions a conductor's stream log has closed so far, its turns as `TurnRows`, the session it is in, and
+    the message ids it has seen with their families."""
 
     def __init__(self):
-        self.sessions = []
-        self.turn_rows = TurnRows()
-        self.opened = {}
+        self.sessions, self.turn_rows, self.opened, self.seen_ids = [], TurnRows(), {}, {}
         start_session(self.opened)
 
     def close_unended(self):
@@ -224,11 +223,49 @@ class ConductorLog:
         share_session_cost(turn_rows, opened, record.get("total_cost_usd"))
         turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
         self.end_session()
+        self.seen_ids = {key: kept for key, kept in self.seen_ids.items() if kept}
 
     def end_session(self):
         if self.opened["contexts"]:
             self.turn_rows.session_contexts.append(self.opened["contexts"])
         start_session(self.opened)
+
+    def take_assistant(self, record):
+        message = record.get("message") or {}
+        calls = json.dumps([block.get("input") for block in message.get("content") or []
+                            if isinstance(block, dict) and block.get("type") == "tool_use"],
+                           ensure_ascii=False)
+        names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
+        if message.get("id") is not None:
+            if repeated_message(names, self.seen_ids.get(message["id"]), self.turn_rows, self.opened["families"]):
+                return
+            self.seen_ids[message["id"]] = names
+        self.add_turn(record, names)
+
+    def add_turn(self, record, names):
+        opened, turn_rows = self.opened, self.turn_rows
+        message = record.get("message") or {}
+        usage = message.get("usage") or {}
+        opened["turns"] += 1
+        model_name = message.get("model") or ""
+        model_family = family(model_name) or ("opus" if not model_name else None)
+        opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
+        context = sum((usage.get(key) or 0) for key in CONTEXT_KEYS)
+        opened["contexts"].append(context)
+        own_output = usage.get("output_tokens") or 0
+        if model_family is None:
+            opened["turns_of"].append([moment(record.get("timestamp")), own_output, None, None])
+            opened["priced"] = False
+            turn_rows.append([str(len(turn_rows) + 1), "unpriced", str(context)])
+            return
+        prices = PRICES[model_family]
+        output_dollars = (usage.get("output_tokens") or 0) * prices["output"] / 1e6
+        turn_dollars = usage_dollars(usage, prices)
+        opened["cost"] += turn_dollars
+        base_dollars = turn_dollars - output_dollars
+        opened["turns_of"].append([moment(record.get("timestamp")), own_output, turn_dollars, base_dollars])
+        opened["rows"].append((len(turn_rows), base_dollars))
+        turn_rows.append([str(len(turn_rows) + 1), "$%.2f" % base_dollars, str(context)])
 
 
 def repeated_message(names, earlier, turn_rows, open_family_rows):
@@ -244,50 +281,11 @@ def repeated_message(names, earlier, turn_rows, open_family_rows):
     return True
 
 
-def add_turn(record, names, turn_rows, opened):
-    message = record.get("message") or {}
-    usage = message.get("usage") or {}
-    opened["turns"] += 1
-    model_name = message.get("model") or ""
-    model_family = family(model_name) or ("opus" if not model_name else None)
-    opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
-    context = sum((usage.get(key) or 0) for key in CONTEXT_KEYS)
-    opened["contexts"].append(context)
-    own_output = usage.get("output_tokens") or 0
-    if model_family is None:
-        opened["turns_of"].append([moment(record.get("timestamp")), own_output, None, None])
-        opened["priced"] = False
-        turn_rows.append([str(len(turn_rows) + 1), "unpriced", str(context)])
-        return
-    prices = PRICES[model_family]
-    output_dollars = (usage.get("output_tokens") or 0) * prices["output"] / 1e6
-    turn_dollars = usage_dollars(usage, prices)
-    opened["cost"] += turn_dollars
-    base_dollars = turn_dollars - output_dollars
-    opened["turns_of"].append([moment(record.get("timestamp")), own_output, turn_dollars, base_dollars])
-    opened["rows"].append((len(turn_rows), base_dollars))
-    turn_rows.append([str(len(turn_rows) + 1), "$%.2f" % base_dollars, str(context)])
-
-
-def take_assistant(record, turn_rows, opened, seen_ids):
-    message = record.get("message") or {}
-    calls = json.dumps([block.get("input") for block in message.get("content") or []
-                        if isinstance(block, dict) and block.get("type") == "tool_use"],
-                       ensure_ascii=False)
-    names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
-    if message.get("id") is not None:
-        if repeated_message(names, seen_ids.get(message["id"]), turn_rows, opened["families"]):
-            return
-        seen_ids[message["id"]] = names
-    add_turn(record, names, turn_rows, opened)
-
-
 def conductor_sessions(issue, path):
     """The conductor's sessions read off its stream log, and its turns as `TurnRows`. A session ends at its `result`
     record; one a `system` `init` record or the log's end finds without one (killed, or still going) is kept as an
     open session priced from its own turns' usage."""
     log = ConductorLog()
-    seen_ids = {}
     with contextlib.suppress(OSError):
         with open(main_checkout_file(path, "conductor-%s.log" % issue)) as stream_log:
             for text in stream_log:
@@ -299,9 +297,8 @@ def conductor_sessions(issue, path):
                         log.close_unended()
                     elif record.get("type") == "result":
                         log.take_result(record)
-                        seen_ids = {key: kept for key, kept in seen_ids.items() if kept}
                     elif record.get("type") == "assistant":
-                        take_assistant(record, log.turn_rows, log.opened, seen_ids)
+                        log.take_assistant(record)
         log.close_unended()
     return log.sessions, log.turn_rows
 
