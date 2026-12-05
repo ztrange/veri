@@ -59,9 +59,18 @@ def control_held_green(command):
     return green_record.held_green(top, command, green_record.lock(top))
 
 
-def refuse_outlived(run, bound):
-    sys.stderr.write(f"mutation-probe.sh: the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
-    return 2
+def run_both_bounded(control_fails, mutated_run):
+    """The mutated run's result, or None, an exit 2, when the control run failed or either run outlived the bound."""
+    bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
+    run = "control"
+    try:
+        if control_fails(bound):
+            return None
+        run = "mutated"
+        return mutated_run(bound)
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(f"mutation-probe.sh: the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
+        return None
 
 
 def before_state(argv):
@@ -85,16 +94,13 @@ def before_state(argv):
     if not restored:
         sys.stderr.write(f"mutation-probe.sh: no file differs from {sha}\n")
         return 2
-    bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
-    run = "control"
-    try:
-        if control_run_fails({}, command, timeout=bound):
-            return 2
-        run = "mutated"
-        returncode = run_with(restored, command, timeout=bound).returncode
-    except subprocess.TimeoutExpired:
-        return refuse_outlived(run, bound)
-    if returncode == 0:
+    ran = run_both_bounded(
+        lambda bound: control_run_fails({}, command, timeout=bound),
+        lambda bound: run_with(restored, command, timeout=bound),
+    )
+    if ran is None:
+        return 2
+    if ran.returncode == 0:
         return 1
     return 0
 
@@ -122,16 +128,13 @@ def main(argv):
         sys.stderr.write("mutation-probe.sh: file not mutated\n")
         return 2
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
-    run = "control"
-    try:
-        if not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:], timeout=bound):
-            return 2
-        run = "mutated"
-        pipe = subprocess.PIPE
-        ran = run_with({path: mutated}, argv[4:], stdout=pipe, stderr=pipe, text=True, timeout=bound)
-    except subprocess.TimeoutExpired:
-        return refuse_outlived(run, bound)
+    pipe = subprocess.PIPE
+    ran = run_both_bounded(
+        lambda bound: not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:], timeout=bound),
+        lambda bound: run_with({path: mutated}, argv[4:], stdout=pipe, stderr=pipe, text=True, timeout=bound),
+    )
+    if ran is None:
+        return 2
     sys.stdout.write(ran.stdout)
     sys.stderr.write(ran.stderr)
     if ran.returncode == 0:
