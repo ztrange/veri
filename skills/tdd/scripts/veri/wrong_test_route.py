@@ -14,14 +14,24 @@ from case_reader import (
     defined_name,
     defines_helper,
     file_defines,
-    is_go_test_file,
-    is_js_test_file,
-    is_test_file,
     live_titles,
     strip_param_suffix,
 )
 from entry import write
-from report import report_values
+from wrong_test_claims import (
+    cited_as_pattern,
+    claims,
+    contradicted,
+    files,
+    fixture,
+    is_none,
+    named_cases,
+    prose_claim,
+    spellings,
+    test_files,
+    text,
+    wrong_test_cases,
+)
 
 USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test-id> (prints red <case>, missing"
          " <behaviour>, later <step>, fixture <path> <name>, repair <case> <superseded>…, supersede <cases>,"
@@ -29,28 +39,8 @@ USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test
          " a WRONG_TEST naming no case gets one extra repair after the free reroute, then repair-exhausted and exit 1)")
 
 
-SKIPPED = (".git", ".tdd", ".venv", "node_modules")
-
-
-def _files():
-    for root, dirs, files in os.walk("."):
-        dirs[:] = [d for d in dirs if d not in SKIPPED]
-        for name in files:
-            if os.path.isfile(os.path.join(root, name)):
-                yield root, name
-
-
-def _test_files():
-    for root, name in _files():
-        py = is_test_file(name)
-        go = is_go_test_file(name)
-        js = is_js_test_file(name, root)
-        if py or go or js:
-            yield root, name, py, go, js
-
-
 def _defining_files(case):
-    return [os.path.relpath(os.path.join(root, name)) for root, name, *_ in _test_files()
+    return [os.path.relpath(os.path.join(root, name)) for root, name, *_ in test_files()
             if file_defines(os.path.join(root, name), case)]
 
 
@@ -67,7 +57,7 @@ def _exists(case):
     case = strip_param_suffix(case)
     cut = cut_prefix(case)
     titles = set()
-    for root, name, py_file, go_file, js_file in _test_files():
+    for root, name, py_file, go_file, js_file in test_files():
         with open(os.path.join(root, name), encoding="utf-8", errors="replace") as handle:
             text = handle.read()
         defined = defined_name(case, text, py_file, go_file)
@@ -80,66 +70,8 @@ def _exists(case):
     return titles.pop() if len(titles) == 1 else None
 
 
-def _fixture(report, own_id):
-    own_file = os.path.normpath(own_id.partition("::")[0]) if "::" in own_id else None
-    for name in _named_cases(report):
-        if name.startswith(("test_", "Test")) or _cited_as_pattern(report, name):
-            continue
-        for root, file, py_file, go_file, _js_file in _test_files():
-            path = os.path.join(root, file)
-            if own_file is not None and os.path.normpath(path) != own_file:
-                continue
-            with open(path, encoding="utf-8", errors="replace") as handle:
-                if defines_helper(name, handle.read(), py_file, go_file):
-                    return os.path.normpath(path), name
-    return None
-
-
-def _cited_as_pattern(report, name):
-    cited = re.compile(r"`%s`\s+is\s+the\s+correct\b|\bas\s+`%s`\s+does\b" % (re.escape(name), re.escape(name)))
-    return any(cited.search(claim) for claim in _claims(report, "WRONG_TEST"))
-
-
-def _text(report):
-    with open(report, encoding="utf-8", errors="replace") as handle:
-        return handle.read()
-
-
-def _claims(report, key):
-    """The value of every `key:` line, a bare line-start prefix: no space required, none removed."""
-    return report_values(_text(report), key, space="kept", splitlines=True)
-
-
-def _spellings(line):
-    yield from re.findall(r"\btest_\w+", line)
-    yield from re.findall(r"\bTest[A-Z]\w*", line)
-    yield from re.findall(r"`([^`]+)`", line)
-    yield from re.findall(r'"([^"]+)"', line)
-    yield from re.findall(r"“([^”]+)”", line)
-    yield from re.findall(r"\S\s+›\s+(\S.*?)\s*$", line)
-
-
-def _contradicted(report):
-    for claim in _claims(report, "CONTRADICTS"):
-        yield from _spellings(claim)
-
-
-def _wrong_test_cases(report):
-    for claim in _claims(report, "WRONG_TEST"):
-        yield from _spellings("WRONG_TEST:" + claim)
-
-
-def _named_cases(report):
-    yield from _contradicted(report)
-    yield from _wrong_test_cases(report)
-
-
-def _is_none(body):
-    return re.match(r"none\b", body, re.IGNORECASE)
-
-
 def _defined_anywhere(name):
-    for root, file in _files():
+    for root, file in files():
         py, go, js = file.endswith(".py"), file.endswith(".go"), file.endswith((".js", ".jsx", ".ts", ".tsx"))
         if py or go or js:
             with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
@@ -149,7 +81,7 @@ def _defined_anywhere(name):
 
 
 def _resolves(name):
-    return any(file_defines(os.path.join(root, file), name, any_title=True) for root, file, *_ in _test_files())
+    return any(file_defines(os.path.join(root, file), name, any_title=True) for root, file, *_ in test_files())
 
 
 def _seen_as_title(name):
@@ -157,7 +89,7 @@ def _seen_as_title(name):
     searched file, live or not: a .d.ts, a config file, a comment and markdown count (#1957, #3543)."""
     title = _js_title_pattern(name)
     emit = re.compile(r"\bemit\([^)\n]*?" + re.escape(name))
-    for root, file in _files():
+    for root, file in files():
         with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
             text = handle.read()
         if name in text and (title.search(text) or emit.search(text)):
@@ -176,7 +108,7 @@ def _names_a_case(name, own_id):
 
 def _supersedes_own(report, own_id):
     """A SUPERSEDED: name that expands to the own red case names a case: #1957 owns revise for it."""
-    for claim in _claims(report, "SUPERSEDED"):
+    for claim in claims(report, "SUPERSEDED"):
         case = _superseded_claim_case(claim)
         found = case and _exists(case)
         if found and _is_own(found, own_id):
@@ -185,20 +117,12 @@ def _supersedes_own(report, own_id):
 
 
 def _unparseable_claim(report, own_id):
-    if any(_names_a_case(c, own_id) for c in _named_cases(report)) or _supersedes_own(report, own_id):
+    if any(_names_a_case(c, own_id) for c in named_cases(report)) or _supersedes_own(report, own_id):
         return False
-    for claim in _claims(report, "WRONG_TEST"):
-        if not _is_none(claim.strip()):
+    for claim in claims(report, "WRONG_TEST"):
+        if not is_none(claim.strip()):
             return True
-    return any(_prose_claim(line) and not any(True for _ in _spellings(line)) for line in _text(report).splitlines())
-
-
-def _prose_claim(line):
-    if line.startswith("WRONG_TEST:"):
-        return False
-    return any(not re.search(r'\bnot\s+(a\s+)?$', line[:m.start()])
-               and not re.search(r'[\'"`“‘]$', line[:m.start()])
-               for m in re.finditer("WRONG_TEST", line))
+    return any(prose_claim(line) and not any(True for _ in spellings(line)) for line in text(report).splitlines())
 
 
 def _case_name(test_id):
@@ -226,7 +150,7 @@ def _existing_other(cases, own_id):
 
 
 def route(report, own_id):
-    return _existing_other(_contradicted(report), own_id)
+    return _existing_other(contradicted(report), own_id)
 
 
 def _recorded_cases(step):
@@ -236,9 +160,9 @@ def _recorded_cases(step):
 def _recorded(report, step, own_id):
     cases = _recorded_cases(step)
     own = _case_name(own_id)
-    if own in set(_named_cases(report)) and route(report, own_id) is not None:
+    if own in set(named_cases(report)) and route(report, own_id) is not None:
         cases.add(own)
-    for case in _named_cases(report):
+    for case in named_cases(report):
         case = case.rpartition(" > ")[2]
         if case in cases:
             return case
@@ -268,7 +192,7 @@ def _superseded_claim_case(claim):
 def _superseded(report, step, own_id=None):
     own = _recorded_cases(step)
     cases = []
-    for claim in _claims(report, "SUPERSEDED"):
+    for claim in claims(report, "SUPERSEDED"):
         case = _superseded_claim_case(claim)
         if case in own:
             continue
@@ -285,7 +209,7 @@ def _superseded(report, step, own_id=None):
 
 def _unresolved_superseded(report, step, own_id):
     own = _recorded_cases(step)
-    cases = (_superseded_claim_case(claim) for claim in _claims(report, "SUPERSEDED"))
+    cases = (_superseded_claim_case(claim) for claim in claims(report, "SUPERSEDED"))
     return [case for case in cases
             if case and case not in own and not _is_own(case, own_id) and not os.path.isfile(case)
             and (_exists(case) is None or len(_defining_files(case)) > 1)]
@@ -324,7 +248,7 @@ def missing_reroutes(step):
 def _test_text(report, step):
     """Every `TEST_TEXT: <path>:<line>` value of <report> when each names a test path the step's
     frozen record holds; else [] (#4885)."""
-    cited = [claim.strip() for claim in _claims(report, "TEST_TEXT")]
+    cited = [claim.strip() for claim in claims(report, "TEST_TEXT")]
     frozen = frozen_record.recorded_paths(step)
     paths = [re.match(r"^(\S+):\d+$", claim) for claim in cited]
     if not all(m and os.path.normpath(m.group(1)) in frozen for m in paths):
@@ -333,14 +257,14 @@ def _test_text(report, step):
 
 
 def _missing(report):
-    claims = _claims(report, "MISSING_TEST")
-    for claim in claims:
+    lines = claims(report, "MISSING_TEST")
+    for claim in lines:
         behaviour = claim.strip()
-        if _is_none(behaviour):
+        if is_none(behaviour):
             return None
         if behaviour:
             return behaviour
-    if claims:
+    if lines:
         write(sys.stderr, "no well-formed MISSING_TEST: line was found")
     return None
 
@@ -366,7 +290,7 @@ def _criterion(spec, name):
 
 
 def _later(report, behaviour, spec):
-    for claim in _claims(report, "LATER_STEP"):
+    for claim in claims(report, "LATER_STEP"):
         named = claim.strip()
         return named if named in _open_after() else None
     try:
@@ -448,7 +372,7 @@ def later_owner_by_id(behaviour, spec, after):
 
 
 def _supersede(report, own_id, older, recorded):
-    if any(c not in older and _exists(c) for c in _named_cases(report)):
+    if any(c not in older and _exists(c) for c in named_cases(report)):
         write(sys.stdout, "revise")
         return 3
     own = _case_name(own_id)
@@ -466,17 +390,17 @@ def _supersede(report, own_id, older, recorded):
 
 def _contradicted_file(report, case):
     given = [m.group(1) for m in (re.search(r"(\S+)::" + re.escape(case) + r"\s*$", line)
-                                  for line in ("CONTRADICTS:" + c for c in _claims(report, "CONTRADICTS"))) if m]
+                                  for line in ("CONTRADICTS:" + c for c in claims(report, "CONTRADICTS"))) if m]
     return given[-1] if given else _defining_file(case)
 
 
 def _routes_to_repair(report, own_id, step, rerouted):
     return _unparseable_claim(report, own_id) or not rerouted and (
-        _existing_other(_named_cases(report), own_id)
-        or any(_cited_as_pattern(report, c) for c in _named_cases(report))
-        or any(_is_own(c, own_id) for c in _contradicted(report))
-        or _green_revised(step) and any(_is_own(c, own_id) for c in _wrong_test_cases(report))
-        or _fixture(report, own_id) is not None and any(_is_own(c, own_id) for c in _wrong_test_cases(report)))
+        _existing_other(named_cases(report), own_id)
+        or any(cited_as_pattern(report, c) for c in named_cases(report))
+        or any(_is_own(c, own_id) for c in contradicted(report))
+        or _green_revised(step) and any(_is_own(c, own_id) for c in wrong_test_cases(report))
+        or fixture(report, own_id) is not None and any(_is_own(c, own_id) for c in wrong_test_cases(report)))
 
 
 def main(argv):
@@ -524,16 +448,16 @@ def main(argv):
         if where is None:
             write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
             return 2
-    fixture = None if case is not None or rerouted or "⟦fixture-repair⟧" in step or any(
-        _is_own(c, argv[1]) for c in _contradicted(argv[0])) else _fixture(argv[0], argv[1])
-    if fixture is not None and not any(_is_own(c, argv[1]) for c in _wrong_test_cases(argv[0])):
-        write(sys.stdout, "fixture %s %s" % fixture)
+    helper = None if case is not None or rerouted or "⟦fixture-repair⟧" in step or any(
+        _is_own(c, argv[1]) for c in contradicted(argv[0])) else fixture(argv[0], argv[1])
+    if helper is not None and not any(_is_own(c, argv[1]) for c in wrong_test_cases(argv[0])):
+        write(sys.stdout, "fixture %s %s" % helper)
         return 0
     if _unparseable_claim(argv[0], argv[1]) and any(e.get("kind") == "repair" for e in _reroutes(step)[1:]):
         write(sys.stdout, "repair-exhausted " + _case_name(argv[1]))
         return 1
-    ghosts = [c for c in _contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
-    if _existing_other(_wrong_test_cases(argv[0]), argv[1]):
+    ghosts = [c for c in contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
+    if _existing_other(wrong_test_cases(argv[0]), argv[1]):
         ghosts = [c for c in ghosts if re.match(r"test_|Test[A-Z]", c)]
     if case is None and ghosts:
         write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
@@ -548,14 +472,14 @@ def main(argv):
         return 0
     if case is None and rerouted:
         cases = _superseded(argv[0], step, argv[1])
-        contradicted = route(argv[0], argv[1])
-        if contradicted is not None:
-            defining = _defining_files(contradicted)
+        other = route(argv[0], argv[1])
+        if other is not None:
+            defining = _defining_files(other)
             if len(defining) != 1:
                 write(sys.stderr, "the contradicted case %s is not defined in exactly one test file: %s"
-                      % (contradicted, " ".join(defining)))
+                      % (other, " ".join(defining)))
                 return 2
-            cases.append(contradicted)
+            cases.append(other)
         prep = [_file_case(_defining_file(c), c) for c in cases]
         if prep:
             write(sys.stdout, "prep " + " ".join(prep))
