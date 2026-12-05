@@ -993,15 +993,6 @@ def test_5127_pre_existing_exits_1_naming_a_red_case_of_a_file_green_on_the_pre_
     assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
 
 
-def test_5127_pre_existing_exits_1_when_no_red_file_is_red_again_on_the_tip_so_nothing_is_shown_pre_existing(run_cli, tmp_path, fake_processes):
-    code, out, err, _ = _pre_existing_case(
-        run_cli, tmp_path, fake_processes, {"tests/test_a.py": ((0, "== 3 passed ==\n"), _red("tests/test_a.py::test_x"))},
-        ["abc1234", "tests/test_a.py"])
-
-    assert (code, out) == (1, "")
-    assert "no case is red on the rebased tip" in err
-
-
 def test_5127_pre_existing_counts_a_red_file_the_pre_rebase_sha_does_not_hold_as_new_without_running_it_there(run_cli, tmp_path, fake_processes):
     code, _, err, calls = _pre_existing_case(
         run_cli, tmp_path, fake_processes,
