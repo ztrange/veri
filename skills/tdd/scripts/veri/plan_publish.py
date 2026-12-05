@@ -199,8 +199,7 @@ def draft_pr(n, wt, settled, title, k, branch):
     """Step 2.3's draft PR, opened only when <branch> has none (PT4); its url."""
     if github_outage.pull_requests_down(wt):
         return "issue#%s" % n
-    found = gh("2.3", "api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q", ".[0].html_url // empty",
-               wt=wt).strip()
+    found = gh("2.3", "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
     if found:
         return found
     code, out, _ = fused.call(fused.script("stack-branch.sh"), cwd=wt)
