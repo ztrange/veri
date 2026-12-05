@@ -604,11 +604,45 @@ def _before_author(issue, unit, flags, undo):
     return None, (moved, rows, graded, said)
 
 
+def _author_due(graded, change):
+    return graded == 1 or change is not None
+
+
+def _author_phase(job, verdict, snapshot, undo):
+    """None when the unit ends graded PASS, else the exit code that ends the step."""
+    if _author_due(verdict[0], job.change):
+        stray, named = job.guard()
+        if stray:
+            sys.stderr.write("".join("skill-edit-step.sh: stray path: " + p for p in named.splitlines(True)))
+            undo()
+            return 2
+    _change[0] = job.change
+    graded, said = _author_attempts(job, verdict, snapshot)
+    if graded:
+        undo()
+        if graded == 1:
+            sys.stdout.write(said)
+        return graded
+    return None
+
+
+def _commit_phase(job, applied):
+    """Commits the graded unit: 0 when an author was due, else 3."""
+    moved, _, graded, _ = applied
+    authored = _author_due(graded, job.change)
+    if not authored:
+        event.append(".", event.context(os.environ), "skill-edit-no-author", ["unit=" + job.unit])
+    files = ([requirements.list_path(job.unit), grade_prose.graded_path(job.unit)]
+             + [unit_file(job.unit)] * (authored or moved) + job.pins * authored)
+    subprocess.run(["git", "add", *files], check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "docs: requirements for %s, graded" % job.unit, *files], check=True)
+    return 0 if authored else 3
+
+
 def main(argv):
     flags = {ADDED_FLAG: None, CHANGE_FLAG: None}
     while len(argv) >= 4 and argv[0] in flags:
         flags[argv[0]], argv = argv[1], argv[2:]
-    change = flags[CHANGE_FLAG]
     complaints = _complaints(argv)
     for complaint in complaints:
         print(complaint, file=sys.stderr)
@@ -627,32 +661,16 @@ def main(argv):
     stop, applied = _before_author(issue, unit, flags, undo)
     if stop:
         return stop
-    moved, rows, graded, said = applied
-    authored = graded == 1 or change is not None
+    _, rows, graded, said = applied
 
     def guard():
         return _guard(unit, base, issue, pins, [graded_file])
 
-    if authored:
-        stray, named = guard()
-        if stray:
-            sys.stderr.write("".join("skill-edit-step.sh: stray path: " + p for p in named.splitlines(True)))
-            undo()
-            return 2
-    _change[0] = change
-    graded, said = _author_attempts(types.SimpleNamespace(unit=unit, pins=pins, change=change, rows=rows, guard=guard),
-                                    (graded, said), snapshot)
-    if graded:
-        undo()
-        if graded == 1:
-            sys.stdout.write(said)
-        return graded
-    if not authored:
-        event.append(".", event.context(os.environ), "skill-edit-no-author", ["unit=" + unit])
-    files = [path, grade_prose.graded_path(unit)] + [file] * (authored or moved) + pins * authored
-    subprocess.run(["git", "add", *files], check=True)
-    subprocess.run(["git", "commit", "-q", "-m", "docs: requirements for %s, graded" % unit, *files], check=True)
-    return 0 if authored else 3
+    job = types.SimpleNamespace(unit=unit, pins=pins, change=flags[CHANGE_FLAG], rows=rows, guard=guard)
+    stop = _author_phase(job, (graded, said), snapshot, undo)
+    if stop:
+        return stop
+    return _commit_phase(job, applied)
 
 
 if __name__ == "__main__":
