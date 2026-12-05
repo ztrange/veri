@@ -17,8 +17,8 @@ one such row), columns named by PHASE_COLUMNS, STEP_COLUMNS, LOST_COLUMNS, COST_
   refactor   passes (one dict per pass), structural (+ structural_marked, structural_inconsistency),
              refactor_totals
   conductor  conductor_counted, sessions, turn_rows (+ .families, .session_contexts, .estimated),
-             conductor_spend, conductor_turns, conductor_model, conductor_priced, conductor_some_priced,
-             conductor_estimated, conductor_by_phase, operator_sessions
+             conductor_spend, conductor_turns, conductor_session_count, conductor_model, conductor_priced,
+             conductor_some_priced, conductor_estimated, conductor_by_phase, operator_sessions
   raw        marks (the event log)
 A number that cannot be known is None; layout prints it as "unknown" or "?"."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
@@ -410,7 +410,7 @@ class _Tally:
         self.recovered = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
-        self.conductor_counted = False
+        self.conductor_lines = []
         self.switched_off = 0
         self.switched_off_by = {}
         self.adjudications = {}
@@ -602,7 +602,7 @@ class _Tally:
         if phase == "refactor":
             self.open_pass(step)[DOLLARS] += dollars
         if line.get("actor") == "conductor":
-            self.conductor_counted = True
+            self.conductor_lines.append(dict(line, total_cost_usd=dollars))
         elif all(field in line for _, field in FIRST_TURN):
             launch = self.row_in(self.launch_costs, (line.get("actor", ""), line.get("model", "")), LAUNCH_COLUMNS)
             launch[LEAVES] += 1
@@ -755,6 +755,7 @@ class Fold:
                                 # -> [turns, output tokens, dollars])
     conductor_spend: float      # dollars over every session, already added into `total`
     conductor_turns: int
+    conductor_session_count: int     # the conductor's usage lines when the log has any, else `sessions`
     conductor_model: str        # the conductor model the launcher recorded, "" when none
     conductor_priced: bool      # every session carries a price
     conductor_some_priced: bool
@@ -982,7 +983,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
     planned, full_suite, ledger_done = planned_steps(ledger) if ledger is not None else (None, 0, 0)
     pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
     sessions, turn_rows = [], []
-    if not tally.conductor_counted and run is not None:
+    if not tally.conductor_lines and run is not None:
         sessions, turn_rows = conductor_sessions(issue, beside)
     spend, model, estimated, priced, some_priced = 0.0, "", False, False, False
     if sessions:
@@ -992,6 +993,10 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
         tally.total[DOLLARS] += spend
         model = run_pins.conductor_model(issue, *roots) or ""
         estimated = any(r.get("open") for r in sessions)
+    elif tally.conductor_lines:
+        priced = True
+        spend = sum(line["total_cost_usd"] for line in tally.conductor_lines)
+    billed = sessions or tally.conductor_lines
     transcripts = tunables.get("VERI_SESSION_TRANSCRIPTS")
     first_event = min((mark["ts"] for mark in marks if "ts" in mark), default=None)
     done_at = max((mark["ts"] for mark in marks if mark.get("event") == "done" and "ts" in mark), default=None)
@@ -1020,7 +1025,8 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 bails=[{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                        for mark in marks if mark.get("event") == "bail"],
                 sessions=sessions, turn_rows=turn_rows, conductor_spend=spend,
-                conductor_turns=sum(r.get("num_turns") or 0 for r in sessions), conductor_model=model,
+                conductor_turns=sum(int(r.get("num_turns") or 0) for r in billed),
+                conductor_session_count=len(billed), conductor_model=model,
                 conductor_priced=priced, conductor_some_priced=some_priced, conductor_estimated=estimated,
                 operator_sessions=operator_sessions,
                 issue_wall=awake_span_or_wall(tally.opening, ending, clocked),
@@ -1038,8 +1044,8 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 steps=tally.steps, step_marks=tally.spent, passes=passes, tier_runs=tally.tier_runs,
                 adjudications=tally.adjudications, switched_off=tally.switched_off,
                 switched_off_by=tally.switched_off_by,
-                conductor_counted=tally.conductor_counted, total=tally.total,
-                total_includes_conductor=tally.conductor_counted or some_priced, structural=structural,
+                conductor_counted=bool(tally.conductor_lines), total=tally.total,
+                total_includes_conductor=bool(tally.conductor_lines) or some_priced, structural=structural,
                 green_rejects=green_rejects,
                 green_reject_routes=sorted(routes.items(), key=lambda item: (-item[1], item[0])),
                 green_reject_checks=sorted(item for item in checks.items() if item[0]) + [("unnamed", checks[""])],
@@ -1445,12 +1451,13 @@ def outcome(f):
 
 
 def conductor_json(f):
-    """The conductor's own spending over its sessions; `cost_usd` and `turns` are None when no session was read, and
+    """The conductor's own spending over its sessions; `cost_usd` and `turns` are None when no session was counted, and
     `cost_usd` also when none carries a price (a partial figure is the priced sessions' sum, `priced` "partial")."""
     priced = True if f.conductor_priced else "partial" if f.conductor_some_priced else False
-    return {"cost_usd": f.conductor_spend if priced else None, "turns": f.conductor_turns if f.sessions else None,
-            "sessions": len(f.sessions), "model": f.conductor_model or None, "estimated": f.conductor_estimated,
-            "priced": priced, "by_phase": f.conductor_by_phase}
+    return {"cost_usd": f.conductor_spend if priced else None,
+            "turns": f.conductor_turns if f.conductor_session_count else None,
+            "sessions": f.conductor_session_count, "model": f.conductor_model or None,
+            "estimated": f.conductor_estimated, "priced": priced, "by_phase": f.conductor_by_phase}
 
 
 def print_json(issue, path, ledger):
