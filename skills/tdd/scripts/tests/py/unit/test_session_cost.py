@@ -440,3 +440,33 @@ def test_a_stop_payload_for_a_transcript_whose_run_conductor_call_is_detached_by
     assert (code, out, err) == (0, "", "")
     line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
     assert line["issues"] == "3154"
+
+
+def test_a_stop_payload_whose_transcript_cost_equals_the_last_recorded_cost_appends_nothing(tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    metrics = importlib.import_module("veri.metrics")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcripts = tmp_path / "transcripts"
+    transcripts.mkdir()
+    transcript = transcripts / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    _turns, _cache_read, dollars = metrics.session_spend(str(transcripts), "/vdev", None)
+    home = tmp_path / "home"
+    record = home / "sessions" / "abc-123.jsonl"
+    record.parent.mkdir(parents=True)
+    recorded = "".join(json.dumps({"event": "session-cost", "session": "abc-123", "cost_usd": cost,
+                                   "checkpoint": "stop"}) + "\n" for cost in (0.5, dollars))
+    record.write_text(recorded)
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    assert record.read_text() == recorded
