@@ -106,11 +106,12 @@ def held_green(top, command, digest):
     return bool(sha) and any(find(top, tier, command, sha, digest) is not None for tier in tiers)
 
 
-def write(top, tier, command, sha, digest, text):
-    """Records a green run: drops every other tree's records, keeps this tree's other tiers and commands."""
+def write(top, tier, command, sha, digest, text, before=None):
+    """Records a green run begun on the tree `before` and ended on `sha`: keeps both trees' other tiers and commands,
+    drops every other tree's records."""
     file = path(top)
     held = _read(file)
-    records = held.get("records", {}) if held.get("tree") == sha else {}
+    records = held.get("records", {}) if held.get("tree") in (before, sha) else {}
     records[_key(tier, command, digest)] = {"exit": 0, "text": text}
     os.makedirs(os.path.dirname(file), exist_ok=True)
     partial = f"{file}.{os.getpid()}.tmp"
