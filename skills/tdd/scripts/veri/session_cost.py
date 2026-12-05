@@ -10,7 +10,6 @@ import time
 
 import entry
 import event
-import tunables
 from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
@@ -65,7 +64,7 @@ def append_line():
               for row in rows if row["type"] == "assistant"
               for block in row["message"].get("content", []) if block["type"] == "tool_use"
               for number in ran_conductor(block["input"].get("command", ""))}
-    directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
+    directory = os.path.join(event.veri_home(), "sessions")
     os.makedirs(directory, exist_ok=True)
     path = os.path.join(directory, payload["session_id"] + ".jsonl")
     if os.path.exists(path):
