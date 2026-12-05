@@ -1,5 +1,6 @@
 """rerun-alone.sh's rerun of the test targets a red run names, each alone."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import glob
 import re
 import subprocess
 import sys
@@ -18,6 +19,12 @@ def named_targets(text):
     return list(dict.fromkeys(targets))
 
 
+def under_subdirectory(target):
+    if "::" in target:
+        return target
+    return next(iter(glob.glob("*/" + target)), target)
+
+
 def rerun(alone_cmd, red_file):
     """Rerun each test target the red output at `red_file` names alone, through `alone_cmd`.
 
@@ -32,7 +39,7 @@ def rerun(alone_cmd, red_file):
     if not targets:
         return 1
     cmd = alone_cmd if '"$1"' in alone_cmd else alone_cmd + ' "$1"'
-    still_red = [f for f in targets if subprocess.run(["sh", "-c", cmd, "sh", f]).returncode]
+    still_red = [f for f in targets if subprocess.run(["sh", "-c", cmd, "sh", under_subdirectory(f)]).returncode]
     if still_red:
         return 1
     return event.append("", {}, "suite-flake", ["files=" + ",".join(targets)])
