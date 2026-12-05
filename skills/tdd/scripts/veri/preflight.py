@@ -3,33 +3,24 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
-import time  # noqa: F401
-import types
 
 import event
 import git
 import github_outage
-import preflight_baseline
-import preflight_readiness
-import preflight_support
-import ready_check  # noqa: F401
 import run_dir
 import run_pins
 import run_records
 import stack_branch
 import tunables
 from preflight_baseline import baseline_suite, finish
-from preflight_readiness import check_environment, check_readiness, today  # noqa: F401
+from preflight_readiness import check_environment, check_readiness
 from preflight_support import (
     CARRIED,
     Stop,
     call,
     checked,
-    detached,  # noqa: F401
     issue_body,
-    label,  # noqa: F401
     load_pending,
-    run_script,  # noqa: F401
     script,
     stopped,
 )
@@ -203,19 +194,6 @@ def run(argv, wt):
         return code
     return stopping(finish, n, wt, got["baseline"], got["full"], got["fast"], got["alone"], got["reused"],
                     got["full_secs"])
-
-
-class _Preflight(types.ModuleType):
-    """An attribute set on preflight is set on each split-out module that defines the name too."""
-
-    def __setattr__(self, name, value):
-        super().__setattr__(name, value)
-        for module in (preflight_support, preflight_readiness, preflight_baseline):
-            if name in vars(module):
-                setattr(module, name, value)
-
-
-sys.modules[__name__].__class__ = _Preflight
 
 
 if __name__ == "__main__":

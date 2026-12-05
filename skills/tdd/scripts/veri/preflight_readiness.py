@@ -8,9 +8,10 @@ import re
 import sys
 import tempfile
 
+import preflight_support
 import ready_check
 import tunables
-from preflight_support import call, label, run_script, script, stopped
+from preflight_support import call, label, script, stopped
 
 
 def check_environment(answered=None):
@@ -37,9 +38,9 @@ def only_registered_worktrees(status):
     refuses with no further call."""
     if any(not line.startswith("?? ") for line in status.splitlines()):
         return False
-    code, expanded, _ = run_script("git", "status", "--porcelain", "-z", "--untracked-files=all")
-    top = run_script("git", "rev-parse", "--show-toplevel")[1].strip()
-    listed = run_script("git", "worktree", "list", "--porcelain")[1]
+    code, expanded, _ = preflight_support.run_script("git", "status", "--porcelain", "-z", "--untracked-files=all")
+    top = preflight_support.run_script("git", "rev-parse", "--show-toplevel")[1].strip()
+    listed = preflight_support.run_script("git", "worktree", "list", "--porcelain")[1]
     worktrees = set(re.findall(r"^worktree (.*)$", listed, re.M))
     paths = (os.path.realpath(os.path.join(top, entry[3:])) for entry in expanded.split("\0"))
     return code == 0 and all(path in worktrees for path in paths)
@@ -56,7 +57,7 @@ RECORD_KEYS = ("login", "origin", "version", "date")
 
 def main_working_tree():
     """The main working tree's path, from `git worktree list`'s first entry; None when git gives none."""
-    code, out, _ = run_script("git", "worktree", "list", "--porcelain")
+    code, out, _ = preflight_support.run_script("git", "worktree", "list", "--porcelain")
     first = out.split("\n", 1)[0] if code == 0 else ""
     return first[len("worktree "):] or None if first.startswith("worktree ") else None
 
@@ -69,7 +70,7 @@ def permission_facts(user_answer):
         login = json.loads(user_answer)["login"]
     except (ValueError, KeyError, TypeError):
         return None
-    code, url, _ = run_script("git", "remote", "get-url", "origin")
+    code, url, _ = preflight_support.run_script("git", "remote", "get-url", "origin")
     url = url.strip() if code == 0 else ""
     if not isinstance(login, str) or not login.strip() or not url or "\n" in login + url:
         return None

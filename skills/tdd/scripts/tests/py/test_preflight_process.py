@@ -12,8 +12,8 @@ from stub_script import write_stub
 
 @pytest.fixture
 def detached(tmp_path, monkeypatch):
-    """preflight.detached in a scratch run directory; every script it names is really run, and its argv kept in `.seen`."""
-    preflight = importlib.import_module("veri.preflight")
+    """preflight_support.detached in a scratch run directory; every script it names is really run, and its argv kept in `.seen`."""
+    support = importlib.import_module("veri.preflight_support")
     (tmp_path / ".tdd").mkdir()
     seen = []
 
@@ -22,10 +22,10 @@ def detached(tmp_path, monkeypatch):
         proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
         return proc.returncode, proc.stdout, proc.stderr
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(support, "run_script", run_script)
 
     def call(name, cmd):
-        return preflight.detached(name, cmd, str(tmp_path), dict(os.environ, VERI_POLL="0.05"))
+        return support.detached(name, cmd, str(tmp_path), dict(os.environ, VERI_POLL="0.05"))
 
     call.seen = seen
     return call
@@ -64,7 +64,7 @@ def set_up_in(repo, monkeypatch):
             return proc.returncode, proc.stdout, proc.stderr
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     try:
         return 0, preflight.set_up("12", "slug", str(SCRIPTS / "detect-test-command.sh"))[1]
     except preflight.Stop as stop:
@@ -380,7 +380,7 @@ def step_one_in(repo, monkeypatch):
         proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
         return proc.returncode, proc.stdout, proc.stderr
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     monkeypatch.chdir(repo)
     return preflight.check_environment()
 
@@ -440,7 +440,7 @@ def test_step_1_run_from_a_subdirectory_passes_a_worktree_registered_under_the_r
 def test_5049_a_resume_rebase_over_a_moved_main_pushes_the_rebased_branch_without_a_refusal(
         tmp_path, monkeypatch, run_cli, reached_origin):
     preflight = importlib.import_module("veri.preflight")
-    real = preflight.run_script
+    real = importlib.import_module("veri.preflight_support").run_script
     identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
                 "GIT_COMMITTER_EMAIL": "t@example.com"}
     env = {**os.environ, **identity}
@@ -500,7 +500,7 @@ def test_5049_a_resume_rebase_over_a_moved_main_pushes_the_rebased_branch_withou
             return 0, "BODY\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", answer)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", answer)
     code, out, err = run_cli(preflight, ["12", "x"], cwd=str(tmp_path), env={**identity, "VERI_ISSUE": "12"})
 
     events = wt / ".tdd" / "events.jsonl"
