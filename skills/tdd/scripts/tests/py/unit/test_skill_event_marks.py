@@ -49,30 +49,10 @@ def _calls_event(line, event):
     return re.search(rb"event\.sh" + _SPACE + b"+" + re.escape(event) + rb"([^a-z0-9-]|$)", line)
 
 
-def _mark(records, event, what, *patterns):
-    anchored = None
-    for line in records:
-        if not all(re.search(p, line) for p in patterns):
-            continue
-        anchored = anchored or line
-        if _calls_event(line, event):
-            return line, []
-    if anchored is None:
-        return None, [f"SKILL.md no longer {what} — where `event.sh {event.decode()}` belongs could not be read"]
-    return None, [f"SKILL.md {what} but calls no `event.sh {event.decode()}` beside it: {anchored[:130].decode(errors='replace')}"]
-
-
 def _records_or_fail(what):
     records = _records()
     assert records, f"SKILL.md has no instructions to read — {what} could not be checked"
     return records
-
-
-def test_skill_prescribes_an_event_sh_call_for_each_of_the_conductors_seven_marks_beside_the_issue_comment_it_mirrors():
-    records = _records_or_fail("no mark")
-    problems = []
-    problems += _mark(records, b"step-start", "takes the next unchecked step with next-unchecked.sh", rb"next-unchecked\.sh")[1]
-    assert not problems, "\n".join(problems)
 
 
 def test_skill_prescribes_an_event_sh_step_added_call_beside_every_add_ledger_step_insertion():

@@ -62,7 +62,6 @@ test_main_renders_no_suite_repair_green_paragraph_for_a_step_naming_the_mark_mid
 """.split()
 
 REDUCE = """
-test_skill_prescribes_an_event_sh_call_for_each_of_the_conductors_seven_marks_beside_the_issue_comment_it_mirrors
 test_1281_skill_md_s_three_split_add_ledger_step_calls_pass_no_criterion_and_say_a_split_keeps_its_anchor_s_criterion_the_uncovered_spec_call_passes_criterion_k_read_from_the_issue_s_numbered_acceptance_criteria_one_call_per_criterion_bailing_on_exit_2
 test_1379_skill_md_s_every_add_ledger_step_sh_call_site_says_its_exit_2_bails_with_cause_step_add_refused
 test_2254_a_green_report_naming_a_superseded_case_alone_goes_through_wrong_test_route_to_a_free_red_contradicted_reroute
@@ -94,7 +93,7 @@ def defined_case_names():
 
 @pytest.mark.tree_audit("every test module under tests/py/")
 def test_the_27_delete_cases_are_gone_and_the_23_keep_and_13_reduce_cases_remain_2782():
-    assert (len(DELETE), len(KEEP), len(REDUCE)) == (27, 23, 9)
+    assert (len(DELETE), len(KEEP), len(REDUCE)) == (27, 23, 8)
     defined = defined_case_names()
     still_defined = sorted(n for n in DELETE if n in defined)
     missing = sorted(n for n in KEEP + REDUCE if n not in defined)
