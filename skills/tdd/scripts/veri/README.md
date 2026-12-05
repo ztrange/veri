@@ -865,6 +865,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `pr-body.sh`: write a pull request's body.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
+- `queued_merge_common`: the git and process helpers `queued_merge`'s jobs share.
 - `queued-merge.sh`: merge a pull request in turn and clean up; during an outage join offline (`--skip-suite` skips its gate), and `--local-green` lifts the local freeze.
 - `record-test-commands.sh`: commit a project's test commands to its CLAUDE.md on the branch `veri-install` and open its pull request.
 - `ready-check.sh`: the checks before a pull request is readied.

@@ -1,0 +1,160 @@
+"""The git and process helpers queued_merge's jobs share."""
+import json
+import os
+import subprocess
+import sys
+
+import event
+import paths
+from github import TimedOut, bounded_group, gh_api
+
+REFRESH_RETRIES = 10
+SCRIPTS = paths.resolved_scripts_of(__file__)
+NETWORK = "VERI_GIT_NETWORK_TIMEOUT"
+
+
+def start(name, *args, scripts=SCRIPTS, cwd=None, capture=False):
+    try:
+        return subprocess.run([os.path.join(scripts, name), *args], cwd=cwd, capture_output=capture, text=True)
+    except OSError:
+        return subprocess.CompletedProcess(name, 2, "", "")
+
+
+def script(name, *args, scripts=SCRIPTS, cwd=None):
+    return start(name, *args, scripts=scripts, cwd=cwd).returncode
+
+
+def gate(pid, *cmd, keep=False, cwd=None):
+    return script("merge-lock.sh", "gate", *(["--keep"] if keep else []), "--pid", pid, "--", *cmd, cwd=cwd)
+
+
+def bounded(argv, limit, **kwargs):
+    """<argv> under github.bounded_group, killed with its whole process group after <limit>'s seconds: a call that
+    timed out answers 2, its line naming the call and the limit on the stream the caller captures, else on ours."""
+    try:
+        run = bounded_group(argv, limit_name=limit, **kwargs)
+    except OSError as error:
+        return subprocess.CompletedProcess(argv, 2, "", str(error))
+    if isinstance(run, TimedOut):
+        run.returncode = 2
+    return run
+
+
+def network_gate(pid, *cmd, keep=False, limit=NETWORK):
+    """gate for a network call, bounded by <limit> (VERI_GIT_NETWORK_TIMEOUT unless named): the CompletedProcess, a
+    TimedOut when killed."""
+    return bounded(
+        [os.path.join(SCRIPTS, "merge-lock.sh"), "gate", *(["--keep"] if keep else []), "--pid", pid, "--", *cmd],
+        limit)
+
+
+def _gate_output(pid, *cmd):
+    run = start("merge-lock.sh", "gate", "--keep", "--pid", pid, "--", *cmd, capture=True)
+    sys.stdout.write(run.stdout or "")
+    sys.stderr.write(run.stderr or "")
+    return run.returncode, (run.stdout or "") + (run.stderr or "")
+
+
+def rebase(pid, worktree, git_args):
+    code, output = _gate_output(pid, "git", "-C", worktree, *git_args)
+    for _ in range(REFRESH_RETRIES):
+        if (not code or "would be overwritten by merge" not in output
+                or git(worktree, "status", "--porcelain").stdout.strip()):
+            break
+        gate(pid, "git", "-C", worktree, "update-index", "--really-refresh", keep=True)
+        event.mark(worktree, {}, "rebase-refresh-retry")
+        code, output = _gate_output(pid, "git", "-C", worktree, "rebase", "--continue")
+    return code
+
+
+def git(worktree, *args):
+    return subprocess.run(["git", "-C", worktree, *args], capture_output=True, text=True)
+
+
+def network_git(worktree, *args):
+    """git for a network call, bounded by VERI_GIT_NETWORK_TIMEOUT: a call killed at the bound answers 2."""
+    return bounded(["git", "-C", worktree, *args], NETWORK, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def repo(pr):
+    return pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
+
+
+def number(pr):
+    return pr.rsplit("/pull/", 1)[-1]
+
+
+def say(message):
+    print("queued-merge: %s" % message, file=sys.stderr)
+
+
+def release(pid, scripts=SCRIPTS, cwd=None):
+    code = script("merge-lock.sh", "release", "--pid", pid, scripts=scripts, cwd=cwd)
+    if code:
+        say("releasing the merge lock failed (exit %d)" % code)
+    return code
+
+
+def rev(worktree, ref):
+    run = git(worktree, "rev-parse", "--verify", ref)
+    return run.stdout.strip() if run.returncode == 0 else ""
+
+
+def synced(worktree, lease):
+    if not git(worktree, "merge-base", "--is-ancestor", lease, "HEAD").returncode:
+        return True
+    return (not git(worktree, "merge-base", "--is-ancestor", "HEAD", lease).returncode
+            and not git(worktree, "status", "--porcelain").stdout.strip()
+            and not git(worktree, "merge", "--ff-only", lease).returncode)
+
+
+def pull(repo, pr):
+    """GitHub's pull record for <pr> as a dict; None when it cannot be read."""
+    run = gh_api("repos/%s/pulls/%s" % (repo, number(pr)))
+    try:
+        pull = json.loads(run.stdout) if run.returncode == 0 else None
+    except ValueError:
+        return None
+    return pull if isinstance(pull, dict) else None
+
+
+def step(failed, what, cwd, *args, label=None, runner=git):
+    run = runner(cwd, *args)
+    if run.returncode:
+        say("%s failed (exit %d): %s" % (what, run.returncode, run.stderr.strip()))
+        failed.append(label or what)
+
+
+def delete_branch(failed, worktree, branch, runner):
+    """Delete origin's <branch> under a lease pinned to the head this run pushed, so a commit pushed to it since is
+    never deleted unseen. A refused or unanswered delete is read again: origin listing no such branch (GitHub may have
+    deleted a merged PR's branch already) counts as deleted; listing it, or no answer, appends 'branch delete'."""
+    run = runner(worktree, "push", "origin", "--delete", branch,
+                 "--force-with-lease=%s:%s" % (branch, rev(worktree, "HEAD")))
+    if not run.returncode:
+        return
+    listed = runner(worktree, "ls-remote", "--heads", "origin", "refs/heads/" + branch)
+    if not listed.returncode and not (listed.stdout or "").strip():
+        return
+    say("branch delete failed (exit %d): %s" % (run.returncode, (run.stderr or "").strip()))
+    failed.append("branch delete")
+
+
+def rebasing(worktree):
+    """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists)."""
+    for name in ("rebase-merge", "rebase-apply"):
+        found = git(worktree, "rev-parse", "--git-path", name)
+        where = found.stdout.strip()
+        if not found.returncode and where and os.path.isdir(os.path.join(worktree, where)):
+            return True
+    return False
+
+
+def main_clone(worktree):
+    """The main working tree <worktree> belongs to, read from its `.git` as git reads it, with no process: the merge's
+    stage is run there, never in the worktree the merge removes, and its lines reach only the issue's journal, never
+    the main clone's `.tdd/events.jsonl` (event.stage's journal_only_on_main). None when it cannot be read."""
+    try:
+        return os.path.dirname(os.path.normpath(os.path.abspath(event.common_dir(worktree))))
+    except (OSError, UnicodeDecodeError):
+        return None
