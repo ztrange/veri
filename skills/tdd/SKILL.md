@@ -324,16 +324,7 @@ outcome, `run=`, `verify_plan=`) its last lines. Else go on from the sub-step it
    That second write is what keeps `.tdd/wt/<n>` out of the **caller's** `git status`: the
    caller's checkout stays on the default branch for the whole run, so it never sees the
    `.gitignore` commit above, which lives only on the issue branch.
-5. **Resume check.** If `.tdd/issue-<n>.md` (the ledger) already exists in the worktree, this
-   is a **resume**: skip step 2 (the plan is already written), post a `### ▶️ Resuming`
-   comment naming the next unchecked step, by running `$S/comment.sh <n> resuming`, and go straight to the cycle loop (step 3), once you `Read` and follow `<base directory>/RESUME.md`.
-   Before its first leaf a resume runs `$S/park-decision.sh <n>`: on exit 0 apply the owner's answers it prints, a decision that changes the plan as a `plan: rewrite #<n>` commit; on exit 3 go on as before; exit 2 is a preflight-class stop.
-   A resume skips verify-plan only when the ledger's plan is unchanged since its last verify-plan PASS: when
-   `$S/plan-reverify.sh .tdd/issue-<n>.md` exits 0, a `plan:` commit is at or after that PASS, so run step 2c's
-   verify-plan before the cycle loop; on exit 3 skip it.
-   Otherwise continue to step 2 to scope and plan. This check needs no special casing for a
-   re-run: `issue-worktree.sh` is **idempotent**, so a second invocation puts you back in the
-   same worktree the first run built, with its committed ledger already on disk.
+5. **Resume check.** If `.tdd/issue-<n>.md` exists, `Read` and follow `<base directory>/RESUME.md`; else go to step 2.
 6. **Claim the issue on a fresh run.** The claim is made during preflight, not after it: right
    after preflight step 3 has entered the issue's worktree and before that step's baseline and
    its wait for the full-suite lock, run `$S/unlabel-issue.sh <n>`, which removes the opt-in
@@ -349,8 +340,8 @@ outcome, `run=`, `verify_plan=`) its last lines. Else go on from the sub-step it
    looks like one nobody opted in, as parking already does. A human re-queues a claimed issue by
    restoring the opt-in label and removing `taken:<lane>`: `solvable-issues.sh` never lists an
    issue carrying any `taken:*` label, so both edits are needed (#2030).
-   A resume skips this: it already ran. On a resume the issue's missing opt-in label is
-   expected, since the claim removed it at the first launch, so never stop or ask about it.
+   A resume skips this, and its missing opt-in label is expected, since the first launch's
+   claim removed it: never stop or ask about it.
 
 ### 2. Scope & plan → the ledger
 

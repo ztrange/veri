@@ -228,10 +228,11 @@ def _section(text, heading, following):
 def test_4024_every_inner_call_in_the_ordered_list_is_a_script_skill_md_step_1_names():
     from pathlib import Path
     run_start = importlib.import_module("veri.run_start")
-    skill = (Path(run_start.__file__).resolve().parents[2] / "SKILL.md").read_text()
-    step_1 = _section(skill, "### 1. Read the issue", "### 2. Scope & plan")
+    root = Path(run_start.__file__).resolve().parents[2]
+    step_1 = _section((root / "SKILL.md").read_text(), "### 1. Read the issue", "### 2. Scope & plan")
+    named = step_1 + (root / "RESUME.md").read_text()
 
-    assert [name for name in run_start.CALLS if "$S/" + name not in step_1] == []
+    assert [name for name in run_start.CALLS if "$S/" + name not in named] == []
 
 
 def test_4024_a_resume_makes_the_calls_of_the_ordered_list_in_its_order(start):
