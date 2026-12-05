@@ -5,6 +5,7 @@ import re
 import signal
 import subprocess
 import sys
+from dataclasses import dataclass
 
 import event
 import git
@@ -24,6 +25,26 @@ def first_reason(text: str) -> str:
 
 def complain(message):
     print(f"tick-ledger.sh: {message}", file=sys.stderr)
+
+
+@dataclass(frozen=True)
+class Mark:
+    """How tick marks its step: `pending` the refactor-pending mark, `phase` one listed phase (`owed` marking it
+    owed), `reason_file` a retirement and `reason` its first reason line (None without one)."""
+    pending: bool = False
+    phase: str | None = None
+    owed: bool = False
+    reason_file: str | None = None
+    reason: str | None = None
+
+
+def read_or_refuse(ledger_path):
+    """The ledger text at `ledger_path`, or None once stderr names why it could not be read."""
+    try:
+        return ledger.read_ledger(ledger_path)
+    except OSError as error:
+        complain(f"{ledger_path}: {error.strerror}")
+        return None
 
 
 def case_env(make=False):
@@ -151,10 +172,8 @@ def surround_short(ledger_path, matcher):
     """Record a legacy step's one free relaunch of develop-surround as ` ⟂ surround short` on its committed ledger
     line: 0 recorded; 1 the step already carries it (a resumed run's included), ledger untouched; 2 surround is not
     the step's next phase, or the ledger is unreadable; 3 no open step holds matcher."""
-    try:
-        text = ledger.read_ledger(ledger_path)
-    except OSError as error:
-        complain(f"{ledger_path}: {error.strerror}")
+    text = read_or_refuse(ledger_path)
+    if text is None:
         return 2
     try:
         found, new = ledger.ledger_mark_surround_short(text, matcher)
@@ -224,12 +243,12 @@ def run_cases(matcher, cases, reason_file):
     return 0, reason_text
 
 
-def argument_refused(ledger_path, pending, phase, owed):
+def argument_refused(ledger_path, mark):
     """Whether tick's arguments are a bad combination or name no ledger; stderr says which."""
-    if pending and phase:
+    if mark.pending and mark.phase:
         complain("--phase and --refactor-pending cannot be combined")
-    elif owed and phase not in ("contract-a", "contract-b"):
-        complain(f"--phase-owed {phase}: only a contract phase can be owed")
+    elif mark.owed and mark.phase not in ("contract-a", "contract-b"):
+        complain(f"--phase-owed {mark.phase}: only a contract phase can be owed")
     elif not ledger_path:
         print(USAGE, file=sys.stderr)
     else:
@@ -237,18 +256,18 @@ def argument_refused(ledger_path, pending, phase, owed):
     return True
 
 
-def mark_step(text, matcher, pending, phase, owed, reason_file):
+def mark_step(text, matcher, mark):
     """The ledger text with the step `matcher` names marked. Returns `(code, new)`: code 0 marked, 2 refused (stderr
     already written), 3 nothing to tick."""
-    if phase:
+    if mark.phase:
         try:
-            ticked, new = ledger.ledger_mark_phase(text, matcher, phase, owed)
+            ticked, new = ledger.ledger_mark_phase(text, matcher, mark.phase, mark.owed)
         except ValueError as error:
             complain(str(error))
             return 2, None
     else:
-        ticked, new = ledger.ledger_tick(text, matcher, pending)
-        if ticked and reason_file:
+        ticked, new = ledger.ledger_tick(text, matcher, mark.pending)
+        if ticked and mark.reason_file:
             new_lines = new.split("\n")
             new_lines[changed_index(text, new)] += ledger.retire_mark("already holds")
             new = "\n".join(new_lines)
@@ -275,18 +294,17 @@ def go_red_refused(ledger_path, matcher, step_line):
     return False
 
 
-def after_write(ledger_path, step_line, pending, reason_file, reason_text):
+def after_write(ledger_path, step_line, mark):
     """What follows a written tick: the added-steps record, then a retirement's event or the frozen re-records.
     Returns tick's exit code."""
     tick_added(ledger_path, step_line)
-    if reason_file:
-        reason = first_reason(reason_text)
+    if mark.reason_file:
         tdd_parent = os.path.dirname(os.path.dirname(os.path.abspath(ledger_path)))
         return event.append(tdd_parent, event.context(os.environ), "already-holds-step",
-                            ["step=" + step_line.split("] ", 1)[1], "reason=" + reason])
+                            ["step=" + step_line.split("] ", 1)[1], "reason=" + mark.reason])
     if tests_frozen.is_diff_checked(step_line):
         return tests_frozen.rerecord_earlier(ledger_path, step_line.split("] ", 1)[1])
-    if pending:
+    if mark.pending:
         return tests_frozen.rerecord_committed(
             step_line.split("] ", 1)[1].removesuffix(ledger.PENDING_MARK),
             os.path.dirname(os.path.dirname(os.path.abspath(ledger_path))))
@@ -314,14 +332,13 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     code, reason_text = run_cases(matcher, cases, reason_file)
     if code:
         return code
-    if argument_refused(ledger_path, pending, phase, owed):
+    mark = Mark(pending, phase, owed, reason_file, first_reason(reason_text) if reason_file else None)
+    if argument_refused(ledger_path, mark):
         return 2
-    try:
-        text = ledger.read_ledger(ledger_path)
-    except OSError as error:
-        complain(f"{ledger_path}: {error.strerror}")
+    text = read_or_refuse(ledger_path)
+    if text is None:
         return 2
-    code, new = mark_step(text, matcher, pending, phase, owed, reason_file)
+    code, new = mark_step(text, matcher, mark)
     if code:
         return code
     step_line = changed_line(text, new)
@@ -329,7 +346,7 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
         return 2
     left = ledger.rewrite_ledger(ledger_path, new)
     if left is None:
-        return after_write(ledger_path, step_line, pending, reason_file, reason_text)
+        return after_write(ledger_path, step_line, mark)
     if left:
         complain(f"left {left} behind")
     return 2
