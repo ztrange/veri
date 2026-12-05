@@ -17,3 +17,7 @@ not-done | transform-rejected | in-step | skills/tdd/scripts/veri/event.py,skill
 ### `session-cost.sh`'s line carries in `repo` the `owner/repo` of the payload's `cwd` clone, read from its `origin` remote in the git config the way `event.py`'s `journal_path` derives a slug (a fake clone's `.git/config` under `tmp_path`, no git process) ⟦criterion 1⟧
 - Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/session_cost.py` is a module-level name used only by `main`
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_session_cost.py`, move the repeated fake-clone, usage, assistant-row, transcript, home and payload setup into shared helpers, keeping every expected value literal
+### `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — move the repeated fake-clone, zeroed-usage, transcript-writing and `run_cli` setup in `skills/tdd/scripts/tests/py/unit/test_session_cost.py` into shared helpers, keeping expected values literal and assertions unchanged
+### `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — move the module-level `USAGE` of `skills/tdd/scripts/veri/session_cost.py`, used only by `main`, into `main`
