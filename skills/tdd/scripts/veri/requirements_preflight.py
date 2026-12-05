@@ -95,9 +95,11 @@ def issue_units(issue):
 
 
 def row_checks(issue, units):
-    """(malformed, clashing, contradicted): malformed rows, row IDs held with other text, and contradictions."""
+    """(malformed, clashing, foreign, contradicted): malformed rows, row IDs held with other text, row IDs another
+    section holds, and contradictions."""
     malformed = []
     clashing = []
+    foreign = []
     contradicted = []
     for unit in units:
         rows = []
@@ -109,8 +111,9 @@ def row_checks(issue, units):
                 rows.append(row)
         clashing += [skill_edit_step.row_id(r)
                      for r in skill_edit_step.clashes(rows, requirements.list_path(unit), unit)]
+        foreign += skill_edit_step.foreign_rows(rows, requirements.list_path(unit), unit.removesuffix(" (new)"))
         contradicted += contradictions(unit, rows)
-    return malformed, clashing, contradicted
+    return malformed, clashing, foreign, contradicted
 
 
 def missing_headings(ledger_path, units):
@@ -169,7 +172,7 @@ def main(argv):
         return 2
     issue = argv[0]
     units = issue_units(issue)
-    malformed, clashing, contradicted = row_checks(issue, units)
+    malformed, clashing, foreign, contradicted = row_checks(issue, units)
     missing, unitless = missing_headings(argv[1], units) if len(argv) > 1 else ([], [])
     measured = measured_mismatches(issue)
     taken = taken_numbers(issue)
@@ -182,9 +185,10 @@ def main(argv):
         sys.stderr.write(skill_edit_step.NO_HEADING + unit + "\n")
     for row_id in clashing:
         sys.stderr.write("Requirement row ID already held with different text: %s\n" % row_id)
-    for defect in contradicted + measured + taken + unheaded:
+    for defect in foreign + contradicted + measured + taken + unheaded:
         sys.stderr.write(defect + "\n")
-    return 2 if malformed or clashing or missing or unitless or contradicted or measured or taken or unheaded else 0
+    refused = malformed or clashing or foreign or missing or unitless or contradicted or measured or taken or unheaded
+    return 2 if refused else 0
 
 
 if __name__ == "__main__":
