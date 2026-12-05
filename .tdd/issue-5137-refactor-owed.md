@@ -1,0 +1,3 @@
+### With the grade-contradiction grader replying first without a `CONTRADICTION:` line and then `CONTRADICTION: none`, `requirements-preflight.sh` exits 0 under the default `VERI_NO_VERDICT_RETRIES` (the reply is retried) ⟦criterion 1⟧
+- Long Function: Extract Function — move the grader launch, log read and `CONTRADICTION:` retry loop out of `contradictions()` in skills/tdd/scripts/veri/requirements_preflight.py into its own function
+- test-only | Duplicated Code: Extract Function — the `launch` fake in `test_5137_a_grader_reply_with_no_contradiction_line_is_retried_and_a_following_none_exits_0` repeats the one in the `grader_finds_no_contradiction` fixture (skills/tdd/scripts/tests/py/unit/test_requirements_preflight.py); share one helper that takes the replies
