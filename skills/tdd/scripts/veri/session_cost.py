@@ -7,6 +7,7 @@ import sys
 import time
 
 import entry
+import event
 import tunables
 from metrics import priced_turns
 
@@ -25,10 +26,11 @@ def main(argv):
     text = content if isinstance(content, str) else content[0]["text"]
     named = re.search("<command-name>(.*?)</command-name>", text)
     command = named[1] if named else text.split()[0]
+    repo = "/".join(event.origin_slug(payload["cwd"]) or ())
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
-              "command": command, "turns": turns, "cost_usd": dollars, "issues": "", "repo": "", "checkpoint": "stop"}
+              "command": command, "turns": turns, "cost_usd": dollars, "issues": "", "repo": repo, "checkpoint": "stop"}
     with open(os.path.join(directory, payload["session_id"] + ".jsonl"), "a") as out:
         out.write(json.dumps(record) + "\n")
     return 0

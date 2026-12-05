@@ -133,7 +133,8 @@ def common_dir(clone):
         return os.path.join(admin, handle.read().decode().strip())
 
 
-def journal_path(clone, issue):
+def origin_slug(clone):
+    """(owner, repo) of the clone's origin remote, read from its git config; None when it names none."""
     try:
         with open(os.path.join(common_dir(clone), "config"), "rb") as handle:
             config = handle.read().decode()
@@ -150,10 +151,15 @@ def journal_path(clone, issue):
             break
     url = url.replace(":", "/")
     owner, repo = url.removesuffix(".git").split("/")[-2:] if url.count("/") >= 2 else ("", "")
-    if not (owner and repo and issue):
+    return (owner, repo) if owner and repo else None
+
+
+def journal_path(clone, issue):
+    slug = origin_slug(clone)
+    if not (slug and issue):
         return None
     home = tunables.read("VERI_HOME") or os.path.expanduser("~/.veri")
-    return os.path.join(home, "runs", owner + "-" + repo, issue + ".jsonl")
+    return os.path.join(home, "runs", "-".join(slug), issue + ".jsonl")
 
 
 def journals(who="status.sh"):
