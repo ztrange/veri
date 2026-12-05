@@ -50,17 +50,9 @@ def main(argv):
 
 
 def append_line():
-    try:
-        payload = json.load(sys.stdin)
-    except json.JSONDecodeError as exc:
-        entry.refuse(f"unreadable payload: {exc}", prefix=PREFIX)
-        return 0
-    try:
-        with open(payload["transcript_path"]) as lines:
-            rows = [json.loads(line) for line in lines]
-    except (KeyError, OSError) as exc:
-        entry.refuse(f"unreadable transcript: {exc!r}", prefix=PREFIX)
-        return 0
+    payload = json.load(sys.stdin)
+    with open(payload["transcript_path"]) as lines:
+        rows = [json.loads(line) for line in lines]
     turns, _cache_read, dollars = priced_turns(rows)
     if not turns:
         return 0
@@ -74,11 +66,7 @@ def append_line():
               for block in row["message"].get("content", []) if block["type"] == "tool_use"
               for number in ran_conductor(block["input"].get("command", ""))}
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
-    try:
-        os.makedirs(directory, exist_ok=True)
-    except OSError as exc:
-        entry.refuse(f"unwritable sessions directory: {exc}", prefix=PREFIX)
-        return 0
+    os.makedirs(directory, exist_ok=True)
     path = os.path.join(directory, payload["session_id"] + ".jsonl")
     if os.path.exists(path):
         with open(path) as recorded:
