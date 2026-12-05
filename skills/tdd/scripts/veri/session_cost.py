@@ -46,8 +46,12 @@ def main(argv):
     except json.JSONDecodeError as exc:
         entry.refuse(f"session-cost.sh: unreadable payload: {exc}")
         return 0
-    with open(payload["transcript_path"]) as lines:
-        rows = [json.loads(line) for line in lines]
+    try:
+        with open(payload["transcript_path"]) as lines:
+            rows = [json.loads(line) for line in lines]
+    except FileNotFoundError as exc:
+        entry.refuse(f"session-cost.sh: missing transcript: {exc}")
+        return 0
     turns, _cache_read, dollars = priced_turns(rows)
     if not turns:
         return 0

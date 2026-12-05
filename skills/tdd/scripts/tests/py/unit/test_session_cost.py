@@ -560,3 +560,20 @@ def test_a_stop_payload_for_a_transcript_whose_only_tool_call_holds_an_untermina
     assert (code, out, err) == (0, "", "")
     line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
     assert line["issues"] == ""
+
+
+def test_a_stop_payload_whose_transcript_path_names_a_missing_file_exits_0_with_at_most_one_stderr_line_and_writes_no_file(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(tmp_path / "missing.jsonl"), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out) == (0, "")
+    assert len(err.splitlines()) <= 1
+    assert list(home.iterdir()) == []
