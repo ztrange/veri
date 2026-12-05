@@ -20,9 +20,8 @@ def named_targets(text):
 
 
 def under_subdirectory(target):
-    if "::" in target:
-        return target
-    return next(iter(glob.glob("*/" + target)), target)
+    path, separator, case = target.partition("::")
+    return next(iter(glob.glob("*/" + path)), path) + separator + case
 
 
 def rerun(alone_cmd, red_file):
