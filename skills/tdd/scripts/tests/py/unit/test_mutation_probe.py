@@ -455,3 +455,18 @@ def test_5039_main_reads_the_green_record_under_the_main_checkouts_venv_lock_dig
     fake_processes.answers({"check": exit_code})
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
     assert (code, seen) == (0, held or [original, b"def alpha():\n    return 2\n"]), err
+
+
+def test_5157_with_the_probe_timeout_unset_a_run_that_never_returns_is_refused_naming_a_bound_of_600_seconds(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
+):
+    from process_fakes import HANGS
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    target = tmp_path / "target.py"
+    target.write_text("alpha\n")
+    fake = fake_processes.answers({"check": HANGS})
+    monkeypatch.setattr(mutation_probe.os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "beta", "--", "check"])
+    assert (code, err) == (2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n")
+    assert target.read_text() == "alpha\n"
