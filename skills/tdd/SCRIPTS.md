@@ -183,7 +183,9 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   report's `TARGET_TEST:` value, never a later `red-missing` report's. When it says `FAILS`, the step's own
   Red case is red at the base, so it prints the `TARGET_TEST:` value of the last `red-missing` report that
   says `AGAINST_UNMODIFIED: PASSES`.
-  **Exit 0** the value printed, **exit 2** no argument (usage line on stderr), an unreadable report, or no report holding the `TARGET_TEST:` line it needs, since a caller left with no target got no answer.
+  It prints that value as a `<path>::<case>` id: one already holding `::` unchanged, a bare case name joined as
+  `<path>::<case>` with the `TEST_PATH:` of the same report.
+  **Exit 0** the id printed, **exit 2** no argument (usage line on stderr), an unreadable report, no report holding the `TARGET_TEST:` line it needs, or a bare `TARGET_TEST:` whose report has no `TEST_PATH:`, since a caller left with no target got no answer.
 - `$S/tick-ledger.sh [--refactor-pending | --phase <phase> | --phase-owed <phase> | --surround-short | --already-holds <reason-file>] [--case <id>]… .tdd/issue-<n>.md "<substring>"` — check a step off
   in the **committed ledger**, in place (staged + committed together with that step's green
   code). Ticking a `⟦diff-checked⟧` step also re-records, via `tests-frozen.sh rerecord-earlier`, the
