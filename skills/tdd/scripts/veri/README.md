@@ -865,7 +865,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `pr-body.sh`: write a pull request's body.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
-- `queued_merge_common`: the git and process helpers `queued_merge`'s jobs share.
+- `queued_merge_checks`: the content and tip checks both of `queued_merge`'s joins share.
 - `queued-merge.sh`: merge a pull request in turn and clean up; during an outage join offline (`--skip-suite` skips its gate), and `--local-green` lifts the local freeze.
 - `record-test-commands.sh`: commit a project's test commands to its CLAUDE.md on the branch `veri-install` and open its pull request.
 - `ready-check.sh`: the checks before a pull request is readied.
@@ -891,6 +891,20 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.
+
+## queued_merge_common
+The git and process helpers `queued_merge`'s jobs share; each takes the worktree, or the merge lock holder's `pid`, it acts on.
+- `start(name, *args, scripts=SCRIPTS, cwd=None, capture=False)`: runs the sibling script `name`, the `CompletedProcess`, exit 2 when it cannot be started; `script(name, *args, scripts=SCRIPTS, cwd=None)`: its exit code. `SCRIPTS`: the scripts directory this module runs from.
+- `gate(pid, *cmd, keep=False, cwd=None)`: the exit code of `cmd` under `merge-lock.sh gate`. `network_gate(pid, *cmd, keep=False, limit=NETWORK)`: that gate for a network call, bounded, answering the `CompletedProcess`.
+- `bounded(argv, limit)`: `argv` under `github.bounded_group`, a call that timed out or could not start answering 2. `NETWORK`: `VERI_GIT_NETWORK_TIMEOUT`'s name.
+- `release(pid, scripts=SCRIPTS, cwd=None)`: releases the merge lock, a failure said; its exit code.
+- `git(worktree, *args)`: git there, captured. `network_git(worktree, *args)`: the same, bounded by `NETWORK`.
+- `rebase(pid, worktree, git_args)`: a gated rebase, a phantom "would be overwritten" stop refreshed and continued; its exit code. `rebasing(worktree)`: True when a rebase is stopped mid-way.
+- `rev(worktree, ref)`: the sha `ref` resolves to, `""` when it does not. `synced(worktree, lease)`: True when HEAD holds `lease`, a clean worktree behind it fast-forwarded to it.
+- `step(failed, what, cwd, *args)`: one cleanup call, a failure said and appended to `failed`. `delete_branch(failed, worktree, branch, runner)`: deletes origin's `branch` under a lease pinned to HEAD.
+- `repo(pr)`, `number(pr)`: the `<owner>/<repo>` and the number of a pull request URL. `pull(repo, pr)`: GitHub's pull record, `None` when it cannot be read.
+- `say(message)`: one stderr line prefixed `queued-merge:`.
+- `main_clone(worktree)`: the main working tree `worktree` belongs to, read with no process, `None` when it cannot be read.
 
 ## merge_common
 - `merge(gate, pr, repo, number, head, driver=None)`: the exit code of merging `pr` at `head` by rebase, each command run as `gate(*argv)`: `gh pr merge <pr> --rebase --match-head-commit <head>` under the `graphql` driver, the REST PUT under `rest`, the REST PUT after a failed `gh pr merge` under `auto`; `driver` overrides `VERI_GH_DRIVER`.
