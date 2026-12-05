@@ -259,8 +259,7 @@ def current_branch():
 
 def run_pr_number():
     branch = current_branch()
-    path = f"repos/{{owner}}/{{repo}}/pulls?head={{owner}}:{branch}"
-    prs = json.loads(github.gh_api(path).stdout)
+    prs = json.loads(github.gh_api(github.head_pulls_path(branch)).stdout)
     if not prs:
         print(f"comment.sh: no PR has {branch} as its head", file=sys.stderr)
         return None
