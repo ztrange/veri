@@ -523,6 +523,9 @@ def sweep_dead_runs(run_state):
                 shutil.rmtree(directory, ignore_errors=True)
 
 
+Collectors = collections.namedtuple("Collectors", "unread results records")
+
+
 def conduct(text, issue, env, claim=None):
     strip_session_env(env)
     env.pop("VERI_NEW_SKILL", None)
@@ -531,20 +534,19 @@ def conduct(text, issue, env, claim=None):
     env["SHELL"] = env["CLAUDE_CODE_SHELL"] = shutil.which("bash")
     binary = tunables.claude_bin()
     event.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
-    unread = []
+    collectors = Collectors([], [], [])
     result = None
     terminated = []
     previous = {sig: signal.signal(sig, handler) for sig, handler in (
-        (signal.SIGPIPE, lambda *_: unread.append(True)),
+        (signal.SIGPIPE, lambda *_: collectors.unread.append(True)),
         (signal.SIGTERM, lambda *_: terminated.append(True)),
         (signal.SIGINT, lambda *_: None),
         (signal.SIGHUP, lambda *_: None))}
     try:
         read_end, write_end = os.pipe()
-        seen, records = [], []
         sys.stdout.flush()
         terminal = os.dup(1)
-        reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, unread, seen, records),
+        reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, collectors),
                                   daemon=True)
         reader.start()
         os.dup2(write_end, 1)
@@ -581,7 +583,8 @@ def conduct(text, issue, env, claim=None):
             os.close(write_end)
             reader.join()
             os.close(terminal)
-        result = seen[-1] if seen else None
+        result = collectors.results[-1] if collectors.results else None
+        records = collectors.records
         if records and "usage" in records[-1]:
             with contextlib.suppress(SystemExit):
                 event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
@@ -618,19 +621,19 @@ def conduct(text, issue, env, claim=None):
                 issue, github.published("needs-user: the conductor stopped without a verdict.\n\n" + quoted))
         except github.NoAnswer:
             sys.stderr.write("run-conductor: needs-user comment on issue #%s was refused by GitHub\n" % issue)
-    return 141 if code == 0 and unread else code
+    return 141 if code == 0 and collectors.unread else code
 
 
-def relay(stream, terminal, unread, results, records):
+def relay(stream, terminal, collectors):
     for raw in stream:
         try:
             os.write(terminal, raw)
         except OSError:
-            unread.append(True)
+            collectors.unread.append(True)
         text = result_text(raw)
         if text is not None:
-            results.append(text)
-        records.extend(result_records([raw.decode(errors="replace")]))
+            collectors.results.append(text)
+        collectors.records.extend(result_records([raw.decode(errors="replace")]))
 
 
 def record_path(issue):
