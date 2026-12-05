@@ -24,7 +24,11 @@ and writes `<default-red-file>`, one suite still red there per line, optionally 
 single line `none` when no suite is red there. It then asks `$S/suite-red-resume.sh check .tdd/issue-<n>.md <branch-red-file> <default-red-file>`:
 exit 1 refuses as it always has, and exit 0 — every branch-red suite is green on the
 default branch, whatever the previous bail's cause — saves the branch-red list to `.tdd/resume-suite-red` and goes on. The **resume check** then finds an existing
-`.tdd/issue-<n>.md`. When it does:
+`.tdd/issue-<n>.md`. When it does, the run is a **resume**: it skips step 2, since the plan is already written,
+posts the `### ▶️ Resuming` comment naming the next unchecked step by running `$S/comment.sh <n> resuming` (sub-step 4),
+and, once the sub-steps below have run, goes on to the cycle loop, re-planning only as sub-step 1 allows. Before its
+first leaf it runs `$S/park-decision.sh <n>`: on exit 0 apply the owner's answers it prints, a decision that changes
+the plan as a `plan: rewrite #<n>` commit; on exit 3 go on; exit 2 is a preflight-class stop. Then:
 
 Run `$S/resume-start.sh <n>` first, again on exit 3. On exit 0 it made sub-steps 1–4's fixed calls and the owed
 verify-plan: take **STEP**, `<pr-url>` and the verdict from its last lines `step=`, `pr_url=` and `verify_plan=`
@@ -36,8 +40,9 @@ made, so no commit lands between that step's green commit and its refactor. A st
 `comment.sh <n> resuming` line exited 0 has already marked the resume and posted the Resuming comment: do not repeat
 them.
 
-1. Do **not** re-plan — the ledger is the source of truth — except that the amended
-   criteria are planned with `--planned` in sub-step 3. Re-write only the blind spec
+1. Do **not** re-plan — the ledger is the source of truth — save two exceptions: the amended
+   criteria are planned with `--planned` in sub-step 3, and a park decision that changes the plan
+   is committed as a `plan: rewrite #<n>` commit (above); neither replans a finished step. Re-write only the blind spec
    file (`.tdd/issue-<n>-spec.md`) since it is run scratch, not committed.
    Here, ahead of sub-step 2's refactor clear and every later ledger commit: when the
    committed ledger holds step lines beyond its plan commit and there is no
