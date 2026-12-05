@@ -82,7 +82,8 @@ def reuse(tier, suites, sha, text):
     return 0
 
 
-def main(argv):
+def refusal(argv):
+    """The exit code of the first argument refusal, which it prints; None when the arguments are accepted."""
     if len(argv) < 3 or not argv[0] or not argv[2]:
         return entry.refuse(usage=USAGE)
     tier, suites, command = argv[0], argv[1], argv[2:]
@@ -97,6 +98,14 @@ def main(argv):
         missing = [path for path in paths if path not in suites.split()]
         if missing:
             return entry.refuse("timed-test-run.sh: suites omit the affected suites: " + " ".join(missing))
+    return None
+
+
+def main(argv):
+    refused = refusal(argv)
+    if refused is not None:
+        return refused
+    tier, suites, command = argv[0], argv[1], argv[2:]
     top = event.toplevel()
     sha = lock = None
     if top:
