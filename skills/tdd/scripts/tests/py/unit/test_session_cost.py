@@ -74,3 +74,34 @@ def test_a_stop_payload_given_a_veri_home_with_no_sessions_directory_creates_it_
     assert len(appended) == 1
     line = json.loads(appended[0])
     assert (line["event"], line["session"], line["checkpoint"]) == ("session-cost", "abc-123", "stop")
+
+
+def test_a_stop_payload_with_veri_home_unset_appends_the_session_cost_line_under_dot_veri_in_home(
+        tmp_path, run_cli, monkeypatch):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.delenv("VERI_HOME")
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"HOME": str(home)}, cwd=elsewhere)
+
+    assert (code, out, err) == (0, "", "")
+    record = home / ".veri" / "sessions" / "abc-123.jsonl"
+    assert record.exists()
+    appended = record.read_text().splitlines()
+    assert len(appended) == 1
+    line = json.loads(appended[0])
+    assert (line["event"], line["session"], line["checkpoint"]) == ("session-cost", "abc-123", "stop")
