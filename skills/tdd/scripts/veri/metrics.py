@@ -272,6 +272,18 @@ def conductor_sessions(issue, path):
     return sessions, turn_rows
 
 
+def unmatched_sessions(sessions, lines):
+    """The `sessions` no conductor `usage` line accounts for: each line matches at most one session of its cost."""
+    unclaimed = [line["total_cost_usd"] for line in lines]
+    unmatched = []
+    for session in sessions:
+        if session.get("total_cost_usd") in unclaimed:
+            unclaimed.remove(session["total_cost_usd"])
+        else:
+            unmatched.append(session)
+    return unmatched
+
+
 def moment(stamp):
     """An ISO `timestamp` as epoch seconds, a zoneless one read as UTC; None when it is missing or unreadable."""
     try:
@@ -748,14 +760,14 @@ class Fold:
     pinned: str                 # the phases whose verifiers the run skipped (VERI_SKIP_VERIFY, pinned)
     model_knobs: dict           # VERI_MODEL* knob -> its value, and VERI_EFFORT_VERIFIER -> the launch events'
                                 # efforts; falsy when unset
-    sessions: list              # the conductor's sessions (result records, a trailing open one); [] when its usage
-                                # event is in the log or its stream log is missing
+    sessions: list              # the stream log's sessions (result records, a trailing open one); [] when the stream
+                                # log is missing
     turn_rows: list             # the conductor's turns as [number, dollars text, context text], with .estimated,
                                 # .session_contexts (tokens per turn, per session) and .families (comment family
                                 # -> [turns, output tokens, dollars])
-    conductor_spend: float      # dollars over every session, already added into `total`
+    conductor_spend: float      # dollars over every usage line and unmatched session, already added into `total`
     conductor_turns: int
-    conductor_session_count: int     # the conductor's usage lines when the log has any, else `sessions`
+    conductor_session_count: int     # the conductor's usage lines plus the `sessions` none of them matches
     conductor_model: str        # the conductor model the launcher recorded, "" when none
     conductor_priced: bool      # every session carries a price
     conductor_some_priced: bool
@@ -983,20 +995,16 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
     planned, full_suite, ledger_done = planned_steps(ledger) if ledger is not None else (None, 0, 0)
     pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
     sessions, turn_rows = [], []
-    if not tally.conductor_lines and run is not None:
+    if run is not None:
         sessions, turn_rows = conductor_sessions(issue, beside)
-    spend, model, estimated, priced, some_priced = 0.0, "", False, False, False
-    if sessions:
-        priced = not any(r.get("total_cost_usd", 0) is None for r in sessions)
-        some_priced = any(r.get("total_cost_usd") is not None for r in sessions)
-        spend = sum(r.get("total_cost_usd") or 0 for r in sessions)
-        tally.total[DOLLARS] += spend
-        model = run_pins.conductor_model(issue, *roots) or ""
-        estimated = any(r.get("open") for r in sessions)
-    elif tally.conductor_lines:
-        priced = True
-        spend = sum(line["total_cost_usd"] for line in tally.conductor_lines)
-    billed = sessions or tally.conductor_lines
+    unlined = unmatched_sessions(sessions, tally.conductor_lines)
+    billed = tally.conductor_lines + unlined
+    priced = bool(billed) and not any(r.get("total_cost_usd", 0) is None for r in billed)
+    some_priced = any(r.get("total_cost_usd") is not None for r in billed)
+    spend = sum(r.get("total_cost_usd") or 0 for r in billed)
+    tally.total[DOLLARS] += sum(r.get("total_cost_usd") or 0 for r in unlined)
+    model = (run_pins.conductor_model(issue, *roots) or "") if sessions else ""
+    estimated = any(r.get("open") for r in unlined)
     transcripts = tunables.get("VERI_SESSION_TRANSCRIPTS")
     first_event = min((mark["ts"] for mark in marks if "ts" in mark), default=None)
     done_at = max((mark["ts"] for mark in marks if mark.get("event") == "done" and "ts" in mark), default=None)
@@ -1187,7 +1195,7 @@ def print_conductor(f):
               "unpriced.")
         print("Conductor own spending: %s over %d turns, in %d sessions%s%s."
               % ("$%.2f" % f.conductor_spend if priced else "unpriced",
-                 f.conductor_turns, len(sessions),
+                 f.conductor_turns, f.conductor_session_count,
                  ", on %s" % f.conductor_model if f.conductor_model else "",
                  " (estimate)" if f.conductor_estimated else ""))
         if f.conductor_estimated:
