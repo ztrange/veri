@@ -985,6 +985,20 @@ def rejects_json(outcomes, wanted):
     return counts
 
 
+def conductor_figures(sessions, lines):
+    """The conductor's `Fold` spend fields over its `usage` `lines` and the `sessions` none of them matches, and those
+    unmatched sessions' dollars, which no line has put in the total."""
+    unlined = unmatched_sessions(sessions, lines)
+    billed = lines + unlined
+    figures = {"conductor_spend": sum(r.get("total_cost_usd") or 0 for r in billed),
+               "conductor_turns": sum(int(r.get("num_turns") or 0) for r in billed),
+               "conductor_session_count": len(billed),
+               "conductor_priced": bool(billed) and not any(r.get("total_cost_usd", 0) is None for r in billed),
+               "conductor_some_priced": any(r.get("total_cost_usd") is not None for r in billed),
+               "conductor_estimated": any(r.get("open") for r in unlined)}
+    return figures, sum(r.get("total_cost_usd") or 0 for r in unlined)
+
+
 BESIDE = "the run whose .tdd/ holds the journal"
 
 
@@ -1023,14 +1037,9 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
     sessions, turn_rows = [], []
     if run is not None:
         sessions, turn_rows = conductor_sessions(issue, beside)
-    unlined = unmatched_sessions(sessions, tally.conductor_lines)
-    billed = tally.conductor_lines + unlined
-    priced = bool(billed) and not any(r.get("total_cost_usd", 0) is None for r in billed)
-    some_priced = any(r.get("total_cost_usd") is not None for r in billed)
-    spend = sum(r.get("total_cost_usd") or 0 for r in billed)
-    tally.total[DOLLARS] += sum(r.get("total_cost_usd") or 0 for r in unlined)
+    conductor, unlined_dollars = conductor_figures(sessions, tally.conductor_lines)
+    tally.total[DOLLARS] += unlined_dollars
     model = (run_pins.conductor_model(issue, *roots) or "") if sessions else ""
-    estimated = any(r.get("open") for r in unlined)
     transcripts = tunables.get("VERI_SESSION_TRANSCRIPTS")
     first_event = min((mark["ts"] for mark in marks if "ts" in mark), default=None)
     done_at = max((mark["ts"] for mark in marks if mark.get("event") == "done" and "ts" in mark), default=None)
@@ -1058,10 +1067,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 ended=ended, cause=cause, ending=ending,
                 bails=[{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                        for mark in marks if mark.get("event") == "bail"],
-                sessions=sessions, turn_rows=turn_rows, conductor_spend=spend,
-                conductor_turns=sum(int(r.get("num_turns") or 0) for r in billed),
-                conductor_session_count=len(billed), conductor_model=model,
-                conductor_priced=priced, conductor_some_priced=some_priced, conductor_estimated=estimated,
+                sessions=sessions, turn_rows=turn_rows, conductor_model=model, **conductor,
                 operator_sessions=operator_sessions,
                 issue_wall=awake_span_or_wall(tally.opening, ending, clocked),
                 asleep=None if awake_span is None or wall_span is None else max(0, wall_span - awake_span),
@@ -1079,7 +1085,8 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 adjudications=tally.adjudications, switched_off=tally.switched_off,
                 switched_off_by=tally.switched_off_by,
                 conductor_counted=bool(tally.conductor_lines), total=tally.total,
-                total_includes_conductor=bool(tally.conductor_lines) or some_priced, structural=structural,
+                total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
+                structural=structural,
                 green_rejects=green_rejects,
                 green_reject_routes=sorted(routes.items(), key=lambda item: (-item[1], item[0])),
                 green_reject_checks=sorted(item for item in checks.items() if item[0]) + [("unnamed", checks[""])],
