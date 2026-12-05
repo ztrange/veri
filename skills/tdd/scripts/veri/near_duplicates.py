@@ -15,10 +15,10 @@ HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 
 
 def file_at_head(path):
-    """The text of <path> at HEAD, empty when HEAD does not hold it (the commit deleted it)."""
+    """The text of <path> at HEAD, empty when HEAD does not hold it (the commit deleted it) or it is not text."""
     try:
         return git.out("show", f"HEAD:{path}")
-    except git.GitFailed:
+    except (git.GitFailed, UnicodeDecodeError):
         return ""
 
 
@@ -27,7 +27,7 @@ def added_lines(rev):
     added = {}
     path = None
     try:
-        diff = git.out("diff", "-U0", "--no-color", "--no-renames", f"{rev}^", "HEAD")
+        diff = git.out("diff", "-U0", "--no-color", "--no-renames", f"{rev}^", "HEAD", errors="replace")
     except git.GitFailed:
         return added
     for line in diff.splitlines():

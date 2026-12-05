@@ -138,3 +138,21 @@ def test_added_lines_overlapping_their_own_shifted_copy_are_not_a_pair(tmp_path,
     commit_all(repo, "feat: seed", **{"src__calc.py": "SEED = 1\n"})
     added = commit_all(repo, "feat: calls", **{"src__calc.py": "SEED = 1\na = f(p)\nb = f(q)\nc = f(r)\nd = f(s)\ne = f(t)\n"})
     assert run_cli(near_duplicates, [added], cwd=repo) == (3, "", "")
+
+
+@pytest.mark.process("git over a scratch repository whose commit added a binary, non-UTF-8 file beside a text file holding a copy of an older function")
+def test_5169_an_added_binary_file_is_skipped_and_the_text_files_pair_still_prints(tmp_path, near_duplicates, run_cli):
+    repo = new_repo(tmp_path / "binary")
+    commit_all(repo, "feat: total", **{"src__calc.py": TOTAL})
+    (repo / "font.woff2").write_bytes(b"wOF2\x00\x01\x00\x00\x00\x00\x00\xf0\x28\x8c\x28")
+    added = commit_all(repo, "feat: weight and font", **{"src__calc.py": TOTAL + WEIGHT})
+    assert run_cli(near_duplicates, [added], cwd=repo) == (0, "src/calc.py:8-12 src/calc.py:1-5\n", "")
+
+
+@pytest.mark.process("git over a scratch repository whose commit added a non-UTF-8 file with no NUL byte, which git diffs as text, beside a text file holding a copy of an older function")
+def test_5169_an_added_non_utf8_file_git_diffs_as_text_is_skipped_and_the_text_files_pair_still_prints(tmp_path, near_duplicates, run_cli):
+    repo = new_repo(tmp_path / "no-nul")
+    commit_all(repo, "feat: total", **{"src__calc.py": TOTAL})
+    (repo / "font.woff2").write_bytes(b"wOF2\xf0\x28\x8c\x28")
+    added = commit_all(repo, "feat: weight and font", **{"src__calc.py": TOTAL + WEIGHT})
+    assert run_cli(near_duplicates, [added], cwd=repo) == (0, "src/calc.py:8-12 src/calc.py:1-5\n", "")
