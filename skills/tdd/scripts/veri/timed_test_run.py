@@ -116,7 +116,7 @@ def main(argv):
     if code == 0 and sha:
         after = green_record.tree(top)
         if after and (after == sha or green_record.only_adds(top, sha, after)):
-            green_record.write(top, tier, command, after, lock, printed)
+            green_record.write(top, tier, command, after, lock, printed, sha)
     event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
                                                            f"seconds={ended - started}", f"status={code}"], ended)
     if tier in ("fast", "all"):
