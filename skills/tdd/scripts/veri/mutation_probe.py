@@ -142,6 +142,7 @@ def judge_mutated(ran):
 
 
 def main(argv):
+    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     if argv and argv[0] == "--before":
         return before_state(argv)
     if len(argv) < 5 or argv[3] != "--":
@@ -163,7 +164,6 @@ def main(argv):
     if mutated == saved:
         sys.stderr.write("mutation-probe.sh: file not mutated\n")
         return 2
-    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     ran = run_control_then_mutated(path, saved, mutated, argv[4:])
     if ran is None:
         return 2

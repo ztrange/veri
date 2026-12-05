@@ -651,3 +651,48 @@ def test_5157_a_timed_out_run_leaves_no_sleep_started_by_the_probed_sh_running(t
                 os.kill(sleeper, signal.SIGKILL)
             except ProcessLookupError:
                 pass
+
+
+@pytest.mark.process("git, mutation-probe.sh --before in a group of its own, sent SIGTERM as a group, and the sleep its command runs")
+def test_5157_a_before_state_probe_whose_group_is_sent_sigterm_leaves_no_command_running(tmp_path):
+    def git(*words):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
+                              capture_output=True, text=True, timeout=20, check=True).stdout
+    new_repo(tmp_path)
+    (tmp_path / "quote.txt").write_text("0\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").strip()
+    (tmp_path / "quote.txt").write_text("10\n")
+    started = tmp_path.parent / (tmp_path.name + "-started")
+    (tmp_path / "test.sh").write_text('echo $$ > "$1"; exec sleep 20\n')
+    git("add", ".")
+    git("commit", "-q", "-m", "feature")
+    probe = subprocess.Popen([str(PROBE), "--before", base, "--keep", "test.sh", "--", "sh", "test.sh", str(started)],
+                             cwd=tmp_path, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    sleeper = None
+    try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not (started.exists() and started.read_text().endswith("\n")):
+            time.sleep(0.02)
+        assert started.exists(), "the command never started"
+        sleeper = int(started.read_text())
+        os.killpg(probe.pid, signal.SIGTERM)
+        deadline = time.monotonic() + 5
+        running = True
+        while running and time.monotonic() < deadline:
+            try:
+                os.kill(sleeper, 0)
+                time.sleep(0.05)
+            except ProcessLookupError:
+                running = False
+        assert running is False
+    finally:
+        if sleeper is not None:
+            try:
+                os.kill(sleeper, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+        probe.wait(timeout=10)
