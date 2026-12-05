@@ -4,9 +4,9 @@ import os
 import re
 import sys
 
-import event_log
 import frozen_record
 import ledger as ledger_file
+import reroute_events
 import tunables
 from case_reader import (
     _js_title_pattern,
@@ -215,36 +215,6 @@ def _unresolved_superseded(report, step, own_id):
             and (_exists(case) is None or len(_defining_files(case)) > 1)]
 
 
-def _step_events(step, name):
-    try:
-        events = event_log.read_events(".tdd/events.jsonl", skip_unreadable=True)
-    except OSError:
-        return []
-    latest_resume = max((i for i, e in enumerate(events) if e.get("event") == "resume"), default=-1)
-    return [e for i, e in enumerate(events)
-            if i > latest_resume and e.get("event") == name and e.get("step") == step]
-
-
-def _reroutes(step):
-    return _step_events(step, "reroute")
-
-
-def _green_revised(step):
-    return any(e.get("phase") == "green" for e in _step_events(step, "revise"))
-
-
-def _rerouted(step):
-    # A test-text reroute (#4885) sends a verify-green REJECT of frozen test text to a red revise; it is
-    # not the step's one free reroute, so it leaves the red, repair, supersede and fixture routes free.
-    return any(e.get("kind") != "test-text" for e in _reroutes(step))
-
-
-def missing_reroutes(step):
-    """The `reroute` events of kind `missing` naming <step> since the last `resume`, in `.tdd/events.jsonl` of the
-    cwd."""
-    return sum(1 for e in _reroutes(step) if e.get("kind") == "missing")
-
-
 def _test_text(report, step):
     """Every `TEST_TEXT: <path>:<line>` value of <report> when each names a test path the step's
     frozen record holds; else [] (#4885)."""
@@ -399,7 +369,7 @@ def _routes_to_repair(report, own_id, step, rerouted):
         _existing_other(named_cases(report), own_id)
         or any(cited_as_pattern(report, c) for c in named_cases(report))
         or any(_is_own(c, own_id) for c in contradicted(report))
-        or _green_revised(step) and any(_is_own(c, own_id) for c in wrong_test_cases(report))
+        or reroute_events.green_revised(step) and any(_is_own(c, own_id) for c in wrong_test_cases(report))
         or fixture(report, own_id) is not None and any(_is_own(c, own_id) for c in wrong_test_cases(report)))
 
 
@@ -409,7 +379,7 @@ def main(argv):
         return 2
     spec, argv = argv[1], argv[2:]
     step = tunables.read("VERI_STEP")
-    rerouted = _rerouted(step)
+    rerouted = reroute_events.rerouted(step)
     missing = _missing(argv[0])
     if missing:
         later = _later(argv[0], missing, spec)
@@ -417,7 +387,7 @@ def main(argv):
             write(sys.stdout, "later " + later)
             return 0
         budget = tunables.get("VERI_MISSING_REROUTE_BUDGET", unless_empty=True)
-        if missing_reroutes(step) >= int(budget):
+        if reroute_events.missing_reroutes(step) >= int(budget):
             write(sys.stdout, "missing-exhausted " + missing)
             return 1
         write(sys.stdout, "missing " + missing)
@@ -453,7 +423,8 @@ def main(argv):
     if helper is not None and not any(_is_own(c, argv[1]) for c in wrong_test_cases(argv[0])):
         write(sys.stdout, "fixture %s %s" % helper)
         return 0
-    if _unparseable_claim(argv[0], argv[1]) and any(e.get("kind") == "repair" for e in _reroutes(step)[1:]):
+    if _unparseable_claim(argv[0], argv[1]) and any(
+            e.get("kind") == "repair" for e in reroute_events.reroutes(step)[1:]):
         write(sys.stdout, "repair-exhausted " + _case_name(argv[1]))
         return 1
     ghosts = [c for c in contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
