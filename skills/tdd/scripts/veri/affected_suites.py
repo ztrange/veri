@@ -24,6 +24,7 @@ PYTEST_DIRS = (PY_TESTS, PY_TESTS + "/unit")
 PYFLAKES_GATE = PY_TESTS + "/test_ruff_tree_audit_process.py"
 INDEX_NAMES_AUDIT = PY_TESTS + "/unit/test_index_names_match_use.py"
 LOCAL_STUB_AUDIT = PY_TESTS + "/unit/test_local_stub_scripts.py"
+TREE_AUDITS = (PYFLAKES_GATE, INDEX_NAMES_AUDIT, LOCAL_STUB_AUDIT)
 SKILL_DOCS = ("skills/tdd/SCRIPTS.md", "skills/tdd/STOPPING.md", "skills/tdd/RECONCILE.md",
               "skills/tdd/BAIL.md", "skills/tdd/PIN.md", "skills/tdd/RESUME.md",
               "skills/tdd/REVISE.md", "skills/tdd/SKILL-EDIT.md", "skills/tdd/STRUCTURAL.md",
