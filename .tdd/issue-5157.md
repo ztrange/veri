@@ -6,5 +6,5 @@
 - [x] In `--before` mode, a control run on the working-tree files that outlives `VERI_MUTATION_PROBE_TIMEOUT` makes `mutation-probe.sh` exit 2, stderr naming the control run and the bound, the working-tree files untouched ⟦criterion 2⟧
 - [x] After a timeout exit 2, no process the probed command started is still running: a `sleep` started under `sh -c` by the timed-out run is killed with the run's whole process group ⟦criterion 3⟧
 - [x] With `VERI_MUTATION_PROBE_TIMEOUT` unset, `veri/tunables.py` declares it with default 600, so the bound is 600 seconds ⟦criterion 4⟧
-- [x] A `VERI_MUTATION_PROBE_TIMEOUT` that is not a whole number of at least 1 (`0`, `abc`, `1.5`) makes `mutation-probe.sh` exit 2 before any run, stderr naming the tunable ⟦criterion 4⟧ ⟂ refactor pending
+- [x] A `VERI_MUTATION_PROBE_TIMEOUT` that is not a whole number of at least 1 (`0`, `abc`, `1.5`) makes `mutation-probe.sh` exit 2 before any run, stderr naming the tunable ⟦criterion 4⟧
 - [ ] `skills/tdd/SCRIPTS.md`'s `mutation-probe.sh` entry states the `VERI_MUTATION_PROBE_TIMEOUT` bound on every control and mutated run, in mutate and `--before` mode, its default and refusal, and the timeout's process-group kill, restore and exit 2 naming the run and the bound (SC675) ⟦skill-edit⟧ ⟦criterion 4⟧

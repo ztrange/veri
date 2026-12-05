@@ -21,3 +21,7 @@
 - test-only | Duplicated Code: Extract Function — the `git` closure and the base-then-feature scratch repo setup repeat across the `--before` cases in skills/tdd/scripts/tests/py/test_mutation_probe_process.py; extract shared helpers
 - test-only | Duplicated Code: Extract Function — the `named`, `tree` and assert lines repeat in the `--before` timeout cases of skills/tdd/scripts/tests/py/test_mutation_probe_process.py; extract the run-and-bound match into one helper
 - test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/test_mutation_probe_process.py is over 400 lines; split it into smaller test modules
+### A `VERI_MUTATION_PROBE_TIMEOUT` that is not a whole number of at least 1 (`0`, `abc`, `1.5`) makes `mutation-probe.sh` exit 2 before any run, stderr naming the tunable ⟦criterion 4⟧
+- Magic Literal: Replace Magic Literal — `"VERI_MUTATION_PROBE_TIMEOUT"` is written out in `tunables.get`, in `tunables.parses` and inside both refusal messages of `run_both_bounded` in `skills/tdd/scripts/veri/mutation_probe.py`; a local name could hold it
+- test-only | Duplicated Code: Extract Function — the `monkeypatch.chdir(tmp_path)`, `target = tmp_path / "target.py"`, `target.write_text("alpha\n")` setup is repeated in the two `test_5157_*` probe-timeout cases in `skills/tdd/scripts/tests/py/unit/test_mutation_probe.py`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_mutation_probe.py` is 487 lines; the green-record and probe-timeout cases could move to their own test files
