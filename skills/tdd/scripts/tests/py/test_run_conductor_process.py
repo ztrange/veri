@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 
 import pytest
 
@@ -241,6 +242,47 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stde
 
     lines = capfd.readouterr().err.splitlines()
     assert (code, len(lines), all("events.jsonl" in line for line in lines)) == (1, 1, True), lines
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_keeps_the_conductors_exit_code_and_names_the_rewrite_in_one_stderr_line_when_the_metrics_file_cannot_be_written_after_the_usage_line_5164(
+        tmp_path, monkeypatch, capfd):
+    record = {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "no",
+              "duration_ms": 228265, "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text(json.dumps(record) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    runs = tmp_path / "home" / "runs" / "acme-widgets"
+    mkstemp = tempfile.mkstemp
+
+    def refused_beside_the_journal(*args, **kwargs):
+        if os.path.realpath(kwargs.get("dir") or "") == os.path.realpath(runs):
+            raise PermissionError(13, "Permission denied", str(runs))
+        return mkstemp(*args, **kwargs)
+
+    monkeypatch.setattr(tempfile, "mkstemp", refused_beside_the_journal)
+
+    try:
+        code = run_conductor.conduct("", "5164", dict(os.environ))
+    except SystemExit as exc:
+        code = exc.code
+
+    lines = capfd.readouterr().err.splitlines()
+    target = str(runs / "5164.metrics.json")
+    assert (code, len(lines), all(target in line for line in lines)) == (1, 1, True), lines
 
 
 @pytest.mark.tree_audit("copies the veri and lib directories into a scratch clone")
