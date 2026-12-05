@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from process_fakes import gh_query
+
 
 @pytest.fixture
 def github():
@@ -250,3 +252,11 @@ def test_5145_draft_pr_pointer_comment_and_stack_recover_each_ask_for_the_pull_r
         "pointer": ["repos/{owner}/{repo}/pulls?state=all&per_page=100&head={owner}:tdd/7-x&page=%d" % page
                     for page in (1, 2)],
         "recover": ["repos/{owner}/{repo}/pulls?head={owner}:tdd/8-y"]}
+
+
+@pytest.mark.parametrize("listed, expected", [
+    ([REST_SHAPED, {"html_url": "https://github.com/o/r/pull/8"}], "https://github.com/o/r/pull/7\n"),
+    ([], ""),
+])
+def test_5145_first_pull_url_answers_the_first_listed_pull_requests_html_url_and_nothing_for_an_empty_list(github, listed, expected):
+    assert gh_query(github.FIRST_PULL_URL, json.dumps(listed)) == (0, expected, "")

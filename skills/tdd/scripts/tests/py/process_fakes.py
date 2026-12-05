@@ -60,14 +60,34 @@ The legacy form, fake_processes(answer=None) -> calls
     check_output refuse, naming the command (use .answers for them). With no <answer>, every entry point records and answers
     0 with empty output. Returns the list of command lines run. New cases use .answers.
 
+gh_query(query, document) -> (returncode, stdout, stderr)
+    gh's `-q <query>` over the JSON text <document>, for the one query shape veri passes: `.[<i>].<field>`, with or
+    without ` // empty`. A missing item or field answers `null`, or nothing under ` // empty`; any other query exits 1, as
+    gh's jq does on a field read from a list. A table callable answering `gh api ... -q` reads the query from fake.argvs.
+
 Files that install their own fake on `subprocess` are a shrinking list: unit/test_local_process_fakes.py.
 """
 import io
+import json
 import os
+import re
 import signal
 import subprocess
 
 HANGS = object()
+
+
+def gh_query(query, document):
+    found = re.fullmatch(r"\.\[(\d+)\]\.(\w+)( // empty)?", query)
+    if not found:
+        return 1, "", "failed to evaluate %s: expected an object but got: array\n" % query
+    listed = json.loads(document)
+    index, field, empty = int(found.group(1)), found.group(2), found.group(3)
+    item = listed[index] if isinstance(listed, list) and index < len(listed) else None
+    value = item.get(field) if isinstance(item, dict) else None
+    if value is None or value is False:
+        return 0, ("" if empty else "null\n"), ""
+    return 0, "%s\n" % value, ""
 
 
 class NeverReturns(BaseException):

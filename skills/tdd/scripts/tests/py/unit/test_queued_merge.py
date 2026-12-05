@@ -9,7 +9,7 @@ import pytest
 from veri import queued_merge
 
 from conftest import queued_merge_patch, queued_merge_read
-from process_fakes import HANGS
+from process_fakes import HANGS, gh_query
 
 PR = "https://github.com/o/r/pull/7"
 ARGV = [PR, "/wt", "feature", "the capability"]
@@ -1954,3 +1954,21 @@ def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry
 
     merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
     assert (code, "mutation record" in err, len(merges), "mutation_record" in imported) == (0, False, 1, False), err
+
+
+BY_ISSUE_BRANCH = "tdd/7-a-thing"
+HEAD_PULLS = "gh api repos/{owner}/{repo}/pulls?head={owner}:%s -q" % BY_ISSUE_BRANCH
+
+
+@pytest.mark.parametrize("listed, expected", [
+    ([{"html_url": PR}, {"html_url": "https://github.com/o/r/pull/8"}], (0, [PR])),
+    ([], (2, [])),
+])
+def test_5145_queued_merge_by_issue_merges_the_first_pull_request_its_head_lists_and_exits_2_merging_nothing_when_none(
+        fake_processes, run_cli, monkeypatch, listed, expected):
+    merged = []
+    monkeypatch.setattr(queued_merge.common, "main_clone", lambda worktree: None)
+    monkeypatch.setattr(queued_merge, "_merge", lambda pr, *rest: merged.append(pr) or 0)
+    fake = fake_processes.answers({HEAD_PULLS: lambda line, **_: gh_query(fake.argvs[-1][-1], json.dumps(listed))})
+    code, _, err = run_cli(queued_merge, ["issue#7", "/wt", BY_ISSUE_BRANCH, "-"])
+    assert (code, merged, fake.calls[0].startswith(HEAD_PULLS)) == (*expected, True), err
