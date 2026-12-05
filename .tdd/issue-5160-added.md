@@ -2,4 +2,4 @@
 - [x] `session-cost.sh` with `VERI_HOME` unset appends its line to `~/.veri/sessions/<session_id>.jsonl` under `HOME` (a temporary `HOME` under `tmp_path`) ⟦criterion 1⟧
 - [x] `session-cost.sh`'s line carries in `command` the leading slash command of the transcript's first user message (`/vdev`) ⟦criterion 1⟧
 - [x] `priced_turns` reads `row["message"]` on every record, so a transcript holding a record with no `message` key (real Claude Code transcripts are understood to hold such records) would raise `KeyError` and no line would be written ⟦added⟧ ⟦criterion 1⟧
-- [ ] `command` is the first whitespace token of the first user record's `content`, taken as a plain string; a real slash-command record that wraps the name in `<command-message>`/`<command-name>` markup, or has list content, would not yield `/vdev` ⟦added⟧ ⟦criterion 1⟧
+- [x] `command` is the first whitespace token of the first user record's `content`, taken as a plain string; a real slash-command record that wraps the name in `<command-message>`/`<command-name>` markup, or has list content, would not yield `/vdev` ⟦added⟧ ⟦criterion 1⟧
