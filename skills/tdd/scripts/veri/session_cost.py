@@ -14,6 +14,7 @@ import tunables
 from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
+PREFIX = "session-cost.sh: "
 OPERATORS = ";&|()\n"
 LAUNCHERS = {"detach-leaf.sh"}
 
@@ -44,13 +45,13 @@ def main(argv):
     try:
         payload = json.load(sys.stdin)
     except json.JSONDecodeError as exc:
-        entry.refuse(f"session-cost.sh: unreadable payload: {exc}")
+        entry.refuse(f"unreadable payload: {exc}", prefix=PREFIX)
         return 0
     try:
         with open(payload["transcript_path"]) as lines:
             rows = [json.loads(line) for line in lines]
     except FileNotFoundError as exc:
-        entry.refuse(f"session-cost.sh: missing transcript: {exc}")
+        entry.refuse(f"missing transcript: {exc}", prefix=PREFIX)
         return 0
     turns, _cache_read, dollars = priced_turns(rows)
     if not turns:
