@@ -49,6 +49,7 @@ def step_costs(step, cwd):
         sys.stderr.write("step-cost.sh: cannot read %s in %s — run from the run's worktree\n" % (LOG, cwd))
         return 2, ""
     usage = event_log.events(cwd, "usage", skip_unreadable=True, errors="strict")
+    usage = [e for e in usage if e.get("actor") != "conductor"]
     if step not in ("--run", "--steps"):
         usage = [e for e in usage if e.get("step", "") == step]
     if not usage:

@@ -330,3 +330,26 @@ def test_main_adds_nothing_for_a_line_that_is_not_a_json_object_and_still_counts
     code = step_cost.main(["step one"])
 
     assert (code, capsys.readouterr().out) == (0, "0.50\n")
+
+
+def test_main_gives_the_same_output_in_every_mode_over_a_journal_holding_conductor_usage_lines_as_over_the_journal_without_them(tmp_path, monkeypatch, capsys, step_cost):
+    leaves = [
+        '{"ts": 1, "issue": "5164", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.30"}\n',
+        '{"ts": 3, "issue": "5164", "actor": "verifier", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.12"}\n',
+    ]
+    conductor = [
+        '{"ts": 2, "issue": "5164", "actor": "conductor", "phase": "", "step": "", "event": "usage", "total_cost_usd": "4.00"}\n',
+        '{"ts": 4, "issue": "5164", "actor": "conductor", "phase": "", "step": "step one", "event": "usage", "total_cost_usd": "2.00"}\n',
+    ]
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+
+    observed = {}
+    for name, lines in (("with", [leaves[0], conductor[0], leaves[1], conductor[1]]), ("without", leaves)):
+        (tmp_path / ".tdd" / "events.jsonl").write_text("".join(lines))
+        for arg in ("--steps", "step one", "--run"):
+            code = step_cost.main([arg])
+            observed[name, arg] = (code, capsys.readouterr().out)
+
+    expected = {"--steps": (0, "0.42 2\n"), "step one": (0, "0.42\n"), "--run": (0, "0.42\n")}
+    assert observed == {(name, arg): out for name in ("with", "without") for arg, out in expected.items()}
