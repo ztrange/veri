@@ -667,7 +667,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 
 ## affected_suites
 - `listing(revisions)`: the suites `affected-suites.sh` prints for `revisions`, as `(exit code, paths)`.
-- `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from a mutated run's `TESTS=`.
+- `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from its control and mutated runs' `TESTS=`.
 
 ## ci_on_pr
 - `runs_on_pull_requests()`: True when `declared` gives `"1"` or, `""`, a workflow of the current directory triggers on `pull_request` or was not read (`pull_request_trigger` gives None); ValueError carrying the refusal on a bad value.

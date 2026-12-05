@@ -530,3 +530,28 @@ def test_5185_probe_mutated_run_keeps_a_command_naming_only_tree_audits_unchange
     fake = fake_processes.answers({"make": (1, "", "")})
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", *command])
     assert (code, fake.argvs) == (0, [command]), err
+
+
+def test_5185_probe_control_run_drops_the_tree_audits_when_no_green_record_holds_the_command(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
+):
+    import green_record
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    original = "def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_text(original)
+    tests = "skills/tdd/scripts/tests/py"
+    paths = [
+        f"{tests}/test_ruff_tree_audit_process.py",
+        f"{tests}/unit/test_session_cost.py",
+        f"{tests}/unit/test_index_names_match_use.py",
+        f"{tests}/test_session_cost_process.py",
+        f"{tests}/unit/test_local_stub_scripts.py",
+    ]
+    command = ["make", "test", "TESTS=" + " ".join(paths)]
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
+    fake = fake_processes.answers({"make": lambda line, **kwargs: (0 if target.read_text() == original else 1, "", "")})
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", *command])
+    audit_free = ["make", "test", f"TESTS={tests}/unit/test_session_cost.py {tests}/test_session_cost_process.py"]
+    assert (code, fake.argvs) == (0, [audit_free, audit_free]), err

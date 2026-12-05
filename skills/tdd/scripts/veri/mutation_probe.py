@@ -130,7 +130,7 @@ def run_control_then_mutated(path, saved, mutated, command):
     pipe = subprocess.PIPE
     audit_free = [without_tree_audits(a) for a in command]
     return run_both_bounded(
-        lambda bound: not control_held_green(command) and control_run_fails({path: saved}, command, timeout=bound),
+        lambda bound: not control_held_green(command) and control_run_fails({path: saved}, audit_free, timeout=bound),
         lambda bound: run_with({path: mutated}, audit_free, stdout=pipe, stderr=pipe, text=True, timeout=bound),
     )
 
