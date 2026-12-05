@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import json
 import os
 import re
+import shlex
 import sys
 import time
 
@@ -12,6 +13,18 @@ import tunables
 from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
+OPERATORS = ";&|()\n"
+
+
+def ran_conductor(command):
+    """The issue numbers `command` runs `run-conductor.sh` on, as the command word of a shell command."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    words = [";", *lexer, ";"]
+    return [words[i + 1] for i in range(1, len(words) - 1)
+            if words[i - 1][:1] in tuple(OPERATORS) and os.path.basename(words[i]) == "run-conductor.sh"
+            and words[i + 1].isdigit()]
 
 
 def main(argv):
@@ -30,7 +43,7 @@ def main(argv):
     issues = {int(number)
               for row in rows if row["type"] == "assistant"
               for block in row["message"].get("content", []) if block["type"] == "tool_use"
-              for number in re.findall(r'run-conductor\.sh["\']? (\d+)(?![\d>])', block["input"].get("command", ""))}
+              for number in ran_conductor(block["input"].get("command", ""))}
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
