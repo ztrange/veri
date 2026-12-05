@@ -265,7 +265,10 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    rebase, and `verify-rebase` PASS naming them. The step then keeps the rebased tip and appends one repair step
    naming those cases, through the path a PASS already takes: under `VERI_REBASED_TIP_SUITE=local` the rebased
    tip's full run is red, and `suite-red-resume.sh rebased-tip` appends the one `⟦suite-repair⟧` step as above;
-   under `ci` the push goes out unchanged, and CI's red on the readied PR gets the one `⟦ci-repair⟧` step. A red
+   under `ci` the push goes out unchanged, and CI's red on the readied PR gets the one `⟦ci-repair⟧` step. Its exit 3,
+   every red test file passing alone on the rebased tip, is a load flake, not such a rebase either: the leaf reports
+   `REBASE: RESOLVED`, `verify-rebase` PASSes naming those files, no repair step is appended and nothing is reset,
+   and the step goes on along the path a PASS takes. A red
    case the pre-rebase tip passed (its exit 1), even in a file already red there, is a failure the rebase
    introduced, and a rerun that names no failing case (its exit 2) is no answer: either way the leaf reports
    `REBASE: FAILED` or `verify-rebase` REJECTs, and the reset and the `rebase-unresolved` bail above stand.
