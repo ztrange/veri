@@ -624,7 +624,7 @@ def record_conductor_usage(issue, records):
     if records and "usage" in records[-1]:
         with contextlib.suppress(SystemExit):
             event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
-                       "usage", harvest_usage.usage_pairs(records[-1]), rewrite_metrics=True)
+                       "usage", harvest_usage.usage_pairs(records[-1]))
 
 
 def relay(stream, terminal, collectors):
