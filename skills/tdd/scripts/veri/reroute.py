@@ -220,8 +220,8 @@ def pending(wt, n, step):
     return resumed
 
 
-def launch(step_at, settled, report, own, red):
-    """The route, then the rerouted red: the `reroute` event, its prompt and its leaf launched (RRT2). (at, values)."""
+def routed(step_at, report, own, red):
+    """wrong-test-route.sh's (kind, rest) for a rerouted red; every other answer raises."""
     wt, n, step = step_at
     if report == REASON % "green" and fused_step.verify_switched_off(wt, n, "green"):
         raise fused.Stop("route", report + " with green switched off", 1)
@@ -237,6 +237,13 @@ def launch(step_at, settled, report, own, red):
         raise fused.Stop("route", said.strip(), 1)
     if code != 0 or kind not in RUNS:
         raise fused.Stop("route", shown + " exit %d" % code, 2)
+    return kind, rest
+
+
+def launch(step_at, settled, report, own, red):
+    """The route, then the rerouted red: the `reroute` event, its prompt and its leaf launched (RRT2). (at, values)."""
+    wt, n, step = step_at
+    kind, rest = routed(step_at, report, own, red)
     fused.mark("route", wt, n, step, "reroute", "kind=" + kind, "case=" + rest)
     phase = RUNS[kind]
     leaf = "develop-" + phase
