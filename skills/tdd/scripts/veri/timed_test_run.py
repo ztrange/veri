@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 
 import affected_suites
 import ceiling
@@ -25,10 +26,18 @@ WIDTH = 300
 SUMMARY = re.compile(r"^=* ?(.*\d+ (?:passed|failed|errors?)\b.*) in [0-9.]+s\b.*$")
 
 
-def report(tier, code, seconds, output, path):
+class Finished(NamedTuple):
+    tier: str
+    code: int
+    seconds: int
+    output: bytes
+    path: str
+
+
+def report(finished):
     """The bounded report that stands in for the output: one counts line, the first CASES failing cases, the cut, the
     path."""
-    lines = output.decode(errors="replace").splitlines()
+    lines = finished.output.decode(errors="replace").splitlines()
     summaries = [match.group(1) for match in map(SUMMARY.match, lines) if match]
     if summaries:
         found = dict((word.rstrip("s"), number) for number, word in re.findall(r"(\d+) (passed|failed|errors?)\b",
@@ -37,17 +46,18 @@ def report(tier, code, seconds, output, path):
     else:
         counts = "counts not found"
     failing = [line[:WIDTH] for line in lines if line.startswith(("FAILED ", "ERROR "))]
-    text = [f"timed-test-run.sh: tier {tier}, exit {code}, {seconds}s, {counts}", *failing[:CASES]]
+    text = [f"timed-test-run.sh: tier {finished.tier}, exit {finished.code}, {finished.seconds}s, {counts}",
+            *failing[:CASES]]
     if len(failing) > CASES:
         text.append(f"\u2026 {len(failing) - CASES} more failing cases cut")
-    return "\n".join(text + [f"full output: {os.path.abspath(path)}"]) + "\n"
+    return "\n".join(text + [f"full output: {os.path.abspath(finished.path)}"]) + "\n"
 
 
-def tail(tier, code, seconds, output, path):
+def tail(finished):
     """A foreign tree's changed run: one header line, at most the output's last TAIL lines, the path."""
-    lines = output.decode(errors="replace").splitlines()[-TAIL:]
-    text = [f"timed-test-run.sh: tier {tier}, exit {code}, {seconds}s", *lines]
-    return "\n".join(text + [f"full output: {os.path.abspath(path)}"]) + "\n"
+    lines = finished.output.decode(errors="replace").splitlines()[-TAIL:]
+    text = [f"timed-test-run.sh: tier {finished.tier}, exit {finished.code}, {finished.seconds}s", *lines]
+    return "\n".join(text + [f"full output: {os.path.abspath(finished.path)}"]) + "\n"
 
 
 def run(command, log):
@@ -107,10 +117,9 @@ def main(argv):
             printed = log.read().decode(errors="surrogateescape")
             if code == 2:
                 printed += "timed-test-run.sh: the quiet test command broke the run (exit 2): no test answer\n"
-        elif tier == "changed" and not run_line.own_tree(top or "."):
-            printed = tail(tier, code, ended - started, log.read(), path)
         else:
-            printed = report(tier, code, ended - started, log.read(), path)
+            render = tail if tier == "changed" and not run_line.own_tree(top or ".") else report
+            printed = render(Finished(tier, code, ended - started, log.read(), path))
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
     if code == 0 and sha:
