@@ -66,7 +66,11 @@ def main(argv):
               for block in row["message"].get("content", []) if block["type"] == "tool_use"
               for number in ran_conductor(block["input"].get("command", ""))}
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
-    os.makedirs(directory, exist_ok=True)
+    try:
+        os.makedirs(directory, exist_ok=True)
+    except OSError as exc:
+        entry.refuse(f"unwritable sessions directory: {exc}", prefix=PREFIX)
+        return 0
     path = os.path.join(directory, payload["session_id"] + ".jsonl")
     if os.path.exists(path):
         with open(path) as recorded:

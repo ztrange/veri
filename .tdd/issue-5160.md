@@ -13,7 +13,7 @@
 - [x] `session-cost.sh` appends nothing, and creates no file, when the transcript holds no priced usage (no assistant record with `usage`) ⟦criterion 1⟧
 - [x] `session-cost.sh` exits 0 on an unreadable (non-JSON) stdin payload, writing at most one line to stderr and no file ⟦criterion 2⟧
 - [x] `session-cost.sh` exits 0 when the payload's `transcript_path` names a missing file, writing at most one line to stderr and no file ⟦criterion 2⟧
-- [ ] `session-cost.sh` exits 0 when `$VERI_HOME/sessions` cannot be written (e.g. `$VERI_HOME` is a regular file), writing at most one line to stderr ⟦criterion 2⟧
+- [x] `session-cost.sh` exits 0 when `$VERI_HOME/sessions` cannot be written (e.g. `$VERI_HOME` is a regular file), writing at most one line to stderr ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] `skills/vdev/SKILL.md`'s frontmatter declares a `hooks:` `Stop` hook running `${CLAUDE_SKILL_DIR}/../tdd/scripts/session-cost.sh` beside D161's `PreToolUse` hook, with no procedure step writing a checkpoint, under the issue's D<next> row; regrade PASS ⟦skill-edit⟧ ⟦criterion 3⟧
 - [ ] `skills/tdd/SCRIPTS.md` has an entry for `session-cost.sh` stating its stdin payload, the file it appends to, each key of a line, the append-only-when-changed rule for `checkpoint` `stop`, and that it always exits 0, under the issue's SC<next> row; regrade PASS ⟦skill-edit⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧

@@ -577,3 +577,27 @@ def test_a_stop_payload_whose_transcript_path_names_a_missing_file_exits_0_with_
     assert (code, out) == (0, "")
     assert len(err.splitlines()) <= 1
     assert list(home.iterdir()) == []
+
+
+def test_a_stop_payload_whose_veri_home_is_a_regular_file_exits_0_with_at_most_one_stderr_line_and_leaves_it_unchanged(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage, "content": []}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.write_text("not a directory\n")
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out) == (0, "")
+    assert len(err.splitlines()) <= 1
+    assert home.read_text() == "not a directory\n"
