@@ -494,6 +494,53 @@ def test_a_process_case_that_starts_push_branch_sh_into_its_backoff_without_veri
     assert "test_probe.py::test_probe reached the push backoff without setting VERI_PUSH_BACKOFF" in output, output
 
 
+@pytest.mark.process("a child pytest session with a scratch HOME whose cases write a run journal under ~/.veri/runs and under their own VERI_HOME")
+def test_5150_a_case_that_leaves_a_new_file_under_the_starting_homes_veri_runs_fails_at_teardown_naming_it_and_the_path_while_a_case_writing_under_its_own_veri_home_passes(tmp_path):
+    home = tmp_path / "home"
+    earlier = home / ".veri" / "runs" / "ztrange-veri" / "1.jsonl"
+    earlier.parent.mkdir(parents=True)
+    earlier.write_text("{}\n")
+    leaked = home / ".veri" / "runs" / "acme-widgets" / "7.jsonl"
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import os, pathlib\n"
+        "def journal(root):\n"
+        "    path = pathlib.Path(root) / 'runs' / 'acme-widgets' / '7.jsonl'\n"
+        "    path.parent.mkdir(parents=True)\n"
+        "    path.write_text('{}')\n"
+        "def test_leaks():\n"
+        "    journal(os.path.expanduser('~/.veri'))\n"
+        "def test_own_home():\n"
+        "    journal(os.environ['VERI_HOME'])\n")
+
+    ran = child_pytest(tmp_path, probe, {**os.environ, "HOME": str(home)})
+
+    output = ran.stdout + ran.stderr
+    assert ran.returncode == 1, output
+    assert "2 passed, 1 error" in output, output
+    assert "ERROR test_probe.py::test_leaks" in output, output
+    assert str(leaked) in output, output
+    assert "test_probe.py::test_own_home" not in output, output
+
+
+@pytest.mark.process("a child pytest session with a scratch HOME whose case writes a run journal under ~/.veri/runs")
+def test_5150_the_leaked_run_file_guards_own_teardown_failure_message_names_the_leaking_cases_node_id(tmp_path):
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import pathlib\n"
+        "def test_leaks():\n"
+        "    path = pathlib.Path('~/.veri/runs/acme-widgets/7.jsonl').expanduser()\n"
+        "    path.parent.mkdir(parents=True)\n"
+        "    path.write_text('{}')\n")
+
+    ran = child_pytest(tmp_path, probe, {**os.environ, "HOME": str(tmp_path / "home")})
+
+    output = ran.stdout + ran.stderr
+    raised = [line for line in output.splitlines() if line.startswith("E ") and "AssertionError" in line]
+    assert len(raised) == 1, output
+    assert "test_probe.py::test_leaks" in raised[0], output
+
+
 @pytest.mark.process("a child pytest session whose unmarked and tree_audit-marked cases list a repository directory")
 def test_an_unmarked_case_that_lists_a_repository_directory_outside_its_tmp_path_fails_naming_the_case_and_the_directory_while_a_tree_audit_case_passes(tmp_path):
     listed = pathlib.Path(__file__).resolve().parent
