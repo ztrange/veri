@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 
 import pytest
 
@@ -70,6 +71,218 @@ def test_conduct_emits_conductor_start_with_the_pid_and_started_the_conductor_pi
     events = [json.loads(row) for row in (tmp_path / ".tdd" / "wt" / "2749" / ".tdd" / "events.jsonl").read_text().splitlines()]
     starts = [e for e in events if "conductor-start" in e.values()]
     assert [(e.get("pid"), e.get("started")) for e in starts] == [(lock[0], lock[1])]
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record_to_the_worktree_and_the_journal_5164(
+        tmp_path, monkeypatch):
+    record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
+              "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text(json.dumps(record) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+
+    run_conductor.conduct("", "5164", dict(os.environ))
+
+    filled = dict(pair.split("=", 1) for pair in importlib.import_module("veri.harvest_usage").usage_pairs(record))
+    expected = dict(filled, issue="5164", actor="conductor", phase="", step="", event="usage")
+    found = {}
+    for name, path in (("worktree", worktree / ".tdd" / "events.jsonl"),
+                       ("journal", tmp_path / "home" / "runs" / "acme-widgets" / "5164.jsonl")):
+        rows = [json.loads(row) for row in path.read_text().splitlines()]
+        found[name] = ([row["event"] for row in rows],
+                       [{key: value for key, value in row.items()
+                         if key not in ("ts", "awake", "attempt", "skill_commit")}
+                        for row in rows if row["event"] == "usage"])
+    appended = (["conductor-start", "usage"], [expected])
+    assert (filled["total_cost_usd"], found) == ("1.2345", {"worktree": appended, "journal": appended})
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_relays_a_stream_with_a_non_utf8_line_before_the_result_record_in_full_and_appends_the_one_conductor_usage_line_5164(
+        tmp_path, monkeypatch, capfdbinary):
+    record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
+              "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    stream = b'{"type":"assistant","text":"\xff\xfe"}\n' + json.dumps(record).encode() + b"\n"
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_bytes(stream)
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+
+    run_conductor.conduct("", "5164", dict(os.environ))
+
+    relayed = capfdbinary.readouterr().out
+    found = {}
+    for name, path in (("worktree", worktree / ".tdd" / "events.jsonl"),
+                       ("journal", tmp_path / "home" / "runs" / "acme-widgets" / "5164.jsonl")):
+        rows = [json.loads(row) for row in path.read_text().splitlines()]
+        found[name] = [(row["actor"], row["total_cost_usd"]) for row in rows if row["event"] == "usage"]
+    appended = [("conductor", "1.2345")]
+    assert (relayed, found) == (stream, {"worktree": appended, "journal": appended})
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_appends_no_usage_line_to_the_worktree_or_the_journal_when_the_stream_carries_no_result_record_5164(
+        tmp_path, monkeypatch):
+    turn = {"type": "assistant", "message": {"role": "assistant", "model": "claude-opus",
+            "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                      "cache_creation_input_tokens": 1500}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text(json.dumps(turn) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    run_conductor.conduct("", "5164", dict(os.environ))
+
+    found = {}
+    for name, path in (("worktree", worktree / ".tdd" / "events.jsonl"),
+                       ("journal", tmp_path / "home" / "runs" / "acme-widgets" / "5164.jsonl")):
+        found[name] = [json.loads(row)["event"] for row in path.read_text().splitlines()]
+    assert found == {"worktree": ["conductor-start"], "journal": ["conductor-start"]}
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_rewrites_the_metrics_file_beside_the_journal_after_the_conductor_usage_line_with_its_exact_cost_5164(
+        tmp_path, monkeypatch):
+    record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
+              "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text(json.dumps(record) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+
+    run_conductor.conduct("", "5164", dict(os.environ))
+
+    published = tmp_path / "home" / "runs" / "acme-widgets" / "5164.metrics.json"
+    conductor = json.loads(published.read_text())["conductor"] if published.exists() else {}
+    assert (conductor.get("cost_usd"), conductor.get("estimated")) == (1.2345, False)
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stderr_line_when_the_usage_line_is_short_written_5164(
+        tmp_path, monkeypatch, capfd):
+    record = {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "no",
+              "duration_ms": 228265, "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "wt" / "5164" / ".git").mkdir(parents=True)
+    (tmp_path / "stream").write_text(json.dumps(record) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    write = os.write
+
+    def short_on_the_usage_line(fd, data):
+        if re.search(rb'"event": ?"usage"', data) and re.search(rb'"actor": ?"conductor"', data):
+            return write(fd, data[:-1])
+        return write(fd, data)
+
+    monkeypatch.setattr(os, "write", short_on_the_usage_line)
+
+    try:
+        code = run_conductor.conduct("", "5164", dict(os.environ))
+    except SystemExit as exc:
+        code = exc.code
+
+    lines = capfd.readouterr().err.splitlines()
+    assert (code, len(lines), all("events.jsonl" in line for line in lines)) == (1, 1, True), lines
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_keeps_the_conductors_exit_code_and_names_the_rewrite_in_one_stderr_line_when_the_metrics_file_cannot_be_written_after_the_usage_line_5164(
+        tmp_path, monkeypatch, capfd):
+    record = {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "no",
+              "duration_ms": 228265, "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text(json.dumps(record) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    runs = tmp_path / "home" / "runs" / "acme-widgets"
+    mkstemp = tempfile.mkstemp
+
+    def refused_beside_the_journal(*args, **kwargs):
+        if os.path.realpath(kwargs.get("dir") or "") == os.path.realpath(runs):
+            raise PermissionError(13, "Permission denied", str(runs))
+        return mkstemp(*args, **kwargs)
+
+    monkeypatch.setattr(tempfile, "mkstemp", refused_beside_the_journal)
+
+    try:
+        code = run_conductor.conduct("", "5164", dict(os.environ))
+    except SystemExit as exc:
+        code = exc.code
+
+    lines = capfd.readouterr().err.splitlines()
+    target = str(runs / "5164.metrics.json")
+    assert (code, len(lines), all(target in line for line in lines)) == (1, 1, True), lines
 
 
 @pytest.mark.tree_audit("copies the veri and lib directories into a scratch clone")

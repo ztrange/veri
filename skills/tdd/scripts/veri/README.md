@@ -329,8 +329,8 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `CATEGORIES`: dict from a bail cause to `"system"` or `"process"`; an absent cause is unclassified.
 
 ## event
-- `mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: appends an event to the run journal; returns 0, or 2 after printing the refusal on any exception.
-- `append(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: the same without the catch; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why).
+- `mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False, rewrite_metrics=False)`: appends an event to the run journal; returns 0, or 2 after printing the refusal on any exception; `rewrite_metrics` rewrites the metrics file after this event too.
+- `append(directory, context, event, fields=(), ts=None, journal_only_on_main=False, rewrite_metrics=False)`: the same without the catch; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why).
 - `context(environ)`: the run's context fields (issue, step, …) read from an environment.
 - `stage(name, body, directory="", run_context=None, journal_only_on_main=False)`: runs `body()` (it returns an exit code) as stage `name`, a `stage-start` line before it and a `stage-end` line (`status`, whole `secs`) after it on every exit, a raise being status 2 and raised on, and a code outside 0 to 3 status 2 (the code returned unchanged); a line whose write exits the process (a short journal write) is dropped, never the body's code; returns the body's code whatever the writes did (`run_context` defaults to `context(os.environ)`, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset); a directory with no `.tdd/` runs the body unmarked; with `journal_only_on_main` (the merge-time stages ci-wait, release, rebase, merge) and the directory a main working tree (`.git` a directory), both lines go to the issue's journal alone, never to that tree's `.tdd/events.jsonl` (#4866).
 - `line(args, context, ts, awake)`, `awake_reading()`, `toplevel()`: the JSON line (bytes); the uptime reading (bytes, or an int exit code on a failed clock); the repo top (`""` outside one).
@@ -504,6 +504,10 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - The fused halves of a step (PRD 027.4-027.6): `entry(argv, name, run)`, their main (usage and 2, the `stopped at` line on a `Stop`, `waiting on <name>` and 3 on a `Waiting(name)`, a wait whose slice ran out); `step_env(n, step, **more)` and `mark(where, wt, n, step, *fields, **more)`, the run context and a conductor mark.
 - `launch(where, wt, name, command, *args, env, out, err, clear=())`: a leaf under *Launching a leaf* (FC8), stopped with exit 2 by `refused_by(where, wt)` before it removes or opens any file while `.tdd/leaf.owner` names a live leaf (`supervise.still_alive_owner`, supervise.sh's own rule), so a refused launch leaves every leaf output as it was (#5044). `wait(wt, n, owner, name, rejected_step=None)`: `wait-leaf.sh`, raising on 3, else the leaf's code with the wait record removed, or, with `rejected_step`, moved to owner `<owner>-rejected` naming that step on a `verdict-<phase>` exit 1, for `revise.sh` to hand back (PRD 038.9). `save_wait`/`load_wait(wt, n, owner, …)`: the wait record `.tdd/issue-<n>-<owner>-wait` (`wait_record(wt, n, owner)` its path), discarded under another conductor (FC5-FC7).
 - `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.
+
+## harvest_usage
+- `harvest(name, env)`: appends the `usage` event for leaf `name` from its log's closing result record.
+- `usage_pairs(record)`: the `key=value` event fields of one closing result record that carries `usage`.
 
 ## leaf
 - `launch(name, prompt, *args, env=None)`: runs the leaf through `supervise.sh`; the CompletedProcess with stdout captured.

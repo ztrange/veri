@@ -1,8 +1,8 @@
 """step-cost.sh's computation: what one step of the run has spent on leaves, read off the
 run's `usage` events.
 
-The figure is leaf spend only. The conductor's own spending is in no `usage` event, so it is
-in no figure this prints — never quote one as "what this step cost" in full.
+The figure is leaf spend only. The conductor's own `usage` lines are skipped, so its spending
+is in no figure `step-cost.sh` prints — never quote one as "what this step cost" in full.
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
@@ -49,6 +49,7 @@ def step_costs(step, cwd):
         sys.stderr.write("step-cost.sh: cannot read %s in %s — run from the run's worktree\n" % (LOG, cwd))
         return 2, ""
     usage = event_log.events(cwd, "usage", skip_unreadable=True, errors="strict")
+    usage = [e for e in usage if e.get("actor") != "conductor"]
     if step not in ("--run", "--steps"):
         usage = [e for e in usage if e.get("step", "") == step]
     if not usage:

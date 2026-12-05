@@ -11,9 +11,10 @@ def step_cost():
     return importlib.import_module("veri.step_cost")
 
 
-def test_the_module_docstring_says_it_reports_leaf_spend_only_and_the_conductors_spending_is_in_no_usage_event(step_cost):
+def test_the_module_docstring_says_it_reports_leaf_spend_only_and_the_conductors_own_usage_lines_are_skipped(step_cost):
     doc = " ".join((step_cost.__doc__ or "").split())
-    missing = [part for part in ("leaf spend only", "conductor's own spending is in no `usage` event")
+    missing = [part for part in ("leaf spend only",
+                                  "conductor's own `usage` lines are skipped, so its spending is in no figure `step-cost.sh` prints")
                if part not in doc]
     assert missing == []
 
@@ -43,7 +44,7 @@ def test_main_prints_a_steps_usage_events_total_cost_usd_sum_to_two_decimals_and
 @pytest.mark.parametrize("log, expected", [
     ('{"ts": 1, "issue": "448", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.30134540000000004"}\n'
      '{"ts": 2, "issue": "448", "actor": "developer", "phase": "green", "step": "step two", "event": "usage", "total_cost_usd": "1.0"}\n'
-     '{"ts": 3, "issue": "448", "actor": "conductor", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n',
+     '{"ts": 3, "issue": "448", "actor": "developer", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n',
      (0, "1.55\n")),
     ('{"ts": 1, "issue": "448", "actor": "verifier", "phase": "red", "step": "step one", "event": "verdict", "verdict": "PASS"}\n'
      '{"ts": 2, "issue": "448", "actor": "developer", "phase": "green", "step": "step one", "event": "test-run", "exit": "0"}\n',
@@ -62,10 +63,10 @@ def test_main_run_sums_every_usage_event_step_less_ones_included_and_returns_3_w
 
 @pytest.mark.parametrize("log, expected", [
     ('{"ts": 1, "issue": "448", "actor": "developer", "phase": "red", "step": "step two", "event": "usage", "total_cost_usd": "1.0"}\n'
-     '{"ts": 2, "issue": "448", "actor": "conductor", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
+     '{"ts": 2, "issue": "448", "actor": "developer", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
      '{"ts": 3, "issue": "448", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.30134540000000004"}\n'
      '{"ts": 4, "issue": "448", "actor": "verifier", "phase": "red", "step": "step two", "event": "usage", "total_cost_usd": "0.5"}\n'
-     '{"ts": 5, "issue": "448", "actor": "conductor", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
+     '{"ts": 5, "issue": "448", "actor": "developer", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
      '{"ts": 6, "issue": "448", "actor": "verifier", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.12"}\n',
      (0, "1.50 2\n0.35 2\n0.42 2\n")),
     ('{"ts": 1, "issue": "448", "actor": "verifier", "phase": "red", "step": "step one", "event": "verdict", "verdict": "PASS"}\n',
@@ -196,8 +197,8 @@ def test_main_sums_step_less_events_for_an_empty_argument_and_returns_2_for_an_u
     run = tmp_path / "run"
     (run / ".tdd").mkdir(parents=True)
     (run / ".tdd" / "events.jsonl").write_text(
-        '{"ts": 1, "issue": "448", "actor": "conductor", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
-        '{"ts": 2, "issue": "448", "actor": "conductor", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
+        '{"ts": 1, "issue": "448", "actor": "developer", "phase": "scope", "step": "", "event": "usage", "total_cost_usd": "0.25"}\n'
+        '{"ts": 2, "issue": "448", "actor": "developer", "phase": "scope", "event": "usage", "total_cost_usd": "0.10"}\n'
         '{"ts": 3, "issue": "448", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "1.0"}\n')
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
@@ -330,3 +331,26 @@ def test_main_adds_nothing_for_a_line_that_is_not_a_json_object_and_still_counts
     code = step_cost.main(["step one"])
 
     assert (code, capsys.readouterr().out) == (0, "0.50\n")
+
+
+def test_main_gives_the_same_output_in_every_mode_over_a_journal_holding_conductor_usage_lines_as_over_the_journal_without_them(tmp_path, monkeypatch, capsys, step_cost):
+    leaves = [
+        '{"ts": 1, "issue": "5164", "actor": "developer", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.30"}\n',
+        '{"ts": 3, "issue": "5164", "actor": "verifier", "phase": "red", "step": "step one", "event": "usage", "total_cost_usd": "0.12"}\n',
+    ]
+    conductor = [
+        '{"ts": 2, "issue": "5164", "actor": "conductor", "phase": "", "step": "", "event": "usage", "total_cost_usd": "4.00"}\n',
+        '{"ts": 4, "issue": "5164", "actor": "conductor", "phase": "", "step": "step one", "event": "usage", "total_cost_usd": "2.00"}\n',
+    ]
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+
+    observed = {}
+    for name, lines in (("with", [leaves[0], conductor[0], leaves[1], conductor[1]]), ("without", leaves)):
+        (tmp_path / ".tdd" / "events.jsonl").write_text("".join(lines))
+        for arg in ("--steps", "step one", "--run"):
+            code = step_cost.main([arg])
+            observed[name, arg] = (code, capsys.readouterr().out)
+
+    expected = {"--steps": (0, "0.42 2\n"), "step one": (0, "0.42\n"), "--run": (0, "0.42\n")}
+    assert observed == {(name, arg): out for name in ("with", "without") for arg, out in expected.items()}
