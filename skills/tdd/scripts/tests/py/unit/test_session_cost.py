@@ -635,3 +635,31 @@ def test_a_stop_payload_lacking_transcript_path_exits_0_with_at_most_one_stderr_
     assert (code, out) == (0, "")
     assert len(err.splitlines()) <= 1
     assert list(home.iterdir()) == []
+
+
+@pytest.mark.parametrize("malformed", ["payload-not-an-object", "payload-lacking-session-id",
+                                       "transcript-non-json-line", "sessions-last-line-not-json"])
+def test_a_malformed_stop_input_exits_0_with_at_most_one_stderr_line(tmp_path, run_cli, malformed):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev"}},
+            {"type": "assistant", "message": {"id": "msg_1", "model": "claude-opus-4", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    text = "".join(json.dumps(row) + "\n" for row in rows)
+    transcript.write_text(text + "{not json\n" if malformed == "transcript-non-json-line" else text)
+    home = tmp_path / "home"
+    (home / "sessions").mkdir(parents=True)
+    if malformed == "sessions-last-line-not-json":
+        (home / "sessions" / "abc-123.jsonl").write_text("{not json\n")
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+    if malformed == "payload-lacking-session-id":
+        del payload["session_id"]
+    stdin = json.dumps([payload] if malformed == "payload-not-an-object" else payload)
+
+    code, out, err = run_cli(session_cost, [], stdin=stdin, env={"VERI_HOME": str(home)})
+
+    assert (code, out) == (0, "")
+    assert len(err.splitlines()) <= 1

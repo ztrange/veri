@@ -43,6 +43,14 @@ def main(argv):
     if refused:
         return refused
     try:
+        return append_line()
+    except Exception as exc:  # a Stop hook's exit 2 would block the session (SN4)
+        entry.refuse(f"no line recorded: {exc!r}", prefix=PREFIX)
+        return 0
+
+
+def append_line():
+    try:
         payload = json.load(sys.stdin)
     except json.JSONDecodeError as exc:
         entry.refuse(f"unreadable payload: {exc}", prefix=PREFIX)
