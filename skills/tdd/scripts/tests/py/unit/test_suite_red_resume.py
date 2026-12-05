@@ -919,3 +919,75 @@ def test_4709_a_later_unchecked_step_only_quoting_skill_edit_in_its_prose_is_no_
         "- [ ] b ⟦criterion 2⟧\n- [ ] document the `⟦skill-edit⟧` mark for `UNIT` ⟦criterion 3⟧\n")
 
     assert code == 0 and "⟦suite-repair⟧" in text
+
+
+def _pre_existing_case(run_cli, tmp_path, monkeypatch, at_sha, argv):
+    """Fake git's worktree calls and the one-file command: `at_sha` maps each file the sha holds to its exit there."""
+    module = importlib.import_module("veri.suite_red_resume")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    calls = []
+
+    class Ran:
+        def __init__(self, returncode):
+            self.returncode, self.stdout, self.stderr = returncode, "", ""
+
+    def fake_run(args, **kwargs):
+        calls.append((list(args), kwargs.get("cwd")))
+        if args[:3] == ["git", "worktree", "add"]:
+            for name in at_sha:
+                path = tmp_path / args[-2] / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("")
+            return Ran(0)
+        if args[:2] == ["sh", "-c"]:
+            return Ran(at_sha[args[-1]])
+        return Ran(0)
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    code, out, err = run_cli(module, ["pre-existing", *argv], cwd=tmp_path)
+    return code, out, err, calls
+
+
+def test_5127_pre_existing_exits_0_printing_each_red_file_also_red_on_the_pre_rebase_sha_and_removes_its_worktree(run_cli, tmp_path, monkeypatch):
+    code, out, _, calls = _pre_existing_case(
+        run_cli, tmp_path, monkeypatch, {"tests/test_a.py": 1, "tests/test_b.py": 1},
+        ["abc1234", "tests/test_a.py", "tests/test_b.py"])
+
+    assert (code, out) == (0, "tests/test_a.py\ntests/test_b.py\n")
+    assert ["git", "worktree", "add", "--detach", ".tdd/pre-rebase-abc1234", "abc1234"] in [args for args, _ in calls]
+    assert [args for args, cwd in calls if args[:2] == ["sh", "-c"]] == [
+        ["sh", "-c", 'make test TESTS="$1"', "sh", "tests/test_a.py"],
+        ["sh", "-c", 'make test TESTS="$1"', "sh", "tests/test_b.py"]]
+    assert {cwd for args, cwd in calls if args[:2] == ["sh", "-c"]} == {".tdd/pre-rebase-abc1234"}
+    assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
+
+
+def test_5127_pre_existing_exits_1_naming_a_red_file_green_on_the_pre_rebase_sha_and_still_removes_its_worktree(run_cli, tmp_path, monkeypatch):
+    code, out, err, calls = _pre_existing_case(
+        run_cli, tmp_path, monkeypatch, {"tests/test_a.py": 1, "tests/test_b.py": 0},
+        ["abc1234", "tests/test_a.py", "tests/test_b.py"])
+
+    assert code == 1
+    assert "tests/test_b.py is not red on abc1234" in err and "test_a.py is not red" not in err
+    assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
+
+
+def test_5127_pre_existing_counts_a_red_file_the_pre_rebase_sha_does_not_hold_as_new_without_running_it(run_cli, tmp_path, monkeypatch):
+    code, _, err, calls = _pre_existing_case(
+        run_cli, tmp_path, monkeypatch, {"tests/test_a.py": 1}, ["abc1234", "tests/test_a.py", "tests/test_new.py"])
+
+    assert code == 1
+    assert "tests/test_new.py is not red on abc1234" in err
+    assert "tests/test_new.py" not in [args[-1] for args, _ in calls if args[:2] == ["sh", "-c"]]
+
+
+def test_5127_pre_existing_exits_2_on_a_non_hex_sha_no_test_file_or_no_one_file_command(run_cli, tmp_path, monkeypatch):
+    bad_sha = _pre_existing_case(run_cli, tmp_path, monkeypatch, {}, ["HEAD~1", "tests/test_a.py"])
+    no_file = _pre_existing_case(run_cli, tmp_path, monkeypatch, {}, ["abc1234"])
+    (tmp_path / "CLAUDE.md").unlink()
+    module = importlib.import_module("veri.suite_red_resume")
+    no_line = run_cli(module, ["pre-existing", "abc1234", "tests/test_a.py"], cwd=tmp_path)
+
+    assert (bad_sha[0], bad_sha[3]) == (2, [])
+    assert (no_file[0], no_file[3]) == (2, [])
+    assert no_line[0] == 2 and "veri: one test file:" in no_line[2]

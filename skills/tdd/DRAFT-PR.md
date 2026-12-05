@@ -256,6 +256,18 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    The branch is left un-rebased, and the run does **bail** with cause `rebase-unresolved`, a **process** failure, with the PR left a draft, its
    bail comment naming every conflicting file `rebase-onto-default.sh` printed, so the human it hands the conflict to knows where it is (`Read` `<base directory>/BAIL.md`).
 
+   A rebased tip whose full-suite failures are all failures the pre-rebase tip already had is not such a
+   rebase, and is never reset. The `develop-rebase` leaf and `verify-rebase` each tell it by rerunning only the
+   red test files on `<pre-rebase-sha>`, alone, in a temporary detached worktree under `.tdd/` the call removes:
+   `$S/suite-red-resume.sh pre-existing <pre-rebase-sha> <test-file>…`, never the whole suite there. Its exit 0,
+   every red file red there too, makes the leaf report `REBASE: RESOLVED` naming those cases as red before the
+   rebase, and `verify-rebase` PASS naming them. The step then keeps the rebased tip and appends one repair step
+   naming those cases, through the path a PASS already takes: under `VERI_REBASED_TIP_SUITE=local` the rebased
+   tip's full run is red, and `suite-red-resume.sh rebased-tip` appends the one `⟦suite-repair⟧` step as above;
+   under `ci` the push goes out unchanged, and CI's red on the readied PR gets the one `⟦ci-repair⟧` step. A red
+   file the pre-rebase tip passed (its exit 1) is a failure the rebase introduced: the leaf reports
+   `REBASE: FAILED` or `verify-rebase` REJECTs, and the reset and the `rebase-unresolved` bail above stand.
+
    The regrade runs after the run's last rebase and before the full suite runs on the rebased tip, so a `GRADED` line made stale only by the rebase never turns that suite red; with no rebase it runs here, before the PR is readied. It regrades with `grade-prose.sh` each unit the run signed whose signature is not current (a unit whose `GRADED` line the branch adds since `git merge-base HEAD origin/<default>`, in a `GRADED` file at any depth of the tree, the repository root's included, and whose `GRADED` signature is stale or whose file cannot be read, as `$S/grade-prose.sh --signed "$base"` lists it; a unit the run signed whose signature is current is left out of that listing and is not regraded), and reads the block's exit: exit 1 (a REJECT) is handled as a red full suite is, by appending a repair step through that same block, so a refused insertion (exit 2) is followed by the `step-add-refused` bail and by no `step-added` or `step-start` event; exit 2 (no verdict could be obtained) is a system-failure bail with cause `no-verdict`, never a repair step (see `<base directory>/BAIL.md`). Once a unit's text has been REJECTed, a regrade of the same text (the same signature input) may not re-sign it: only an author run that changes the text, followed by a PASS, may. Once that repair step's cycle closes, the run comes back to this Draft PR step and, under `VERI_BRANCH_SUITE=local`, runs the full suite again, then the rebase and the regrade, as it does after a `⟦suite-repair⟧` step.
    ```
    base=$(git merge-base HEAD origin/<default>)

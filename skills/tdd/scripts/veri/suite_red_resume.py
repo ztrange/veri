@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import add_ledger_step
+import detect_test_command
 import event
 import prose_owed
 import requirements
@@ -16,13 +17,15 @@ from ledger import STEP_RE, has_kind, read_ledger
 DEF_RE = re.compile(r"[-+ ]\s*def (test\w*)")
 ASSERT_RE = re.compile(r"-\s*assert\b")
 CASE_RE = re.compile(r"([-+])\s*def (test\w*)")
+SHA_RE = re.compile(r"[0-9a-f]{7,40}")
 
 USAGE = (
     "usage: suite-red-resume.sh check <ledger-file> <branch-red-file> <default-red-file>\n"
     "       suite-red-resume.sh insert <ledger-file> <branch-red-file>\n"
     "       suite-red-resume.sh rebased-tip <ledger-file> <red-file> <pre-rebase-sha>\n"
     "       suite-red-resume.sh flake <at> <red-file> <alone-red-file>\n"
-    "       suite-red-resume.sh test-only <base-sha> <alone-cmd> <suite>..."
+    "       suite-red-resume.sh test-only <base-sha> <alone-cmd> <suite>...\n"
+    "       suite-red-resume.sh pre-existing <pre-rebase-sha> <test-file>..."
 )
 SEPARATOR = " — "
 GRADE_SUITES = {"test_prd_015_prose_signed.py", "test_prd_016_short_names.py"}
@@ -161,7 +164,37 @@ def test_only(base, alone_cmd, named):
     return 1 if red or production or gone or weakened else 0
 
 
+def pre_existing(sha, files):
+    """Rerun each red test file alone on <sha>, in a temporary detached worktree; exit 0 when every one is red there."""
+    if not SHA_RE.fullmatch(sha) or not files:
+        print(USAGE, file=sys.stderr)
+        return 2
+    command = detect_test_command.resolved("one test file", None, ".")
+    if command is None:
+        complain("no `veri: one test file:` command to rerun a test file alone with")
+        return 2
+    tree = os.path.join(".tdd", f"pre-rebase-{sha}")
+    subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
+    added = subprocess.run(["git", "worktree", "add", "--detach", tree, sha], capture_output=True, text=True)
+    if added.returncode:
+        complain(f"git worktree add {tree} {sha}: " + ((added.stderr or "").strip().splitlines() or ["failed"])[0])
+        return 2
+    try:
+        red = [name for name in files if os.path.isfile(os.path.join(tree, name))
+               and subprocess.run(["sh", "-c", os.fsdecode(command), "sh", name], cwd=tree).returncode]
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
+    for name in files:
+        if name in red:
+            print(name)
+        else:
+            complain(f"{name} is not red on {sha}")
+    return 0 if len(red) == len(files) else 1
+
+
 def main(argv):
+    if len(argv) >= 1 and argv[0] == "pre-existing":
+        return pre_existing(argv[1] if len(argv) > 1 else "", argv[2:])
     if len(argv) >= 4 and argv[0] == "test-only":
         return test_only(argv[1], argv[2], argv[3:])
     if len(argv) == 4 and argv[0] == "flake":

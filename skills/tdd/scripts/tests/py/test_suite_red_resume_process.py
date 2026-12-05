@@ -470,3 +470,27 @@ def test_5049_rebased_tip_records_the_pre_rebase_sha_so_the_push_over_an_unpushe
 
     assert inserted[0] == 0, inserted
     assert (landed[0], git(origin, "rev-parse", "tdd/42-x").strip()) == (0, tip), landed
+
+
+@pytest.mark.process("suite-red-resume.sh pre-existing over a real git repository and a real temporary worktree")
+def test_5127_pre_existing_reruns_each_red_file_on_the_pre_rebase_sha_in_a_worktree_it_removes(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    (repo / ".gitignore").write_text(".tdd/\n")
+    (repo / "CLAUDE.md").write_text('veri: one test file: `sh "$1"`\n')
+    (repo / "t_old.sh").write_text("exit 1\n")
+    (repo / "t_new.sh").write_text("exit 0\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "pre-rebase tip")
+    pre_rebase = git(repo, "rev-parse", "HEAD").strip()
+    (repo / "t_new.sh").write_text("exit 1\n")
+    git(repo, "commit", "-q", "-am", "rebased tip")
+
+    old_only = script("suite-red-resume.sh", "pre-existing", pre_rebase, "t_old.sh", cwd=repo)
+    both = script("suite-red-resume.sh", "pre-existing", pre_rebase, "t_old.sh", "t_new.sh", cwd=repo)
+
+    assert old_only[:2] == (0, "t_old.sh\n"), old_only
+    assert both[0] == 1 and f"t_new.sh is not red on {pre_rebase}" in both[2], both
+    assert len(git(repo, "worktree", "list").splitlines()) == 1
+    assert not (repo / ".tdd" / f"pre-rebase-{pre_rebase}").exists()

@@ -2362,3 +2362,13 @@ def test_main_asks_for_test_path_and_target_test_lines_in_a_revise_prompt_only_w
 
     assert seen == {"red": (0, [b"TEST_PATH", b"TARGET_TEST"], True),
                     "green": (0, [], False), "refactor": (0, [], False)}
+
+
+def test_main_renders_the_rebase_prompt_naming_the_pre_existing_rerun_of_each_red_file_on_the_pre_rebase_sha_5127(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+    code = build_develop_prompt.main(["rebase", str(spec), "step", "make test", "89abcde", "fedcba9", "a.sh"])
+    out, _ = capsysbinary.readouterr()
+    rerun = os.fsencode(str(SCRIPTS / "suite-red-resume.sh")) + b" pre-existing fedcba9 "
+    assert (code, rerun in out, b"{{" in out) == (0, True, False)

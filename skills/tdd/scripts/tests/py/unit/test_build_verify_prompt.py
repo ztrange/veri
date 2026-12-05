@@ -2433,3 +2433,11 @@ def test_main_refuses_missing_test_on_the_red_phase_and_writes_no_prompt_5042(
         "red", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"])
     out, err = capsysbinary.readouterr()
     assert (code, out, b"--missing-test" in err) == (2, b"", True)
+
+
+def test_main_renders_the_rebase_prompt_naming_the_pre_existing_rerun_of_each_red_file_on_the_pre_rebase_sha_5127(
+        spec, capsysbinary, build_verify_prompt):
+    code = build_verify_prompt.main(["rebase", str(spec), "89abcde", "fedcba9"])
+    out, _ = capsysbinary.readouterr()
+    rerun = os.fsencode(str(SCRIPTS / "suite-red-resume.sh")) + b" pre-existing fedcba9 "
+    assert (code, rerun in out, b"{{" in out) == (0, True, False)
