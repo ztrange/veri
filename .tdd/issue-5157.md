@@ -1,0 +1,9 @@
+# Plan for #5157 — mutation-probe.sh runs the test command with no timeout; a slow probe hangs the verifier to its hard kill
+
+- [ ] In mutate mode, a mutated run that outlives `VERI_MUTATION_PROBE_TIMEOUT` seconds makes `mutation-probe.sh` exit 2 within the bound plus a small margin, stderr naming the mutated run and the bound, and the mutated file holds its original bytes afterwards (a case starting the real probe with a command like `sh -c 'sleep 30'` under the mutation only; it fails on the current code) ⟦criterion 1⟧
+- [ ] In mutate mode, a control run on the unmutated file that outlives `VERI_MUTATION_PROBE_TIMEOUT` makes `mutation-probe.sh` exit 2, stderr naming the control run and the bound, the file untouched (no green-run record holding the command, so the control run happens) ⟦criterion 2⟧
+- [ ] In `--before` mode, a run against the before-state files that outlives `VERI_MUTATION_PROBE_TIMEOUT` makes `mutation-probe.sh` exit 2, stderr naming the mutated run and the bound, and every file `--before` swapped holds its working-tree bytes again afterwards ⟦criterion 2⟧
+- [ ] After a timeout exit 2, no process the probed command started is still running: a `sleep` started under `sh -c` by the timed-out run is killed with the run's whole process group ⟦criterion 3⟧
+- [ ] With `VERI_MUTATION_PROBE_TIMEOUT` unset, `veri/tunables.py` declares it with default 600, so the bound is 600 seconds ⟦criterion 4⟧
+- [ ] A `VERI_MUTATION_PROBE_TIMEOUT` that is not a whole number of at least 1 (`0`, `abc`, `1.5`) makes `mutation-probe.sh` exit 2 before any run, stderr naming the tunable ⟦criterion 4⟧
+- [ ] `skills/tdd/SCRIPTS.md`'s `mutation-probe.sh` entry states the `VERI_MUTATION_PROBE_TIMEOUT` bound on every control and mutated run, in mutate and `--before` mode, its default and refusal, and the timeout's process-group kill, restore and exit 2 naming the run and the bound (SC675) ⟦skill-edit⟧ ⟦criterion 4⟧
