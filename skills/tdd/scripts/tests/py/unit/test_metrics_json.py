@@ -231,6 +231,19 @@ def test_total_includes_conductor_exactly_when_the_conductors_spend_is_added_int
     assert as_json(metrics, capsys)["total"]["includes_conductor"] is expected
 
 
+def test_5164_two_conductor_usage_lines_and_no_conductor_log_give_a_conductor_object_summing_them_counted_once_in_the_total(
+        tmp_path, monkeypatch, capsys, metrics):
+    lines = [dict(usage("conductor", "1.25"), step="", num_turns="2"),
+             dict(usage("conductor", "0.75"), step="", num_turns="5")]
+    write_log(tmp_path, [usage("developer", "0.50"), *lines])
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)
+
+    assert (printed["conductor"]["cost_usd"], printed["conductor"]["sessions"], printed["conductor"]["turns"],
+            printed["total"]["cost_usd"]) == (2.0, 2, 7, 2.5)
+
+
 def mark(ts, event, phase="", step="", **fields):
     return {"ts": ts, "awake": ts, "issue": "108", "actor": "conductor", "phase": phase, "step": step, "event": event,
             "attempt": "", **fields}
