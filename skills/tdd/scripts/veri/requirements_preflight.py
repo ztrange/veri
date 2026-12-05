@@ -37,6 +37,29 @@ def contradiction_prompt(unit, held, added):
             % (unit, "".join(r + "\n" for r in held), "".join(r + "\n" for r in added)))
 
 
+def grader_reply(prompt_path):
+    """(reply, None) from the first launch whose `CONTRADICTION:` lines all read, else (None, the last miss) once
+    `VERI_NO_VERDICT_RETRIES` is spent."""
+    effort = grade_prose.grader_conf().get("effort")
+    for _ in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
+        ran = leaf.launch(GRADER, prompt_path, *(() if effort is None else ("--effort", effort)),
+                          env=grade_prose.grader_env(grade_prose.grader_model()))
+        if ran.returncode:
+            miss = "its leaf exited %d" % ran.returncode
+            continue
+        with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
+            reply = extract(log.read())
+        answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
+        unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
+        if not answers:
+            miss = "its reply has no CONTRADICTION: line"
+        elif unreadable:
+            miss = "CONTRADICTION:" + unreadable[0]
+        else:
+            return reply, None
+    return None, miss
+
+
 def contradictions(unit, rows):
     """`<new-row-id> contradicts held row <held-row-id>` for each contradiction the grader names between the unit's
     held rows the issue does not reword and the issue's rows that are neither <reword>-marked nor held with the
@@ -52,29 +75,12 @@ def contradictions(unit, rows):
         return []
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(contradiction_prompt(unit, ["%s: %s" % item for item in held.items()], added))
-    effort = grade_prose.grader_conf().get("effort")
-    no_answer = "%s: the contradiction grader gave no answer: " % unit
     try:
-        for _ in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
-            ran = leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
-                              env=grade_prose.grader_env(grade_prose.grader_model()))
-            if ran.returncode:
-                miss = "its leaf exited %d" % ran.returncode
-                continue
-            with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
-                reply = extract(log.read())
-            answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
-            unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
-            if not answers:
-                miss = "its reply has no CONTRADICTION: line"
-            elif unreadable:
-                miss = "CONTRADICTION:" + unreadable[0]
-            else:
-                break
-        else:
-            return [no_answer + miss]
+        reply, miss = grader_reply(f.name)
     finally:
         os.unlink(f.name)
+    if miss is not None:
+        return ["%s: the contradiction grader gave no answer: %s" % (unit, miss)]
     return ["%s: new row %s contradicts held row %s" % (unit, new, old)
             for new, old in re.findall(r"^CONTRADICTION: (\S+) (\S+)$", reply, re.M)]
 
