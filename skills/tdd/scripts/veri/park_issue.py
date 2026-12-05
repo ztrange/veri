@@ -57,15 +57,26 @@ def origin_slug():
     return "/".join(re.split(r"[/:]", url.strip().removesuffix(".git"))[-2:])
 
 
+def cut_flag(argv, flag):
+    """(argv without `<flag> <value>`, <value> or None without the flag); None for argv when the flag has no value or is
+    repeated."""
+    if flag not in argv:
+        return argv, None
+    at = argv.index(flag)
+    rest = argv[:at] + argv[at + 2:]
+    if at + 1 >= len(argv) or flag in rest:
+        return None, None
+    return rest, argv[at + 1]
+
+
 def split_blocker(argv):
     """(argv without `--blocked-by <n>`, <n> or None); None for argv when the flag is malformed or repeated."""
-    if "--blocked-by" not in argv:
-        return argv, None
-    at = argv.index("--blocked-by")
-    rest = argv[:at] + argv[at + 2:]
-    if at + 1 >= len(argv) or "--blocked-by" in rest or not re.fullmatch(r"[1-9][0-9]*(,[1-9][0-9]*)*", argv[at + 1]):
+    rest, value = cut_flag(argv, "--blocked-by")
+    if value is None:
+        return rest, None
+    if not re.fullmatch(r"[1-9][0-9]*(,[1-9][0-9]*)*", value):
         return None, None
-    return rest, argv[at + 1].split(",")
+    return rest, value.split(",")
 
 
 def block_on(number, blockers):
@@ -89,20 +100,19 @@ def block_on(number, blockers):
 def read_question(argv):
     """(argv without `--question-file <path>`, "\\n" + the file's text, or "" without the flag); (None, why) when the
     flag has no path, is repeated, or names a file that cannot be read or lacks one of QUESTION_HEADINGS."""
-    if "--question-file" not in argv:
-        return argv, ""
-    at = argv.index("--question-file")
-    rest = argv[:at] + argv[at + 2:]
-    if at + 1 >= len(argv) or "--question-file" in rest:
+    rest, path = cut_flag(argv, "--question-file")
+    if rest is None:
         return None, "--question-file takes one path, once"
+    if path is None:
+        return rest, ""
     try:
-        with open(argv[at + 1], encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             question = "\n" + f.read()
     except OSError as e:
-        return None, "cannot read the --question-file %s: %s" % (argv[at + 1], e.strerror or e)
+        return None, "cannot read the --question-file %s: %s" % (path, e.strerror or e)
     except UnicodeDecodeError as e:
         return None, ("cannot read the --question-file %s: not UTF-8 text (byte %d: %s)"
-                      % (argv[at + 1], e.start, e.reason))
+                      % (path, e.start, e.reason))
     unfenced = [line for line, f in zip(question.splitlines(), markdown_sections.fenced_lines(question), strict=True)
                 if not f]
     missing = [h for h in QUESTION_HEADINGS if h not in unfenced]
