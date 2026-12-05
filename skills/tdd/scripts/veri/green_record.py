@@ -57,6 +57,12 @@ def tree(top):
         return None
 
 
+def only_adds(top, before, after):
+    """True when the tree `after` differs from `before`, and only by files added."""
+    changes = _run_git(top, None, "diff", "--name-status", before, after).splitlines()
+    return bool(changes) and all(change.startswith("A\t") for change in changes)
+
+
 def _key(tier, command, digest):
     return json.dumps([tier, list(command), digest])
 
