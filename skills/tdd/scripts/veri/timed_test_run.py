@@ -113,8 +113,10 @@ def main(argv):
             printed = report(tier, code, ended - started, log.read(), path)
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
-    if code == 0 and sha and green_record.tree(top) == sha:
-        green_record.write(top, tier, command, sha, lock, printed)
+    if code == 0 and sha:
+        after = green_record.tree(top)
+        if after and (after == sha or green_record.only_adds(top, sha, after)):
+            green_record.write(top, tier, command, after, lock, printed)
     event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
                                                            f"seconds={ended - started}", f"status={code}"], ended)
     if tier in ("fast", "all"):

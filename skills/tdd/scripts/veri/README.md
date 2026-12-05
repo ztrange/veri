@@ -677,6 +677,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `tree(top)`: the worktree's tree, uncommitted and untracked, not-ignored files included, through a temporary copy of its index (its own left unchanged); `None` when any git call fails.
 - `find(top, tier, command, sha, digest)`: the text recorded green for that tier, command, tree and lock hash, or `None`.
 - `held_green(top, command, digest)`: whether some tier's record holds `command` green on the worktree's current tree and that lock hash, `False` on any doubt; where `mutation-probe.sh` decides to skip its control run (#5039).
+- `only_adds(top, before, after)`: whether the tree `after` differs from `before`, and only by files added.
 - `write(top, tier, command, sha, digest, text)`: records a green run, dropping every other tree's records.
 - `drop(top)`: deletes the worktree's record file, `<main>/.tdd/test-records/<worktree directory name>.json`; its path when one existed, else `None`. `supervise` calls it when a leaf not named `verify-*` exits.
 
