@@ -539,7 +539,9 @@ def test_a_question_dense_with_local_paths_is_cut_on_its_redacted_text_and_the_p
     question = tmp_path / "question.md"
     question.write_text(QUESTION.replace("#### Found\n", "#### Found\n" + "/tmp " * 13000 + "\n"))
 
-    code, out, err = run_cli(park_issue, ["42", "cause", "unblock", "--question-file", str(question)], cwd=tmp_path)
+    repo = origin_repo(tmp_path)[0]
+
+    code, out, err = run_cli(park_issue, ["42", "cause", "unblock", "--question-file", str(question)], cwd=repo)
 
     assert (code, err) == (0, "")
     [comment] = comments
