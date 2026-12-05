@@ -2,6 +2,7 @@
 and main through run_cli with gh faked at its process boundary."""
 import fnmatch
 import importlib
+import json
 import re
 
 import pytest
@@ -545,3 +546,32 @@ def test_a_question_dense_with_local_paths_is_cut_on_its_redacted_text_and_the_p
     assert (len(comment) <= park_issue.COMMENT_LIMIT - park_issue.MARGIN,
             len(comment.encode("utf-8")) <= park_issue.BYTE_LIMIT - park_issue.MARGIN) == (True, True), len(comment)
     assert "characters of the question file cut here" in comment
+
+
+def test_issue_5161_a_successful_park_appends_one_park_line_to_the_issue_journal_after_the_comment_and_none_to_events_jsonl(
+        park, run_cli, monkeypatch, tmp_path):
+    park_issue, calls, edited = park
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "events.jsonl").write_text("")
+    question = tmp_path / "question.md"
+    question.write_text(QUESTION)
+    journal = tmp_path / "runs" / "o-r" / "42.jsonl"
+
+    def parks():
+        lines = journal.read_text().splitlines() if journal.exists() else []
+        return [(e["cause"], e["blocked_by"], e["question"]) for e in map(json.loads, lines) if e["event"] == "park"]
+
+    parks_when_commenting = []
+    monkeypatch.setattr(park_issue.github, "gh_issue_comment",
+                        lambda number, body: parks_when_commenting.append(parks()))
+
+    code, out, err = run_cli(park_issue, ["42", "pin-recheck exit 2", "#9 and #10 land", "--blocked-by", "9,10",
+                                          "--question-file", str(question)], cwd=repo)
+
+    assert (code, err) == (0, "")
+    assert parks_when_commenting == [[]]
+    assert parks() == [("pin-recheck exit 2", "9,10", "yes")]
+    assert (repo / ".tdd" / "events.jsonl").read_text() == ""

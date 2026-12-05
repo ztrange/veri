@@ -7,8 +7,10 @@ import sys
 import tempfile
 
 import blocked_by
+import event
 import github
 import markdown_sections
+import tunables
 
 USAGE = ("usage: park-issue.sh <issue-number> <cause> <unblock> [<pr-number|PR-URL>] [--blocked-by <n>[,<n>…]]"
          " [--question-file <path>]\n")
@@ -165,6 +167,8 @@ def main(argv):
             sys.stderr.write("park-issue.sh: no answer from gh to the %s%s\n"
                              % (name, "" if name.endswith("write") else " call"))
             return 2
+    event.mark("", event.context(tunables.with_values(VERI_ISSUE=number)), "park",
+               ["cause=" + cause, "blocked_by=" + ",".join(blocker or []), "question=yes"], journal_only_on_main=True)
     return 0
 
 
