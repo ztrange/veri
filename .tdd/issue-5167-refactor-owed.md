@@ -2,3 +2,4 @@
 - Long Function: Extract Function — `pre_existing` in `skills/tdd/scripts/veri/suite_red_resume.py` has a body over 30 lines; extract the per-file rerun loop and its temporary worktree handling into its own function
 - test-only | Magic Literal: Replace Magic Literal — the worktree path `.tdd/pre-rebase-abc1234` and its `git worktree remove` argv are written out in 3 or more places in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py`
 - test-only | Long Parameter List: Introduce Parameter Object — `_pre_existing_case` in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` takes more than 4 parameters
+applied | 2319bc22d58b4d554c2fd13a20d0ad80bf79c6a9 | Long Function: Extract Function — `pre_existing` in `skills/tdd/scripts/veri/suite_red_resume.py` has a body over 30 lines; extract the per-file rerun loop and its temporary worktree handling into its own function	refactor: Extract Function: rerun_alone out of suite_red_resume.pre_existing (#5167)
