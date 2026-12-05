@@ -25,19 +25,23 @@ def test_main_with_a_red_file_holding_an_invalid_utf8_fragment_answers_exit_1_no
 def test_rerun_answers_0_and_records_a_suite_flake_when_every_named_file_passes_alone_and_1_when_one_stays_red(
         monkeypatch, capsys, tmp_path, fake_processes):
     rerun_alone = importlib.import_module("veri.rerun_alone")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sub" / "tests").mkdir(parents=True)
+    (tmp_path / "sub" / "tests" / "a.py").write_text("")
+    (tmp_path / "sub" / "tests" / "b.py").write_text("")
     red = tmp_path / "red.txt"
     red.write_text("FAILED tests/a.py::t1 - boom\nFAILED tests/b.py::t2\n")
     recorded = []
     one_fails = fake_processes.answers(
-        {"sh ": lambda line, **kw: (int(one_fails.argvs[-1][-1].startswith("tests/b")), "", "")})
+        {"sh ": lambda line, **kw: (int(one_fails.argvs[-1][-1].startswith("sub/tests/b")), "", "")})
     monkeypatch.setattr(rerun_alone.event, "append", lambda *a: recorded.append(a) or 0)
 
     still_red = rerun_alone.rerun("alone-cmd", str(red))
     all_pass = fake_processes.answers({"sh ": (0, "", "")})
     flaked = rerun_alone.rerun("alone-cmd", str(red))
 
-    assert [argv[-1] for argv in one_fails.argvs] == ["tests/a.py::t1", "tests/b.py::t2"]
-    assert [argv[-1] for argv in all_pass.argvs] == ["tests/a.py::t1", "tests/b.py::t2"]
+    assert [argv[-1] for argv in one_fails.argvs] == ["sub/tests/a.py::t1", "sub/tests/b.py::t2"]
+    assert [argv[-1] for argv in all_pass.argvs] == ["sub/tests/a.py::t1", "sub/tests/b.py::t2"]
     assert (still_red, flaked) == (1, 0)
     assert recorded == [("", {}, "suite-flake", ["files=tests/a.py::t1,tests/b.py::t2"])]
     assert capsys.readouterr() == ("", "")
@@ -326,5 +330,19 @@ def test_a_target_existing_only_under_a_subdirectory_is_run_alone_by_that_path_a
     code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
 
     assert targets(fake) == ["web/src/store/a.test.ts"]
+    assert code == 0
+    assert len(flake_events(tmp_path)) == 1
+
+
+def test_a_node_id_whose_file_exists_only_under_a_subdirectory_is_run_alone_by_that_path_and_flakes_5156(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "api" / "tests").mkdir(parents=True)
+    (tmp_path / "api" / "tests" / "test_store.py").write_text("")
+    fake = alone(fake_processes, red_when=lambda t: not (tmp_path / t.split("::")[0]).exists())
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                              "FAILED tests/test_store.py::test_saves - boom\n1 failed\n")
+
+    assert targets(fake) == ["api/tests/test_store.py::test_saves"]
     assert code == 0
     assert len(flake_events(tmp_path)) == 1
