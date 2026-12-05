@@ -18,11 +18,13 @@ def main(argv):
         return refused
     payload = json.load(sys.stdin)
     with open(payload["transcript_path"]) as lines:
-        turns, _cache_read, dollars = priced_turns([json.loads(line) for line in lines])
+        rows = [json.loads(line) for line in lines]
+    turns, _cache_read, dollars = priced_turns(rows)
+    command = next(row["message"]["content"] for row in rows if row["type"] == "user").split()[0]
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
-              "turns": turns, "cost_usd": dollars, "issues": "", "repo": "", "checkpoint": "stop"}
+              "command": command, "turns": turns, "cost_usd": dollars, "issues": "", "repo": "", "checkpoint": "stop"}
     with open(os.path.join(directory, payload["session_id"] + ".jsonl"), "a") as out:
         out.write(json.dumps(record) + "\n")
     return 0
