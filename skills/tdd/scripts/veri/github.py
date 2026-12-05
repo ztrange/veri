@@ -700,7 +700,7 @@ FIRST_PULL_URL = ".[0].html_url // empty"
 
 
 def head_pulls_path(branch, query=""):
-    return "repos/{owner}/{repo}/pulls?" + query + "head={owner}:" + branch
+    return "repos/{owner}/{repo}/pulls?%shead={owner}:%s" % (query, branch)
 
 
 def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None):
