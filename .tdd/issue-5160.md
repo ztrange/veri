@@ -5,7 +5,7 @@
 - [x] `session-cost.sh`'s line carries in `command` the leading slash command of the transcript's first user message (`/vdev`) ⟦criterion 1⟧
 - [x] `priced_turns` reads `row["message"]` on every record, so a transcript holding a record with no `message` key (real Claude Code transcripts are understood to hold such records) would raise `KeyError` and no line would be written ⟦added⟧ ⟦criterion 1⟧
 - [x] `command` is the first whitespace token of the first user record's `content`, taken as a plain string; a real slash-command record that wraps the name in `<command-message>`/`<command-name>` markup, or has list content, would not yield `/vdev` ⟦added⟧ ⟦criterion 1⟧
-- [ ] `session-cost.sh`'s line carries in `repo` the `owner/repo` of the payload's `cwd` clone, read from its `origin` remote in the git config the way `event.py`'s `journal_path` derives a slug (a fake clone's `.git/config` under `tmp_path`, no git process) ⟦criterion 1⟧
+- [x] `session-cost.sh`'s line carries in `repo` the `owner/repo` of the payload's `cwd` clone, read from its `origin` remote in the git config the way `event.py`'s `journal_path` derives a slug (a fake clone's `.git/config` under `tmp_path`, no git process) ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧
 - [ ] `session-cost.sh` with `checkpoint` `stop` appends nothing when the transcript's `cost_usd` equals the `cost_usd` of the last line already in `$VERI_HOME/sessions/<session_id>.jsonl` ⟦criterion 1⟧
 - [ ] `session-cost.sh` appends a second line when the file's last line's `cost_usd` differs from the transcript's ⟦criterion 1⟧

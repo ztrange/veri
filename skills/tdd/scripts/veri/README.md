@@ -336,6 +336,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `line(args, context, ts, awake)`, `awake_reading()`, `toplevel()`: the JSON line (bytes); the uptime reading (bytes, or an int exit code on a failed clock); the repo top (`""` outside one).
 - `common_dir(clone)`: the git common directory of a clone or linked worktree, read from its `.git` without a process; OSError when unreadable.
 - `journal_path(clone, issue)`: issue `<issue>`'s shared journal, `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` from the clone's `origin` remote; `None` when the git config is unreadable, there is no `origin` or no issue.
+- `origin_slug(clone)`: `(owner, repo)` of a clone's `origin` remote, read from its git config without a process; `None` when the config is unreadable or names none.
 - `journals(who="status.sh")`: `(path, events)` of every shared journal beside the main tree's, sorted by path; a torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`. `run_name(path)`: the run a journal's path names, `#<n>`. `state_labels(event, issue)`: mirrors a bail, resume or start onto the issue's labels.
 
 ## event_log
