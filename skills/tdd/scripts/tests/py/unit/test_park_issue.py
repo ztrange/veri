@@ -635,3 +635,20 @@ def test_issue_5161_a_park_that_exits_2_on_a_bad_argument_or_no_answer_from_gh_a
 
     assert code == 2, err
     assert park_lines(journal) == []
+
+
+@pytest.mark.parametrize("unwritable", ["no origin", "no journal directory"])
+def test_issue_5161_a_park_whose_park_line_cannot_be_written_still_exits_0_and_names_the_failure_in_one_stderr_line(
+        park, run_cli, monkeypatch, tmp_path, unwritable):
+    park_issue, calls, edited = park
+    repo = tmp_path / "bare"
+    (repo / ".git").mkdir(parents=True)
+    if unwritable == "no journal directory":
+        repo = origin_repo(tmp_path)[0]
+        (tmp_path / "home").write_text("")
+        monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+
+    code, out, err = run_cli(park_issue, ["42", "cause", "unblock"], cwd=repo)
+
+    assert (code, ("comment", "42") in calls) == (0, True)
+    assert len(err.splitlines()) == 1 and "cannot write" in err and "journal" in err, err
