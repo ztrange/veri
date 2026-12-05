@@ -13,6 +13,7 @@ import leaf
 import ledger
 import requirements
 import skill_edit_step
+import tunables
 from extract_result import extract
 
 USAGE = "usage: requirements-preflight.sh <issue-body-file> [<ledger>]\n"
@@ -54,7 +55,7 @@ def contradictions(unit, rows):
     effort = grade_prose.grader_conf().get("effort")
     no_answer = "%s: the contradiction grader gave no answer: " % unit
     try:
-        for _ in range(2):
+        for _ in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
             ran = leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
                               env=grade_prose.grader_env(grade_prose.grader_model()))
             if ran.returncode:
