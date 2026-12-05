@@ -15,6 +15,7 @@ from event_log import run_keeping_journal
 
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
+MESSAGE_PREFIX = "mutation-probe.sh: "
 
 
 def put(path, content):
@@ -47,7 +48,7 @@ def run_with(contents, command, **kwargs):
 
 def control_run_fails(contents, command, timeout):
     if run_with(contents, command, timeout=timeout).returncode:
-        sys.stderr.write("mutation-probe.sh: command fails on the unmutated file\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}command fails on the unmutated file\n")
         return True
     return False
 
@@ -74,7 +75,7 @@ def run_both_bounded(control_fails, mutated_run):
     knob = "VERI_MUTATION_PROBE_TIMEOUT"
     raw = tunables.get(knob)
     if not tunables.parses(knob, raw):
-        sys.stderr.write(f"mutation-probe.sh: {knob} must be a whole number >= 1, not {raw}\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}{knob} must be a whole number >= 1, not {raw}\n")
         return None
     bound = int(raw)
     run = "control"
@@ -84,7 +85,7 @@ def run_both_bounded(control_fails, mutated_run):
         run = "mutated"
         return mutated_run(bound)
     except subprocess.TimeoutExpired:
-        sys.stderr.write(f"mutation-probe.sh: the {run} run outlived {knob}, {bound} seconds\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}the {run} run outlived {knob}, {bound} seconds\n")
         return None
 
 
@@ -105,14 +106,14 @@ def before_state(argv):
         return 2
     sha, keep, command = argv[1], argv[3], argv[5:]
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha):
-        sys.stderr.write(f"mutation-probe.sh: {sha} is not 7-40 lowercase hex\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}{sha} is not 7-40 lowercase hex\n")
         return 2
     if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"], capture_output=True).returncode:
-        sys.stderr.write(f"mutation-probe.sh: {sha} does not resolve to a commit\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}{sha} does not resolve to a commit\n")
         return 2
     restored = contents_at(sha, keep)
     if not restored:
-        sys.stderr.write(f"mutation-probe.sh: no file differs from {sha}\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}no file differs from {sha}\n")
         return 2
     ran = run_both_bounded(
         lambda bound: control_run_fails({}, command, timeout=bound),
@@ -138,16 +139,16 @@ def judge_mutated(ran):
     sys.stdout.write(ran.stdout)
     sys.stderr.write(ran.stderr)
     if ran.returncode == 0:
-        sys.stderr.write("mutation-probe.sh: suite stayed green under the mutation\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}suite stayed green under the mutation\n")
         return 1
     if ran.returncode == 4:
-        sys.stderr.write("mutation-probe.sh: the mutated run exited 4, pytest's usage error\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}the mutated run exited 4, pytest's usage error\n")
         return 2
     load_failure = re.search(
         r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", ran.stdout + ran.stderr
     )
     if load_failure:
-        sys.stderr.write(f"mutation-probe.sh: the mutated file failed to load: {load_failure[0]}\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}the mutated file failed to load: {load_failure[0]}\n")
         return 2
     return 0
 
@@ -163,17 +164,17 @@ def main(argv):
     if domain:
         for address in re.findall(r"[^\s@]+@[^\s@]+", argv[1] + " " + argv[2]):
             if address.rsplit("@", 1)[1] != domain:
-                sys.stderr.write(f"mutation-probe.sh: {address} is outside the allowed address domain {domain}\n")
+                sys.stderr.write(f"{MESSAGE_PREFIX}{address} is outside the allowed address domain {domain}\n")
                 return 2
     path = Path(argv[0])
     saved = path.read_bytes()
     occurrences = saved.count(argv[1].encode())
     if occurrences > 1:
-        sys.stderr.write(f"mutation-probe.sh: {argv[1]} has {occurrences} occurrences, not one\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}{argv[1]} has {occurrences} occurrences, not one\n")
         return 2
     mutated = saved.replace(argv[1].encode(), argv[2].encode())
     if mutated == saved:
-        sys.stderr.write("mutation-probe.sh: file not mutated\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}file not mutated\n")
         return 2
     ran = run_control_then_mutated(path, saved, mutated, argv[4:])
     if ran is None:
