@@ -101,16 +101,14 @@ def main(argv):
         return 2
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
+    run = "control"
     try:
         if not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:], timeout=bound):
             return 2
-    except subprocess.TimeoutExpired:
-        sys.stderr.write(f"mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
-        return 2
-    try:
+        run = "mutated"
         ran = run_with({path: mutated}, argv[4:], capture_output=True, text=True, timeout=bound)
     except subprocess.TimeoutExpired:
-        sys.stderr.write(f"mutation-probe.sh: the mutated run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
+        sys.stderr.write(f"mutation-probe.sh: the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
         return 2
     sys.stdout.write(ran.stdout)
     sys.stderr.write(ran.stderr)
