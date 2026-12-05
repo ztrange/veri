@@ -32,6 +32,7 @@ class StageRun:
     stage: str
     wt: str
     n: str
+    step: str = ""
 
 
 def inputs(name, n, *files):
@@ -166,17 +167,17 @@ def refresh(here, record, facts):
             f.write("".join(line + "\n" for line in lines))
 
 
-def gain(here, record, key, values, step):
+def gain(here, record, key, values):
     """Records are caches for a key a record may hold more than once (PRD 038.1 SC1, #4029): add one `<key>=<value>`
     line to `.tdd/issue-<n>-<record>` for each of <values> it lacks, each one `record-refreshed` event of
-    <here.stage> with an empty old value; a record that already holds them all is not written. A refused event stops it
-    with exit 2."""
+    <here.stage> with an empty old value and <here.step> as its step; a record that already holds them all is not
+    written. A refused event stops it with exit 2."""
     path = os.path.join(here.wt, ".tdd", "issue-%s-%s" % (here.n, record))
     with open(path, encoding="utf-8", errors="surrogateescape") as f:
         lines = f.read().splitlines()
     added = [value for value in dict.fromkeys(values) if key + "=" + value not in lines]
     for value in added:
-        if event.mark(here.wt, {"issue": here.n, "actor": "conductor", "step": step}, "record-refreshed",
+        if event.mark(here.wt, {"issue": here.n, "actor": "conductor", "step": here.step}, "record-refreshed",
                       ["stage=" + here.stage, "key=" + key, "old=", "new=" + value]):
             raise Stop(here.stage, "record-refreshed event refused", 2)
     if added:
