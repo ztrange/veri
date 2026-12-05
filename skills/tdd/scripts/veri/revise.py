@@ -137,7 +137,8 @@ def start(n, wt, step, phase, k):
         return judged(wt, ".tdd/develop-red.out")
     if phase == "diff":
         return rejected_values(wt, n, phase, step)
-    red = fused_step.record(NAME, wt, n, step)
+    here = fused_step.StageRun(NAME, wt, n)
+    red = fused_step.record(here, step)
     if red is None:
         return None
     if phase == "refactor":

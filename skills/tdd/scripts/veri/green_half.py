@@ -43,7 +43,8 @@ def run(n):
     if step is None:
         sys.stderr.write("green-half.sh: no open step in %s\n" % (LEDGER % n))
         return 2
-    red = fused_step.record(NAME, wt, n, step)
+    here = fused_step.StageRun(NAME, wt, n)
+    red = fused_step.record(here, step)
     if red is None:
         return 1
     if replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, "⟦ci-repair⟧"):
