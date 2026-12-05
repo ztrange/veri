@@ -85,7 +85,8 @@ where a stack is named, held where none is. The file is the mode, never a handof
 ## Speaking
 
 Every turn of the dev session prints `.` and nothing else, except a turn answering a question the
-human typed, which answers it. A run's status is on its issue (the `taken:<lane>` claim, step
+human typed, which answers it, and a turn sending `dispatch.sh` advice lines, which prints them.
+A run's status is on its issue (the `taken:<lane>` claim, step
 ticks, bails, merges), and a question the human must answer is in its own session (*When to stop
 and ask*), so the transcript carries neither.
 
@@ -93,9 +94,13 @@ A **notice** — the MCP
 launch line of *Starting*, a missing `delegate` skill, `github-outage.sh hold`'s exit 2, a red
 stack that stays frozen after its failed jobs' re-run, `record-answer.sh`'s exit 2 (*Answers*), a
 question session's failed start (*When to stop and ask*, step 3), a failed join or a landing
-reported under *Routing an exit*, `dispatch.sh`'s `queueing`, `stretched`, `t-lowered` and `n-lowered` lines (each one the ended watch printed, sent as its own notice when a closing line ends the watch), its `queue-blocked` line, each line `voutage` tells the human — is
-sent once: as one `PushNotification`
-where the session has that tool, else as one line in its transcript.
+reported under *Routing an exit*, `dispatch.sh`'s `queue-blocked` line, each line `voutage` tells
+the human — is sent once: as one `PushNotification` where the session has that tool, else as one
+line in its transcript.
+
+`dispatch.sh`'s `queueing`, `stretched`, `t-lowered` and `n-lowered` lines are advice, not
+notices. Each one the ended watch printed is sent once, when a closing line ends the watch, as one
+line in your transcript, never as a `PushNotification`; that line stands in for the turn's `.`.
 
 In a session with `start_session`, restate no pending decision in your own transcript, whatever
 the human's message is about: each is restated only in its own question session, which is where
@@ -230,7 +235,8 @@ Those are the closing lines: each ends the watch. Four more lines are advice, pr
   lane's N from `<old>` to `<new>`; the human raises N again with `$S/role-state.sh dev set n <k>`
 
 When a closing line ends the watch, send each `queueing`, `stretched`, `t-lowered` and `n-lowered` line that
-watch printed as a notice (*Speaking*), then route the closing line.
+watch printed once, as one line in your transcript, never as a `PushNotification` (*Speaking*), then
+route the closing line.
 
 You arm no other wait for conductors, ledgers or merges: no `watch-runs.sh`, no
 `until [ -f … ]`, no `while kill -0 <pid>`. `voutage`'s wait on GitHub's status page is its own.
