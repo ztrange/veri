@@ -83,18 +83,26 @@ def run(n, phase):
                 fused_step.cost_check(wt, step)
             at = checks(n, wt, settled, step, values)
         if at is not None:
-            code = 0 if at == SKIPPED else fused.wait(wt, n, NAME, at)
-            if code not in (0, 1):
-                raise fused.Stop("5", "wait-leaf.sh %s exit %d" % (at, code), code)
-            if code == 0 and recorded(n, wt, step, values):
+            if reverified(n, wt, step, values, at):
                 return finish(n, wt, step, values, at)
-            if code == 1 and at == "verdict-pin":
-                carry_pin_reason(wt)
-            kind = code == 1 and values["phase"] == "green" and rerouted_reason(wt)
-            if kind:
-                raise fused.Stop("5", kind + ": " + VERIFY_GREEN_REASON, 1)
         values = dict(values, k=values["k"] + 1)
         at = attempt(n, wt, settled, step, values)
+
+
+def reverified(n, wt, step, values, at):
+    """The re-verify <at>'s answer: True on a recorded PASS; False on a REJECT that spends the attempt; a green REJECT
+    reroute.sh takes, or any other exit, stops."""
+    code = 0 if at == SKIPPED else fused.wait(wt, n, NAME, at)
+    if code not in (0, 1):
+        raise fused.Stop("5", "wait-leaf.sh %s exit %d" % (at, code), code)
+    if code == 0 and recorded(n, wt, step, values):
+        return True
+    if code == 1 and at == "verdict-pin":
+        carry_pin_reason(wt)
+    kind = code == 1 and values["phase"] == "green" and rerouted_reason(wt)
+    if kind:
+        raise fused.Stop("5", kind + ": " + VERIFY_GREEN_REASON, 1)
+    return False
 
 
 VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
@@ -204,20 +212,7 @@ def checks(n, wt, settled, step, values):
     the re-verify is launched (its leaf, or SKIPPED)."""
     routed(wt, values)
     if values["phase"] == "red":
-        got = fused.report("4", wt, ".tdd/revise-red-%d.out" % values["k"], "AGAINST_UNMODIFIED", "COVERING_TESTS",
-                           "TEST_PATH", "TARGET_TEST")
-        if wrote_no_test(values) and got["AGAINST_UNMODIFIED"] != "HOLDS":
-            values.update(written(wt, values["k"]))
-        elif all(got[key] and got[key] != "NONE" for key in ("TEST_PATH", "TARGET_TEST")):
-            values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
-        if passes_unmodified(got["AGAINST_UNMODIFIED"]):
-            return verify(n, wt, settled, step, values, "pin")
-        if got["AGAINST_UNMODIFIED"] == "HOLDS":
-            ids = covering(wt, got["COVERING_TESTS"])
-            if not holds(n, wt, step, ids):
-                return None
-            return verify(n, wt, settled, step, values, "pin", ids)
-        return red_checks(n, wt, settled, step, values)
+        return revised_red(n, wt, settled, step, values)
     if values["phase"] == "refactor":
         return verify(n, wt, settled, step, values)
     if values["phase"] == "diff":
@@ -234,6 +229,25 @@ def checks(n, wt, settled, step, values):
     check_earlier(n, wt, step, list(dict.fromkeys(green_half.rerouted_cases(wt, step)
                                                   + (replaces_case.parse(step) or ([], ""))[0])))
     return verify(n, wt, settled, step, values)
+
+
+def revised_red(n, wt, settled, step, values):
+    """Red's sub-step 4, routed on the revise report's AGAINST_UNMODIFIED: PASSES and HOLDS re-verify as a pin (a HOLDS
+    past its empty-diff gate), anything else takes the prediction gate."""
+    got = fused.report("4", wt, ".tdd/revise-red-%d.out" % values["k"], "AGAINST_UNMODIFIED", "COVERING_TESTS",
+                       "TEST_PATH", "TARGET_TEST")
+    if wrote_no_test(values) and got["AGAINST_UNMODIFIED"] != "HOLDS":
+        values.update(written(wt, values["k"]))
+    elif all(got[key] and got[key] != "NONE" for key in ("TEST_PATH", "TARGET_TEST")):
+        values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
+    if passes_unmodified(got["AGAINST_UNMODIFIED"]):
+        return verify(n, wt, settled, step, values, "pin")
+    if got["AGAINST_UNMODIFIED"] == "HOLDS":
+        ids = covering(wt, got["COVERING_TESTS"])
+        if not holds(n, wt, step, ids):
+            return None
+        return verify(n, wt, settled, step, values, "pin", ids)
+    return red_checks(n, wt, settled, step, values)
 
 
 def written(wt, k):
