@@ -623,3 +623,29 @@ def test_5157_a_before_state_control_run_that_outlives_the_probe_timeout_exits_2
     named = any("control run" in line and re.search(r"(?<!\d)1(?!\d)", line) for line in err.splitlines())
     tree = {name: (tmp_path / name).read_text() if (tmp_path / name).exists() else None for name in ("quote.txt", "added.txt")}
     assert (code, named, tree) == (2, True, {"quote.txt": "10\n", "added.txt": "added\n"}), err
+
+
+@pytest.mark.process("mutation-probe.sh, the sh command it runs and the sleep that sh starts under the mutation only")
+def test_5157_a_timed_out_run_leaves_no_sleep_started_by_the_probed_sh_running(tmp_path):
+    started = tmp_path / "sleep.pid"
+    sleeper = None
+    try:
+        _, code, err = probe_under_a_one_second_bound(
+            tmp_path, "sh", "-c", 'if grep -q beta "$1"; then sleep 30 & echo $! > "$2"; wait; fi',
+            "sh", str(tmp_path / "target.txt"), str(started))
+        sleeper = int(started.read_text())
+        deadline = time.monotonic() + 5
+        running = True
+        while running and time.monotonic() < deadline:
+            try:
+                os.kill(sleeper, 0)
+                time.sleep(0.05)
+            except ProcessLookupError:
+                running = False
+        assert (code, running) == (2, False), err
+    finally:
+        if sleeper is not None:
+            try:
+                os.kill(sleeper, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
