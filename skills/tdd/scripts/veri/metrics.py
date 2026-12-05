@@ -277,7 +277,7 @@ def unmatched_sessions(sessions, lines):
     unclaimed = [line["total_cost_usd"] for line in lines]
     unmatched = []
     for session in sessions:
-        if session.get("total_cost_usd") in unclaimed:
+        if not session.get("open") and session.get("total_cost_usd") in unclaimed:
             unclaimed.remove(session["total_cost_usd"])
         else:
             unmatched.append(session)

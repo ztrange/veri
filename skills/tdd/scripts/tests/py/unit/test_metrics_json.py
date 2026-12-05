@@ -264,6 +264,20 @@ def test_5164_a_closed_log_session_costing_what_a_matched_line_does_and_an_open_
             printed["total"]["cost_usd"]) == (7.25, 4, 11, True, 7.75)
 
 
+def test_5164_an_open_log_session_whose_estimate_equals_an_unmatched_conductor_usage_lines_cost_is_priced_from_the_log_beside_that_line(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [usage("developer", "0.50"), dict(usage("conductor", "4.00"), step="", num_turns="2")])
+    still_open = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": {"input_tokens": 1_000_000}}}
+    (tmp_path / ".tdd" / "conductor-108.log").write_text(json.dumps(still_open) + "\n")
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)
+
+    conductor = printed["conductor"]
+    assert (conductor["cost_usd"], conductor["sessions"], conductor["turns"], conductor["estimated"],
+            printed["total"]["cost_usd"]) == (8.0, 2, 3, True, 8.5)
+
+
 def mark(ts, event, phase="", step="", **fields):
     return {"ts": ts, "awake": ts, "issue": "108", "actor": "conductor", "phase": phase, "step": step, "event": event,
             "attempt": "", **fields}
