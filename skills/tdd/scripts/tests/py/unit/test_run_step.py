@@ -1142,6 +1142,16 @@ def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_r
     assert [m for m in messages if not run_step.REFUSAL.match(m)] == []
 
 
+def test_5151_a_foreign_row_id_refusal_is_a_refusal_run_step_matches():
+    """#5151: skill-edit-step.sh's refusal of a row ID new to the unit but held by another section is a refusal, so
+    run-step.sh prints `refusal=yes` for it."""
+    run_step = importlib.import_module("veri.run_step")
+    line = ("Requirement row ID new to the unit but already held by another section: SC12 "
+            "(section: skills/tdd/SKILL.md)")
+
+    assert run_step.REFUSAL.match(line)
+
+
 def test_4885_a_revise_green_stop_on_test_text_calls_reroute_on_verify_greens_reason_never_the_revise_report(step):
     """#4885: a re-verify REJECT naming only frozen test-file text is reroute.sh's, on the verifier's reason; the
     revise-green report holds Green's account, not the finding."""

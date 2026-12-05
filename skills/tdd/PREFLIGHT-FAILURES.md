@@ -46,10 +46,13 @@ tells the user to commit or stash.
   say) changed it with the default branch untouched; it also tells the two apart. Exit 2 bails
   `no-verdict`, a system failure (see `<base directory>/BAIL.md`).
 - `requirements-preflight.sh` exit 2 is a preflight refusal, before any developer or verifier leaf is
-  launched; its only leaf is the contradiction grader below. Its cause is one or more of seven defects,
+  launched; its only leaf is the contradiction grader below. Its cause is one or more of eight defects,
   all named at once: a `## Requirements` row that clashes with a held ID (it needs `<ID><reword>`), a
   `## Requirements` row that does not split into ID, Requirement and Why (a wrong cell count, typically
-  an unescaped `|` in a code span, which needs `\|`), a `⟦skill-edit⟧` step whose unit has no
+  an unescaped `|` in a code span, which needs `\|`), a `## Requirements` row whose ID is new to the unit but
+  already held by another section of the same `REQUIREMENTS.md`, its Requirement and Why held by the unit under no
+  ID (`Requirement row ID new to the unit but already held by another section: <ID> (section: <s>)`; it needs a
+  free ID or `<prefix><next>`), a `⟦skill-edit⟧` step whose unit has no
   `### <path>` heading in the issue, a body line `` Measured: `<command>` prints `<value>` `` whose
   command prints something else, a named `<dir>/<digits>-<slug>.<ext>` path that does not exist while
   another file of `<dir>` takes its number, an acceptance criterion naming a graded unit that the
