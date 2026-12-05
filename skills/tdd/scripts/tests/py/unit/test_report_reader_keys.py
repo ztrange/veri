@@ -2,7 +2,8 @@
 REPORT-FORMAT line of the prompts whose report it reads (#3944, PRD 017.2 R21).
 
 A key is read off the reader's source: the key argument of every `report_values` / `report_read` call,
-followed through constants, the reader's own functions' parameters and loop variables. A key the case
+followed through constants, the reader's own functions' parameters and loop variables, and a function
+imported from a sibling module that passes its parameter on as such a key argument. A key the case
 cannot follow fails it, so a reader that computes its keys must be made followable or listed here.
 `suite_reported` is not listed: the keys it reads beyond `SUITE:` come from the declarations themselves.
 `same_reject` and `parse_adjudication` read verifier and adjudicator reports, which declare no format.
@@ -10,6 +11,7 @@ cannot follow fails it, so a reader that computes its keys must be made followab
 import ast
 import importlib
 import re
+import sys
 
 from conftest import SCRIPTS
 
@@ -80,6 +82,21 @@ def _argument(call, index, keyword):
     return None
 
 
+def _key_argument(call):
+    return _argument(call, 1, "key" if _name(call.func) == "report_values" else "keys")
+
+
+def _key_parameters(func):
+    """(position, name, default) of each parameter `func` passes on as a report call's key argument."""
+    passed = {key.id for call in ast.walk(func) if isinstance(call, ast.Call) and _name(call.func) in CALLS
+              if isinstance(key := _key_argument(call), ast.Name)}
+    positional = func.args.posonlyargs + func.args.args
+    defaults = [None] * (len(positional) - len(func.args.defaults)) + func.args.defaults
+    params = [(i, a.arg, d) for i, (a, d) in enumerate(zip(positional, defaults, strict=True))]
+    params += [(sys.maxsize, a.arg, d) for a, d in zip(func.args.kwonlyargs, func.args.kw_defaults, strict=True)]
+    return [p for p in params if p[1] in passed]
+
+
 class Reader:
     def __init__(self, module):
         self.module = module
@@ -90,10 +107,32 @@ class Reader:
         keys = set()
         for call in ast.walk(self.tree):
             if isinstance(call, ast.Call) and _name(call.func) in CALLS:
-                key = _argument(call, 1, "key" if _name(call.func) == "report_values" else "keys")
+                key = _key_argument(call)
                 if key is None:
                     raise Unfollowed(f"{self.module}:{call.lineno}: no key argument")
                 keys |= self.resolve(key)
+        return keys | self._wrapped_keys()
+
+    def _wrapped_keys(self):
+        keys = set()
+        for node in ast.walk(self.tree):
+            if not (isinstance(node, ast.ImportFrom) and not node.level and (VERI / f"{node.module}.py").is_file()):
+                continue
+            sibling = Reader(node.module)
+            defs = {f.name: f for f in sibling.tree.body if isinstance(f, ast.FunctionDef)}
+            for alias in node.names:
+                if alias.name not in defs:
+                    continue
+                calls = [c for c in ast.walk(self.tree)
+                         if isinstance(c, ast.Call) and _name(c.func) == (alias.asname or alias.name)]
+                for index, name, default in _key_parameters(defs[alias.name]):
+                    for call in calls:
+                        if (arg := _argument(call, index, name)) is not None:
+                            keys |= self.resolve(arg)
+                        elif default is not None:
+                            keys |= sibling.resolve(default)
+                        else:
+                            raise Unfollowed(f"{self.module}:{call.lineno}: no {name} argument to {alias.name}")
         return keys
 
     def _scopes(self, node):
