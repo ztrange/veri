@@ -175,3 +175,4 @@ def test_main_exits_2_printing_nothing_for_a_bare_target_with_no_test_path_5055(
     code, out, err = run_cli(pin_target, [str(red)], cwd=tmp_path)
 
     assert (code, out) == (2, ""), err
+    assert "TypeError" not in err and "TEST_PATH:" in err, err

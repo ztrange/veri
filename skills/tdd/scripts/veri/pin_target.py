@@ -23,7 +23,8 @@ def _fields(path):
 def choose(step_report, *missing_reports):
     """(target, from_red_missing): the verify-pin target, <step_report>'s TARGET_TEST, or, when it says
     AGAINST_UNMODIFIED: FAILS, the last <missing_reports> one saying PASSES, a bare one joined to that report's
-    TEST_PATH, the target None when that report has none; from_red_missing True only in that second case, the case a
+    TEST_PATH, the target None when that report has no TARGET_TEST: or only a bare one with no TEST_PATH: (#5055),
+    so revise's missing_pin stops instead of crashing; from_red_missing True only in that second case, the case a
     `missing` reroute added. ValueError, its message the reason, when the step's report FAILS and no red-missing
     report PASSES."""
     fields = _fields(step_report)
@@ -36,8 +37,12 @@ def choose(step_report, *missing_reports):
         fields = passing[-1]
     found = fields.get("TARGET_TEST")
     if found is not None:
-        from report import red_test_id
-        found = red_test_id(fields.get("TEST_PATH"), found.strip())
+        found, test_path = found.strip(), fields.get("TEST_PATH")
+        if "::" not in found and test_path is None:
+            found = None
+        else:
+            from report import red_test_id
+            found = red_test_id(test_path, found)
     return found, from_red_missing
 
 
@@ -56,6 +61,7 @@ def main(argv):
         print(why, file=sys.stderr)
         return 2
     if found is None:
+        print("pin-target: no TARGET_TEST: line, or a bare one whose report has no TEST_PATH:", file=sys.stderr)
         return 2
     print(found)
     return 0

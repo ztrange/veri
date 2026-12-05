@@ -511,6 +511,21 @@ def test_5042_a_missing_reroutes_pin_with_no_target_or_behaviour_is_exit_2_launc
     assert (code, words) == (2, None), err
 
 
+def test_5055_a_missing_reroutes_bare_target_with_no_test_path_stops_the_revised_pin_launching_no_verdict_pin(revise):
+    """#5055: the added case's report gives a bare TARGET_TEST: and no TEST_PATH:, so pin-target.sh forms no
+    `<path>::<case>` target: the revise stops through its `stopped at` line with exit 2, never a TypeError crash."""
+    _red(revise)
+    _missing_reroute(revise, "FAILS")
+    (revise.wt / ".tdd" / "develop-red-missing.out").write_text("TARGET_TEST: test_added\nAGAINST_UNMODIFIED: PASSES\n")
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    assert not [c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin"], (code, err)
+    assert (code, out.splitlines()[-1]) == (
+        2, "stopped at 5 pin-target: no target or no missing behaviour for the rerouted case"), err
+    assert "TypeError" not in err, err
+
+
 def test_5042_a_failing_steps_added_case_that_failed_then_revised_to_pass_pins_the_steps_own_case(revise):
     """REVISE.md sub-step 5: the added case a `missing` reroute verified with verify-red (it FAILS), revised to PASS,
     is no case a REJECTed verify-pin judged, so the re-verify keeps main's choice: the revised case, no --missing-test,
