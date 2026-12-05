@@ -531,7 +531,7 @@ def conduct(text, issue, env, claim=None):
         result = seen[-1] if seen else None
         if records and "usage" in records[-1]:
             event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
-                       "usage", harvest_usage.usage_pairs(records[-1]))
+                       "usage", harvest_usage.usage_pairs(records[-1]), rewrite_metrics=True)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
         code = 127

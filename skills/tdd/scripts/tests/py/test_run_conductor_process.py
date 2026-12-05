@@ -176,6 +176,36 @@ def test_conduct_appends_no_usage_line_to_the_worktree_or_the_journal_when_the_s
     assert found == {"worktree": ["conductor-start"], "journal": ["conductor-start"]}
 
 
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_rewrites_the_metrics_file_beside_the_journal_after_the_conductor_usage_line_with_its_exact_cost_5164(
+        tmp_path, monkeypatch):
+    record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
+              "duration_api_ms": 84513, "num_turns": 12, "total_cost_usd": 1.2345,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 1.2345}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5164"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text(json.dumps(record) + "\n")
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+
+    run_conductor.conduct("", "5164", dict(os.environ))
+
+    published = tmp_path / "home" / "runs" / "acme-widgets" / "5164.metrics.json"
+    conductor = json.loads(published.read_text())["conductor"] if published.exists() else {}
+    assert (conductor.get("cost_usd"), conductor.get("estimated")) == (1.2345, False)
+
+
 @pytest.mark.tree_audit("copies the veri and lib directories into a scratch clone")
 @pytest.mark.process("a real run_conductor.main in its own process whose stub claude SIGKILLs it, over a real skill clone and a real caller repository with the run's worktree registered")
 def test_main_leaves_the_pinned_scripts_under_the_existing_run_worktrees_tdd_when_the_conductor_is_killed_by_sigkill_issue_2627(
