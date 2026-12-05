@@ -8,6 +8,7 @@ import sys
 import event_log
 import fused
 import fused_step
+import github
 import github_queue
 import ledger
 import plan_publish
@@ -231,8 +232,7 @@ def refresh(n, wt):
     """Green 3's PR body, `<done> of <total>` counted from the ticked ledger, on the PR read from the branch as
     RESUME.md sub-step 4 reads it (GH10)."""
     branch = fused.checked("3", "git", "branch", "--show-current", cwd=wt).strip()
-    url = plan_publish.gh("3", "api", "repos/{owner}/{repo}/pulls?head={owner}:%s" % branch, "-q",
-                          ".[0].html_url // empty", wt=wt).strip()
+    url = plan_publish.gh("3", "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
     if not url:
         raise fused.Stop("3", "no PR for " + branch, 2)
     with open(os.path.join(wt, LEDGER % n), encoding="utf-8", errors="surrogateescape") as f:
