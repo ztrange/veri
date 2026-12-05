@@ -733,3 +733,29 @@ def test_5137_with_no_verdict_retries_0_a_first_reply_with_no_contradiction_line
     code, out, err = run_cli(requirements_preflight, [str(issue)], env={"VERI_NO_VERDICT_RETRIES": "0"}, cwd=tmp_path)
 
     assert (code, "unit.md: the contradiction grader gave no answer" in err) == (2, True), (code, out, err)
+
+
+def test_5137_a_grader_that_never_replies_with_a_contradiction_line_is_launched_once_plus_the_retries_then_exits_2(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    launched = []
+
+    def launch(name, prompt, *args, env=None):
+        launched.append(name)
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION.replace("\\nCONTRADICTION: none", ""))
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F9 | The widget is round. | shape |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], env={"VERI_NO_VERDICT_RETRIES": "2"}, cwd=tmp_path)
+
+    assert (launched, code) == (["grade-contradiction"] * 3, 2), (code, out, err)
