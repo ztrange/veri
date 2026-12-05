@@ -179,7 +179,8 @@ def main(argv):
                              % (name, "" if name.endswith("write") else " call"))
             return 2
     event.mark("", event.context(tunables.with_values(VERI_ISSUE=number)), "park",
-               ["cause=" + cause, "blocked_by=" + ",".join(blocker or []), "question=yes"], journal_only_on_main=True)
+               ["cause=" + cause, "blocked_by=" + ",".join(blocker or []), "question=" + ("yes" if question else "no")],
+               journal_only_on_main=True)
     return 0
 
 

@@ -575,3 +575,18 @@ def test_issue_5161_a_successful_park_appends_one_park_line_to_the_issue_journal
     assert parks_when_commenting == [[]]
     assert parks() == [("pin-recheck exit 2", "9,10", "yes")]
     assert (repo / ".tdd" / "events.jsonl").read_text() == ""
+
+
+def test_issue_5161_a_park_with_neither_flag_appends_one_park_line_with_an_empty_blocked_by_and_question_no(
+        park, run_cli, tmp_path):
+    park_issue, calls, edited = park
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    journal = tmp_path / "runs" / "o-r" / "42.jsonl"
+
+    code, out, err = run_cli(park_issue, ["42", "pin-recheck exit 2", "a human decides"], cwd=repo)
+
+    assert (code, err) == (0, "")
+    lines = journal.read_text().splitlines()
+    assert [(e["blocked_by"], e["question"]) for e in map(json.loads, lines) if e["event"] == "park"] == [("", "no")]
