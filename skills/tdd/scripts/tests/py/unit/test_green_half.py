@@ -1046,3 +1046,53 @@ def test_5135_after_pre_run_with_a_tracked_edit_before_a_changed_run_that_create
 
     reused = "reused the green run recorded for tree" in capfd.readouterr().out
     assert (reused, started[2:]) == (False, ["fast"])
+
+
+def test_5135_after_pre_run_with_a_stray_file_before_a_changed_run_that_creates_a_file_the_later_fast_call_reruns(
+        tmp_path, monkeypatch, capfd, fake_processes):
+    green_half, fused, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
+        "green_half", "fused", "timed_test_run", "run_line"))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one "$1"\n')
+    monkeypatch.chdir(tmp_path)
+    record = tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")
+    paths, started, recorded = ["tests/a.py"], [], []
+
+    def fast(line, **kwargs):
+        started.append("fast")
+        return 0, "", ""
+
+    def changed(line, **kwargs):
+        started.append("changed")
+        (tmp_path / "report-of-changed").write_text("report\n")
+        return 0, "", ""
+
+    git = Trees(tmp_path)
+    git.fake = fake_processes.answers({"git": git, "make unit": fast, "sh -c": changed})
+
+    def affected(argv):
+        print("\n".join(paths))
+        return 0
+
+    monkeypatch.setattr(importlib.import_module("veri.affected_suites"), "main", affected)
+
+    def run_script(name, *args, cwd=None, env=None, out=None, **kw):
+        if os.path.basename(name) == "affected-suites.sh":
+            recorded.append(record.exists())
+            (tmp_path / "stray").write_text("neither run made this\n")
+            (tmp_path / out).write_text("\n".join(paths) + "\n")
+            return 0, "", ""
+        code = timed_test_run.main(list(args))
+        (tmp_path / out).write_text(capfd.readouterr().out)
+        return code, "", ""
+
+    monkeypatch.setattr(fused, "run_script", run_script)
+    green_half.pre_run("12", str(tmp_path), STEP, "make unit", "")
+    assert (started, recorded) == (["fast", "changed"], [True])
+    capfd.readouterr()
+
+    timed_test_run.main(["fast", "", *run_line.argv("make unit")])
+
+    reused = "reused the green run recorded for tree" in capfd.readouterr().out
+    assert (reused, started[2:]) == (False, ["fast"])
