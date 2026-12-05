@@ -165,3 +165,13 @@ def test_main_joins_a_bare_target_with_the_test_path_of_the_report_it_comes_from
     code, out, err = run_cli(pin_target, [str(red), str(missing)], cwd=tmp_path)
 
     assert (code, out) == (0, "tests/test_x.py::test_y\n"), err
+
+
+def test_main_exits_2_printing_nothing_for_a_bare_target_with_no_test_path_5055(
+        tmp_path, run_cli, pin_target):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TARGET_TEST: test_y\nAGAINST_UNMODIFIED: PASSES\n")
+
+    code, out, err = run_cli(pin_target, [str(red)], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
