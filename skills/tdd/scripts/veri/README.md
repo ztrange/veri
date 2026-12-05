@@ -898,9 +898,6 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 ## pr_body
 - `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
 
-## ready_check
-- `PERMISSIONS_CHECK_VERSION`: the version of the permission rows, a fact `preflight_readiness`'s permissions record is keyed on. `permission_row_names()`: the names of those rows.
-
 ## stack_culprit
 - `verdict(code, output, case)`: what an alone run of a case says: `True` red (non-zero, with a failure line naming the case), `False` not red (exit 0), `ABSENT` (not found or not collected, its output matching `ABSENT_OUTPUT`), `None` no answer; the exit code alone never decides.
 - `owners(subjects)`: per subject, oldest first, the issues its commit belongs to by KT5's subject rule (those it names, else the nearest earlier subject's).
