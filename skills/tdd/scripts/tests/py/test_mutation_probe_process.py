@@ -499,3 +499,47 @@ def test_5157_a_mutated_run_that_outlives_the_probe_timeout_exits_2_naming_the_r
             probe.communicate()
     named = any("mutated run" in line and re.search(r"(?<!\d)1(?!\d)", line) for line in err.splitlines())
     assert (code, named, target.read_text()) == (2, True, "keep alpha keep\n"), err
+
+
+@pytest.mark.process("mutation-probe.sh and the sh command it runs, which sleeps on the unmutated file")
+def test_5157_a_control_run_that_outlives_the_probe_timeout_exits_2_naming_the_run_and_bound_and_leaves_the_file(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("keep alpha keep\n")
+    probe = subprocess.Popen(
+        [str(PROBE), str(target), "alpha", "beta", "--", "sh", "-c", "exec sleep 30"],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        try:
+            _, err = probe.communicate(timeout=10)
+            code = probe.returncode
+        except subprocess.TimeoutExpired:
+            code, err = "still running after 10 s", ""
+    finally:
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+            probe.communicate()
+    named = any("control run" in line and re.search(r"(?<!\d)1(?!\d)", line) for line in err.splitlines())
+    assert (code, named, target.read_text()) == (2, True, "keep alpha keep\n"), err
+
+
+@pytest.mark.process("mutation-probe.sh and the sh command it runs, which sleeps on the unmutated file")
+def test_5157_a_timed_out_control_run_ends_with_the_probes_own_refusal_and_no_internal_error_line(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("keep alpha keep\n")
+    probe = subprocess.Popen(
+        [str(PROBE), str(target), "alpha", "beta", "--", "sh", "-c", "exec sleep 30"],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        try:
+            _, err = probe.communicate(timeout=10)
+            code = probe.returncode
+        except subprocess.TimeoutExpired:
+            code, err = "still running after 10 s", ""
+    finally:
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+            probe.communicate()
+    timed_out = any("control run" in line and "VERI_MUTATION_PROBE_TIMEOUT" in line for line in err.splitlines())
+    assert (code, timed_out, "UnboundLocalError" in err) == (2, True, False), err

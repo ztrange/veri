@@ -32,8 +32,8 @@ def run_with(contents, command, **kwargs):
                 path.write_bytes(content)
 
 
-def control_run_fails(contents, command):
-    if run_with(contents, command).returncode:
+def control_run_fails(contents, command, timeout=None):
+    if run_with(contents, command, timeout=timeout).returncode:
         sys.stderr.write("mutation-probe.sh: command fails on the unmutated file\n")
         return True
     return False
@@ -100,9 +100,13 @@ def main(argv):
         sys.stderr.write("mutation-probe.sh: file not mutated\n")
         return 2
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    if not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:]):
-        return 2
     bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
+    try:
+        if not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:], timeout=bound):
+            return 2
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(f"mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
+        return 2
     try:
         ran = run_with({path: mutated}, argv[4:], capture_output=True, text=True, timeout=bound)
     except subprocess.TimeoutExpired:
