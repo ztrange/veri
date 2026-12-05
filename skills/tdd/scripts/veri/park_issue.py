@@ -188,10 +188,21 @@ def main(argv):
             sys.stderr.write("park-issue.sh: no answer from gh to the %s%s\n"
                              % (name, "" if name.endswith("write") else " call"))
             return 2
-    event.mark("", event.context(tunables.with_values(VERI_ISSUE=number)), "park",
+    record_park(number, cause, blocker, question)
+    return 0
+
+
+def record_park(number, cause, blocker, question):
+    """Append the `park` line to issue <number>'s journal (alone, from a main working tree); a line that cannot be written
+    is one stderr line, never the park's exit code: the park on GitHub is done."""
+    top = event.toplevel()
+    if not (top and event.journal_path(top, number)):
+        sys.stderr.write("park-issue.sh: cannot write the park line: no journal for #%s, as %s has no origin remote\n"
+                         % (number, top or "the working directory, outside a git repository,"))
+        return
+    event.mark(top, event.context(tunables.with_values(VERI_ISSUE=number)), "park",
                ["cause=" + cause, "blocked_by=" + ",".join(blocker or []), "question=" + ("yes" if question else "no")],
                journal_only_on_main=True)
-    return 0
 
 
 if __name__ == "__main__":
