@@ -140,13 +140,19 @@ def _listed_ids(path, unit):
     return set(listed_texts(path, unit))
 
 
+def _file_ids(path):
+    """The IDs the table rows of every section of the list hold."""
+    lines = requirements.read_lines(path) if os.path.exists(path) else []
+    return {row_id(line) for line in lines if line.startswith("|")}
+
+
 def _append_section(path, unit, table):
     existing = _trimmed(requirements.read_lines(path)) if os.path.exists(path) else []
     _write(path, existing + [""] * bool(existing) + [SECTION_PREFIX + unit, ""] + table + [""])
 
 
 def _write_list(path, unit, rows):
-    _append_section(path, unit, TABLE_HEAD + _numbered(rows, {row_id(r) for r in rows}))
+    _append_section(path, unit, TABLE_HEAD + _numbered(rows, _file_ids(path) | {row_id(r) for r in rows}))
 
 
 def _create(unit, path, rows):
@@ -235,7 +241,7 @@ def apply(issue, unit):
             _write_list(path, unit, kept)
         return moved
     have = _listed_ids(path, unit)
-    rows = _numbered(rows, have | {row_id(r) for r in rows})
+    rows = _numbered(rows, _file_ids(path) | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
     held = _held_texts(lines, unit)
     new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != dropped]

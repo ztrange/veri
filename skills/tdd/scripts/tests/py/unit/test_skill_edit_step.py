@@ -848,6 +848,38 @@ def test_apply_gives_a_prefix_next_row_the_next_free_number_for_its_prefix_and_c
     assert ids == ["PL3", "PL7", "CY9", "PL8", "CY12"], ids
 
 
+def test_apply_numbers_a_prefix_next_row_above_the_highest_id_of_its_prefix_in_any_section_of_the_list_5151(tmp_path, skill_edit):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    skill_edit_step = skill_edit(
+        unit=None,
+        listing="## a.md\n\n" + table + "| EV182 | x | y |\n\n## a.md#H\n\n" + table + "| EV183 | p | q |\n",
+        issue="## Requirements\n\n### a.md\n\n" + table + "| EV<next> | new | why |\n",
+        stubbed=False).step
+    (tmp_path / "a.md").write_text("Intro.\n\n## H\n\nBody.\n")
+    requirements = importlib.import_module("veri.requirements")
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "a.md")
+
+    ids = [row.split("\t")[0] for row in requirements.claims(str(tmp_path / "REQUIREMENTS.md"), "a.md").splitlines()]
+    assert ids == ["EV182", "EV184"], ids
+
+
+def test_apply_numbers_an_unclaimed_units_prefix_next_row_above_the_highest_id_of_its_prefix_in_another_section_5151(tmp_path, skill_edit):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    skill_edit_step = skill_edit(
+        unit=None,
+        listing="## a.md\n\n" + table + "| EV183 | x | y |\n",
+        issue="## Requirements\n\n### b.md\n\n" + table + "| EV<next> | new | why |\n",
+        stubbed=False).step
+    (tmp_path / "b.md").write_text("Body.\n")
+    requirements = importlib.import_module("veri.requirements")
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "b.md")
+
+    ids = [row.split("\t")[0] for row in requirements.claims(str(tmp_path / "REQUIREMENTS.md"), "b.md").splitlines()]
+    assert ids == ["EV184"], ids
+
+
 def test_apply_numbers_two_next_rows_of_one_prefix_in_issue_order_as_max_plus_1_then_max_plus_2_2262(tmp_path, skill_edit):
     skill_edit_step = _next_case_2262(
         skill_edit,
