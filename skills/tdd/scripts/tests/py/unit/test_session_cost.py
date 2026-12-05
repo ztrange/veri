@@ -180,3 +180,29 @@ def test_a_stop_payload_for_a_transcript_holding_a_record_with_no_message_key_ap
     line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
     assert (line["event"], line["session"], line["turns"]) == ("session-cost", "abc-123", 1)
     assert line["cost_usd"] > 0
+
+
+def test_a_stop_payload_for_a_transcript_whose_first_user_message_is_a_list_content_slash_command_in_markup_records_vdev_as_the_command(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    markup = ("<command-message>vdev</command-message>\n<command-name>/vdev</command-name>\n"
+              "<command-args>3154</command-args>")
+    rows = [{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": markup}]}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
+    assert line.get("command") == "/vdev"

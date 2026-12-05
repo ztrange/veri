@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import os
+import re
 import sys
 import time
 
@@ -20,7 +21,10 @@ def main(argv):
     with open(payload["transcript_path"]) as lines:
         rows = [json.loads(line) for line in lines]
     turns, _cache_read, dollars = priced_turns(rows)
-    command = next(row["message"]["content"] for row in rows if row["type"] == "user").split()[0]
+    content = next(row["message"]["content"] for row in rows if row["type"] == "user")
+    text = content if isinstance(content, str) else content[0]["text"]
+    named = re.search("<command-name>(.*?)</command-name>", text)
+    command = named[1] if named else text.split()[0]
     directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
