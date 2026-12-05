@@ -16,6 +16,7 @@ import event
 import git
 import merge_common
 import paths
+import queued_merge_checks as checks
 import queued_merge_common as common
 import run_dir
 import run_records
@@ -317,86 +318,13 @@ def _locked(pid, repo, pr, worktree, branch, message, window):
     return _cleanup(pid, pr, pull, worktree, branch, message), LEAVE
 
 
-def _unchecked_steps(worktree, branch):
-    """0 when the run's committed ledger has no unticked line but its `⟦full-suite⟧` ones, which a stacked run never
-    ticks (CI on the stack's tip is that run); 1 naming the first other one; 2 when the ledger cannot be read."""
-    issue = run_dir.branch_issue(branch)
-    if issue is None:
-        return 0
-    path = run_dir.ledger(worktree, issue)
-    try:
-        with open(path, encoding="utf-8") as f:
-            lines = f.read().splitlines()
-    except (OSError, UnicodeDecodeError) as error:
-        common.say("the ledger %s cannot be read (%s); nothing pushed" % (path, error))
-        return 2
-    for line in lines:
-        if line.startswith("- [ ] ") and "⟦full-suite⟧" not in line:
-            common.say("the ledger %s has an unchecked step: %s; nothing pushed" % (path, line[6:]))
-            return 1
-    return 0
-
-
-def _content_differs(worktree, before, onto, base=None):
-    """None when the rebased HEAD's tree equals the tree of merging <before> (the run's pre-rebase tip) with <onto> (the
-    stack as fetched), from <base> (the run's recorded base sha) when given: complete by construction, since it compares
-    content, not commits. Otherwise the refusal: a merge-tree that fails or reports conflicts is named as that, a
-    differing tree names the first paths that differ."""
-    merged = common.git(worktree, "merge-tree", "--write-tree", *(["--merge-base=" + base] if base else []),
-                        before, onto)
-    if merged.returncode == 1:
-        return ("git merge-tree --write-tree %s %s reports a conflict, so the rebased tip cannot be checked"
-                % (before, onto))
-    expected = merged.stdout.split("\n", 1)[0].strip() if not merged.returncode else ""
-    if not expected:
-        return "git merge-tree --write-tree %s %s failed (exit %d): %s" % (
-            before, onto, merged.returncode, " ".join(merged.stderr.split())[:200])
-    actual = common.rev(worktree, "HEAD^{tree}")
-    if not actual:
-        return "git rev-parse HEAD^{tree} failed on the rebased tip"
-    if actual == expected:
-        return None
-    names = common.git(worktree, "diff", "--name-only", expected, actual).stdout.split()
-    return "the rebased tip's content is not the merge of the run's tip %s and origin's stack %s; differing: %s" % (
-        before, onto, " ".join(names[:5]) or "(git diff named no path)")
-
-
-def _put_back(worktree, before, message):
-    """Refuse with <message>, the local branch put back to the run's pre-rebase tip <before>, so the worktree agrees
-    with origin's run branch again; exit 2. A reset that fails is said, with the exact command to run."""
-    reset = git.git("-C", worktree, "reset", "--hard", before, capture_output=True, text=True)
-    if reset.returncode:
-        message += "; putting the branch back failed (%s): run git -C %s reset --hard %s" % (
-            " ".join(reset.stderr.split())[:200], worktree, before)
-    common.say(message + "; nothing pushed")
-    return 2
-
-
-def _base_sha(worktree, branch):
-    """The sha the run's cut recorded in `.tdd/issue-<n>-base-sha` (or its last join rewrote there), None when the file
-    is absent: a run cut before it existed rebases as before."""
-    path = run_dir.issue_file(worktree, run_dir.branch_issue(branch), "-base-sha")
-    try:
-        with open(path) as f:
-            text = f.read()
-    except FileNotFoundError:
-        return None
-    if not re.fullmatch(r"[0-9a-f]{7,40}\n?", text):
-        raise _Garbled("%s holds %r, not one commit sha; nothing rebased or pushed" % (path, text[:80]))
-    return text.strip()
-
-
-class _Garbled(Exception):
-    """The run's recorded base sha is not one commit sha; the message names the file."""
-
-
 def _joined(pid, repo, pr, worktree, branch, stack):
     """The join with the lock held, never releasing it: rebase onto origin/<stack>, push the run's branch under a lease,
     check the rebased tip, push it to <stack> as a compare-and-swap that can only fast-forward what was fetched (leased
     to the fetched stack, the tip descending from it): a push refused because origin's stack moved, or was rewound,
     starts again from the fetch, at most JOIN_ATTEMPTS times; a stack origin no longer has is exit 2. Returns an exit
     code."""
-    code = _unchecked_steps(worktree, branch)
+    code = checks.unchecked_steps(worktree, branch)
     if code:
         return code
     lease = common.rev(worktree, "HEAD")
@@ -413,7 +341,7 @@ def _joined(pid, repo, pr, worktree, branch, stack):
             common.say("origin has no %s branch (deleted?); a join never recreates a stack, only a launch does — "
                        "nothing pushed" % stack)
             return 2
-        frozen, said = _stack_red(worktree)
+        frozen, said = checks.stack_red(worktree)
         if frozen == 0:
             red = (said.split() + ["", ""])[:2]
             common.say("the stack is frozen: CI's latest answer on origin/%s is red at %s (%s); nothing rebased or "
@@ -444,8 +372,8 @@ def _joined(pid, repo, pr, worktree, branch, stack):
         # A run whose cut recorded the stack's sha replays only its own commits (D27): a landing rewrites the stack, and
         # a plain rebase would replay the landed commits, conflicting where the default branch moved near one.
         try:
-            base = _base_sha(worktree, branch)
-        except _Garbled as garbled:
+            base = checks.base_sha(worktree, branch)
+        except checks.Garbled as garbled:
             common.say(str(garbled))
             return 2
         rebase = common.git(worktree, "rebase", *(["--onto", "origin/" + stack, base] if base else ["origin/" + stack]))
@@ -458,9 +386,9 @@ def _joined(pid, repo, pr, worktree, branch, stack):
             common.say("rebasing %s onto origin/%s conflicted (%s); aborted, nothing pushed" % (
                 branch, stack, " ".join((rebase.stdout + rebase.stderr).split())[:400]))
             return 1
-        differs = _content_differs(worktree, before, onto, base)
+        differs = checks.content_differs(worktree, before, onto, base)
         if differs:
-            return _put_back(worktree, before, differs)
+            return checks.put_back(worktree, before, differs)
         # The checked tip, saved now: it alone is pushed, to the run branch and to the stack.
         checked = common.rev(worktree, "HEAD")
         pushed = git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
@@ -475,10 +403,10 @@ def _joined(pid, repo, pr, worktree, branch, stack):
             common.say("the leased push of %s failed (exit %d): %s; nothing pushed to %s" % (
                 branch, pushed.returncode, pushed.stderr.strip(), stack))
             return 2
-        code = _tip_checks(worktree, stack)
+        code = checks.tip_checks(worktree, stack)
         if code:
             return code
-        changed = _changed(worktree, checked)
+        changed = checks.changed(worktree, checked)
         if changed:
             common.say("the fast tier or prose-owed.sh changed the worktree: %s; nothing pushed to %s"
                        % (changed, stack))
@@ -552,13 +480,6 @@ def _track(worktree):
     run = common.bounded([os.path.join(SCRIPTS, "stack-pr.sh")], common.NETWORK, cwd=worktree, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True)
     return run.returncode, run.stderr or ""
-
-
-def _stack_red(worktree):
-    """stack-red.sh run in <worktree>: (exit code, its stdout), its stderr passed through. Bounded like _track."""
-    run = common.bounded([os.path.join(SCRIPTS, "stack-red.sh")], common.NETWORK, cwd=worktree,
-                         stdout=subprocess.PIPE, text=True)
-    return run.returncode, run.stdout or ""
 
 
 def _join_cleanup(worktree, branch, released):
@@ -636,10 +557,10 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
     fast-forward of the local <stack>. <skip> ("<model-id> <reason>") skips the full suite, recorded as Veri-Suite:
     skipped. A rebased tip that is the stack's own tip is exit 3 when that tip carries this
     run's trailer (joined before), else exit 2: amending it would rewrite the stack. Returns an exit code."""
-    code = _unchecked_steps(worktree, branch)
+    code = checks.unchecked_steps(worktree, branch)
     if code:
         return code
-    frozen, said = _stack_red(worktree)
+    frozen, said = checks.stack_red(worktree)
     if frozen == 0:
         common.say("the local %s is frozen: stack-red.sh says %s; nothing joined, the run kept to join once a green "
                    "full run on the stack's tip lifts it. Next: queued-merge.sh --local-green"
@@ -667,8 +588,8 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
                    % (merges.stdout.split()[0], stack))
         return 2
     try:
-        base = _base_sha(worktree, branch)
-    except _Garbled as garbled:
+        base = checks.base_sha(worktree, branch)
+    except checks.Garbled as garbled:
         common.say(str(garbled))
         return 2
     rebase = common.git(worktree, "rebase", *(["--onto", stack, base] if base else [stack]))
@@ -683,13 +604,13 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
         return 1
     checked = common.rev(worktree, "HEAD")
     if not checked:
-        return _put_back(worktree, before, "git rev-parse HEAD failed on the rebased tip")
+        return checks.put_back(worktree, before, "git rev-parse HEAD failed on the rebased tip")
     if checked == onto:
         return _rejoined(pr, worktree, branch, stack, before, onto)
-    differs = _content_differs(worktree, before, onto, base)
+    differs = checks.content_differs(worktree, before, onto, base)
     if differs:
-        return _put_back(worktree, before, differs)
-    code = _tip_checks(worktree, stack)
+        return checks.put_back(worktree, before, differs)
+    code = checks.tip_checks(worktree, stack)
     if code:
         return code
     if skip:
@@ -701,7 +622,7 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
         return _freeze(worktree, stack, checked, suite)
     if code:
         return code
-    changed = _changed(worktree, checked)
+    changed = checks.changed(worktree, checked)
     if changed:
         common.say("the fast tier, prose-owed.sh or the full suite changed the worktree: %s; the local %s not moved" % (
             changed, stack))
@@ -734,12 +655,12 @@ def _rejoined(pr, worktree, branch, stack, before, onto):
     back to <before>; exit 2 otherwise. Either way nothing is amended and the stack does not move."""
     shown = common.git(worktree, "show", "-s", "--format=%(trailers:key=Veri-Joined,valueonly,unfold)", onto)
     if shown.returncode:
-        return _put_back(worktree, before, "git show %s failed (exit %d), so whether the run joined it is not known" % (
-            onto, shown.returncode))
+        return checks.put_back(worktree, before, "git show %s failed (exit %d), so whether the run joined it is not "
+                               "known" % (onto, shown.returncode))
     if "%s %s" % (pr, branch) not in [line.strip() for line in shown.stdout.splitlines()]:
-        return _put_back(worktree, before, "the rebased tip is the local %s's own tip %s, which carries no Veri-Joined"
-                         " trailer of %s %s: the run adds no commit, and amending it would rewrite the stack" % (
-                             stack, onto, pr, branch))
+        return checks.put_back(worktree, before, "the rebased tip is the local %s's own tip %s, which carries no "
+                               "Veri-Joined trailer of %s %s: the run adds no commit, and amending it would rewrite "
+                               "the stack" % (stack, onto, pr, branch))
     if before != onto and git.git("-C", worktree, "reset", "--hard", before, capture_output=True, text=True).returncode:
         common.say("the local %s at %s already carries this run's Veri-Joined trailer, but putting the branch back "
                    "failed: run git -C %s reset --hard %s; nothing joined again" % (stack, onto, worktree, before))
@@ -804,34 +725,6 @@ def _freeze(worktree, stack, checked, cases):
     common.say("a Veri-Suite: skipped join sits on the local %s, so the red may not be this run's: wrote %s, which "
                "freezes joins until queued-merge.sh --local-green runs green" % (stack, path))
     return 1
-
-
-def _changed(worktree, checked):
-    """None when <worktree>'s HEAD is still the <checked> tip and nothing is uncommitted; else what changed, said."""
-    head, status = common.rev(worktree, "HEAD"), common.git(worktree, "status", "--porcelain")
-    if head == checked and not status.returncode and not status.stdout.strip():
-        return None
-    return "HEAD is %s, the checked tip %s%s" % (head or "unresolvable", checked, "; uncommitted: " + " ".join(
-        status.stdout.split()[1::2][:5]) if status.stdout.strip() else "")
-
-
-def _tip_checks(worktree, stack):
-    """The fast tier and prose-owed.sh on the rebased tip in <worktree>: 0 green, 1 red or a unit owing a grade, 2 no
-    answer."""
-    found = common.start("detect-test-command.sh", "--tier", "fast", cwd=worktree, capture=True)
-    fast = found.stdout.strip()
-    if found.returncode or not fast:
-        common.say("no fast-tier command for the rebased tip (detect-test-command.sh exited %d); nothing pushed to "
-                   "%s" % (found.returncode, stack))
-        return 2
-    if subprocess.run(["sh", "-c", fast], cwd=worktree).returncode:
-        common.say("the fast tier (%s) is red on the rebased tip; nothing pushed to %s" % (fast, stack))
-        return 1
-    owed = common.start("prose-owed.sh", worktree, cwd=worktree).returncode
-    if owed:
-        common.say("prose-owed.sh exited %d on the rebased tip; nothing pushed to %s" % (owed, stack))
-        return 1 if owed == 1 else 2
-    return 0
 
 
 def _stack_base(repo, pr, worktree, branch=None):
