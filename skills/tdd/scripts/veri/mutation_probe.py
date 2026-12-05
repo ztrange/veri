@@ -109,6 +109,32 @@ def before_state(argv):
     return 0
 
 
+def run_control_then_mutated(path, saved, mutated, command):
+    pipe = subprocess.PIPE
+    return run_both_bounded(
+        lambda bound: not control_held_green(command) and control_run_fails({path: saved}, command, timeout=bound),
+        lambda bound: run_with({path: mutated}, command, stdout=pipe, stderr=pipe, text=True, timeout=bound),
+    )
+
+
+def judge_mutated(ran):
+    sys.stdout.write(ran.stdout)
+    sys.stderr.write(ran.stderr)
+    if ran.returncode == 0:
+        sys.stderr.write("mutation-probe.sh: suite stayed green under the mutation\n")
+        return 1
+    if ran.returncode == 4:
+        sys.stderr.write("mutation-probe.sh: the mutated run exited 4, pytest's usage error\n")
+        return 2
+    load_failure = re.search(
+        r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", ran.stdout + ran.stderr
+    )
+    if load_failure:
+        sys.stderr.write(f"mutation-probe.sh: the mutated file failed to load: {load_failure[0]}\n")
+        return 2
+    return 0
+
+
 def main(argv):
     if argv and argv[0] == "--before":
         return before_state(argv)
@@ -132,28 +158,10 @@ def main(argv):
         sys.stderr.write("mutation-probe.sh: file not mutated\n")
         return 2
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    pipe = subprocess.PIPE
-    ran = run_both_bounded(
-        lambda bound: not control_held_green(argv[4:]) and control_run_fails({path: saved}, argv[4:], timeout=bound),
-        lambda bound: run_with({path: mutated}, argv[4:], stdout=pipe, stderr=pipe, text=True, timeout=bound),
-    )
+    ran = run_control_then_mutated(path, saved, mutated, argv[4:])
     if ran is None:
         return 2
-    sys.stdout.write(ran.stdout)
-    sys.stderr.write(ran.stderr)
-    if ran.returncode == 0:
-        sys.stderr.write("mutation-probe.sh: suite stayed green under the mutation\n")
-        return 1
-    if ran.returncode == 4:
-        sys.stderr.write("mutation-probe.sh: the mutated run exited 4, pytest's usage error\n")
-        return 2
-    load_failure = re.search(
-        r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", ran.stdout + ran.stderr
-    )
-    if load_failure:
-        sys.stderr.write(f"mutation-probe.sh: the mutated file failed to load: {load_failure[0]}\n")
-        return 2
-    return 0
+    return judge_mutated(ran)
 
 
 if __name__ == "__main__":
