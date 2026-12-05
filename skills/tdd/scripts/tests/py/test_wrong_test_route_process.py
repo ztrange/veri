@@ -1,6 +1,7 @@
 """wrong-test-route.sh's entry point: the shim runs veri/wrong_test_route.py and passes its exit code and output through.
 The module's logic is tested in-process, in tests/py/unit/test_wrong_test_route.py."""
 import importlib
+import os
 import subprocess
 
 import pytest
@@ -18,7 +19,8 @@ def run(tmp_path, *argv, **env):
     (tmp_path / "tests" / "test_wheel.py").write_text("def test_a_wheel_turns():\n    assert True\n")
     ran = subprocess.run([str(SCRIPTS / "wrong-test-route.sh"), *argv], cwd=tmp_path, capture_output=True, text=True,
                          stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1",
                               "VERI_STEP": STEP, **env})
     return ran.returncode, ran.stdout, ran.stderr
 

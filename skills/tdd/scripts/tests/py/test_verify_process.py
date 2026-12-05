@@ -43,7 +43,8 @@ def test_verify_sh_green_rejects_a_pass_on_a_replaces_case_step_naming_each_case
     claude.write_text("#!/bin/sh\nprintf 'VERDICT: PASS\\nREASON: the named cases are gone.'\n")
     claude.chmod(0o755)
     (tmp_path / ".gitignore").write_text(".tdd/\n")
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", **checked_step(tmp_path, with_origin_head(tmp_path))}
 
     done = subprocess.run(
@@ -66,7 +67,8 @@ def test_verify_sh_run_from_a_subdirectory_writes_its_prompt_and_run_state_under
     claude = tmp_path / "claude-pass"
     claude.write_text("#!/bin/sh\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", "PYTHONDONTWRITEBYTECODE": "1"}
 
     done = subprocess.run(
@@ -108,7 +110,8 @@ def test_verify_sh_red_whose_lint_gate_fails_on_its_tree_but_passes_without_it_e
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh lint.sh && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -135,7 +138,8 @@ def test_verify_sh_red_whose_lint_gate_passes_and_whose_only_failure_is_the_targ
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh lint.sh && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -160,7 +164,8 @@ def test_verify_sh_red_whose_test_command_has_an_empty_gate_segment_runs_and_rep
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh lint.sh && && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -204,7 +209,8 @@ def test_verify_sh_red_whose_lint_gate_written_with_surrounding_whitespace_fails
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "   sh lint.sh   && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -230,7 +236,8 @@ def test_verify_sh_red_whose_failing_lint_gate_prints_its_offending_line_padded_
     claude = tmp_path / "claude-pass"
     claude.write_text("#!/bin/sh\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh lint.sh && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -258,7 +265,8 @@ def test_verify_sh_green_with_the_same_test_command_whose_lint_gate_fails_is_not
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh lint.sh && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -299,7 +307,8 @@ def test_verify_sh_red_whose_lint_gate_fails_on_the_tree_without_the_red_too_exi
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh lint.sh && sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -329,7 +338,8 @@ def test_verify_sh_red_whose_test_command_is_a_single_runner_with_no_lint_gate_l
     claude = tmp_path / "claude-pass"
     claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
            "VERI_TEST_CMD": "sh run-tests.sh",
            **checked_step(tmp_path, head)}
@@ -361,7 +371,8 @@ def run_verify_writing(tmp_path, phase, writes, then="", cwd=None, recorded=None
     claude.write_text("#!/bin/sh\n" + "".join("echo written >> %s\n" % (tmp_path / path) for path in writes)
                       + then + "printf 'VERDICT: PASS\\nREASON: fine.'\n")
     claude.chmod(0o755)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", "VERI_NO_VERDICT_RETRIES": "0",
            **checked_step(tmp_path, head, issue="2741")}
     if cwd:
@@ -1011,7 +1022,8 @@ def test_verify_sh_does_not_accept_a_pass_from_a_verifier_leaf_that_left_an_unre
     (wrapper / "git").chmod(0o755)
     (repo / "hidden.txt").write_text("secret\n")
     subprocess.run(["chmod", "000", str(repo / "hidden.txt")], check=True)
-    env = {"HOME": str(tmp_path), "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "HOME": str(tmp_path), "CLAUDE_BIN": str(claude),
            "VERI_TEST_FAKE_OUT_TEXT": "VERDICT: PASS\nREASON: Target test and full suite are green.",
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", "LC_ALL": "de_DE.UTF-8",
            "PATH": "%s:%s" % (wrapper, os.environ["PATH"]), **checked_head(repo)}

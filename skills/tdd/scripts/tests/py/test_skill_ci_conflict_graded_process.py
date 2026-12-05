@@ -1,4 +1,5 @@
 """Cases for DRAFT-PR.md's first CI-wait block against a real rebase-onto-default.sh and a real git repository."""
+import os
 import subprocess
 from pathlib import Path
 
@@ -16,7 +17,8 @@ def test_issue_2706_a_graded_only_conflict_with_the_marker_already_present_rebas
     assert step.strip(), NO_STEP
     block = _first_block(step)
     assert block.strip(), "no first CI-wait block in the CI step — nothing could be run"
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -77,7 +79,8 @@ def test_issue_2706_a_conflict_beyond_graded_with_the_marker_already_present_rec
     assert step.strip(), NO_STEP
     block = _first_block(step)
     assert block.strip(), "no first CI-wait block in the CI step — nothing could be run"
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()

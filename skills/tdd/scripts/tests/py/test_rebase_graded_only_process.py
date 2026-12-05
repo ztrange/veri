@@ -1,4 +1,5 @@
 """Cases for rebase-onto-default.sh --graded-only on a real git repository."""
+import os
 import subprocess
 from pathlib import Path
 
@@ -11,7 +12,8 @@ SCRIPTS = Path(__file__).resolve().parents[2]
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_2706_graded_only_with_a_conflict_in_a_graded_file_and_another_path_aborts_exits_1_and_names_both(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -47,7 +49,8 @@ def test_2706_graded_only_with_a_conflict_in_a_graded_file_and_another_path_abor
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh without the flag")
 def test_2706_without_the_flag_a_conflict_only_in_a_graded_file_aborts_exits_1_and_names_it(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -81,7 +84,8 @@ def test_2706_without_the_flag_a_conflict_only_in_a_graded_file_aborts_exits_1_a
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_2706_graded_only_with_a_graded_conflict_of_adjacent_units_rebases_exits_0_and_keeps_both_units_once(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -123,7 +127,8 @@ def test_2706_graded_only_with_a_graded_conflict_of_adjacent_units_rebases_exits
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_2706_graded_only_with_one_hunk_changed_on_both_sides_keeps_the_branch_line_for_signed_units_and_the_base_line_for_the_rest(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -163,7 +168,8 @@ def test_2706_graded_only_with_one_hunk_changed_on_both_sides_keeps_the_branch_l
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_2706_graded_only_with_two_commits_that_each_conflict_only_in_a_graded_file_resolves_both_replays_and_exits_0(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -204,7 +210,8 @@ def test_2706_graded_only_with_two_commits_that_each_conflict_only_in_a_graded_f
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_2706_graded_only_with_a_rebase_that_stops_without_a_conflicted_path_aborts_exits_1_and_leaves_no_rebase(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -247,7 +254,8 @@ def test_2706_graded_only_with_a_rebase_that_stops_without_a_conflicted_path_abo
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_3025_graded_only_keeps_the_branch_row_of_a_unit_whose_file_the_branch_changed_over_a_different_row_on_main(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -287,7 +295,8 @@ def test_3025_graded_only_keeps_the_branch_row_of_a_unit_whose_file_the_branch_c
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_3025_graded_only_takes_the_main_row_of_a_unit_whose_file_the_branch_never_changed_over_a_stale_branch_row(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -327,7 +336,8 @@ def test_3025_graded_only_takes_the_main_row_of_a_unit_whose_file_the_branch_nev
 
 @pytest.mark.process("a real two-branch git repository with a bare origin, rebase-onto-default.sh --graded-only and prose-owed.sh")
 def test_3571_graded_only_with_each_side_re_signing_a_different_unit_rebases_exits_0_keeps_both_rows_once_and_owes_no_unit(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -377,7 +387,8 @@ def test_3571_graded_only_with_each_side_re_signing_a_different_unit_rebases_exi
 
 @pytest.mark.process("a real two-branch git repository with a bare origin, rebase-onto-default.sh --graded-only and prose-owed.sh")
 def test_3571_graded_only_with_both_sides_re_signing_the_same_unit_after_disjoint_prose_edits_rebases_and_owes_only_that_unit(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -432,7 +443,8 @@ def test_3571_regrading_the_one_unit_owed_after_a_both_sides_rebase_makes_it_cur
                       "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,"
                       "\"result\":\"BEGIN GRADES\\nA1: PASS - ok\\nVERDICT: PASS\\nEND GRADES\"}'\n")
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
            "CLAUDE_BIN": str(claude)}
     work = tmp_path / "work"
@@ -485,7 +497,8 @@ def test_3571_regrading_the_one_unit_owed_after_a_both_sides_rebase_makes_it_cur
 
 @pytest.mark.process("a real two-branch git repository with a bare origin, rebase-onto-default.sh --graded-only and prose-owed.sh")
 def test_4924_graded_only_keeps_the_branch_row_of_a_heading_unit_whose_file_the_branch_changed_over_a_different_row_on_main(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
@@ -531,7 +544,8 @@ def test_4924_graded_only_keeps_the_branch_row_of_a_heading_unit_whose_file_the_
 
 @pytest.mark.process("a real two-branch git repository with a bare origin and rebase-onto-default.sh --graded-only")
 def test_4924_graded_only_takes_the_main_row_of_a_heading_unit_whose_file_the_branch_never_changed_over_a_stale_branch_row(tmp_path):
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)

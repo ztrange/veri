@@ -1,4 +1,5 @@
 """Cases for pinned-scripts.sh that start a real process."""
+import os
 import subprocess
 
 import pytest
@@ -10,7 +11,8 @@ from conftest import SCRIPTS
 def test_pinned_scripts_with_no_argument_prints_usage_and_exits_2_2627(tmp_path):
     ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh")], cwd=tmp_path, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 2, ran.stderr
     assert "usage: pinned-scripts.sh <n>" in ran.stderr
@@ -27,7 +29,8 @@ def test_pinned_scripts_prints_the_directory_holding_the_runs_pinned_scripts_and
 
     ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh"), "2627"], cwd=root, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert (ran.returncode, ran.stdout.strip()) == (0, str(kept)), ran.stderr
 
@@ -42,7 +45,8 @@ def test_pinned_scripts_from_the_main_checkout_prints_each_runs_own_worktree_dir
     def printed(n):
         ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh"), n], cwd=root, capture_output=True,
                              text=True, stdin=subprocess.DEVNULL,
-                             env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                             env={"VERI_HOME": os.environ["VERI_HOME"],
+                                  "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
         return ran.returncode, ran.stdout.strip()
 
     assert (printed("41"), printed("42")) == (
@@ -62,7 +66,8 @@ def test_pinned_scripts_with_the_copy_absent_exits_2_naming_the_pin_and_the_git_
 
     ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh"), "2627"], cwd=root, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 2, (ran.stdout, ran.stderr)
     assert pin in ran.stderr
@@ -80,7 +85,8 @@ def test_pinned_scripts_from_the_main_checkout_names_the_pin_recorded_there_when
 
     ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh"), "2627"], cwd=root, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 2, (ran.stdout, ran.stderr)
     assert "git archive %s skills/tdd/scripts" % pin in ran.stderr
@@ -95,7 +101,8 @@ def test_pinned_scripts_with_the_copy_absent_and_no_pin_recorded_exits_2_saying_
 
     ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh"), "2627"], cwd=root, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 2, (ran.stdout, ran.stderr)
     assert "no pin is recorded" in ran.stderr
@@ -109,7 +116,8 @@ def test_pinned_scripts_with_no_tdd_directory_exits_2_saying_no_pin_is_recorded_
 
     ran = subprocess.run(["/bin/sh", str(SCRIPTS / "pinned-scripts.sh"), "2627"], cwd=root, capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 2, (ran.stdout, ran.stderr)
     assert "no pin is recorded" in ran.stderr

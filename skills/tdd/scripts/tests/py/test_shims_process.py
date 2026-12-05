@@ -1,5 +1,6 @@
 """The one check that every top-level skills/tdd/scripts/*.sh is the canonical shim over a module under veri/."""
 import importlib
+import os
 import platform
 import re
 import shutil
@@ -44,7 +45,8 @@ def run_leaf_role(tmp_path, path_python_runs, venv_python_runs=None, venv_under_
     (venv / "bin").mkdir(parents=True)
     if venv_python_runs is not None:
         python3_script(venv / "bin" / "python3", venv_python_runs)
-    env = {"PATH": "%s:/usr/bin:/bin:/usr/local/bin" % (tmp_path / "path"), "HOME": str(home)}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin:/usr/local/bin" % (tmp_path / "path"), "HOME": str(home)}
     if not venv_under_home:
         env["VERI_VENV"] = str(venv)
 
@@ -77,7 +79,8 @@ def test_issue_2106_interpreter_venv_gives_a_shim_on_a_fixed_path_and_scratch_ho
     shim.write_text('#!/bin/sh\n%s\nexec "$py" "$(dirname "$0")/probe.py"\n' % "\n".join(VENV_PREFIX))
     shim.chmod(0o755)
     (tmp_path / "probe.py").write_text("import sys\nprint('%d.%d' % sys.version_info[:2])\n")
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV}
 
     ran = subprocess.run([str(shim)], capture_output=True, text=True, env=env)
 
@@ -97,7 +100,8 @@ def test_issue_2106_shim_runs_its_module_on_the_path_python3_when_the_venv_pytho
     venv_python.parent.mkdir(parents=True)
     venv_python.write_text('#!/bin/sh\n[ "$1" = --version ] && { echo "Python 3.9.6"; exit 0; }\nexit 9\n')
     venv_python.chmod(0o755)
-    env = {"PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
     ran = subprocess.run([str(shim)], capture_output=True, text=True, env=env)
 
@@ -114,7 +118,8 @@ def python3_reporting_3_9(path):
 def test_issue_2106_shim_with_both_python3s_below_the_floor_exits_2_without_its_module_naming_each_interpreter_its_source_and_version(tmp_path):
     python3_reporting_3_9(tmp_path / "path" / "python3")
     python3_reporting_3_9(tmp_path / "venv" / "bin" / "python3")
-    env = {"PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
     ran = subprocess.run([str(SCRIPTS / "leaf-role.sh"), "develop-red"], capture_output=True, text=True, env=env)
 
@@ -135,7 +140,8 @@ def path_with_dirname(directory):
 
 @pytest.mark.process("leaf-role.sh started with no venv python3 and a PATH holding only dirname")
 def test_issue_2106_shim_with_no_venv_python3_and_none_on_path_exits_2_naming_where_it_looked_for_each(tmp_path):
-    env = {"PATH": path_with_dirname(tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": path_with_dirname(tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
     ran = subprocess.run([str(SCRIPTS / "leaf-role.sh"), "develop-red"], capture_output=True, text=True, env=env)
 
@@ -150,7 +156,8 @@ def test_issue_2106_shim_with_both_python3s_exiting_1_silently_exits_2_naming_ea
         python3.parent.mkdir(parents=True, exist_ok=True)
         python3.write_text("#!/bin/sh\nexit 1\n")
         python3.chmod(0o755)
-    env = {"PATH": path_with_dirname(tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": path_with_dirname(tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
     ran = subprocess.run([str(SCRIPTS / "leaf-role.sh"), "develop-red"], capture_output=True, text=True, env=env)
 
@@ -174,7 +181,8 @@ def floor_probe(tmp_path, floor_line):
     (tmp_path / "veri").mkdir()
     (tmp_path / "veri" / "probe.py").write_text("print('probe ran')\n")
     python3_script(tmp_path / "path" / "python3", True)
-    env = {"PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
     return subprocess.run([str(shim)], capture_output=True, text=True, env=env), shim
 
 
@@ -200,7 +208,8 @@ def test_issue_2106_shim_without_a_readable_venv_floor_exits_2_naming_lib_venv_p
 @pytest.mark.process("leaf-role.sh started by sh as a bare name from the scripts directory, a real python3 on PATH")
 def test_issue_2106_shim_started_by_a_name_without_a_slash_finds_its_lib_in_the_current_directory(tmp_path):
     python3_script(tmp_path / "path" / "python3", True)
-    env = {"PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
     ran = subprocess.run(["sh", "leaf-role.sh", "develop-red"], capture_output=True, text=True, env=env, cwd=SCRIPTS)
 

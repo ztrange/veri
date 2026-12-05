@@ -1,4 +1,5 @@
 """The Draft PR repair block of skills/tdd/DRAFT-PR.md, run through real bash against stub scripts."""
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -36,7 +37,8 @@ def _run_refused_block(tmp_path, adjudicate_left_exit):
         (bin_dir / name).chmod(0o755)
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "S": str(bin_dir)}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "S": str(bin_dir)}
     done = subprocess.run(["bash", "-c", block], cwd=work, env=env, stdin=subprocess.DEVNULL,
                           capture_output=True, text=True)
     log = work / "events.log"

@@ -1,4 +1,5 @@
 """Cases for scope-check.sh that start a real process."""
+import os
 import subprocess
 
 import pytest
@@ -18,7 +19,8 @@ def test_1782_a_step_naming_a_new_test_module_whose_basename_exists_exits_1_nami
 
     ran = subprocess.run(["sh", str(SCRIPTS / "scope-check.sh"), str(ledger), str(tmp_path)],
                          capture_output=True, text=True,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 1
     assert f"{PY}/test_push_branch.py" in ran.stderr
@@ -36,6 +38,7 @@ def test_1782_a_step_naming_an_existing_module_or_a_free_basename_exits_0_silent
 
     ran = subprocess.run(["sh", str(SCRIPTS / "scope-check.sh"), str(ledger), str(tmp_path)],
                          capture_output=True, text=True,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert (ran.returncode, ran.stderr) == (0, "")

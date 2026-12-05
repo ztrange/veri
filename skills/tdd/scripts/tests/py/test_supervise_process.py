@@ -20,7 +20,8 @@ from pass_marker import write_pass_marker
 def test_supervise_sh_forwards_its_arguments_to_the_leaf_and_the_leafs_exit_code_as_its_own(tmp_path):
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c", 'echo "$1"; exit 1', "sh", "forwarded"],
                          cwd=tmp_path, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert (ran.returncode, ran.stdout) == (1, "forwarded\n"), ran.stderr
@@ -34,7 +35,8 @@ def test_supervise_sh_run_from_a_subdirectory_writes_its_run_state_under_the_rep
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c", "exit 0"],
                          cwd=sub, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert ran.returncode == 0, ran.stderr
@@ -66,7 +68,8 @@ def test_2377_a_verify_leaf_whose_mutation_breaks_the_full_suite_lock_wait_is_ki
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verify-rebase", sys.executable, str(script)],
                          cwd=work, capture_output=True, text=True, timeout=30,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
                               "HOME": str(tmp_path), "VERI_PYTEST_LEGS": str(tmp_path / "legs"),
                               "VERI_PYTEST_IMPORTABLE": "1", "VERI_PYTEST_TIMEOUT_IMPORTABLE": "1",
@@ -134,7 +137,8 @@ def run_queued_leaf_past_window(tmp_path, limits, own_session=False):
     ticks = state / "ticks"
     with supervised([str(SCRIPTS / "supervise.sh"), "verify-rebase", sys.executable, str(script)],
                     cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                    env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+                    env={"VERI_HOME": os.environ["VERI_HOME"],
+                         "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
                          "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", **limits,
                          "VERI_AWAKE_CLOCK": "%s %s" % (shims / "clock", state),
                          "VERI_WALL_CLOCK": str(shims / "date"),
@@ -218,7 +222,8 @@ def run_hang_after_lock(tmp_path, wait_ticks):
     fcntl.flock(held, fcntl.LOCK_EX)
     with supervised([str(SCRIPTS / "supervise.sh"), "verify-rebase", sys.executable, str(script)],
                            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                           env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                           env={"VERI_HOME": os.environ["VERI_HOME"],
+                                "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                                 "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
                                 "VERI_AWAKE_CLOCK": "%s %s" % (clock, state),
                                 "HOME": str(tmp_path), "VERI_PYTEST_LEGS": str(tmp_path / "legs"),
@@ -263,7 +268,8 @@ def test_2427_a_leaf_sigkilled_by_another_process_exits_2_with_cause_killed_exte
     with supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c",
                      'echo $$ > "$1"; exec sleep 60', "sh", str(pidfile)],
                     cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                    env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                    env={"VERI_HOME": os.environ["VERI_HOME"],
+                         "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
                          "VERI_POLL": "0.05", "VERI_TIMEOUT": "3", "VERI_HEARTBEAT": "600",
                          "VERI_ISSUE": "2427", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}) as ran:
         while ran.poll() is None and leaf is None:
@@ -288,7 +294,8 @@ def test_2427_a_leaf_killed_by_the_supervisors_own_hard_timeout_stays_killed_stu
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sleep", "60"],
                          cwd=work, capture_output=True, text=True, timeout=30,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
                               "VERI_POLL": "0.05", "VERI_TIMEOUT": "1", "VERI_HEARTBEAT": "600",
                               "VERI_ISSUE": "2427", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     events = [json.loads(line) for line in (work / ".tdd" / "events.jsonl").read_text().splitlines()]
@@ -315,7 +322,8 @@ def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c", 'cat "$1"; exec sleep 60',
                           "sh", str(stream)],
                          cwd=work, capture_output=True, text=True, timeout=30,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_TIMEOUT": "1", "VERI_HEARTBEAT": "600",
                               "VERI_ISSUE": "4627", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     events = [json.loads(line) for line in (work / ".tdd" / "events.jsonl").read_text().splitlines()]
@@ -338,7 +346,8 @@ def test_2644_a_supervisor_whose_leaf_outlives_the_cases_wait_is_gone_after_the_
     with pytest.raises(subprocess.TimeoutExpired):
         run_supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sleep", "300"], timeout=2, started=started,
                        cwd=work, text=True,
-                       env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                       env={"VERI_HOME": os.environ["VERI_HOME"],
+                            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                             "VERI_POLL": "0.05", "VERI_TIMEOUT": "600", "VERI_HEARTBEAT": "600",
                             "VERI_ISSUE": "2644", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     alive = True
@@ -363,7 +372,8 @@ def test_2927_a_verify_pin_leaf_that_appends_to_a_mutations_record_keeps_the_app
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verify-pin", "sh", "-c", 'echo probe >> "$1"', "sh", str(record)],
                          cwd=work, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_ISSUE": "2927", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     lines = (work / ".tdd" / "events.jsonl").read_text().splitlines()
     naming = [line for line in lines if "mutation-record-restored" in line]
@@ -379,7 +389,8 @@ def test_4741_a_develop_or_revise_leafs_edit_to_a_mutations_record_stays_and_no_
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     record = work / ".tdd" / "issue-4741-mutations.md"
     record.write_bytes(b"mutation: flip the sign\n")
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
            "VERI_POLL": "0.05", "VERI_ISSUE": "4741", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
 
     develop = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-green-1", "sh", "-c", 'echo developed >> "$1"', "sh", str(record)],
@@ -406,7 +417,8 @@ def test_3277_a_red_leaf_that_overwrites_an_uncommitted_production_file_with_its
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red-1", "sh", "-c", 'git show HEAD:src/app.py > src/app.py'],
                          cwd=work, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_ISSUE": "3277", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert (ran.returncode, prod.read_bytes()) == (0, b"VALUE = 2\n"), ran.stderr
@@ -431,7 +443,8 @@ def test_3277_a_red_leafs_production_overwrite_alone_is_restored_not_its_test_ed
     prod.write_bytes(b"VALUE = 2\n")
     untouched.write_bytes(b"UTIL = 2\n")
     case.write_bytes(b"def test_a(): assert False\n")
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
            "VERI_POLL": "0.05", "VERI_ISSUE": "3277", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
 
     red = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red-1", "sh", "-c",
@@ -462,7 +475,8 @@ def test_3298_a_red_leaf_that_deletes_an_uncommitted_production_file_has_it_rest
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red-1", "sh", "-c", "rm src/app.py; exit 1"],
                          cwd=work, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_ISSUE": "3298", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     events = work / ".tdd" / "events.jsonl"
     restored = [line for line in events.read_text().splitlines() if "production-file-restored" in line] if events.exists() else []
@@ -490,7 +504,8 @@ def test_3298_a_clean_tracked_production_file_a_red_leaf_does_not_touch_stays_by
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red-1", "sh", "-c", "git show HEAD:src/app.py > src/app.py"],
                          cwd=work, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_ISSUE": "3298", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     restored = [line for line in (work / ".tdd" / "events.jsonl").read_text().splitlines() if "production-file-restored" in line]
 
@@ -5310,7 +5325,8 @@ def _records_worktree(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
            "VERI_POLL": "0.05", "VERI_ISSUE": "4860", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     return work, work / ".tdd" / "test-records" / "work.json", env
 

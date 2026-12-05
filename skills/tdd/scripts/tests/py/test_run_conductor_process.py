@@ -20,7 +20,8 @@ from test_supervise_process import checked_step, committed_head
 @pytest.mark.process("run-conductor.sh run as a real shim over veri/run_conductor.py, refusing an empty issue before any fetch")
 def test_run_conductor_sh_with_an_empty_issue_forwards_it_to_the_module_and_returns_2_with_the_usage_line_alone(tmp_path):
     ran = subprocess.run([str(SCRIPTS / "run-conductor.sh"), ""], cwd=tmp_path, capture_output=True, text=True,
-                         env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
                               "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert (ran.returncode, ran.stdout, ran.stderr) == (2, "", "usage: run-conductor.sh <issue>\n")
@@ -109,7 +110,8 @@ def test_main_leaves_the_pinned_scripts_under_the_existing_run_worktrees_tdd_whe
             [sys.executable, "-c",
              "import sys; sys.path.insert(0, %r); import run_conductor; sys.exit(run_conductor.main(['2627']))" % str(veri)],
             cwd=repo, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=20,
-            env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+            env={"VERI_HOME": os.environ["VERI_HOME"],
+                 "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
                  "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
                  "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)})
 
@@ -149,7 +151,8 @@ def test_remove_leaves_no_copy_of_the_pinned_scripts_anywhere_after_a_sigkilled_
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     veri = clone / "skills" / "tdd" / "scripts" / "veri"
-    env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
            "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
            "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)}
 
@@ -207,7 +210,8 @@ def test_main_leaves_a_runnable_pinned_script_under_a_worktree_cut_during_the_ru
             [sys.executable, "-c",
              "import sys; sys.path.insert(0, %r); import run_conductor; sys.exit(run_conductor.main(['2627']))" % str(veri)],
             cwd=repo, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=20,
-            env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+            env={"VERI_HOME": os.environ["VERI_HOME"],
+                 "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
                  "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
                  "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)})
 
@@ -250,7 +254,8 @@ def test_main_replaces_the_pinned_scripts_with_the_newly_pinned_commits_when_re_
     veri = clone / "skills" / "tdd" / "scripts" / "veri"
 
     def conduct(new_skill):
-        env = {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+        env = {"VERI_HOME": os.environ["VERI_HOME"],
+               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
                "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
                "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)}
         if new_skill:
@@ -311,7 +316,8 @@ def test_git_add_all_in_the_run_worktree_stages_nothing_from_the_pinned_scripts_
             [sys.executable, "-c",
              "import sys; sys.path.insert(0, %r); import run_conductor; sys.exit(run_conductor.main(['2627']))" % str(veri)],
             cwd=repo, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=20,
-            env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+            env={"VERI_HOME": os.environ["VERI_HOME"],
+                 "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
                  "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
                  "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)})
     git(worktree, "add", "-A")
@@ -360,7 +366,8 @@ def test_a_first_run_with_only_the_launch_redirects_log_present_leaves_the_tree_
         [sys.executable, "-c",
          "import sys; sys.path.insert(0, %r); import run_conductor; sys.exit(run_conductor.main(['2798']))" % str(veri)],
         cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=20,
-        env={"PATH": "%s:%s:/usr/bin:/bin" % (bin_dir, os.path.dirname(sys.executable)), "HOME": str(home), "VERI_BASH_MAJOR": "5",
+        env={"VERI_HOME": os.environ["VERI_HOME"],
+             "PATH": "%s:%s:/usr/bin:/bin" % (bin_dir, os.path.dirname(sys.executable)), "HOME": str(home), "VERI_BASH_MAJOR": "5",
              "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
              "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)})
 
@@ -400,7 +407,8 @@ def test_a_first_run_leaves_the_launch_log_the_tmpdir_record_and_the_worktrees_i
         [sys.executable, "-c",
          "import sys; sys.path.insert(0, %r); import run_conductor; sys.exit(run_conductor.main(['2798']))" % str(veri)],
         cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=20,
-        env={"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
+        env={"VERI_HOME": os.environ["VERI_HOME"],
+             "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_BASH_MAJOR": "5",
              "VERI_MIN_FREE_GB": "0", "VERI_TOOL_WAIT": "0", "PYTHONDONTWRITEBYTECODE": "1",
              "CLAUDE_BIN": str(stub), "TMPDIR": str(scratch)})
 

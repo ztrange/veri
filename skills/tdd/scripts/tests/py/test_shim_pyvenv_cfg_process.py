@@ -1,4 +1,5 @@
 """Cases for lib/shim-python.sh reading the venv's version from its pyvenv.cfg instead of running its python3 to ask."""
+import os
 import re
 import subprocess
 import sys
@@ -27,7 +28,8 @@ def probe(tmp_path, cfg, venv_python, path_python):
         write_stub(path, body)
     if cfg is not None:
         (venv / "pyvenv.cfg").write_text(cfg)
-    env = {"PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(venv)}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(venv)}
     ran = subprocess.run([str(shim)], capture_output=True, text=True, env=env)
     return ran, shim
 

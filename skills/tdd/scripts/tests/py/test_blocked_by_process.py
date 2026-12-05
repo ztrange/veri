@@ -1,5 +1,6 @@
 """Cases for veri/blocked_by.py that start a real process."""
 import json
+import os
 import shutil
 import subprocess
 
@@ -32,7 +33,8 @@ def test_solvable_issues_takes_its_blocker_parsing_from_the_blocked_by_module(tm
     cwd.mkdir()
 
     ran = subprocess.run([str(tree / "solvable-issues.sh")], cwd=cwd, capture_output=True, text=True,
-                         env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "VERI_GH_JSON": str(gh),
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "VERI_GH_JSON": str(gh),
                               "PYTHONDONTWRITEBYTECODE": "1"})
 
     assert (ran.returncode, ran.stdout) == (3, "")
