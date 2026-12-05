@@ -59,6 +59,7 @@ from tree_index import TestFile, VeriModules, mentioned_names, tests_py_index_of
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
 ROOT = SCRIPTS.parents[2]
 ROOT_NAME = str(ROOT)
+STARTING_RUNS = os.path.expanduser("~/.veri/runs")
 
 
 def bare_route(stdout):
@@ -273,8 +274,13 @@ CWD_OUTSIDE_REPOSITORY = {
 
 
 
+def files_under(directory):
+    return {os.path.join(parent, name) for parent, _, names in os.walk(directory) for name in names}
+
+
 @pytest.fixture(autouse=True)
 def hermetic_environment(request, monkeypatch, tmp_path, tmp_path_factory):
+    runs_before = files_under(STARTING_RUNS)
     offline, doomed = {}, []
     for name, value in os.environ.items():
         if (name in ("GIT_CONFIG_COUNT", "GIT_TEMPLATE_DIR", "GIT_EXEC_PATH")
@@ -348,6 +354,10 @@ def hermetic_environment(request, monkeypatch, tmp_path, tmp_path_factory):
     monkeypatch.setattr(builtins, "open", guarded_open)
     monkeypatch.setattr(os, "mkdir", guarded_mkdir)
     monkeypatch.setattr(os, "open", guarded_os_open)
+    yield
+    left = sorted(files_under(STARTING_RUNS) - runs_before)
+    if left:
+        raise AssertionError("%s left a new file under %s: %s" % (request.node.nodeid, STARTING_RUNS, ", ".join(left)))
 
 
 # A file whose mtime or ctime lies within this window of the snapshot may be rewritten into the same
