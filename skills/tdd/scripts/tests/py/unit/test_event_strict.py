@@ -241,3 +241,14 @@ def test_4879_strict_event_sh_refuses_a_done_event_whose_pr_names_no_issue_numbe
 
     assert codes == [2, 2, 2]
     assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []
+
+
+def test_5159_strict_event_sh_writes_a_vish_takeover_naming_its_fallback_mode(clone, tmp_path, monkeypatch, run_cli):
+    import json
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["vish-takeover", "mode=fallback"], env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 0, err
+    written = [[json.loads(line) for line in path.read_text().splitlines()] for path in journals(clone, tmp_path)]
+    assert [[(line["event"], line["mode"]) for line in lines] for lines in written] == [[("vish-takeover", "fallback")]] * 2
