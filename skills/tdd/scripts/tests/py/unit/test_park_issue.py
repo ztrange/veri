@@ -597,3 +597,32 @@ def test_issue_5161_a_park_with_neither_flag_appends_one_park_line_with_an_empty
 
     assert (code, err) == (0, "")
     assert [(e["blocked_by"], e["question"]) for e in park_lines(journal)] == [("", "no")]
+
+
+@pytest.mark.parametrize("argv, refused", [
+    (["42", "cause", "unblock", "--blocked-by", "x9"], None),
+    (["42", "cause", "unblock", "--question-file"], None),
+    (["42", "cause", "unblock", "--blocked-by", "9"], ("gh_issue_edit", "42")),
+    (["42", "cause", "unblock"], ("gh_issue_add_label", "42")),
+    (["42", "cause", "unblock"], ("gh_issue_comment", "42")),
+    (["42", "cause", "unblock", "77"], ("gh_issue_add_label", "77")),
+])
+def test_issue_5161_a_park_that_exits_2_on_a_bad_argument_or_no_answer_from_gh_appends_no_park_line(
+        park, run_cli, monkeypatch, tmp_path, argv, refused):
+    park_issue, calls, edited = park
+    repo, journal = origin_repo(tmp_path)
+    if refused:
+        call, on = refused
+        answer = getattr(park_issue.github, call)
+
+        def refuse(number, *args):
+            if number == on:
+                raise park_issue.github.NoAnswer("")
+            return answer(number, *args)
+
+        monkeypatch.setattr(park_issue.github, call, refuse)
+
+    code, out, err = run_cli(park_issue, argv, cwd=repo)
+
+    assert code == 2, err
+    assert park_lines(journal) == []
