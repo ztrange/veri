@@ -14,3 +14,4 @@
 - Dead Code: Remove Dead Code — drop the second `import entry` under the `__main__` guard at the bottom of the file, since the top-level import already binds it
 not-done | transform-rejected | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/timed_test_run.py` is longer than 30 lines; extract the argument refusals, the printed-text selection and the record-writing block (which now calls `green_record.only_adds`) into their own functions
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `find` (5 parameters) and `write` (6 parameters) in `skills/tdd/scripts/veri/green_record.py` take a run's identity as separate arguments
+not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `tier`, `command` and `digest` travel together through `_key`, `find` and `write` in `skills/tdd/scripts/veri/green_record.py`
