@@ -65,7 +65,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `veri_modules_index`: session; `VeriModules` over `veri/`, the same rule for audits of the production package.
 - `repo_templates_under_basetemp`: session, autouse; points `repo_builder.TEMPLATE_ROOT` at the worker's `--basetemp`, where `new_repo` keeps the template it copies.
 - `process_case_shim_has_a_floor_interpreter`: autouse; a `process` case that launches a `.sh` shim fails unless a python3 at the 3.12 floor is reachable.
-- `hermetic_environment`: autouse; clears ambient `VERI_*`, `CLAUDE_*`, `GH_*`, `GIT_*` and locale, sets `LC_ALL=C`, `VERI_HOME`, `VERI_VENV` and a per-case `TMPDIR`, and refuses a test that writes to the inherited `TMPDIR`.
+- `hermetic_environment`: autouse; clears ambient `VERI_*`, `CLAUDE_*`, `GH_*`, `GIT_*` and locale, sets `LC_ALL=C`, `VERI_HOME`, `VERI_VENV` and a per-case `TMPDIR`, and refuses a test that writes to the inherited `TMPDIR`; at teardown it fails a case that left a new slug directory under `~/.veri/runs` of the session's starting `HOME`, naming the case and the path (new files in slug directories that existed at session start, such as another live run's journal, are not flagged).
 - `run_cli`: `run_cli(module, argv, stdin="", env=None, cwd=None) -> (code, stdout, stderr)`; drives a ported module's `main` in-process.
 - `frozen_heap`: freezes the garbage collector's heap for the case (`gc.freeze()`), so a pytest session it starts in-process does not walk everything the run has loaded in the five full collections pytest ends a session with.
 - `fake_processes`: `fake_processes.answers({prefix: answer})`; fakes every way `subprocess` starts a process (see `process_fakes.py`).
