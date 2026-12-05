@@ -923,45 +923,39 @@ def test_4709_a_later_unchecked_step_only_quoting_skill_edit_in_its_prose_is_no_
     assert code == 0 and "⟦suite-repair⟧" in text
 
 
-def _pre_existing_case(run_cli, tmp_path, monkeypatch, runs, argv, add_code=0):
-    """Fake git's worktree calls and the one-file command. `runs` maps each red file to its run on the rebased tip
+def _pre_existing_case(run_cli, tmp_path, fake_processes, runs, argv, add_code=0):
+    """Answer git's worktree calls and the one-file command. `runs` maps each red file to its run on the rebased tip
     and on the pre-rebase sha, each `(exit, output)`; a file whose sha run is None is absent from that sha."""
     module = importlib.import_module("veri.suite_red_resume")
-    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
-    calls = []
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `run-one "$1"`\n')
+    fake = None
 
-    class Ran:
-        def __init__(self, returncode, stdout=""):
-            self.returncode, self.stdout, self.stderr = returncode, stdout, "fatal: invalid reference\n"
+    def add(line, **kwargs):
+        if add_code:
+            return (add_code, "", "fatal: invalid reference\n")
+        for name, (_, at_sha) in runs.items():
+            if at_sha is not None:
+                path = tmp_path / fake.argvs[-1][-2] / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("")
+        return (0, "", "")
 
-    def fake_run(args, **kwargs):
-        calls.append((list(args), kwargs.get("cwd")))
-        if args[:3] == ["git", "worktree", "add"]:
-            if add_code:
-                return Ran(add_code)
-            for name, (_, at_sha) in runs.items():
-                if at_sha is not None:
-                    path = tmp_path / args[-2] / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text("")
-            return Ran(0)
-        if args[:2] == ["sh", "-c"]:
-            tip, at_sha = runs[args[-1]]
-            return Ran(*(at_sha if kwargs.get("cwd") else tip))
-        return Ran(0)
+    def one_file(line, **kwargs):
+        tip, at_sha = runs[fake.argvs[-1][-1]]
+        return (*(at_sha if kwargs.get("cwd") else tip), "")
 
-    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    fake = fake_processes.answers({"git worktree add": add, "sh -c": one_file, "git": (0, "", "")})
     code, out, err = run_cli(module, ["pre-existing", *argv], cwd=tmp_path)
-    return code, out, err, calls
+    return code, out, err, [(argv_, kwargs.get("cwd")) for argv_, kwargs in fake.seen]
 
 
 def _red(*cases):
     return (2, "".join(f"FAILED {case} - assert 1 == 2\n" for case in cases) + "== 1 failed in 0.1s ==\n")
 
 
-def test_5127_pre_existing_exits_0_printing_each_case_red_on_the_tip_and_on_the_pre_rebase_sha_and_removes_its_worktree(run_cli, tmp_path, monkeypatch):
+def test_5127_pre_existing_exits_0_printing_each_case_red_on_the_tip_and_on_the_pre_rebase_sha_and_removes_its_worktree(run_cli, tmp_path, fake_processes):
     code, out, _, calls = _pre_existing_case(
-        run_cli, tmp_path, monkeypatch,
+        run_cli, tmp_path, fake_processes,
         {"tests/test_a.py": (_red("tests/test_a.py::test_x"), _red("tests/test_a.py::test_x", "tests/test_a.py::test_y")),
          "tests/test_b.py": (_red("tests/test_b.py::test_z"), _red("tests/test_b.py::test_z"))},
         ["abc1234", "tests/test_a.py", "tests/test_b.py"])
@@ -969,16 +963,16 @@ def test_5127_pre_existing_exits_0_printing_each_case_red_on_the_tip_and_on_the_
     assert (code, out) == (0, "tests/test_a.py::test_x\ntests/test_b.py::test_z\n")
     assert ["git", "worktree", "add", "--detach", ".tdd/pre-rebase-abc1234", "abc1234"] in [args for args, _ in calls]
     assert [(args, cwd) for args, cwd in calls if args[:2] == ["sh", "-c"]] == [
-        (["sh", "-c", 'make test TESTS="$1"', "sh", "tests/test_a.py"], None),
-        (["sh", "-c", 'make test TESTS="$1"', "sh", "tests/test_a.py"], ".tdd/pre-rebase-abc1234"),
-        (["sh", "-c", 'make test TESTS="$1"', "sh", "tests/test_b.py"], None),
-        (["sh", "-c", 'make test TESTS="$1"', "sh", "tests/test_b.py"], ".tdd/pre-rebase-abc1234")]
+        (["sh", "-c", 'run-one "$1"', "sh", "tests/test_a.py"], None),
+        (["sh", "-c", 'run-one "$1"', "sh", "tests/test_a.py"], ".tdd/pre-rebase-abc1234"),
+        (["sh", "-c", 'run-one "$1"', "sh", "tests/test_b.py"], None),
+        (["sh", "-c", 'run-one "$1"', "sh", "tests/test_b.py"], ".tdd/pre-rebase-abc1234")]
     assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
 
 
-def test_5127_pre_existing_exits_1_naming_a_new_red_case_in_a_file_already_red_on_the_pre_rebase_sha(run_cli, tmp_path, monkeypatch):
+def test_5127_pre_existing_exits_1_naming_a_new_red_case_in_a_file_already_red_on_the_pre_rebase_sha(run_cli, tmp_path, fake_processes):
     code, _, err, calls = _pre_existing_case(
-        run_cli, tmp_path, monkeypatch,
+        run_cli, tmp_path, fake_processes,
         {"tests/test_a.py": (_red("tests/test_a.py::test_x", "tests/test_a.py::test_new"), _red("tests/test_a.py::test_x"))},
         ["abc1234", "tests/test_a.py"])
 
@@ -987,9 +981,9 @@ def test_5127_pre_existing_exits_1_naming_a_new_red_case_in_a_file_already_red_o
     assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
 
 
-def test_5127_pre_existing_exits_1_naming_a_red_case_of_a_file_green_on_the_pre_rebase_sha(run_cli, tmp_path, monkeypatch):
+def test_5127_pre_existing_exits_1_naming_a_red_case_of_a_file_green_on_the_pre_rebase_sha(run_cli, tmp_path, fake_processes):
     code, _, err, calls = _pre_existing_case(
-        run_cli, tmp_path, monkeypatch,
+        run_cli, tmp_path, fake_processes,
         {"tests/test_a.py": (_red("tests/test_a.py::test_x"), _red("tests/test_a.py::test_x")),
          "tests/test_b.py": (_red("tests/test_b.py::test_z"), (0, "== 3 passed in 0.1s ==\n"))},
         ["abc1234", "tests/test_a.py", "tests/test_b.py"])
@@ -999,18 +993,18 @@ def test_5127_pre_existing_exits_1_naming_a_red_case_of_a_file_green_on_the_pre_
     assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
 
 
-def test_5127_pre_existing_exits_1_when_no_red_file_is_red_again_on_the_tip_so_nothing_is_shown_pre_existing(run_cli, tmp_path, monkeypatch):
+def test_5127_pre_existing_exits_1_when_no_red_file_is_red_again_on_the_tip_so_nothing_is_shown_pre_existing(run_cli, tmp_path, fake_processes):
     code, out, err, _ = _pre_existing_case(
-        run_cli, tmp_path, monkeypatch, {"tests/test_a.py": ((0, "== 3 passed ==\n"), _red("tests/test_a.py::test_x"))},
+        run_cli, tmp_path, fake_processes, {"tests/test_a.py": ((0, "== 3 passed ==\n"), _red("tests/test_a.py::test_x"))},
         ["abc1234", "tests/test_a.py"])
 
     assert (code, out) == (1, "")
     assert "no case is red on the rebased tip" in err
 
 
-def test_5127_pre_existing_counts_a_red_file_the_pre_rebase_sha_does_not_hold_as_new_without_running_it_there(run_cli, tmp_path, monkeypatch):
+def test_5127_pre_existing_counts_a_red_file_the_pre_rebase_sha_does_not_hold_as_new_without_running_it_there(run_cli, tmp_path, fake_processes):
     code, _, err, calls = _pre_existing_case(
-        run_cli, tmp_path, monkeypatch,
+        run_cli, tmp_path, fake_processes,
         {"tests/test_a.py": (_red("tests/test_a.py::test_x"), _red("tests/test_a.py::test_x")),
          "tests/test_new.py": (_red("tests/test_new.py::test_n"), None)},
         ["abc1234", "tests/test_a.py", "tests/test_new.py"])
@@ -1027,19 +1021,19 @@ def test_5127_pre_existing_counts_a_red_file_the_pre_rebase_sha_does_not_hold_as
     (2, "make: *** [test] Error 2\n"),
 ], ids=["no-cases-collected", "collection-error", "refused-leg"])
 @pytest.mark.parametrize("where", ["tip", "pre-rebase"])
-def test_5127_pre_existing_exits_2_on_a_run_that_names_no_failing_case_never_counting_it_red(run_cli, tmp_path, monkeypatch, broken, where):
+def test_5127_pre_existing_exits_2_on_a_run_that_names_no_failing_case_never_counting_it_red(run_cli, tmp_path, fake_processes, broken, where):
     red = _red("tests/test_a.py::test_x")
     runs = {"tests/test_a.py": (broken, red) if where == "tip" else (red, broken)}
-    code, out, err, calls = _pre_existing_case(run_cli, tmp_path, monkeypatch, runs, ["abc1234", "tests/test_a.py"])
+    code, out, err, calls = _pre_existing_case(run_cli, tmp_path, fake_processes, runs, ["abc1234", "tests/test_a.py"])
 
     assert (code, out) == (2, "")
     assert "tests/test_a.py" in err and "no failing case" in err
     assert calls[-1][0] == ["git", "worktree", "remove", "--force", ".tdd/pre-rebase-abc1234"]
 
 
-def test_5127_pre_existing_exits_2_when_git_cannot_add_the_pre_rebase_worktree_running_no_test(run_cli, tmp_path, monkeypatch):
+def test_5127_pre_existing_exits_2_when_git_cannot_add_the_pre_rebase_worktree_running_no_test(run_cli, tmp_path, fake_processes):
     code, out, err, calls = _pre_existing_case(
-        run_cli, tmp_path, monkeypatch, {"tests/test_a.py": (_red("tests/test_a.py::test_x"), None)},
+        run_cli, tmp_path, fake_processes, {"tests/test_a.py": (_red("tests/test_a.py::test_x"), None)},
         ["abc1234", "tests/test_a.py"], add_code=128)
 
     assert (code, out) == (2, "")
@@ -1047,12 +1041,12 @@ def test_5127_pre_existing_exits_2_when_git_cannot_add_the_pre_rebase_worktree_r
     assert [args for args, _ in calls if args[:2] == ["sh", "-c"]] == []
 
 
-def test_5127_pre_existing_exits_2_on_a_non_hex_sha_no_test_file_or_no_one_file_command(run_cli, tmp_path, monkeypatch):
-    bad_sha = _pre_existing_case(run_cli, tmp_path, monkeypatch, {}, ["HEAD~1", "tests/test_a.py"])
-    no_file = _pre_existing_case(run_cli, tmp_path, monkeypatch, {}, ["abc1234"])
+def test_5127_pre_existing_exits_2_on_a_non_hex_sha_no_test_file_or_no_one_file_command(run_cli, tmp_path, fake_processes):
+    bad_sha = _pre_existing_case(run_cli, tmp_path, fake_processes, {}, ["HEAD~1", "tests/test_a.py"])
+    no_file = _pre_existing_case(run_cli, tmp_path, fake_processes, {}, ["abc1234"])
     (tmp_path / "CLAUDE.md").unlink()
     module = importlib.import_module("veri.suite_red_resume")
-    no_line = run_cli(module, ["pre-existing", "abc1234", "tests/test_a.py"], cwd=tmp_path)
+    no_line = run_cli(module, ["pre-existing", "abc1234", "test_a.py"], cwd=tmp_path)
 
     assert (bad_sha[0], bad_sha[3]) == (2, [])
     assert (no_file[0], no_file[3]) == (2, [])
