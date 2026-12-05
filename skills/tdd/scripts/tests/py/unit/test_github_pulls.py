@@ -1,6 +1,7 @@
 """In-process cases for veri/github.py's pull request reads: open_pulls, pulls_in, open_pulls_text and closed_issues."""
 import importlib
 import json
+import subprocess
 
 import pytest
 
@@ -217,3 +218,35 @@ def test_gh_pr_create_posts_head_base_title_and_body_to_the_rest_pulls_route_and
     assert url == "https://github.com/o/r/pull/12"
     assert fake.argvs == [["gh", "api", "-X", "POST", "repos/{owner}/{repo}/pulls", "-f", "head=veri-install",
                            "-f", "base=main", "-f", "title=a title", "-f", "body=a body", "-q", ".html_url"]]
+
+
+def test_5145_draft_pr_pointer_comment_and_stack_recover_each_ask_for_the_pull_requests_of_their_branch(
+        monkeypatch, tmp_path):
+    fused, github, plan_publish, pointer_comment, stack_recover = (importlib.import_module("veri." + name) for name in (
+        "fused", "github", "plan_publish", "pointer_comment", "stack_recover"))
+    monkeypatch.chdir(tmp_path)
+    url = "https://github.com/o/r/pull/9"
+    asked = {"draft_pr": [], "pointer": [], "recover": []}
+
+    def run_script(name, *args, cwd=None, env=None, **kw):
+        asked["draft_pr"].append(args)
+        return 0, url + "\n", ""
+
+    def gh_api(caller, pages):
+        def answer(path, stderr=None):
+            asked[caller].append(path)
+            return subprocess.CompletedProcess(["gh"], 0, json.dumps(pages.pop(0) if pages else []), "")
+        return answer
+
+    monkeypatch.setattr(fused, "run_script", run_script)
+    plan_publish.draft_pr("7", str(tmp_path), {"default_branch": "main"}, "a title", 1, "tdd/7-x")
+    monkeypatch.setattr(github, "gh_api", gh_api("pointer", [[{"html_url": url, "head": {"ref": "tdd/7-x"}}]]))
+    pointer_comment.pr_url("tdd/7-x")
+    monkeypatch.setattr(github, "gh_api", gh_api("recover", [[{"html_url": url}]]))
+    stack_recover._drafted("8", "tdd/8-y", "stack")
+
+    assert asked == {
+        "draft_pr": [("api", "repos/{owner}/{repo}/pulls?head={owner}:tdd/7-x", "-q", ".[0].html_url // empty")],
+        "pointer": ["repos/{owner}/{repo}/pulls?state=all&per_page=100&head={owner}:tdd/7-x&page=%d" % page
+                    for page in (1, 2)],
+        "recover": ["repos/{owner}/{repo}/pulls?head={owner}:tdd/8-y"]}
