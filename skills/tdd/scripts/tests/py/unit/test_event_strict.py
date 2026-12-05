@@ -195,6 +195,18 @@ def test_4929_strict_accepts_a_bail_with_cause_route_unresolved(how, clone, tmp_
     assert code == 0, err
 
 
+def test_5161_strict_event_sh_accepts_a_park_line_with_or_without_blockers_and_refuses_a_question_not_yes_or_no(
+        clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    lines = [["cause=needs a decision", "blocked_by=12,34", "question=yes"],
+             ["cause=blocked", "blocked_by=", "question=no"],
+             ["cause=blocked", "blocked_by=", "question=maybe"]]
+
+    answers = [write("sh", clone, monkeypatch, run_cli, "park", fields) for fields in lines]
+
+    assert [code for code, _ in answers] == [0, 0, 2], [err for _, err in answers]
+
+
 def test_4712_strict_event_sh_refuses_a_deviated_event_without_its_rule_and_writes_one_that_names_it(
     clone, tmp_path, monkeypatch, run_cli
 ):
