@@ -24,8 +24,12 @@ def ran_conductor(command):
     lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
+    try:
+        words = list(lexer)
+    except ValueError:  # an unterminated quote: the shell refuses to run it, so it ran no conductor
+        return []
     numbers, at_command = [], True
-    for word, following in itertools.pairwise(lexer):
+    for word, following in itertools.pairwise(words):
         name = os.path.basename(word)
         if at_command and name == "run-conductor.sh" and following.isdigit():
             numbers.append(following)

@@ -535,3 +535,28 @@ def test_an_unreadable_stop_payload_exits_0_with_at_most_one_stderr_line_and_wri
     assert (code, out) == (0, "")
     assert len(err.splitlines()) <= 1
     assert list(home.iterdir()) == []
+
+
+def test_a_stop_payload_for_a_transcript_whose_only_tool_call_holds_an_unterminated_quote_appends_its_line_with_issues_empty(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    call = {"type": "tool_use", "id": "toolu_1", "name": "Bash", "input": {"command": 'echo "abc'}}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage, "content": [call]}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    line = json.loads((home / "sessions" / "abc-123.jsonl").read_text())
+    assert line["issues"] == ""
