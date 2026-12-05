@@ -41,6 +41,8 @@ def main(argv):
     with open(payload["transcript_path"]) as lines:
         rows = [json.loads(line) for line in lines]
     turns, _cache_read, dollars = priced_turns(rows)
+    if not turns:
+        return 0
     content = next(row["message"]["content"] for row in rows if row["type"] == "user")
     text = content if isinstance(content, str) else content[0]["text"]
     named = re.search("<command-name>(.*?)</command-name>", text)
