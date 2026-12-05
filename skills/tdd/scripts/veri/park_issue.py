@@ -88,7 +88,7 @@ def block_on(number, blockers):
 
 def read_question(argv):
     """(argv without `--question-file <path>`, "\\n" + the file's text, or "" without the flag); (None, why) when the
-    flag has no path, is repeated, or names a file that cannot be read."""
+    flag has no path, is repeated, or names a file that cannot be read or lacks one of QUESTION_HEADINGS."""
     if "--question-file" not in argv:
         return argv, ""
     at = argv.index("--question-file")
@@ -97,49 +97,60 @@ def read_question(argv):
         return None, "--question-file takes one path, once"
     try:
         with open(argv[at + 1], encoding="utf-8") as f:
-            return rest, "\n" + f.read()
+            question = "\n" + f.read()
     except OSError as e:
         return None, "cannot read the --question-file %s: %s" % (argv[at + 1], e.strerror or e)
     except UnicodeDecodeError as e:
         return None, ("cannot read the --question-file %s: not UTF-8 text (byte %d: %s)"
                       % (argv[at + 1], e.start, e.reason))
+    unfenced = [line for line, f in zip(question.splitlines(), markdown_sections.fenced_lines(question), strict=True)
+                if not f]
+    missing = [h for h in QUESTION_HEADINGS if h not in unfenced]
+    if missing:
+        return None, "the question file lacks the heading %s" % ", ".join(missing)
+    return rest, question
 
 
-def main(argv):
+def parse_args(argv):
+    """(the positional arguments, the question, the blockers or None), or None after saying on stderr which argument is
+    bad."""
     argv, question = read_question(argv)
     if argv is None:
         sys.stderr.write("park-issue.sh: %s\n" % question)
-        return 2
-    unfenced = [line for line, f in zip(question.splitlines(), markdown_sections.fenced_lines(question), strict=True)
-                if not f]
-    missing = [h for h in QUESTION_HEADINGS if question and h not in unfenced]
-    if missing:
-        sys.stderr.write("park-issue.sh: the question file lacks the heading %s\n" % ", ".join(missing))
-        return 2
+        return None
     argv, blocker = split_blocker(argv)
     if argv is None:
         sys.stderr.write("park-issue.sh: --blocked-by takes a comma-separated list <n>[,<n>…]\n")
         sys.stderr.write(USAGE)
-        return 2
+        return None
     if len(argv) not in (3, 4):
         sys.stderr.write("park-issue.sh: too many arguments\n" if len(argv) > 4 else "")
         sys.stderr.write(USAGE)
-        return 2
+        return None
     number, cause, unblock = argv[:3]
     if not number.strip("0") or not number.isascii():
         sys.stderr.write("park-issue.sh: bad issue number %s\n" % number)
-        return 2
+        return None
     for bad, name in ((not number.isdigit(), "issue number"), (not cause, "cause"), (not unblock, "unblock")):
         if bad:
             sys.stderr.write("park-issue.sh: bad %s\n" % name)
-            return 2
+            return None
     pr_url = len(argv) == 4 and re.fullmatch(r"https://github\.com/([^/]+/[^/]+)/pull/[1-9][0-9]*", argv[3])
     if len(argv) == 4 and not (pr_url and origin_slug() == pr_url.group(1) or re.fullmatch(r"[1-9][0-9]*", argv[3])):
         sys.stderr.write(USAGE)
-        return 2
+        return None
     if number in (blocker or []):
         sys.stderr.write("park-issue.sh: an issue cannot be blocked by itself\n")
+        return None
+    return argv, question, blocker
+
+
+def main(argv):
+    parsed = parse_args(argv)
+    if parsed is None:
         return 2
+    argv, question, blocker = parsed
+    number, cause, unblock = argv[:3]
     try:
         labelled = github.gh_label_exists("parked")
     except github.NoAnswer:
