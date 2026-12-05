@@ -127,7 +127,7 @@ def preflight_and_launch(argv, claim=None):
     if status is not None:
         return status
     if carried:
-        mode = carried_stage(issue, base, head_rev, carried)
+        mode = adopt_carried_pin(issue, base, head_rev, carried)
         if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
@@ -226,16 +226,6 @@ def fetch_origin(base):
         sys.stderr.write("run-conductor: fetch of origin failed in '%s'"
                          " — refusing to run a skill that may be stale\n" % base)
         return 2
-
-
-def carried_stage(issue, base, head_rev, carried):
-    """The launch's mode once the carried pin is adopted, its timeout with it, or rejected."""
-    mode = adopt_carried_pin(base, head_rev, carried, record_path(issue))
-    if mode == "resume":
-        # The timeout travels with the pin it was settled under:
-        # a rejected carry is a fresh launch in every respect.
-        restore_carried_timeout(issue)
-    return mode
 
 
 def pin_stage(issue, snap):
@@ -340,19 +330,23 @@ def carried_record(issue, name):
     return run_records.read(issue, name, root, fetch=not github_outage.git_operations_down(root))
 
 
-def adopt_carried_pin(base, head_rev, carried, record):
-    """The launch's mode once the <carried> pin is judged: "resume", its <record> written, when it is an ancestor of
-    <head_rev> (the skill clone's origin default) in <base>; else "first", with one stderr line naming it. refs/veri/*
-    lies outside the default branch's protection, so a pin anyone pushed there is honoured only when reviewed code
-    already holds it."""
+def adopt_carried_pin(issue, base, head_rev, carried):
+    """The launch's mode once the <carried> pin is judged: "resume", <issue>'s record and carried timeout written, when
+    it is an ancestor of <head_rev> (the skill clone's origin default) in <base>; else "first", with one stderr line
+    naming it. refs/veri/* lies outside the default branch's protection, so a pin anyone pushed there is honoured only
+    when reviewed code already holds it."""
     if git(base, "merge-base", "--is-ancestor", carried, head_rev,
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
                          " pinning fresh\n" % (carried, head_rev, base))
         return "first"
+    record = record_path(issue)
     os.makedirs(os.path.dirname(record), exist_ok=True)
     with open(record, "w") as out:
         out.write(carried + "\n")
+    # The timeout travels with the pin it was settled under:
+    # a rejected carry is a fresh launch in every respect.
+    restore_carried_timeout(issue)
     return "resume"
 
 
