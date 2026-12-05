@@ -61,7 +61,11 @@ def control_held_green(command):
 
 def run_both_bounded(control_fails, mutated_run):
     """The mutated run's result, or None, an exit 2, when the control run failed or either run outlived the bound."""
-    bound = int(tunables.get("VERI_MUTATION_PROBE_TIMEOUT"))
+    raw = tunables.get("VERI_MUTATION_PROBE_TIMEOUT")
+    if not tunables.parses("VERI_MUTATION_PROBE_TIMEOUT", raw):
+        sys.stderr.write(f"mutation-probe.sh: VERI_MUTATION_PROBE_TIMEOUT must be a whole number >= 1, not {raw}\n")
+        return None
+    bound = int(raw)
     run = "control"
     try:
         if control_fails(bound):

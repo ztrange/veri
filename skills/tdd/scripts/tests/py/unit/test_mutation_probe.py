@@ -470,3 +470,18 @@ def test_5157_with_the_probe_timeout_unset_a_run_that_never_returns_is_refused_n
     code, out, err = run_cli(mutation_probe, [str(target), "alpha", "beta", "--", "check"])
     assert (code, err) == (2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n")
     assert target.read_text() == "alpha\n"
+
+
+@pytest.mark.parametrize("bound", ["0", "abc", "1.5"])
+def test_5157_a_probe_timeout_that_is_not_a_whole_number_of_at_least_1_is_refused_naming_it_before_any_run(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path, bound
+):
+    monkeypatch.chdir(tmp_path)
+    target = tmp_path / "target.py"
+    target.write_text("alpha\n")
+    fake = fake_processes.answers({"check": (0, "", "")})
+    code, out, err = run_cli(
+        mutation_probe, [str(target), "alpha", "beta", "--", "check"], env={"VERI_MUTATION_PROBE_TIMEOUT": bound}
+    )
+    assert (code, "VERI_MUTATION_PROBE_TIMEOUT" in err, fake.calls) == (2, True, []), err
+    assert target.read_text() == "alpha\n"
