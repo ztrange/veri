@@ -59,21 +59,22 @@ def contradictions(unit, rows):
             ran = leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
                               env=grade_prose.grader_env(grade_prose.grader_model()))
             if ran.returncode:
-                answers, miss = [], "its leaf exited %d" % ran.returncode
+                miss = "its leaf exited %d" % ran.returncode
                 continue
             with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
                 reply = extract(log.read())
             answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
-            if answers:
+            unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
+            if not answers:
+                miss = "its reply has no CONTRADICTION: line"
+            elif unreadable:
+                miss = "CONTRADICTION:" + unreadable[0]
+            else:
                 break
-            miss = "its reply has no CONTRADICTION: line"
+        else:
+            return [no_answer + miss]
     finally:
         os.unlink(f.name)
-    if not answers:
-        return [no_answer + miss]
-    unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
-    if unreadable:
-        return [no_answer + "CONTRADICTION:" + unreadable[0]]
     return ["%s: new row %s contradicts held row %s" % (unit, new, old)
             for new, old in re.findall(r"^CONTRADICTION: (\S+) (\S+)$", reply, re.M)]
 
