@@ -7,6 +7,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import commit_all, new_repo
+
 
 @pytest.fixture
 def timed_test_run():
@@ -83,3 +85,19 @@ def test_cli_from_another_working_directory_answers_as_in_place_with_its_one_tes
     records = _read_events(far)
     assert [(r["event"], r["status"]) for r in records] == [("test-run", "5")]
     assert sorted(p.name for p in tmp_path.iterdir()) == ["far", "here"]
+
+
+@pytest.mark.process("real git comparing the trees and a real sh -c run as the wrapped command")
+def test_issue_5135_a_green_run_that_creates_an_untracked_file_and_edits_a_tracked_one_records_nothing(
+        tmp_path, run_cli, timed_test_run):
+    root = new_repo(tmp_path / "repo")
+    commit_all(root, "c", **{".gitignore": ".tdd/\n", "tracked": "t\n"})
+    starts = tmp_path / "starts"
+    argv = ["fast", "", "sh", "-c", 'echo ran >> "$1"; echo x > artifact; echo edited >> tracked', "sh", str(starts)]
+
+    first = run_cli(timed_test_run, argv, cwd=root)
+    recorded = (root / ".tdd" / "test-records" / "repo.json").exists()
+    second = run_cli(timed_test_run, argv, cwd=root)
+
+    assert (first[0], second[0], recorded) == (0, 0, False)
+    assert ("reused the green run" in second[1], starts.read_text()) == (False, "ran\nran\n")
