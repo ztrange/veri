@@ -294,3 +294,14 @@ def test_5159_strict_event_sh_refuses_a_vish_handback_naming_an_undeclared_outco
 
     assert code == 2, err
     assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []
+
+
+def test_5159_strict_event_sh_appends_a_vish_takeover_naming_its_hand_mode_to_the_issues_journal(clone, tmp_path, monkeypatch, run_cli):
+    import json
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["vish-takeover", "mode=hand"], env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 0, err
+    journal = tmp_path / "runs" / "acme-widgets" / "7.jsonl"
+    assert [(line["event"], line["mode"]) for line in map(json.loads, journal.read_text().splitlines())] == [("vish-takeover", "hand")]
