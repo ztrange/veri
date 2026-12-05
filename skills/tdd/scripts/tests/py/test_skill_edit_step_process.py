@@ -1,5 +1,6 @@
 """Cases for skill-edit-step.sh that start the real entry point against a real git repository and a stub claude."""
 import json
+import os
 import subprocess
 
 import pytest
@@ -47,7 +48,8 @@ def test_changed_ids_that_already_pass_launch_no_author_and_commit_the_list_and_
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "unit.md"], cwd=repo, capture_output=True, text=True, env=env)
@@ -111,7 +113,8 @@ def test_a_failing_changed_id_launches_an_author_leaf_under_the_author_role_whos
     claude = tmp_path / "claude"
     claude.write_text(STUB_MODEL)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -169,7 +172,8 @@ def test_changed_ids_that_pass_with_an_unchanged_id_failing_make_no_commit_befor
     claude = tmp_path / "claude"
     claude.write_text(STUB_UNCHANGED_FAILS)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -219,7 +223,8 @@ def test_a_grader_that_gives_no_parseable_verdict_exits_2(tmp_path):
     claude = tmp_path / "claude"
     claude.write_text(STUB_UNPARSEABLE)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "unit.md"], cwd=repo, capture_output=True, text=True, env=env)
@@ -269,7 +274,8 @@ def test_an_author_leaf_whose_supervisor_exits_2_exits_2_without_grading_again_o
     claude = tmp_path / "claude"
     claude.write_text(STUB_AUTHOR_KILLED)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_STUCK_RETRIES": "0", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -320,7 +326,8 @@ def test_an_attempt_that_grades_pass_but_whose_author_touched_graded_is_rejected
     claude = tmp_path / "claude"
     claude.write_text(STUB_AUTHOR_TOUCHES_GRADED)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "VERI_SKILL_EDIT_BUDGET": "1",
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -354,7 +361,8 @@ def test_an_attempt_that_grades_pass_and_passes_the_guard_commits_list_prose_and
     claude = tmp_path / "claude"
     claude.write_text(STUB_AUTHOR_EDITS_PROSE)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -382,7 +390,8 @@ def test_a_bad_veri_skill_edit_budget_exits_2_from_validating_it_when_every_othe
     claude = tmp_path / "claude"
     claude.write_text(STUB_ALWAYS_REJECT)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_SKILL_EDIT_BUDGET": "many",
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -410,7 +419,8 @@ def test_a_unit_holding_its_own_requirements_table_with_no_list_beside_it_has_th
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/vdev/SKILL.md"], cwd=repo, capture_output=True,
@@ -434,7 +444,8 @@ def test_a_requirements_heading_naming_no_existing_unit_and_not_marked_new_exits
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: unit")
     (repo / "issue.md").write_text("## Requirements\n\n### skills/missing/SKILL.md\n\n" + ROWS)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/vdev/SKILL.md"], cwd=repo, capture_output=True,
@@ -528,7 +539,8 @@ def test_a_unit_with_no_requirements_list_against_an_issue_with_no_requirements_
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "unit.md"], cwd=repo, capture_output=True, text=True, env=env)
@@ -555,7 +567,8 @@ def test_an_issue_rewording_one_row_of_a_unit_below_the_root_with_its_path_secti
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/vdev/SKILL.md"], cwd=repo, capture_output=True,
@@ -582,7 +595,8 @@ def test_a_new_unit_from_a_path_new_heading_gets_a_requirements_md_section_heade
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/new-skill/SKILL.md"], cwd=repo, capture_output=True,
@@ -607,7 +621,8 @@ def test_a_new_unit_from_a_path_new_heading_is_graded_and_signed_exiting_0_or_3_
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/new-skill/SKILL.md"], cwd=repo, capture_output=True,
@@ -637,7 +652,8 @@ def test_a_unit_with_no_table_beside_a_requirements_md_holding_only_another_unit
     claude = tmp_path / "claude"
     claude.write_text(GRADER + "echo run >> '%s'\n" % launched)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/vdev/SKILL.md"], cwd=repo, capture_output=True,
@@ -662,7 +678,8 @@ def test_a_path_new_heading_for_a_unit_in_a_directory_that_does_not_exist_yet_is
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/new-skill/SKILL.md"], cwd=repo, capture_output=True,
@@ -691,7 +708,8 @@ def test_an_issue_rewording_and_adding_rows_edits_only_the_path_section_leaving_
     claude.write_text(GRADER.replace("A2: PASS - ok\\n", "A2: PASS - ok\\nA3: PASS - ok\\n")
                         .replace('"is_error":false,', '"is_error":false,"duration_ms":1,"duration_api_ms":1,"num_turns":1,"total_cost_usd":0,"usage":{"input_tokens":1,"output_tokens":1,"cache_read_input_tokens":0,"cache_creation_input_tokens":0},'))
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "issue.md", "skills/vdev/SKILL.md"], cwd=repo, capture_output=True,
@@ -753,7 +771,8 @@ def test_a_new_empty_unit_launches_the_author_before_any_grader_call_2072(tmp_pa
     claude = tmp_path / "claude"
     claude.write_text(STUB_ROLE_LOG)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -784,7 +803,8 @@ def run_on_a_new_skill(tmp_path, stub, extra_env=None):
     claude = tmp_path / "claude"
     claude.write_text(stub)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t", **(extra_env or {})}
 
@@ -820,7 +840,8 @@ def test_a_non_empty_existing_unit_is_graded_first_and_a_grader_that_passes_ever
     claude = tmp_path / "claude"
     claude.write_text(STUB_ROLE_LOG)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -854,7 +875,8 @@ def test_an_attempt_that_edits_the_unit_and_a_named_pin_file_commits_the_pin_fil
     claude = tmp_path / "claude"
     claude.write_text(STUB_AUTHOR_EDITS_PROSE_AND_PIN)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -889,7 +911,8 @@ def test_a_step_that_changes_a_checksum_pinned_unit_sentence_leaves_the_pin_matc
     claude = tmp_path / "claude"
     claude.write_text(STUB_AUTHOR_EDITS_PROSE_AND_REPINS)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -923,7 +946,8 @@ def test_an_added_step_refused_with_exit_2_leaves_git_status_porcelain_empty_223
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     signed = subprocess.run([str(STEP), "issue.md", "unit.md"], cwd=repo, capture_output=True, text=True, env=env)
@@ -950,7 +974,8 @@ def test_an_added_step_on_a_unit_whose_own_table_has_no_rows_refused_with_exit_2
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
     ran = subprocess.run([str(STEP), "--added", "reword the widget", "issue.md", "unit.md"], cwd=repo,
@@ -1096,7 +1121,8 @@ def test_the_skill_edit_step_insert_appends_for_a_graded_pinned_red_amends_the_l
     claude = tmp_path / "claude"
     claude.write_text(STUB_MODEL)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
     base = git(repo, "rev-list", "--count", "HEAD")
@@ -1118,7 +1144,8 @@ def test_an_added_step_on_a_pass_unit_signs_it_when_graded_has_only_another_unit
     claude = tmp_path / "claude"
     claude.write_text(GRADER)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     seen = {}
     for name, graded in (("other_line", "other.md 0123456789ab 2020-01-01 g1 t1\n"), ("no_file", None)):
@@ -1165,7 +1192,8 @@ def test_a_unit_whose_prose_and_requirements_are_already_present_exits_3_and_the
     claude.chmod(0o755)
     spec = tmp_path / "spec.md"
     spec.write_text("spec\n")
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_ISSUE": "3404",
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -1212,7 +1240,8 @@ def test_an_added_step_that_runs_no_author_sends_the_trace_prompt_to_the_stub_be
         "\nanswer_trace\n",
         '\ncase "$prompt" in *"TRACED <id>"*) echo trace >> "$VERI_TEST_CAP/roles" ;; esac\nanswer_trace\n'))
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -1262,7 +1291,8 @@ def test_a_run_that_goes_to_the_author_sends_no_trace_prompt_to_the_stub_before_
     claude = tmp_path / "claude"
     claude.write_text(STUB_FAILS_THEN_AUTHOR)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_FAILS": fails, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -1318,7 +1348,8 @@ def run_added_with_no_author(tmp_path, stub, extra_env=None):
     claude = tmp_path / "claude"
     claude.write_text(stub)
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t", **(extra_env or {})}
 
@@ -1374,7 +1405,8 @@ def test_an_added_step_whose_rows_changed_only_by_id_and_no_sentence_launches_no
     claude = tmp_path / "claude"
     claude.write_text(STUB_ROLE_LOG.replace("\nanswer_trace\n", trace_answering(r"1s/.*/There is nothing to trace./p")))
     claude.chmod(0o755)
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_TEST_CAP": str(cap), "VERI_NO_VERDICT_RETRIES": "0",
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 

@@ -252,7 +252,8 @@ def test_a_child_process_given_a_hand_built_env_whose_path_holds_a_gh_outside_th
         stand_in.chmod(0o755)
 
         ran = subprocess.run(["/bin/sh", "-c", "gh issue view 1"], cwd=tmp_path, capture_output=True, text=True,
-                             env={"PATH": outside + ":/usr/bin:/bin"})
+                             env={"VERI_HOME": os.environ["VERI_HOME"],
+                                  "PATH": outside + ":/usr/bin:/bin"})
     finally:
         shutil.rmtree(outside)
 
@@ -274,7 +275,8 @@ def test_a_child_process_given_a_hand_built_env_whose_path_holds_a_curl_outside_
         stand_in.chmod(0o755)
 
         ran = subprocess.run(["/bin/sh", "-c", "curl http://example.invalid/"], cwd=tmp_path, capture_output=True, text=True,
-                             env={"PATH": outside + ":/usr/bin:/bin"})
+                             env={"VERI_HOME": os.environ["VERI_HOME"],
+                                  "PATH": outside + ":/usr/bin:/bin"})
     finally:
         shutil.rmtree(outside)
 

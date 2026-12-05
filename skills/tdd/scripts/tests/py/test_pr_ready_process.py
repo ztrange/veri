@@ -19,7 +19,8 @@ def run_from_zsh(tmp_path, gh_body, command):
     gh = bin_dir / "gh"
     gh.write_text('#!/bin/sh\necho "gh $*" >> "$CALLS"\n' + gh_body)
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "CALLS": str(calls), "VERI_GH_DRIVER": "auto", "VERI_POLL": "0"}
     ran = subprocess.run(["zsh", "-c", command, "zsh", str(SCRIPTS / "pr-ready.sh")],
                          capture_output=True, text=True, env=env, cwd=tmp_path)
@@ -87,7 +88,8 @@ def test_issue_2858_pr_ready_keeps_polling_while_the_remote_holds_the_sha_and_re
                   '  *--jq*) head -n 1 "$HEADS"; sed 1d "$HEADS" > "$HEADS.next"; mv "$HEADS.next" "$HEADS" ;;\n'
                   'esac\nexit 0\n')
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "CALLS": str(calls), "HEADS": str(heads), "VERI_GH_DRIVER": "auto", "VERI_POLL": "0"}
 
     ran = subprocess.run([str(SCRIPTS / "pr-ready.sh"), "42", new], cwd=repo, capture_output=True, text=True,
@@ -119,7 +121,8 @@ def test_issue_2858_pr_ready_falls_through_to_the_poll_and_exits_2_when_the_orig
     gh = bin_dir / "gh"
     gh.write_text('#!/bin/sh\ncase "$*" in\n  *head.ref*) echo feature ;;\n  *--jq*) echo %s ;;\nesac\nexit 0\n' % old)
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "VERI_GH_DRIVER": "auto", "VERI_POLL": "0"}
 
     ran = subprocess.run([str(SCRIPTS / "pr-ready.sh"), "42", new], cwd=tmp_path, capture_output=True, text=True,
@@ -152,7 +155,8 @@ def test_issue_2858_pr_ready_falls_through_to_the_poll_and_exits_2_when_the_orig
     gh = bin_dir / "gh"
     gh.write_text('#!/bin/sh\ncase "$*" in\n  *head.ref*) echo feature ;;\n  *--jq*) echo %s ;;\nesac\nexit 0\n' % old)
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "VERI_GH_DRIVER": "auto", "VERI_POLL": "0"}
 
     ran = subprocess.run([str(SCRIPTS / "pr-ready.sh"), "42", new], cwd=repo, capture_output=True, text=True,
@@ -186,7 +190,8 @@ def test_issue_2858_pr_ready_falls_through_to_the_poll_and_exits_2_when_the_bran
     gh = bin_dir / "gh"
     gh.write_text('#!/bin/sh\ncase "$*" in\n  *head.ref*) exit 1 ;;\n  *--jq*) echo %s ;;\nesac\nexit 0\n' % old)
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "VERI_GH_DRIVER": "auto", "VERI_POLL": "0"}
 
     ran = subprocess.run([str(SCRIPTS / "pr-ready.sh"), "42", new], cwd=repo, capture_output=True, text=True,
@@ -223,7 +228,8 @@ def test_issue_2858_pr_ready_exits_2_without_sleeping_when_the_remote_branch_hol
     gh.write_text('#!/bin/sh\necho "gh $*" >> "$CALLS"\n'
                   'case "$*" in\n  *head.ref*) echo feature ;;\n  *--jq*) echo %s ;;\nesac\nexit 0\n' % old)
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "CALLS": str(calls), "VERI_GH_DRIVER": "auto", "VERI_POLL": "1000"}
 
     try:
@@ -268,7 +274,8 @@ def test_issue_2858_pr_ready_asks_the_remote_only_on_the_first_mismatched_read_n
                   '    if [ "$(wc -l < "$READS")" -eq 2 ]; then %s --git-dir "$BARE" update-ref refs/heads/feature %s; fi\n'
                   '    echo %s ;;\nesac\nexit 0\n' % (git, old, old))
     gh.chmod(0o755)
-    env = {"PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.pathsep.join([str(bin_dir), os.path.dirname(shutil.which("bash")), "/usr/bin", "/bin"]),
            "READS": str(reads), "BARE": str(bare), "VERI_GH_DRIVER": "auto", "VERI_POLL": "0"}
 
     ran = subprocess.run([str(SCRIPTS / "pr-ready.sh"), "42", new], cwd=repo, capture_output=True, text=True,

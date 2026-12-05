@@ -1,4 +1,5 @@
 """A rebase whose only conflict is in a GRADED file, resolved with the branch side, then regraded by the SKILL.md block."""
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -29,7 +30,8 @@ def test_2575_a_graded_conflict_resolved_with_the_branch_side_is_re_signed_by_th
     skill = (SCRIPTS.parents[2] / "skills" / "tdd" / "DRAFT-PR.md").read_text()
     draft = skill[skill.index("each unit the run signed whose signature is not current"):]
     block = re.search(r"```\n(.*?)```", draft, re.S).group(1).replace("<default>", "main")
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
            "GIT_EDITOR": "true"}
     work = tmp_path / "work"
@@ -87,7 +89,8 @@ def test_4429_the_regrade_block_regrades_branch_signed_heading_units_decoded_and
     skill = (SCRIPTS.parents[2] / "skills" / "tdd" / "DRAFT-PR.md").read_text()
     draft = skill[skill.index("each unit the run signed whose signature is not current"):]
     block = re.search(r"```\n(.*?)```", draft, re.S).group(1).replace("<default>", "main")
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     work = tmp_path / "work"
     (work / "skills" / "tdd").mkdir(parents=True)

@@ -1,5 +1,6 @@
 """PRD 026.8: the role scripts, run as the shims they are, refuse `coord` and leave its state files alone (CR1,
 CR5); no tracked file under skills/tdd outside its tests names the retired role (CR7)."""
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -34,7 +35,8 @@ def test_issue_4103_a_role_script_given_coord_exits_2_with_its_usage_and_leaves_
 
     done = subprocess.run([str(SCRIPTS / shim), *argv], cwd=tmp_path, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, timeout=20,
-                          env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+                          env={"VERI_HOME": os.environ["VERI_HOME"],
+                               "PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
                                "VERI_POLL": "0.05", "CLAUDE_CODE_SESSION_ID": "sess-1"})
 
     after = {p.name: p.read_text() for p in tdd.iterdir()}

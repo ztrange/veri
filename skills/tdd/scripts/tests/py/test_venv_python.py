@@ -1,3 +1,4 @@
+import os
 import pathlib
 import shutil
 import subprocess
@@ -26,7 +27,8 @@ def test_venv_dir_is_veri_venv_or_home_default_and_venv_python_is_its_executable
     for stub in stubs:
         stub.write_text("#!/bin/sh\n")
         stub.chmod(0o755)
-    env = {"HOME": str(home), "PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"),
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "HOME": str(home), "PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"),
            "VENV": str(venv), "ABSENT": str(absent)}
     done = subprocess.run([shutil.which("bash"), "-c", PROBES], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
@@ -47,7 +49,8 @@ def test_2623_venv_python_refuses_a_dangling_venv_interpreter_instead_of_falling
     fallback.chmod(0o755)
     interpreter = venv / "bin" / "python3"
     interpreter.symlink_to(tmp_path / "gone")
-    env = {"PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"), "VERI_VENV": str(venv)}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"), "VERI_VENV": str(venv)}
     done = subprocess.run([shutil.which("bash"), "-c", 'source "$LIB"; venv_python'], env=env,
                           capture_output=True, text=True)
     assert done.returncode == 2, done.stdout
@@ -70,7 +73,8 @@ def test_2623_venv_python_refuses_a_venv_interpreter_that_is_a_regular_file_with
     interpreter = venv / "bin" / "python3"
     interpreter.write_text("#!/bin/sh\n")
     interpreter.chmod(0o644)
-    env = {"PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"), "VERI_VENV": str(venv)}
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"), "VERI_VENV": str(venv)}
     done = subprocess.run([shutil.which("bash"), "-c", 'source "$LIB"; venv_python'], env=env,
                           capture_output=True, text=True)
     assert done.returncode == 2, done.stdout

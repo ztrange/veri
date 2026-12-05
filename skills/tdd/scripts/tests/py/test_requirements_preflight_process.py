@@ -1,5 +1,6 @@
 """Process cases for veri/requirements_preflight.py, the module requirements-preflight.sh is a shim over."""
 import json
+import os
 import shlex
 import subprocess
 
@@ -41,7 +42,8 @@ def grader_stub(tmp_path, reply, status=0):
                       "printf '%s\\n' " + shlex.quote(json.dumps(
                           {"type": "result", "subtype": "success", "is_error": False, "result": reply}))
                           + "\nexit %d\n" % status)
-    return {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+    return {"VERI_HOME": os.environ["VERI_HOME"],
+            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
             "CLAUDE_BIN": str(claude), "VERI_TEST_STUB_RECORD": str(tmp_path / "record.txt")}
 
 

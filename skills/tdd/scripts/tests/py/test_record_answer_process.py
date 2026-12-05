@@ -1,5 +1,6 @@
 """The entry-point contract of record-answer.sh, through a real process and a gh stub that records every call; its
 logic is tested in-process, in tests/py/unit/test_record_answer.py."""
+import os
 import subprocess
 
 import pytest
@@ -25,7 +26,8 @@ def run(tmp_path, *argv):
     (tmp_path / "work").mkdir()
     ran = subprocess.run([str(SCRIPTS / "record-answer.sh"), *argv], cwd=tmp_path / "work", capture_output=True, text=True,
                          stdin=subprocess.DEVNULL,
-                         env={"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
                               "HOME": str(tmp_path / "home"), "VERI_VENV": INTERPRETER_VENV, "GH_LOG": str(tmp_path / "gh.log"),
                               "PYTHONDONTWRITEBYTECODE": "1"})
     return ran.returncode, ran.stdout, ran.stderr, (tmp_path / "gh.log").read_text()

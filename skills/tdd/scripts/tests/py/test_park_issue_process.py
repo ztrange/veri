@@ -1,6 +1,7 @@
 """Cases for park-issue.sh that start a real process: the entry point, and the cases whose PR argument has the module
 read a real git origin. The module's other logic is tested in-process, in tests/py/unit/test_park_issue.py."""
 import importlib
+import os
 import subprocess
 
 import pytest
@@ -24,7 +25,8 @@ def run(tmp_path, *argv):
     (bin_dir / "gh").chmod(0o755)
     ran = subprocess.run([str(SCRIPTS / "park-issue.sh"), *argv], cwd=tmp_path, capture_output=True, text=True,
                          stdin=subprocess.DEVNULL,
-                         env={"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
                               "GH_LOG": str(tmp_path / "gh.log"), "PYTHONDONTWRITEBYTECODE": "1"})
     return ran.returncode, ran.stdout, ran.stderr
 
@@ -77,7 +79,8 @@ def test_park_issue_labels_the_pr_parked_through_the_number_path_when_given_a_pr
     ran = subprocess.run([str(SCRIPTS / "park-issue.sh"), "7", "held for review", "a human merges",
                           "https://github.com/ztrange/veri/pull/12"],
                          cwd=repo, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                         env={"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
                               "GH_LOG": str(log), "PYTHONDONTWRITEBYTECODE": "1"})
 
     recorded = log.read_text()
@@ -98,7 +101,8 @@ def test_park_issue_with_a_pr_url_for_another_repository_exits_2_with_usage_and_
     repo.mkdir()
     for git_args in (["init", "-q"], ["remote", "add", "origin", "https://github.com/ztrange/veri.git"]):
         subprocess.run(["git", *git_args], cwd=repo, check=True, capture_output=True)
-    env = {"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
            "GH_LOG": str(log), "PYTHONDONTWRITEBYTECODE": "1"}
 
     for url in ("https://github.com/some-other-org/veri/pull/12", "https://github.com/ztrange/some-other-repo/pull/12"):
@@ -122,7 +126,8 @@ def test_park_issue_with_a_pr_url_where_no_origin_can_be_read_exits_2_with_usage
     log.write_text("")
     bare = tmp_path / "no-repo"
     bare.mkdir()
-    env = {"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
            "GH_LOG": str(log), "PYTHONDONTWRITEBYTECODE": "1", "GIT_CEILING_DIRECTORIES": str(tmp_path)}
 
     ran = subprocess.run([str(SCRIPTS / "park-issue.sh"), "7", "held for review", "a human merges",
@@ -143,7 +148,8 @@ def test_park_issue_labels_the_pr_parked_when_the_origin_names_the_same_reposito
     gh.write_text(GH_STUB)
     gh.chmod(0o755)
     log = tmp_path / "gh.log"
-    env = {"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
            "GH_LOG": str(log), "PYTHONDONTWRITEBYTECODE": "1"}
 
     for n, origin in enumerate(("https://github.com/ztrange/veri.git", "git@github.com:ztrange/veri.git")):
@@ -175,7 +181,8 @@ def test_park_issue_with_a_pr_of_0_or_with_leading_zeros_exits_2_with_usage_and_
     repo.mkdir()
     for git_args in (["init", "-q"], ["remote", "add", "origin", "https://github.com/ztrange/veri.git"]):
         subprocess.run(["git", *git_args], cwd=repo, check=True, capture_output=True)
-    env = {"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
            "GH_LOG": str(log), "PYTHONDONTWRITEBYTECODE": "1"}
 
     for pr in ("0", "007", "https://github.com/ztrange/veri/pull/0", "https://github.com/ztrange/veri/pull/007"):
@@ -200,7 +207,8 @@ def test_park_issue_labels_the_pr_parked_and_records_its_url_when_given_a_pr_url
     repo.mkdir()
     for git_args in (["init", "-q"], ["remote", "add", "origin", "https://github.com/ztrange/veri.git"]):
         subprocess.run(["git", *git_args], cwd=repo, check=True, capture_output=True)
-    env = {"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
            "GH_LOG": str(log), "PYTHONDONTWRITEBYTECODE": "1"}
 
     for pr in ("https://github.com/ztrange/veri/pull/12", "12"):

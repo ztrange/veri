@@ -1,5 +1,6 @@
 """Process cases for veri/wait_leaf.py: the ones that start a real process; the small cases are in unit/test_wait_leaf.py.
 """
+import os
 import subprocess
 
 import pytest
@@ -16,7 +17,8 @@ def test_a_run_through_a_symlink_to_the_skills_directory_reads_the_working_direc
 
     ran = subprocess.run([str(tmp_path / "linked" / "tdd" / "scripts" / "wait-leaf.sh"), "via-link", "0"],
                          cwd=tmp_path / "caller", stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                         env={"PATH": "/usr/bin:/bin", "VERI_VENV": INTERPRETER_VENV, "VERI_POLL": "0"})
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "/usr/bin:/bin", "VERI_VENV": INTERPRETER_VENV, "VERI_POLL": "0"})
 
     assert (ran.returncode, ran.stdout, ran.stderr) == (1, "", "")
     assert not (SCRIPTS / ".tdd" / "via-link.exit").exists()

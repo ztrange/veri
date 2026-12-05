@@ -1,6 +1,7 @@
 """parked-issues.sh's entry point: the shim runs veri/parked_issues.py and passes its exit code and output through.
 The module's logic is tested in-process, in tests/py/unit/test_parked_issues.py."""
 import importlib
+import os
 import subprocess
 
 import pytest
@@ -30,7 +31,8 @@ def run(tmp_path, *argv, gh="#!/bin/sh\necho '[]'\n"):
     (bin_dir / "gh").chmod(0o755)
     ran = subprocess.run([str(SCRIPTS / "parked-issues.sh"), *argv], cwd=tmp_path, capture_output=True, text=True,
                          stdin=subprocess.DEVNULL,
-                         env={"PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
+                         env={"VERI_HOME": os.environ["VERI_HOME"],
+                              "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
                               "PYTHONDONTWRITEBYTECODE": "1"})
     return ran.returncode, ran.stdout, ran.stderr
 
