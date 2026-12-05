@@ -17,6 +17,13 @@ USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
 
 
+def put(path, content):
+    if content is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_bytes(content)
+
+
 def run_in_own_group(command, timeout, **kwargs):
     with subprocess.Popen(command, start_new_session=True, **kwargs) as process:
         try:
@@ -28,20 +35,14 @@ def run_in_own_group(command, timeout, **kwargs):
 
 
 def run_with(contents, command, **kwargs):
-    def set_content(path, content):
-        if content is None:
-            path.unlink(missing_ok=True)
-        else:
-            path.write_bytes(content)
-
     saved = {path: path.read_bytes() if path.exists() else None for path in contents}
     try:
         for path, content in contents.items():
-            set_content(path, content)
+            put(path, content)
         return run_keeping_journal(lambda: run_in_own_group(command, **kwargs))
     finally:
         for path, content in saved.items():
-            set_content(path, content)
+            put(path, content)
 
 
 def control_run_fails(contents, command, timeout):
