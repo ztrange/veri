@@ -824,7 +824,7 @@ The read of GitHub's status page behind `github-status.sh`; `github_outage` and 
 - `NoAnswer`: the status page gave no answer, or a knob is not a positive integer or `VERI_GITHUB_STATUS_URL` is not http(s); its message names the cause.
 
 ## github_outage
-The outage file `.tdd/github-outage` of the main working tree, behind `github-outage.sh`; `run_conductor`, `issue_worktree` and `preflight` ask whether it names a Git Operations outage, `preflight` whether it names Actions, and `plan_publish` and `pr_finish` whether it names Pull Requests.
+The outage file `.tdd/github-outage` of the main working tree, behind `github-outage.sh`; `run_conductor`, `issue_worktree` and `preflight` ask whether it names a Git Operations outage, `preflight_baseline` whether it names Actions, and `plan_publish` and `pr_finish` whether it names Pull Requests.
 - `components_named(root)`: the components the file's status lines name, each once, in first-seen order; None when there is no file.
 - `git_operations_down(root)`: whether the file names Git Operations and neither Issues nor API Requests, so git cannot reach origin while GitHub's API still could.
 - `pull_requests_down(wt)`: whether the file in the main working tree above worktree <wt> names Pull Requests, so no draft PR can be opened (ON8).
@@ -956,6 +956,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `prd_report`: report.sh's renderer, run in-process.
 - `preflight-refused.sh`: record that preflight refused an issue.
 - `preflight.sh`: the checks before a run starts.
+- `preflight_baseline`: preflight's baseline suite tiers and the settled lines it prints once they pass.
 - `preflight_readiness`: preflight's environment and readiness checks, with the permissions record.
 - `preflight_support`: the process helpers, pending wait and carried state `preflight`'s modules share.
 - `plan-publish.sh`: SKILL.md step 2's fixed tail once the plan is written, in one call.

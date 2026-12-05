@@ -1,16 +1,15 @@
 """preflight.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import json
-import math
 import os
 import re
 import sys
-import time
+import time  # noqa: F401
 import types
 
 import event
 import git
 import github_outage
+import preflight_baseline
 import preflight_readiness
 import preflight_support
 import ready_check  # noqa: F401
@@ -19,23 +18,20 @@ import run_pins
 import run_records
 import stack_branch
 import tunables
+from preflight_baseline import baseline_suite, finish
 from preflight_readiness import check_environment, check_readiness, today  # noqa: F401
 from preflight_support import (
     CARRIED,
     Stop,
     call,
-    carried_lines,
     checked,
-    detached,
+    detached,  # noqa: F401
     issue_body,
     label,  # noqa: F401
-    leased_push,
     load_pending,
     run_script,  # noqa: F401
-    save_pending,
     script,
     stopped,
-    wait_on,
 )
 
 USAGE = "usage: preflight.sh <n> <slug>"
@@ -50,8 +46,6 @@ STEPS = [
     (6, "leaf models parse"),
     (7, "size the hard timeout"),
 ]
-
-BASELINE_FULL_TIER = script("baseline-full-tier.sh")
 
 
 # The calls PREFLIGHT.md step 3 names for a worktree issue-worktree.sh handed back, in the order this script makes them
@@ -155,119 +149,6 @@ def set_up(n, slug, detect):
     return wt, fast, body_file
 
 
-def recorded_green(n, wt, fast, body_file, detect):
-    """Whether this machine records a green baseline of the tree under test with these commands."""
-    tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
-    full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
-    out = call(BASELINE_FULL_TIER, "--green", n, tree, fast, full, cwd=wt)[1]
-    return out.strip() == "skip"
-
-
-def ci_green(wt):
-    """Whether CI's `CI` workflow concluded `success` on a `push` of the commit under test. A `pull_request` run
-    reports the PR head's sha but tests the merge commit with its base, so it never vouches for this tree, and while
-    the main working tree's .tdd/github-outage names Actions no run is read."""
-    if "Actions" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or []):
-        return False
-    sha = call("git", "rev-parse", "HEAD", cwd=wt)[1].strip()
-    code, out, _ = call("gh", "run", "list", "--workflow", "CI", "--event", "push", "--commit", sha, "--limit", "1",
-                        "--json", "headSha,status,conclusion,event", cwd=wt)
-    if code != 0:
-        return False
-    try:
-        latest = json.loads(out)[0]
-        return ((latest["headSha"], latest["status"], latest["conclusion"], latest["event"])
-                == (sha, "completed", "success", "push"))
-    except (ValueError, LookupError, TypeError):
-        return False
-
-
-def start_fast(n, wt, fast, env):
-    fast_began = time.monotonic()
-    code = detached("preflight-fast-" + n, fast, wt, env)
-    if code == 3:
-        save_pending(wt, n, "fast", fast)
-    return fast_began, code
-
-
-def start_full(n, wt, fast, body_file, fast_began, code, detect, env):
-    if code == 3:
-        sys.stdout.write("waiting on preflight-fast-%s\n" % n)
-        return 3
-    if code != 0:
-        return stopped(3, "detach-command.sh wait", code)
-    baseline = 0 if fast_began is None else math.ceil(time.monotonic() - fast_began)
-    if CARRIED.get("rebased_from"):
-        leased_push(wt, CARRIED["rebased_from"])
-    if body_file is None:
-        body_file = issue_body(n, wt)
-    full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
-    verdict = checked(3, BASELINE_FULL_TIER, n, full, cwd=wt)
-    alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
-    began = time.monotonic()
-    reused = None
-    code = None
-    if verdict.split()[:1] == ["reuse"]:
-        reused = int(verdict.split()[1])
-    else:
-        code = detached("preflight-full-" + n, full, wt, env)
-    return baseline, full, alone, began, reused, code
-
-
-def full_result(n, wt, baseline, full, fast, alone, began, reused, code):
-    """(0, the full tier's seconds) once it passed or its time was reused; else (the exit code preflight stops with,
-    None)."""
-    if reused is not None:
-        return 0, reused
-    if code == 3:
-        save_pending(wt, n, "full", str(baseline), full, fast, alone)
-        sys.stdout.write("waiting on preflight-full-%s\n" % n)
-        return 3, None
-    if code != 0:
-        return stopped(3, "detach-command.sh wait", code), None
-    checked(3, script("full-tier-time.sh"), "--record", str(int(time.monotonic() - began)), full, cwd=wt)
-    return 0, math.ceil(time.monotonic() - began)
-
-
-def checked_models(wt):
-    """Steps 5 and 6: the tunables and budgets checked, then the leaf models; the exit code preflight stops with, else
-    the models of develop-red, revise-green and verify-green."""
-    for args in (("0",), ("--issue", "0")):
-        checked(5, script("refactor-budget.sh"), *args, cwd=wt, ok=(0, 3))
-    if "plan" in tunables.read("VERI_SKIP_VERIFY").replace(",", " ").split():
-        return stopped(5, "VERI_SKIP_VERIFY", 2)
-    effort = tunables.get("VERI_EFFORT_VERIFIER")
-    if effort and not tunables.parses("VERI_EFFORT_VERIFIER", effort):
-        return stopped(5, "VERI_EFFORT_VERIFIER", 2)
-    for name in ("VERI_MISSING_REROUTE_BUDGET", "VERI_QUALITY_REPAIRS"):
-        if not tunables.get(name).isdigit():
-            return stopped(5, name, 2)
-    checked(5, script("step-budget.sh"), cwd=wt)
-    checked(5, script("adjudicate.sh"), "--check-budget", cwd=wt)
-    return [checked(6, script("leaf-model.sh"), leaf, cwd=wt).strip()
-            for leaf in ("develop-red", "revise-green", "verify-green")]
-
-
-def finish(n, wt, baseline, full, fast, alone, reused, full_secs):
-    branch = checked(4, "gh", "api", "repos/{owner}/{repo}", "-q", ".default_branch", cwd=wt)
-    models = checked_models(wt)
-    if isinstance(models, int):
-        return models
-    timeout = checked(7, script("leaf-timeout.sh"), str(baseline), "--full", str(full_secs),
-                      *(("--reused",) if reused is not None else ()), cwd=wt)
-    lines = ["worktree=" + wt, "fast_cmd=" + fast, "full_cmd=" + full, "alone_cmd=" + alone,
-             "baseline=%d" % baseline, "full=%d" % full_secs,
-             "full_tier_mode=" + ("reuse" if reused is not None else "run"),
-             "default_branch=" + branch.strip(), "model_develop_red=" + models[0],
-             "model_revise_green=" + models[1], "model_verify_green=" + models[2], "timeout=" + timeout.strip(),
-             "run=" + CARRIED["run"], *carried_lines()]
-    text = "\n".join(lines) + "\n"
-    with open(run_dir.issue_file(wt, n, "-preflight"), "w") as f:
-        f.write(text)
-    sys.stdout.write(text)
-    return 0
-
-
 def main(argv):
     if len(argv) != 2:
         sys.stderr.write(USAGE + "\n")
@@ -324,66 +205,12 @@ def run(argv, wt):
                     got["full_secs"])
 
 
-def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
-    """Stage `baseline`: the fast tier, then the full tier (or its reused time), from wherever a waiting preflight left
-    them; 0 with `got` filled once both passed, else the exit code preflight stops with (3: still waiting)."""
-    if saved is not None:
-        tiers = resumed_tiers(n, wt, saved, detect, env)
-    else:
-        tiers = fresh_tiers(n, wt, fast, body_file, detect, env)
-    if isinstance(tiers, int):
-        return tiers
-    baseline, full, fast, alone, began, reused, code = tiers
-    code, full_secs = full_result(n, wt, baseline, full, fast, alone, began, reused, code)
-    got.update(baseline=baseline, full=full, fast=fast, alone=alone, reused=reused, full_secs=full_secs)
-    # Only a baseline whose fast tier ran green, in this call or one a wait carried over, is recorded: one skipped on
-    # CI's word or the record's never is, even once its full tier is waited on to green.
-    if code == 0 and CARRIED.get("fast_ran"):
-        tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
-        call(BASELINE_FULL_TIER, "--record-green", n, tree, fast, full, cwd=wt)
-    return code
-
-
-def resumed_tiers(n, wt, saved, detect, env):
-    """The tiers a waiting preflight saved: its full tier waited on, or its fast tier waited on and the full tier
-    started after it; (baseline, full, fast, alone, began, reused, code), else the exit code preflight stops with."""
-    if saved[0] == "full":
-        baseline, full, fast, alone = int(saved[1]), saved[2], saved[3], saved[4]
-        began = time.monotonic()
-        return baseline, full, fast, alone, began, None, wait_on("preflight-full-" + n, wt, env)
-    fast = saved[1]
-    fast_began = time.monotonic()
-    code = wait_on("preflight-fast-" + n, wt, env)
-    CARRIED["fast_ran"] = code == 0
-    return full_after(n, wt, fast, None, fast_began, code, detect, env)
-
-
-def fresh_tiers(n, wt, fast, body_file, detect, env):
-    """A fresh launch's tiers: the fast tier skipped on a recorded green or CI's word, else started, then the full tier
-    started after it; (baseline, full, fast, alone, began, reused, code), else the exit code preflight stops with."""
-    if recorded_green(n, wt, fast, body_file, detect) or ci_green(wt):
-        fast_began, code = None, 0
-    else:
-        fast_began, code = start_fast(n, wt, fast, env)
-        CARRIED["fast_ran"] = code == 0
-    return full_after(n, wt, fast, body_file, fast_began, code, detect, env)
-
-
-def full_after(n, wt, fast, body_file, fast_began, code, detect, env):
-    """`start_full` after the fast tier, its result carrying `fast`."""
-    started = start_full(n, wt, fast, body_file, fast_began, code, detect, env)
-    if isinstance(started, int):
-        return started
-    baseline, full, alone, began, reused, code = started
-    return baseline, full, fast, alone, began, reused, code
-
-
 class _Preflight(types.ModuleType):
     """An attribute set on preflight is set on each split-out module that defines the name too."""
 
     def __setattr__(self, name, value):
         super().__setattr__(name, value)
-        for module in (preflight_support, preflight_readiness):
+        for module in (preflight_support, preflight_readiness, preflight_baseline):
             if name in vars(module):
                 setattr(module, name, value)
 
