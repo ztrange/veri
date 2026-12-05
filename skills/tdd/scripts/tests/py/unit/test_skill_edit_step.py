@@ -895,6 +895,22 @@ def test_a_bare_row_id_new_to_the_unit_but_held_by_another_section_of_the_list_e
     assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
 
 
+def test_a_bare_row_the_unit_already_holds_under_another_id_is_neither_refused_nor_appended_again_though_another_section_now_holds_its_old_id_5151(tmp_path, skill_edit, run_cli):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    listing = ("## a.md\n\n" + table + "| EV182 | x | y |\n| EV184 | new | why |\n\n"
+               "## a.md#H\n\n" + table + "| EV183 | p | q |\n")
+    case = skill_edit(
+        unit=None, listing=listing,
+        issue="## Requirements\n\n### a.md\n\n" + table + "| EV183 | new | why |\n",
+        grade=[(1, "EV184: FAIL - no\n"), (0, "PASS\n")], guard=lambda *a: [])
+    (tmp_path / "a.md").write_text("Intro.\n\n## H\n\nBody.\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "a.md"])
+
+    assert (code, len(case.launched)) == (0, 1), (code, out, err)
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
+
+
 def test_apply_numbers_two_next_rows_of_one_prefix_in_issue_order_as_max_plus_1_then_max_plus_2_2262(tmp_path, skill_edit):
     skill_edit_step = _next_case_2262(
         skill_edit,

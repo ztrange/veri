@@ -132,8 +132,12 @@ def listed_texts(path, unit):
 def clashes(rows, path, unit):
     """The rows whose ID the unit holds with other text, save a row whose Requirement and Why it holds under any ID."""
     texts = listed_texts(path, unit)
-    held = _held_texts(requirements.read_lines(path), unit) if os.path.exists(path) else set()
+    held = _unit_held_texts(path, unit)
     return [r for r in rows if row_id(r) in texts and _row_text(r) != texts[row_id(r)] and _full_text(r) not in held]
+
+
+def _unit_held_texts(path, unit):
+    return _held_texts(requirements.read_lines(path), unit) if os.path.exists(path) else set()
 
 
 def _listed_ids(path, unit):
@@ -556,8 +560,10 @@ def _complaints(argv):
     if duplicated:
         return duplicated
     listed, sections = _listed_ids(path, unit), _id_sections(path)
+    held = _unit_held_texts(path, unit)
     foreign = ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
-               % (i, sections[i]) for i in map(row_id, issue_rows) if i in sections and i not in listed]
+               % (row_id(r), sections[row_id(r)]) for r in issue_rows
+               if row_id(r) in sections and row_id(r) not in listed and _full_text(r) not in held]
     if foreign:
         return foreign
     texts = listed_texts(path, unit)
