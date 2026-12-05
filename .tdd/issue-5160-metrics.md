@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5160
 
-Wall time for the issue: 12079 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 7971 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 6 of 16 planned.
+Steps done: 7 of 17 planned.
 Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.61 over 182 turns, in 4 sessions, on opus (estimate).
+Conductor own spending: $13.62 over 250 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 82832 tokens, largest 126277 tokens
 Conductor context: first turn 82832 tokens, largest 107205 tokens
@@ -19,7 +19,12 @@ Conductor context: first turn 118844 tokens, largest 118844 tokens
 Conductor context: first turn 119453 tokens, largest 120962 tokens
 Conductor context: first turn 121388 tokens, largest 126330 tokens
 Conductor context: first turn 82790 tokens, largest 154983 tokens
-Conductor context: first turn 82792 tokens, largest 193878 tokens
+Conductor context: first turn 82792 tokens, largest 194951 tokens
+Conductor context: first turn 82764 tokens, largest 107962 tokens
+Conductor context: first turn 108924 tokens, largest 110765 tokens
+Conductor context: first turn 111353 tokens, largest 112010 tokens
+Conductor context: first turn 112517 tokens, largest 144485 tokens
+Conductor context: first turn 145251 tokens, largest 168796 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -120,94 +125,160 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 92 | $0.05 | 154295 |
 | 93 | $0.04 | 154983 |
 | 94 | $0.52 | 82792 |
-| 95 | $0.04 | 85210 |
-| 96 | $0.02 | 85809 |
-| 97 | $0.04 | 89196 |
-| 98 | $0.10 | 98848 |
-| 99 | $0.09 | 107909 |
+| 95 | $0.05 | 85210 |
+| 96 | $0.03 | 85809 |
+| 97 | $0.05 | 89196 |
+| 98 | $0.11 | 98848 |
+| 99 | $0.10 | 107909 |
 | 100 | $0.03 | 108585 |
-| 101 | $0.06 | 113374 |
-| 102 | $0.03 | 113950 |
+| 101 | $0.07 | 113374 |
+| 102 | $0.04 | 113950 |
 | 103 | $0.05 | 116863 |
-| 104 | $0.03 | 117711 |
+| 104 | $0.04 | 117711 |
 | 105 | $0.05 | 120671 |
-| 106 | $0.04 | 122582 |
-| 107 | $0.06 | 127555 |
-| 108 | $0.04 | 129523 |
-| 109 | $0.04 | 131881 |
-| 110 | $0.04 | 133979 |
-| 111 | $0.03 | 134784 |
-| 112 | $0.03 | 135755 |
-| 113 | $0.03 | 136560 |
-| 114 | $0.03 | 137517 |
-| 115 | $0.03 | 138227 |
-| 116 | $0.03 | 138952 |
-| 117 | $0.04 | 140383 |
+| 106 | $0.05 | 122582 |
+| 107 | $0.07 | 127555 |
+| 108 | $0.05 | 129523 |
+| 109 | $0.06 | 131881 |
+| 110 | $0.05 | 133979 |
+| 111 | $0.04 | 134784 |
+| 112 | $0.04 | 135755 |
+| 113 | $0.04 | 136560 |
+| 114 | $0.05 | 137517 |
+| 115 | $0.04 | 138227 |
+| 116 | $0.04 | 138952 |
+| 117 | $0.05 | 140383 |
 | 118 | $0.04 | 141570 |
-| 119 | $0.04 | 142450 |
-| 120 | $0.04 | 143789 |
-| 121 | $0.03 | 144263 |
-| 122 | $0.04 | 145816 |
+| 119 | $0.05 | 142450 |
+| 120 | $0.05 | 143789 |
+| 121 | $0.04 | 144263 |
+| 122 | $0.05 | 145816 |
 | 123 | $0.04 | 146559 |
-| 124 | $0.04 | 147974 |
-| 125 | $0.03 | 148326 |
+| 124 | $0.05 | 147974 |
+| 125 | $0.04 | 148326 |
 | 126 | $0.04 | 149057 |
-| 127 | $0.03 | 149639 |
+| 127 | $0.05 | 149639 |
 | 128 | $0.04 | 150619 |
-| 129 | $0.03 | 151046 |
-| 130 | $0.03 | 151613 |
-| 131 | $0.03 | 152067 |
-| 132 | $0.05 | 154240 |
+| 129 | $0.04 | 151046 |
+| 130 | $0.05 | 151613 |
+| 131 | $0.04 | 152067 |
+| 132 | $0.06 | 154240 |
 | 133 | $0.04 | 155247 |
-| 134 | $0.04 | 155884 |
+| 134 | $0.05 | 155884 |
 | 135 | $0.04 | 156643 |
-| 136 | $0.04 | 157245 |
-| 137 | $0.03 | 157494 |
-| 138 | $0.03 | 157743 |
-| 139 | $0.03 | 157992 |
-| 140 | $0.04 | 158561 |
+| 136 | $0.05 | 157245 |
+| 137 | $0.04 | 157494 |
+| 138 | $0.04 | 157743 |
+| 139 | $0.04 | 157992 |
+| 140 | $0.05 | 158561 |
 | 141 | $0.04 | 159107 |
-| 142 | $0.04 | 159618 |
-| 143 | $0.04 | 161206 |
-| 144 | $0.05 | 163374 |
-| 145 | $0.04 | 164696 |
-| 146 | $0.04 | 165828 |
-| 147 | $0.04 | 166457 |
+| 142 | $0.05 | 159618 |
+| 143 | $0.05 | 161206 |
+| 144 | $0.06 | 163374 |
+| 145 | $0.05 | 164696 |
+| 146 | $0.05 | 165828 |
+| 147 | $0.05 | 166457 |
 | 148 | $0.04 | 166908 |
-| 149 | $0.04 | 167365 |
+| 149 | $0.05 | 167365 |
 | 150 | $0.05 | 168942 |
-| 151 | $0.04 | 169629 |
+| 151 | $0.05 | 169629 |
 | 152 | $0.05 | 171174 |
-| 153 | $0.04 | 171558 |
+| 153 | $0.05 | 171558 |
 | 154 | $0.04 | 171963 |
-| 155 | $0.04 | 172286 |
-| 156 | $0.04 | 172688 |
+| 155 | $0.05 | 172286 |
+| 156 | $0.05 | 172688 |
 | 157 | $0.04 | 172937 |
-| 158 | $0.04 | 173416 |
-| 159 | $0.04 | 174008 |
-| 160 | $0.04 | 174862 |
+| 158 | $0.05 | 173416 |
+| 159 | $0.05 | 174008 |
+| 160 | $0.05 | 174862 |
 | 161 | $0.04 | 175501 |
-| 162 | $0.04 | 176447 |
-| 163 | $0.04 | 177099 |
-| 164 | $0.05 | 178526 |
-| 165 | $0.04 | 179222 |
-| 166 | $0.04 | 179633 |
+| 162 | $0.05 | 176447 |
+| 163 | $0.05 | 177099 |
+| 164 | $0.06 | 178526 |
+| 165 | $0.05 | 179222 |
+| 166 | $0.05 | 179633 |
 | 167 | $0.04 | 179933 |
-| 168 | $0.04 | 180234 |
-| 169 | $0.04 | 180483 |
+| 168 | $0.05 | 180234 |
+| 169 | $0.05 | 180483 |
 | 170 | $0.04 | 180784 |
-| 171 | $0.04 | 181662 |
-| 172 | $0.04 | 181963 |
-| 173 | $0.04 | 182264 |
-| 174 | $0.04 | 182565 |
-| 175 | $0.04 | 183468 |
-| 176 | $0.04 | 183899 |
+| 171 | $0.05 | 181662 |
+| 172 | $0.05 | 181963 |
+| 173 | $0.05 | 182264 |
+| 174 | $0.05 | 182565 |
+| 175 | $0.05 | 183468 |
+| 176 | $0.05 | 183899 |
 | 177 | $0.04 | 184318 |
-| 178 | $0.05 | 186092 |
-| 179 | $0.04 | 187002 |
+| 178 | $0.06 | 186092 |
+| 179 | $0.06 | 187002 |
 | 180 | $0.05 | 188029 |
-| 181 | $0.08 | 193206 |
-| 182 | $0.04 | 193878 |
+| 181 | $0.09 | 193206 |
+| 182 | $0.05 | 193878 |
+| 183 | $0.06 | 194951 |
+| 184 | $0.52 | 82764 |
+| 185 | $0.04 | 85227 |
+| 186 | $0.07 | 90734 |
+| 187 | $0.05 | 94334 |
+| 188 | $0.07 | 100238 |
+| 189 | $0.03 | 100815 |
+| 190 | $0.04 | 102408 |
+| 191 | $0.04 | 103765 |
+| 192 | $0.02 | 103990 |
+| 193 | $0.03 | 104451 |
+| 194 | $0.05 | 107635 |
+| 195 | $0.03 | 107962 |
+| 196 | $0.04 | 108924 |
+| 197 | $0.03 | 109664 |
+| 198 | $0.03 | 110426 |
+| 199 | $0.03 | 110765 |
+| 200 | $0.03 | 111353 |
+| 201 | $0.03 | 111678 |
+| 202 | $0.03 | 112010 |
+| 203 | $0.04 | 112517 |
+| 204 | $0.05 | 115159 |
+| 205 | $0.07 | 119261 |
+| 206 | $0.09 | 125979 |
+| 207 | $0.06 | 129525 |
+| 208 | $0.05 | 130991 |
+| 209 | $0.04 | 131833 |
+| 210 | $0.04 | 132033 |
+| 211 | $0.04 | 132821 |
+| 212 | $0.04 | 133200 |
+| 213 | $0.05 | 133808 |
+| 214 | $0.04 | 134349 |
+| 215 | $0.04 | 135333 |
+| 216 | $0.05 | 136109 |
+| 217 | $0.04 | 137003 |
+| 218 | $0.04 | 137563 |
+| 219 | $0.05 | 137922 |
+| 220 | $0.04 | 138829 |
+| 221 | $0.04 | 139419 |
+| 222 | $0.05 | 140818 |
+| 223 | $0.05 | 142105 |
+| 224 | $0.05 | 142910 |
+| 225 | $0.04 | 143662 |
+| 226 | $0.05 | 144485 |
+| 227 | $0.04 | 145251 |
+| 228 | $0.03 | 145888 |
+| 229 | $0.04 | 146858 |
+| 230 | $0.03 | 147510 |
+| 231 | $0.04 | 148251 |
+| 232 | $0.04 | 149182 |
+| 233 | $0.04 | 149873 |
+| 234 | $0.04 | 150543 |
+| 235 | $0.03 | 150962 |
+| 236 | $0.03 | 151487 |
+| 237 | $0.04 | 153275 |
+| 238 | $0.07 | 158645 |
+| 239 | $0.04 | 159478 |
+| 240 | $0.04 | 160389 |
+| 241 | $0.04 | 161051 |
+| 242 | $0.03 | 161267 |
+| 243 | $0.03 | 161483 |
+| 244 | $0.04 | 162197 |
+| 245 | $0.03 | 162490 |
+| 246 | $0.05 | 165000 |
+| 247 | $0.04 | 165863 |
+| 248 | $0.06 | 168796 |
 
 #### Conductor comments, by family
 
@@ -232,15 +303,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 98 | 6.35 |
+| between | 133 | 8.62 |
 | plan | 8 | 0.41 |
-| develop-green | 16 | 0.59 |
-| verify-green | 16 | 0.52 |
-| verify-red | 4 | 0.12 |
+| develop-green | 20 | 0.76 |
+| verify-green | 20 | 0.68 |
+| verify-red | 4 | 0.13 |
 | preflight | 1 | 0.04 |
 | develop-cover | 1 | 0.04 |
 | develop-structural | 1 | 0.04 |
-| refactor-loop | 37 | 1.50 |
+| refactor-loop | 58 | 2.81 |
+| develop-red | 2 | 0.09 |
+| untimed | 2 | 0.00 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -248,37 +321,39 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 8 | 0 | 0 | 0 | 69 | 37 | 8 | 16 | 4877 | 10144 | 420802 | 1.10 |
-| plan | 5 | 2 | 2 | 0 | 535 | 312 | 39 | 54 | 44244 | 1761783 | 363594 | 1.53 |
-| red | 16 | 9 | 0 | 0 | 2375 | 363 | 126 | 206 | 51732 | 2818457 | 496131 | 2.04 |
-| green | 21 | 6 | 3 | 0 | 7025 | 664 | 162 | 300 | 92683 | 4906716 | 830576 | 3.60 |
-| red-missing | 2 | 0 | 0 | 0 | 106 | 41 | 13 | 24 | 6146 | 298946 | 56944 | 0.23 |
-| refactor | 9 | 0 | 1 | 0 | 700 | 260 | 49 | 92 | 32032 | 1212331 | 309855 | 1.42 |
+| contradiction | 10 | 0 | 0 | 0 | 83 | 45 | 10 | 20 | 5979 | 12680 | 526245 | 1.38 |
+| plan | 6 | 3 | 2 | 0 | 617 | 366 | 50 | 68 | 52012 | 2130069 | 440321 | 1.83 |
+| red | 25 | 15 | 0 | 0 | 3333 | 509 | 182 | 308 | 72224 | 4046227 | 732168 | 2.96 |
+| green | 39 | 9 | 6 | 0 | 9960 | 1107 | 260 | 488 | 149230 | 7688840 | 1376151 | 6.26 |
+| red-missing | 4 | 0 | 0 | 0 | 186 | 80 | 25 | 46 | 12253 | 579993 | 113073 | 0.46 |
+| refactor | 12 | 0 | 1 | 0 | 774 | 324 | 63 | 118 | 40389 | 1555252 | 409819 | 1.79 |
 | cover | 4 | 0 | 0 | 0 | 485 | 77 | 27 | 52 | 11359 | 635922 | 111797 | 0.46 |
 | structural | 4 | 0 | 0 | 0 | 160 | 81 | 26 | 38 | 11651 | 568119 | 124606 | 0.48 |
 | reconcile | 1 | 0 | 0 | 0 | 37 | 25 | 6 | 12 | 3349 | 176121 | 41663 | 0.16 |
+| red-repair | 1 | 0 | 0 | 0 | 40 | 25 | 10 | 16 | 3597 | 235138 | 32543 | 0.14 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| green | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
+| green | 6 | 5 | 0 | 0 | 1 | 0 | 0 |
 | refactor | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 26 | 17 | 6 | 0 | 5690 | 884 | 191 | 320 | 123662 | 5590351 | 1095926 | 4.54 |
-| developer | claude-sonnet-5-5 | 33 | 0 | 0 | 0 | 4322 | 852 | 234 | 414 | 119075 | 6161197 | 1106608 | 4.78 |
-| developer | claude-opus-5-5 | 3 | 0 | 0 | 0 | 1411 | 87 | 23 | 44 | 10459 | 626847 | 132632 | 0.60 |
+| verifier | claude-sonnet-5-5 | 42 | 27 | 9 | 0 | 7994 | 1207 | 279 | 470 | 168881 | 7760411 | 1507622 | 6.23 |
+| developer | claude-sonnet-5-5 | 49 | 0 | 0 | 0 | 6815 | 1224 | 344 | 624 | 169121 | 9045680 | 1639606 | 7.00 |
+| developer | claude-opus-5-5 | 5 | 0 | 0 | 0 | 783 | 163 | 26 | 52 | 18062 | 809590 | 234913 | 1.30 |
 
 #### Revise-green, by model
 
 | model | leaves | PASS | REJECT |
 | --- | ---: | ---: | ---: |
-| claude-opus-5-5 | 1 | 0 | 0 |
+| claude-opus-5-5 | 2 | 0 | 1 |
+| claude-sonnet-5-5 | 1 | 0 | 1 |
 
 #### Rework and waste, by phase
 
@@ -286,13 +361,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | contradiction | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 0 | 0.00 |
-| green | 6163 | 2.93 | 0 | 0.00 |
-| red-missing | 0 | 0.00 | 0 | 0.00 |
-| refactor | 493 | 0.82 | 0 | 0.00 |
+| red | 0 | 0.00 | 471 | 0.54 |
+| green | 11906 | 5.86 | 1252 | 1.04 |
+| red-missing | 0 | 0.00 | 39 | 0.12 |
+| refactor | 493 | 0.82 | 29 | 0.13 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
 | reconcile | 0 | 0.00 | 0 | 0.00 |
+| red-repair | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -303,7 +379,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `session-cost.sh`'s line carries in `command` the leading slash command of the transcript's first user message (`/vdev`) ⟦criterion 1⟧ | 9 | 3 | 1 | 0 | 0 | 0 | 219 | 60 | 108 | 30776 | 1444871 | 287004 | 1.17 | 2629 | unknown | 0/5 | nothing-left |  |  | full |
 | `priced_turns` reads `row["message"]` on every record, so a transcript holding a record with no `message` key (real Claude Code transcripts are understood to hold such records) would raise `KeyError` and no line would be written ⟦added⟧ ⟦criterion 1⟧ | 7 | 2 | 0 | 0 | 0 | 0 | 112 | 43 | 80 | 16035 | 1000403 | 182681 | 0.72 | 820 | unknown | 0/5 | nothing-left |  |  | full |
 | `command` is the first whitespace token of the first user record's `content`, taken as a plain string; a real slash-command record that wraps the name in `<command-message>`/`<command-name>` markup, or has list content, would not yield `/vdev` ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 107 | 34 | 64 | 14536 | 797984 | 134865 | 0.56 | 832 | unknown | 0/5 | nothing-left |  |  | full |
-| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 14 | 3 | 1 | 0 | 0 | 0 | 261 | 82 | 142 | 35283 | 1964687 | 418004 | 1.70 | -8 | 1/2 | 0/5 | nothing-left |  |  | full |
+| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 30 | 8 | 2 | 0 | 0 | 0 | 616 | 185 | 332 | 82451 | 4738571 | 993010 | 4.19 | 7470 | green 2/2,  0/? | 0/5 | nothing-left |  |  | full |
+| `session-cost.sh` records in `issues` only the issue number a `run-conductor.sh <n>` call ran: a redirection after the script name (`"$S/run-conductor.sh" 2>/dev/null`) records no `2`, and a command that only mentions the script without running it with a number records nothing ⟦added⟧ ⟦criterion 1⟧ | 17 | 4 | 2 | 0 | 0 | 0 | 362 | 87 | 164 | 47932 | 2095116 | 395242 | 1.82 | unknown | 1/2 | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -316,7 +393,8 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `session-cost.sh`'s line carries in `command` the leading slash command of the transcript's first user message (`/vdev`) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 117 | 0.14 |
 | `priced_turns` reads `row["message"]` on every record, so a transcript holding a record with no `message` key (real Claude Code transcripts are understood to hold such records) would raise `KeyError` and no line would be written ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.13 |
 | `command` is the first whitespace token of the first user record's `content`, taken as a plain string; a real slash-command record that wraps the name in `<command-message>`/`<command-name>` markup, or has list content, would not yield `/vdev` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.12 |
-| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 25 | 0.12 |
+| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 70 | 0.36 |
+| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 70 | 0.36 |
 
 #### Refactor totals
 
@@ -327,34 +405,34 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `session-cost.sh`'s line carries in `command` the leading slash command of the transcript's first user message (`/vdev`) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `priced_turns` reads `row["message"]` on every record, so a transcript holding a record with no `message` key (real Claude Code transcripts are understood to hold such records) would raise `KeyError` and no line would be written ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `command` is the first whitespace token of the first user record's `content`, taken as a plain string; a real slash-command record that wraps the name in `<command-message>`/`<command-name>` markup, or has list content, would not yield `/vdev` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 6 | 0 | 6 | nothing-left 6 |
+| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 2 | 0 | 2 | nothing-left 2 |
+| issue | 7 | 0 | 7 | nothing-left 7 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 20 | 29 | 34 | 26 | 0 | 29 | 27 | 22 | 28 | 21 | 0 | 84 | 25 | 24 | 27 | 24 | 22 | 180 | 17 | 18 | 22 | 15 | 0 | 15 | 22 | 16 | 37 | 19 | 36 | 26 | 20 | 54 | 115 | 0 | 79 | 29 | 58 | 21 | 43 | 0 | 17 | 14 | 10 | 104 | 20 | 0 | 69 | 15 | 58 | 56 | 0 | 91 | 125 | 109 | 71 | 18 | 22 | 50 | 21 | 23 | 0 | 45 |
-| fast | 151 | 111 | 148 | 0 | 240 | 221 | 92 | 0 | 117 | 120 | 140 | 155 | 0 | 179 | 177 | 259 | 0 | 163 | 231 | 0 | 93 | 94 | 0 | 128 | 112 | 0 | 128 | 129 | 0 | 139 | 223 | 111 | 0 | 163 | 123 | 0 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 6 | 8 | 6 | 7 | 70 | 34 | 11 | 237 | 45 | 14 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 20 | 29 | 34 | 26 | 0 | 29 | 27 | 22 | 28 | 21 | 0 | 84 | 25 | 24 | 27 | 24 | 22 | 180 | 17 | 18 | 22 | 15 | 0 | 15 | 22 | 16 | 37 | 19 | 36 | 26 | 20 | 54 | 115 | 0 | 79 | 29 | 58 | 21 | 43 | 0 | 17 | 14 | 10 | 104 | 20 | 0 | 69 | 15 | 58 | 56 | 0 | 91 | 125 | 109 | 71 | 18 | 22 | 50 | 21 | 23 | 0 | 45 | 10 | 14 | 15 | 39 | 0 | 16 | 22 | 19 | 32 | 14 | 0 | 15 | 23 | 15 | 21 | 11 | 16 | 13 | 19 | 0 | 17 | 14 | 33 | 15 | 0 | 16 | 16 | 17 | 16 | 14 | 28 | 18 | 52 |
+| fast | 151 | 111 | 148 | 0 | 240 | 221 | 92 | 0 | 117 | 120 | 140 | 155 | 0 | 179 | 177 | 259 | 0 | 163 | 231 | 0 | 93 | 94 | 0 | 128 | 112 | 0 | 128 | 129 | 0 | 139 | 223 | 111 | 0 | 163 | 123 | 0 | 0 | 103 | 101 | 0 | 119 | 111 | 100 | 0 | 88 | 116 | 69 | 96 | 0 | 101 | 85 | 0 | 122 | 113 | 0 | 117 | 104 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 6 | 8 | 6 | 7 | 70 | 34 | 11 | 237 | 45 | 14 | 0 | 7 | 6 | 7 | 6 | 15 | 5 | 0 | 55 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 1177 |
-| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 580 |
+| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 1519 |
+| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 759 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 79 |
-| push | 20 | 19 | 1 | 0 | 0 | 0 | 39 |
+| push | 25 | 24 | 1 | 0 | 0 | 0 | 50 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 4 | 1 | 0 | 1 | 2 | 0 | 10 |
-| refactor-loop | 7 | 6 | 0 | 0 | 0 | 1 | 1218 |
+| rebase | 5 | 1 | 1 | 1 | 2 | 0 | 23 |
+| refactor-loop | 9 | 7 | 0 | 0 | 0 | 2 | 2250 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 456 | 794 | 258073 | 12388539 | 2755968 | 20.63 (estimate) |
+| total | 659 | 1166 | 362043 | 17628361 | 3908386 | 29.54 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -365,15 +443,18 @@ Not counted: the CI wait after readying and `pr-finish.sh`, which run after this
 | `session-cost.sh` (a new `/bin/sh` shim over `skills/tdd/scripts/veri/session_cost.py`, its usage line naming no `<…>` placeholder since it takes no argument), given on stdin a payload holding `session_id`, `transcript_path` and a `cwd` whose clone has no `origin` remote, prices the whole transcript through the same function `metrics.session_spend` prices with (one shared function both call, not a copy; each assistant message `id` counted once) and appends one JSON line to `$VERI_HOME/sessions/<session_id>.jsonl` holding `event` `session-cost`, `ts` (epoch seconds), `session`, cumulative `turns` and `cost_usd`, `issues` empty, `repo` empty and `checkpoint` `stop`; in-process unit cases, no git ⟦criterion 1⟧ | 1 | missing | 3 | MISSING_TEST: a stop payload given a `VERI_HOME` whose `sessions` directory does not yet exist creates it and appends the session-cost line to `$VERI_HOME/sessions/<session_id>.jsonl` |
 | `session-cost.sh`'s line carries in `command` the leading slash command of the transcript's first user message (`/vdev`) ⟦criterion 1⟧ | 1 | missing | 3 | MISSING_TEST: a transcript whose first record is not a user message (an assistant record precedes the `/vdev 3154` user message) records `command` `/vdev`, taken from the first user message |
 | `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 1 | revise | 3 | Target, fast and changed runs are green, but `session_cost.py:30-32` reads `block["input"]["command"]` from every assistant content block, so a transcript with a `text` block (`KeyError: 'input'`) or a non-Bash tool call such as `Read` (`KeyError: 'command'`) writes no line at all; only tool calls carrying a command may be scanned, and other blocks must be skipped. |
+| `session-cost.sh`'s line carries in `issues` the issue numbers of every `run-conductor.sh <n>` the transcript's tool calls ran, comma-joined ascending, each number once ⟦criterion 1⟧ | 1 | missing | 3 | MISSING_TEST: a transcript whose assistant records also hold non-tool-call blocks (text, thinking) and tool calls with no `command` input (such as Read) still appends the line, with `issues` listing the numbers from its `run-conductor.sh <n>` calls |
+| `session-cost.sh` records in `issues` only the issue number a `run-conductor.sh <n>` call ran: a redirection after the script name (`"$S/run-conductor.sh" 2>/dev/null`) records no `2`, and a command that only mentions the script without running it with a number records nothing ⟦added⟧ ⟦criterion 1⟧ | 1 | missing | 4 | MISSING_TEST: a `"$S/run-conductor.sh" 10>run.lock` tool call (a redirection with a multi-digit file descriptor after the script name) records no issue number in `issues`, not a truncated `1` |
+| `session-cost.sh` records in `issues` only the issue number a `run-conductor.sh <n>` call ran: a redirection after the script name (`"$S/run-conductor.sh" 2>/dev/null`) records no `2`, and a command that only mentions the script without running it with a number records nothing ⟦added⟧ ⟦criterion 1⟧ | 1 | revise | 3 | Tests are green, but `RUN` in `skills/tdd/scripts/veri/session_cost.py` records 77 for mere mentions (`echo run-conductor.sh 77`, `git commit -m "fix: run-conductor.sh 77 bails"`, `grep -rn 'see run-conductor.sh 77' docs`) and records nothing for the real call `"$S"/run-conductor.sh 77`, which `HEAD`'s pattern did record; it must tell a run from a mention rather than only reject a quote directly before the script name. |
 
-Green rejects by route: missing 2, revise 1
-Green rejects by check: 3 3, unnamed 0
+Green rejects by route: missing 4, revise 2
+Green rejects by check: 3 5, 4 1, unnamed 0
 
 #### Launch cost, by role
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 8 | 420802 | 10144 | 16 |
-| verifier | claude-sonnet-5-5 | 23 | 527712 | 123620 | 46 |
-| developer | claude-sonnet-5-5 | 34 | 593962 | 199776 | 68 |
-| developer | claude-opus-5-5 | 2 | 46521 | 0 | 4 |
+| grader | claude-sonnet-5-5 | 10 | 526245 | 12680 | 20 |
+| verifier | claude-sonnet-5-5 | 36 | 768627 | 215211 | 72 |
+| developer | claude-sonnet-5-5 | 50 | 874708 | 297184 | 100 |
+| developer | claude-opus-5-5 | 4 | 179660 | 0 | 8 |
