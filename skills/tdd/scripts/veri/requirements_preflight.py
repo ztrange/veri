@@ -52,17 +52,20 @@ def contradictions(unit, rows):
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(contradiction_prompt(unit, ["%s: %s" % item for item in held.items()], added))
     effort = grade_prose.grader_conf().get("effort")
+    no_answer = "%s: the contradiction grader gave no answer: " % unit
     try:
-        ran = leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
-                          env=grade_prose.grader_env(grade_prose.grader_model()))
+        for _ in range(2):
+            ran = leaf.launch(GRADER, f.name, *(() if effort is None else ("--effort", effort)),
+                              env=grade_prose.grader_env(grade_prose.grader_model()))
+            if ran.returncode:
+                return [no_answer + "its leaf exited %d" % ran.returncode]
+            with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
+                reply = extract(log.read())
+            answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
+            if answers:
+                break
     finally:
         os.unlink(f.name)
-    no_answer = "%s: the contradiction grader gave no answer: " % unit
-    if ran.returncode:
-        return [no_answer + "its leaf exited %d" % ran.returncode]
-    with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
-        reply = extract(log.read())
-    answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
     if not answers:
         return [no_answer + "its reply has no CONTRADICTION: line"]
     unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
