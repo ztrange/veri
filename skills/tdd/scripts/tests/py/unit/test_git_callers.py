@@ -31,7 +31,7 @@ MODULES_RUNNING_GIT_DIRECTLY = {
     "parallel_conductors": "git rev-parse --git-common-dir, through subprocess",
     "park_issue": "git remote get-url, through subprocess",
     "push_branch": "git rev-parse, push and ls-remote, through subprocess",
-    "queued_merge": "its own _git helper over git -C <root>",
+    "queued_merge_common": "its own git helper over git -C <root>",
     "refactor_touched": "git rev-parse, diff --name-only and ls-files, through subprocess",
     "report_cache": "git -C <root>, through subprocess",
     "requirements": "git ls-files -z, through subprocess",
