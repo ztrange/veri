@@ -23,6 +23,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
 REWORD = "<reword>"
+NEW_SUFFIX = " (new)"
 SECTION_PREFIX = "## "
 ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
@@ -49,7 +50,7 @@ def unit_file(unit):
 
 
 def names_unit(heading, unit):
-    return heading in (unit, unit + " (new)")
+    return heading in (unit, unit + NEW_SUFFIX)
 
 
 def _unit_table_lines(issue, unit):
@@ -69,7 +70,7 @@ def _headerless(issue, unit):
 
 def _unknown_heading(issue):
     for heading, line in issue_requirements_lines(issue):
-        if line.startswith("### ") and not heading.endswith(" (new)") and not os.path.exists(unit_file(heading)):
+        if line.startswith("### ") and not heading.endswith(NEW_SUFFIX) and not os.path.exists(unit_file(heading)):
             return heading
     return None
 
