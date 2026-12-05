@@ -164,8 +164,19 @@ def test_only(base, alone_cmd, named):
     return 1 if red or production or gone or weakened else 0
 
 
+def red_cases(command, name, cwd):
+    """The failing cases one run of `name` alone names, as pytest `FAILED`/`ERROR` node ids: an empty list for a
+    green run, None for a red run naming none (no case collected, a refused runner), which is no answer."""
+    ran = subprocess.run(["sh", "-c", command, "sh", name], cwd=cwd, capture_output=True, text=True, errors="replace")
+    if ran.returncode == 0:
+        return []
+    cases = re.findall(r"^(?:FAILED|ERROR) (\S+?::.+?)(?: - .*)?$", ran.stdout or "", re.M)
+    return list(dict.fromkeys(cases)) or None
+
+
 def pre_existing(sha, files):
-    """Rerun each red test file alone on <sha>, in a temporary detached worktree; exit 0 when every one is red there."""
+    """Rerun each red test file alone on the rebased tip and on <sha>, in a temporary detached worktree; exit 0 when
+    every case red on the tip is red on <sha> too."""
     if not SHA_RE.fullmatch(sha) or not files:
         print(USAGE, file=sys.stderr)
         return 2
@@ -173,23 +184,40 @@ def pre_existing(sha, files):
     if command is None:
         complain("no `veri: one test file:` command to rerun a test file alone with")
         return 2
+    command = os.fsdecode(command)
     tree = os.path.join(".tdd", f"pre-rebase-{sha}")
     subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
     added = subprocess.run(["git", "worktree", "add", "--detach", tree, sha], capture_output=True, text=True)
     if added.returncode:
         complain(f"git worktree add {tree} {sha}: " + ((added.stderr or "").strip().splitlines() or ["failed"])[0])
         return 2
+    old, new, broken = [], [], []
     try:
-        red = [name for name in files if os.path.isfile(os.path.join(tree, name))
-               and subprocess.run(["sh", "-c", os.fsdecode(command), "sh", name], cwd=tree).returncode]
+        for name in files:
+            tip = red_cases(command, name, None)
+            before = red_cases(command, name, tree) if os.path.isfile(os.path.join(tree, name)) else []
+            for where, cases in (("the rebased tip", tip), (sha, before)):
+                if cases is None:
+                    broken.append(f"{name} on {where}: a red run that names no failing case")
+            if tip is None or before is None:
+                continue
+            old += [case for case in tip if case in before]
+            new += [case for case in tip if case not in before]
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
-    for name in files:
-        if name in red:
-            print(name)
-        else:
-            complain(f"{name} is not red on {sha}")
-    return 0 if len(red) == len(files) else 1
+    if broken:
+        for line in broken:
+            complain(line)
+        return 2
+    for case in new:
+        complain(f"{case} is not red on {sha}")
+    if new:
+        return 1
+    if not old:
+        complain("no case is red on the rebased tip when its red files rerun alone: nothing to show pre-existing")
+        return 1
+    print("".join(case + "\n" for case in old), end="")
+    return 0
 
 
 def main(argv):

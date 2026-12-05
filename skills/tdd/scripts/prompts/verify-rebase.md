@@ -22,21 +22,23 @@ branch at `HEAD`.
        {{TIMED_TEST_RUN}} all '' {{FULL_CMD}}
 
    {{INCLUDE:_exit-status-back.md}} so a red run stays red.
-   A red run is a REJECT, unless every test file it names was already red on `{{PRE_REBASE_SHA}}`.
-   To tell, rerun only those files there, alone, in a temporary worktree the call removes:
+   A red run is a REJECT, unless every failing case it names was already failing on
+   `{{PRE_REBASE_SHA}}`. To tell, rerun only its red test files, alone, on `HEAD` and there, in a
+   temporary worktree the call removes, comparing their failing cases:
 
        {{PRE_EXISTING_RED}} pre-existing {{PRE_REBASE_SHA}} <each red test file>
 
-   Its exit 0 means every red file was red before the rebase, so the resolution did not cause it:
-   that red is no REJECT, and your reason names each of those files as red before the rebase, for
-   the conductor's repair step to fix. Its exit 1 names each file the rebase turned red, and that red
-   is a REJECT; so is its exit 2, which got no answer.
+   Its exit 0 means every case red on `HEAD` was red before the rebase, so the resolution did not
+   cause it: that red is no REJECT, and your reason names each of those cases, the lines it prints,
+   as red before the rebase, for the conductor's repair step to fix. Its exit 1 names each case the
+   rebase turned red, even in a file that was already red, and that red is a REJECT; so is its exit
+   2, a run that named no failing case, which got no answer.
 2. **Both sides survive.** The branch's own changes — `git diff {{ONTO_SHA}}...{{PRE_REBASE_SHA}}`
    shows them — and the default branch's changes — `git diff {{PRE_REBASE_SHA}}...{{ONTO_SHA}}`
    shows them — must both be present in `HEAD`, with their behaviour intact. A resolution
    that drops or weakens either side's change is a REJECT even when the suite is green, and
    the REJECT names the file and the change that was lost.
 
-PASS only if the full test command is green on HEAD, or every test file its red run names was
-already red on `{{PRE_REBASE_SHA}}` (check 1's `pre-existing` exit 0), and both the branch's changes
+PASS only if the full test command is green on HEAD, or every failing case its red run names was
+already failing on `{{PRE_REBASE_SHA}}` (check 1's `pre-existing` exit 0), and both the branch's changes
 and the default branch's changes survived the resolution.
