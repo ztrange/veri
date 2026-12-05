@@ -865,6 +865,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `pr-body.sh`: write a pull request's body.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
+- `queued_merge_green`: `queued_merge`'s `--skip-suite` argument and its `--local-green` run, which lifts the local freeze.
 - `queued_merge_join`: `queued_merge`'s online join, onto the stack branch on origin, and the reading of whether a pull request joins.
 - `queued_merge_offline`: `queued_merge`'s offline join, onto the local stack during an outage, and its full-suite gate.
 - `queued-merge.sh`: merge a pull request in turn and clean up; during an outage join offline (`--skip-suite` skips its gate), and `--local-green` lifts the local freeze.
