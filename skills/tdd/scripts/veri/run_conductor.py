@@ -111,132 +111,191 @@ def pid_file_path(issue):
 
 
 def preflight_and_launch(argv, claim=None):
+    if disk_refusal():
+        return 2
+    issue = argv[0]
+    here = paths.scripts_of(__file__)
+    base = os.path.dirname(here)
+    judged = launch_mode(issue)
+    if judged is None:
+        return 2
+    mode, carried = judged
+    git_down = github_outage.git_operations_down(event.toplevel() or ".")
+    if mode != "resume" and not git_down:
+        update_veri(here)
+    head_rev, status = fetch_stage(base, git_down)
+    if status is not None:
+        return status
+    if carried:
+        mode = carried_stage(issue, base, head_rev, carried)
+        if mode == "first" and not git_down:
+            # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
+            update_veri(here)
+    snap = skill_snapshot(base, head_rev, record_path(issue), mode)
+    if snap.kind == "unpinned":
+        sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
+        return launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
+    status = pin_stage(issue, snap)
+    if status is not None:
+        return status
+    return snapshot_run_stage(issue, claim,
+                              {"VERI_SKILL_COMMIT": snap.commit, "VERI_SKILL_CLONE": base, "VERI_SKILL_REF": head_rev})
+
+
+def disk_refusal():
+    """True, with its stderr line, when VERI_MIN_FREE_GB is bad or a directory the run writes to is below it."""
     raw_minimum = tunables.get("VERI_MIN_FREE_GB")
     minimum = entry.whole_number(raw_minimum, 0)
     if minimum is None:
         sys.stderr.write("run-conductor: VERI_MIN_FREE_GB must be a whole number >= 0, got '%s'\n" % raw_minimum)
-        return 2
+        return True
     for directory in (tempfile.gettempdir(), pinned_tmpdir(), os.getcwd()):
         free = free_gb(directory)
         if free < minimum:
             sys.stderr.write("run-conductor: '%s' has %d GB free, below VERI_MIN_FREE_GB=%d\n"
                              % (directory, free, minimum))
-            return 2
-    here = paths.scripts_of(__file__)
-    base = os.path.dirname(here)
-    record = record_path(argv[0])
-    released = run_dir.issue_file(event.toplevel(), argv[0], "-released")
-    mode = pin_mode(record, released)
-    resuming = mode == "resume"
-    if not resuming:
-        for word in tunables.get("VERI_SKIP_VERIFY").split(","):
-            if word and word not in ("refactor", "pin", "green", "red", "diff", "branch"):
-                sys.stderr.write("run-conductor: VERI_SKIP_VERIFY names '%s', which cannot be skipped"
-                                 " (only refactor, pin, green, red, diff and branch can)\n" % word)
-                return 2
+            return True
+    return False
+
+
+def launch_mode(issue):
+    """(mode, carried): the launch's pin_mode, "resume" with the carried commit when a run without a record has one on
+    origin; None when a launch that would pin anew names a verifier that cannot be skipped."""
+    record = record_path(issue)
+    mode = pin_mode(record, released_path(issue))
+    if mode != "resume" and skip_verify_refusal():
+        return None
     carried = None
     if mode == "first" and not os.path.lexists(record):
-        carried = carried_pin(argv[0])
-    if carried:
-        mode, resuming = "resume", True
-    git_down = github_outage.git_operations_down(event.toplevel() or ".")
-    if not resuming and not git_down:
-        update_veri(here)
-    head_rev = "HEAD"
-    if not git_down and git(base, "remote", "get-url", "origin",
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-        fetches = 0
-        while True:
-            fetch = git(base, "fetch", "-q", "origin",
-                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            fetches += 1
-            if fetch.returncode == 0:
-                break
-            sys.stderr.write(fetch.stderr.rstrip("\n") + "\n")
-            held = any(wording in fetch.stderr for wording in HELD_REF_LOCK)
-            if held and fetches < int(tunables.get("VERI_FETCH_RETRIES")):
-                if subprocess.run(["sleep", tunables.get("VERI_FETCH_RETRY_SLEEP", unless_empty=True)]).returncode != 0:
-                    return 1
-                continue
-            if held:
-                sys.stderr.write("run-conductor: another process holds the ref lock\n")
-            sys.stderr.write("run-conductor: fetch of origin failed in '%s'"
-                             " — refusing to run a skill that may be stale\n" % base)
+        carried = carried_pin(issue)
+    return ("resume" if carried else mode), carried
+
+
+def skip_verify_refusal():
+    """True, with its stderr line, when VERI_SKIP_VERIFY names a verifier that cannot be skipped."""
+    for word in tunables.get("VERI_SKIP_VERIFY").split(","):
+        if word and word not in ("refactor", "pin", "green", "red", "diff", "branch"):
+            sys.stderr.write("run-conductor: VERI_SKIP_VERIFY names '%s', which cannot be skipped"
+                             " (only refactor, pin, green, red, diff and branch can)\n" % word)
+            return True
+    return False
+
+
+def fetch_stage(base, git_down):
+    """(head_rev, None) naming the revision of <base> a fresh pin takes, origin fetched first when it has one and git
+    can reach it; (None, status) when the launch ends here."""
+    if git_down or git(base, "remote", "get-url", "origin",
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        return "HEAD", None
+    status = fetch_origin(base)
+    if status is not None:
+        return None, status
+    head_rev = "refs/remotes/origin/HEAD"
+    if verifies(base, head_rev):
+        return head_rev, None
+    answer = git(base, "ls-remote", "--symref", "origin", "HEAD",
+                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    if answer.returncode != 0:
+        return None, 2
+    default = symref_default(answer.stdout)
+    if not default:
+        return None, refuse_unpinned(base, "origin names no default branch")
+    head_rev = "refs/remotes/origin/" + default
+    if not verifies(base, head_rev):
+        return None, refuse_unpinned(base, "origin's default branch '%s' has no %s" % (default, head_rev))
+    return head_rev, None
+
+
+def fetch_origin(base):
+    """None once origin is fetched into <base>, a held ref lock retried; else the launch's exit status."""
+    fetches = 0
+    while True:
+        fetch = git(base, "fetch", "-q", "origin",
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        fetches += 1
+        if fetch.returncode == 0:
+            return None
+        sys.stderr.write(fetch.stderr.rstrip("\n") + "\n")
+        held = any(wording in fetch.stderr for wording in HELD_REF_LOCK)
+        if held and fetches < int(tunables.get("VERI_FETCH_RETRIES")):
+            if subprocess.run(["sleep", tunables.get("VERI_FETCH_RETRY_SLEEP", unless_empty=True)]).returncode != 0:
+                return 1
+            continue
+        if held:
+            sys.stderr.write("run-conductor: another process holds the ref lock\n")
+        sys.stderr.write("run-conductor: fetch of origin failed in '%s'"
+                         " — refusing to run a skill that may be stale\n" % base)
+        return 2
+
+
+def carried_stage(issue, base, head_rev, carried):
+    """The launch's mode once the carried pin is adopted, its timeout with it, or rejected."""
+    mode = adopt_carried_pin(base, head_rev, carried, record_path(issue))
+    if mode == "resume":
+        # The timeout travels with the pin it was settled under:
+        # a rejected carry is a fresh launch in every respect.
+        restore_carried_timeout(issue)
+    return mode
+
+
+def pin_stage(issue, snap):
+    """Perform the effects skill_snapshot's table gives a pinned <snap>; None to go on, else the exit status."""
+    run_state = os.path.join(event.toplevel(), ".tdd")
+    os.makedirs(run_state, exist_ok=True)
+    seed_path = os.path.join(run_state, ".gitignore")
+    if not os.path.exists(seed_path):
+        with open(seed_path, "w") as seed:
+            seed.write(run_pins.gitignore_seed())
+    if snap.kind == "refused":
+        sys.stderr.write(snap.message)
+        return snap.code
+    if snap.kind == "kept":
+        return None
+    with open(record_path(issue), "w") as out:
+        out.write(snap.commit + "\n")
+    released = released_path(issue)
+    if os.path.exists(released):
+        os.remove(released)
+    run_pins.write_skip_verify(event.toplevel(), issue, tunables.get("VERI_SKIP_VERIFY"))
+    run_pins.write_baseline_full_tier(event.toplevel(), issue, tunables.get("VERI_BASELINE_FULL_TIER"))
+    if snap.kind == "repin":
+        worktree = run_worktree(issue)
+        os.makedirs(worktree, exist_ok=True)
+        if event.mark(worktree, event.context(tunables.with_values(VERI_ISSUE=issue)),
+                      "skill-repin", ["commit=" + snap.commit]) != 0:
             return 2
-        head_rev = "refs/remotes/origin/HEAD"
-        if not verifies(base, head_rev):
-            answer = git(base, "ls-remote", "--symref", "origin", "HEAD",
-                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-            if answer.returncode != 0:
-                return 2
-            default = symref_default(answer.stdout)
-            if not default:
-                return refuse_unpinned(base, "origin names no default branch")
-            head_rev = "refs/remotes/origin/" + default
-            if not verifies(base, head_rev):
-                return refuse_unpinned(base, "origin's default branch '%s' has no %s" % (default, head_rev))
-    if carried:
-        mode = adopt_carried_pin(base, head_rev, carried, record)
-        if mode == "resume":
-            # The timeout travels with the pin it was settled under:
-            # a rejected carry is a fresh launch in every respect.
-            restore_carried_timeout(argv[0])
-        if mode == "first" and not git_down:
-            # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
-            update_veri(here)
-    snap = skill_snapshot(base, head_rev, record, mode)
-    if snap.kind != "unpinned":
-        commit = snap.commit
-        run_state = os.path.join(event.toplevel(), ".tdd")
-        os.makedirs(run_state, exist_ok=True)
-        seed_path = os.path.join(run_state, ".gitignore")
-        if not os.path.exists(seed_path):
-            with open(seed_path, "w") as seed:
-                seed.write(run_pins.gitignore_seed())
-        if snap.kind == "refused":
-            sys.stderr.write(snap.message)
-            return snap.code
-        if snap.kind != "kept":
-            with open(record, "w") as out:
-                out.write(commit + "\n")
-            if os.path.exists(released):
-                os.remove(released)
-            run_pins.write_skip_verify(event.toplevel(), argv[0], tunables.get("VERI_SKIP_VERIFY"))
-            run_pins.write_baseline_full_tier(event.toplevel(), argv[0], tunables.get("VERI_BASELINE_FULL_TIER"))
-            if snap.kind == "repin":
-                worktree = run_worktree(argv[0])
-                os.makedirs(worktree, exist_ok=True)
-                if event.mark(worktree, event.context(tunables.with_values(VERI_ISSUE=argv[0])),
-                              "skill-repin", ["commit=" + commit]) != 0:
-                    return 2
-        snapshot = pinned_scripts.make_snapshot()
+    return None
+
+
+def snapshot_run_stage(issue, claim, pinned):
+    """Launch, <pinned> exported, from a read-only snapshot of its commit, removed afterwards; 2 when the snapshot
+    changed during the run."""
+    base, commit = pinned["VERI_SKILL_CLONE"], pinned["VERI_SKILL_COMMIT"]
+    snapshot = pinned_scripts.make_snapshot()
+    try:
+        status = extract(base, commit, snapshot)
+        if status != 0:
+            return status if status <= 3 else 2
+        pinned_scripts.write_snapshot_marker(snapshot, run_worktree(issue))
+        pinned_scripts.make_read_only(snapshot)
+        extracted = pinned_scripts.snapshot_digest(snapshot)
+        run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
+        keep_pinned_scripts(snapshot, issue)
+        code = launch(snapshot, issue, commit, claim=claim, **pinned)
+        changed = snapshot_change(snapshot, issue, extracted)
+        if changed is None:
+            return code
+        sys.stderr.write("run-conductor: the skill snapshot changed during the run\n")
+        worktree = run_worktree(issue)
+        os.makedirs(worktree, exist_ok=True)
+        event.mark(worktree, event.context(tunables.with_values(VERI_ISSUE=issue)),
+                   "snapshot-changed", ["path=" + changed])
+        return 2
+    finally:
         try:
-            status = extract(base, commit, snapshot)
-            if status != 0:
-                return status if status <= 3 else 2
-            pinned_scripts.write_snapshot_marker(snapshot, run_worktree(argv[0]))
-            pinned_scripts.make_read_only(snapshot)
-            extracted = pinned_scripts.snapshot_digest(snapshot)
-            run_pins.write_snapshot_digest(event.toplevel(), argv[0], pinned_scripts.digest_text(extracted))
-            keep_pinned_scripts(snapshot, argv[0])
-            code = launch(snapshot, argv[0], commit, claim=claim,
-                          VERI_SKILL_COMMIT=commit, VERI_SKILL_CLONE=base, VERI_SKILL_REF=head_rev)
-            changed = snapshot_change(snapshot, argv[0], extracted)
-            if changed is None:
-                return code
-            sys.stderr.write("run-conductor: the skill snapshot changed during the run\n")
-            worktree = run_worktree(argv[0])
-            os.makedirs(worktree, exist_ok=True)
-            event.mark(worktree, event.context(tunables.with_values(VERI_ISSUE=argv[0])),
-                       "snapshot-changed", ["path=" + changed])
-            return 2
+            keep_pinned_scripts(snapshot, issue)
         finally:
-            try:
-                keep_pinned_scripts(snapshot, argv[0])
-            finally:
-                pinned_scripts.remove_tree(snapshot)
-    sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
-    return launch(base, argv[0], None, claim=claim, VERI_SKILL_UNPINNED="1")
+            pinned_scripts.remove_tree(snapshot)
 
 
 Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
@@ -582,6 +641,10 @@ def relay(stream, terminal, unread, results, records):
 
 def record_path(issue):
     return run_dir.issue_file(event.toplevel(), issue, "-skill-commit")
+
+
+def released_path(issue):
+    return run_dir.issue_file(event.toplevel(), issue, "-released")
 
 
 def is_registered_worktree(issue):
