@@ -86,3 +86,4 @@ Keys and events are append-only: a key or event is never removed or renamed, onl
 | `verify-pin-skipped` | `reason` one of switched-off | The pin verifier was skipped (`switched-off`). |
 | `verify-red-skipped` | `reason` one of switched-off | The red verifier was skipped (`switched-off`). |
 | `verify-refactor-skipped` | `reason` one of nothing-landed, switched-off | The refactor verifier was skipped (`nothing-landed`, `switched-off`). |
+| `vish-takeover` | `mode` one of fallback, hand | A vish session took the run over: in a fallback `vdev` started (`fallback`), or as a resumed hand run (`hand`). |
