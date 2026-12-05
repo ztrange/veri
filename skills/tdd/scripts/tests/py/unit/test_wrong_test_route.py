@@ -4577,10 +4577,20 @@ def test_main_4899_words_match_whatever_their_case(run_cli, tmp_path, monkeypatc
     assert (code, stdout) == (0, "later %s\n" % later), stderr
 
 
-def test_words_4899_keeps_an_accented_word_whole():
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+def test_words_4899_keeps_an_accented_word_whole(run_cli, tmp_path, monkeypatch):
+    behaviour = "la página muestra el número"
+    whole = "El número que muestra cada página ⟦criterion 2⟧"
+    fragments = "The gina view muestra a mero total ⟦criterion 2⟧"
+    for name in ("whole", "fragments"):
+        (tmp_path / name).mkdir()
 
-    assert wrong_test_route._words("la página muestra el número") == {"página", "muestra", "número"}
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path / "whole", monkeypatch, behaviour, whole)
+
+    assert (code, stdout) == (0, "later %s\n" % whole), stderr
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path / "fragments", monkeypatch, behaviour, fragments)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
 
 
 def test_main_4929_exits_2_with_a_stderr_reason_naming_a_superseded_case_defined_in_two_test_files(
