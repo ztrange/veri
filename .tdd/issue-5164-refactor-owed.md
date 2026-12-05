@@ -47,3 +47,4 @@ applied | 20e93344942d4b3cd50a3ac2f183b08f629505d5 | Flag Argument: Remove Flag 
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `event.append` and `event.mark` in `skills/tdd/scripts/veri/event.py` now take seven parameters each, `journal_only_on_main` and `rewrite_metrics` among them
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `directory`, `context`, `event`, `fields`, `ts`, `journal_only_on_main` and `rewrite_metrics` travel together through the signatures of `event.mark` and `event.append`
 not-done | transform-rejected | Long Function: Extract Function — `run_conductor.conduct` is well over 30 lines; the run of `claude` with its pipe and pid-file handling could be its own function
+not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/run_conductor.py` (633 lines) and `skills/tdd/scripts/veri/event.py` (420 lines) are both longer than 400 lines
