@@ -873,3 +873,17 @@ def test_a_bare_row_the_unit_holds_under_another_id_exits_0_though_its_old_id_is
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_a_digits_reword_row_id_new_to_the_unit_but_held_by_another_section_of_the_list_exits_2_naming_the_id_5151(tmp_path, run_cli, grader_finds_no_contradiction):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "a.md").write_text("Intro.\n\n## H\n\nBody.\n")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## a.md\n\n" + head + "| EV182 | x | y |\n\n## a.md#H\n\n" + head + "| EV183 | p | q |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Requirements\n\n### a.md\n\n" + head + "| EV183<reword> | new | why |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, "EV183" in err) == (2, True), (code, out, err)
