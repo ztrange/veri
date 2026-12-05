@@ -135,6 +135,18 @@ plan is written. Run the all-tier baseline on the branch's tip: a failing case t
 added is the unfinished step's Red, carried into that step's cycle; any other failing case ends
 the fallback on a question, written to a file as the opening says.
 
+**Taking over a veri run, in a fallback `vdev` runs or as a resumed hand run (item 2), is written to
+the run's journal**, by the main thread, from the run's worktree:
+
+- **Before your first change to the run's branch**:
+  `VERI_ISSUE=<n> $S/event.sh vish-takeover mode=<fallback|hand>`, `fallback` in a fallback `vdev`
+  runs, `hand` in a resumed hand run.
+- **When you stop working on that run, once**, if you wrote `vish-takeover` for it:
+  `VERI_ISSUE=<n> $S/event.sh vish-handback outcome=<pr-ready|parked|released>`. `pr-ready` when you
+  mark the run's PR ready; `parked` when the fallback ends on a question and parks the issue, written
+  before you return the question file's path; `released` when you leave the run to the conductor
+  (`$S/run-conductor.sh <n>`).
+
 ## Plan the change as behavioural steps
 
 Write the steps where the user can see them — the task list, or the draft PR body.
