@@ -3,7 +3,9 @@
 Interface:
   git(*args, **kwargs)          subprocess.run(["git", *args], **kwargs), untouched: the
                                 caller owns capture, check and the missing-binary case.
-  out(*args, cwd=None)          stdout as str, trailing newlines stripped, nothing else.
+  out(*args, cwd=None, errors=None)
+                                stdout as str, trailing newlines stripped, nothing else;
+                                errors is the decoder's handler for undecodable bytes.
                                 Raises GitFailed on a non-zero exit or a missing git binary.
   ok(*args, cwd=None)           True on exit 0; False on any failure, a missing binary
                                 included. Never raises.
@@ -80,9 +82,9 @@ def network(*args, cwd=None, limit_name="VERI_GIT_NETWORK_TIMEOUT"):
     return subprocess.CompletedProcess(argv, child.returncode, stdout, stderr)
 
 
-def out(*args, cwd=None):
+def out(*args, cwd=None, errors=None):
     try:
-        done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+        done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, errors=errors)
     except OSError as error:
         raise GitFailed(args, None, str(error)) from error
     if done.returncode != 0:
