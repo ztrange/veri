@@ -24,3 +24,4 @@ not-done | out-of-bounds | skills/tdd/scripts/veri/skill_edit_step.py | Large Mo
 - Large Module: Extract Class — move the requirement-list reading and writing helpers out of the over-400-line `skills/tdd/scripts/veri/skill_edit_step.py` into their own module
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_requirements_preflight.py`, which is over 400 lines, by behaviour
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py`, which is over 400 lines, by behaviour
+not-done | transform-rejected | Large Module: Extract Class — move the author and trace leaf handling (`_author`, `_sentences` through `_traced`) out of `skills/tdd/scripts/veri/skill_edit_step.py` into its own module
