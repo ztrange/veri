@@ -391,3 +391,22 @@ def test_5145_pr_url_asks_for_the_worktrees_branch_pulls_and_reads_the_first_lis
 
     assert importlib.import_module("veri.pr_finish").pr_url(str(tmp_path)) == URL
     assert len(asked) == 1
+
+
+def test_5145_pr_url_with_no_pull_listed_stops_with_exit_2_naming_the_branch_never_returning_null(monkeypatch,
+                                                                                                  tmp_path):
+    from process_fakes import gh_query
+    fused, github = importlib.import_module("veri.fused"), importlib.import_module("veri.github")
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        if (name, args) == ("git", ("branch", "--show-current")):
+            return 0, "tdd/12-thing\n", ""
+        if name == "gh" and args[:2] == ("api", github.head_pulls_path("tdd/12-thing")) and args[2:3] == ("-q",):
+            return gh_query(args[3], "[]")
+        return 1, "", "unexpected call\n"
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    with pytest.raises(fused.Stop) as stop:
+        importlib.import_module("veri.pr_finish").pr_url(str(tmp_path))
+    assert (stop.value.code, stop.value.what) == (2, "no PR for tdd/12-thing")
