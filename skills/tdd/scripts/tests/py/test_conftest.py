@@ -519,8 +519,30 @@ def test_5150_a_case_that_leaves_a_new_file_under_the_starting_homes_veri_runs_f
     assert ran.returncode == 1, output
     assert "2 passed, 1 error" in output, output
     assert "ERROR test_probe.py::test_leaks" in output, output
-    assert str(leaked) in output, output
+    assert str(leaked.parent) in output, output
     assert "test_probe.py::test_own_home" not in output, output
+
+
+@pytest.mark.process("a child pytest session with a scratch HOME whose case writes a journal and a temp file into a slug directory present at session start")
+def test_5150_a_case_that_writes_a_new_file_into_a_slug_directory_under_the_starting_homes_veri_runs_that_existed_at_session_start_passes(tmp_path):
+    home = tmp_path / "home"
+    slug = home / ".veri" / "runs" / "ztrange-veri"
+    slug.mkdir(parents=True)
+    (slug / "1.jsonl").write_text("{}\n")
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import os, pathlib\n"
+        "def test_live_run_writes():\n"
+        "    slug = pathlib.Path(os.path.expanduser('~/.veri/runs/ztrange-veri'))\n"
+        "    (slug / '5151.jsonl').write_text('{}')\n"
+        "    (slug / '.5151.metrics.json.tmp').write_text('{}')\n"
+        "    (slug.parent / '.90.metrics.json.tmp').write_text('{}')\n")
+
+    ran = child_pytest(tmp_path, probe, {**os.environ, "HOME": str(home)})
+
+    output = ran.stdout + ran.stderr
+    assert ran.returncode == 0, output
+    assert "1 passed" in output, output
 
 
 @pytest.mark.process("a child pytest session with a scratch HOME whose case writes a run journal under ~/.veri/runs")
