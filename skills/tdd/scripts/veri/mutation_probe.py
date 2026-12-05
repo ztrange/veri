@@ -78,6 +78,17 @@ def run_both_bounded(control_fails, mutated_run):
         return None
 
 
+def contents_at(sha, keep):
+    names = subprocess.run(["git", "diff", "--no-renames", "--name-only", "-z", sha], capture_output=True).stdout
+    untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "-z"], capture_output=True).stdout
+    restored = {}
+    for name in names.decode().split("\0") + untracked.decode().split("\0"):
+        if name and name != keep and not name.startswith(".tdd/"):
+            old = subprocess.run(["git", "show", f"{sha}:{name}"], capture_output=True)
+            restored[Path(name)] = None if old.returncode else old.stdout
+    return restored
+
+
 def before_state(argv):
     if len(argv) < 6 or argv[2] != "--keep" or argv[4] != "--":
         sys.stderr.write(BEFORE_USAGE + "\n")
@@ -89,13 +100,7 @@ def before_state(argv):
     if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"], capture_output=True).returncode:
         sys.stderr.write(f"mutation-probe.sh: {sha} does not resolve to a commit\n")
         return 2
-    names = subprocess.run(["git", "diff", "--no-renames", "--name-only", "-z", sha], capture_output=True).stdout
-    untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "-z"], capture_output=True).stdout
-    restored = {}
-    for name in names.decode().split("\0") + untracked.decode().split("\0"):
-        if name and name != keep and not name.startswith(".tdd/"):
-            old = subprocess.run(["git", "show", f"{sha}:{name}"], capture_output=True)
-            restored[Path(name)] = None if old.returncode else old.stdout
+    restored = contents_at(sha, keep)
     if not restored:
         sys.stderr.write(f"mutation-probe.sh: no file differs from {sha}\n")
         return 2
