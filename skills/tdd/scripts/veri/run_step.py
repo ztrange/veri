@@ -88,6 +88,7 @@ REFUSAL = re.compile(
     r"|Requirement row ID is none of <prefix><digits>, "
     r"|Requirement rows resolve to the same ID twice: "
     r"|Requirement row ID already held with different text: "
+    r"|Requirement row ID new to the unit but already held by another section: "
     r"|VERI_SKILL_EDIT_BUDGET must be a whole number >= 1: "
     r"|added step names a unit no requirements list claims, so nothing would change: "
     r"|added step graded PASS before any author ran, so no prose would change: "
