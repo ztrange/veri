@@ -1,0 +1,76 @@
+"""In-process cases for veri/session_cost.py, the module session-cost.sh is a shim over."""
+import importlib
+import json
+import time
+
+import pytest
+
+
+def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_line_pricing_the_whole_transcript_as_session_spend_does(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    metrics = importlib.import_module("veri.metrics")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
+    first = {"type": "assistant", "timestamp": "2026-11-06T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-4",
+                         "usage": dict(usage, cache_read_input_tokens=1000000, output_tokens=20000)}}
+    second = {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+              "message": {"id": "msg_2", "model": "claude-opus-5-5",
+                          "usage": dict(usage, input_tokens=1000000, cache_read_input_tokens=2000000)}}
+    transcripts = tmp_path / "transcripts"
+    transcripts.mkdir()
+    transcript = transcripts / "abc-123.jsonl"
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}}, first, first, second]
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    record = home / "sessions" / "abc-123.jsonl"
+    record.parent.mkdir(parents=True)
+    earlier = json.dumps({"event": "session-cost", "session": "abc-123", "cost_usd": 3.0}) + "\n"
+    record.write_text(earlier)
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    before = int(time.time())
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+    after = time.time()
+
+    assert (code, out, err) == (0, "", "")
+    text = record.read_text()
+    assert text.startswith(earlier) and text.endswith("\n")
+    appended = text[len(earlier):].splitlines()
+    assert len(appended) == 1
+    line = json.loads(appended[0])
+    assert {key: line.get(key) for key in ("event", "session", "issues", "repo", "checkpoint")} == {
+        "event": "session-cost", "session": "abc-123", "issues": "", "repo": "", "checkpoint": "stop"}
+    assert before <= line["ts"] <= after
+    turns, _cache_read, dollars = metrics.session_spend(str(transcripts), "/vdev", None)
+    assert (turns, dollars) == (2, pytest.approx(7.4))
+    assert (line["turns"], line["cost_usd"]) == (turns, pytest.approx(dollars))
+
+
+def test_a_stop_payload_given_a_veri_home_with_no_sessions_directory_creates_it_and_appends_the_session_cost_line(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    appended = (home / "sessions" / "abc-123.jsonl").read_text().splitlines()
+    assert len(appended) == 1
+    line = json.loads(appended[0])
+    assert (line["event"], line["session"], line["checkpoint"]) == ("session-cost", "abc-123", "stop")

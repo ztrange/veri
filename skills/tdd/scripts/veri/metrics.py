@@ -1344,33 +1344,37 @@ def usage_dollars(usage, prices):
             + sum(tokens * prices[rate] / 1e6 for rate, tokens in cache_write_tokens(usage).items()))
 
 
+def priced_turns(rows, since=None, until=None):
+    turns, cache_read, dollars = 0, 0, 0.0
+    seen = set()
+    for row in rows:
+        message = row["message"]
+        usage = message.get("usage")
+        if not usage:
+            continue
+        stamp = row.get("timestamp")
+        if stamp:
+            moment = datetime.datetime.fromisoformat(stamp).timestamp()
+            if (since is not None and moment < since) or (until is not None and moment > until):
+                continue
+        if message.get("id") is not None:
+            if message["id"] in seen:
+                continue
+            seen.add(message["id"])
+        prices = PRICES[family(message["model"])]
+        turns += 1
+        cache_read += usage["cache_read_input_tokens"]
+        dollars += usage_dollars(usage, prices)
+    return turns, cache_read, dollars
+
+
 def session_spend(directory, command, since, until=None):
     for name in sorted(os.listdir(directory)):
         with open(os.path.join(directory, name)) as lines:
             rows = [json.loads(line) for line in lines]
         if not rows[0]["message"]["content"].startswith(command):
             continue
-        turns, cache_read, dollars = 0, 0, 0.0
-        seen = set()
-        for row in rows:
-            message = row["message"]
-            usage = message.get("usage")
-            if not usage:
-                continue
-            stamp = row.get("timestamp")
-            if stamp:
-                moment = datetime.datetime.fromisoformat(stamp).timestamp()
-                if (since is not None and moment < since) or (until is not None and moment > until):
-                    continue
-            if message.get("id") is not None:
-                if message["id"] in seen:
-                    continue
-                seen.add(message["id"])
-            prices = PRICES[family(message["model"])]
-            turns += 1
-            cache_read += usage["cache_read_input_tokens"]
-            dollars += usage_dollars(usage, prices)
-        return turns, cache_read, dollars
+        return priced_turns(rows, since, until)
     return None
 
 
