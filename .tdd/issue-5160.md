@@ -11,7 +11,7 @@
 - [x] `session-cost.sh` with `checkpoint` `stop` appends nothing when the transcript's `cost_usd` equals the `cost_usd` of the last line already in `$VERI_HOME/sessions/<session_id>.jsonl` ⟦criterion 1⟧
 - [x] `session-cost.sh` appends a second line when the file's last line's `cost_usd` differs from the transcript's ⟦criterion 1⟧
 - [x] `session-cost.sh` appends nothing, and creates no file, when the transcript holds no priced usage (no assistant record with `usage`) ⟦criterion 1⟧
-- [x] `session-cost.sh` exits 0 on an unreadable (non-JSON) stdin payload, writing at most one line to stderr and no file ⟦criterion 2⟧ ⟂ refactor pending
+- [x] `session-cost.sh` exits 0 on an unreadable (non-JSON) stdin payload, writing at most one line to stderr and no file ⟦criterion 2⟧
 - [ ] `session-cost.sh` exits 0 when the payload's `transcript_path` names a missing file, writing at most one line to stderr and no file ⟦criterion 2⟧
 - [ ] `session-cost.sh` exits 0 when `$VERI_HOME/sessions` cannot be written (e.g. `$VERI_HOME` is a regular file), writing at most one line to stderr ⟦criterion 2⟧
 - [ ] `skills/vdev/SKILL.md`'s frontmatter declares a `hooks:` `Stop` hook running `${CLAUDE_SKILL_DIR}/../tdd/scripts/session-cost.sh` beside D161's `PreToolUse` hook, with no procedure step writing a checkpoint, under the issue's D<next> row; regrade PASS ⟦skill-edit⟧ ⟦criterion 3⟧
