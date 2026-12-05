@@ -1,0 +1,32 @@
+"""session-cost.sh's logic, run in-process."""
+if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import json
+import os
+import sys
+import time
+
+import entry
+import tunables
+from metrics import priced_turns
+
+USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
+
+
+def main(argv):
+    refused = entry.no_arguments(argv, USAGE)
+    if refused:
+        return refused
+    payload = json.load(sys.stdin)
+    with open(payload["transcript_path"]) as lines:
+        turns, _cache_read, dollars = priced_turns([json.loads(line) for line in lines])
+    directory = os.path.join(tunables.read("VERI_HOME"), "sessions")
+    os.makedirs(directory, exist_ok=True)
+    record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
+              "turns": turns, "cost_usd": dollars, "issues": "", "repo": "", "checkpoint": "stop"}
+    with open(os.path.join(directory, payload["session_id"] + ".jsonl"), "a") as out:
+        out.write(json.dumps(record) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    entry.run(main, sys.argv[1:])
