@@ -1,16 +1,17 @@
 ### 📊 Metrics — issue 5143
 
-Wall time for the issue: 358 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
+Wall time for the issue: 36958 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 1 of 3 planned.
-Outcome: the run bailed — uncovered, a process failure.
+Outcome: the run bailed — needs-user, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $3.92 over 57 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $5.20 over 71 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83352 tokens, largest 117623 tokens
 Conductor context: first turn 83352 tokens, largest 125263 tokens
-Conductor context: first turn 83413 tokens, largest 117805 tokens
+Conductor context: first turn 83413 tokens, largest 119246 tokens
+Conductor context: first turn 83279 tokens, largest 128889 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -62,18 +63,32 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 43 | $0.04 | 123556 |
 | 44 | $0.03 | 124464 |
 | 45 | $0.04 | 125263 |
-| 46 | $0.52 | 83413 |
+| 46 | $0.53 | 83413 |
 | 47 | $0.03 | 84580 |
-| 48 | $0.02 | 85176 |
-| 49 | $0.08 | 93092 |
-| 50 | $0.03 | 94900 |
+| 48 | $0.03 | 85176 |
+| 49 | $0.09 | 93092 |
+| 50 | $0.04 | 94900 |
 | 51 | $0.04 | 97530 |
-| 52 | $0.02 | 97947 |
-| 53 | $0.11 | 109059 |
+| 52 | $0.03 | 97947 |
+| 53 | $0.12 | 109059 |
 | 54 | $0.03 | 109808 |
-| 55 | $0.02 | 110058 |
-| 56 | $0.03 | 110772 |
+| 55 | $0.03 | 110058 |
+| 56 | $0.04 | 110772 |
 | 57 | $0.08 | 117805 |
+| 58 | $0.04 | 118670 |
+| 59 | $0.03 | 119246 |
+| 60 | $0.53 | 83279 |
+| 61 | $0.03 | 84457 |
+| 62 | $0.05 | 88692 |
+| 63 | $0.04 | 91754 |
+| 64 | $0.18 | 111359 |
+| 65 | $0.03 | 112021 |
+| 66 | $0.03 | 112558 |
+| 67 | $0.07 | 118357 |
+| 68 | $0.03 | 119265 |
+| 69 | $0.04 | 121903 |
+| 70 | $0.05 | 124980 |
+| 71 | $0.06 | 128889 |
 
 #### Conductor comments, by family
 
@@ -98,8 +113,8 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 53 | 3.80 |
-| develop-cover | 2 | 0.06 |
+| between | 67 | 5.07 |
+| develop-cover | 2 | 0.07 |
 | develop-transform | 1 | 0.03 |
 | preflight | 1 | 0.03 |
 
@@ -154,18 +169,18 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 1041 |
-| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 575 |
+| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 1368 |
+| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 751 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 6 |
-| push | 4 | 4 | 0 | 0 | 0 | 0 | 11 |
+| push | 5 | 5 | 0 | 0 | 0 | 0 | 15 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 2 | 0 | 1 | 0 | 1 | 0 | 10 |
+| rebase | 3 | 0 | 2 | 0 | 1 | 0 | 18 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 56 | 94 | 36228 | 1522705 | 420085 | 5.49 (estimate) |
+| total | 56 | 94 | 36228 | 1522705 | 420085 | 6.77 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
