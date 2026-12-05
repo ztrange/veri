@@ -447,7 +447,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - Writing: `replace_ledger(path, data)` (OSError), `rewrite_ledger(path, text)` (None on success), `ledger_tick(text, matcher, pending=False)`, `ledger_mark_phase(text, matcher, phase, owed=False)` (ValueError when the step lacks the phase), `ledger_mark_surround_short(text, matcher)` (`(None, text)` once the step carries ` ⟂ surround short`; ValueError when `surround` is not its next phase), `ledger_clear_pending(text, matcher)`, `tick_line(match)` (a `STEP_RE` match with its box ticked): the first three return `(changed, text)`.
 - A step: `listed_phases`, `next_phase`, `unphased`, `trailing_markers`, `unit_of` (str/list/None), `carries_mark(text, name)`, `body(step)` (the text before its first ` ⟂ `), `is_added`, `is_human_owed`, `has_kind(step, mark)` (a kind mark in the trailing marker run or a leading ⟦skill-edit⟧; a mark quoted elsewhere is none), `is_skill_edit`, `is_go_red`, `go_red_probe(step)` (`(file, old, new, case)` of a ⟦go-red⟧ step's probe, `None` without one), `is_retired(text)`, `handed_out(record)`: predicates and parts of its text. `same_step(one, other)`: two step texts name one step, equal once each drops its `⟦…⟧` marks and its trailing ` ⟂ ` suffix (PRD 038.1 SC3); the one comparison a fused stage makes of its record's step.
 - Resolving a reference: `step_at(steps, reference, *, text_matches=same_text, by_index=False)` is the `Step` a step number or a step's text names, `None` for "no such step". By default digits are a 1-based position (`"01"` is step 1, never looked up as text); `by_index=True` takes only a step's own `number` string and then falls back to text; `text_matches(reference, text)` is the text rule (equal, the first match wins). `supervise` (equal text, and prefix text for `⟦ci-repair⟧`) and `preserve_attempt` (`by_index`, text or text without its criterion tag) call it.
-- Building and checking: `new_step(text, criterion)`, `open_step_line(text)`, `retire_mark(reason)`, `multi_tag_refusal(steps)` (`""` if fine), `ledger_path(run_dir, issue)` (a delegate of `run_dir.ledger`; only `wrong_test_route` calls it, deleted once PR #3792 lands), `added_file(path)` (the sibling `-added.md` path of a ledger file).
+- Building and checking: `new_step(text, criterion)`, `open_step_line(text)`, `retire_mark(reason)`, `multi_tag_refusal(steps)` (`""` if fine), `ledger_path(run_dir, issue)` (a delegate of `run_dir.ledger`; only `later_owner` calls it, deleted once PR #3792 lands), `added_file(path)` (the sibling `-added.md` path of a ledger file).
 - Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`).
 
 ## ledger_steps
@@ -716,6 +716,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests-frozen.sh`: record and check that a step's tests stay frozen.
 - `transform-touches-tests.sh`: whether a transform touched tests.
 - `wrong-test-route.sh`: route a wrong test to its repair.
+- `later_owner`: which later open step of the ledger owns a behaviour, by a `LATER_STEP:` line, criterion text, own text, shared words or identifier.
 - `reroute_events`: the events-log readers `wrong-test-route.sh` routes on: a step's reroutes and green revises since the last resume.
 - `wrong_test_claims`: the claim lines of a report `wrong-test-route.sh` routes on, and its walk over the test files.
 
@@ -742,6 +743,18 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 - `record(record_file, files, step=None)`, `check(record_file, step=None)`: the `record` and `check` subcommands with explicit arguments; each returns the exit code (0, 1 or 2) and speaks as the CLI does. `step=None` records or checks the files given; with a step it also covers the test files that differ from HEAD.
 - `record_path`: `frozen_record.record_path`, imported. `diff(record_file, step)`: the `diff --step` subcommand with an explicit record: for each file `check` would name, prints the unified diff to its current content from its kept content, from nothing for a recorded deletion or an untracked file, and from its HEAD content for an unrecorded tracked test file; returns 0, or 2 where `check` gives no answer or a kept content cannot be read. The `snapshot --step` subcommand writes, through a scratch index beside the record, a base commit of the working tree with each file `check` would name returned to the content `diff` diffs it from, then a tip commit on it holding those files at their content on disk, and prints the tip, the real index never written, exit 0, or exits 2 where `diff` does or on a failing git call.
 - `is_diff_checked(line)`: bool for a `⟦diff-checked⟧` step. `rerecord_earlier(ledger, step)`, `rerecord_committed(step, root)`: re-record earlier steps' frozen cases; `rerecord_earlier` returns 3 for a step that is not diff-checked, 2 on an unreadable ledger or outside a repo.
+
+## later_owner
+- `later(report, behaviour, spec)`: the later open step that owns the `MISSING_TEST:` behaviour: the one the report's first `LATER_STEP:` line names when it is open after `VERI_STEP`, else, with no such line, `later_owner`'s, else the one told by its own text or shared words; `None` for none or an unreadable ledger.
+- `later_owner(behaviour, spec, after)`: the first of the step names `after` whose criterion text in `spec` contains `behaviour` or is contained in it, compared case-insensitively; `None` for none.
+- `later_owner_by_id(behaviour, spec, after)`: the first of the step names `after` that `behaviour` names by a criterion number or requirement id; `None` for none.
+- `IDENTIFIER`: the pattern of those identifiers.
+
+## wrong_test_claims
+- `claims(report, key)`: the value of every `key:` line of the report file, no space required or removed. `text(report)`: the file's text.
+- `contradicted(report)`, `wrong_test_cases(report)`, `named_cases(report)`: the spellings on its `CONTRADICTS:` lines, its `WRONG_TEST:` lines, and both. `spellings(line)`: the case-like spellings in a line.
+- `cited_as_pattern(report, name)`, `prose_claim(line)`, `is_none(body)`: whether a `WRONG_TEST:` line cites `name` as the pattern to follow, whether a line mentions `WRONG_TEST` in prose, and whether a value begins `none`.
+- `files()`: `(root, name)` of every file under the cwd outside `.git`, `.tdd`, `.venv` and `node_modules`; `test_files()`: `(root, name, py, go, js)` of the test files among them. `fixture(report, own_id)`: `(path, name)` of the first named helper a test file defines (the own id's file when it names one), else `None`.
 
 # GitHub and issues
 
