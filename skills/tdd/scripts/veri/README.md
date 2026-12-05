@@ -998,6 +998,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `watch-runs.sh`: watch the runs of a queue.
 
 ## fused_step
+- `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s and `revise.sh`'s stage functions take whole.
 - `inputs(name, n, *files)`: the settled preflight values and worktree once every input exists, else `None`, each missing one on stderr (FC15). `first_step(wt, n, chosen)`: the first ledger step a predicate takes. `open_step(wt, n)`: the step a run works on now, the one rule `run-step.sh` and `revise.sh` share: the refactor-pending step, else the first unchecked one (#4734).
 - `cost_check(wt, step)`: *The step's cost check*, stopping at `cost-check`. `verify_switched_off(wt, n, phase)`: the run's pinned `VERI_SKIP_VERIFY` names the phase.
 - `summary(step)`: the step's ledger text without its trailing markers, as a commit subject reads it (the #431/#437 rule).

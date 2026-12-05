@@ -53,19 +53,21 @@ def run(n):
         return 2
     resumed = fused.load_wait(wt, n, NAME)
     at, values = resumed if resumed is not None else ("develop-red", develop(n, wt, settled, step))
+    ctx = fused_step.StepRun(n, wt, step, values)
     if at == "develop-red":
         waited(wt, n, "1", "develop-red", step)
         values.update(red_report(wt))
-        at = verify(n, wt, settled, step, values)
+        at = verify(ctx, settled)
     if at == "verdict-red":
         waited(wt, n, "2", "verdict-red", step)
-    return finish(n, wt, step, values)
+    return finish(ctx)
 
 
-def verify(n, wt, settled, step, values):
+def verify(ctx, settled):
     """Red 2 up to the verifier: the prediction gate (RH6), on a ⟦replaces-case⟧ step the replaced-case check (RH7),
     the earlier steps' records (RH8), then verdict-red (RH9), or its recorded skip when `red` is switched off. The
     leaf it launched, or None."""
+    n, wt, step, values = ctx
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
                       stdin=read(wt, ".tdd/develop-red.out"), out=".tdd/verify-red.reason")[0]
     if gate != 3:
@@ -98,9 +100,10 @@ def launch_verdict(where, n, wt, settled, step, values):
                  err=".tdd/verify-red.err")
 
 
-def finish(n, wt, step, values):
+def finish(ctx):
     """Red 2's record and Red 3's comments on the PASS path (RH9-RH12): the frozen tests recorded with the Red case,
     red-setup.sh's record, the tree checked, the Red and verify-red comments, and the settled file."""
+    n, wt, step, values = ctx
     target = values["target_test"]
     red_test_id = leaf_report.red_test_id(values["test_path"], target)
     revised = values.get("revised")  # revise.sh recorded both on the revised report and posted verify-revised

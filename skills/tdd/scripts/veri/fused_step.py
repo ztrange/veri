@@ -4,6 +4,7 @@ import os
 import re
 import sys
 from decimal import Decimal, InvalidOperation
+from typing import NamedTuple
 
 import add_ledger_step
 import event
@@ -15,6 +16,14 @@ import run_start
 from fused import Stop, call, checked, label, read_settled, script
 from ledger import STEP_RE, added_file, ledger_steps, read_ledger
 from next_pending_refactor import refactor_pending
+
+
+class StepRun(NamedTuple):
+    """One stage call's run context: the issue, its worktree, the step and the stage's wait values."""
+    n: str
+    wt: str
+    step: str
+    values: dict
 
 
 def inputs(name, n, *files):
