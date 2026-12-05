@@ -8,6 +8,10 @@ hooks:
       hooks:
         - type: command
           command: "${CLAUDE_SKILL_DIR}/../tdd/scripts/deny-ask-user.sh"
+  Stop:
+    - hooks:
+        - type: command
+          command: "${CLAUDE_SKILL_DIR}/../tdd/scripts/session-cost.sh"
 ---
 
 # vdev — the dev session
