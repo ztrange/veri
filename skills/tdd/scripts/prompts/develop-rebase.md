@@ -39,26 +39,30 @@ both sides' intent survives.
    conductor runs before `verify-rebase`. Resolved this way a `GRADED` conflict drops no
    behaviour, so it is no ground for FAILED. Never run `grade-prose.sh`, and never write or
    edit a `GRADED` hash by hand.
-3. Confirm the test command is green on the rebased tip, through the wrapper
+3. Confirm the test command is green on the rebased tip, by the run at the end of this step.
+   One red is expected: a `prose-owed.sh` failure in that run, on a unit whose `GRADED` row the
+   rebase touched, stays until the conductor regrades. It is not yours to fix and no ground to
+   report `REBASE: FAILED`. Nor is a failing case that already failed on `{{PRE_REBASE_SHA}}`,
+   or a red whose test files all pass alone on `HEAD`. To tell, rerun only the red test files,
+   alone, on `HEAD` and there, in a temporary worktree the call removes, comparing their failing
+   cases,
+
+       {{PRE_EXISTING_RED}} pre-existing {{PRE_REBASE_SHA}} <each red test file>
+
+   On its exit 0, every case red on `HEAD` was red before the rebase too: report `REBASE: RESOLVED`
+   and name those cases, the lines it prints, in your report as red before the rebase, for the
+   conductor's repair step to fix. On its exit 3, every red test file passes alone on `HEAD`, a
+   load flake: report `REBASE: RESOLVED` and name each of those files in your report as passing
+   alone. Any other red still is ground for `REBASE: FAILED`, as is that call's exit 1 (a case the
+   rebase turned red, named on its stderr, even in a file that was already red) or exit 2 (no
+   answer, such as a run that named no failing case).
+   Run the test command through the wrapper
    {{INCLUDE:_timed-test-run-tier.md}} —
    `all`, since the whole test command is what runs:
 
        {{TIMED_TEST_RUN}} all '' {{TEST_CMD}}
 
    {{INCLUDE:_exit-status-back.md}} so a red run stays red.
-   One red is expected: a `prose-owed.sh` failure in that run, on a unit whose `GRADED` row the
-   rebase touched, stays until the conductor regrades. It is not yours to fix and no ground to
-   report `REBASE: FAILED`. Nor is a failing case that already failed on `{{PRE_REBASE_SHA}}`:
-   rerun only the red test files, alone, on `HEAD` and there, in a temporary worktree the call
-   removes, comparing their failing cases,
-
-       {{PRE_EXISTING_RED}} pre-existing {{PRE_REBASE_SHA}} <each red test file>
-
-   and on its exit 0, every case red on `HEAD` red before the rebase too, report `REBASE: RESOLVED`
-   and name those cases, the lines it prints, in your report as red before the rebase: the
-   conductor's repair step fixes them. Any other red still is ground for `REBASE: FAILED`, as is
-   that call's exit 1 (a case the rebase turned red, named on its stderr, even in a file that was
-   already red) or exit 2 (a run that named no failing case, which is no answer).
 4. Do not push. The conductor pushes and re-verifies the resolution.
 5. Do not edit the ledger `.tdd/issue-<n>.md` beyond what the rebase itself carries: every
    {{INCLUDE:_develop-ledger-tick.md}} {{INCLUDE:_develop-ledger-mark.md}}
