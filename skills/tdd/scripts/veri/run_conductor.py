@@ -30,6 +30,7 @@ sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
 import event
 import github
 import github_outage
+import harvest_usage
 import launch_floor
 import leaf_timeout
 import run_end as run_end
@@ -39,7 +40,7 @@ from git import symref_default
 from issue_thread import closed, run_worktree, verdict_posted
 from issue_thread import last_resume as last_resume
 from issue_thread import posted_at as posted_at
-from leaf_log import result_text
+from leaf_log import result_records, result_text
 from session_env import strip_session_env
 
 USAGE = "usage: run-conductor.sh <issue>"
@@ -487,10 +488,11 @@ def conduct(text, issue, env, claim=None):
         (signal.SIGHUP, lambda *_: None))}
     try:
         read_end, write_end = os.pipe()
-        seen = []
+        seen, records = [], []
         sys.stdout.flush()
         terminal = os.dup(1)
-        reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, unread, seen), daemon=True)
+        reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, unread, seen, records),
+                                  daemon=True)
         reader.start()
         os.dup2(write_end, 1)
         recorded_read, recorded_write = os.pipe()
@@ -527,6 +529,9 @@ def conduct(text, issue, env, claim=None):
             reader.join()
             os.close(terminal)
         result = seen[-1] if seen else None
+        if records and "usage" in records[-1]:
+            event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
+                       "usage", harvest_usage.usage_pairs(records[-1]))
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
         code = 127
@@ -562,7 +567,7 @@ def conduct(text, issue, env, claim=None):
     return 141 if code == 0 and unread else code
 
 
-def relay(stream, terminal, unread, results):
+def relay(stream, terminal, unread, results, records):
     for raw in stream:
         try:
             os.write(terminal, raw)
@@ -571,6 +576,7 @@ def relay(stream, terminal, unread, results):
         text = result_text(raw)
         if text is not None:
             results.append(text)
+        records.extend(result_records([raw.decode(errors="replace")]))
 
 
 def record_path(issue):
