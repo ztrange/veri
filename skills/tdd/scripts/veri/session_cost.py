@@ -1,5 +1,6 @@
 """session-cost.sh's logic, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import itertools
 import json
 import os
 import re
@@ -23,9 +24,8 @@ def ran_conductor(command):
     lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
-    words = list(lexer)
     numbers, at_command = [], True
-    for word, following in zip(words, [*words[1:], ""], strict=False):
+    for word, following in itertools.pairwise(lexer):
         name = os.path.basename(word)
         if at_command and name == "run-conductor.sh" and following.isdigit():
             numbers.append(following)
