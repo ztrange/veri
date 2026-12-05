@@ -10,7 +10,7 @@
 - [x] `session-cost.sh` records in `issues` only the issue number a `run-conductor.sh <n>` call ran: a redirection after the script name (`"$S/run-conductor.sh" 2>/dev/null`) records no `2`, and a command that only mentions the script without running it with a number records nothing ⟦added⟧ ⟦criterion 1⟧
 - [x] `session-cost.sh` with `checkpoint` `stop` appends nothing when the transcript's `cost_usd` equals the `cost_usd` of the last line already in `$VERI_HOME/sessions/<session_id>.jsonl` ⟦criterion 1⟧
 - [x] `session-cost.sh` appends a second line when the file's last line's `cost_usd` differs from the transcript's ⟦criterion 1⟧
-- [ ] `session-cost.sh` appends nothing, and creates no file, when the transcript holds no priced usage (no assistant record with `usage`) ⟦criterion 1⟧
+- [x] `session-cost.sh` appends nothing, and creates no file, when the transcript holds no priced usage (no assistant record with `usage`) ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `session-cost.sh` exits 0 on an unreadable (non-JSON) stdin payload, writing at most one line to stderr and no file ⟦criterion 2⟧
 - [ ] `session-cost.sh` exits 0 when the payload's `transcript_path` names a missing file, writing at most one line to stderr and no file ⟦criterion 2⟧
 - [ ] `session-cost.sh` exits 0 when `$VERI_HOME/sessions` cannot be written (e.g. `$VERI_HOME` is a regular file), writing at most one line to stderr ⟦criterion 2⟧
