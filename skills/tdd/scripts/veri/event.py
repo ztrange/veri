@@ -288,7 +288,7 @@ def main_working_tree(top):
     return os.path.isdir(os.path.join(top, ".git"))
 
 
-def append(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
+def append(directory, context, event, fields=(), ts=None, journal_only_on_main=False, rewrite_metrics=False):
     """Append the event's line to `<directory>/.tdd/events.jsonl` (the cwd's toplevel when `directory` is empty) and to
     its issue's journal. With `journal_only_on_main` and that directory a main working tree, the journal alone: a
     merge-time stage never dirties the main clone, whose `.tdd/events.jsonl` a target may track; no issue, nowhere."""
@@ -321,7 +321,7 @@ def append(directory, context, event, fields=(), ts=None, journal_only_on_main=F
     if local:
         append_once(tdd + "/events.jsonl", text)
     journal = write_journal(top, context, text)
-    if journal and args[0] in METRICS_EVENTS:
+    if journal and (rewrite_metrics or args[0] in METRICS_EVENTS):
         write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
     state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0
@@ -369,9 +369,9 @@ def context(environ):
     return {os.fsdecode(key): environ.get(os.fsdecode(name), "") for key, name in CONTEXT if name}
 
 
-def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
+def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False, rewrite_metrics=False):
     try:
-        return append(directory, context, event, fields, ts, journal_only_on_main)
+        return append(directory, context, event, fields, ts, journal_only_on_main, rewrite_metrics)
     except Exception as exc:
         sys.stderr.flush()
         os.write(2, entry.refusal(main, exc).encode())
