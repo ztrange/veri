@@ -83,12 +83,14 @@ KIND = "kind"
 TIMES = ["wall s", "API s"]
 WALL, API = TIMES
 
+COST_KEY = "total_cost_usd"
+
 COSTS = [("turns", "num_turns"),
          ("input", "input_tokens"),
          ("output", "output_tokens"),
          ("cache read", "cache_read_input_tokens"),
          ("cache creation", "cache_creation_input_tokens"),
-         ("$", "total_cost_usd")]
+         ("$", COST_KEY)]
 COST_COLUMNS = [heading for heading, _ in COSTS]
 
 DOLLARS = "$"
@@ -178,9 +180,9 @@ def result_session(record, sessions, shown_turns):
         # a wake of the same session (#4599): its total is cumulative, its turns its own
         earlier = sessions.pop()
         session = dict(session, num_turns=turns + (earlier.get("num_turns") or 0))
-        if isinstance(record.get("total_cost_usd"), (int, float)) and \
-                isinstance(earlier.get("total_cost_usd"), (int, float)):
-            record = dict(record, total_cost_usd=record["total_cost_usd"] - earlier["total_cost_usd"])
+        if isinstance(record.get(COST_KEY), (int, float)) and \
+                isinstance(earlier.get(COST_KEY), (int, float)):
+            record = {**record, COST_KEY: record[COST_KEY] - earlier[COST_KEY]}
     return session, record
 
 
@@ -211,7 +213,7 @@ class ConductorLog:
         turn_rows.turns += [[at, own, dollars if opened["priced"] else None]
                             for at, own, dollars, _base in opened["turns_of"]]
         if opened["turns"]:
-            self.sessions.append({"total_cost_usd": opened["cost"] if opened["priced"] else None,
+            self.sessions.append({COST_KEY: opened["cost"] if opened["priced"] else None,
                                   "num_turns": opened["turns"], "open": True})
         self.end_session()
 
@@ -220,7 +222,7 @@ class ConductorLog:
         session, record = result_session(record, self.sessions, len(opened["turns_of"]))
         self.sessions.append(session)
         count_families(turn_rows, opened["families"], (record.get("usage") or {}).get("output_tokens"))
-        share_session_cost(turn_rows, opened, record.get("total_cost_usd"))
+        share_session_cost(turn_rows, opened, record.get(COST_KEY))
         turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
         self.end_session()
         self.seen_ids = {key: kept for key, kept in self.seen_ids.items() if kept}
@@ -305,11 +307,11 @@ def conductor_sessions(issue, path):
 
 def unmatched_sessions(sessions, lines):
     """The `sessions` no conductor `usage` line accounts for: each line matches at most one session of its cost."""
-    unclaimed = [line["total_cost_usd"] for line in lines]
+    unclaimed = [line[COST_KEY] for line in lines]
     unmatched = []
     for session in sessions:
-        if not session.get("open") and session.get("total_cost_usd") in unclaimed:
-            unclaimed.remove(session["total_cost_usd"])
+        if not session.get("open") and session.get(COST_KEY) in unclaimed:
+            unclaimed.remove(session[COST_KEY])
         else:
             unmatched.append(session)
     return unmatched
@@ -331,7 +333,7 @@ def closed_turns(seen, result, priced):
     an even share of the rest of the result's cost, None when the session carries no price. A turn the result counts but
     no record showed is untimed, with no output or cost of its own (both shared over the turns shown), or all of them
     when none was shown."""
-    total, output = result.get("total_cost_usd"), (result.get("usage") or {}).get("output_tokens")
+    total, output = result.get(COST_KEY), (result.get("usage") or {}).get("output_tokens")
     priced = priced and isinstance(total, (int, float))
     share = (total - sum(base for *_, base in seen)) / len(seen) if priced and seen else 0.0
     turns = [[at, own if output is None else output // len(seen), base + share if priced else None]
@@ -639,13 +641,13 @@ class _Tally:
         self.add_seconds(phase, step, line, "API s",
                          int(line.get("duration_api_ms") or 0) // 1000)
         self.add_cost(phase, step, line)
-        dollars = float(line.get("total_cost_usd") or 0)
+        dollars = float(line.get(COST_KEY) or 0)
         if attempt is not None:
             attempt[DOLLARS] += dollars
         if phase == "refactor":
             self.open_pass(step)[DOLLARS] += dollars
         if line.get("actor") == "conductor":
-            self.conductor_lines.append(dict(line, total_cost_usd=dollars))
+            self.conductor_lines.append({**line, COST_KEY: dollars})
         elif all(field in line for _, field in FIRST_TURN):
             launch = self.row_in(self.launch_costs, (line.get("actor", ""), line.get("model", "")), LAUNCH_COLUMNS)
             launch[LEAVES] += 1
@@ -886,7 +888,7 @@ def runs_of(marks):
         current["sessions"] += event == "conductor-start"
         current["leaves"] += bool(event == "launch" and phase)
         if event == "usage" and phase:
-            current["cost_usd"] += float(line.get("total_cost_usd") or 0)
+            current["cost_usd"] += float(line.get(COST_KEY) or 0)
         if event in RUN_ENDINGS:
             current["ending"] = line
             current = None
@@ -995,13 +997,13 @@ def conductor_figures(sessions, lines):
     unmatched sessions' dollars, which no line has put in the total."""
     unlined = unmatched_sessions(sessions, lines)
     billed = lines + unlined
-    figures = {"conductor_spend": sum(r.get("total_cost_usd") or 0 for r in billed),
+    figures = {"conductor_spend": sum(r.get(COST_KEY) or 0 for r in billed),
                "conductor_turns": sum(int(r.get("num_turns") or 0) for r in billed),
                "conductor_session_count": len(billed),
-               "conductor_priced": bool(billed) and not any(r.get("total_cost_usd", 0) is None for r in billed),
-               "conductor_some_priced": any(r.get("total_cost_usd") is not None for r in billed),
+               "conductor_priced": bool(billed) and not any(r.get(COST_KEY, 0) is None for r in billed),
+               "conductor_some_priced": any(r.get(COST_KEY) is not None for r in billed),
                "conductor_estimated": any(r.get("open") for r in unlined)}
-    return figures, sum(r.get("total_cost_usd") or 0 for r in unlined)
+    return figures, sum(r.get(COST_KEY) or 0 for r in unlined)
 
 
 def read_conductor(issue, beside, roots, tally):
