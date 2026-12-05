@@ -90,11 +90,6 @@ def summary(step):
     return text[:len(text) - len(ledger.trailing_markers(text))].rstrip()
 
 
-def red_test_id(test_path, target):
-    """The Red case's id: <target> when it names its file (`::`), else <test_path>::<target>."""
-    return target if "::" in target else test_path + "::" + target
-
-
 def verdict(wt):
     """(hash, flags) of `.tdd/verify-refactor.log` as it now stands, from one read: its sha256, or `none` without one,
     which verify-refactor verdict a refactor-half record was settled after; and the `uncovered-spec` FLAGS of that
