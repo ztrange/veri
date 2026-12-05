@@ -1145,19 +1145,25 @@ def test_a_guard_refusal_never_deletes_a_tdd_file_the_guard_names_that_it_holds_
 
 
 def test_a_guard_refusal_removes_a_new_file_the_author_created_and_the_guard_named_beside_a_surviving_tdd_file_2281(tmp_path, skill_edit, run_cli):
+    authored = []
+
+    def author(*a):
+        (tmp_path / "stray.py").write_text("NEW = 1\n")
+        authored.append((tmp_path / "stray.py").exists())
+        return 0
+
     def guard(unit, base, pins):
-        return ["stray.py", ".tdd/issue-9.md"]
+        return ["stray.py", ".tdd/issue-9.md"] if authored else []
 
     skill_edit_step = skill_edit(unit="The widget is blue.\n", listing=HUMS_LISTING,
-                                 grade=(1, "A1: FAIL - silent\n"),
-                                 author=lambda *a: (tmp_path / "stray.py").write_text("NEW = 1\n") and 0,
-                                 guard=guard).step
+                                 grade=(1, "A1: FAIL - silent\n"), author=author, guard=guard).step
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-9.md").write_text("a dirty ledger\n")
 
     run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
 
-    assert ((tmp_path / "stray.py").exists(), (tmp_path / ".tdd" / "issue-9.md").read_text()) == (False, "a dirty ledger\n")
+    left = (authored, (tmp_path / "stray.py").exists(), (tmp_path / ".tdd" / "issue-9.md").read_text())
+    assert left == ([True], False, "a dirty ledger\n")
 
 
 def test_a_guard_refusal_leaves_a_pre_existing_untracked_symlink_the_guard_names_and_still_removes_a_new_file_2281(tmp_path, skill_edit, run_cli):
