@@ -65,7 +65,7 @@ def drive(monkeypatch, run_cli, tmp_path):
         if handed_back:
             (wt / ".tdd" / "handed-back").write_text("")
         fake = fake or Fake(wt, answers, dirty)
-        monkeypatch.setattr(preflight, "run_script", fake)
+        monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", fake)
         code, out, go.err = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
         return code, out, fake
 
@@ -336,7 +336,7 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
             return code, "OUT<%d>\n" % len(self.calls), "ERR<%d>\n" % len(self.calls)
 
     fake = Marked(drive.wt)
-    preflight = importlib.import_module("veri.preflight")
+    support = importlib.import_module("veri.preflight_support")
     code, out, _ = drive(ledger=ledger, handed_back=True, fake=fake)
 
     lines = out.splitlines()
@@ -350,7 +350,7 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
     for k, i in enumerate(marked):
         base, args = fake.calls[i - 1][:2]
         between = lines[(heads[k - 1] + 1 if k else 0):heads[k]]
-        assert preflight.label(base, *args) + " exit 0" == [line for line in between if line.endswith(" exit 0")][-1]
+        assert support.label(base, *args) + " exit 0" == [line for line in between if line.endswith(" exit 0")][-1]
     assert all("ERR<%d>" % i in drive.err for i in marked)
 
 
@@ -417,7 +417,7 @@ def test_4023_a_handed_back_resume_makes_the_calls_of_the_scripts_ordered_list_i
     preflight = importlib.import_module("veri.preflight")
     code, out, fake = drive(ledger=True, handed_back=True)
 
-    made = [preflight.label(c[0], *c[1]) for c in fake.calls]
+    made = [importlib.import_module("veri.preflight_support").label(c[0], *c[1]) for c in fake.calls]
     at = [next(i for i, m in enumerate(made) if m.startswith(call)) for call in preflight.HANDED_BACK]
     assert (code, at) == (0, sorted(at))
 

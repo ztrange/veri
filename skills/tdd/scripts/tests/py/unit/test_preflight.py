@@ -14,7 +14,7 @@ def test_3771_a_no_arguments_exit_2_with_the_usage_line_and_make_no_inner_call(m
         calls.append((name, args))
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, [])
 
@@ -37,7 +37,7 @@ def test_3771_b_fresh_run_makes_front_calls_in_order_with_the_worktree_as_cwd(mo
             return 0, str(wt) + "\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     run_cli(preflight, ["12", "my-slug"])
 
@@ -72,7 +72,7 @@ def test_3771_c_each_inner_call_prints_a_line_naming_it_and_its_exit_then_its_st
         out = str(wt) + "\n" if base == "issue-worktree.sh" else ""
         return 0, out + "OUT<%d>\n" % len(calls), "ERR<%d>\n" % len(calls)
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -96,7 +96,7 @@ def test_3771_d_leaf_launchable_exit_1_stops_with_no_later_call_and_a_stopped_at
         calls.append(base)
         return (1, "", "") if base == "leaf-launchable.sh" else (0, "", "")
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -116,7 +116,7 @@ def test_3771_e_dirty_status_porcelain_stops_with_no_later_call_exit_1_and_a_sto
             return 0, " M some/file.py\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -136,7 +136,7 @@ def test_3771_f_claude_auth_status_logged_out_stops_with_no_later_call_exit_1_an
             return 0, '{"loggedIn": false}\n', ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -171,7 +171,7 @@ def test_3771_h_after_the_claim_step_3_runs_setup_body_detect_fast_baseline_full
             return 0, "run\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -235,7 +235,7 @@ def test_3771_i_red_baseline_wait_exit_1_stops_at_3_with_no_later_call_no_flake_
             return 1, "FAILED tests/test_x.py::test_y\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -265,7 +265,7 @@ def test_3771_j_baseline_wait_exit_3_makes_no_later_call_exits_3_and_ends_on_wai
             return 3, "still running\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -287,7 +287,7 @@ def test_3771_k_after_the_full_tier_steps_4_to_7_run_in_order_with_the_tier_seco
     calls = []
     now = [1000.0]
     waits = []
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
@@ -307,7 +307,7 @@ def test_3771_k_after_the_full_tier_steps_4_to_7_run_in_order_with_the_tier_seco
             return 3, "", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -346,7 +346,7 @@ def test_3771_l_called_again_after_the_baseline_wait_exit_3_continues_from_that_
             return 3, "still running\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     first, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
     run_name = next(a[1] for b, a in calls if b == "detach-command.sh" and a[0] == "start")
@@ -369,7 +369,7 @@ def test_3771_m_resumed_baseline_wait_exit_0_refetches_the_issue_body_runs_the_f
     now = [1000.0]
     waits = []
     seen_body = []
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
@@ -391,7 +391,7 @@ def test_3771_m_resumed_baseline_wait_exit_0_refetches_the_issue_body_runs_the_f
             now[0] += 9.0 if len(waits) == 2 else 20.0
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     first, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
     calls.clear()
@@ -415,7 +415,7 @@ def test_3771_n_called_again_after_the_full_tier_wait_exit_3_continues_from_that
     calls = []
     now = [1000.0]
     waits = []
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
@@ -436,7 +436,7 @@ def test_3771_n_called_again_after_the_full_tier_wait_exit_3_continues_from_that
                 now[0] += 300.0
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     first, first_out, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
     calls.clear()
@@ -458,7 +458,7 @@ def test_3771_o_baseline_full_tier_reuse_starts_no_full_tier_run_records_nothing
     (wt / ".tdd").mkdir(parents=True)
     calls = []
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
@@ -473,7 +473,7 @@ def test_3771_o_baseline_full_tier_reuse_starts_no_full_tier_run_records_nothing
             now[0] += 7.2
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -491,7 +491,7 @@ def test_4835_a_reused_full_tier_time_of_0_seconds_is_still_handed_to_leaf_timeo
     (wt / ".tdd").mkdir(parents=True)
     calls = []
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
@@ -506,7 +506,7 @@ def test_4835_a_reused_full_tier_time_of_0_seconds_is_still_handed_to_leaf_timeo
             now[0] += 7.2
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, _, _ = run_cli(preflight, ["12", "my-slug"])
 
@@ -519,7 +519,7 @@ def test_3771_q_non_numeric_missing_reroute_budget_stops_at_5_after_refactor_bud
     (wt / ".tdd").mkdir(parents=True)
     calls = []
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     monkeypatch.setenv("VERI_MISSING_REROUTE_BUDGET", "x")
 
     def run_script(name, *args, **kwargs):
@@ -537,7 +537,7 @@ def test_3771_q_non_numeric_missing_reroute_budget_stops_at_5_after_refactor_bud
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -554,7 +554,7 @@ def test_4760_bad_quality_repairs_stops_at_5_naming_it_exit_2_before_step_budget
     (wt / ".tdd").mkdir(parents=True)
     calls = []
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     monkeypatch.setenv("VERI_QUALITY_REPAIRS", value)
 
     def run_script(name, *args, **kwargs):
@@ -572,7 +572,7 @@ def test_4760_bad_quality_repairs_stops_at_5_naming_it_exit_2_before_step_budget
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -586,7 +586,7 @@ def test_3771_r_skip_verify_plan_stops_at_5_after_refactor_budget_issue_0_with_n
     (wt / ".tdd").mkdir(parents=True)
     calls = []
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     monkeypatch.setenv("VERI_SKIP_VERIFY", "plan")
 
     def run_script(name, *args, **kwargs):
@@ -604,7 +604,7 @@ def test_3771_r_skip_verify_plan_stops_at_5_after_refactor_budget_issue_0_with_n
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -623,7 +623,7 @@ def test_4013_a_veri_effort_verifier_outside_the_five_levels_stops_at_5_before_t
     (wt / ".tdd").mkdir(parents=True)
     calls = []
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     if effort is not None:
         monkeypatch.setenv("VERI_EFFORT_VERIFIER", effort)
 
@@ -642,7 +642,7 @@ def test_4013_a_veri_effort_verifier_outside_the_five_levels_stops_at_5_before_t
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -658,7 +658,7 @@ def test_3771_s_exit_0_writes_the_preflight_file_in_the_worktree_and_prints_the_
     wt = tmp_path / "wt"
     (wt / ".tdd").mkdir(parents=True)
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     models = {"develop-red": "m-red", "revise-green": "m-rev", "verify-green": "m-ver"}
 
     def run_script(name, *args, **kwargs):
@@ -679,7 +679,7 @@ def test_3771_s_exit_0_writes_the_preflight_file_in_the_worktree_and_prints_the_
             return 0, "1800\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"])
 
@@ -709,7 +709,7 @@ def test_3771_t_resumed_run_whose_baseline_full_tier_says_reuse_writes_the_real_
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     waits = []
 
     def run_script(name, *args, **kwargs):
@@ -733,7 +733,7 @@ def test_3771_t_resumed_run_whose_baseline_full_tier_says_reuse_writes_the_real_
             return 0, "1800\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     first, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
     code, out, err = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
@@ -755,7 +755,7 @@ def test_3771_u_run_resumed_after_a_full_tier_wait_exit_3_writes_and_prints_the_
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
     now = [1000.0]
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     waits = []
 
     def run_script(name, *args, **kwargs):
@@ -779,7 +779,7 @@ def test_3771_u_run_resumed_after_a_full_tier_wait_exit_3_writes_and_prints_the_
             return 0, "1800\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     first, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
     code, out, err = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
@@ -818,7 +818,7 @@ def test_3771_v_never_prints_a_detached_run_output_file_and_a_test_run_appears_a
             return 0, "1800\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     code, out, err = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
 
@@ -849,7 +849,7 @@ def test_3771_w_a_stop_handles_no_refusal_no_bail_event_no_comment_and_no_branch
                 return 1, "FAILED tests/test_x.py::test_y\n", ""
             return 0, "", ""
 
-        monkeypatch.setattr(preflight, "run_script", run_script)
+        monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
         code, out, err = run_cli(preflight, ["12", "my-slug"])
         assert code == 1
         assert out.splitlines()[-1].startswith("stopped at ")
@@ -872,7 +872,7 @@ def _drive(preflight, run_cli, tmp_path, failing, fail_code, monkeypatch):
     calls = []
     now = [1000.0]
     waits = []
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
@@ -892,7 +892,7 @@ def _drive(preflight, run_cli, tmp_path, failing, fail_code, monkeypatch):
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     code, out, err = run_cli(preflight, ["12", "my-slug"])
     return wt, calls, code, out
 
@@ -976,7 +976,7 @@ def _front(monkeypatch, run_cli, tmp_path, answers=None):
             return 0, str(wt) + "\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     code, out, _ = run_cli(preflight, ["12", "my-slug"])
     return calls, code, out
 
@@ -1101,7 +1101,7 @@ def _preflight(monkeypatch, run_cli, tmp_path, clone, env=None, seen=None):
     names); <seen>, when given, gets its stderr under "err"."""
     import datetime
     preflight = importlib.import_module("veri.preflight")
-    monkeypatch.setattr(preflight, "today", lambda: datetime.date.fromisoformat(TODAY))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_readiness"), "today", lambda: datetime.date.fromisoformat(TODAY))
     wt = tmp_path / "wt"
     (wt / ".tdd").mkdir(parents=True, exist_ok=True)
     calls = []
@@ -1114,7 +1114,7 @@ def _preflight(monkeypatch, run_cli, tmp_path, clone, env=None, seen=None):
             return answer
         return (0, str(wt) + "\n", "") if base == "issue-worktree.sh" else (0, "", "")
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     for name, value in (env or {}).items():
         monkeypatch.setenv(name, value)
     code, out, err = run_cli(preflight, ["12", "my-slug"])
@@ -1152,8 +1152,8 @@ def _stale(how, clone, monkeypatch):
     elif how == "url":
         clone.url = "https://github.com/o/r.git"
     elif how == "version":
-        preflight = importlib.import_module("veri.preflight")
-        monkeypatch.setattr(preflight.ready_check, "PERMISSIONS_CHECK_VERSION", preflight.ready_check.PERMISSIONS_CHECK_VERSION + 1)
+        ready_check = importlib.import_module("veri.ready_check")
+        monkeypatch.setattr(ready_check, "PERMISSIONS_CHECK_VERSION", ready_check.PERMISSIONS_CHECK_VERSION + 1)
     elif how == "malformed":
         clone.record.write_text("checked, trust me\n")
     elif how == "truncated":
@@ -1215,9 +1215,9 @@ def test_issue_4093_a_check_whose_permission_rows_all_pass_writes_the_record_of_
     _preflight(monkeypatch, run_cli, tmp_path, clone)
 
     held = clone.record.read_text()
-    preflight = importlib.import_module("veri.preflight")
+    ready_check = importlib.import_module("veri.ready_check")
     origin = hashlib.sha256(b"git@github.com:o/r.git").hexdigest()
-    for fact in ("octo", origin, str(preflight.ready_check.PERMISSIONS_CHECK_VERSION), TODAY):
+    for fact in ("octo", origin, str(ready_check.PERMISSIONS_CHECK_VERSION), TODAY):
         assert fact in held, held
     assert "git@github.com" not in held and str(tmp_path) not in held, held
 
@@ -1296,7 +1296,7 @@ def test_4228_preflight_runs_as_stage_preflight_and_its_baseline_suite_as_stage_
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     assert run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)[0] == code
     lines = [json.loads(line) for line in (wt / ".tdd" / "events.jsonl").read_text().splitlines()]
@@ -1333,7 +1333,7 @@ def _staged_run(monkeypatch, run_cli, tmp_path, answers, saved=None):
             return 0, "main\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     code = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)[0]
     lines = [json.loads(line) for line in (wt / ".tdd" / "events.jsonl").read_text().splitlines()]
     return code, [(line["event"], line["stage"], line.get("status")) for line in lines]
@@ -1404,7 +1404,7 @@ def _ci_run(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0, out
             return 0, "reuse 55\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     code, out, err = run_cli(preflight, ["12", "my-slug"])
     starts = [a for b, a in calls if b == "detach-command.sh" and a[0] == "start"]
     return code, out, starts, calls
@@ -1507,7 +1507,7 @@ def test_4337_a_baseline_skipped_on_cis_word_whose_full_tier_was_waited_on_write
             return 0, "run\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     first = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
     second = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
 
@@ -1541,7 +1541,7 @@ def test_4337_a_fast_tier_that_ran_and_was_waited_on_to_green_is_recorded(monkey
             return 0, "reuse 55\n", ""
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     first = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
     second = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
 
@@ -1554,9 +1554,8 @@ def test_4835_a_skipped_baseline_pins_0_seconds_and_hands_0_to_leaf_timeout_not_
         monkeypatch, run_cli, tmp_path):
     import itertools
     import types
-    preflight = importlib.import_module("veri.preflight")
     ticks = itertools.count(1000.0, 0.4)
-    monkeypatch.setattr(preflight, "time", types.SimpleNamespace(monotonic=lambda: next(ticks)))
+    monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: next(ticks)))
 
     code, out, starts, calls = _ci_run(monkeypatch, run_cli, tmp_path)
 
@@ -1585,7 +1584,7 @@ def test_4856_a_compound_fast_and_full_command_starts_through_sh_c_so_and_and_ne
             starts.append(args[1:])
         return 0, "", ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     run_cli(preflight, ["12", "my-slug"])
 
@@ -1604,6 +1603,6 @@ def test_step_1_refuses_the_dirty_caller_when_the_call_expanding_its_untracked_d
         code, out = answers.get(args, (0, "")) if name == "git" else (0, "")
         return code, out, ""
 
-    monkeypatch.setattr(preflight, "run_script", run_script)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     assert preflight.check_environment() == 1
