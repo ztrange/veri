@@ -19,7 +19,7 @@ def main(argv):
     payload = json.load(sys.stdin)
     with open(payload["transcript_path"]) as lines:
         turns, _cache_read, dollars = priced_turns([json.loads(line) for line in lines])
-    directory = os.path.join(tunables.read("VERI_HOME"), "sessions")
+    directory = os.path.join(tunables.read("VERI_HOME", os.path.expanduser("~/.veri")), "sessions")
     os.makedirs(directory, exist_ok=True)
     record = {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
               "turns": turns, "cost_usd": dollars, "issues": "", "repo": "", "checkpoint": "stop"}
