@@ -192,7 +192,7 @@ def main(argv):
             phase, owed, argv = argv[1], True, argv[2:]
         else:
             break
-    if argv[:1] == ["--case"] or (argv or [""])[0].startswith("--"):
+    if argv[:1] == ["--case"] or (argv or [""])[0].startswith("--") or len(argv) > 2:
         print(USAGE, file=sys.stderr)
         return 2
     return tick((argv or [""])[0], (argv[1:] or [""])[0], cases=cases, pending=pending, phase=phase, owed=owed,

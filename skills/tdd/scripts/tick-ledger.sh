@@ -12,7 +12,7 @@
 # develop-surround is spent), 2 surround is not its next phase or the ledger is unreadable, 3 no step matched.
 #
 # usage: tick-ledger.sh [--refactor-pending | --phase <phase> | --phase-owed <phase> | --surround-short | --already-holds <reason-file>] [--case <id>]... <ledger-file> <matcher>
-# Exit:    0 a step ticked; 2 no <ledger-file>, it is a directory, the ledger could not be read, or the
+# Exit:    0 a step ticked; 2 an argument follows <matcher>, no <ledger-file>, it is a directory, the ledger could not be read, or the
 #          ticked ledger could not be written — the file is left untouched — or, for a ⟦diff-checked⟧
 #          tick, the re-record of earlier frozen records failed after the ledger was written, or, with --already-holds, a --case never ran (ledger and
 #          events untouched): its command exited 2, 126 or 127, 128 or above, or was killed by a signal; its file

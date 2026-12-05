@@ -1214,3 +1214,16 @@ def test_cli_refuses_the_retired_unpinnable_flag_as_an_unknown_argument_with_exi
     code, out, err = run_cli(tick_ledger, [retired_flag, str(reason), str(ledger), "collapse to single hyphen"])
 
     assert (code, out, is_usage(err), retired_flag in err, ledger.read_text()) == (2, "", True, False, STEPS), err
+
+
+def test_cli_refuses_any_argument_after_the_matcher_with_exit_2_and_the_usage_line_leaving_the_ledger_byte_identical_5187(
+        tmp_path, run_cli, tick_ledger):
+    ledger = tmp_path / "ledger.md"
+    seed = b"- [ ] alpha\n- [ ] beta\n"
+    results = {}
+    for extra in (["--refactor-pending"], ["word"], [""], ["word", "more"]):
+        ledger.write_bytes(seed)
+        code, out, err = run_cli(tick_ledger, [str(ledger), "alpha", *extra])
+        results[tuple(extra)] = (code, out, "usage" if is_usage(err) else err, ledger.read_bytes())
+
+    assert results == {extra: (2, "", "usage", seed) for extra in results}
