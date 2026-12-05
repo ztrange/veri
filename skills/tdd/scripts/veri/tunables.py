@@ -234,6 +234,7 @@ TUNABLES = {
     "VERI_MACHINE_NAME": Tunable(text, ""),
     "VERI_SELF_UPDATE": Tunable(text, ""),
     "VERI_MUTATION_ADDRESS_DOMAIN": Tunable(text, ""),
+    "VERI_MUTATION_PROBE_TIMEOUT": Tunable(text, "600"),
     "VERI_SESSION_TRANSCRIPTS": Tunable(text, ""),
 }
 

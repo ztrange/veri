@@ -1,5 +1,6 @@
 """Medium cases for mutation-probe.sh: the shim and the command it runs, started for real."""
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -476,3 +477,25 @@ def test_issue_4445_before_state_probe_exits_2_without_a_record_when_the_command
                             cwd=tmp_path, capture_output=True, text=True, timeout=20,
                             env={**os.environ, "VERI_MUTATION_RECORD": str(record)})
     assert (result.returncode, "command fails on the unmutated file" in result.stderr, record.exists()) == (2, True, False), result.stderr
+
+
+@pytest.mark.process("mutation-probe.sh and the sh command it runs, which sleeps under the mutation only")
+def test_5157_a_mutated_run_that_outlives_the_probe_timeout_exits_2_naming_the_run_and_bound_and_restores_the_file(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("keep alpha keep\n")
+    probe = subprocess.Popen(
+        [str(PROBE), str(target), "alpha", "beta", "--", "sh", "-c", 'if grep -q beta "$1"; then sleep 30; fi', "sh", str(target)],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        try:
+            _, err = probe.communicate(timeout=10)
+            code = probe.returncode
+        except subprocess.TimeoutExpired:
+            code, err = "still running after 10 s", ""
+    finally:
+        if probe.poll() is None:
+            os.killpg(probe.pid, signal.SIGKILL)
+            probe.communicate()
+    named = any("mutated run" in line and re.search(r"(?<!\d)1(?!\d)", line) for line in err.splitlines())
+    assert (code, named, target.read_text()) == (2, True, "keep alpha keep\n"), err
