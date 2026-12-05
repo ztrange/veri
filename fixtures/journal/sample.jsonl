@@ -72,4 +72,5 @@
 {"ts": 1767225600, "awake": 86400, "issue": "3", "actor": "sample text", "phase": "sample text", "step": "sample text", "event": "verify-pin-skipped", "attempt": "3", "skill_commit": "sample text", "reason": "switched-off"}
 {"ts": 1767225600, "awake": 86400, "issue": "3", "actor": "sample text", "phase": "sample text", "step": "sample text", "event": "verify-red-skipped", "attempt": "3", "skill_commit": "sample text", "reason": "switched-off"}
 {"ts": 1767225600, "awake": 86400, "issue": "3", "actor": "sample text", "phase": "sample text", "step": "sample text", "event": "verify-refactor-skipped", "attempt": "3", "skill_commit": "sample text", "reason": "nothing-landed"}
+{"ts": 1767225600, "awake": 86400, "issue": "3", "actor": "sample text", "phase": "sample text", "step": "sample text", "event": "vish-handback", "attempt": "3", "skill_commit": "sample text", "outcome": "pr-ready"}
 {"ts": 1767225600, "awake": 86400, "issue": "3", "actor": "sample text", "phase": "sample text", "step": "sample text", "event": "vish-takeover", "attempt": "3", "skill_commit": "sample text", "mode": "fallback"}
