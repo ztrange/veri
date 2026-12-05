@@ -14,17 +14,23 @@ from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
 OPERATORS = ";&|()\n"
+LAUNCHERS = {"detach-leaf.sh"}
 
 
 def ran_conductor(command):
-    """The issue numbers `command` runs `run-conductor.sh` on, as the command word of a shell command."""
+    """The issue numbers `command` runs `run-conductor.sh` on, as the command word of a shell command,
+    or after the launchers that run their arguments as one."""
     lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
-    words = [";", *lexer, ";"]
-    return [words[i + 1] for i in range(1, len(words) - 1)
-            if words[i - 1][:1] in tuple(OPERATORS) and os.path.basename(words[i]) == "run-conductor.sh"
-            and words[i + 1].isdigit()]
+    words = list(lexer)
+    numbers, at_command = [], True
+    for word, following in zip(words, [*words[1:], ""], strict=False):
+        name = os.path.basename(word)
+        if at_command and name == "run-conductor.sh" and following.isdigit():
+            numbers.append(following)
+        at_command = word[:1] in tuple(OPERATORS) or (at_command and name in LAUNCHERS)
+    return numbers
 
 
 def main(argv):
