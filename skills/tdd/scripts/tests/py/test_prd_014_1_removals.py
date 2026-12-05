@@ -1,4 +1,4 @@
-"""PRD 014.1: the old pages and their helpers are gone."""
+"""PRD 014.1: the old pages and their helpers are gone. session-cost is not among them: PRD 049.2 re-adds it."""
 import subprocess
 
 import pytest
@@ -9,8 +9,6 @@ from conftest import ROOT, SCRIPTS
 DASH = "dash" + "board"
 RLOG = "render" + "-leaf-" + "log"
 RLOG_PY = "render" + "_leaf_" + "log"
-SCOST = "session" + "-cost"
-SSCOST_PY = "session" + "_cost"
 
 
 def test_no_path_under_the_prd_014_1_remove_list_exists():
@@ -21,11 +19,8 @@ def test_no_path_under_the_prd_014_1_remove_list_exists():
         f"{RLOG}.sh",
         f"veri/{RLOG_PY}.py",
         f"tests/fixtures/{RLOG}",
-        f"{SCOST}.sh",
-        f"veri/{SSCOST_PY}.py",
         f"tests/py/test_{DASH}.py",
         f"tests/py/test_{RLOG_PY}.py",
-        f"tests/py/test_{SSCOST_PY}.py",
     ]
     assert [p for p in removed if (SCRIPTS / p).exists()] == []
 
@@ -35,7 +30,7 @@ def test_no_path_under_the_prd_014_1_remove_list_exists():
 def test_no_tracked_file_outside_the_record_names_the_removed_scripts(monkeypatch, request):
     monkeypatch.setitem(conftest.STARTS_GIT_IN_REPOSITORY_EXEMPT, conftest.case_tail(request),
                         "the repository's own tracked files are the subject")
-    pattern = "|".join([DASH, "session" + ".cost", "render" + ".leaf." + "log"])
+    pattern = "|".join([DASH, "render" + ".leaf." + "log"])
     found = subprocess.run(
         ["git", "-C", str(ROOT), "grep", "-iE", pattern, "--", ".",
          ":!docs", ":!projects", ":!specs", ":!.tdd",
