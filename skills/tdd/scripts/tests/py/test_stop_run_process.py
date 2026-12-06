@@ -532,3 +532,38 @@ def test_4131_the_stub_claude_ends_itself_once_its_launcher_is_gone(tmp_path, st
     while alive(holder.pid) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert not alive(holder.pid), "the stub claude %d outlived its launcher" % holder.pid
+
+
+def alive_pids(pids):
+    out = subprocess.run(["ps", "-o", "pid=,stat=", "-p", ",".join(str(p) for p in pids)],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
+    return sorted(int(line.split()[0]) for line in out.splitlines() if line.split() and not line.split()[1].startswith("Z"))
+
+
+@pytest.mark.process("a real launcher, stub claude and sleep, ended by the started teardown and looked up by ps")
+def test_5274_no_process_a_live_conductor_case_started_is_alive_once_the_started_teardown_has_run(tmp_path):
+    run = new_repo(tmp_path.resolve() / "repo") / ".tdd" / "wt" / "5"
+    procs = []
+    holder = live_conductor(run, procs)
+    sleeper = None
+    for _ in range(100):
+        out = subprocess.run(["ps", "-o", "pid=,ppid=", "-ax"], stdout=subprocess.PIPE, text=True).stdout
+        kids = [int(p) for p, pp in (line.split() for line in out.splitlines() if line.split()) if int(pp) == holder.pid]
+        if kids:
+            sleeper = kids[0]
+            break
+        time.sleep(0.05)
+    started_pids = [holder.launcher.pid, holder.pid] + ([sleeper] if sleeper else [])
+    assert sleeper, "no sleep ran under the stub claude"
+
+    end_all(procs)
+
+    survivors = alive_pids(started_pids)
+    for _ in range(100):
+        if not survivors:
+            break
+        time.sleep(0.05)
+        survivors = alive_pids(started_pids)
+    for pid in survivors:
+        os.kill(pid, 9)
+    assert survivors == []
