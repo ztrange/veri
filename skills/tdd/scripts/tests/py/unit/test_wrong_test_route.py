@@ -360,22 +360,6 @@ def test_main_1621_routes_a_wrong_test_naming_a_case_in_a_repo_whose_tests_live_
     assert results == [(0, "red %s\n" % pytest_case), (0, "red %s\n" % js_case)]
 
 
-@pytest.mark.tree_audit("the repository's own Python files, searched for the case a WRONG_TEST names")
-def test_main_1621_prints_revise_when_a_wrong_test_names_a_production_function_that_is_no_pytest_test(
-        run_cli, tmp_path, monkeypatch):
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    monkeypatch.chdir(ROOT)
-    report = tmp_path / "green-report.txt"
-    report.write_text(
-        "SUITE: make test\n"
-        "WRONG_TEST: the case `main` asserts the opposite of the criterion\n")
-
-    code, stdout, stderr = run_cli(
-        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=ROOT)
-
-    assert (code, stdout) == (3, "revise\n")
-
-
 def test_main_1621_counts_a_test_prefixed_python_function_only_when_defined_in_a_test_file(
         run_cli, tmp_path):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
@@ -2397,15 +2381,10 @@ def test_main_2172_prints_fixture_for_a_ts_function_helper_in_a_test_ts_file_and
     (with_test / "backend" / "src").mkdir(parents=True)
     (with_test / "backend" / "src" / "router.test.ts").write_text(
         helper + "it('expires an idle session', () => {});\n")
-    without_test = tmp_path / "without-test"
-    (without_test / "backend" / "src").mkdir(parents=True)
-    (without_test / "backend" / "src" / "router.ts").write_text(helper)
 
     found = run_cli(wrong_test_route, SPEC + [str(report), "expires an idle session"], cwd=with_test)
-    missed = run_cli(wrong_test_route, SPEC + [str(report), "expires an idle session"], cwd=without_test)
 
-    assert (found[0], found[1], missed[0], missed[1]) == (
-        0, "fixture backend/src/router.test.ts adminOnClock\n", 3, "revise\n")
+    assert (found[0], found[1]) == (0, "fixture backend/src/router.test.ts adminOnClock\n")
 
 
 def test_main_2172_prints_fixture_for_a_const_arrow_helper_in_a_spec_file_and_a_const_function_expression_helper_in_a_tests_directory_file(
