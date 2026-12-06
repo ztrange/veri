@@ -1108,7 +1108,14 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
 
 ## metrics_pricing
+- `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
 - `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics.session_spend` and `session_cost` price with.
+
+## metrics_sessions
+- `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
+- `unmatched_sessions(sessions, lines)`: the `sessions` no conductor `usage` line accounts for.
+- `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics.fold` calls it.
+- `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
 
 ## role_state
 - `state_path(tree, role, lane=None)`: `.tdd/role-<role>[-<lane>].state` under `tree`.
