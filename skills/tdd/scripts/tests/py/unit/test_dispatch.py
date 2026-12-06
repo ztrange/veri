@@ -2577,6 +2577,24 @@ def test_main_counts_only_an_open_draft_pr_on_a_tdd_branch_as_a_run_pr_issue_347
     assert launches == ["12"]
 
 
+def test_main_launches_an_issue_naming_only_the_veri_readme_and_scripts_md_both_changed_by_an_open_run_draft_pr_with_no_skip_line_issue_5277(
+        monkeypatch, capsys, tmp_path, dispatch):
+    readme, scripts = "skills/tdd/scripts/veri/README.md", "skills/tdd/SCRIPTS.md"
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["12"], {}, None)
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-other", "headRefOid": "aaa"}],
+                        {"12": f"Update `{readme}` and `{scripts}`.\n"},
+                        {90: [readme, scripts]})
+
+    try:
+        dispatch.main(["--target", "1"])
+    except _StopWaiting:
+        pass
+
+    assert (launches, capsys.readouterr().out) == (["12"], "")
+
+
 def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everything_overlaps_yet_reports_a_conductor_exit_on_the_next_pass_issue_3478(
         monkeypatch, tmp_path, dispatch):
     times = [0, 10, 70, 80, 90]
@@ -2709,12 +2727,12 @@ def test_main_exits_2_naming_a_pr_list_diff_or_issue_body_read_still_rate_limite
     ({"isCrossRepository": True}, ["7"], ""),
     ({"head": {"ref": "tdd/9-x", "sha": "aaa", "repo": None}, "base": {"repo": {"full_name": "o/r"}}}, ["7"], ""),
     ({"isCrossRepository": False}, [],
-     "skip 7 skills/tdd/SCRIPTS.md https://github.com/o/r/pull/90\nqueue-blocked https://github.com/o/r/pull/90\n"),
+     "skip 7 skills/tdd/scripts/veri/dispatch_reads.py https://github.com/o/r/pull/90\nqueue-blocked https://github.com/o/r/pull/90\n"),
 ])
 def test_main_counts_a_draft_on_a_tdd_branch_as_a_run_pr_only_when_its_head_is_in_this_repository_issue_3975(
         monkeypatch, capsys, tmp_path, dispatch, where, launched, said):
     # A fork's draft on tdd/9-x, which anyone can open, must not make dispatch skip #7 (PRD 022.16, OV1).
-    path = "skills/tdd/SCRIPTS.md"
+    path = "skills/tdd/scripts/veri/dispatch_reads.py"
     launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["7"], {}, None)
     _real_overlap_reads(monkeypatch, dispatch,
                         [dict({"number": 90, "url": "https://github.com/o/r/pull/90", "isDraft": True,
@@ -2984,19 +3002,19 @@ def test_main_still_skips_an_issue_naming_a_path_an_unlabelled_run_draft_pr_chan
         monkeypatch, capsys, tmp_path, dispatch):
     url = "https://github.com/o/r/pull/90"
     launches, _ = _overlap_case(
-        monkeypatch, tmp_path, dispatch, lambda: ["12"], {"12": ["skills/tdd/SCRIPTS.md"]}, _REAL["run_pr_paths"])
+        monkeypatch, tmp_path, dispatch, lambda: ["12"], {"12": ["skills/tdd/scripts/veri/dispatch_reads.py"]}, _REAL["run_pr_paths"])
     monkeypatch.setattr(dispatch, "parked_issues", _REAL["parked_issues"], raising=False)
     _serve_pulls(monkeypatch, dispatch, lambda fields, **extra: [
         {"number": 90, "url": url, "isCrossRepository": False, "isDraft": True,
          "headRefName": "tdd/80-live", "headRefOid": "a1", "labels": []}])
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/SCRIPTS.md"])
+    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/scripts/veri/dispatch_reads.py"])
     monkeypatch.setattr(dispatch.github, "gh_issue_list",
                         lambda *args: json.dumps([{"number": 81}] if "parked" in args else []))
 
     code = dispatch.main(["--target", "1"])
 
     assert (code, launches, capsys.readouterr().out) == (
-        0, [], f"skip 12 skills/tdd/SCRIPTS.md {url}\nqueue-blocked {url}\n")
+        0, [], f"skip 12 skills/tdd/scripts/veri/dispatch_reads.py {url}\nqueue-blocked {url}\n")
 
 
 def test_main_prints_one_queue_blocked_line_naming_each_blocking_pr_when_every_solvable_issue_overlaps_and_no_run_is_live_issue_4641(
