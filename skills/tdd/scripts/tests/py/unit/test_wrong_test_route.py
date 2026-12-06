@@ -4840,3 +4840,13 @@ def test_main_5203_criterion_1_prints_missing_not_later_for_a_behaviour_a_later_
     code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, skill_edit, step=step)
 
     assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_5203_criterion_2_a_later_skill_edit_step_whose_spec_criterion_holds_the_behaviour_is_skipped_by_the_criterion_text_route(
+        run_cli, tmp_path, monkeypatch):
+    behaviour = "the cursor of a sorted page continues the draft list"
+    skill_edit = "%s ⟦skill-edit⟧ ⟦criterion 3⟧" % behaviour
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, skill_edit)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
