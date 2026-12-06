@@ -572,3 +572,23 @@ def test_event_leaves_a_colliding_identity_json_unchanged_writes_the_journal_and
     journal = directory / "42.jsonl"
     assert (code, identity.read_bytes(), journal.exists() and journal.read_bytes().count(b"\n"),
             len(err.splitlines())) == (0, foreign, 1, 1)
+
+
+def test_event_with_an_unparseable_identity_json_still_writes_the_journal_and_returns_exit_code_0(tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    directory = tmp_path / "runs" / "acme-widgets"
+    directory.mkdir(parents=True)
+    (directory / "identity.json").write_text("{not json")
+
+    try:
+        code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    except ValueError:
+        code = "raised"
+
+    journal = directory / "42.jsonl"
+    assert (code, journal.exists() and journal.read_bytes().count(b"\n")) == (0, 1)
