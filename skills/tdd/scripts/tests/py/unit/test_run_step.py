@@ -1064,13 +1064,21 @@ def test_4707_a_branch_repair_step_without_diff_checked_runs_the_red_green_serie
 
 
 def _stderr_messages(tree):
-    """Each message skill_edit_step.py prints on stderr or returns as a complaint (from _complaints and every module
-    function it calls, transitively, a returned local read from its assignment), rendered with its literal text kept,
-    each number it splices in as 0 and each other value as \\0; a message with no literal text at all (a bare
-    variable) is not a literal and is left out."""
+    """Each message the tree prints on stderr or returns as a complaint (from _complaints and every module function it
+    calls, transitively, a returned local read from its assignment, skill_edit_rows.<name> read as <name>), rendered
+    with its literal text kept, each number it splices in as 0 and each other value as \\0; a message with no literal
+    text at all (a bare variable) is not a literal and is left out."""
     import ast
     import re
 
+    class Unqualified(ast.NodeTransformer):
+        def visit_Attribute(self, node):
+            self.generic_visit(node)
+            if isinstance(node.value, ast.Name) and node.value.id == "skill_edit_rows":
+                return ast.copy_location(ast.Name(node.attr, node.ctx), node)
+            return node
+
+    tree = Unqualified().visit(tree)
     strings, functions = {}, {}
     for node in tree.body:
         if isinstance(node, ast.FunctionDef):
@@ -1126,17 +1134,20 @@ def _stderr_messages(tree):
 
 
 def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_run_step_matches():
-    """Criterion 2: a refusal added to skill_edit_step.py without a REFUSAL pattern turns this red. The three stderr
-    lines that are not refusals are named: the usage line (the conductor's own call is malformed, a plumbing failure),
-    the no-verdict line (no answer could be obtained) and the row-untraced line (exit 1, a clean negative)."""
+    """Criterion 2: a refusal added to skill_edit_step.py or skill_edit_rows.py without a REFUSAL pattern turns this
+    red. The three stderr lines that are not refusals are named: the usage line (the conductor's own call is
+    malformed, a plumbing failure), the no-verdict line (no answer could be obtained) and the row-untraced line (exit 1,
+    a clean negative)."""
     import ast
 
     from conftest import SCRIPTS
 
     run_step = importlib.import_module("veri.run_step")
-    source = (SCRIPTS / "veri" / "skill_edit_step.py").read_text()
+    modules = [SCRIPTS / "veri" / name for name in ("skill_edit_step.py", "skill_edit_rows.py")]
+    body = [node for module in modules if module.exists() for node in ast.parse(module.read_text()).body]
     not_refusals = ("usage: ", "skill-edit-step.sh: no-verdict: ", "skill-edit-step.sh: row-untraced: ")
-    messages = [m for m in _stderr_messages(ast.parse(source)) if not m.startswith(not_refusals)]
+    messages = [m for m in _stderr_messages(ast.Module(body=body, type_ignores=[]))
+                if not m.startswith(not_refusals)]
 
     assert len(messages) >= 12, messages
     assert [m for m in messages if not run_step.REFUSAL.match(m)] == []
