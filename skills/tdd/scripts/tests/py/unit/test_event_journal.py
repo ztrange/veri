@@ -506,3 +506,26 @@ def test_event_leaves_identity_json_naming_the_repo_and_the_main_tree_with_no_te
     held = json.loads(identity.read_text()) if identity.exists() else None
     beside = sorted(p.name for p in directory.iterdir() if p.name not in ("42.jsonl", "42.metrics.json"))
     assert (code, held, beside) == (0, {"repo": "acme/widgets", "clones": [str(clone)]}, ["identity.json"])
+
+
+def test_event_from_a_linked_worktree_records_the_clones_main_tree_in_identity_json_never_the_worktrees_own_path(
+        tmp_path):
+    import importlib
+    import json
+    event = importlib.import_module("veri.event")
+    main = tmp_path / "main"
+    common = main / ".git"
+    admin = common / "worktrees" / "5162"
+    admin.mkdir(parents=True)
+    (admin / "commondir").write_text("../..\n")
+    (common / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    linked = main / ".tdd" / "wt" / "5162"
+    linked.mkdir(parents=True)
+    (linked / ".git").write_text("gitdir: " + str(admin) + "\n")
+
+    code = event.append(str(linked), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+
+    identity = tmp_path / "runs" / "acme-widgets" / "identity.json"
+    held = json.loads(identity.read_text()) if identity.exists() else None
+    assert (code, held) == (0, {"repo": "acme/widgets", "clones": [str(main)]})
