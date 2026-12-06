@@ -52,7 +52,7 @@ def skill_edit(tmp_path, monkeypatch):
         if author is not None:
             launch = author if callable(author) else (lambda *a: author)
             monkeypatch.setattr(skill_edit_step, "_author", lambda *a: case.launched.append(a) or launch(*a))
-        monkeypatch.setattr(skill_edit_step.event, "append", lambda *a, **k: case.events.append(a))
+        monkeypatch.setattr(skill_edit_step.event, "append_at", lambda *a, **k: case.events.append(a))
         if guard is not None:
             monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", guard)
         if run is not None:
@@ -655,7 +655,7 @@ def test_an_added_step_whose_issue_rewords_a_listed_row_on_a_unit_graded_pass_ap
 
     events = case.events
     named = [a for a in events if "skill-edit-no-author" in a]
-    assert len(named) == 1 and "unit=unit.md" in named[0][-1], (code, out, err, events)
+    assert len(named) == 1 and "unit=unit.md" in named[0][2], (code, out, err, events)
 
 
 def test_an_added_step_whose_reworded_row_the_prose_does_not_meet_launches_the_author_with_the_reworded_text_not_the_old_2997(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
@@ -2385,9 +2385,9 @@ def test_with_one_no_verdict_retry_a_garbage_first_trace_answer_relaunches_the_t
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
 
-    relaunches = [e for e in case.events if e[2] == "relaunch"]
+    relaunches = [e for e in case.events if e[1] == "relaunch"]
     assert (code, len(launched), len(case.graded)) == (0, 2, 2), (code, out, err)
-    assert [list(e[3]) for e in relaunches] == [["cause=no-verdict"]], case.events
+    assert [list(e[2]) for e in relaunches] == [["cause=no-verdict"]], case.events
 
 
 def test_a_trace_answer_holding_a_bare_claim_word_line_relaunches_the_trace_leaf_once_and_a_parseable_second_answer_goes_on_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
@@ -2416,9 +2416,9 @@ def test_a_trace_answer_holding_a_bare_claim_word_line_relaunches_the_trace_leaf
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
 
-    relaunches = [e for e in case.events if e[2] == "relaunch"]
+    relaunches = [e for e in case.events if e[1] == "relaunch"]
     assert (code, len(launched), len(case.graded)) == (0, 2, 2), (code, out, err)
-    assert [list(e[3]) for e in relaunches] == [["cause=no-verdict"]], case.events
+    assert [list(e[2]) for e in relaunches] == [["cause=no-verdict"]], case.events
 
 
 def test_a_trace_answer_holding_a_claim_three_times_relaunches_with_a_prompt_naming_it_once_as_answered_more_than_once_asking_for_exactly_one_line_and_a_once_each_second_answer_goes_on_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
