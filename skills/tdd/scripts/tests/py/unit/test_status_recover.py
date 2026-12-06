@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import sys
 
 HEADINGS = ["Runs", "Bailed", "PRs", "Merge lock", "State", "Pending decisions", "Pending messages", "Questions",
             "Unasked questions", "Answered questions"]
@@ -723,7 +724,7 @@ def test_recover_prs_raises_the_single_pr_refusal_with_its_stderr_when_the_singl
     _serve(fake_processes, run)
 
     with pytest.raises(OSError) as raised:
-        status.recover_prs()
+        sys.modules[status.recover.__module__].recover_prs()
 
     assert str(raised.value) == "status.sh --recover: GitHub refused the single pull request read for #4730: boom"
 
@@ -737,7 +738,7 @@ def test_recover_prs_raises_the_open_pr_refusal_with_its_stderr_when_the_list_re
     _serve(fake_processes, run)
 
     with pytest.raises(OSError) as raised:
-        status.recover_prs()
+        sys.modules[status.recover.__module__].recover_prs()
 
     assert str(raised.value) == "status.sh --recover: GitHub refused the open pull request read: boom"
 
@@ -872,7 +873,7 @@ def test_4253_recover_lists_a_question_file_that_changes_while_it_is_read_in_exa
         if str(path).endswith("main-70.md"):
             return io.StringIO(next(texts, "#### Question\nq\n## Asked s-70\n"))
         return real_open(path, *a, **k)
-    monkeypatch.setattr(status, "open", shifting_open, raising=False)
+    monkeypatch.setattr(sys.modules[status.recover.__module__], "open", shifting_open, raising=False)
 
     code, out, err = _recover_questions_with(tmp_path, monkeypatch, run_cli, fake_processes,
                                              lambda q: (q / "main-70.md").write_text("#### Question\nq\n"))
@@ -899,7 +900,7 @@ def test_4253_recover_lists_a_question_file_it_cannot_read_under_questions_only(
         if str(path).endswith("main-60.md"):
             raise PermissionError(13, "Permission denied")
         return real_open(path, *a, **k)
-    monkeypatch.setattr(status, "open", refusing_open, raising=False)
+    monkeypatch.setattr(sys.modules[status.recover.__module__], "open", refusing_open, raising=False)
 
     def make(q):
         (q / "main-60.md").write_text("#### Question\nunreadable\n\n## Answer\nyes\n")
