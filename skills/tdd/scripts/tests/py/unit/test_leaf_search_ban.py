@@ -15,3 +15,13 @@ def test_main_5269_blocks_a_find_from_a_filesystem_wide_root_with_exit_2_and_one
     code, out, err = run_cli(ban, [], stdin=call)
 
     assert (code, out, err.count("\n"), "prompt" in err, "bail" in err) == (2, "", 1, True, True)
+
+
+@pytest.mark.parametrize("command", ["find . -name x", "find skills/ -name x", 'find "$PWD" -name x', "git grep x"])
+def test_main_5269_allows_a_scoped_search_or_a_non_search_command_with_exit_0_and_no_output(command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+    call = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}})
+
+    code, out, err = run_cli(ban, [], stdin=call)
+
+    assert (code, out, err) == (0, "", "")
