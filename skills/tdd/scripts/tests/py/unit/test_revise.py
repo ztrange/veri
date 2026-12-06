@@ -1034,6 +1034,42 @@ def test_4482_red_on_a_rerouted_step_passes_check_earlier_one_except_per_case_th
     assert names.index("tests-frozen.sh") < names.index("detach-leaf.sh", names.index("wait-leaf.sh"))
 
 
+@pytest.mark.parametrize("setup_code", [2, 3])
+def test_5140_a_red_setup_record_exit_2_or_3_still_records_the_revised_red_pass(revise, setup_code):
+    """red-setup.sh record answers 2 or 3 when there is no setup to record; the PASS is recorded all the same."""
+    _red(revise)
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, ""),
+                                             ("red-setup.sh", "record"): (setup_code, "")}, report=RED_REPORT),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert code == 0, err
+    assert fake.call("red-setup.sh")[1] == ("record", "12")
+    assert fake.names()[-1] == "comment.sh"
+    assert (revise.wt / ".tdd" / "issue-12-red-half-wait").exists()
+
+
+def test_5140_a_revised_red_pass_on_a_rerouted_step_records_the_rerouted_paths_and_keeps_the_rerouted_case(revise):
+    """PRD 038.10: the step's own Red case stays the one recorded, over the rerouted paths then the revised one, and the
+    re-saved wait record keeps the rejected record's test_path, target_test and `rerouted`."""
+    _red(revise)
+    rerouted = {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_c.py"],
+                "cases": ["tests/test_c.py::test_three"]}
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(
+        json.dumps({"conductor": None, "at": "verdict-red", "step": STEP, "values": rerouted}))
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert code == 0, err
+    assert fake.call("tests-frozen.sh", "record")[1] == (
+        "record", "--step", STEP, "--red-case", "tests/test_a.py::test_one",
+        "tests/test_a.py", "tests/test_c.py", "tests/test_b.py")
+    record = json.loads((revise.wt / ".tdd" / "issue-12-red-half-wait").read_text())
+    assert record["at"] == "verdict-red"
+    assert (record["values"]["test_path"], record["values"]["target_test"], record["values"]["rerouted"]) == (
+        "tests/test_a.py", "tests/test_a.py::test_one", ["tests/test_a.py", "tests/test_c.py"])
+    assert not (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").exists()
+
+
 def test_4482_red_on_a_plain_step_no_reroute_touched_passes_check_earlier_no_except_before_verdict_red(revise):
     _red(revise)
     code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT),
