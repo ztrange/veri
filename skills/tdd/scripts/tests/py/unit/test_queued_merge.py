@@ -761,6 +761,29 @@ def test_2749_queued_merge_that_cuts_a_tag_emits_merged_with_pr_tag_and_message_
     assert (code, merged) == (0, [("2749", PR, "v0.11", "the capability")])
 
 
+def test_5211_queued_merge_cleanup_writes_merged_through_one_record_merged_call_with_the_issue_and_the_pr(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    BRANCH = "tdd/5211-only-queued-merge-cleanup"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    seen = []
+
+    def spy(*args, **kwargs):
+        seen.append((args, kwargs))
+
+    monkeypatch.setattr(queued_merge_read("event"), "record_merged", spy, raising=False)
+
+    def renamed(answer):
+        return fake_processes(lambda line, **kwargs: answer(line.replace(BRANCH, "feature"), **kwargs))
+
+    scenario(renamed)
+
+    code, _, _ = run_cli(queued_merge, [PR, str(worktree), BRANCH, "the capability"])
+
+    called = [(str(a[1]), a[2]) for a, _ in seen if len(a) >= 3]
+    assert (code, len(seen), called) == (0, 1, [("5211", PR)])
+
+
 def test_2749_queued_merge_given_a_dash_for_the_message_emits_merged_with_the_pr_and_an_empty_tag_and_message(
         fake_processes, run_cli, tmp_path):
     BRANCH = "tdd/2749-prd-014-2"
