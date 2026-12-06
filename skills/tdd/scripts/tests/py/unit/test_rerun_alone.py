@@ -359,3 +359,16 @@ def test_a_target_existing_only_more_than_one_level_down_is_run_alone_by_that_pa
     assert targets(fake) == ["packages/web/src/store/a.test.ts"]
     assert code == 0
     assert len(flake_events(tmp_path)) == 1
+
+
+def test_a_target_existing_as_named_is_run_alone_as_written_though_a_subdirectory_holds_it_too_5156(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    for root in (tmp_path, tmp_path / "web"):
+        (root / "src" / "store").mkdir(parents=True)
+        (root / "src" / "store" / "a.test.ts").write_text("")
+    fake = alone(fake_processes)
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert targets(fake) == ["src/store/a.test.ts"]
+    assert code == 0
