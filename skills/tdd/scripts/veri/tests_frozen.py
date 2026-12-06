@@ -484,7 +484,7 @@ def _refactor_skip_reason(green, where, bodies, recorded_helpers):
 def _assertion_lines_skip_reason(green, where, verified, head):
     name, at, _ = where
     helpers = case_identity.called_helpers("HEAD", at, head)
-    called = set(re.findall(r"^(?:func|def)\s+(\w+)", helpers, re.M))
+    called = set(re.findall(r"^(?:func|def|function)\s+(\w+)", helpers, re.M))
     head_lines = [line for line in case_identity.checked_lines(head) if line.split("(")[0] not in called]
     verified_lines = case_identity.checked_lines(verified)
     verified_count = collections.Counter(verified_lines + case_identity.checked_lines(

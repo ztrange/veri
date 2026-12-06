@@ -1216,3 +1216,14 @@ def test_rerecord_refactored_takes_a_helpers_digest_from_before_4868_that_ran_on
     err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[2]
 
     assert _skip_lines(err, "%s test_a" % ROOT_SUITE) == 0
+
+
+def test_rerecord_refactored_then_check_earlier_exits_0_printing_no_skipped_for_a_jest_case_whose_expect_lines_the_refactor_moved_into_a_top_level_assert_helper_5268(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    inline = "test('x', () => {\n  const r = run();\n  expect(r.a).toBe(1);\n  expect(r.b).toBe(2);\n});\n"
+    extracted = ("test('x', () => {\n  const r = run();\n  assertAB(r);\n});\n\n"
+                 "function assertAB(r) {\n  expect(r.a).toBe(1);\n  expect(r.b).toBe(2);\n}\n")
+
+    code, err, checked = _ts_rerecorded(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, inline, extracted)
+
+    assert (code, err, checked) == (0, "", (0, ""))
