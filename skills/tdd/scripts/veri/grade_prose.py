@@ -1,5 +1,6 @@
 """grade-prose.sh's entry point, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import filecmp
 import hashlib
 import os
 import re
@@ -145,20 +146,19 @@ def stamp(parts):
 
 def signer():
     own = os.path.join("skills", "tdd", "scripts", "veri", "grade_prose.py")
-    if not os.path.isfile(own):
+    if not os.path.isfile(own) or filecmp.cmp(own, __file__, shallow=False):
         return sys.modules[__name__]
-    with open(own, "rb") as tree, open(__file__, "rb") as running:
-        if tree.read() == running.read():
-            return sys.modules[__name__]
     import importlib.util
-    spec = importlib.util.spec_from_file_location("tree_grade_prose", own)
-    tree = importlib.util.module_from_spec(spec)
-    siblings = os.path.abspath(os.path.dirname(own))
-    sys.path.append(siblings)
+    tree = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location("tree_grade_prose", own))
+    sys.path.append(siblings := os.path.abspath(os.path.dirname(own)))
+    loaded = set(sys.modules)
     try:
         spec.loader.exec_module(tree)
     finally:
         sys.path.remove(siblings)
+        for name in set(sys.modules) - loaded:  # a sibling only the tree has must not stay importable here
+            if os.path.dirname(getattr(sys.modules[name], "__file__", None) or "") == siblings:
+                del sys.modules[name]
     return tree
 
 

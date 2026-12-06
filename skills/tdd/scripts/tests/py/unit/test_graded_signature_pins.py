@@ -116,6 +116,53 @@ def test_signer_loads_a_trees_grade_prose_that_imports_a_sibling_the_running_dir
     assert tree.signature("REQUIREMENTS.md", "plain.md") == PINS["plain.md"]
 
 
+def _restore_modules_on_teardown(request):
+    before = dict(sys.modules)
+
+    def restore():
+        for name in set(sys.modules) - set(before):
+            del sys.modules[name]
+        sys.modules.update(before)
+    request.addfinalizer(restore)
+
+
+def test_signer_leaves_no_module_it_loaded_from_the_trees_dir_in_sys_modules(
+        tmp_path, monkeypatch, grade_prose, request):
+    """A sibling only the tree has must not stay importable by the running process after signer() returns."""
+    _tree(tmp_path)
+    tree_dir = tmp_path / "skills" / "tdd" / "scripts" / "veri"
+    tree_dir.mkdir(parents=True)
+    (tree_dir / "tree_only_sibling.py").write_text("MARK = 'from the tree'\n")
+    (tree_dir / "grade_prose.py").write_text(
+        "import tree_only_sibling\n" + Path(grade_prose.__file__).read_text())
+    _restore_modules_on_teardown(request)
+    monkeypatch.chdir(tmp_path)
+
+    tree = grade_prose.signer()
+
+    assert tree.tree_only_sibling.MARK == "from the tree"
+    assert "tree_only_sibling" not in sys.modules
+
+
+def test_a_lazy_import_after_signer_still_resolves_to_the_running_dirs_copy_of_a_sibling_the_tree_also_has(
+        tmp_path, monkeypatch, grade_prose, request):
+    _tree(tmp_path)
+    tree_dir = tmp_path / "skills" / "tdd" / "scripts" / "veri"
+    tree_dir.mkdir(parents=True)
+    (tree_dir / "graded_file.py").write_text("MARK = 'from the tree'\n")
+    (tree_dir / "grade_prose.py").write_text(
+        "import graded_file\n" + Path(grade_prose.__file__).read_text())
+    _restore_modules_on_teardown(request)
+    monkeypatch.delitem(sys.modules, "graded_file", raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    grade_prose.signer()
+    import graded_file
+
+    assert not hasattr(graded_file, "MARK")
+    assert Path(graded_file.__file__).parent == Path(grade_prose.__file__).parent
+
+
 @pytest.mark.parametrize("split_off", ["graded_file", "grader_leaf"])
 def test_a_pre_split_snapshot_can_load_this_grade_prose_for_its_stamp_formula(
         tmp_path, monkeypatch, grade_prose, split_off):
