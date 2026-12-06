@@ -22,6 +22,7 @@ USAGE = "usage: stack-land.sh [--now]"
 # A merge refusal naming the repository's rules in the REST merge's answer: for a pull request its base branch's
 # rules block, or for a merge a ruleset refuses.
 RULES = r"base branch policy|Repository rule violations"
+PULL_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/\d+")
 
 
 def _pulls_onto(stack):
@@ -199,6 +200,25 @@ def _after(pr, cut, repo, closed):
     return 2 if owed else 0
 
 
+def _record_merged(stack, closed):
+    """Record `merged` once per run pull request merged into <stack> that closes an issue in <closed>. The merge has
+    landed: a failure here is one stderr line, never the exit code, and never skips what follows the landing."""
+    try:
+        for run_pr in github.merged_pulls(stack):
+            issues = [issue for issue in github.closed_issues(run_pr.body) if issue in closed]
+            url = next((u for u in (run_pr.html_url, run_pr.url) if isinstance(u, str) and PULL_URL.fullmatch(u)),
+                       None)
+            if issues and url is None:
+                print("stack-land.sh: run pull request #%s names no pull request url; no merged event recorded for %s"
+                      % (run_pr.number, " ".join("#%s" % issue for issue in issues)), file=sys.stderr)
+                continue
+            for issue in issues:
+                event.record_merged(".", issue, url, "", "")
+    except Exception as failed:
+        said = getattr(failed, "detail", "") or str(failed) or type(failed).__name__
+        print("stack-land.sh: the merged events were not recorded: %s" % " ".join(said.split())[:300], file=sys.stderr)
+
+
 def main(argv):
     if argv not in ([], ["--now"]):
         return entry.refuse(usage=USAGE)
@@ -315,10 +335,7 @@ def main(argv):
             closed = re.findall(r"^Closes #(\d+)$", answers[-1].get("body") or "", re.M)
             print("pull request: %s\nmerge commit: %s\nissues closed: %s"
                   % (pr, answers[-1].get("merge_commit_sha"), " ".join("#" + n for n in closed)))
-            for run_pr in github.merged_pulls(stack):
-                for issue in github.closed_issues(run_pr.body):
-                    if issue in closed and run_pr.html_url:
-                        event.record_merged(".", issue, run_pr.html_url, "", "")
+            _record_merged(stack, closed)
             stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
             return _after(pr, cut, repo, closed)
         last = answers[-1] or {}
