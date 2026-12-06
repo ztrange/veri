@@ -18,7 +18,7 @@ A replacement that drives unchanged code passes against it by design. When its R
 
 ## ⟦guard-subject: <path>⟧
 
-A `⟦guard-subject: <path>⟧` path is the full repo-relative path, matched exactly: a directory or a glob exempts nothing. The case pinning the behaviour stays frozen, and any other unrecorded test file is still flagged.
+A criterion about behaviour that lives in a guard suite (such as `skills/tdd/scripts/tests/py/test_no_tracked_artifacts.py`) or a test helper a suite uses (such as `skills/tdd/scripts/tests/py/conftest.py`), so that only editing that file can meet it, is marked `⟦guard-subject: <path>⟧`, naming that file: the test freeze then lets Green edit it. A `⟦guard-subject: <path>⟧` path is the full repo-relative path, matched exactly: a directory or a glob exempts nothing. The case pinning the behaviour stays frozen, and any other unrecorded test file is still flagged.
 
 A guard-subject that is also its step's Red test file is never exempted, because `tests-frozen` records the Red's test file whole. The plan therefore puts that step's Red case in a different file, and verify-plan rejects a plan whose step names one file as both (#2111).
 
