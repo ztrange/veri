@@ -291,7 +291,11 @@ def wait(pr, want, slice_arg, total):
         warn("VERI_CI_HEAD_WAIT '%s' is not a non-negative whole number" % head_wait)
         return 2
     repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
-    ceiling = int(tunables.get("VERI_CI_CEILING", unless_empty=True))
+    ceiling = tunables.get("VERI_CI_CEILING", unless_empty=True)
+    if not re.fullmatch(r"[0-9]+", ceiling):
+        warn("VERI_CI_CEILING '%s' is not a non-negative whole number" % ceiling)
+        return 2
+    ceiling = int(ceiling)
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = capped(slice_arg or str(slice_cap), slice_cap, scope)
