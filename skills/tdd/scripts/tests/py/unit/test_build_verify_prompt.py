@@ -2441,3 +2441,26 @@ def test_main_renders_the_rebase_prompt_naming_the_pre_existing_rerun_of_each_re
     out, _ = capsysbinary.readouterr()
     rerun = os.fsencode(str(SCRIPTS / "suite-red-resume.sh")) + b" pre-existing fedcba9 "
     assert (code, rerun in out, b"{{" in out) == (0, True, False)
+
+
+def test_main_fills_affected_suites_in_a_verify_template_with_the_absolute_path_of_the_skills_own_affected_suites_script_5259(
+        tmp_path, capsysbinary):
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    (scripts / "veri" / "build_verify_prompt.py").write_bytes(
+        (SCRIPTS / "veri" / "build_verify_prompt.py").read_bytes())
+    (scripts / "prompts").mkdir()
+    (scripts / "prompts" / "verify-red.md").write_bytes(b"{{SHARED}}\nrun {{AFFECTED_SUITES}} HEAD\n")
+    (scripts / "prompts" / "_shared.md").write_bytes(b"shared rules\n")
+    (scripts / "prompts" / "_verify-output-contract.md").write_bytes(CLOSING)
+    loader = importlib.util.spec_from_file_location(
+        "affected_build_verify_prompt", scripts / "veri" / "build_verify_prompt.py")
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+
+    assert module.main(["red", str(spec), "tests/a.test.sh"]) == 0
+    out, _ = capsysbinary.readouterr()
+
+    assert split_closing(out)[0] == f"shared rules\nrun {scripts}/affected-suites.sh HEAD\n".encode()
