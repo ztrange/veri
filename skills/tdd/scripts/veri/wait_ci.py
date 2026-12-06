@@ -270,12 +270,15 @@ def main(argv):
     return event.stage("ci-wait", lambda: wait(argv[0], want, *numbers), journal_only_on_main=True)
 
 
-def whole_number_tunable(name):
-    value = tunables.get(name, unless_empty=True)
-    if not re.fullmatch(r"[0-9]+", value):
-        warn("%s '%s' is not a non-negative whole number" % (name, value))
-        return None
-    return int(value)
+def whole_number_tunables(*names):
+    values = []
+    for name in names:
+        value = tunables.get(name, unless_empty=True)
+        if not re.fullmatch(r"[0-9]+", value):
+            warn("%s '%s' is not a non-negative whole number" % (name, value))
+            return None
+        values.append(int(value))
+    return values
 
 
 def wait(pr, want, slice_arg, total):
@@ -290,16 +293,11 @@ def wait(pr, want, slice_arg, total):
     if backoff not in ("0", "1"):
         warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
         return 2
-    no_run_wait = whole_number_tunable("VERI_CI_NO_RUN_WAIT")
-    if no_run_wait is None:
+    knobs = whole_number_tunables("VERI_CI_NO_RUN_WAIT", "VERI_CI_HEAD_WAIT", "VERI_CI_CEILING")
+    if knobs is None:
         return 2
-    head_wait = whole_number_tunable("VERI_CI_HEAD_WAIT")
-    if head_wait is None:
-        return 2
+    no_run_wait, head_wait, ceiling = knobs
     repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
-    ceiling = whole_number_tunable("VERI_CI_CEILING")
-    if ceiling is None:
-        return 2
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = capped(slice_arg or str(slice_cap), slice_cap, scope)
