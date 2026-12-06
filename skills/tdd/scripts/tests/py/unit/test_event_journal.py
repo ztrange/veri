@@ -52,6 +52,16 @@ def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path
     assert journal.read_bytes() == journal_mark == lines[0]
 
 
+def test_5250_run_place_is_frozen_so_assigning_a_field_raises(tmp_path):
+    import dataclasses
+    import importlib
+    event = importlib.import_module("veri.event")
+    place = event.RunPlace(str(tmp_path), {"issue": "42"})
+
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        place.journal_only_on_main = True
+
+
 def test_journal_only_on_main_writes_the_journal_and_no_events_jsonl_in_a_main_working_tree(tmp_path):
     import importlib
     event = importlib.import_module("veri.event")

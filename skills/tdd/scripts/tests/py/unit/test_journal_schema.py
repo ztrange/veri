@@ -113,3 +113,9 @@ def test_5211_a_record_merged_call_is_the_writer_of_the_merged_event():
     source = 'event.record_merged(worktree, issue, pr, "v1", "msg")\n'
 
     assert [kind for _, kind, _ in journal_schema.writer_calls(source)] == ["merged"]
+
+
+def test_5250_a_mark_at_or_append_at_call_gives_its_kind_and_field_names():
+    source = 'event.mark_at(event.RunPlace(d, c), "usage", ["k=v"])\nevent.append_at(p, "bail", ["cause=x"])\n'
+
+    assert journal_schema.writer_calls(source) == [(1, "usage", ["k"]), (2, "bail", ["cause"])]
