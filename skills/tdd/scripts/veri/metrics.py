@@ -40,6 +40,38 @@ import tunables
 from event_log import read_events
 from ledger import decode_ledger, ledger_steps
 from metrics_pricing import priced_turns
+from metrics_print import API as API
+from metrics_print import BUDGETS as BUDGETS
+from metrics_print import CELL_MARKS as CELL_MARKS
+from metrics_print import COST_COLUMNS as COST_COLUMNS
+from metrics_print import COSTS as COSTS
+from metrics_print import COUNTS as COUNTS
+from metrics_print import CROSSED as CROSSED
+from metrics_print import FIRST_TURN as FIRST_TURN
+from metrics_print import KIND as KIND
+from metrics_print import LAUNCH_COLUMNS as LAUNCH_COLUMNS
+from metrics_print import LEAVES as LEAVES
+from metrics_print import LOST_COLUMNS as LOST_COLUMNS
+from metrics_print import MARK_COLUMNS as MARK_COLUMNS
+from metrics_print import MONEY as MONEY
+from metrics_print import NOT_APPLICABLE as NOT_APPLICABLE
+from metrics_print import PHASE_COLUMNS as PHASE_COLUMNS
+from metrics_print import REJECT_OUTCOMES as REJECT_OUTCOMES
+from metrics_print import REWORK_COST as REWORK_COST
+from metrics_print import REWORK_WALL as REWORK_WALL
+from metrics_print import SPLIT as SPLIT
+from metrics_print import STAGE_HEADINGS as STAGE_HEADINGS
+from metrics_print import STAGE_KEYS as STAGE_KEYS
+from metrics_print import STEP_COUNTS as STEP_COUNTS
+from metrics_print import TIMES as TIMES
+from metrics_print import UNBUDGETED_PHASES as UNBUDGETED_PHASES
+from metrics_print import UNKNOWN as UNKNOWN
+from metrics_print import WALL as WALL
+from metrics_print import WASTE_COST as WASTE_COST
+from metrics_print import WASTE_WALL as WASTE_WALL
+from metrics_print import layout as layout
+from metrics_print import outcome as outcome
+from metrics_print import rejects_json as rejects_json
 from metrics_sessions import COMMENT_FAMILIES as COMMENT_FAMILIES
 from metrics_sessions import COST_KEY, DOLLARS, read_conductor
 from metrics_sessions import conductor_sessions as conductor_sessions
@@ -53,46 +85,19 @@ JSON = "--json"
 SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", "green", "pin", "red")}
 
 
-COUNTS = ["attempts", "PASS", "REJECT", "kills"]
-
-STEP_COUNTS = COUNTS + ["retries", "no-verdict"]
-
-BUDGETS = ["revise", "refactor", "stopped"]
-
-CROSSED = "crossed at"
-
-SPLIT = "split"
-
-CELL_MARKS = {"step-over-budget": (CROSSED, "spent"), "step-split": (SPLIT, "at")}
-MARK_COLUMNS = [column for column, _ in CELL_MARKS.values()]
-
-KIND = "kind"
-
-TIMES = ["wall s", "API s"]
-WALL, API = TIMES
-
-COSTS = [("turns", "num_turns"),
-         ("input", "input_tokens"),
-         ("output", "output_tokens"),
-         ("cache read", "cache_read_input_tokens"),
-         ("cache creation", "cache_creation_input_tokens"),
-         ("$", COST_KEY)]
-COST_COLUMNS = [heading for heading, _ in COSTS]
 
 
-FIRST_TURN = [("first-turn cache creation", "first_turn_cache_creation_input_tokens"),
-              ("first-turn cache read", "first_turn_cache_read_input_tokens"),
-              ("first-turn input", "first_turn_input_tokens")]
-LEAVES = "leaves"
-LAUNCH_COLUMNS = [LEAVES] + [heading for heading, _ in FIRST_TURN]
 
-REWORK_WALL, REWORK_COST = "rework wall s", "rework $"
-WASTE_WALL, WASTE_COST = "waste wall s", "waste $"
-LOST_COLUMNS = [REWORK_WALL, REWORK_COST, WASTE_WALL, WASTE_COST]
 
-MONEY = {DOLLARS, REWORK_COST, WASTE_COST}
 
-PHASE_COLUMNS = COUNTS + TIMES + COST_COLUMNS
+
+
+
+
+
+
+
+
 STEP_COLUMNS = STEP_COUNTS + TIMES + COST_COLUMNS
 
 ROLES = ("developer", "verifier", "adjudicator")
@@ -101,11 +106,8 @@ FIRST_TRY_KEYS = ("verified_steps", "first_try_pass", "revise_cycles")
 
 UNNAMED = "unnamed"
 
-UNKNOWN = "unknown"
 
-NOT_APPLICABLE = "n/a"
 
-UNBUDGETED_PHASES = {"cover", "transform", "diff"}
 
 
 
@@ -697,7 +699,6 @@ def runs_of(marks):
 
 
 STAGE_ENDS = {"0": "ok", "1": "failed", "2": "no_answer", "3": "nothing"}
-STAGE_KEYS = ("runs", "ok", "failed", "no_answer", "nothing", "unended", "wall_seconds")
 
 
 def stages_of(marks):
@@ -747,7 +748,6 @@ def reworded(marks):
     return renamed, {chain[-1]: chain[:-1] for chain in chains.values()}
 
 
-REJECT_OUTCOMES = ("caught", "flipped", "overturned", "unresolved", "pending", "untracked")
 
 
 def reject_outcome(reject, later):
@@ -776,13 +776,6 @@ def reject_outcomes(marks):
             for at, line in enumerate(marks) if line.get("event") == "verdict" and line.get("verdict") == "REJECT"]
 
 
-def rejects_json(outcomes, wanted):
-    """The six outcome counts over `outcomes` whose (phase, step) `wanted` accepts."""
-    counts = dict.fromkeys(REJECT_OUTCOMES, 0)
-    for phase, step, said in outcomes:
-        if wanted(phase, step):
-            counts[said] += 1
-    return counts
 
 
 
@@ -886,287 +879,38 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 if conductor["sessions"] else None)
 
 
-def known(number):
-    """`number` as text, or "unknown" when it is None."""
-    return UNKNOWN if number is None else "%d" % number
 
 
-def row(cells):
-    print("| " + " | ".join(cells) + " |")
 
 
-def figure(column, value):
-    return "%.2f" % value if column in MONEY else "%d" % value
 
 
-def figures(row_counts, columns):
-    return [figure(c, row_counts[c]) for c in columns]
 
 
-def refactor_spent(mark):
-    """"transforms/budget" of a refactor mark, "?" for a part it lacks."""
-    return "%s/%s" % (mark.get("transforms", "?"), mark.get("budget", "?"))
 
 
-def budget_cells(mark):
-    """The revise, refactor and stopped cells of a step's row, from the budget marks its events left."""
-    phases = mark.get("revise phases", {})
-    leaf_phases = mark.get("leaf phases")
-    if leaf_phases and leaf_phases <= UNBUDGETED_PHASES and not phases and not mark.get("refactor"):
-        return [NOT_APPLICABLE] * len(BUDGETS)
-    named = len(phases) > 1
-    revise = ", ".join(("%s " % phase if named else "") + "%d/%s" % (count, budget or "?")
-                       for phase, (count, budget) in phases.items()) or UNKNOWN
-    if mark.get("refactor"):
-        refactor = "%s/%s" % (mark.get("transforms") or "?", mark["refactor"])
-    else:
-        refactor = UNKNOWN
-    return [revise, refactor, mark.get("stopped") or UNKNOWN]
 
 
-def step_cells(f, step):
-    """The text cells after the counts in a step's row: wall, budgets, crossing and split marks, kind."""
-    mark = f.step_marks.get(step, {})
-    return ([known(f.step_walls[step])] + budget_cells(mark) + [mark.get(column, "") for column in MARK_COLUMNS]
-            + [mark.get(KIND, "full")])
 
 
-def heading_block(heading):
-    print()
-    print(heading)
-    print()
 
 
-def table_head(heading, key_column, columns, aligns):
-    heading_block(heading)
-    row([key_column] + columns)
-    row(["---"] + aligns)
 
 
-def section(heading, key_column, columns, table, text=None, estimate=False):
-    """A table of `columns` per key; `text` is ((extra headings), cells_for(key)); `estimate` marks the dollars."""
-    headings, cells_for = text or ((), None)
-    headings = list(headings)
-    table_head(heading, key_column, columns + headings,
-               ["---:"] * len(columns) + ["---"] * len(headings))
-    for key, row_counts in table.items():
-        cells = [key] + figures(row_counts, columns)
-        if estimate:
-            at = columns.index(DOLLARS) + 1
-            cells[at] += " (estimate)"
-        row(cells + (cells_for(key) if cells_for else []))
 
 
-def tier_section(heading, key_column, tier_runs):
-    width = max([len(runs) for runs in tier_runs.values()] or [0])
-    table_head(heading, key_column,
-               ["run %d s" % (i + 1) for i in range(width)], ["---:"] * width)
-    for tier, runs in tier_runs.items():
-        row([tier] + runs + [""] * (width - len(runs)))
 
 
-def print_outcome(f):
-    """The sentences that open the report: wall time, steps done, the outcome, the lane, flakes."""
-    ending = f.ending
-    print("### 📊 Metrics — issue %s" % f.issue)
-    print()
-    print("Wall time for the issue: %s s, from the last `resume`, or the first event of the log when "
-          "there is none, to the mark that ended the run."
-          % known(f.issue_wall))
-    if f.asleep is not None:
-        print("Seconds the machine was not running inside that span: %s s, excluded from it."
-              % f.asleep)
-    if not f.clocked:
-        print("Every figure in this report is wall-clock: the log carries no awake-clock reading, "
-              "so time the machine spent asleep is counted in them.")
-    print("Steps done: %s of %s planned."
-          % (known(f.steps_done), known(f.planned)))
-    said = outcome(f)
-    if said == "running":
-        print("Outcome: none yet — the run is still going.")
-    elif said == "usage-limit":
-        print("Outcome: the run hit a usage limit.")
-    elif said == "killed":
-        print("Outcome: the run was killed — its conductor's latest launch left no result.")
-    elif said == UNKNOWN:
-        print("Outcome: %s — the log carries no mark ending the run." % UNKNOWN)
-    elif said == "landed":
-        print("Outcome: the run landed — its draft PR is %s."
-              % (ending.get("pr") or UNKNOWN))
-    elif said == "stopped":
-        print("Outcome: the run was stopped — mode %s, at %s."
-              % (ending.get("mode") or UNKNOWN, ending.get("at") or UNKNOWN))
-    else:
-        print("Outcome: the run bailed — %s, a %s failure."
-              % (ending.get("cause") or UNKNOWN, ending.get("classification") or UNKNOWN))
-    print("Lane: %s" % f.lane)
-    if f.flaked:
-        print("Suite flakes: %s." % ", ".join(f.flaked))
 
 
-def print_conductor(f):
-    """The sentences and tables about the conductor's own spending."""
-    sessions, turn_rows = f.sessions, f.turn_rows
-    if sessions:
-        priced = f.conductor_priced
-        print("Cost is every leaf of the run, and the conductor own spending." if priced else
-              "Cost is every leaf of the run; the total row includes the priced sessions' conductor spending and "
-              "leaves out the unpriced ones."
-              if f.conductor_some_priced else
-              "Cost is every leaf of the run; the total row excludes the conductor own spending, which is "
-              "unpriced.")
-        print("Conductor own spending: %s over %d turns, in %d sessions%s%s."
-              % ("$%.2f" % f.conductor_spend if priced else "unpriced",
-                 f.conductor_turns, f.conductor_session_count,
-                 ", on %s" % f.conductor_model if f.conductor_model else "",
-                 " (estimate)" if f.conductor_estimated else ""))
-        if f.conductor_estimated:
-            print("The Conductor own spending figure is estimated: the output tokens of a session without a "
-                  "result record are not yet known.")
-        for contexts in turn_rows.session_contexts:
-            print("Conductor context: first turn %d tokens, largest %d tokens" % (contexts[0], max(contexts)))
-    else:
-        print("Cost is every leaf of the run, and the conductor own %s."
-              % ("closing accounting with them, which this log carries"
-                 if f.conductor_counted else
-                 "spending is not in it: this log carries no usage record of the conductor own"))
-    if turn_rows:
-        if turn_rows.estimated:
-            print("The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the "
-                  "result record's remaining cost.")
-        table_head("#### Conductor per turn", "turn", ["dollars", "context"], ["---:", "---:"])
-        for turn_row in turn_rows:
-            row(turn_row)
-    if turn_rows:
-        table_head("#### Conductor comments, by family", "family", ["turns", "output tokens", "dollars"],
-                   ["---:", "---:", "---:"])
-        for name, (turns, tokens, dollars) in turn_rows.families.items():
-            row([name, str(turns), str(tokens), "$%.2f" % dollars])
-    if f.conductor_by_phase:
-        table_head("#### Conductor by phase (estimated: each turn placed by its timestamp)", "phase",
-                   ["turns", DOLLARS], ["---:", "---:"])
-        for window, entry in f.conductor_by_phase.items():
-            cost = entry["cost_usd"]
-            row([window, "%d" % entry["turns"], UNKNOWN if cost is None else "%.2f" % cost])
-        print()  # a line straight after a table would read as one more row of it
 
 
-def print_reject_outcomes(f):
-    """What each phase's REJECTs led to (PRD 035.7a, MD1): one row per phase with a REJECT, the figures `as_json` gives
-    its `rejects`; nothing when the run has none."""
-    rejected = [(phase, rejects_json(f.reject_outcomes, lambda of, _step, phase=phase: of == phase))
-                for phase in f.phases]
-    rejected = [(phase, counts) for phase, counts in rejected if any(counts.values())]
-    if not rejected:
-        return
-    table_head("#### REJECT outcomes", "phase", ["REJECT", *REJECT_OUTCOMES], ["---:"] * (1 + len(REJECT_OUTCOMES)))
-    for phase, counts in rejected:
-        row([phase, "%d" % sum(counts.values())] + ["%d" % counts[said] for said in REJECT_OUTCOMES])
 
 
-STAGE_HEADINGS = {"runs": "runs", "ok": "ok", "failed": "failed", "no_answer": "no answer", "nothing": "nothing",
-                  "unended": "unended", "wall_seconds": WALL}
 
 
-def print_stages(f):
-    """Each stage the journal marked (PRD 035.7b, MD4), whatever its name: the figures `as_json` gives its `stages`
-    entry; nothing when no stage is marked."""
-    if not f.stages:
-        return
-    table_head("#### Stages", "stage", [STAGE_HEADINGS[key] for key in STAGE_KEYS], ["---:"] * len(STAGE_KEYS))
-    for name, counts in f.stages.items():
-        row([name] + ["%d" % counts[key] for key in STAGE_KEYS])
 
 
-def layout(f):
-    """Print the report for a `Fold`; reads nothing else."""
-    print_outcome(f)
-    print_conductor(f)
-    if f.models:
-        print("Models requested: %s; models that answered: %s."
-              % (", ".join("%s %s" % (knob, value or "unset") for knob, value in f.model_knobs.items()),
-                 ", ".join(sorted({m for answered in f.models.values() for m in answered.split(",") if m}))))
-    if f.pinned:
-        print("⚠️ Unverified phases: %s" % f.pinned)
-    switched_off = sorted((phase, n) for phase, n in [*f.switched_off_by.items(), ("refactor", f.switched_off)] if n)
-    if switched_off:
-        print("Verifiers switched off: %s" % ", ".join("%s %d" % pair for pair in switched_off))
-    for operator_session in f.operator_sessions:
-        print("%s session: %d turns, %d cache tokens read, $%.2f" % operator_session)
-    section("#### By phase", "phase", PHASE_COLUMNS, f.phases)
-    print_reject_outcomes(f)
-    if f.by_model_shown:
-        table_head("#### By model", "role", ["model"] + PHASE_COLUMNS, ["---"] + ["---:"] * len(PHASE_COLUMNS))
-        for (role, model), row_counts in f.by_model.items():
-            row([role, model or "not recorded"] + figures(row_counts, PHASE_COLUMNS))
-    if f.revise_green:
-        table_head("#### Revise-green, by model", "model", ["leaves", "PASS", "REJECT"], ["---:"] * 3)
-        for model, counts in sorted(f.revise_green.items()):
-            row([model] + ["%d" % counts[column] for column in ("leaves", "PASS", "REJECT")])
-    section("#### Rework and waste, by phase", "phase", LOST_COLUMNS, f.lost)
-    section("#### By step", "step", STEP_COUNTS + [API] + COST_COLUMNS, f.steps,
-            ([WALL] + BUDGETS + MARK_COLUMNS + [KIND], lambda step: step_cells(f, step)))
-    if f.adjudications:
-        print()
-        print("Adjudications: " + ", ".join("%s %d" % (outcome, f.adjudications.get(outcome, 0))
-                                         for outcome in ("retry", "bail", "route", "unparsed")))
-    print()
-    print("The figure comparable across runs is turns, the same measurement on any model; dollars "
-          "are not comparable, the same measurement only at the same VERI_MODEL, "
-          "VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.")
-    if f.passes:
-        table_head("#### By refactor pass", "step", ["pass", "refactor", "stopped", "verdict", "revise", WALL, DOLLARS],
-                   ["---:", "---:", "---", "---", "---:", "---:", "---:"])
-        for each in f.passes:
-            mark = each["mark"]
-            row([each["step"], each["pass"], refactor_spent(mark), mark["stopped"],
-                 each["verdict"], str(each["revise"])] + ["%d" % each["wall"], "%.2f" % each["dollars"]])
-    structural = f.structural
-    if structural is not None:
-        stopped = structural.get("stopped", "?")
-        if "transforms" not in structural:
-            heading_block("#### Structural pass")
-            print("Stopped: %s" % stopped)
-        else:
-            table_head("#### Structural pass", "pass", ["refactor", "stopped"], ["---:", "---"])
-            row(["issue", refactor_spent(structural), stopped])
-        if f.structural_inconsistency is not None:
-            print()
-            print("Inconsistent mark: %s" % f.structural_inconsistency)
-    if f.refactor_totals:
-        table_head("#### Refactor totals", "step", ["passes", "transforms", "landed nothing", "stopped"],
-                   ["---:", "---:", "---:", "---"])
-        for label, passed, transforms, nothing, reasons in f.refactor_totals:
-            row([label, str(passed), "?" if transforms is None else str(transforms),
-                 "?" if nothing is None else str(nothing), ", ".join("%s %d" % item for item in reasons)])
-    tier_section("#### Test-command seconds, by tier", "tier", f.tier_runs)
-    print_stages(f)
-    section("#### Total", "run", COST_COLUMNS, {"total": f.total}, estimate=f.conductor_estimated)
-    print()
-    print("Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.")
-    if f.green_rejects:
-        table_head("#### Green rejects", "step", ["attempt", "route", "check", "reason"],
-                   ["---:", "---", "---:", "---"])
-        for step, attempt, route, check, reason in f.green_rejects:
-            row([step, attempt, route, check, UNKNOWN if reason is None else reason.replace("|", "\\|")])
-    print()
-    print("Green rejects by route: " + (", ".join("%s %d" % item for item in f.green_reject_routes) or "none"))
-    if f.green_rejects:
-        print("Green rejects by check: " + ", ".join("%s %d" % item for item in f.green_reject_checks))
-    if f.launch_costs:
-        table_head("#### Launch cost, by role", "role", ["model"] + LAUNCH_COLUMNS,
-                   ["---"] + ["---:"] * len(LAUNCH_COLUMNS))
-        for (role, model), tokens in f.launch_costs.items():
-            row([role, model] + figures(tokens, LAUNCH_COLUMNS))
-        if f.launch_cost_missing:
-            print()
-            print("Leaf usage events without first-turn figures, not in the table: %d" % f.launch_cost_missing)
-    gradings = f.gradings
-    if gradings["count"]:
-        print()
-        print("Gradings: %d, PASS %d, REJECT %d, cost $%.2f, efforts %s"
-              % (gradings["count"], gradings["PASS"], gradings["REJECT"], gradings[DOLLARS],
-                 ", ".join(sorted(gradings["efforts"])) or UNKNOWN))
 
 
 def render(issue, path, ledger):
@@ -1239,16 +983,6 @@ def whole(text):
     return int(text) if isinstance(text, str) and text.isdigit() else None
 
 
-def outcome(f):
-    """How the run ended, in the word the report's Outcome sentence says it: running, usage-limit, killed, unknown,
-    landed, stopped or bailed."""
-    if f.ended is None:
-        return None
-    if not f.ended:
-        return "running"
-    if f.ending is None:
-        return f.cause if f.cause in ("usage-limit", "killed") else UNKNOWN
-    return {"done": "landed", "stop": "stopped"}.get(f.ending.get("event"), "bailed")
 
 
 def conductor_json(f):
