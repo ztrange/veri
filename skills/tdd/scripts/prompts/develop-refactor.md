@@ -108,7 +108,7 @@ before.
    what a leaf per transform used to buy, and it is what has to survive several transforms
    sharing this one. Name the refactoring applied by its catalogue name in each `refactor:`
    commit, in its subject or its body.
-3. Run the test files covering the files `refactor-touched.sh` printed, as `affected-suites.sh` prints them —
+3. Run the test files covering the files `refactor-touched.sh` printed, as `{{AFFECTED_SUITES}}` prints them —
    the ones listed above — after each transform, not the full suite: they answer what one transform could plausibly break, and answer it in a fraction of the
    time. Those test files must stay green; revert a transform that turns them red rather than
    leave a red suite behind, and carry on with the next candidate. Run one suite through
