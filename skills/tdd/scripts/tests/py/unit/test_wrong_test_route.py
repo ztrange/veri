@@ -4939,3 +4939,24 @@ def test_main_5240_prints_repair_exhausted_and_exits_1_for_a_wrong_test_quoting_
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
 
     assert (code, bare_route(stdout)) == (1, "repair-exhausted %s\n" % own)
+
+
+def test_main_5240_prints_fixture_for_a_wrong_test_quoting_a_helper_of_the_own_test_file_beside_a_production_function(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    own = "test_5240_releases_a_parked_issue"
+    (suite / "test_dispatch.py").write_text(
+        "def fake_gh(path):\n    return [1]\n\ndef %s():\n    pass\n" % own)
+    production = tmp_path / "veri"
+    production.mkdir()
+    (production / "github.py").write_text("def rest_items(path):\n    return []\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: `fake_gh` never returns an empty page, so `rest_items` never terminates\n")
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "fixture tests/py/unit/test_dispatch.py fake_gh\n")
