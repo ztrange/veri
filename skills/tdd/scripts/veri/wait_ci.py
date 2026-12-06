@@ -87,7 +87,7 @@ def fall_back(why):
     return str(SLICE_CAP)
 
 
-def ci_bound(repo, n=5):
+def ci_bound(repo, ceiling=CEILING, n=5):
     pages = ""
     for c in ("success", "failure"):
         run = run_gh("run", "list", "--repo", repo, "--workflow", "CI", "--status", c,
@@ -101,7 +101,7 @@ def ci_bound(repo, n=5):
                   key=lambda r: r["databaseId"], reverse=True)[:n]
     if len(runs) < n:
         return fall_back("fewer than %d success or failure CI runs found" % n)
-    return str(min(CEILING, round(2 * sum(at(r["updatedAt"]) - at(r["startedAt"]) for r in runs) / len(runs))))
+    return str(min(ceiling, round(2 * sum(at(r["updatedAt"]) - at(r["startedAt"]) for r in runs) / len(runs))))
 
 
 def pr_head(repo, pr, on_limit=None):
@@ -299,7 +299,7 @@ def wait(pr, want, slice_arg, total):
         total = capped(total, ceiling, scope)
     else:
         try:
-            total = ci_bound(repo)
+            total = ci_bound(repo, ceiling)
         except Exception:
             print_crash()
             total = span

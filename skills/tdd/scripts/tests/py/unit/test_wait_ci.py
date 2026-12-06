@@ -952,6 +952,24 @@ def test_main_keeps_polling_a_pending_pr_until_1500_s_into_the_call_when_ver_ci_
     assert (code, readings[-1] - readings[0]) == (3, 1500)
 
 
+def test_main_caps_its_computed_deadline_at_1800_s_not_600_when_ver_ci_ceiling_is_1800_issue_5290(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "computed-ceiling"
+    (work / ".tdd").mkdir(parents=True)
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
+    slow = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+
+    def run_list(line):
+        return (0, slow, "") if line.startswith("gh run list ") else None
+
+    readings = served(fake_processes, bodies, run_list)
+    code, out, err = run_cli(wait_ci, [PR, "60", "", FULL_SHA],
+                             env={"VERI_POLL": "0", "VERI_CI_CEILING": "1800"}, cwd=work)
+    recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
+    assert (code, recorded) == (3, 1800)
+
+
 def test_main_names_a_conflicting_pr_at_its_first_read_only_while_its_head_has_no_check_and_otherwise_decides_by_its_checks_issue_688(
         tmp_path, wait_ci, fake_processes, run_cli):
     def run(status, conclusion=None):
