@@ -116,3 +116,7 @@ def test_add_blocker_writes_into_every_section_whose_heading_starts_with_it_as_c
     body = "## Blocked by\n\nNone.\n\n## Blocked byproduct\n\nNone.\n"
 
     assert ib.add_blocker(body, "77") == "## Blocked by\n\n- #77\n\n## Blocked byproduct\n\n- #77\n"
+
+
+def test_add_blocker_goes_after_a_bare_hash_blocker_line_5214(ib):
+    assert ib.add_blocker("## Blocked by\n\n#12\n\n## Notes\n", "34") == "## Blocked by\n\n#12\n- #34\n\n## Notes\n"
