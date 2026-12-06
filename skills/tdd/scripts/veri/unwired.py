@@ -20,7 +20,7 @@ GO_GROUPED = re.compile(rb"^[ \t]+(\w+)", re.M)
 
 def code(path):
     """Whether <path> is code this gate checks: not a test file, not under `.tdd/` or `.github/`, and not of a prose,
-    config or data extension."""
+    config or data extension nor a name in NOT_CODE_NAMES (`GRADED`), whatever its directory."""
     return (not path.startswith((".tdd/", ".github/")) and not case_reader.is_test_path(path)
             and os.path.splitext(path)[1] not in NOT_CODE and os.path.basename(path) not in NOT_CODE_NAMES)
 
