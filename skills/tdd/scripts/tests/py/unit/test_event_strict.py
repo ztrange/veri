@@ -352,3 +352,16 @@ def test_5227_strict_event_sh_refuses_a_vish_handback_whose_pr_is_not_a_url(clon
 
     assert code == 2, err
     assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []
+
+
+def test_5211_record_merged_still_appends_its_merged_line_when_the_journal_holds_a_merged_line_only_for_a_different_pr(
+        clone, tmp_path):
+    other, this = "https://github.com/acme/widgets/pull/1", "https://github.com/acme/widgets/pull/2"
+    journal = tmp_path / "runs" / "acme-widgets" / "7.jsonl"
+    journal.parent.mkdir(parents=True)
+    journal.write_text(json.dumps({"event": "merged", "pr": other, "tag": "", "message": ""}) + "\n")
+
+    code = event.record_merged(str(clone), 7, this, "", "")
+
+    assert code == 0
+    assert [json.loads(line)["pr"] for line in journal.read_text().splitlines()] == [other, this]
