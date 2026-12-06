@@ -203,7 +203,14 @@ step, so both checkpoints apply to the repair step as they do in step 3.
 
    An exit 1 from `rebase-onto-default.sh` — the rebase conflicted and was aborted, so HEAD
    is back where it stood with a clean tree — prints the conflicting files, one per line.
-   Resolving them writes new code no verifier has seen, so a `develop-rebase` leaf does it,
+   When every file it printed is a `GRADED` file, no leaf is launched: the conflict is resolved
+   mechanically by `$S/rebase-onto-default.sh --graded-only`, the way the CI-conflict path resolves it (the branch's
+   line for each unit it signs, the base's line for every other unit), which prints `<pre-rebase-sha>` then the onto sha
+   and leaves the rebase applied. The run then goes on as after an exit 0: `rebased=1`, `rebased_from` the pre-rebase sha,
+   the regrade block, under `VERI_REBASED_TIP_SUITE=local` the full test command once on the rebased tip (a red result
+   taking the same `suite-red-resume.sh rebased-tip` path), and the `push-branch.sh --rebased-from=<pre-rebase-sha>` push.
+   Otherwise (a conflicting file that is not a `GRADED` file, or a `--graded-only` call that exits non-zero),
+   resolving them writes new code no verifier has seen, so a `develop-rebase` leaf does it,
    launched **through the supervisor** like every other, and a blind `verify-rebase` judges
    the resolution before the PR is readied:
    ```
