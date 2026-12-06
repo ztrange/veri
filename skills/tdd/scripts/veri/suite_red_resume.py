@@ -101,13 +101,13 @@ def insert(ledger, branch_file):
             break
         pending.append(line)
     def covered_by(lines):
-        return bool(candidates) and all(any(unit in line for line in lines) for unit in candidates)
+        return bool(candidates) and all(any(names_unit(line, unit) for line in lines) for unit in candidates)
 
     if covered_by(pending):
         return 0
     every = [line for line in unchecked if has_kind(line, "⟦skill-edit⟧")]
     if covered_by(every):
-        named = [line for line in every if any(unit in line for unit in candidates)]
+        named = [line for line in every if any(names_unit(line, unit) for unit in candidates)]
         complain("a non-skill-edit step separates the pending skill-edit steps " + "; ".join(named)
                  + ": reorder them with reorder-ledger-steps.sh")
         return 2
