@@ -162,3 +162,14 @@ def test_main_removes_the_snapshot_even_when_keeping_its_scripts_fails_on_a_fifo
     with pytest.raises(OSError):
         launched(tmp_path, monkeypatch, capfdbinary, leave_a_fifo)
     assert os.listdir(tmp_path / "tmp") == []
+
+
+def test_snapshot_change_fails_closed_naming_the_snapshot_itself_when_the_snapshot_cannot_be_read_5221(
+        tmp_path, monkeypatch):
+    skill_pin = importlib.import_module("veri.skill_pin")
+
+    def unreadable(extracted, snapshot):
+        raise PermissionError("snapshot unreadable")
+    monkeypatch.setattr(skill_pin.pinned_scripts, "first_change", unreadable)
+
+    assert skill_pin.snapshot_change(str(tmp_path / "snap"), "5221", []) == "."
