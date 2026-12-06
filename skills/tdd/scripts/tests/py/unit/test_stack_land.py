@@ -1169,3 +1169,28 @@ def test_the_slice_body_gains_a_line_per_veri_suite_skipped_commit_in_its_range_
                 "red": [".tdd/stack-local-red exists: a local full run was red: abc1234 tests/test_a.py::test_one"],
                 "neither": []}[case]
     assert world.bodies == ["".join(line + "\n" for line in expected)], err
+
+
+def test_5211_a_landing_whose_merge_does_not_read_merged_by_the_end_of_the_settle_window_makes_no_record_merged_call(
+        monkeypatch, run_cli, stack_land):
+    cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
+                  opens=url, subjects="feat: one (#11)\n", merged=[(101, "Closes #11\n")])
+    github = importlib.import_module("veri.github")
+    listing = github.gh_api
+
+    def gh_api(path, stderr=None):
+        if path != "repos/owner/repo/pulls/90":
+            return listing(path, stderr=stderr)
+        said = {"state": "open", "merged": False, "body": world.bodies[-1]}
+        return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(said), "")
+
+    monkeypatch.setattr(github, "gh_api", gh_api)
+    monkeypatch.setattr(importlib.import_module("veri.merge_common").time, "sleep", lambda seconds: None)
+    seen = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
+                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
+
+    code, out, err = run_cli(stack_land, ["--now"], env={"VERI_MERGE_SETTLE_READS": "2"})
+
+    assert (code, seen) == (2, []), err
