@@ -412,3 +412,48 @@ def test_a_red_alone_run_passes_its_undecodable_output_on_and_no_runner_owns_on_
     assert "alone warning" in err
     assert code == 2
     assert not (tmp_path / ".tdd" / "events.jsonl").exists()
+
+
+def test_a_target_matching_under_two_packages_and_node_modules_is_not_flaked_by_one_arbitrary_green_copy_5156(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    for owner in ("api", "web", "node_modules/dep"):
+        (tmp_path / owner / "src" / "store").mkdir(parents=True)
+        (tmp_path / owner / "src" / "store" / "a.test.ts").write_text("")
+    fake = alone(fake_processes, red_when=lambda t: len(targets(fake)) > 1)
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert code in (1, 2)
+    events = tmp_path / ".tdd" / "events.jsonl"
+    assert not events.exists() or "suite-flake" not in events.read_text()
+    assert [t for t in targets(fake) if "node_modules" in t] == []
+
+
+def test_a_target_matching_only_inside_node_modules_never_runs_that_copy_and_records_no_suite_flake_5156(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "node_modules" / "dep" / "src" / "store").mkdir(parents=True)
+    (tmp_path / "node_modules" / "dep" / "src" / "store" / "a.test.ts").write_text("")
+    fake = alone(fake_processes, red_when=lambda t: "node_modules" not in t)
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert [t for t in targets(fake) if "node_modules" in t] == []
+    assert code in (1, 2)
+    assert not (tmp_path / ".tdd" / "events.jsonl").exists()
+
+
+def test_a_subdirectory_whose_name_only_contains_node_modules_is_still_run_so_a_green_sibling_alone_records_no_suite_flake_5156(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    for owner in ("api", "old_node_modules"):
+        (tmp_path / owner / "src" / "store").mkdir(parents=True)
+        (tmp_path / owner / "src" / "store" / "a.test.ts").write_text("")
+    fake = alone(fake_processes, red_when=lambda t: t.startswith("old_node_modules"))
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert sorted(targets(fake)) == ["api/src/store/a.test.ts", "old_node_modules/src/store/a.test.ts"]
+    assert code == 1
+    assert not (tmp_path / ".tdd" / "events.jsonl").exists()

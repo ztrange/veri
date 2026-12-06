@@ -1,6 +1,7 @@
 """rerun-alone.sh's rerun of the test targets a red run names, each alone."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import glob
+import os
 import re
 import subprocess
 import sys
@@ -19,9 +20,12 @@ def named_targets(text):
     return list(dict.fromkeys(targets))
 
 
-def resolved_target(target):
+def resolved_targets(target):
     path, separator, case = target.partition("::")
-    return next(iter(glob.glob("**/" + path, recursive=True)), path) + separator + case
+    if os.path.exists(path):
+        return [target]
+    found = [match for match in glob.glob("**/" + path, recursive=True) if "node_modules" not in match.split("/")]
+    return [match + separator + case for match in found or [path]]
 
 
 def rerun(alone_cmd, red_file):
@@ -40,8 +44,8 @@ def rerun(alone_cmd, red_file):
         return 1
     cmd = alone_cmd if '"$1"' in alone_cmd else alone_cmd + ' "$1"'
     still_red = []
-    for target in targets:
-        alone = subprocess.run(["sh", "-c", cmd, "sh", resolved_target(target)], capture_output=True)
+    for resolved in [r for target in targets for r in resolved_targets(target)]:
+        alone = subprocess.run(["sh", "-c", cmd, "sh", resolved], capture_output=True)
         sys.stdout.buffer.write(alone.stdout)
         sys.stderr.buffer.write(alone.stderr)
         if alone.returncode:
