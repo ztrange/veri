@@ -20,7 +20,8 @@ def main(argv):
     call = json.loads(sys.stdin.read())
     words = shlex.split(call["tool_input"]["command"])
     wide_find = "find" in words and words[words.index("find") + 1:][:1] in [[root] for root in ROOTS]
-    if wide_find or words[:1] in (["locate"], ["mdfind"]):
+    wide_fd = words[:1] == ["fd"] and words[-1] in ROOTS
+    if wide_find or wide_fd or words[:1] in (["locate"], ["mdfind"]):
         write(sys.stderr, "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk")
         return 2
     return 0
