@@ -1096,3 +1096,23 @@ def test_insert_names_the_listed_unit_the_red_line_names_as_a_whole_path_not_one
     steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
     assert code == 0 and len(steps) == 1
     assert steps[0].startswith("- [ ] fix the full-suite failure by editing `skills/tdd/scripts/tests/py/README.md`: ")
+
+
+def test_insert_still_names_the_root_readme_when_the_red_line_names_it_while_a_longer_listed_path_ends_in_it_5244(run_cli, tmp_path, monkeypatch):
+    module = importlib.import_module("veri.suite_red_resume")
+    units = ["README.md", "skills/tdd/scripts/tests/py/README.md"]
+    for name in ("requirements", "veri.requirements"):
+        required = importlib.import_module(name)
+        monkeypatch.setattr(required, "lists", lambda path="REQUIREMENTS.md": [path])
+        monkeypatch.setattr(required, "listed_units", lambda path: units)
+    (tmp_path / "events.jsonl").write_text(json.dumps({"event": "bail", "cause": "suite-red"}) + "\n")
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text("# Plan for #7\n\n- [x] a ⟦criterion 1⟧\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text("README.md — prose-owed: owes a grade\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(steps) == 1
+    assert steps[0].startswith("- [ ] fix the full-suite failure by editing `README.md`: ")
