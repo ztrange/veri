@@ -291,10 +291,11 @@ def wait(pr, want, slice_arg, total):
         warn("VERI_CI_HEAD_WAIT '%s' is not a non-negative whole number" % head_wait)
         return 2
     repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
+    ceiling = int(tunables.get("VERI_CI_CEILING", unless_empty=True))
     scope = {}
     span = capped(slice_arg or str(SLICE_CAP), SLICE_CAP, scope)
     if total:
-        total = capped(total, CEILING, scope)
+        total = capped(total, ceiling, scope)
     else:
         try:
             total = ci_bound(repo)
