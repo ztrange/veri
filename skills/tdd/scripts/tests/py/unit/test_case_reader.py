@@ -217,3 +217,13 @@ def test_is_test_path_still_reads_a_veri_unit_test_file_as_a_test_in_the_veri_tr
     monkeypatch.chdir(tmp_path)
 
     assert case_reader.is_test_path("skills/tdd/scripts/tests/py/unit/test_x.py") is True
+
+
+def test_file_defines_5224_finds_a_js_title_between_a_string_holding_a_comment_opener_and_one_holding_a_closer(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "foo.spec.ts").write_text(
+        "page.route('https://x/**', handler);\n"
+        "test('title between strings', () => {});\n"
+        "page.route('**/y', handler);\n")
+
+    assert case_reader.file_defines(str(tmp_path / "foo.spec.ts"), "title between strings") is True
