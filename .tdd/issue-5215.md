@@ -1,6 +1,6 @@
 # Plan for #5215 — A parked issue whose blockers all closed stays parked until a hand release-issue.sh
 
+- [ ] A dispatch pass over a parked issue with no blocker (a question park, its parked comment carrying no `Blocked by:` line) leaves its labels unchanged (no release); pinned in-process in tests/py/unit/test_dispatch.py, faking only the gh boundary ⟦criterion 3⟧
 - [ ] `dispatch.World().release_ready_parks()` (veri/dispatch_live.py) releases, through `release_issue`, each parked issue whose `parked-issues.sh` listing marks it `ready` because its every `--blocked-by` issue is closed, removing `parked` and `taken:<lane>`. Pinned in-process in tests/py/unit/test_dispatch.py, faking only the gh boundary. ⟦added⟧ ⟦criterion 1⟧
 - [ ] A dispatch pass over a parked issue with one `--blocked-by` issue still open leaves its labels unchanged (no release); pinned in-process in tests/py/unit/test_dispatch.py, faking only the gh boundary ⟦criterion 2⟧
-- [ ] A dispatch pass over a parked issue with no blocker (a question park, its parked comment carrying no `Blocked by:` line) leaves its labels unchanged (no release); pinned in-process in tests/py/unit/test_dispatch.py, faking only the gh boundary ⟦criterion 3⟧
 - [ ] A dispatch pass (`dispatch.step`, with no agent step) calls `world.release_ready_parks()` once per poll. Pinned in tests/py/unit/test_dispatch.py with a `FakeWorld` that records the call, and whose default is a no-op so existing cases fake no `gh`. ⟦added⟧ ⟦criterion 1⟧
