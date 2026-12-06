@@ -1,4 +1,5 @@
 """In-process cases for veri/dispatch.py, the module dispatch.sh is a shim over."""
+import contextlib
 import importlib
 import json
 import os
@@ -2094,6 +2095,7 @@ def test_main_has_the_skip_line_in_a_block_buffered_redirected_stdout_file_when_
         {"12": ["skills/tdd/scripts/veri/dispatch.py"]},
         lambda: {"https://github.com/o/r/pull/90": ["skills/tdd/scripts/veri/dispatch.py"]},
         notified=["queue-blocked https://github.com/o/r/pull/90"])
+    monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: "Other work.\n")
     out = tmp_path / "dispatch.out"
     seen_at_wait = []
 
@@ -2489,7 +2491,8 @@ def test_main_while_every_solvable_issue_overlaps_reads_each_issue_body_once_eac
 
     def view(issue, field):
         viewed.append(issue)
-        return {"12": "Touches `skills/tdd/scripts/veri/dispatch.py`.", "15": "Edits `skills/tdd/scripts/veri/dispatch_reads.py`."}[issue]
+        return {"12": "Touches `skills/tdd/scripts/veri/dispatch.py`.", "15": "Edits `skills/tdd/scripts/veri/dispatch_reads.py`.",
+                "80": "Runs other work.\n"}[issue]
 
     _serve_pulls(monkeypatch, dispatch, open_prs)
     monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", diff)
@@ -2498,7 +2501,7 @@ def test_main_while_every_solvable_issue_overlaps_reads_each_issue_body_once_eac
     with pytest.raises(_StopWaiting):
         dispatch.main(["--target", "1"])
 
-    assert (len(listed), diffed, viewed) == (3, [90, 90], ["12", "15"])
+    assert (len(listed), diffed, viewed.count("12"), viewed.count("15")) == (3, [90, 90], 1, 1)
 
 
 @pytest.mark.parametrize("poll", ["soon", "-5"])
@@ -2548,7 +2551,7 @@ def test_main_counts_only_a_path_an_issue_body_names_in_backticks_not_one_it_nam
                           "headRefName": "tdd/80-other", "headRefOid": "aaa"}],
                         {"12": f"Change `{path}` and the `conductor` wording.\n",
                          "15": f"Touches {path} too, named in prose; run `make test`.\n",
-                         "18": "Nothing named.\n"},
+                         "18": "Nothing named.\n", "80": "Other work.\n"},
                         {90: [path, "conductor"]})
 
     with pytest.raises(_StopWaiting):
@@ -2568,7 +2571,7 @@ def test_main_counts_only_an_open_draft_pr_on_a_tdd_branch_as_a_run_pr_issue_347
     launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["15", "12"], {}, None)
     _real_overlap_reads(monkeypatch, dispatch,
                         [pr(90, True, "tdd/80-run"), pr(91, False, "tdd/81-ready"), pr(92, True, "fix-by-hand")],
-                        {"12": f"Change `{path}`.\n", "15": f"Change `{other}`.\n"},
+                        {"12": f"Change `{path}`.\n", "15": f"Change `{other}`.\n", "80": "Other work.\n"},
                         {90: [other], 91: [path], 92: [path]})
 
     with pytest.raises(_StopWaiting):
@@ -2629,14 +2632,34 @@ def test_main_still_skips_an_issue_naming_a_module_an_open_run_draft_pr_changes_
     assert (launches, capsys.readouterr().out) == (["15"], f"skip 12 {module} https://github.com/o/r/pull/90\n")
 
 
+def test_5288_main_launches_an_issue_naming_a_path_changed_by_the_draft_pr_of_a_run_blocked_by_that_issue(
+        monkeypatch, capsys, tmp_path, dispatch):
+    path = "f.go"
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["15"], {}, None)
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-refactor", "headRefOid": "aaa"}],
+                        {"15": f"Cover `{path}`.\n", "80": f"Refactor `{path}`.\n\n## Blocked by\n\n- #15\n"},
+                        {90: [path]})
+
+    with contextlib.suppress(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == (["15"], "")
+
+
 def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everything_overlaps_yet_reports_a_conductor_exit_on_the_next_pass_issue_3478(
         monkeypatch, tmp_path, dispatch):
     times = [0, 10, 70, 80, 90]
     queue_reads = []
+    path = "skills/tdd/scripts/veri/dispatch.py"
     _, waits = _overlap_case(
-        monkeypatch, tmp_path, dispatch, lambda: queue_reads.append(times[len(waits)]) or ["12"],
-        {"12": ["skills/tdd/scripts/veri/dispatch.py"]},
-        lambda: {"https://github.com/o/r/pull/90": ["skills/tdd/scripts/veri/dispatch.py"]}, waits_before_stop=len(times))
+        monkeypatch, tmp_path, dispatch, lambda: queue_reads.append(times[len(waits)]) or ["12"], {}, None,
+        waits_before_stop=len(times))
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-other", "headRefOid": "aaa"}],
+                        {"12": f"Change `{path}`.\n", "80": "Other work.\n"}, {90: [path]})
     (tmp_path / ".tdd" / "wt" / "5").mkdir(parents=True)
     monkeypatch.setattr(dispatch, "clock", lambda: times[len(waits)])
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["5"] if len(waits) < 4 else [])
@@ -2771,7 +2794,7 @@ def test_main_counts_a_draft_on_a_tdd_branch_as_a_run_pr_only_when_its_head_is_i
     _real_overlap_reads(monkeypatch, dispatch,
                         [dict({"number": 90, "url": "https://github.com/o/r/pull/90", "isDraft": True,
                                "headRefName": "tdd/9-x", "headRefOid": "aaa"}, **where)],
-                        {"7": f"Change `{path}`.\n"}, {90: [path]})
+                        {"7": f"Change `{path}`.\n", "9": "Other work.\n"}, {90: [path]})
 
     try:
         dispatch.main(["--target", "1"])
@@ -3007,6 +3030,7 @@ def test_main_launches_an_issue_naming_a_path_only_a_parked_run_draft_pr_changes
          "labels": []}])
     diffs = {90: ["skills/tdd/SCRIPTS.md"], 91: ["skills/tdd/scripts/veri/status.py"]}
     monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: diffs[number])
+    monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: "Live work.\n")
 
     with pytest.raises(_StopWaiting):
         dispatch.main(["--target", "1"])
@@ -3042,6 +3066,7 @@ def test_main_still_skips_an_issue_naming_a_path_an_unlabelled_run_draft_pr_chan
         {"number": 90, "url": url, "isCrossRepository": False, "isDraft": True,
          "headRefName": "tdd/80-live", "headRefOid": "a1", "labels": []}])
     monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/scripts/veri/dispatch_reads.py"])
+    monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: "Live work.\n")
     monkeypatch.setattr(dispatch.github, "gh_issue_list",
                         lambda *args: json.dumps([{"number": 81}] if "parked" in args else []))
 
@@ -3441,7 +3466,7 @@ def test_launchable_still_skips_for_another_issues_run_draft_pr_changing_a_path_
     _real_overlap_reads(monkeypatch, dispatch,
                         [{"number": 89, "url": url, "isCrossRepository": False, "isDraft": True,
                           "headRefName": "tdd/87-x", "headRefOid": "bbb"}],
-                        {"86": f"Change `{path}`.\n"},
+                        {"86": f"Change `{path}`.\n", "87": "Other work.\n"},
                         {89: [path]})
 
     result = dispatch.launchable("86", dispatch.run_pr_paths(), set())
@@ -3457,7 +3482,7 @@ def test_launchable_skips_for_a_run_draft_pr_whose_issue_number_merely_starts_wi
     _real_overlap_reads(monkeypatch, dispatch,
                         [{"number": 90, "url": url, "isCrossRepository": False, "isDraft": True,
                           "headRefName": "tdd/36860-x", "headRefOid": "ccc"}],
-                        {"3686": f"Change `{path}`.\n"},
+                        {"3686": f"Change `{path}`.\n", "36860": "Other work.\n"},
                         {90: [path]})
 
     result = dispatch.launchable("3686", dispatch.run_pr_paths(), set())

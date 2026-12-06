@@ -164,6 +164,19 @@ def issue_paths(issue):
     return re.findall(r"`([^`\s]+)`", bodies[issue])
 
 
+def issue_body(issue):
+    bodies = via("_reads").setdefault("bodies", {})
+    if issue not in bodies:
+        bodies[issue] = answered(f"issue {issue}'s body", github.gh_issue_view, issue, "body")
+    return bodies[issue]
+
+
+def blocked_by(run, issue):
+    """Whether issue <run>'s body lists #<issue> under ## Blocked by."""
+    section = re.search(r"^## Blocked by\s*\n(.*?)(?=^## |\Z)", issue_body(run), re.M | re.S)
+    return bool(section) and re.search(rf"#{re.escape(str(issue))}\b", section.group(1)) is not None
+
+
 def parked_issues():
     """The numbers of the open issues labelled parked, as strings."""
     listed = answered("the parked issue list", github.gh_issue_list,
@@ -215,7 +228,8 @@ def overlap(issue, changed):
     return next(((path, url) for path in via("issue_paths")(issue) for url, files in changed.items()
                  if path in files
                  and path.rsplit("/", 1)[-1] not in ("README.md", "SCRIPTS.md", "REQUIREMENTS.md", "GRADED")
-                 and not (heads.get(url) or "").startswith(f"tdd/{issue}-")),
+                 and not (heads.get(url) or "").startswith(f"tdd/{issue}-")
+                 and not blocked_by(head_issue(heads.get(url)), issue)),
                 None)
 
 
