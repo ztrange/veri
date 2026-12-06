@@ -60,6 +60,8 @@ def diff(monkeypatch, run_cli, tmp_path):
     module = importlib.import_module("veri.diff_step")
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
+    (wt / "tests").mkdir()
+    (wt / "tests" / "test_a.py").write_text("assert x == 1\n")
 
     def go(answers=None, fake=None, step=STEP, skip=None, argv=("12",), report=None):
         files = {(wt / ".tdd" / "issue-12-branch-base"): BRANCH_BASE + "\n",
