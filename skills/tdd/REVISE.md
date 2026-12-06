@@ -168,7 +168,8 @@ For attempt `k = 1 … REVISE_BUDGET`:
      would fail the pin, and, only with that `red-missing` target, it passes `--missing-test 'MISSING_TEST: <behaviour>'`,
      the behaviour the route printed; a pin step's own case takes no `--missing-test`, since it does not assert that
      behaviour.
-   - **Malformed / killed-stuck (exit 2):** **bail** (system failure).
+   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-<phase>.err` carrying `supervise[verify-<phase>]: killed-stuck`, its verdict event `cause=verify-timeout`)
+     with cause `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`).
 
 **The `diff` phase.** A REJECT on a `⟦diff-checked⟧` step runs the same loop with `<phase>`
 set to `diff`, with two differences: no `step-cost.sh` line and no prediction check, since the
