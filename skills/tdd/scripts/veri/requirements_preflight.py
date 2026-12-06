@@ -12,7 +12,7 @@ import issue_body
 import leaf
 import ledger
 import requirements
-import skill_edit_step
+import skill_edit_rows
 import tunables
 from extract_result import extract
 
@@ -67,11 +67,11 @@ def contradictions(unit, rows):
     held rows the issue does not reword and the issue's rows that are neither <reword>-marked nor held with the
     same text."""
     path = requirements.list_path(unit)
-    held = skill_edit_step.listed_texts(path, unit)
-    reword = skill_edit_step.REWORD
-    reworded = {skill_edit_step.row_id(r)[:-len(reword)] for r in rows if skill_edit_step.row_id(r).endswith(reword)}
-    added = [r for r in rows if not skill_edit_step.row_id(r).endswith(reword)
-             and held.get(skill_edit_step.row_id(r)) != requirements.split_cells(r)[2]]
+    held = skill_edit_rows.listed_texts(path, unit)
+    reword = skill_edit_rows.REWORD
+    reworded = {skill_edit_rows.row_id(r)[:-len(reword)] for r in rows if skill_edit_rows.row_id(r).endswith(reword)}
+    added = [r for r in rows if not skill_edit_rows.row_id(r).endswith(reword)
+             and held.get(skill_edit_rows.row_id(r)) != requirements.split_cells(r)[2]]
     held = {k: v for k, v in held.items() if k not in reworded}
     if not held or not added:
         return []
@@ -90,7 +90,7 @@ def contradictions(unit, rows):
 def issue_units(issue):
     """The unit headings under the issue's `## Requirements`, in first-seen order."""
     units = []
-    for heading, line in skill_edit_step.issue_requirements_lines(issue):
+    for heading, line in skill_edit_rows.issue_requirements_lines(issue):
         if line.startswith("### ") and heading not in units:
             units.append(heading)
     return units
@@ -105,16 +105,16 @@ def row_checks(issue, units):
     contradicted = []
     for unit in units:
         rows = []
-        for row in skill_edit_step.unit_rows(issue, unit):
-            defect = skill_edit_step.malformed_row([row])
+        for row in skill_edit_rows.unit_rows(issue, unit):
+            defect = skill_edit_rows.malformed_row([row])
             if defect:
                 malformed.append(defect)
             else:
                 rows.append(row)
-        clashing += [skill_edit_step.row_id(r)
-                     for r in skill_edit_step.clashes(rows, requirements.list_path(unit), unit)]
-        foreign += skill_edit_step.foreign_rows(rows, requirements.list_path(unit),
-                                                unit.removesuffix(skill_edit_step.NEW_SUFFIX))
+        clashing += [skill_edit_rows.row_id(r)
+                     for r in skill_edit_rows.clashes(rows, requirements.list_path(unit), unit)]
+        foreign += skill_edit_rows.foreign_rows(rows, requirements.list_path(unit),
+                                                unit.removesuffix(skill_edit_rows.NEW_SUFFIX))
         contradicted += contradictions(unit, rows)
     return malformed, clashing, foreign, contradicted
 
@@ -129,7 +129,7 @@ def missing_headings(ledger_path, units):
         unit = ledger.unit_of(line) if line.startswith("- [") and marked else None
         if line.startswith("- [") and marked and not unit:
             unitless.append(step)
-        if unit and not any(skill_edit_step.names_unit(h, unit) for h in units):
+        if unit and not any(skill_edit_rows.names_unit(h, unit) for h in units):
             missing.append(unit)
     return missing, unitless
 
@@ -162,11 +162,11 @@ def unheaded_units(issue, units):
     """Each listed unit a criterion names that no `### ` heading under `## Requirements` names."""
     sectioned = any(line.strip() == "## Requirements" for line in requirements.read_lines(issue))
     graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
-    headed = units + [skill_edit_step.unit_file(h) for h in units]
-    return ["%s%s, named by criterion: %s" % (skill_edit_step.NO_HEADING, unit, line)
+    headed = units + [skill_edit_rows.unit_file(h) for h in units]
+    return ["%s%s, named by criterion: %s" % (skill_edit_rows.NO_HEADING, unit, line)
             for _, line in issue_body.criteria("\n".join(requirements.read_lines(issue)))
             for unit in graded if sectioned and names_path(line, unit)
-            and not any(skill_edit_step.names_unit(h, unit) for h in headed)]
+            and not any(skill_edit_rows.names_unit(h, unit) for h in headed)]
 
 
 def main(argv):
@@ -185,7 +185,7 @@ def main(argv):
     for step in unitless:
         sys.stderr.write("no path-shaped unit for skill-edit step: %s\n" % step)
     for unit in missing:
-        sys.stderr.write(skill_edit_step.NO_HEADING + unit + "\n")
+        sys.stderr.write(skill_edit_rows.NO_HEADING + unit + "\n")
     for row_id in clashing:
         sys.stderr.write("Requirement row ID already held with different text: %s\n" % row_id)
     for defect in foreign + contradicted + measured + taken + unheaded:
