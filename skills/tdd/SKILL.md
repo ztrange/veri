@@ -914,7 +914,7 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
      prints each graded unit the step changed: **bail** with cause `graded-edit-outside-skill-edit`,
      a process failure, naming each unit it printed, and tick nothing (`Read` `<base directory>/BAIL.md`).
      The one exception is a step marked `⟦graded-twin: <unit>⟧`: a printed unit that is its named
-     unit does not bail; any other printed unit, on any step, still bails as above, naming each such unit.
+     unit does not bail; any other printed unit, on any step, still bails as above, naming each such unit (`Read` `<base directory>/BAIL.md`).
      On that step the conductor grades the named unit before the tick, with
      `$S/grade-prose.sh <requirements-file> <unit>`, and commits the `GRADED` line it writes in the
      step's one tick commit. A grader REJECT (exit 1) goes round the revise loop as a verify-green
