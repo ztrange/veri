@@ -612,16 +612,7 @@ verifier judged too big for one cycle whichever way the verdict went, so that ob
 reaches the thread even on a PASS.
 
 - **PASS (exit 0):** continue to the cycle loop.
-- **REJECT (exit 1):** the plan is wrong, not the run — **rewrite the ledger** from the
-  reason alone (it names the criterion and the part of it no step covers). Before the rewrite,
-  save the ledger as the last commit holds it (`git show HEAD:.tdd/issue-<n>.md` into a temp
-  file); after it, run `$S/ledger-growth.sh record-rewrite <that file> .tdd/issue-<n>.md`, so the
-  steps the rewrite adds are recorded by the rewrite route itself and never by a hand-written
-  record. Commit the rewrite with `git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: rewrite #<n> after
-  verify-plan REJECT (#<n>)"`, post the revised plan to the thread, and **re-verify** by
-  running the launch above again. Rewrite and re-verify up to `REVISE_BUDGET` times; if the
-  last re-verification is still `REJECT`, **bail** as a process failure —
-  the plan, not a leaf, is what the methodology rejected (see `<base directory>/BAIL.md`).
+- **REJECT (exit 1):** the plan is wrong, not the run — `Read` `<base directory>/REVISE.md` and follow its verify-plan REJECT section.
 - **Malformed / killed-stuck (exit 2):** no verdict could be obtained — **bail**, after the stop check in
   *Launching a leaf*: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-plan.err` carrying `supervise[verify-plan]: killed-stuck`, or `supervise[verdict-plan]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way) with cause
   `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`) (see
