@@ -1550,6 +1550,7 @@
 | SC679 | `park-issue.sh`'s catalogue entry states that a successful park appends a `park` event to the issue's journal, with its keys. | The entry states what the script writes. |
 | SC675 | The `mutation-probe.sh` entry states that each control and mutated run, in mutate and `--before` mode, is bounded by `VERI_MUTATION_PROBE_TIMEOUT` seconds (default 600; a value that is not a whole number of at least 1 is exit 2), and that a run outliving the bound has its process group killed, its files restored, and exits 2 with stderr naming the run (`control` or `mutated`) and the bound. | An unbounded probe run hangs the conductor under load; the bound turns the hang into a no-answer exit 2 (#5157). |
 | SC680 | The catalogue has an entry for `session-cost.sh` stating its stdin payload, the file it appends to, each key of a line, the append-only-when-changed rule for `checkpoint` `stop`, and that it always exits 0. | Every script in `$S` has its entry. |
+| SC681 | The `diff-step.sh` entry says the flip counts the `FLIP:` line's `<old>` in its test file before calling `mutation-probe.sh`, and a count other than one is a REJECT like a missing `FLIP:` line (reason naming `<old>`, the count and the test file, the rejected record for `revise.sh <n> diff`, exit 1, no probe run), while a probe exit 2 stays exit 2. | `mutation-probe.sh` refuses such an `<old>` with exit 2, which `diff-step.sh` would pass on as no answer and the conductor would bail on, although a revise leaf can rewrite the line (#4971, run #5202). |
 
 ## skills/tdd/SKILL-EDIT.md
 
