@@ -197,7 +197,7 @@ def finish(n, wt, step, values):
     twin = graded_twin(step)
     code, printed, _ = fused.call(fused.script("graded-changed.sh"), base, cwd=wt)
     if code == 1 and twin and printed.split() == [twin]:
-        fused.checked("3", fused.script("grade-prose.sh"), grade_prose.requirements_beside(twin), twin, cwd=wt)
+        grade(wt, twin)
     elif code != 0:
         raise fused.Stop("3", "graded-changed.sh %s exit %d" % (base, code), code)
     fused.checked("3", fused.script("tests-frozen.sh"), "check", "--step", step, cwd=wt)
@@ -211,6 +211,21 @@ def finish(n, wt, step, values):
     if code != 3:
         raise fused.Stop("3", "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
     return fused.settle(wt, n, NAME, ["step=" + step, "green_sha=" + green_sha, "test_path=" + values["test_path"]])
+
+
+def grade(wt, twin):
+    """grade-prose.sh on a graded-twin step's unit: its REJECT (exit 1) is left as verify-green's,
+    `.tdd/verdict-green.exit` holding 1 and the grader's output in `.tdd/verify-green.reason`, so the step goes round
+    the revise loop; any other exit but 0 stops at 3 with it."""
+    args = (fused.script("grade-prose.sh"), grade_prose.requirements_beside(twin), twin)
+    code, out, _ = fused.call(*args, cwd=wt)
+    if code == 1:
+        with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
+            f.write("1\n")
+        with open(os.path.join(wt, ".tdd", "verify-green.reason"), "w") as f:
+            f.write(out)
+    if code != 0:
+        raise fused.Stop("3", fused.shown(*args, cwd=wt) + " exit " + str(code), code)
 
 
 def graded_twin(step):
