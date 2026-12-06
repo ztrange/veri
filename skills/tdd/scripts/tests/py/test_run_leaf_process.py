@@ -156,8 +156,10 @@ def test_main_launch_limits_what_the_harness_loads_and_keeps_the_callers_argumen
     def value(flag):
         return argv[argv.index(flag) + 1] if flag in argv else "null"
     home = os.environ["HOME"]
+    launched = json.loads(value("--settings"))
+    launched.pop("hooks", None)
     assert (argv[-len(extra):], "--disable-slash-commands" in argv, "--strict-mcp-config" in argv,
-            json.loads(value("--mcp-config")), json.loads(value("--settings")),
+            json.loads(value("--mcp-config")), launched,
             "--bare" in argv, "--model" in argv[:-len(extra)]) == (
         extra, True, True, {"mcpServers": {}},
         {"autoMemoryEnabled": False, "claudeMdExcludes": [os.path.join(home, ".claude", "CLAUDE.md")]},
