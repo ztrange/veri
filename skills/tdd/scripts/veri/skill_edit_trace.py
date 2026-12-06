@@ -29,15 +29,14 @@ def _verb_first(line):
     return " ".join([words[1], words[0]] + words[2:]) if flips else line
 
 
-def trace_answer():
-    """(the line as written, the line verb-first) for each claim-word line of the last trace answer."""
-    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
-        pairs = [(line, _verb_first(line)) for line in map(str.strip, extract(f.read()).splitlines())]
+def trace_answer(text):
+    """(the line as written, the line verb-first) for each claim-word line of the trace answer `text`."""
+    pairs = [(line, _verb_first(line)) for line in map(str.strip, extract(text).splitlines())]
     return [(line, verb) for line, verb in pairs if verb.split()[:1] in [[word] for word in CLAIM_WORDS]]
 
 
-def trace_lines():
-    return [verb for _, verb in trace_answer()]
+def trace_lines(text):
+    return [verb for _, verb in trace_answer(text)]
 
 
 def wanted_claims(rows, sentences):
@@ -50,12 +49,12 @@ def well_formed(words):
             or (words[0] == UNTRACED and len(words) > 2))
 
 
-def trace_misses(rows, sentences):
+def trace_misses(rows, sentences, text):
     """(asked claim ids more than one claim-word line names, well-formed or not; asked claim ids no well-formed line
-    answers; words a claim-word line names as its id, well-formed or not, that were never asked) in the last trace
-    answer, each id named once."""
+    answers; words a claim-word line names as its id, well-formed or not, that were never asked) in the trace answer
+    `text`, each id named once."""
     wanted = wanted_claims(rows, sentences)
-    lines = list(map(str.split, trace_lines()))
+    lines = list(map(str.split, trace_lines(text)))
     named = [words[1] for words in lines if words[1:]]
     ids = [words[1] for words in lines if well_formed(words)]
     return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(named)
