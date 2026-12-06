@@ -278,3 +278,15 @@ def test_4929_main_classifies_route_unresolved_as_a_system_failure_with_0(capsys
     code = classify_bail.main(["route-unresolved"])
 
     assert (code, *capsys.readouterr()) == (0, "system\n", "")
+
+
+def test_main_classifies_verify_timeout_as_process_and_no_verdict_as_system_with_0_5149(capsys, classify_bail):
+    results = {}
+    for cause in ("verify-timeout", "no-verdict"):
+        code = classify_bail.main([cause])
+        results[cause] = (code, *capsys.readouterr())
+
+    assert results == {
+        "verify-timeout": (0, "process\n", ""),
+        "no-verdict": (0, "system\n", ""),
+    }

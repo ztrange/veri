@@ -18,7 +18,7 @@ CATEGORIES = {
          "fixture-owed", "missing-reroutes-exhausted", "repair-reroutes-exhausted", "graded-edit-outside-skill-edit",
          "skill-edit-refused",
          "no-seam", "surround-owed", "unwired", "surround-short",
-         "branch-rejected", "row-untraced", "step-add-declined"), "process"),
+         "branch-rejected", "row-untraced", "step-add-declined", "verify-timeout"), "process"),
 }
 
 
