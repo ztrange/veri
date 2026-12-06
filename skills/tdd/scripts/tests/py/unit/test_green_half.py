@@ -275,6 +275,19 @@ def test_4027_a_graded_change_stops_it_with_nothing_ticked(green, graded):
     assert out.splitlines()[-1].startswith("stopped at 3 graded-changed.sh")
 
 
+def test_5308_a_graded_twin_step_whose_only_changed_unit_is_its_named_one_is_graded_then_ticked(green):
+    twin = "pin the bail cause ⟦graded-twin: skills/tdd/JOURNAL.md⟧ ⟦criterion 1⟧"
+    code, out, err, fake = green(step=twin, answers={("graded-changed.sh", None): (1, "skills/tdd/JOURNAL.md\n")})
+
+    names = fake.names()
+    graded = fake.call("grade-prose.sh") if "grade-prose.sh" in names else None
+    assert code == 0
+    assert graded is not None
+    assert (graded[1][0].endswith("REQUIREMENTS.md"), graded[1][1:]) == (True, ("skills/tdd/JOURNAL.md",))
+    assert names.index("graded-changed.sh") < names.index("grade-prose.sh") < names.index("tick-ledger.sh")
+    assert "- [x] %s ⟂ refactor pending" % twin in (green.wt / ".tdd" / "issue-12.md").read_text()
+
+
 class _Changed(Fake):
     """tests-frozen.sh check answers 0 the first time and <code> the second."""
     second = 1
@@ -421,6 +434,7 @@ NAMED_ELSEWHERE = {
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
     "timed-test-run.sh": "#4860: verify-green's fast and changed runs made first, so the verifier reuses their record",
     "affected-suites.sh": "#4860: the test files the changed run made before verify-green covers",
+    "grade-prose.sh": "SKILL.md's Green section owes naming it until its ⟦skill-edit⟧ step (#5308)",
 }
 
 
