@@ -65,7 +65,11 @@ The verifier's verdict closes the `⟦diff-checked⟧` step:
   and the conductor, not the verifier, proves the fix live. After its verify-diff PASS (or
   `skipped`) and before anything below, read the last `FLIP: <test file> '<old>→<new>'` line of the
   report of the leaf that made the step's last commit (`.tdd/develop-diff.out`, or the last
-  `revise-diff-<k>` leaf's), and run
+  `revise-diff-<k>` leaf's). Before any probe, `diff-step.sh` counts `<old>` in `<test file>`: when it
+  occurs other than exactly once, that is a verify-diff REJECT the same way, with no probe run, written
+  to `.tdd/verify-diff.reason` as ``REJECT: the FLIP: line's <old> `<old>` occurs <k> times in <test file>, not once``
+  (naming `<old>`, the count and the test file, plus one sentence telling the leaf to widen `<old>` with
+  text from its own line until it occurs once). Otherwise run
   `$S/mutation-probe.sh <test file> '<old>' '<new>' -- <command…>`, `<command…>` the repo's
   `veri: one test file:` command run on that test file,
   `alone="$($S/detect-test-command.sh --tier "one test file")"` then `sh -c "$alone" sh <test file>`,
