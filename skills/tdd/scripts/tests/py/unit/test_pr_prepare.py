@@ -168,6 +168,7 @@ def test_4031_no_rebase_regrades_then_goes_to_the_refactor_owed_list_pushing_not
     code, out, err, fake = prep(answers={("rebase-onto-default.sh", None): (3, "")})
 
     assert code == 0
+    assert [c[1] for c in fake.calls if c[0] == "rebase-onto-default.sh"] == [()]
     assert not {"rebased-tip-suite.sh", "push-branch.sh"} & set(fake.names())
     assert [c[1][:2] for c in fake.calls if c[0] == "detach-command.sh"] == [("start", "regrade-12"),
                                                                            ("wait", "regrade-12")]
