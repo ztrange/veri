@@ -1524,11 +1524,9 @@ def print_json(issue, path, ledger):
     sys.stdout.write(json.dumps(as_json(fold(issue, path, ledger)), indent=2) + "\n")
 
 
-def publish(target, issue, journal, ledger, run):
-    """Write `as_json` of the journal at `journal` (the ledger and run directory as `fold` takes them) to `target`:
-    a temporary file beside it renamed over it, so a reader sees the old file or the new one, never part of one; the
-    temporary file is removed when anything fails, and the error raised."""
-    text = json.dumps(as_json(fold(issue, journal, ledger, run=run)), indent=2) + "\n"
+def write_whole(target, text):
+    """Write `text` to `target` by renaming a temporary file beside it; the temporary file is removed when anything
+    fails, and the error raised."""
     descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(target), prefix="." + os.path.basename(target) + ".")
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
@@ -1537,6 +1535,13 @@ def publish(target, issue, journal, ledger, run):
     except BaseException:
         os.remove(temporary)
         raise
+
+
+def publish(target, issue, journal, ledger, run):
+    """Write `as_json` of the journal at `journal` (the ledger and run directory as `fold` takes them) to `target`:
+    a temporary file beside it renamed over it, so a reader sees the old file or the new one, never part of one; the
+    temporary file is removed when anything fails, and the error raised."""
+    write_whole(target, json.dumps(as_json(fold(issue, journal, ledger, run=run)), indent=2) + "\n")
 
 
 def main(argv):
