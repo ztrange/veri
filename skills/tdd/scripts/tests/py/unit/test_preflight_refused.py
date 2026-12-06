@@ -289,3 +289,25 @@ def test_a_refusal_of_a_refused_run_with_the_same_check_and_a_different_detail_i
         ("preflight-refused", "contradiction", "a new row contradicts a held row"),
     ], 1)
     assert "a new row contradicts a held row" in posted[0][1]
+
+
+def test_a_refusal_of_a_refused_run_naming_a_different_check_is_recorded_and_posted_5202(
+        tmp_path, monkeypatch, run_cli):
+    preflight_refused = importlib.import_module("veri.preflight_refused")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append((str(number), body)))
+    main = tmp_path / "main"
+    (main / ".git").mkdir(parents=True)
+    log = main / ".tdd" / "wt" / "7" / ".tdd" / "events.jsonl"
+    run_cli(preflight_refused, ["7", "contradiction", "refused"], cwd=main)
+    posted.clear()
+
+    code = run_cli(preflight_refused, ["7", "baseline", "refused"], cwd=main)[0]
+    events = [json.loads(text) for text in log.read_text().splitlines()]
+
+    assert (code, [(e["event"], e["check"]) for e in events], len(posted)) == (0, [
+        ("preflight-refused", "contradiction"),
+        ("preflight-refused", "baseline"),
+    ], 1)
+    assert "baseline" in posted[0][1]
