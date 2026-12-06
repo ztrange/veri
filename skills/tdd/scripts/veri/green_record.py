@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import tempfile
+from typing import NamedTuple
 
 import git
 import run_dir
@@ -63,8 +64,14 @@ def only_adds(top, before, after):
     return bool(changes) and all(change.startswith("A\t") for change in changes)
 
 
-def _key(tier, command, digest):
-    return json.dumps([tier, list(command), digest])
+class RunKey(NamedTuple):
+    tier: str
+    command: tuple
+    digest: str | None
+
+
+def _key(key):
+    return json.dumps([key.tier, list(key.command), key.digest])
 
 
 def _read(file):
@@ -82,7 +89,7 @@ def _read(file):
 def find(top, tier, command, sha, digest):
     """The text recorded for this tier, command, tree and lock hash, or None."""
     held = _read(path(top))
-    record = held.get("records", {}).get(_key(tier, command, digest)) if held.get("tree") == sha else None
+    record = held.get("records", {}).get(_key(RunKey(tier, command, digest))) if held.get("tree") == sha else None
     if isinstance(record, dict) and record.get("exit") == 0 and isinstance(record.get("text"), str):
         return record["text"]
     return None
@@ -112,7 +119,7 @@ def write(top, tier, command, sha, digest, text, before=None):
     file = path(top)
     held = _read(file)
     records = held.get("records", {}) if held.get("tree") in (before, sha) else {}
-    records[_key(tier, command, digest)] = {"exit": 0, "text": text}
+    records[_key(RunKey(tier, command, digest))] = {"exit": 0, "text": text}
     os.makedirs(os.path.dirname(file), exist_ok=True)
     partial = f"{file}.{os.getpid()}.tmp"
     with open(partial, "w") as f:
