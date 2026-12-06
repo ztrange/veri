@@ -986,7 +986,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 
 ## skill_edit_rows
 The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` and `requirements_preflight`.
-- `REWORD`, `NEW_SUFFIX`, `NO_HEADING`: the row-ID mark of a reworded row, the heading suffix of a new unit, and the refusal's words for a unit `## Requirements` has no heading for.
+- `REWORD`, `NEW_SUFFIX`, `NO_HEADING`, `DROPPED`: the row-ID mark of a reworded row, the heading suffix of a new unit, the refusal's words for a unit `## Requirements` has no heading for, and the Requirement cell `(dropped)` of a withdrawn row.
 - `row_id(row)`, `row_text(row)`: a row's ID and Requirement cells. `unit_file(unit)`: the file a unit lives in. `names_unit(heading, unit)`: whether an issue heading names the unit.
 - `issue_requirements_lines(issue)`, `unit_rows(issue, unit)`: the `(heading, line)` pairs of the issue's `## Requirements`, and the unit's rows under it, header left out.
 - `refusal(issue, unit)`, `malformed_row(rows)`, `unknown_heading(issue)`: the words refusing the issue's table for the unit or its first row of other than three cells, and the first heading naming no existing unit; each `None` when sound.
