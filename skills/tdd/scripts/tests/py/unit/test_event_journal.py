@@ -650,3 +650,31 @@ def test_event_with_a_parseable_identity_json_of_the_wrong_shape_still_writes_th
 
     journal = directory / "42.jsonl"
     assert (codes, journal.exists() and journal.read_bytes().count(b"\n")) == ([0] * len(shapes), len(shapes))
+
+
+def test_event_whose_identity_json_write_fails_still_writes_the_journal_and_metrics_and_never_says_cannot_write_journal(
+        tmp_path, monkeypatch, capfd):
+    import importlib
+
+    import metrics
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    directory = tmp_path / "runs" / "acme-widgets"
+
+    def refuse(target, text):
+        if os.path.basename(target) == "identity.json":
+            raise PermissionError(13, "Permission denied", target)
+        return real(target, text)
+
+    real = metrics.write_whole
+    monkeypatch.setattr(metrics, "write_whole", refuse)
+
+    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+
+    journal = directory / "42.jsonl"
+    stderr = capfd.readouterr().err
+    assert (code, journal.exists() and journal.read_bytes().count(b"\n"), (directory / "42.metrics.json").exists(),
+            "cannot write journal" in stderr) == (0, 1, True, False)
