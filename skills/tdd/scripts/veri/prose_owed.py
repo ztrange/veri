@@ -24,11 +24,15 @@ def rowless():
     return [p for p in paths if p not in units]
 
 
+def names_path(text, path):
+    return re.search(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/-]|\.\w)", text) is not None
+
+
 def waive(ledger, owed):
     steps = [line for line in ledger.splitlines() if line.startswith(OPEN_STEP) and is_skill_edit(line)]
     still, waived = [], []
     for unit in owed:
-        step = next((s for s in steps if re.search(r"(?<![\w./-])" + re.escape(unit) + r"(?![\w/-]|\.\w)", s)), None)
+        step = next((s for s in steps if names_path(s, unit)), None)
         if step is None:
             still.append(unit)
         else:

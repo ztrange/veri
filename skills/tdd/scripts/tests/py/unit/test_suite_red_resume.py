@@ -1195,3 +1195,29 @@ def test_insert_exit_2_names_only_the_separated_skill_edit_step_naming_the_unit_
 
     assert code == 2 and ledger.read_text() == text
     assert "sign `README.md`" in err and "tests/py/README.md" not in err
+
+
+@pytest.mark.parametrize("red, units, named", [
+    ("skills/tdd/SKILL.md#Inputs — prose-owed: owes a grade", ["skills/tdd/SKILL.md", "skills/tdd/SKILL.md#Inputs"], "skills/tdd/SKILL.md#Inputs"),
+    ("skills/tdd/SKILL.md#Inputs — prose-owed: owes a grade", ["skills/tdd/SKILL.md#Inputs", "skills/tdd/SKILL.md"], "skills/tdd/SKILL.md#Inputs"),
+    ("README.md.orig — prose-owed: owes a grade", ["README.md"], None),
+    ("x.README.md — prose-owed: owes a grade", ["README.md"], None),
+])
+def test_insert_names_the_longest_listed_unit_the_red_line_names_as_a_whole_path_on_both_sides_5244(run_cli, tmp_path, monkeypatch, red, units, named):
+    module = importlib.import_module("veri.suite_red_resume")
+    for name in ("requirements", "veri.requirements"):
+        required = importlib.import_module(name)
+        monkeypatch.setattr(required, "lists", lambda path="REQUIREMENTS.md": [path])
+        monkeypatch.setattr(required, "listed_units", lambda path: units)
+    (tmp_path / "events.jsonl").write_text(json.dumps({"event": "bail", "cause": "suite-red"}) + "\n")
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text("# Plan for #7\n\n- [x] a ⟦criterion 1⟧\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text(red + "\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(steps) == 1
+    want = f"- [ ] fix the full-suite failure by editing `{named}`: " if named else "- [ ] fix the full-suite failure: "
+    assert steps[0].startswith(want)
