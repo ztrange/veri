@@ -1120,3 +1120,15 @@ def test_5135_after_pre_run_with_a_stray_file_before_a_changed_run_that_creates_
 
     reused = "reused the green run recorded for tree" in capfd.readouterr().out
     assert (reused, started[2:]) == (False, ["fast"])
+
+
+def test_5308_a_graded_twin_step_whose_graded_changed_exits_0_is_not_graded_and_ticks_and_commits_as_any_step(green):
+    twin = "pin the bail cause ⟦graded-twin: skills/tdd/JOURNAL.md⟧ ⟦criterion 2⟧"
+    code, out, err, fake = green(step=twin)
+
+    names = fake.names()
+    assert code == 0
+    assert "grade-prose.sh" not in names
+    assert names.index("graded-changed.sh") < names.index("tick-ledger.sh")
+    assert fake.call("git", "commit")[1] == ("commit", "-m", "feat: pin the bail cause (#12)")
+    assert "- [x] %s ⟂ refactor pending" % twin in (green.wt / ".tdd" / "issue-12.md").read_text()
