@@ -1144,3 +1144,18 @@ def test_5308_a_graded_twin_step_whose_grade_prose_exits_2_stops_with_nothing_ti
         2, "grade-prose.sh", False, False)
     assert out.splitlines()[-1].startswith("stopped at 3 grade-prose.sh")
     assert out.splitlines()[-1].endswith("exit 2")
+
+
+def test_5308_a_graded_twin_step_whose_grade_prose_rejects_ticks_nothing_and_leaves_a_verify_green_reject(green):
+    twin = "pin the bail cause ⟦graded-twin: skills/tdd/JOURNAL.md⟧ ⟦criterion 2⟧"
+    code, out, err, fake = green(step=twin, answers={("graded-changed.sh", None): (1, "skills/tdd/JOURNAL.md\n"),
+                                                     ("grade-prose.sh", None): (1, "VERDICT: REJECT\nrow VL1 unmet\n")})
+
+    names = fake.names()
+    tdd = green.wt / ".tdd"
+    exit_file = tdd / "verdict-green.exit"
+    reason_file = tdd / "verify-green.reason"
+    assert (code, "tick-ledger.sh" in names, "commit" in [c[1][0] for c in fake.calls if c[0] == "git"]) == (
+        1, False, False)
+    assert (exit_file.read_text().strip() if exit_file.exists() else None) == "1"
+    assert "row VL1 unmet" in (reason_file.read_text() if reason_file.exists() else "")
