@@ -72,10 +72,11 @@ def occupants(directory, run=subprocess.run):
 
 
 def release_ready_parks():
-    """Releases, as release-issue.sh does, every parked issue parked-issues.sh lists save one with a blocker still
-    open (its fifth field `waiting`), so a dispatch pass leaves no ready park for an agent step to miss."""
+    """Releases, as release-issue.sh does, every parked issue whose `Blocked by:` issues have all closed
+    (parked-issues.sh's fifth field `ready`), so a dispatch pass leaves no ready park for an agent step to miss. A park
+    with a blocker still open (`waiting`) or none (`-`, a question park) stays parked."""
     def take(record):
-        if record[4] != "waiting":
+        if record[4] == "ready":
             release_issue.released(str(record[0]))
     parked_issues.each_record(take)
 
