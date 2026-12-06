@@ -131,7 +131,7 @@ def common_dir(clone):
     with open(git, "rb") as handle:
         admin = handle.read().decode().partition("gitdir:")[2].strip()
     with open(os.path.join(admin, "commondir"), "rb") as handle:
-        return os.path.join(admin, handle.read().decode().strip())
+        return os.path.normpath(os.path.join(admin, handle.read().decode().strip()))
 
 
 def origin_slug(clone):
