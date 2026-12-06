@@ -198,15 +198,19 @@ $S/wait-leaf.sh verdict-<phase>
 already owns. `run-verdict.sh` **execs** the verify verb, so the code the supervisor sees is
 `verify.sh`'s own and the completion file it records is the verdict. `wait-leaf.sh` then returns **the verdict**: 0 PASS, 1 REJECT, 2 malformed or
 killed-stuck. The reason is read back from `.tdd/verify-<phase>.reason`, the file the revise
-step takes as a path.
+step takes as a path. A **2** after a kill, by the verifier leaf's own supervisor
+(`supervise[verify-<phase>]: killed-stuck`) or by this outer one (`supervise[verdict-<phase>]: killed-stuck`,
+which fires first under the same `VERI_TIMEOUT`), finds the verdict event `cause=verify-timeout` in the journal
+either way: **bail** with cause `verify-timeout`, a **process** failure. A clean finish with no verdict line stays
+`no-verdict` (see `<base directory>/BAIL.md`).
 
 Supervising that wrapper gives the wait a second way to end, and it is the one a developer
 leaf's **2** already means: `wait-leaf.sh verdict-<phase>` also exits **2** when that
 supervisor died without recording a status — nothing wrote the completion file, so there is
 no verdict behind the code and `.tdd/verify-<phase>.reason` is empty or left over from an
-earlier attempt. Read it as a **killed-stuck** verifier, exactly as *Develop (red)* reads a
-killed developer leaf: **bail** cleanly, do not retry, and do not quote the
-reason file for a verdict nothing wrote (see `<base directory>/BAIL.md`).
+earlier attempt. No kill stands behind it, so no verdict event `cause=verify-timeout` either: **bail** cleanly
+with cause `no-verdict`, a **system** failure, do not retry, and do not quote the reason file for a verdict nothing
+wrote (see `<base directory>/BAIL.md`).
 
 **Never launch a leaf in a background Bash call and then wait for its notification.** The
 conductor often runs as a print-mode session (`claude -p "/tdd <n>"` — one of the two
@@ -619,7 +623,7 @@ reaches the thread even on a PASS.
   last re-verification is still `REJECT`, **bail** as a process failure —
   the plan, not a leaf, is what the methodology rejected (see `<base directory>/BAIL.md`).
 - **Malformed / killed-stuck (exit 2):** no verdict could be obtained — **bail**, after the stop check in
-  *Launching a leaf*: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-plan.err` carrying `supervise[verify-plan]: killed-stuck`, its verdict event `cause=verify-timeout`) with cause
+  *Launching a leaf*: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-plan.err` carrying `supervise[verify-plan]: killed-stuck`, or `supervise[verdict-plan]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way) with cause
   `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`) (see
   `<base directory>/BAIL.md`). A plan nobody looked at is never a PASS.
 
@@ -822,7 +826,7 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
      `GATE:` REJECT in the step is an ordinary verify-red REJECT, below.
    - **REJECT (exit 1):** enter the **revise loop** — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. It
      returns either PASS (continue to Green) or budget-exhausted (**bail**, process failure) (`Read` `<base directory>/BAIL.md`).
-   - **Malformed / killed-stuck (exit 2):** no verdict: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-red.err` carrying `supervise[verify-red]: killed-stuck`, its verdict event `cause=verify-timeout`)
+   - **Malformed / killed-stuck (exit 2):** no verdict: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-red.err` carrying `supervise[verify-red]: killed-stuck`, or `supervise[verdict-red]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
      **bails** with cause `verify-timeout`, a **process** failure; any other exit 2 (an unparseable answer)
      **bails** as a system failure (`no-verdict`), not a clean process stop (see `<base directory>/BAIL.md`). `verify.sh`
      already relaunched a verifier that exited cleanly with no verdict, up to `VERI_NO_VERDICT_RETRIES` times
@@ -991,7 +995,7 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
    - **REJECT (exit 1):** enter the **revise loop** — `Read` `<base directory>/REVISE.md`. On a
      recovered PASS, do the same atomic tick-and-commit and continue; on budget-exhausted,
      **bail** (see `<base directory>/BAIL.md`).
-   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-green.err` carrying `supervise[verify-green]: killed-stuck`, its verdict event `cause=verify-timeout`)
+   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-green.err` carrying `supervise[verify-green]: killed-stuck`, or `supervise[verdict-green]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
      with cause `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`);
      see `<base directory>/BAIL.md`.
 
@@ -1130,7 +1134,7 @@ that push; else the ending call's code (a bail's too).
      projection: **bail** (`Read` `<base directory>/BAIL.md`).
    - **REJECT (exit 1):** enter the **revise loop** — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. On recovered PASS, mirror and loop; on
      budget-exhausted, **bail** (`Read` `<base directory>/BAIL.md`).
-   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-refactor.err` carrying `supervise[verify-refactor]: killed-stuck`, its verdict event `cause=verify-timeout`)
+   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-refactor.err` carrying `supervise[verify-refactor]: killed-stuck`, or `supervise[verdict-refactor]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
      with cause `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`)
      (`Read` `<base directory>/BAIL.md`).
 

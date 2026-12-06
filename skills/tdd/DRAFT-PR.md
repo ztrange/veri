@@ -235,7 +235,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    the leaf's work it left in tracked files, then run the regrade block below (`grade-prose.sh` on each unit the run signed
    whose signature is not current), so `prose-owed.sh .` exits 0 on the tip the re-verify judges; a stale `GRADED` line
    there, as after `develop-rebase`, spends no `revise` mark and no `REVISE_BUDGET` attempt. A malformed verdict does **bail** as a **system**
-   failure (`no-verdict`), but a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-rebase.err` carrying `supervise[verify-rebase]: killed-stuck`, its verdict event `cause=verify-timeout`)
+   failure (`no-verdict`), but a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-rebase.err` carrying `supervise[verify-rebase]: killed-stuck`, or `supervise[verdict-rebase]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
    bails with cause `verify-timeout` instead, a **process** failure (see `<base directory>/BAIL.md`). A **system** failure (`no-verdict`) too is `verify.sh`'s exit 2 (through
    `run-verdict.sh`) for a tracked file the leaf left modified and uncommitted: no verifier is launched,
    `.tdd/verify-rebase.err` names the paths, and the push would ship HEAD without that change.
