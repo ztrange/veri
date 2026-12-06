@@ -61,3 +61,7 @@ def bare_and_runnable(prompts, script):
 
 def test_rendered_prompts_name_affected_suites_by_absolute_path(rendered):
     assert bare_and_runnable(rendered, "affected-suites.sh") == (True, [], True)
+
+
+def test_rendered_prompts_name_tests_frozen_by_absolute_path(rendered):
+    assert bare_and_runnable(rendered, "tests-frozen.sh") == (True, [], True)
