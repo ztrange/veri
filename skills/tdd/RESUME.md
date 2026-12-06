@@ -143,7 +143,7 @@ them.
    PR-creating `gh api` call here — opening the first PR a branch has ever had is not opening a second.
    Before the first step leaf, check whether the plan was rewritten since it was last verified: run
    `$S/plan-reverify.sh .tdd/issue-<n>.md`. On **exit 0** — the newest `plan:` commit is at or after the last
-   verify-plan PASS — run step 2c's verify-plan on the ledger; a REJECT follows step 2c's revise-plan route.
+   verify-plan PASS — run step 2c's verify-plan on the ledger; a REJECT follows the verify-plan REJECT section of `<base directory>/REVISE.md`.
    On **exit 3** — every `plan:` commit is older than that PASS — skip verify-plan.
    Then run the cycle loop as normal. Go to the **draft PR** only when
    `next-pending-refactor.sh` and `next-unchecked.sh` have **both** exited 3: every step is
