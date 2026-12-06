@@ -2143,8 +2143,11 @@ def test_main_renders_the_revise_check_earlier_command_with_the_runs_issue_numbe
 
     out, err = capsysbinary.readouterr()
     text = re.sub(rb"\s+", b" ", out)
+    scripts_dir = os.path.dirname(os.path.dirname(os.path.abspath(build_develop_prompt.__file__)))
+    absolute = os.fsencode(os.path.join(scripts_dir, "tests-frozen.sh"))
+    expected = b"`" + absolute + b" check-earlier .tdd/issue-3123.md --step 'The prompt names the ledger'`"
     assert (code, err, b"<n>" in out, b"<next-unchecked step>" in out,
-            b"`tests-frozen.sh check-earlier .tdd/issue-3123.md --step 'The prompt names the ledger'`" in text) == (0, b"", False, False, True)
+            expected in text) == (0, b"", False, False, True)
 
 
 @pytest.mark.parametrize("issue", [None, "", "abc"])
@@ -2178,7 +2181,7 @@ def test_main_renders_the_revise_check_earlier_step_shell_quoted_so_a_quote_back
     code = build_develop_prompt.main(["revise", "red", str(spec), step, "make test", str(reason)])
 
     out, _ = capsysbinary.readouterr()
-    command = re.search(rb"`tests-frozen\.sh check-earlier (\S+) --step (.*?)` \xe2\x80\x94", re.sub(rb"\s+", b" ", out))
+    command = re.search(rb"`/\S*tests-frozen\.sh check-earlier (\S+) --step (.*?)` \xe2\x80\x94", re.sub(rb"\s+", b" ", out))
     assert (code, shlex.split(command.group(2).decode())) == (0, [step])
 
 
@@ -2385,5 +2388,21 @@ def test_main_renders_affected_suites_as_the_absolute_path_of_the_scripts_dir_sc
     code = build_develop_prompt.main(["red", str(spec), step, "make test"])
     out, _ = capsysbinary.readouterr()
     bare = re.findall(rb"(?<!/)affected-suites\.sh", out)
+
+    assert (code, bare, absolute in out, os.access(absolute, os.X_OK)) == (0, [], True, True)
+
+
+def test_main_renders_tests_frozen_as_the_absolute_path_of_the_scripts_dir_script_issue_5259(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"rejected\n")
+    scripts_dir = os.path.dirname(os.path.dirname(os.path.abspath(build_develop_prompt.__file__)))
+    absolute = os.fsencode(os.path.join(scripts_dir, "tests-frozen.sh"))
+
+    code = build_develop_prompt.main(["revise", "red", str(spec), "step", "make test", str(reason)])
+    out, _ = capsysbinary.readouterr()
+    bare = re.findall(rb"(?<!/)tests-frozen\.sh", out)
 
     assert (code, bare, absolute in out, os.access(absolute, os.X_OK)) == (0, [], True, True)

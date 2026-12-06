@@ -52,7 +52,7 @@ instead of an {{INCLUDE:_develop-split.md}} leave the working tree exactly as yo
    {{INCLUDE:_exit-status-back.md}} so a red run stays red.
 
    To confirm that earlier steps' frozen test records still hold, run exactly
-   `tests-frozen.sh check-earlier .tdd/issue-{{ISSUE_NUMBER}}.md --step {{STEP_ARGUMENT}}` — the
+   `{{TESTS_FROZEN}} check-earlier .tdd/issue-{{ISSUE_NUMBER}}.md --step {{STEP_ARGUMENT}}` — the
    run's own ledger, `.tdd/issue-{{ISSUE_NUMBER}}.md`, and never `.tdd/plan-ledger.md`.
 
    Run one suite through {{INCLUDE:_run-suite-lead.md}} suite,
