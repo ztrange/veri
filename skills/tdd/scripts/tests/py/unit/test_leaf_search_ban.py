@@ -25,3 +25,13 @@ def test_main_5269_allows_a_scoped_search_or_a_non_search_command_with_exit_0_an
     code, out, err = run_cli(ban, [], stdin=call)
 
     assert (code, out, err) == (0, "", "")
+
+
+@pytest.mark.parametrize("command", ["locate x", "mdfind x"])
+def test_main_5269_blocks_a_whole_disk_index_search_with_exit_2_and_one_line_telling_the_leaf_to_bail(command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+    call = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}})
+
+    code, out, err = run_cli(ban, [], stdin=call)
+
+    assert (code, out, err.count("\n"), "prompt" in err, "bail" in err) == (2, "", 1, True, True)
