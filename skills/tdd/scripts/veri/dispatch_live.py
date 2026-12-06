@@ -151,7 +151,7 @@ class World:
         wt = layout.worktrees(layout.main_tree(missing=""))
         if not os.path.isdir(wt):
             return []
-        return [name for name in os.listdir(wt) if os.path.isdir(os.path.join(wt, name))]
+        return [name for name in os.listdir(wt) if name.isdigit() and os.path.isdir(os.path.join(wt, name))]
 
     def has_ledger(self, issue):
         return os.path.exists(layout.ledger(via("run_dir")(issue), issue))

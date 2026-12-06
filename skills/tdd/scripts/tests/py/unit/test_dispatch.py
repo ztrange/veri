@@ -4065,6 +4065,15 @@ def test_run_worktrees_leaves_out_a_regular_file_issue_4658(monkeypatch, tmp_pat
     assert dispatch_live.World().run_worktrees() == ["4001"]
 
 
+def test_run_worktrees_leaves_out_a_directory_whose_name_is_not_an_issue_number_issue_5246(monkeypatch, tmp_path):
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+    (tmp_path / ".tdd" / "wt" / "4001").mkdir(parents=True)
+    (tmp_path / ".tdd" / "wt" / "rv5239").mkdir(parents=True)
+    monkeypatch.setattr(dispatch_live.layout, "main_tree", lambda **_: str(tmp_path))
+
+    assert dispatch_live.World().run_worktrees() == ["4001"]
+
+
 def test_a_stray_file_in_the_worktrees_directory_holds_no_slot_issue_4658(dispatch, monkeypatch, tmp_path):
     dispatch_live = importlib.import_module("veri.dispatch_live")
     (tmp_path / ".tdd" / "wt").mkdir(parents=True)
