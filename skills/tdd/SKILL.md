@@ -201,16 +201,16 @@ killed-stuck. The reason is read back from `.tdd/verify-<phase>.reason`, the fil
 step takes as a path. A **2** after a kill, by the verifier leaf's own supervisor
 (`supervise[verify-<phase>]: killed-stuck`) or by this outer one (`supervise[verdict-<phase>]: killed-stuck`,
 which fires first under the same `VERI_TIMEOUT`), finds the verdict event `cause=verify-timeout` in the journal
-either way: **bail** with cause `verify-timeout`, a **process** failure. A clean finish with no verdict line stays
+either way: **bail** with cause `verify-timeout`, a **process** failure, while a clean finish with no verdict line stays
 `no-verdict` (see `<base directory>/BAIL.md`).
 
 Supervising that wrapper gives the wait a second way to end, and it is the one a developer
 leaf's **2** already means: `wait-leaf.sh verdict-<phase>` also exits **2** when that
 supervisor died without recording a status — nothing wrote the completion file, so there is
 no verdict behind the code and `.tdd/verify-<phase>.reason` is empty or left over from an
-earlier attempt. No kill stands behind it, so no verdict event `cause=verify-timeout` either: **bail** cleanly
-with cause `no-verdict`, a **system** failure, do not retry, and do not quote the reason file for a verdict nothing
-wrote (see `<base directory>/BAIL.md`).
+earlier attempt. Read it as a **killed-stuck** verifier, exactly as *Develop (red)* reads a
+killed developer leaf: **bail** cleanly, do not retry, and do not quote the
+reason file for a verdict nothing wrote (see `<base directory>/BAIL.md`).
 
 **Never launch a leaf in a background Bash call and then wait for its notification.** The
 conductor often runs as a print-mode session (`claude -p "/tdd <n>"` — one of the two
