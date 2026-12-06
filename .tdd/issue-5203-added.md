@@ -1,0 +1,1 @@
+- [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦suite-repair⟧ ⟦criterion 4⟧
