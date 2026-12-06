@@ -571,7 +571,9 @@ def test_event_leaves_a_colliding_identity_json_unchanged_writes_the_journal_and
     err = capfd.readouterr().err
     journal = directory / "42.jsonl"
     assert (code, identity.read_bytes(), journal.exists() and journal.read_bytes().count(b"\n"),
-            len(err.splitlines())) == (0, foreign, 1, 1)
+            err.splitlines()) == (
+        0, foreign, 1,
+        ["event: %s names repo acme-widgets/x, not acme/widgets" % identity])
 
 
 def test_event_with_an_unparseable_identity_json_still_writes_the_journal_and_returns_exit_code_0(tmp_path):
