@@ -2623,7 +2623,7 @@ def test_main_still_skips_an_issue_naming_a_module_an_open_run_draft_pr_changes_
     _real_overlap_reads(monkeypatch, dispatch,
                         [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
                           "headRefName": "tdd/80-other", "headRefOid": "aaa"}],
-                        {"12": f"Update `{readme}`, `{scripts}` and `{module}`.\n", "15": "Nothing named.\n"},
+                        {"12": f"Update `{readme}`, `{scripts}` and `{module}`.\n", "15": "Nothing named.\n", "80": "Other work.\n"},
                         {90: [readme, scripts, module]})
 
     with pytest.raises(_StopWaiting):
