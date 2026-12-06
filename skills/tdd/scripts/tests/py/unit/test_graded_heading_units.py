@@ -21,7 +21,7 @@ def test_4016_signing_a_heading_unit_writes_each_space_as_percent_20_and_each_pe
         tmp_path, monkeypatch, grade_prose):
     monkeypatch.chdir(tmp_path)
 
-    grade_prose.record_graded(HEADING_UNIT, "sig", "gid")
+    importlib.import_module("veri.graded_file").record_graded(HEADING_UNIT, "sig", "gid")
 
     fields = (tmp_path / "GRADED").read_text().split("\n")[0].split(" ")
     assert (len(fields), fields[:2], fields[3]) == (5, [ENCODED, "sig"], "gid")
@@ -56,7 +56,7 @@ def test_4016_a_whole_file_units_graded_line_stays_byte_for_byte_and_owes_nothin
     whole = "unit.md %s 2026-01-01 g2 t1\n" % grade_prose.signature("REQUIREMENTS.md", "unit.md")
     (tmp_path / "GRADED").write_text(whole)
 
-    grade_prose.record_graded(HEADING_UNIT, grade_prose.signature("REQUIREMENTS.md", HEADING_UNIT), "g1")
+    importlib.import_module("veri.graded_file").record_graded(HEADING_UNIT, grade_prose.signature("REQUIREMENTS.md", HEADING_UNIT), "g1")
 
     lines = (tmp_path / "GRADED").read_text().splitlines(keepends=True)
     assert (lines[0], grade_prose.owed_listed()) == (whole, ([], []))
@@ -156,7 +156,7 @@ def signed_split_tree(root, grade_prose):
     split_tree(root)
     units = ["f.md", "f.md#Claimed one", "f.md#Path/with a slash"]
     (root / "GRADED").write_text("".join(
-        grade_prose.graded_line([u, grade_prose.signature("REQUIREMENTS.md", u), "2026-01-01", "g", "t"]) + "\n"
+        importlib.import_module("veri.graded_file").graded_line([u, grade_prose.signature("REQUIREMENTS.md", u), "2026-01-01", "g", "t"]) + "\n"
         for u in units))
 
 

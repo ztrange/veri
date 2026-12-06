@@ -11,6 +11,7 @@ import types
 import event
 import fused
 import grade_prose
+import graded_file
 import grader_leaf
 import leaf
 import requirements
@@ -156,7 +157,7 @@ def _read_existing(names):
 def _signature(graded, unit):
     for line in (graded or b"").decode("utf-8", "replace").splitlines():
         cells = line.split()
-        if [grade_prose.graded_fields(c)[0] for c in cells[:1]] == [unit]:
+        if [graded_file.graded_fields(c)[0] for c in cells[:1]] == [unit]:
             return cells[1:2]
     return None
 
@@ -291,8 +292,8 @@ def _before_author(issue, unit, flags, undo):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
     added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
-    path, graded_file = requirements.list_path(unit), grade_prose.graded_path(unit)
-    signed = _signature(_read_existing([graded_file]).get(graded_file), unit)
+    path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
+    signed = _signature(_read_existing([graded_target]).get(graded_target), unit)
     listed, texts = skill_edit_rows.listed_ids(path, unit), skill_edit_rows.listed_texts(path, unit)
     fresh = any(skill_edit_rows.row_id(r) not in listed
                 or skill_edit_rows.row_text(r) != texts.get(skill_edit_rows.row_id(r))
@@ -315,7 +316,7 @@ def _before_author(issue, unit, flags, undo):
     else:
         graded, said = 1, "FAIL: unit is empty\n"
     if (added is not None and graded == 0 and change is None and not fresh
-            and signed == _signature(_read_existing([graded_file]).get(graded_file), unit)):
+            and signed == _signature(_read_existing([graded_target]).get(graded_target), unit)):
         print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
         undo()
         return 2, None
@@ -350,7 +351,7 @@ def _commit_phase(job, applied):
     authored = _author_due(graded, job.change)
     if not authored:
         event.append(".", event.context(os.environ), "skill-edit-no-author", ["unit=" + job.unit])
-    files = ([requirements.list_path(job.unit), grade_prose.graded_path(job.unit)]
+    files = ([requirements.list_path(job.unit), graded_file.graded_path(job.unit)]
              + [skill_edit_rows.unit_file(job.unit)] * (authored or moved) + job.pins * authored)
     subprocess.run(["git", "add", *files], check=True)
     subprocess.run(["git", "commit", "-q", "-m", "docs: requirements for %s, graded" % job.unit, *files], check=True)
@@ -369,12 +370,12 @@ def main(argv):
     issue, unit, *pins = argv
     base = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     path = requirements.list_path(unit)
-    graded_file = grade_prose.graded_path(unit)
+    graded_target = graded_file.graded_path(unit)
     file = skill_edit_rows.unit_file(unit)
-    snapshot = _read_existing((path, file, graded_file))
+    snapshot = _read_existing((path, file, graded_target))
 
     def undo():
-        _restore(snapshot, path, file, graded_file)
+        _restore(snapshot, path, file, graded_target)
 
     stop, applied = _before_author(issue, unit, flags, undo)
     if stop:
@@ -382,7 +383,7 @@ def main(argv):
     _, rows, graded, said = applied
 
     def guard():
-        return _guard(unit, base, issue, pins, [graded_file])
+        return _guard(unit, base, issue, pins, [graded_target])
 
     job = types.SimpleNamespace(unit=unit, pins=pins, change=flags[CHANGE_FLAG], rows=rows, guard=guard)
     stop = _author_phase(job, (graded, said), snapshot, undo)

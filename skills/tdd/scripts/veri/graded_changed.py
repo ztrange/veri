@@ -6,6 +6,7 @@ import tempfile
 
 import git
 import grade_prose
+import graded_file
 import requirements
 
 USAGE = "usage: graded-changed.sh <base-sha>"
@@ -71,7 +72,7 @@ def main(argv):
         return 2
     changed = diff.stdout.split()
     listed = {argv[0]: units_at(argv[0]), "HEAD": units_at("HEAD")}
-    hits = [fields[0] for g in requirements.tracked("GRADED") for fields in grade_prose.graded_lines(g)
+    hits = [fields[0] for g in requirements.tracked("GRADED") for fields in graded_file.graded_lines(g)
             if changed_unit(fields[0], changed, argv[0], listed)]
     for path in hits:
         print(path)

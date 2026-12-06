@@ -507,7 +507,7 @@ def test_an_added_step_on_a_unit_graded_pass_before_any_author_ran_exits_2_namin
     case = skill_edit(grade=(0, ""))
     skill_edit_step = case.step
     grade_prose = importlib.import_module("veri.grade_prose")
-    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    importlib.import_module("veri.graded_file").record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
     graded_before = (tmp_path / "GRADED").read_text()
     step = "map each grade to the mode stop-run.sh accepts"
 
@@ -695,7 +695,7 @@ def test_an_added_step_stating_only_rows_the_list_already_carries_on_a_unit_grad
         "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n",
         grade=(0, ""))
     grade_prose = importlib.import_module("veri.grade_prose")
-    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    importlib.import_module("veri.graded_file").record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
     graded_before = (tmp_path / "GRADED").read_text()
     step = "restate the blue row"
 
@@ -718,7 +718,7 @@ def test_an_added_step_on_a_unit_graded_pass_exits_2_naming_the_step_leaving_the
         issue="## Problem\n\nText.\n\n## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n" + rows,
         grade=(0, ""))
     grade_prose = importlib.import_module("veri.grade_prose")
-    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    importlib.import_module("veri.graded_file").record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
     graded_before = (tmp_path / "GRADED").read_text()
 
     code, out, err = run_cli(case.step, ["--added", "restate both rows", str(tmp_path / "issue.md"), "unit.md"])
@@ -736,7 +736,7 @@ def test_an_added_step_on_a_unit_graded_pass_with_a_current_graded_line_and_no_n
     listing = "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
     case = skill_edit(unit=prose, listing=listing, grade=(0, ""))
     grade_prose = importlib.import_module("veri.grade_prose")
-    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    importlib.import_module("veri.graded_file").record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
     graded_before = (tmp_path / "GRADED").read_text()
     step = "sign the blue unit"
 
@@ -1706,7 +1706,7 @@ def test_an_added_step_on_a_unit_graded_pass_with_no_graded_line_and_no_new_row_
     grade_prose = importlib.import_module("veri.grade_prose")
 
     def grade(path, unit):
-        grade_prose.record_graded(unit, grade_prose.signature(path, unit), "g1")
+        importlib.import_module("veri.graded_file").record_graded(unit, grade_prose.signature(path, unit), "g1")
         return 0, ""
 
     case = skill_edit(grade=grade)
@@ -1725,12 +1725,12 @@ def test_an_added_step_on_a_unit_graded_pass_with_a_stale_graded_line_and_no_new
     grade_prose = importlib.import_module("veri.grade_prose")
 
     def grade(path, unit):
-        grade_prose.record_graded(unit, grade_prose.signature(path, unit), "g2")
+        importlib.import_module("veri.graded_file").record_graded(unit, grade_prose.signature(path, unit), "g2")
         return 0, ""
 
     case = skill_edit(unit="The widget is painted blue.\n", grade=grade)
     skill_edit_step, launched, commands = case.step, case.launched, case.commands
-    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    importlib.import_module("veri.graded_file").record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     stale = (tmp_path / "GRADED").read_text()
 
@@ -1927,13 +1927,12 @@ def test_skill_edit_steps_graded_signature_splits_on_any_whitespace_where_grade_
     graded_fields with split(" "), so a line grade_prose never writes (two spaces, a tab, a leading space) reads
     differently. Each keeps its own result until that is decided."""
     skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    grade_prose = importlib.import_module("veri.grade_prose")
 
-    fields = grade_prose.graded_fields(line)
+    fields = importlib.import_module("veri.graded_file").graded_fields(line)
     by_grader = fields[1] if fields[0] == "unit.md" and len(fields) > 1 else None
 
     assert (skill_edit_step._signature(line.encode() + b"\n", "unit.md"), by_grader) == (step_reads, grader_reads)
-    assert grade_prose.graded_line(fields) == line
+    assert importlib.import_module("veri.graded_file").graded_line(fields) == line
 
 
 def test_a_stray_path_present_when_an_author_attempt_would_run_exits_2_naming_it_launching_no_author_and_leaving_unit_list_and_graded_byte_identical_4058(tmp_path, skill_edit, run_cli):
@@ -2064,7 +2063,7 @@ def test_an_added_step_on_a_heading_unit_graded_pass_with_a_stale_graded_line_re
     unit = "unit.md#Part A"
 
     def grade(path, unit):
-        grade_prose.record_graded(unit, grade_prose.signature(path, unit, units=[unit]), "g2")
+        importlib.import_module("veri.graded_file").record_graded(unit, grade_prose.signature(path, unit, units=[unit]), "g2")
         return 0, ""
 
     case = skill_edit(unit=HEADED_UNIT, listing=(
@@ -2072,7 +2071,7 @@ def test_an_added_step_on_a_heading_unit_graded_pass_with_a_stale_graded_line_re
         grade=grade, author=1)
     skill_edit_step, commands = case.step, case.commands
     monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "m"})
-    grade_prose.record_graded(unit, grade_prose.signature("REQUIREMENTS.md", unit, units=[unit]), "g1")
+    importlib.import_module("veri.graded_file").record_graded(unit, grade_prose.signature("REQUIREMENTS.md", unit, units=[unit]), "g1")
     (tmp_path / "unit.md").write_text(HEADED_UNIT.replace("deep blue.", "deep, deep blue."))
     stale = (tmp_path / "GRADED").read_text()
 
@@ -2793,11 +2792,11 @@ def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_re
     half = importlib.import_module("veri.skill_edit_half")
 
     def grade(path, unit):
-        grade_prose.record_graded(unit, grade_prose.signature(path, unit), "g2")
+        importlib.import_module("veri.graded_file").record_graded(unit, grade_prose.signature(path, unit), "g2")
         return 0, ""
 
     case = skill_edit(unit="The widget is painted blue.\n", grade=grade)
-    grade_prose.record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
+    importlib.import_module("veri.graded_file").record_graded("unit.md", grade_prose.signature("REQUIREMENTS.md", "unit.md"), "g1")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     stale = (tmp_path / "GRADED").read_text()
     repair = "fix what verify-branch rejected ⟦diff-checked⟧ ⟦branch-repair⟧"
