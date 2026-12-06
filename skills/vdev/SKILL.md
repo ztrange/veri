@@ -475,8 +475,10 @@ handoff or memory: GitHub holds it and each park's cause. Un-parking an issue, o
 `taken:<lane>` claim (and the `parked` or `bailed` marker, if it has one) and puts it back on the queue in one call: `$S/release-issue.sh <n>`, never a bare
 label removal, which leaves the issue claimed (`taken:<lane>`) with nothing that takes it back.
 
-After every merge, and on recovery, read `$S/parked-issues.sh` and release each issue whose fifth
-field is `ready` (every blocker it waits on landed) with `$S/release-issue.sh <n>`.
+After every merge, and on recovery, read `$S/parked-issues.sh`. Dispatch itself releases each issue
+whose fifth field is `ready` (every blocker it waits on landed), as `$S/release-issue.sh <n>` does, at
+its first poll and then every `VERI_RELEASE_PARKS_INTERVAL` seconds (default 300), so the session runs
+no release for it.
 
 **Under `--auto`** (the role state's `auto on`), at that same reading pass each other issue
 `$S/parked-issues.sh` lists to `vjudge`, run as *Running the sibling skills* says, with its park

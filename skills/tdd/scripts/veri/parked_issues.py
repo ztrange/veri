@@ -59,8 +59,20 @@ def comment_records(raw):
     return [c for page in pages for c in page]
 
 
+def answered_object(done):
+    """gh's answer as a JSON object; None when gh exited non-zero or answered anything else (empty stdout included)."""
+    if done.returncode != 0:
+        return None
+    try:
+        info = json.loads(done.stdout)
+    except ValueError:
+        return None
+    return info if isinstance(info, dict) else None
+
+
 def blockers_status(blocked_by):
-    """`ready`, `waiting` or `-`; None once gh has given no answer (stderr written)."""
+    """`ready`, `waiting` or `-`; None once gh has given no answer (stderr written). A blocker read gh fails or answers
+    unreadably counts as `waiting`: the park is never called ready, and so never released, on an answer not read."""
     if blocked_by is None:
         return "-"
     status = "ready"
@@ -68,15 +80,16 @@ def blockers_status(blocked_by):
         state = read(github.gh_api, "repos/{owner}/{repo}/issues/%s" % blocker, "reading the state of #%s" % blocker)
         if state is None:
             return None
-        info = json.loads(state.stdout)
-        if info.get("state") != "closed":
+        info = answered_object(state)
+        if info is None or info.get("state") != "closed":
             status = "waiting"
         elif "pull_request" in info:
             pull = read(github.gh_api, "repos/{owner}/{repo}/pulls/%s" % blocker,
                         "reading the merged state of #%s" % blocker)
             if pull is None:
                 return None
-            if not json.loads(pull.stdout).get("merged"):
+            merged = answered_object(pull)
+            if merged is None or not merged.get("merged"):
                 status = "waiting"
     return status
 

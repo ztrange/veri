@@ -8,7 +8,7 @@ import pytest
 @pytest.fixture(autouse=True)
 def no_release_of_ready_parks(monkeypatch):
     dispatch = importlib.import_module("veri.dispatch")
-    monkeypatch.setattr(dispatch, "release_ready_parks", lambda *args, **kw: None, raising=False)
+    monkeypatch.setattr(dispatch, "release_ready_parks", lambda *args, **kw: [], raising=False)
 
 
 @pytest.fixture

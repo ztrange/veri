@@ -13,7 +13,7 @@ def dispatch():
 
 @pytest.fixture(autouse=True)
 def no_release_of_ready_parks(monkeypatch, dispatch):
-    monkeypatch.setattr(dispatch, "release_ready_parks", lambda *args, **kw: None, raising=False)
+    monkeypatch.setattr(dispatch, "release_ready_parks", lambda *args, **kw: [], raising=False)
 
 
 def test_a_free_slot_launches_the_first_solvable_issue_and_a_spent_script_ends_the_loop_quietly(dispatch):
