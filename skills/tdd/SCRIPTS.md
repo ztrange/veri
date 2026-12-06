@@ -109,7 +109,10 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
 - `$S/verify.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>] [--step-green <sha>] --branch-base <sha> <red|green|refactor|plan> <spec-file> <test-path> [target] | --branch-base <sha> [--missing-test 'MISSING_TEST: <behaviour>'] pin <spec-file> <test-id>… | [--frozen-edit <sha>] --branch-base <sha> diff <spec-file> <step-base-sha> | --branch-base <sha> rebase <spec-file> <onto-sha> <pre-rebase-sha> | --fast-cmd '<CMD>' --branch-base <sha> branch <spec-file>` — the **verify
   verb**: build the blind prompt → launch the verifier leaf **through the supervisor** →
   parse the verdict. Prints the verifier's **reason** on stdout; **exit 0 = PASS, 1 =
-  REJECT, 2 = malformed or killed-stuck**. The `pin` phase is the *already satisfied*
+  REJECT, 2 = malformed or killed-stuck**. A verifier leaf `supervise.sh` killed-stuck after its
+  stuck-retry budget (its stderr relayed, carrying `supervise[verify-<phase>]: killed-stuck`) writes the
+  verdict event `verdict=malformed cause=verify-timeout`, the cause the conductor bails with (`verify-timeout`, a
+  process failure); an answer with no parseable verdict ends `cause=no-verdict`. The `pin` phase is the *already satisfied*
   check: it takes 1 to 5 test ids after the spec file, each a path or `<path>::<node>` whose path is
   tracked or an untracked, unignored file of the worktree, since Red never stages the test it writes,
   and whose `<node>`, over a Python, Go or JS test file, is a case that file defines, each ` > `
