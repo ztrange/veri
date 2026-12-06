@@ -114,3 +114,26 @@ def test_issue_5256_a_run_key_gives_the_same_key_string_as_the_three_separate_va
     key = green_record.RunKey("changed", ("make", "test", "TESTS=t"), "f" * 64)
 
     assert green_record._key(key) == json.dumps(["changed", ["make", "test", "TESTS=t"], "f" * 64])
+
+
+def test_issue_5256_writing_a_record_keeps_the_before_trees_records_beside_the_new_one(tmp_path, green_record):
+    top = str(tmp_path)
+    green_record.write(top, green_record.RunKey("fast", ["make", "unit"], None), "a" * 40, "old\n")
+    green_record.write(top, green_record.RunKey("changed", ["make", "test", "TESTS=t"], None), "b" * 40, "other\n")
+
+    green_record.write(top, green_record.RunKey("all", ["make", "test"], None), "c" * 40, "new\n", before="b" * 40)
+
+    assert _held(tmp_path) == {"tree": "c" * 40, "records": {
+        json.dumps(["changed", ["make", "test", "TESTS=t"], None]): {"exit": 0, "text": "other\n"},
+        json.dumps(["all", ["make", "test"], None]): {"exit": 0, "text": "new\n"}}}
+
+
+@pytest.mark.parametrize("tier", ["fast", "all", "changed"])
+def test_issue_5256_held_green_finds_a_record_under_whichever_tier_it_was_written(
+        tier, tmp_path, monkeypatch, green_record):
+    top = str(tmp_path)
+    monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
+    green_record.write(top, green_record.RunKey(tier, ["make", "unit"], "f" * 64), "a" * 40, "x\n")
+
+    assert (green_record.held_green(top, ["make", "unit"], "f" * 64),
+            green_record.held_green(top, ["make", "unit"], "e" * 64)) == (True, False)
