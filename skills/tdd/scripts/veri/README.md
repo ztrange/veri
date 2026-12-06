@@ -768,6 +768,7 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 - `write_record(path, out, opener=open)`: True, or False after a stderr message on OSError. `rewrite_records(earlier, rewrite, opener=open)`: rewrites earlier steps' records through `rewrite`.
 - `work_tree_hash()`: git tree hash of the work tree outside `.tdd/`, `""` when git fails.
 - `write_pass_marker(step, tree)`, `remove_pass_marker(step)`, `pass_marker_current(text)`: write, drop (never raises), and check (bool) the marker against HEAD and the tree.
+- `git_env(env, *args, stdin=None)`, `stage(env, name, content)`, `read_bytes(name)`, `commit(env, parent, message)`: the scratch-index git calls `snapshot` builds its commits with; `git_env` raises `git.GitFailed` on a non-zero exit.
 
 ## tests_frozen
 - `differing_tests()`: test files changed against HEAD; raises OSError when git cannot list.

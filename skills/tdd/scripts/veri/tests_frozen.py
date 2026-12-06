@@ -20,9 +20,13 @@ from case_reader import UnclosedCase, cut_cases, old_cut_cases_all
 from frozen_record import (
     body_digest,
     body_record,
+    commit,
+    git_env,
     helper_records,
+    read_bytes,
     record_path,
     remove_pass_marker,
+    stage,
     work_tree_hash,
     write_pass_marker,
 )
@@ -368,8 +372,6 @@ _helper_digest = case_identity.helper_digest
 _bodies_of = case_identity.bodies_of
 _assertion_lines = case_identity.assertion_lines
 
-
-
 _said = []
 
 
@@ -607,19 +609,19 @@ def snapshot(record_file, step):
     scratch = dict(os.environ, GIT_INDEX_FILE=index)
     try:
         start = git.out("stash", "create") or git.out("rev-parse", "HEAD")
-        _git_env(scratch, "read-tree", start)
+        git_env(scratch, "read-tree", start)
         for name, expected in changed:
-            _stage(scratch, name, _base_text(record_file, name, expected, probe_head=True))
-        base = _commit(scratch, "HEAD", "tests-frozen snapshot base")
+            stage(scratch, name, _base_text(record_file, name, expected, probe_head=True))
+        base = commit(scratch, "HEAD", "tests-frozen snapshot base")
         for name, _expected in changed:
-            _stage(scratch, name, _read_bytes(name) if os.path.exists(name) else None)
-        commit = _commit(scratch, base, "tests-frozen snapshot")
+            stage(scratch, name, read_bytes(name) if os.path.exists(name) else None)
+        tip = commit(scratch, base, "tests-frozen snapshot")
     except (OSError, git.GitFailed) as error:
         return _no_answer(" ".join(((getattr(error, "stderr", "") or "") + " " + str(error)).split()))
     finally:
         if os.path.exists(index):
             os.remove(index)
-    write(sys.stdout, commit)
+    write(sys.stdout, tip)
     return 0
 
 
@@ -643,32 +645,6 @@ def restore(record_file, step):
     except OSError as error:
         return _no_answer(error)
     return 0
-
-
-def _stage(env, name, content):
-    """Set `name` in the scratch index `env` names to `content`, or remove it when `content` is None."""
-    if content is None:
-        _git_env(env, "update-index", "--force-remove", "--", name)
-        return
-    blob = _git_env(env, "hash-object", "-w", "--stdin", stdin=content)
-    mode = (_git_env(env, "ls-files", "-s", "--", name).split() or ["100644"])[0]
-    _git_env(env, "update-index", "--add", "--cacheinfo", "%s,%s,%s" % (mode, blob, name))
-
-
-def _read_bytes(name):
-    with open(name, encoding="utf-8", errors="surrogateescape", newline="") as handle:
-        return handle.read()
-
-
-def _commit(env, parent, message):
-    return _git_env(env, "commit-tree", _git_env(env, "write-tree"), "-p", parent, "-m", message, stdin="")
-
-
-def _git_env(env, *args, stdin=None):
-    done = git.git(*args, env=env, input=stdin, capture_output=True, text=True)
-    if done.returncode != 0:
-        raise git.GitFailed(args, done.returncode, done.stderr)
-    return done.stdout.strip()
 
 
 def _main(argv):

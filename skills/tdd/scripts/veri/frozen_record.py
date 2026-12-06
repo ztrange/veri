@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 
+import git
 from entry import write
 
 
@@ -156,3 +157,29 @@ def pass_marker_current(text):
     head = done.stdout.rstrip("\n") if done.returncode == 0 else None
     return (head is not None and f"step: {text}" in lines and f"head: {head}" in lines
             and f"tree: {work_tree_hash()}" in lines)
+
+
+def stage(env, name, content):
+    """Set `name` in the scratch index `env` names to `content`, or remove it when `content` is None."""
+    if content is None:
+        git_env(env, "update-index", "--force-remove", "--", name)
+        return
+    blob = git_env(env, "hash-object", "-w", "--stdin", stdin=content)
+    mode = (git_env(env, "ls-files", "-s", "--", name).split() or ["100644"])[0]
+    git_env(env, "update-index", "--add", "--cacheinfo", "%s,%s,%s" % (mode, blob, name))
+
+
+def read_bytes(name):
+    with open(name, encoding="utf-8", errors="surrogateescape", newline="") as handle:
+        return handle.read()
+
+
+def commit(env, parent, message):
+    return git_env(env, "commit-tree", git_env(env, "write-tree"), "-p", parent, "-m", message, stdin="")
+
+
+def git_env(env, *args, stdin=None):
+    done = git.git(*args, env=env, input=stdin, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise git.GitFailed(args, done.returncode, done.stderr)
+    return done.stdout.strip()
