@@ -599,3 +599,36 @@ def test_issue_4100_the_sixth_field_says_question_while_the_newest_parks_questio
     code, out, err = run_cli(parked_issues, [])
 
     assert (code, out, err) == (0, "42\tAn issue\ttwo designs\tthe owner picks\t-\t%s\n" % sixth, "")
+
+
+# blockers_status on an unreadable gh answer (#5215): never ready, never raised, so dispatch's release survives it.
+
+def answering(monkeypatch, parked_issues, answers):
+    """gh_api answers each path from `answers` (path suffix -> (exit code, stdout))."""
+    def fake_api(path, *args, **kwargs):
+        code, stdout = next(v for k, v in answers.items() if path.endswith(k))
+        return subprocess.CompletedProcess(args=["gh"], returncode=code, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(parked_issues.github, "gh_api", fake_api)
+
+
+def test_5215_blockers_status_is_waiting_when_gh_exits_0_with_stdout_that_is_not_json(monkeypatch, parked_issues):
+    answering(monkeypatch, parked_issues, {"/issues/9": (0, "not json")})
+
+    assert parked_issues.blockers_status("#9") == "waiting"
+
+
+def test_5215_blockers_status_is_waiting_when_gh_answers_a_json_list_for_a_blocker(monkeypatch, parked_issues):
+    answering(monkeypatch, parked_issues, {"/issues/9": (0, json.dumps([{"state": "closed"}]))})
+
+    assert parked_issues.blockers_status("#9") == "waiting"
+
+
+def test_5215_blockers_status_is_waiting_when_the_merged_state_read_of_a_closed_pull_request_blocker_fails(
+        monkeypatch, parked_issues):
+    answering(monkeypatch, parked_issues, {
+        "/issues/9": (0, json.dumps({"number": 9, "state": "closed", "pull_request": {"url": "x"}})),
+        "/pulls/9": (1, ""),
+    })
+
+    assert parked_issues.blockers_status("#9") == "waiting"
