@@ -1,3 +1,4 @@
+"""The report's session reading: the conductor's log, its sessions and what they cost."""
 import contextlib
 import datetime
 import json

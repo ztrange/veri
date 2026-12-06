@@ -45,7 +45,7 @@ def reading(mark, clock, clocked):
     return mark.get(clock)
 
 
-class _Tally:
+class Tally:
     """The event log's tables, accumulated one event at a time by `take`; `fold` reads them off."""
 
     def __init__(self, models, clocked):

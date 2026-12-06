@@ -91,7 +91,7 @@ from metrics_tally import ROLES as ROLES
 from metrics_tally import STEP_COLUMNS as STEP_COLUMNS
 from metrics_tally import SWITCHED_OFF_EVENTS as SWITCHED_OFF_EVENTS
 from metrics_tally import UNNAMED as UNNAMED
-from metrics_tally import _Tally
+from metrics_tally import Tally
 from metrics_tally import reading as reading
 from prices import PRICES as PRICES
 from prices import cache_write_tokens as cache_write_tokens
@@ -400,7 +400,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
     clocked = bool(marks) and all("awake" in mark for mark in marks if "ts" in mark)
     models = {(mark.get("step", ""), mark.get("phase", ""), mark.get("attempt", ""), mark.get("actor")):
               mark["model"] for mark in marks if mark.get("event") == "usage" and "model" in mark}
-    tally = _Tally(models, clocked)
+    tally = Tally(models, clocked)
     for line in marks:
         tally.take(line)
     passes = [{"step": step, "pass": index, "mark": mark, "verdict": spent_by["verdict"],
