@@ -738,6 +738,38 @@ def test_on_a_landing_exits_0_printing_the_slice_pull_requests_url_the_merge_com
         [("merge-lock.sh", "take"), ("merge-lock.sh", "release"), ("stack-carry.sh", cut), ("stack-tag.sh", url)]), err
 
 
+def test_5211_a_landing_records_one_merged_per_run_pull_request_through_record_merged_with_its_issue_and_url(
+        monkeypatch, run_cli, stack_land):
+    cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
+    landed = "0a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3"
+    pulls = {101: ("Closes #11", "https://github.com/owner/repo/pull/101"),
+             102: ("Closes #12", "https://github.com/owner/repo/pull/102"),
+             103: ("Closes #99", "https://github.com/owner/repo/pull/103")}
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
+                  opens=url, subjects="feat: one (#11)\nfeat: two (#12)\n",
+                  merged=[(101, "Closes #11\n"), (102, "Closes #12\n")])
+    github = importlib.import_module("veri.github")
+    listing = github.gh_api
+    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: [github._pull(
+        {"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base,
+         "isCrossRepository": False, "url": u, "html_url": u}) for n, (body, u) in pulls.items()])
+
+    def gh_api(path, stderr=None):
+        if path != "repos/owner/repo/pulls/90":
+            return listing(path, stderr=stderr)
+        said = {"state": "closed", "merged": True, "merge_commit_sha": landed, "body": world.bodies[-1]}
+        return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(said), "")
+
+    monkeypatch.setattr(github, "gh_api", gh_api)
+    seen = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
+                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert (code, sorted(seen)) == (0, [("11", pulls[101][1]), ("12", pulls[102][1])]), err
+
+
 @pytest.mark.parametrize("tagged, code", [((0, "v0.2 #11 c1\n"), 0), ((3, ""), 0), ((2, ""), 2), ((1, ""), 2)])
 def test_after_a_landing_stack_tag_sh_runs_on_the_slice_and_an_exit_but_0_or_3_is_exit_2_naming_the_command_owed(
         monkeypatch, run_cli, stack_land, tagged, code):
