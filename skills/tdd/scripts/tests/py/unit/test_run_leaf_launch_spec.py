@@ -183,6 +183,17 @@ def test_a_develop_leaf_settings_carry_the_bash_search_ban_pre_tool_use_hook(run
     assert any("leaf_search_ban.py" in command for command in commands)
 
 
+def test_a_verify_leaf_settings_carry_both_the_write_ban_and_the_bash_search_ban_pre_tool_use_hooks(run_leaf):
+    verify = importlib.import_module("veri.verify")
+    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.leaf_args(None))
+
+    [settings] = leaf_settings(verifier)
+    entries = settings.get("hooks", {}).get("PreToolUse", [])
+    commands = {entry["matcher"]: [hook["command"] for hook in entry["hooks"]] for entry in entries}
+    assert any("verifier_write_ban.py" in command for command in commands.get("Write|Edit|MultiEdit|NotebookEdit", []))
+    assert any("leaf_search_ban.py" in command for command in commands.get("Bash", []))
+
+
 @pytest.mark.parametrize("tools", [None, "Bash,Read"])
 def test_a_verify_leaf_gets_the_tools_value_a_develop_leaf_gets_and_no_disallowed_tools(run_leaf, monkeypatch, tools):
     if tools is not None:
