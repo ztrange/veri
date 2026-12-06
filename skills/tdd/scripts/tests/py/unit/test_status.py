@@ -3,6 +3,7 @@ import ast
 import importlib
 import json
 import pathlib
+import sys
 import time
 
 import pytest
@@ -417,6 +418,10 @@ STACK = [("a1" * 20, "feat: one (#11)"), ("a2" * 20, "test: one more (#11)"), ("
          ("c1" * 20, "feat: three (#13)")]
 
 
+def stack_module(status):
+    return sys.modules[status.stack_figures.__module__]
+
+
 def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=None, tracking=None, landed=("7", "8")):
     """Injects the stack's three reads: git (stack_span answers <span>), the scripts (stack_script answers
     scripts[<name>], by default stack-green.sh at the third commit and stack-red.sh exit 3) and GitHub (tracking_pull
@@ -429,11 +434,12 @@ def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=Non
                 raise value
             return value
         return read
-    monkeypatch.setattr(status, "stack_span", answering(span), raising=False)
-    monkeypatch.setattr(status, "stack_script", lambda root, name: answering(scripts[name])(), raising=False)
-    monkeypatch.setattr(status, "tracking_pull", answering(tracking), raising=False)
-    monkeypatch.setattr(status, "landed_slices", answering(set(landed) if isinstance(landed, tuple) else landed),
+    monkeypatch.setattr(stack_module(status), "stack_span", answering(span), raising=False)
+    monkeypatch.setattr(stack_module(status), "stack_script", lambda root, name: answering(scripts[name])(),
                         raising=False)
+    monkeypatch.setattr(stack_module(status), "tracking_pull", answering(tracking), raising=False)
+    monkeypatch.setattr(stack_module(status), "landed_slices",
+                        answering(set(landed) if isinstance(landed, tuple) else landed), raising=False)
 
 
 def test_report_prints_a_stack_section_between_landed_and_running_with_its_joined_tested_and_landed_counts_issue_4320(
@@ -525,9 +531,9 @@ def pull_record(number, head, merged, updated, base="main", fork=False):
 def test_report_landed_count_names_only_this_repositorys_slices_merged_into_the_default_branch_in_24_hours_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = status.landed_slices
+    read = getattr(stack_module(status), "landed_slices")
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(status, "landed_slices", read)
+    monkeypatch.setattr(stack_module(status), "landed_slices", read)
     monkeypatch.setattr(status.time, "time", lambda: 1793600000)
     inside, before = "2026-11-02T09:00:00Z", "2026-10-31T09:00:00Z"
     first = ([pull_record(21, "stacky-slice-a1a1a1a1a1", inside, inside),
@@ -566,9 +572,9 @@ def test_report_counts_tested_as_0_when_stack_green_finds_no_tested_issue_end_is
 def test_stack_figures_read_unknown_not_zero_or_unfrozen_when_a_stack_script_is_killed_at_its_bound_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status, mode):
     report_tree(tmp_path, monkeypatch, status, {})
-    script = status.stack_script
+    script = getattr(stack_module(status), "stack_script")
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(status, "stack_script", script)
+    monkeypatch.setattr(stack_module(status), "stack_script", script)
     monkeypatch.setattr(status.github, "bounded_group", lambda argv, **kw: status.github.TimedOut(argv, 124, "", "said"))
     fake_processes.answers({"": logs_answer({})})
 
@@ -601,9 +607,9 @@ def test_no_stack_section_nor_key_where_the_cwd_is_no_main_tree_though_its_claud
 def test_report_prints_the_tracking_pull_request_as_unknown_when_two_are_open_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = status.tracking_pull
+    read = getattr(stack_module(status), "tracking_pull")
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(status, "tracking_pull", read)
+    monkeypatch.setattr(stack_module(status), "tracking_pull", read)
     pulls = [status.github._pull({"html_url": "https://github.com/acme/widgets/pull/%d" % n}) for n in (500, 501)]
     monkeypatch.setattr(status.github, "stack_pulls", lambda stack, default: pulls)
     fake_processes.answers({"": logs_answer({})})
@@ -648,9 +654,9 @@ def test_report_names_on_stderr_why_the_stack_could_not_be_read_issue_4320(
 def test_report_prints_landed_as_unknown_when_the_slices_run_past_the_pages_it_reads_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = status.landed_slices
+    read = getattr(stack_module(status), "landed_slices")
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(status, "landed_slices", read)
+    monkeypatch.setattr(stack_module(status), "landed_slices", read)
     monkeypatch.setattr(status.github, "PULL_PAGES", 1)
     monkeypatch.setattr(status.time, "time", lambda: 1793600000)
     page = [pull_record(n, "stacky-slice-%d" % n, "2026-11-02T09:00:00Z", "2026-11-02T09:00:00Z") for n in range(100)]
@@ -682,9 +688,9 @@ def test_status_json_under_watch_reads_no_stack_issue_4320(tmp_path, monkeypatch
 def test_report_passes_on_a_stack_scripts_reason_when_it_gives_no_answer_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = status.stack_script
+    read = getattr(stack_module(status), "stack_script")
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(status, "stack_script", read)
+    monkeypatch.setattr(stack_module(status), "stack_script", read)
     log = logs_answer({})
 
     def answer(line, **kw):
