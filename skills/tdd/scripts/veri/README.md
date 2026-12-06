@@ -390,6 +390,7 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 Which skill snapshot a run executes, decided from files, env and git, with no side effect.
 - `pin_mode(record, released)`: `"first"`, `"env"`, `"released"` or `"resume"` from the run's pin record, `VERI_NEW_SKILL` and the released marker.
 - `skill_snapshot(base, head_rev, record, mode, git=None)`: a `Snapshot(kind, commit, why, message, code)` naming the commit to pin and the effects the caller performs; `run_conductor` imports both names.
+- `carried_pin(issue)`: the skill commit origin's run ref carries, or None. `carried_record(issue, name)`: a record of that ref, read unfetched while git cannot reach origin. `adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None)`: `"resume"` with `record` written and `restore_timeout(issue)` called when the pin is an ancestor of `head_rev`, else `"first"`; `run_conductor` imports all three.
 
 ## run_pins
 The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together. The hard-timeout pin is `leaf_timeout`'s.

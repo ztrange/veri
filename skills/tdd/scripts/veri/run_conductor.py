@@ -6,7 +6,6 @@ import contextlib
 import glob
 import io
 import os
-import re
 import shutil
 import signal
 import subprocess
@@ -22,8 +21,10 @@ import pinned_scripts
 import requirements
 import run_dir
 import run_pins
-import run_records
 from skill_pin import Snapshot as Snapshot
+from skill_pin import adopt_carried_pin as adopt_carried_pin
+from skill_pin import carried_pin as carried_pin
+from skill_pin import carried_record as carried_record
 from skill_pin import pin_mode as pin_mode
 from skill_pin import skill_snapshot as skill_snapshot
 
@@ -130,7 +131,8 @@ def preflight_and_launch(argv, claim=None):
     if status is not None:
         return status
     if carried:
-        mode = adopt_carried_pin(issue, base, head_rev, carried)
+        mode = adopt_carried_pin(issue, base, head_rev, carried, record_path(issue),
+                                   restore_carried_timeout)
         if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
@@ -316,38 +318,6 @@ def restore_carried_timeout(issue):
     os.makedirs(os.path.dirname(pin), exist_ok=True)
     with open(pin, "w") as out:
         out.write(carried.rstrip("\n") + "\n")
-
-
-def carried_pin(issue):
-    """The skill commit origin's refs/veri/runs/<issue> carries, when it carries a commit name; None otherwise."""
-    carried = (carried_record(issue, "issue-%s-skill-commit" % issue) or "").strip()
-    return carried if re.fullmatch(r"[0-9a-f]{7,40}", carried) else None
-
-
-def carried_record(issue, name):
-    """run_records.read from the main tree, the local ref read unfetched while git cannot reach origin."""
-    root = event.toplevel() or "."
-    return run_records.read(issue, name, root, fetch=not github_outage.git_operations_down(root))
-
-
-def adopt_carried_pin(issue, base, head_rev, carried):
-    """The launch's mode once the <carried> pin is judged: "resume", <issue>'s record and carried timeout written, when
-    it is an ancestor of <head_rev> (the skill clone's origin default) in <base>; else "first", with one stderr line
-    naming it. refs/veri/* lies outside the default branch's protection, so a pin anyone pushed there is honoured only
-    when reviewed code already holds it."""
-    if git(base, "merge-base", "--is-ancestor", carried, head_rev,
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-        sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
-                         " pinning fresh\n" % (carried, head_rev, base))
-        return "first"
-    record = record_path(issue)
-    os.makedirs(os.path.dirname(record), exist_ok=True)
-    with open(record, "w") as out:
-        out.write(carried + "\n")
-    # The timeout travels with the pin it was settled under:
-    # a rejected carry is a fresh launch in every respect.
-    restore_carried_timeout(issue)
-    return "resume"
 
 
 def snapshot_change(snapshot, issue, extracted):
