@@ -14,7 +14,6 @@ import event_log
 RUN_MODE = "--run"
 STEPS_MODE = "--steps"
 USAGE = "usage: step-cost.sh <step-text> | %s | %s" % (RUN_MODE, STEPS_MODE)
-LOG = event_log.path("")
 
 
 def main(argv):
@@ -48,7 +47,8 @@ def logical_cwd():
 def step_costs(step, cwd):
     log_path = event_log.path(cwd)
     if not os.access(log_path, os.R_OK):
-        sys.stderr.write("step-cost.sh: cannot read %s in %s — run from the run's worktree\n" % (LOG, cwd))
+        log = event_log.path("")
+        sys.stderr.write("step-cost.sh: cannot read %s in %s — run from the run's worktree\n" % (log, cwd))
         return 2, ""
     usage = event_log.events(cwd, "usage", skip_unreadable=True, errors="strict")
     usage = [e for e in usage if e.get("actor") != "conductor"]
