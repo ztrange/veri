@@ -8,4 +8,5 @@
 - [x] An `identity.json` that cannot be read or parsed (not valid JSON) leaves the event written to the journal and `event.sh`'s exit code unchanged (IY4) ⟦criterion 3⟧
 - [x] An `identity.json` that cannot be written (its `runs/<slug>/` directory refuses the new file) leaves the event written to the journal and `event.sh`'s exit code unchanged (IY4) ⟦criterion 3⟧
 - [x] `skills/tdd/JOURNAL.md` states the identity file's path `runs/<slug>/identity.json`, its two keys `repo` and `clones`, and when it is written, regraded PASS against the issue's `## Requirements` row JO<next> ⟦skill-edit⟧ ⟦criterion 3⟧
+- [ ] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_event_journal.py::test_event_leaves_a_colliding_identity_json_unchanged_writes_the_journal_and_names_the_collision_on_one_stderr_line: it asserts only that stderr has one line, so a line not naming the collision (the identity path and the two repos) still passes; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
