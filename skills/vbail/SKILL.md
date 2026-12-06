@@ -102,7 +102,8 @@ It spends no resume and costs no park.
 
 ## A first real bail: resume once
 
-Resume the run once with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target
+Except a bail whose only unblock is another issue landing, which is parked at once (see A
+second bail: park), resume the run once with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target
 repository's main working tree. If the fix it needs
 landed after the commit recorded in `.tdd/issue-<n>-skill-commit`, set `VERI_NEW_SKILL=1`
 on that resume so it re-pins the skill; otherwise resume as it was.
@@ -127,15 +128,16 @@ spends no resume: it is not a second bail and goes to no fallback.
 
 Three parks skip the fallback, since vish can neither answer the human's question nor make a
 blocker land: a park whose unblock is a decision passes `vjudge` before it is parked (below), a
-`needs-user` bail whose only unblock is another issue landing is parked at once with
+bail of any kind, not only `needs-user`, whose only unblock is another issue landing is parked at once with
 `--blocked-by` (below), and an `unwired` bail is parked at once (see Classify first). None of
 the three goes to a fallback; each is parked through `$S/park-issue.sh`.
 
 When what would unblock it is another issue landing (a bug the run hit, filed or already open),
 add `--blocked-by <that issue>`: the parked issue then lists it under `## Blocked by`, so the
 blocker inherits the parked issue's selection band, and the parked issue is not selectable
-again until the blocker closes. A `needs-user` bail whose only unblock is another issue landing
-is parked this way at once, on the first bail too: it is neither resumed nor asked.
+again until the blocker closes. A bail of any kind, not only `needs-user`, whose only unblock is
+another issue landing is parked this way at once, on the first bail too: it is neither resumed,
+nor handed to a vish fallback, nor asked.
 
 A park whose unblock is a decision (neither another issue landing nor an act only the human
 can do) first passes the question to `vjudge` (P22). Only a question the judge surfaces is
