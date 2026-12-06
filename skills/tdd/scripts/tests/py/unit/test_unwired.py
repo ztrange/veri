@@ -243,3 +243,12 @@ def test_issue_5207_a_skills_graded_signature_file_nothing_names_is_skipped_and_
     range_git(fake_processes, [".claude/skills/x/GRADED"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (unwired.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_issue_5207_a_skills_graded_file_beside_an_unnamed_code_file_prints_only_the_code_file_and_exits_1(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {".claude/skills/x/GRADED": "doc.md abc 2026-01-01 id t\n", "x.py": "x = 1\n", "src/main.py": "y = 1\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, [".claude/skills/x/GRADED", "x.py"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (unwired.main(["base"]),) + tuple(capsys.readouterr()) == (1, "x.py\n", "")
