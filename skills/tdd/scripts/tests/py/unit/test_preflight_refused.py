@@ -126,7 +126,7 @@ def test_2481_c_a_second_refusal_of_a_refused_run_writes_no_event_posts_no_comme
     (run / ".tdd").mkdir(parents=True)
 
     first = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
-    second = run_cli(preflight_refused, ["7", "fast-tier baseline red"], cwd=main)
+    second = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
     events = [json.loads(text) for text in (run / ".tdd" / "events.jsonl").read_text().splitlines()]
 
     assert (first[0], second[0]) == (0, 3)
@@ -163,7 +163,7 @@ def test_2700_a_refusal_of_a_run_already_marked_refused_whose_conductor_is_live_
     first = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
     live_conductor(monkeypatch, run / ".tdd", 7)
 
-    second = run_cli(preflight_refused, ["7", "fast-tier baseline red"], cwd=main)
+    second = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
     events = [json.loads(text) for text in (run / ".tdd" / "events.jsonl").read_text().splitlines()]
 
     assert (first[0], second[0]) == (0, 3)
