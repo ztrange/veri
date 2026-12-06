@@ -713,7 +713,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 
 ## rerun_alone
 - `named_targets(text)`: the test targets a red run's output names, in order, each once.
-- `rerun(alone_cmd, red_file)`: rerun each named target alone; 0 after a `suite-flake` event when all pass, 1 when none is named or one stays red.
+- `rerun(alone_cmd, red_file)`: rerun each named target alone; 0 after a `suite-flake` event when all pass, 1 when none is named or one stays red, 2 when a red one's output says "no runner owns".
 
 ## suite_mode
 - `run(script, variable)`: prints `ci` or `local` and returns 0; 2 with a message on a bad knob, a bad `VERI_CI_ON_PR` or a bad `veri: ci on pr:` line.

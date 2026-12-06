@@ -1,5 +1,7 @@
 """Cases for veri/rerun_alone.py, the logic behind rerun-alone.sh."""
 import importlib
+import os
+import subprocess
 
 
 def test_main_with_no_argument_prints_a_usage_line_naming_rerun_alone_sh_on_stderr_and_exits_2_2905(run_cli):
@@ -372,3 +374,41 @@ def test_a_target_existing_as_named_is_run_alone_as_written_though_a_subdirector
 
     assert targets(fake) == ["src/store/a.test.ts"]
     assert code == 0
+
+
+def test_an_alone_run_answering_no_runner_owns_exits_2_and_writes_no_suite_flake_event_5156(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = fake_processes.answers({"sh ": (1, "", "no runner owns src/store/a.test.ts\n")})
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert targets(fake) == ["src/store/a.test.ts"]
+    assert code == 2
+    assert not (tmp_path / ".tdd" / "events.jsonl").exists()
+
+
+def test_a_red_alone_run_passes_its_undecodable_output_on_and_no_runner_owns_on_stdout_alone_exits_2_5156(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+
+    def alone_run(line, **kwargs):
+        streams = {"stdout": b"no runner owns src/store/a.test.ts \xff\n", "stderr": b"alone warning \xff\n"}
+        decoding = kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines") or kwargs.get("errors")
+        captured = []
+        for fd, (name, raw) in enumerate(streams.items(), 1):
+            if kwargs.get("capture_output") or kwargs.get(name) == subprocess.PIPE:
+                captured.append(raw.decode(kwargs.get("encoding") or "utf-8", kwargs.get("errors") or "strict") if decoding else raw)
+            else:
+                os.write(fd, raw.replace(b"\xff", b"?"))
+                captured.append(None)
+        return (1, *captured)
+
+    fake = fake_processes.answers({"sh ": alone_run})
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
+
+    assert targets(fake) == ["src/store/a.test.ts"]
+    assert "no runner owns src/store/a.test.ts" in out
+    assert "alone warning" in err
+    assert code == 2
+    assert not (tmp_path / ".tdd" / "events.jsonl").exists()
