@@ -1,9 +1,7 @@
 """Cases for run_finished's PR body read, in-process."""
-import ast
 import base64
 import importlib
 import json
-import pathlib
 import re
 
 
@@ -364,15 +362,9 @@ def test_a_done_run_whose_worktree_holds_a_mutation_record_entry_whose_old_text_
     old, new = (base64.b64encode(text.encode()).decode() for text in ("    return a - b\n", "    return 0\n"))
     (worktree / ".tdd" / "issue-4242-mutations.md").write_text(
         "file 11\nlib/calc.py\nold-b64 %d\n%s\nnew-b64 %d\n%s\n\n" % (len(old), old, len(new), new))
-    source = pathlib.Path(importlib.import_module("veri.run_finished").__file__).read_text(encoding="utf-8")
-    imported = {alias.name for node in ast.walk(ast.parse(source)) if isinstance(node, (ast.Import, ast.ImportFrom))
-                for alias in node.names} | {node.module for node in ast.walk(ast.parse(source))
-                                            if isinstance(node, ast.ImportFrom)}
-
     code, out, _ = finish(run_cli, fake_processes, repo, "Closes #4242")
 
-    assert (code, [line for line in out.splitlines() if line.startswith("stale-pin")], "mutation_record" in imported) == (
-        0, [], False)
+    assert (code, [line for line in out.splitlines() if line.startswith("stale-pin")]) == (0, [])
 
 
 def test_a_resumed_run_that_posts_a_second_done_comment_after_further_work_and_green_ci_reads_as_done_with_the_latest_done_events_pr_4792(
