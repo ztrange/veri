@@ -71,12 +71,10 @@ def _exists(case):
 
 
 def _defined_anywhere(name):
-    for root, file in files():
-        py, go, js = file.endswith(".py"), file.endswith(".go"), file.endswith((".js", ".jsx", ".ts", ".tsx"))
-        if py or go or js:
-            with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
-                if defines_helper(name, handle.read(), py, go):
-                    return True
+    for root, file, py, go, _js in test_files():
+        with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
+            if defines_helper(name, handle.read(), py, go):
+                return True
     return False
 
 

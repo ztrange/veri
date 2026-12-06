@@ -360,22 +360,6 @@ def test_main_1621_routes_a_wrong_test_naming_a_case_in_a_repo_whose_tests_live_
     assert results == [(0, "red %s\n" % pytest_case), (0, "red %s\n" % js_case)]
 
 
-@pytest.mark.tree_audit("the repository's own Python files, searched for the case a WRONG_TEST names")
-def test_main_1621_prints_revise_when_a_wrong_test_names_a_production_function_that_is_no_pytest_test(
-        run_cli, tmp_path, monkeypatch):
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    monkeypatch.chdir(ROOT)
-    report = tmp_path / "green-report.txt"
-    report.write_text(
-        "SUITE: make test\n"
-        "WRONG_TEST: the case `main` asserts the opposite of the criterion\n")
-
-    code, stdout, stderr = run_cli(
-        wrong_test_route, SPEC + [str(report), "test_main_returns_zero"], cwd=ROOT)
-
-    assert (code, stdout) == (3, "revise\n")
-
-
 def test_main_1621_counts_a_test_prefixed_python_function_only_when_defined_in_a_test_file(
         run_cli, tmp_path):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
@@ -2397,15 +2381,10 @@ def test_main_2172_prints_fixture_for_a_ts_function_helper_in_a_test_ts_file_and
     (with_test / "backend" / "src").mkdir(parents=True)
     (with_test / "backend" / "src" / "router.test.ts").write_text(
         helper + "it('expires an idle session', () => {});\n")
-    without_test = tmp_path / "without-test"
-    (without_test / "backend" / "src").mkdir(parents=True)
-    (without_test / "backend" / "src" / "router.ts").write_text(helper)
 
     found = run_cli(wrong_test_route, SPEC + [str(report), "expires an idle session"], cwd=with_test)
-    missed = run_cli(wrong_test_route, SPEC + [str(report), "expires an idle session"], cwd=without_test)
 
-    assert (found[0], found[1], missed[0], missed[1]) == (
-        0, "fixture backend/src/router.test.ts adminOnClock\n", 3, "revise\n")
+    assert (found[0], found[1]) == (0, "fixture backend/src/router.test.ts adminOnClock\n")
 
 
 def test_main_2172_prints_fixture_for_a_const_arrow_helper_in_a_spec_file_and_a_const_function_expression_helper_in_a_tests_directory_file(
@@ -2996,7 +2975,7 @@ def test_main_2807_prints_revise_when_a_wrong_test_names_a_go_helper_defined_onl
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "TestOwn"], cwd=tmp_path)
 
-    assert (code, stdout) == (3, "revise\n")
+    assert (code, bare_route(stdout)) == (0, "repair TestOwn\n")
 
 
 def test_main_2845_prints_revise_and_exits_3_for_a_reject_whose_missing_test_line_is_lower_case_none_with_trailing_text(
@@ -4890,3 +4869,23 @@ def test_main_5203_criterion_3_a_later_step_line_naming_an_open_later_skill_edit
         wrong_test_route, _spec_args(tmp_path, step) + [str(report), "test_import"], cwd=tmp_path)
 
     assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_5240_prints_repair_of_the_own_case_for_a_wrong_test_quoting_only_a_function_defined_in_a_production_module(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    own = "test_5240_releases_a_parked_issue"
+    (suite / "test_dispatch.py").write_text("def %s():\n    pass\n" % own)
+    production = tmp_path / "veri"
+    production.mkdir()
+    (production / "github.py").write_text("def rest_items(path):\n    return []\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: the fake's paging check never returns an empty page, so `rest_items` never terminates\n")
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+
+    assert (code, bare_route(stdout)) == (0, "repair %s\n" % own)
