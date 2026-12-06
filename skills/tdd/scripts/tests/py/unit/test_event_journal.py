@@ -42,6 +42,20 @@ def test_journal_only_on_main_writes_the_journal_and_no_events_jsonl_in_a_main_w
     assert (code, journal.read_bytes().count(b"\n"), (clone / ".tdd" / "events.jsonl").exists()) == (0, 1, False)
 
 
+def test_journal_only_on_main_still_appends_to_events_jsonl_in_a_linked_run_worktree(tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    worktree = tmp_path / "worktree"
+    worktree.mkdir()
+    (worktree / ".git").write_text("gitdir: " + str(tmp_path / "clone" / ".git" / "worktrees" / "w") + "\n")
+
+    code = event.append(str(worktree), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000,
+                        journal_only_on_main=True)
+
+    per_run = worktree / ".tdd" / "events.jsonl"
+    assert (code, per_run.read_bytes().count(b"\n")) == (0, 1)
+
+
 def test_journal_defaults_to_dot_veri_and_skips_a_clone_without_origin_url_or_an_event_without_issue(
         tmp_path, monkeypatch):
     import importlib
