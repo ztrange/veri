@@ -412,6 +412,10 @@ def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=Fal
         sys.stderr.flush()
 
 
+def record_merged(directory, issue, pr, tag, message):
+    return mark(directory, {"issue": str(issue)}, "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
+
+
 def stage_mark(directory, run_context, name, fields, journal_only_on_main=False):
     """`mark`, and a SystemExit it lets through (append_once's short write exits 2) kept from ending the stage's caller:
     inside `stage`'s finally it would replace the body's exit code. Its stderr line is already written."""

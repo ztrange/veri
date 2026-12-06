@@ -330,6 +330,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `CATEGORIES`: dict from a bail cause to `"system"` or `"process"`; an absent cause is unclassified.
 
 ## event
+- `record_merged(directory, issue, pr, tag, message)`: the one writer of the `merged` event for PR `pr` of run `issue`, through `mark`; returns its code.
 - `mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: appends an event to the run journal; returns 0, or 2 after printing the refusal on any exception.
 - `append(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: the same without the catch; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why).
 - `context(environ)`: the run's context fields (issue, step, …) read from an environment.
