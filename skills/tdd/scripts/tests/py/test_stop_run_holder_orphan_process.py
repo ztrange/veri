@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from test_stop_run_process import alive_pids, end_all, live_conductor
+
 HERE = Path(__file__).resolve().parent
 
 CHILD = """\
@@ -21,12 +23,6 @@ holder = t.live_conductor(run, procs)
 print(holder.launcher.pid, holder.pid, flush=True)
 time.sleep(600)
 """ % str(HERE)
-
-
-def alive_pids(pids):
-    out = subprocess.run(["ps", "-o", "pid=,stat=", "-p", ",".join(str(p) for p in pids)],
-                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
-    return sorted(int(line.split()[0]) for line in out.splitlines() if line.split() and not line.split()[1].startswith("Z"))
 
 
 def children_of(pid):
@@ -88,7 +84,6 @@ def group_members(pgid):
 
 @pytest.mark.process("a real live_conductor holder whose stub claude ends while pytest lives, its launcher's process group looked up by ps")
 def test_5274_no_watcher_outlives_its_launcher_while_pytest_lives(tmp_path):
-    from test_stop_run_process import end_all, live_conductor
     run = tmp_path.resolve() / "repo" / ".tdd" / "wt" / "5"
     run.mkdir(parents=True)
     procs = []
