@@ -21,7 +21,8 @@ EXEMPT = {
     "stack_culprit": "reads github.stack_pulls only to find the tracking pull request it comments on; it claims nothing",
     "stack_fix": "reads github.stack_pulls only to find the tracking pull request it comments on; it claims nothing",
     "stack_pr": "reads github.stack_pulls, which reads no Closes #n and already keeps only a head in this repository",
-    "status": "status.sh --recover prints the open PRs for the operator to read; it claims, launches and skips nothing",
+    "status_recover": "status.sh --recover prints the open PRs for the operator to read; it claims, launches and skips nothing",
+    "status_stack": "reads github.stack_pulls only to find the tracking pull request it reports on; it claims nothing",
 }
 
 # The readers PRD 022.14-022.16 put behind the rule; the detector must keep finding them.

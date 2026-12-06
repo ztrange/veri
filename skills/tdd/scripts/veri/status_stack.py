@@ -7,6 +7,7 @@ import sys
 import time
 
 import decision_log
+import git
 import github
 import paths
 import run_dir
@@ -25,9 +26,8 @@ def main_subjects(ref="main"):
 def subject_log(ref):
     """`git log <ref>` in the main tree, each commit's subject then its `Veri-Joined` trailers, as the
     CompletedProcess."""
-    return subprocess.run(["git", "-C", run_dir.main_tree(missing=""), "log", ref,
-                           "--format=%s%n%(trailers:key=Veri-Joined)"],
-                          capture_output=True, text=True)
+    return git.git("-C", run_dir.main_tree(missing=""), "log", ref,
+                   "--format=%s%n%(trailers:key=Veri-Joined)", capture_output=True, text=True)
 
 
 SLICE_WINDOW = 24 * 3600  # the landed count's window: slices merged in the last 24 hours
@@ -153,8 +153,8 @@ def unread_figure(what, no):
 def stack_absent(stack):
     """Whether origin holds no branch <stack> as the main tree last fetched it: `git rev-parse --verify` of its
     remote-tracking ref says it is absent (exit 1), not that it could not be read."""
-    return subprocess.run(["git", "-C", run_dir.main_tree(missing=""), "rev-parse", "--verify", "--quiet",
-                           "refs/remotes/origin/" + stack], capture_output=True, text=True).returncode == 1
+    return git.git("-C", run_dir.main_tree(missing=""), "rev-parse", "--verify", "--quiet",
+                   "refs/remotes/origin/" + stack, capture_output=True, text=True).returncode == 1
 
 
 def stack_span(root):
