@@ -94,7 +94,8 @@ def test_the_file_is_renamed_into_place_from_its_own_directory_so_a_failed_renam
     renames = []
 
     def refuse(source, target):
-        renames.append((os.path.dirname(source), os.path.basename(source) != os.path.basename(target), target))
+        if os.path.basename(target) != "identity.json":
+            renames.append((os.path.dirname(source), os.path.basename(source) != os.path.basename(target), target))
         raise OSError(errno.EIO, "rename refused")
 
     monkeypatch.setattr(os, "replace", refuse)
@@ -104,7 +105,8 @@ def test_the_file_is_renamed_into_place_from_its_own_directory_so_a_failed_renam
     directory = metrics_file(tmp_path).parent
     assert renames == [(str(directory), True, str(metrics_file(tmp_path)))]
     assert metrics_file(tmp_path).read_bytes() == before
-    assert sorted(path.name for path in directory.iterdir()) == ["42.jsonl", "42.metrics.json"]
+    assert sorted(path.name for path in directory.iterdir() if path.name != "identity.json") == [
+        "42.jsonl", "42.metrics.json"]
 
 
 def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_and_no_error(tmp_path, event, metrics):
