@@ -5426,3 +5426,22 @@ def test_issue_4860_a_signalled_supervise_deletes_the_record_file_with_one_test_
 
     assert (written, proc.returncode, file.exists(), _dropped(work)) == (
         True, 2, False, [("develop-green-1", str(file))]), err
+
+
+@pytest.mark.process("a real verdict-rebase supervise.sh around a real inner supervise.sh whose stub holds the leg's lock-wait marker past VERI_TIMEOUT")
+@pytest.mark.timeout(60)
+def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds_the_lock_wait_marker_past_the_hard_timeout(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    stub = tmp_path / "waiting-verifier"
+    stub.write_text('#!/bin/sh\n: > "$PYTEST_LEG_LOCK_WAIT_MARKER"\nsleep 4\nrm -f "$PYTEST_LEG_LOCK_WAIT_MARKER"\nexit 0\n')
+    stub.chmod(0o755)
+    env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+           "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
+           "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-rebase", str(SCRIPTS / "supervise.sh"),
+                          "verify-rebase", str(stub)],
+                         cwd=work, capture_output=True, text=True, timeout=40, env=env)
+
+    assert (ran.returncode, "killed-stuck — hard timeout" in ran.stderr) == (0, False), ran.stderr
