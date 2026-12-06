@@ -961,3 +961,18 @@ def test_5244_an_added_skill_edit_step_naming_a_unit_no_requirements_file_lists_
     code, out, err = run_cli(requirements_preflight, [str(issue), str(ledger)], cwd=tmp_path)
 
     assert (code, "## Requirements has no ### heading for unit: other.md" in err) == (2, True), (code, out, err)
+
+
+def test_5244_an_added_skill_edit_step_naming_a_unit_a_requirements_file_lists_exits_0_for_a_body_with_no_requirements_section(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "unit.md").write_text("Unit text.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## What happened\n\nThe suite went red: unit.md owes a grade.\n")
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("- [ ] fix the full-suite failure by editing `unit.md`: unit.md — prose-owed: owes a grade ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 1⟧\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue), str(ledger)], cwd=tmp_path)
+
+    assert (code, "has no ### heading" in err) == (0, False), (code, out, err)
