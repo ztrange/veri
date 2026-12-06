@@ -1,1 +1,1 @@
-- [ ] fix the CI failure: skills/tdd/scripts/tests/py/test_prd_014_1_removals.py — FAILED test_no_tracked_file_outside_the_record_names_the_removed_scripts - assert (0 == 1) ⟦ci-repair⟧ ⟦criterion 1⟧
+- [x] fix the CI failure: skills/tdd/scripts/tests/py/test_prd_014_1_removals.py — FAILED test_no_tracked_file_outside_the_record_names_the_removed_scripts - assert (0 == 1) ⟦ci-repair⟧ ⟦criterion 1⟧
