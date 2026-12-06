@@ -5,4 +5,4 @@
 - [x] `skills/tdd/GO-RED.md`'s stale-probe rewrite sends a verify-plan REJECT to `<base directory>/REVISE.md`'s verify-plan REJECT section, named as such, not to a route in step 2c; graded by the issue's `## Requirements` rows ⟦skill-edit⟧ ⟦criterion 2⟧
 - [x] `skills/tdd/RESUME.md`'s plan re-verify sends a verify-plan REJECT to `<base directory>/REVISE.md`'s verify-plan REJECT section, not step 2c's revise-plan route, with RS36 and SC78 reworded; graded by the issue's `## Requirements` rows ⟦skill-edit⟧ ⟦criterion 2⟧
 - [x] `SKILL_CEILING_3174` in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` still evaluates to 139,698 (unchanged by the branch) and `wc -c < skills/tdd/SKILL.md` is at least 700 bytes below its size at the branch base ⟦diff-checked⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
