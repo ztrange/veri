@@ -317,3 +317,20 @@ refusing to rubber-stamp — so the bounded revise is a *correction*, never an e
 hammering past the budget; the one attempt past it is the single `revise-green` (or
 `revise-red`) a fix the exhausted leaf stated earns, once per step across both phases.
 
+
+## Revising a plan on a verify-plan REJECT
+
+A verify-plan REJECT runs no `revise.sh` and launches no revise leaf: the conductor itself rewrites
+the ledger from the reason alone, up to `REVISE_BUDGET` times. For each attempt:
+
+1. Save the ledger as the last commit holds it: `git show HEAD:.tdd/issue-<n>.md > <temp file>`.
+2. Rewrite `.tdd/issue-<n>.md` from the verifier's reason alone.
+3. Run `$S/ledger-growth.sh record-rewrite <temp file> .tdd/issue-<n>.md`, so the steps the rewrite adds
+   are recorded by the rewrite route itself.
+4. Commit the rewrite:
+   ```
+   git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: rewrite #<n> after verify-plan REJECT (#<n>)"
+   ```
+5. Post the revised plan to the thread, and re-verify with step 2c's verify-plan launch (`Read` `<base directory>/SKILL.md`, step 2c).
+
+If the last re-verification is still REJECT, **bail** as a **process** failure (see `<base directory>/BAIL.md`).
