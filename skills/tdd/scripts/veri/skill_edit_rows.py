@@ -10,6 +10,7 @@ SECTION_PREFIX = "## "
 ROW_MARK = "|"
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
+DROPPED = "(dropped)"
 
 
 def row_id(row):
@@ -223,11 +224,10 @@ def duplicated_rewords(issue_rows, path, unit):
 
 def apply(issue, unit):
     path = requirements.list_path(unit)
-    dropped = "(dropped)"
     moved = not claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
     rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
-    kept = [r for r in rows if row_text(r) != dropped]
+    kept = [r for r in rows if row_text(r) != DROPPED]
     if rows and not os.path.exists(unit_file(unit)):
         _create(unit, path, kept)
         return True
@@ -239,13 +239,13 @@ def apply(issue, unit):
     rows = _numbered(rows, _file_ids(path) | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
     held = _held_texts(lines, unit)
-    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and row_text(r) != dropped]
+    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and row_text(r) != DROPPED]
     reworded = {row_id(r): r for r in rows if _full_text(r) not in held}
     last = None
     for number, line in _section_table_lines(lines, unit):
         last = number
         row = reworded.get(row_id(line), line)
-        lines[number] = None if row_text(row) == dropped else row
+        lines[number] = None if row_text(row) == DROPPED else row
     lines[last + 1:last + 1] = new
     _write(path, [line for line in lines if line is not None])
     return moved
