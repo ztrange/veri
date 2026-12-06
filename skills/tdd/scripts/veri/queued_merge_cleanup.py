@@ -112,8 +112,7 @@ def cleanup(pid, pr, pull, worktree, branch, message):
     if message == "-" or name:
         issue = re.match(r"tdd/(\d+)-", branch)
         if issue:
-            event.mark(worktree, {"issue": issue.group(1)}, "merged",
-                       ["pr=" + pr, "tag=" + name, "message=" + (message if name else "")])
+            event.record_merged(worktree, issue.group(1), pr, name, message if name else "")
     common.delete_branch(failed, worktree, branch, common.network_git)
     run_issue = run_dir.branch_issue(branch)
     if run_issue:
