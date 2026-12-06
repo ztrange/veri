@@ -24,7 +24,8 @@ def resolved_targets(target):
     path, separator, case = target.partition("::")
     if os.path.exists(path):
         return [target]
-    found = [match for match in glob.glob("**/" + path, recursive=True) if "node_modules" not in match.split("/")]
+    matches = glob.glob(os.path.join("**", path), recursive=True)
+    found = [match for match in matches if "node_modules" not in match.split("/")]
     return [match + separator + case for match in found or [path]]
 
 
