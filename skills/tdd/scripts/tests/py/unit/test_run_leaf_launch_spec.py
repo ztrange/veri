@@ -30,7 +30,14 @@ def test_launch_spec_argv_is_the_binary_the_stream_options_the_model_only_when_n
             ("/stub/claude", "", ["--x"], ["--x"]),
             ("/stub/claude", "a model", ["--a", "", "b"], ["--model", "a model", "--a", "", "b"])):
         argv, _ = spec(run_leaf, binary=binary, model=model, extra=extra)
-        assert argv == [binary, *head, *limits, *tools, *tail]
+        at = argv.index("--settings") + 1
+        [settings] = leaf_settings(argv)
+        entries = settings["hooks"]["PreToolUse"]
+        assert any(entry["matcher"] == "Bash" and any("leaf_search_ban.py" in hook["command"] for hook in entry["hooks"])
+                   for entry in entries)
+        without_hooks = {key: value for key, value in settings.items() if key != "hooks"}
+        assert without_hooks == json.loads(limits[limits.index("--settings") + 1])
+        assert argv[:at] + argv[at + 1:] == [binary, *head, *limits[:-1], *tools, *tail]
 
 
 def test_4013_veri_effort_verifier_adds_no_effort_to_a_leaf_the_caller_launched_without_one(run_leaf, monkeypatch):
@@ -165,6 +172,15 @@ def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook
     assert write_ban in settings.pop("hooks")["PreToolUse"]
     developer.pop("hooks", None)
     assert settings == developer
+
+
+def test_a_develop_leaf_settings_carry_the_bash_search_ban_pre_tool_use_hook(run_leaf):
+    develop, _ = spec(run_leaf, model="sonnet", extra=["--permission-mode", "bypassPermissions"])
+
+    [settings] = leaf_settings(develop)
+    entries = settings.get("hooks", {}).get("PreToolUse", [])
+    commands = [hook["command"] for entry in entries if entry["matcher"] == "Bash" for hook in entry["hooks"]]
+    assert any("leaf_search_ban.py" in command for command in commands)
 
 
 @pytest.mark.parametrize("tools", [None, "Bash,Read"])
