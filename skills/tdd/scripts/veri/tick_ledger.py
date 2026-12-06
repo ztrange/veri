@@ -300,8 +300,8 @@ def after_write(ledger_path, step_line, mark):
     tick_added(ledger_path, step_line)
     if mark.reason_file:
         tdd_parent = os.path.dirname(os.path.dirname(os.path.abspath(ledger_path)))
-        return event.append(tdd_parent, event.context(os.environ), "already-holds-step",
-                            ["step=" + step_line.split("] ", 1)[1], "reason=" + mark.reason])
+        return event.append_at(event.RunPlace(tdd_parent, event.context(os.environ)), "already-holds-step",
+                               ["step=" + step_line.split("] ", 1)[1], "reason=" + mark.reason])
     if tests_frozen_rerecord.is_diff_checked(step_line):
         return tests_frozen.rerecord_earlier(ledger_path, step_line.split("] ", 1)[1])
     if mark.pending:

@@ -62,7 +62,8 @@ def main(argv):
     ledger.replace_ledger(argv[0], "\n".join(lines).encode(errors="surrogateescape"))
     if later:
         tdd = os.path.dirname(os.path.abspath(argv[0]))
-        return event.mark(os.path.dirname(tdd), event.context(tunables.with_values()), "reroute", ["kind=later"])
+        return event.mark_at(event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values())),
+                             "reroute", ["kind=later"])
     return 0
 
 
