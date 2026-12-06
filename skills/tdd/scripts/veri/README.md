@@ -1061,6 +1061,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `script-help.sh`: look up a script's help.
 - `status.sh`: the runs and scope totals view.
 - `status_recover`: the `recover` readers behind `status.sh --recover`; `status` imports `recover`.
+- `status_stack`: the stack and Waiting readers behind `status.sh --report`; `status` imports them.
 - `status_snapshot`: the snapshot and refresh readers `status` renders from (the report cache, the last-status file); the stack readers import it too.
 - `suite-red-resume.sh`: resume after a red suite.
 - `timed_n_format`: the `<n> until <ISO-8601>` text of a timed-n line; role_state's reader and writer both parse it.
@@ -1160,6 +1161,17 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## run_start
 - `preflight_file(n)`: the settled file `preflight.sh` wrote for issue `<n>`, under its worktree when called from the main tree, else under this directory's `.tdd/`.
+
+## decision_log
+- `read(main)`: the records of `<main>`'s decision log, oldest first, `[]` when the file is missing; raises `Malformed` for a line that is not a decision record and `Unreadable` for a log that cannot be read.
+- `epoch(record)`: a record's `at` as epoch seconds.
+- `Malformed`, `Unreadable`: the two refusals `read` raises.
+
+## status_snapshot
+- `read_snapshot()`, `snapshot_line()`, `eta_range(count)`: the report cache's reads and its status line.
+- `status_last_path()`, `status_last_queue()`, `status_last_time()`: the last-status file's path, queue and time.
+- `printed_field(text)`: `text` as a log line prints it, bounded.
+- `unjournaled_notes()`, `refresh_if_stale()`, `zone_line()`: the unjournaled-notes, refresh and time-zone readers `status` renders.
 
 ## status
 - `json_document(scope=None, read_states=True)`: `(exit code, --json document)`.
