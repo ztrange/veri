@@ -531,7 +531,7 @@ def pull_record(number, head, merged, updated, base="main", fork=False):
 def test_report_landed_count_names_only_this_repositorys_slices_merged_into_the_default_branch_in_24_hours_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = getattr(stack_module(status), "landed_slices")
+    read = stack_module(status).landed_slices
     stack_reads(monkeypatch, status)
     monkeypatch.setattr(stack_module(status), "landed_slices", read)
     monkeypatch.setattr(status.time, "time", lambda: 1793600000)
@@ -572,7 +572,7 @@ def test_report_counts_tested_as_0_when_stack_green_finds_no_tested_issue_end_is
 def test_stack_figures_read_unknown_not_zero_or_unfrozen_when_a_stack_script_is_killed_at_its_bound_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status, mode):
     report_tree(tmp_path, monkeypatch, status, {})
-    script = getattr(stack_module(status), "stack_script")
+    script = stack_module(status).stack_script
     stack_reads(monkeypatch, status)
     monkeypatch.setattr(stack_module(status), "stack_script", script)
     monkeypatch.setattr(status.github, "bounded_group", lambda argv, **kw: status.github.TimedOut(argv, 124, "", "said"))
@@ -607,7 +607,7 @@ def test_no_stack_section_nor_key_where_the_cwd_is_no_main_tree_though_its_claud
 def test_report_prints_the_tracking_pull_request_as_unknown_when_two_are_open_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = getattr(stack_module(status), "tracking_pull")
+    read = stack_module(status).tracking_pull
     stack_reads(monkeypatch, status)
     monkeypatch.setattr(stack_module(status), "tracking_pull", read)
     pulls = [status.github._pull({"html_url": "https://github.com/acme/widgets/pull/%d" % n}) for n in (500, 501)]
@@ -654,7 +654,7 @@ def test_report_names_on_stderr_why_the_stack_could_not_be_read_issue_4320(
 def test_report_prints_landed_as_unknown_when_the_slices_run_past_the_pages_it_reads_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = getattr(stack_module(status), "landed_slices")
+    read = stack_module(status).landed_slices
     stack_reads(monkeypatch, status)
     monkeypatch.setattr(stack_module(status), "landed_slices", read)
     monkeypatch.setattr(status.github, "PULL_PAGES", 1)
@@ -688,7 +688,7 @@ def test_status_json_under_watch_reads_no_stack_issue_4320(tmp_path, monkeypatch
 def test_report_passes_on_a_stack_scripts_reason_when_it_gives_no_answer_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = getattr(stack_module(status), "stack_script")
+    read = stack_module(status).stack_script
     stack_reads(monkeypatch, status)
     monkeypatch.setattr(stack_module(status), "stack_script", read)
     log = logs_answer({})
