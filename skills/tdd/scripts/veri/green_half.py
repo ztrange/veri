@@ -2,6 +2,7 @@
 1-3), made in one call after a clean red-half.sh (PRD 027.5)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
 import shlex
 import sys
 
@@ -10,6 +11,7 @@ import fused
 import fused_step
 import github
 import github_queue
+import grade_prose
 import ledger
 import plan_publish
 import replaces_case
@@ -27,7 +29,7 @@ LEDGER = run_dir.ledger("", "%s")
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "suite-reported.sh",
          "tests-frozen.sh", "event.sh", "timed-test-run.sh", "affected-suites.sh", "run-verdict.sh", "comment.sh",
-         "graded-changed.sh", "tick-ledger.sh",
+         "graded-changed.sh", "grade-prose.sh", "tick-ledger.sh",
          "push-branch.sh", "pr-body.sh")
 
 
@@ -192,7 +194,12 @@ def finish(n, wt, step, values):
     if not values.get("revised"):  # revise.sh posted verify-revised in its place
         fused.checked("3", fused.script("comment.sh"), n, "verify-green", cwd=wt)
     base = fused.checked("3", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
-    fused.checked("3", fused.script("graded-changed.sh"), base, cwd=wt)
+    twin = graded_twin(step)
+    code, printed, _ = fused.call(fused.script("graded-changed.sh"), base, cwd=wt)
+    if code == 1 and twin and printed.split() == [twin]:
+        fused.checked("3", fused.script("grade-prose.sh"), grade_prose.requirements_beside(twin), twin, cwd=wt)
+    elif code != 0:
+        raise fused.Stop("3", "graded-changed.sh %s exit %d" % (base, code), code)
     fused.checked("3", fused.script("tests-frozen.sh"), "check", "--step", step, cwd=wt)
     fused.checked("3", fused.script("tick-ledger.sh"), "--refactor-pending", LEDGER % n, step, cwd=wt)
     fused.checked("3", "git", "add", "-A", cwd=wt)
@@ -204,6 +211,12 @@ def finish(n, wt, step, values):
     if code != 3:
         raise fused.Stop("3", "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
     return fused.settle(wt, n, NAME, ["step=" + step, "green_sha=" + green_sha, "test_path=" + values["test_path"]])
+
+
+def graded_twin(step):
+    """The unit a step's `⟦graded-twin: <unit>⟧` mark names, or None."""
+    found = re.search(r"⟦graded-twin: ([^⟧]+)⟧", step)
+    return found.group(1).strip() if found else None
 
 
 def kind(wt, n):
