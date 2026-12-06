@@ -2,6 +2,7 @@
 spied on in-process through fused.run_script, so no stage script runs."""
 import importlib
 import os
+import types
 
 import pytest
 
@@ -1063,94 +1064,53 @@ def test_4707_a_branch_repair_step_without_diff_checked_runs_the_red_green_serie
     assert (code, stages.names()) == (0, list(STAGES)), out + err
 
 
-def _stderr_messages(tree):
-    """Each message the tree prints on stderr or returns as a complaint (from _complaints and every module function it
-    calls, transitively, a returned local read from its assignment, skill_edit_rows.<name> read as <name>), rendered
-    with its literal text kept, each number it splices in as 0 and each other value as \\0; a message with no literal
-    text at all (a bare variable) is not a literal and is left out."""
-    import ast
-    import re
-
-    class Unqualified(ast.NodeTransformer):
-        def visit_Attribute(self, node):
-            self.generic_visit(node)
-            if isinstance(node.value, ast.Name) and node.value.id == "skill_edit_rows":
-                return ast.copy_location(ast.Name(node.attr, node.ctx), node)
-            return node
-
-    tree = Unqualified().visit(tree)
-    strings, functions = {}, {}
-    for node in tree.body:
-        if isinstance(node, ast.FunctionDef):
-            functions[node.name] = node
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            try:
-                value = ast.literal_eval(node.value)
-            except ValueError:
-                continue
-            if isinstance(value, str):
-                strings[node.targets[0].id] = value
-
-    def render(node):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            return node.value
-        if isinstance(node, ast.Name):
-            return strings.get(node.id, "\0")
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-            return render(node.left) + render(node.right)
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
-            return re.sub(r"%[sd]", lambda m: "0" if m.group() == "%d" else "\0", render(node.left))
-        if isinstance(node, ast.JoinedStr):
-            return "".join(render(v) if isinstance(v, ast.Constant) else "\0" for v in node.values)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "join":
-            return render(node.args[0])
-        if isinstance(node, (ast.GeneratorExp, ast.ListComp)):
-            return render(node.elt)
-        return "\0"
-
-    def stderr(call):
-        func = call.func
-        if isinstance(func, ast.Name) and func.id == "print":
-            return any(k.arg == "file" and ast.unparse(k.value) == "sys.stderr" for k in call.keywords)
-        return isinstance(func, ast.Attribute) and func.attr == "write" and ast.unparse(func.value) == "sys.stderr"
-
-    found = [call.args[0] for call in ast.walk(tree) if isinstance(call, ast.Call) and stderr(call) and call.args]
-    complaining, pending = set(), ["_complaints"]
-    while pending:
-        name = pending.pop()
-        if name in complaining or name not in functions:
-            continue
-        complaining.add(name)
-        assigned = {node.targets[0].id: node.value for node in ast.walk(functions[name])
-                    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
-        for node in ast.walk(functions[name]):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                pending.append(node.func.id)
-            if isinstance(node, ast.Return) and node.value is not None:
-                value = assigned.get(node.value.id, node.value) if isinstance(node.value, ast.Name) else node.value
-                found.extend(value.elts if isinstance(value, ast.List) else [value])
-    rendered = [render(node) for node in found]
-    return [m for m in rendered if m.replace("\0", "").strip()]
-
-
-def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_run_step_matches():
-    """Criterion 2: a refusal added to skill_edit_step.py or skill_edit_rows.py without a REFUSAL pattern turns this
-    red. The three stderr lines that are not refusals are named: the usage line (the conductor's own call is
-    malformed, a plumbing failure), the no-verdict line (no answer could be obtained) and the row-untraced line (exit 1,
-    a clean negative)."""
-    import ast
-
-    from conftest import SCRIPTS
-
+def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_run_step_matches(
+        run_cli, fake_processes, monkeypatch, tmp_path):
+    """Criterion 2: each refusal skill-edit-step.sh exits 2 with is one REFUSAL matches. Each is provoked through
+    main; only git and the grader are faked."""
     run_step = importlib.import_module("veri.run_step")
-    modules = [SCRIPTS / "veri" / name for name in ("skill_edit_step.py", "skill_edit_rows.py")]
-    body = [node for module in modules if module.exists() for node in ast.parse(module.read_text()).body]
-    not_refusals = ("usage: ", "skill-edit-step.sh: no-verdict: ", "skill-edit-step.sh: row-untraced: ")
-    messages = [m for m in _stderr_messages(ast.Module(body=body, type_ignores=[]))
-                if not m.startswith(not_refusals)]
+    skill_edit_step = importlib.import_module("veri.skill_edit_step")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    listing = "## unit.md\n\n" + head + "| A1 | Blue. | b |\n\n## other.md\n\n" + head + "| B1 | Other. | o |\n"
 
-    assert len(messages) >= 12, messages
-    assert [m for m in messages if not run_step.REFUSAL.match(m)] == []
+    def stated(*rows):
+        return "## Requirements\n\n### unit.md\n\n" + head + "".join(row + "\n" for row in rows)
+
+    def provoke(start, issue="", listed=listing, flags=(), grade=1, commit=0, budget="3"):
+        tree = tmp_path / str(len(list(tmp_path.iterdir())))
+        tree.mkdir()
+        (tree / "unit.md").write_text("Blue.\n")
+        (tree / "issue.md").write_text(issue)
+        if listed:
+            (tree / "REQUIREMENTS.md").write_text(listed)
+        fake_processes.answers({"git rev-parse HEAD": (0, "abc1234\n", ""),
+                                "git rev-parse --verify": (commit, "", ""),
+                                "git cat-file": (0, "", ""),
+                                "git diff": (0, "stray.py\n", ""),
+                                "git ls-files": (0, "", "")})
+        monkeypatch.setattr(skill_edit_step.grade_prose, "grade_unit",
+                            lambda *a: types.SimpleNamespace(code=grade, out=""))
+        code, _, err = run_cli(skill_edit_step, [*flags, "issue.md", "unit.md"],
+                               env={"VERI_SKILL_EDIT_BUDGET": budget}, cwd=tree)
+        assert (code, err.startswith(start), bool(run_step.REFUSAL.match(err))) == (2, True, True), (start, err)
+
+    provoke("Requirements heading names no existing unit: ", "## Requirements\n\n### nowhere.md\n")
+    provoke("rows for unit.md are not under ## Requirements", "## unit.md\n\n| A2 | Round. | r |\n")
+    provoke("a ## Requirements row is under no ### unit heading", "## Requirements\n\n| A2 | Round. | r |\n")
+    provoke("## Requirements has no ### heading for unit: ", "## Requirements\n")
+    provoke("## Requirements table for unit.md lacks its header: ",
+            "## Requirements\n\n### unit.md\n\n| A2 | Round. | r |\n")
+    provoke("Requirement row A2 splits into ", stated("| A2 | Round. |"))
+    provoke("Requirement row A2<reword> states the full text", stated("| A2<reword> | Blue. | b |"))
+    provoke("Requirement row ID is none of ", stated("| bad | Round. | r |"))
+    provoke("Requirement rows resolve to the same ID twice: ", stated("| A2 | Round. | r |", "| A2 | Flat. | f |"))
+    provoke("Requirement row ID already held with different text: ", stated("| A1 | Red. | r |"))
+    provoke("Requirement row ID new to the unit but already held", stated("| B1 | Round. | r |"))
+    provoke("VERI_SKILL_EDIT_BUDGET must be a whole number >= 1: ", budget="0")
+    provoke("added step names a unit no requirements list claims", listed=None, flags=("--added", "s"))
+    provoke("added step graded PASS before any author ran", flags=("--added", "s"), grade=0)
+    provoke("skill-edit-step.sh: stray path: stray.py")
+    provoke("skill-edit-guard.sh: abc1234 is not a commit", commit=1)
 
 
 def test_5151_a_foreign_row_id_refusal_is_a_refusal_run_step_matches():
