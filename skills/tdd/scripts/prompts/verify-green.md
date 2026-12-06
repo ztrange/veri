@@ -20,7 +20,7 @@ A developer agent has written the implementation intended to make the target tes
    {{INCLUDE:_exit-status-back.md}} so a red run stays red.
 2. **The fast command and the test files covering the change are green.** Run the fast command,
    `{{FAST_CMD}}` (`detect-test-command.sh --tier fast` prints it), then run the test files covering the files
-   the change touched, as `affected-suites.sh` prints them, yourself, not just the target test. There must be **no
+   the change touched, as `{{AFFECTED_SUITES}}` prints them, yourself, not just the target test. There must be **no
    regressions** — every test that passed before must still pass. A new pass bought with a
    broken sibling test is a REJECT. This is not the project's full test suite: the
    conductor runs that once, before it readies the PR. Make each of those two runs through
