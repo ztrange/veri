@@ -750,9 +750,9 @@ def test_5211_a_landing_records_one_merged_per_run_pull_request_through_record_m
                   merged=[(101, "Closes #11\n"), (102, "Closes #12\n")])
     github = importlib.import_module("veri.github")
     listing = github.gh_api
-    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: [github._pull(
-        {"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base,
-         "isCrossRepository": False, "url": u, "html_url": u}) for n, (body, u) in pulls.items()])
+    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
+        [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base,
+          "isCrossRepository": False, "url": u, "html_url": u} for n, (body, u) in pulls.items()])))
 
     def gh_api(path, stderr=None):
         if path != "repos/owner/repo/pulls/90":
