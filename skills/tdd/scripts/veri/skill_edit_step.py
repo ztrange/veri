@@ -35,7 +35,18 @@ unit_rows = skill_edit_rows.unit_rows
 malformed_row = skill_edit_rows.malformed_row
 _unknown_heading = skill_edit_rows.unknown_heading
 _duplicated_rewords = skill_edit_rows.duplicated_rewords
-_trace_misses = skill_edit_trace.trace_misses
+
+
+def _answer_text():
+    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+def _last_trace_misses(rows, sentences):
+    return skill_edit_trace.trace_misses(rows, sentences, _answer_text())
+
+
+_trace_misses = _last_trace_misses
 
 
 def _untrusted_text():
@@ -92,14 +103,14 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
         for claim_id in missing:
             f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
         asked_not = [[claim_id] for claim_id in unknown]
-        answered_lines = skill_edit_trace.trace_answer() if unknown else []
+        answered_lines = skill_edit_trace.trace_answer(_answer_text()) if unknown else []
         for line in [line for line, verb in answered_lines if verb.split()[1:2] in asked_not]:
             f.write("\n\nYour last answer held the line `%s`, which answers no claim this prompt asked: answer only"
                     " the claims listed, exactly one line each, shaped `TRACED <id> <file>:<line>`,"
                     " `UNTRACED <id> <why>` or `NOT-CODE <id>`." % line)
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
-    lines = skill_edit_trace.trace_lines()
+    lines = skill_edit_trace.trace_lines(_answer_text())
     wanted = skill_edit_trace.wanted_claims(rows, sentences)
     answered = [words[1] for words in map(str.split, lines) if skill_edit_trace.well_formed(words)]
     if len(answered) != len(lines) or sorted(answered) != sorted(wanted):
@@ -172,11 +183,11 @@ def _traced(request):
         if answer is not None:
             break
         event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
-        answer = _trace(*request, skill_edit_trace.trace_misses(request.rows, request.sentences))
+        answer = _trace(*request, _trace_misses(request.rows, request.sentences))
     if answer is None:
         kinds = ("answered more than once", "no line", "never asked")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
-                        for kind, ids in zip(kinds, skill_edit_trace.trace_misses(request.rows, request.sentences),
+                        for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences),
                                              strict=True) if ids)
         print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
               + named, file=sys.stderr)
