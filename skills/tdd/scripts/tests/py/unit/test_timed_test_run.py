@@ -783,3 +783,18 @@ def test_issue_4860_a_record_whose_tree_differs_is_not_reused_and_the_command_ru
 
     out = capfd.readouterr().out
     assert (code, len(calls), "reused" in out, worktree.records()["tree"]) == (0, 2, False, "b" * 40)
+
+
+def test_issue_5256_a_green_run_that_only_added_files_keeps_the_records_of_the_tree_it_began_on(
+        capfd, calls, events, worktree, timed_test_run, monkeypatch):
+    import green_record
+    green_record.write(os.getcwd(), green_record.RunKey("changed", ["make", "test", "TESTS=t"], None), "a" * 40, "kept\n")
+    monkeypatch.setattr(green_record, "only_adds", lambda top, before, after: True)
+    worktree.trees = ["a" * 40, "b" * 40]
+    calls.status = lambda args: 0
+
+    code = timed_test_run.main(["fast", "", "make", "unit"])
+
+    capfd.readouterr()
+    records = worktree.records()
+    assert (code, records["tree"], sorted(json.loads(k)[0] for k in records["records"])) == (0, "b" * 40, ["changed", "fast"])
