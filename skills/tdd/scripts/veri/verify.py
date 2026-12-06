@@ -27,6 +27,7 @@ from leaf_model import env_value, resolve
 from leaf_role import leaf_role
 from paths import SCRIPTS
 from verify_flags import VALUE_FLAGS, takes_a_value, usage
+from verify_prompt_pins import HEX_SHA, pin_ids
 
 
 def write_ban_command(python, module):
@@ -286,7 +287,7 @@ def main(argv):
         words = [*words, ""]
     elif len(words) < 3:
         return entry.refuse(usage=USAGE)
-    if not build_verify_prompt.HEX_SHA.fullmatch(options["--branch-base"]):
+    if not HEX_SHA.fullmatch(options["--branch-base"]):
         return entry.refuse("verify: %s needs --branch-base <sha> as 7-40 lowercase hex characters, got '%s'"
                             % (words[0], options["--branch-base"]), usage=USAGE)
     leaf = "verify-" + words[0]
@@ -312,7 +313,7 @@ def main(argv):
             return 2
     if not all(words[:2 if words[0] == "branch" else 3]):
         return entry.to_contract(build_verify_prompt.refuse())
-    words, test_ids = build_verify_prompt.pin_ids(words)
+    words, test_ids = pin_ids(words)
     if len(words) > 4:
         return entry.to_contract(build_verify_prompt.refuse("build-verify-prompt: too many arguments"))
     # The commit a verifier reads its run lines, and whether it is veri's own tree, at (#4263): the `--branch-base` the

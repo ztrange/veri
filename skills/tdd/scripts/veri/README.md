@@ -556,6 +556,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `suite-reported.sh`: read a suite's reported result.
 - `tidy-first.sh`: read a green leaf's `TIDY_FIRST:` answer into the step it asks for.
 - `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
+- `verify_prompt_pins`: build-verify-prompt.sh and verify.sh: the commit-name pattern and the `pin` phase's test ids, split off the arguments and checked.
 
 ## candidates
 - `KEY`: the `CANDIDATES:` marker. `line(text)`: what follows it and any ASCII whitespace on one line (str or bytes), found through `report`; `None` for another line.
@@ -572,6 +573,11 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`, `--missing-test`).
 - `takes_a_value(word)`: whether `word` is one of `VALUE_FLAGS`.
 - `usage(script, flags)`: `script`'s usage text, its one-test form taking `flags` before the phase, then its `pin` and `branch` forms.
+
+## verify_prompt_pins
+- `HEX_SHA`: the compiled pattern of a commit name, 7-40 lowercase hex characters (use `fullmatch`).
+- `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
+- `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
 # Verdicts and verification
 
