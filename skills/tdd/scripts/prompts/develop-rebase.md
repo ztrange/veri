@@ -29,6 +29,10 @@ both sides' intent survives.
    `git rebase {{ONTO_SHA}}`.
 2. Resolve each conflict by reading both sides — `git log --oneline {{PRE_REBASE_SHA}}..{{ONTO_SHA}}`
    shows what the default branch added — then `git add` the file and `git rebase --continue`.
+   Never `git add` a file or run `git rebase --continue` while any resolved file still holds a
+   conflict marker (`<<<<<<<`, `=======` or `>>>>>>>`). Before each `git rebase --continue`, run
+   `git diff --check` on the resolved files: it reports `leftover conflict marker`. Fix every file
+   it names first, so no replayed commit carries markers.
    If a conflict cannot be resolved without dropping one side's behaviour, run
    `git rebase --abort`, which returns the branch to `{{PRE_REBASE_SHA}}`, and report FAILED.
    A conflict in a `*/GRADED` file is the exception: resolve it hunk by hunk: in each
