@@ -592,3 +592,34 @@ def test_event_with_an_unparseable_identity_json_still_writes_the_journal_and_re
 
     journal = directory / "42.jsonl"
     assert (code, journal.exists() and journal.read_bytes().count(b"\n")) == (0, 1)
+
+
+def test_event_whose_runs_directory_refuses_identity_json_still_writes_the_journal_and_returns_exit_code_0(
+        tmp_path, monkeypatch):
+    import importlib
+
+    import metrics
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    directory = tmp_path / "runs" / "acme-widgets"
+    directory.mkdir(parents=True)
+    journal = directory / "42.jsonl"
+    journal.write_bytes(b"")
+
+    def refuse(target, text):
+        if os.path.basename(target) == "identity.json":
+            raise PermissionError(13, "Permission denied", target)
+        return real(target, text)
+
+    real = metrics.write_whole
+    monkeypatch.setattr(metrics, "write_whole", refuse)
+
+    try:
+        code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    except OSError:
+        code = "raised"
+
+    assert (code, journal.read_bytes().count(b"\n"), (directory / "identity.json").exists()) == (0, 1, False)
