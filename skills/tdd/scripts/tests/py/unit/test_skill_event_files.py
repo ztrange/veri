@@ -14,7 +14,7 @@ EVENT_FILES = {
     "RECONCILE.md": r"reconcile leaf",
     "STOPPING.md": r"\bgo(es)? to \*Stopping\*",
     "RESUME.md": r"\bresum(e|ing) (the run|at)\b",
-    "SKILL-EDIT.md": r"⟦skill-edit⟧ step",
+    "SKILL-EDIT.md": r"(?<!only a )(?<!names a )⟦skill-edit⟧ step",
     "REFACTOR-KIND.md": r"the `## Refactor` section `capture-spec\.sh` writes",
     "PHASED.md": r"hands over a step listing `⟦phases: …⟧`",
     "STRUCTURAL.md": r"\bone structural pass\b",
