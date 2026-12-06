@@ -458,6 +458,8 @@ def test_main_bounds_an_omitted_or_empty_total_by_the_mean_of_the_last_five_ci_r
     for i, (argv, pages, expected) in enumerate(cases):
         work = tmp_path / str(i)
         (work / ".tdd").mkdir(parents=True)
+        (work / ".github" / "workflows").mkdir(parents=True)
+        (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
         monkeypatch.chdir(work)
         readings = iter([1000, 1030])
 
@@ -875,6 +877,8 @@ def test_main_records_a_deadline_from_the_ci_workflows_recent_runs_or_its_capped
     def waited(name, argv, runs=(), fails=False):
         work = tmp_path / name
         (work / ".tdd").mkdir(parents=True)
+        (work / ".github" / "workflows").mkdir(parents=True)
+        (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
         bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
         listings = []
 
