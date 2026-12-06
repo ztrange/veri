@@ -731,7 +731,8 @@ def launch_plan(argv):
     skill_commit = answered("git", "-C", HERE, "rev-parse", "HEAD") or tunables.read("VERI_SKILL_COMMIT") or "unknown"
     leaf_env = {**os.environ}
     leaf_env.update(VERI_LEAF_MODEL=model, VERI_SKILL_COMMIT=skill_commit,
-                    PYTEST_LEG_LOCK_WAIT_MARKER=full_run_lock.wait_marker(os.getpid()))
+                    PYTEST_LEG_LOCK_WAIT_MARKER=os.environ.get("PYTEST_LEG_LOCK_WAIT_MARKER")
+                    or full_run_lock.wait_marker(os.getpid()))
     step = tunables.read("VERI_STEP")
     if "VERI_STEP" in tunables.environment() and not step:
         return launch_refused(role, leaf_env, name, "VERI_STEP is set but empty")
