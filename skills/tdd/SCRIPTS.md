@@ -331,6 +331,12 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   A short write of a line to either the event log or the journal exits **2** with `event: short write to journal <path>` on stderr, `<path>` naming the file written.
   After an `exit`, `step-done`, `bail`, `done` or `stage-end` line reaches an issue's journal it also rewrites that issue's metrics
   file beside it (`PUBLISHED.md`); a failure there is one stderr line and never changes its exit code.
+  Each line written to a journal in `$VERI_HOME/runs/<owner>-<repo>/` also leaves `identity.json` there (`JOURNAL.md`),
+  holding `repo` (`<owner>/<repo>`, the `origin` remote's slug) and `clones` (the absolute main-working-tree paths of the
+  clones that wrote there, each added once), replaced whole by renaming a temporary file. When the file names a different
+  `repo` (two repositories whose slugs collide), it is left unchanged, the event is still written, and stderr gets one line,
+  `event: <path> names repo <theirs>, not <ours>`. A failure to read, parse or write it leaves the event written and the
+  exit code unchanged.
   **Strict mode** (`VERI_EVENT_STRICT=1`): an event name `veri/event_table.py` does not hold, a key it does not declare
   for that event, or a required key that is missing exits **2** and writes nothing to either file, stderr naming the
   event and the key. So does a value that does not match the format the table declares for its key, or an empty value
