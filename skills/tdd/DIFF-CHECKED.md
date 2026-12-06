@@ -90,7 +90,9 @@ The verifier's verdict closes the `⟦diff-checked⟧` step:
   `REVISE_BUDGET` — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. On a recovered PASS tick as above, on
   budget-exhausted **bail** (`Read` `<base directory>/BAIL.md`).
 - **Malformed / killed-stuck (exit 2):** no verdict on the `⟦diff-checked⟧` step could be
-  obtained, so **bail** as a system failure (`no-verdict`) — see `<base directory>/BAIL.md`.
+  obtained, so **bail**: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-diff.err` carrying `supervise[verify-diff]: killed-stuck`, its verdict event `cause=verify-timeout`) with cause
+  `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`) — see
+  `<base directory>/BAIL.md`.
 
 A `⟦fixture-repair⟧` step's verify-green PASS closes it the same way: ticked with
 `tick-ledger.sh` without `--refactor-pending`, committed with a `test:` subject, no Refactor
