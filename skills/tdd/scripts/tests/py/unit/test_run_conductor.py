@@ -275,7 +275,7 @@ def test_handle_verdict_exits_2_when_the_needs_user_bail_event_cannot_be_written
     monkeypatch.setattr(run_conductor, "closed", lambda issue: False)
     monkeypatch.setattr(run_conductor, "run_worktree", lambda issue: "wt")
     monkeypatch.setattr(run_conductor.event, "context", lambda values: {})
-    monkeypatch.setattr(run_conductor.event, "mark", lambda *args: 2)
+    monkeypatch.setattr(run_conductor.event, "mark_at", lambda *args: 2)
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: pytest.fail("labels set"))
 
     assert run_conductor.handle_verdict("7", "no verdict") == 2
