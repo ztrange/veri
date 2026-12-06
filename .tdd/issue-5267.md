@@ -1,0 +1,5 @@
+# Plan for #5267 — exhausted-outcome.sh --fix silently drops the continuation lines of a FIX: answer written over several lines
+
+- [x] A develop-exhausted output whose FIX: line is followed by non-blank continuation lines (each line up to the first blank line, end of input, or the next FIX: line) makes `exhausted-outcome.sh --fix` print the FIX: statement and then every continuation line as written, exit 0, never the first line alone, pinned by a case in skills/tdd/scripts/tests/py/unit/test_exhausted_outcome.py ⟦criterion 1⟧
+- [x] A one-line FIX: answer still makes `exhausted-outcome.sh --fix` print that statement alone, exit 0, pinned by a case in skills/tdd/scripts/tests/py/unit/test_exhausted_outcome.py ⟦criterion 2⟧ ⟂ retired already holds
+- [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_exhausted_outcome.py::test_5019_step_ahead_accepts_a_spaced_jest_or_vitest_name_holding_a_hyphen_and_a_comma: it asserts only exit code and stderr, so a production bug that prints a mangled or truncated id for a name with a hyphen and comma would still pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧

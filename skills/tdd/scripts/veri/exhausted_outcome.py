@@ -110,7 +110,17 @@ def step_ahead(red_test_id):
 
 def fix():
     lines = _lines()
-    statements = [value for value in (_after(line, "FIX") for line in lines) if value is not None]
+    statements = []
+    continuing = False
+    for line in lines:
+        value = _after(line, "FIX")
+        if value is not None:
+            statements.append(value)
+            continuing = True
+        elif continuing and line.strip(BLANKS):
+            statements.append(line)
+        else:
+            continuing = False
     if not statements:
         return 3
     for line in lines:
