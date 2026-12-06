@@ -1076,3 +1076,23 @@ def test_5127_pre_existing_exits_2_on_a_non_hex_sha_no_test_file_or_no_one_file_
     assert (bad_sha[0], bad_sha[3]) == (2, [])
     assert (no_file[0], no_file[3]) == (2, [])
     assert no_line[0] == 2 and "veri: one test file:" in no_line[2]
+
+
+def test_insert_names_the_listed_unit_the_red_line_names_as_a_whole_path_not_one_inside_a_longer_path_5244(run_cli, tmp_path, monkeypatch):
+    module = importlib.import_module("veri.suite_red_resume")
+    units = ["README.md", "skills/tdd/scripts/tests/py/README.md"]
+    for name in ("requirements", "veri.requirements"):
+        required = importlib.import_module(name)
+        monkeypatch.setattr(required, "lists", lambda path="REQUIREMENTS.md": [path])
+        monkeypatch.setattr(required, "listed_units", lambda path: units)
+    (tmp_path / "events.jsonl").write_text(json.dumps({"event": "bail", "cause": "suite-red"}) + "\n")
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text("# Plan for #7\n\n- [x] a ⟦criterion 1⟧\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text("skills/tdd/scripts/tests/py/README.md — prose-owed: owes a grade\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(steps) == 1
+    assert steps[0].startswith("- [ ] fix the full-suite failure by editing `skills/tdd/scripts/tests/py/README.md`: ")
