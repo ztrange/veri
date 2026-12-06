@@ -2007,7 +2007,7 @@ def test_4429_signed_units_decodes_a_heading_unit_and_finds_its_requirements_bes
             + "skills/tdd/SKILL.md#100%25%20a/b" + SIG % ("b" * 64)
             + "skills/tdd/SKILL.md#a%2520b" + SIG % ("c" * 64)}
 
-    assert grade_prose.signed_units({}, head) == [
+    assert importlib.import_module("veri.graded_file").signed_units({}, head) == [
         ("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md#Two words"),
         ("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md#100% a/b"),
         ("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md#a%20b")]
@@ -2017,7 +2017,7 @@ def test_4429_signed_units_lists_a_root_unit_beside_the_root_requirements_and_a_
     head = {"GRADED": "README.md" + SIG % "c",
             "skills/tdd/GRADED": "skills/tdd/scripts/prompts/x.md" + SIG % "d"}
 
-    assert grade_prose.signed_units({}, head) == [
+    assert importlib.import_module("veri.graded_file").signed_units({}, head) == [
         ("REQUIREMENTS.md", "README.md"), ("skills/tdd/scripts/prompts/REQUIREMENTS.md", "skills/tdd/scripts/prompts/x.md")]
 
 
@@ -2027,7 +2027,7 @@ def test_4429_signed_units_leaves_out_a_line_the_merge_base_holds_even_duplicate
     base = {"skills/tdd/GRADED": main + "skills/tdd/SKILL.md" + SIG % "f"}
     head = {"skills/tdd/GRADED": main + "skills/tdd/SKILL.md" + SIG % "g" + main + "skills/tdd/SKILL.md" + SIG % "g"}
 
-    assert grade_prose.signed_units(base, head) == [("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md")]
+    assert importlib.import_module("veri.graded_file").signed_units(base, head) == [("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md")]
 
 
 @pytest.mark.parametrize("argv", [["--signed"], ["--signed", "a", "b"]])
@@ -2043,7 +2043,7 @@ def test_4429_signed_without_exactly_one_base_exits_2_with_its_usage_starting_no
 def test_4429_signed_units_lists_no_unit_for_a_blank_line_in_a_graded_file(grade_prose):
     head = {"skills/tdd/GRADED": "\n" + "skills/tdd/SKILL.md" + SIG % "h" + "\n"}
 
-    assert grade_prose.signed_units({}, head) == [("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md")]
+    assert importlib.import_module("veri.graded_file").signed_units({}, head) == [("skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md")]
 
 
 def test_5050_signed_leaves_out_a_unit_the_branch_signed_whose_graded_signature_is_current(
@@ -2057,7 +2057,7 @@ def test_5050_signed_leaves_out_a_unit_the_branch_signed_whose_graded_signature_
     monkeypatch.chdir(tmp_path)
     graded = "unit.md" + SIG % "f361d178d1bf7ebb72a81b0081587b3f694b6e7676453da140311f85bba28073"
     (tmp_path / "GRADED").write_text(graded)
-    monkeypatch.setattr(grade_prose, "graded_at", lambda rev: {} if rev == "base" else {"GRADED": graded})
+    monkeypatch.setattr(importlib.import_module("veri.graded_file"), "graded_at", lambda rev: {} if rev == "base" else {"GRADED": graded})
 
     code, out, err = run_cli(grade_prose, ["--signed", "base"], cwd=tmp_path)
 
@@ -2075,7 +2075,7 @@ def test_5050_signed_still_lists_a_unit_the_branch_signed_whose_graded_signature
     monkeypatch.chdir(tmp_path)
     graded = "unit.md" + SIG % ("0" * 64)
     (tmp_path / "GRADED").write_text(graded)
-    monkeypatch.setattr(grade_prose, "graded_at", lambda rev: {} if rev == "base" else {"GRADED": graded})
+    monkeypatch.setattr(importlib.import_module("veri.graded_file"), "graded_at", lambda rev: {} if rev == "base" else {"GRADED": graded})
 
     code, out, err = run_cli(grade_prose, ["--signed", "base"], cwd=tmp_path)
 

@@ -6,7 +6,7 @@ import re
 import sys
 
 import event
-import grade_prose
+import graded_file
 import ledger
 import paths
 import requirements
@@ -44,8 +44,8 @@ def skill_edit_refused(steps, spec_text):
 
 def signed_rows(root, unit):
     """The row IDs `unit` lists in the REQUIREMENTS.md beside its file, when its GRADED file signs it; else none."""
-    graded = os.path.join(root, grade_prose.graded_path(unit))
-    if not any(fields[0] == unit for fields in grade_prose.graded_lines(graded)):
+    graded = os.path.join(root, graded_file.graded_path(unit))
+    if not any(fields[0] == unit for fields in graded_file.graded_lines(graded)):
         return []
     listing = os.path.join(root, requirements.list_path(unit))
     if not os.path.exists(listing):

@@ -74,9 +74,9 @@ def test_the_grader_model_is_the_first_value_line_of_grader_conf(tmp_path, monke
 
 
 def test_the_graded_path_is_the_skills_graded_file_or_the_one_beside_the_unit(grade_prose):
-    assert grade_prose.graded_path("skills/tdd/SKILL.md#x") == str(Path("skills/tdd/GRADED"))
-    assert grade_prose.graded_path("docs/adr/0001-demo.md") == str(Path("docs/adr/GRADED"))
-    assert grade_prose.graded_path("README.md") == "GRADED"
+    assert importlib.import_module("veri.graded_file").graded_path("skills/tdd/SKILL.md#x") == str(Path("skills/tdd/GRADED"))
+    assert importlib.import_module("veri.graded_file").graded_path("docs/adr/0001-demo.md") == str(Path("docs/adr/GRADED"))
+    assert importlib.import_module("veri.graded_file").graded_path("README.md") == "GRADED"
 
 
 def test_signer_runs_the_trees_own_copy_of_grade_prose_when_the_tree_has_one(tmp_path, monkeypatch, grade_prose):

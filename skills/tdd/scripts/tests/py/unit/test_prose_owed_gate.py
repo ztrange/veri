@@ -219,7 +219,7 @@ def test_prose_owed_sh_stays_at_exit_0_after_an_edit_to_the_grader_instructions_
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## %s\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n" % unit)
     monkeypatch.chdir(tmp_path)
-    grade_prose.record_graded(unit, grade_prose.signature("REQUIREMENTS.md", unit), "g1")
+    importlib.import_module("veri.graded_file").record_graded(unit, grade_prose.signature("REQUIREMENTS.md", unit), "g1")
     assert run_cli(prose_owed, [str(tmp_path)])[:2] == (0, "")
 
     monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "GRADER_INSTRUCTIONS",

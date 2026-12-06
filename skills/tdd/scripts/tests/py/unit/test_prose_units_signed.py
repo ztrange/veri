@@ -10,8 +10,7 @@ PROMPTS = "skills/tdd/scripts/prompts/"
 
 def graded_units(graded):
     """The units a GRADED file signs, each unit field decoded as grade_prose reads it (#4016)."""
-    grade_prose = importlib.import_module("veri.grade_prose")
-    return {fields[0] for fields in grade_prose.graded_lines(str(graded)) if fields[0]}
+    return {fields[0] for fields in importlib.import_module("veri.graded_file").graded_lines(str(graded)) if fields[0]}
 
 
 def unsigned(*names):
