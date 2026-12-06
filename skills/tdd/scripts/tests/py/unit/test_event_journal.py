@@ -529,3 +529,24 @@ def test_event_from_a_linked_worktree_records_the_clones_main_tree_in_identity_j
     identity = tmp_path / "runs" / "acme-widgets" / "identity.json"
     held = json.loads(identity.read_text()) if identity.exists() else None
     assert (code, held) == (0, {"repo": "acme/widgets", "clones": [str(main)]})
+
+
+def test_events_from_two_clones_of_one_repo_leave_both_main_trees_in_identity_json_each_once_in_first_written_order(
+        tmp_path):
+    import importlib
+    import json
+    event = importlib.import_module("veri.event")
+    clones = []
+    for name in ("first", "second"):
+        clone = tmp_path / name
+        (clone / ".git").mkdir(parents=True)
+        (clone / ".git" / "config").write_text(
+            '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+        clones.append(clone)
+
+    codes = [event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+             for clone in (clones[0], clones[1], clones[0])]
+
+    identity = tmp_path / "runs" / "acme-widgets" / "identity.json"
+    held = json.loads(identity.read_text()) if identity.exists() else None
+    assert (codes, held) == ([0, 0, 0], {"repo": "acme/widgets", "clones": [str(clones[0]), str(clones[1])]})
