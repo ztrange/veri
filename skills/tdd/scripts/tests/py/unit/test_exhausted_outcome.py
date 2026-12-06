@@ -494,3 +494,13 @@ def test_5267_fix_continuation_ends_at_a_blank_line_so_a_later_line_is_not_print
 
     assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
         0, "change foo\n  and update bar\nsecond\n  more second\n", "")
+
+
+def test_5267_fix_continuation_ends_at_a_whitespace_only_line_so_a_later_line_is_not_printed(run_cli, exhausted_outcome):
+    report = ("FIX: change foo\n"
+              "  and update bar\n"
+              " \t \n"
+              "NOTE: later\n")
+
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
+        0, "change foo\n  and update bar\n", "")
