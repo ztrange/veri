@@ -590,3 +590,53 @@ def test_a_vish_fallback_run_handed_back_pr_ready_after_its_last_bail_with_an_un
 
     assert code == 1
     assert out.startswith("unchecked ") and "second step" in out
+
+
+BAILED_AND_HANDED_BACK = [
+    LAUNCH % 1000,
+    '{"ts":1001,"event":"bail","phase":"red","classification":"process"}',
+    '{"ts":1002,"event":"vish-takeover","mode":"fallback"}',
+    '{"ts":1003,"event":"vish-handback","outcome":"pr-ready","pr":"https://github.com/o/r/pull/7"}']
+
+
+def test_a_pr_ready_vish_handback_that_records_no_pr_with_no_pr_recorded_elsewhere_exits_2_saying_no_pr_is_recorded_5227(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [*BAILED_AND_HANDED_BACK[:3], '{"ts":1003,"event":"vish-handback","outcome":"pr-ready"}'])
+
+    code, out, err = finish(run_cli, fake_processes, repo)
+
+    assert (code, out, "no PR is recorded for issue 4242" in err) == (2, "", True)
+
+
+def test_a_bail_written_after_a_pr_ready_vish_handback_cancels_it_and_exits_1_printing_not_done_bailed_5227(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [*BAILED_AND_HANDED_BACK,
+                               '{"ts":1004,"event":"bail","phase":"red","classification":"process"}'])
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242")[:2] == (1, "not-done bailed\n")
+
+
+def test_a_stop_written_after_a_pr_ready_vish_handback_cancels_it_and_exits_1_printing_not_done_stopped_5227(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [*BAILED_AND_HANDED_BACK, '{"ts":1004,"event":"stop"}'])
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242")[:2] == (1, "not-done stopped\n")
+
+
+def test_a_pr_ready_vish_handback_after_a_stop_rather_than_a_bail_exits_1_printing_not_done_stopped_5227(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [LAUNCH % 1000, '{"ts":1001,"event":"stop"}', *BAILED_AND_HANDED_BACK[2:]])
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242")[:2] == (1, "not-done stopped\n")
+
+
+def test_a_closed_issue_whose_run_stands_on_a_pr_ready_vish_handback_exits_1_printing_not_done_closed_5227(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    run_finished = importlib.import_module("veri.run_finished")
+    repo = make_run(tmp_path, BAILED_AND_HANDED_BACK)
+    run = {"issue": "4242", "state": "closed", "pr": "https://github.com/o/r/pull/7"}
+    monkeypatch.setattr(run_finished.layout, "main_tree", lambda **_: str(repo))
+    monkeypatch.setattr(run_finished, "json_document", lambda scope=None: (0, json.dumps({"runs": [run]})))
+    fake_processes(lambda line, **kwargs: (0, json.dumps({"body": "Closes #4242"}) + "\n", ""))
+
+    assert run_cli(run_finished, ["4242"])[:2] == (1, "not-done closed\n")
