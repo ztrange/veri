@@ -334,19 +334,16 @@ def test_rerecord_refactored_skips_a_go_case_at_heads_body_whose_refactor_lost_a
 
 def test_rerecord_refactored_refreshes_the_helpers_line_of_a_go_case_already_recorded_at_heads_body_so_check_earlier_exits_0_2973(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    suite = tmp_path / GO_SUITE
     repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
     recorded = CHECK_X + "func TestX(t *testing.T) {\n\tx := 1\n\tcheckX(t, x)\n\tif x > 1 {\n\t\tt.Fatal(\"big\")\n\t}\n}\n"
     green = _refactored(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, recorded,
                         recorded.replace("x := 1", "x := 1 // one").replace('"bad"', '"bad value"'),
                         edit_record=lambda: _append_helpers_line(tmp_path, tests_frozen))
     record = _record_of(tmp_path)
-    green_body = tests_frozen._bodies_of(recorded, "TestX")[0]
-    head_body = tests_frozen._bodies_of(suite.read_text(), "TestX")[0]
     record.write_text(record.read_text().replace(
-        tests_frozen.body_line("suite_test.go", "TestX", green_body),
-        tests_frozen.body_line("suite_test.go", "TestX", head_body)))
-    held = tests_frozen._helper_digest(suite.read_text(), head_body)
+        "body: suite_test.go\tTestX\td3354d8e746c7e77dfa4825bd1bbf69069b22ead3ac8bd0ed4592ef68c20f344",
+        "body: suite_test.go\tTestX\tf1124462ead4b1d53093478c75f63ba8cddea25aef1d48dddb9e482a5f18001d"))
+    held = "993b02d4865e4d2ac41c0b24c0767ce021f28c042dcbb8d341013e7bbb54ae33"
 
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
