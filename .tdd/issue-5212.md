@@ -1,0 +1,6 @@
+# Plan for #5212 — near-duplicates.sh exit 2 is labelled no-verdict, a label BAIL.md reserves for a verifier's exit 2
+
+- [ ] `classify-bail.sh near-duplicates-failed` (the cause a `near-duplicates.sh` exit 2 at the Refactor loop's sub-step 1 bails with, `refactor-half.sh` stopping at 1 on it) prints `system` and exits 0, where it now exits 2 with `unknown cause` ⟦criterion 1⟧
+- [ ] `event.sh` under `VERI_EVENT_STRICT=1` accepts a `bail` event whose `cause` is `near-duplicates-failed` (exit 0), where `veri/event_table.py`'s `bail` cause list now refuses it with exit 2 ⟦criterion 1⟧
+- [ ] Update `skills/tdd/BAIL.md`: it lists `near-duplicates-failed` as the cause a `near-duplicates.sh` exit 2 at the Refactor loop's sub-step 1 bails with, classified **system**, and says it is not `no-verdict` because no verifier was left without a verdict (row BL<next>) ⟦skill-edit⟧ ⟦criterion 2⟧
+- [ ] Update `skills/tdd/SKILL.md#Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)`: sub-step 1's paragraph after the code block names `near-duplicates-failed` as the bail cause of a `near-duplicates.sh` exit 2, not only "a system failure" (row RF<next>) ⟦skill-edit⟧ ⟦criterion 2⟧
