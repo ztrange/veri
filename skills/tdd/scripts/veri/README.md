@@ -972,6 +972,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill-drift.sh`: block when the skill drifted from the pinned snapshot.
 - `skill-edit-guard.sh`: what a skill-edit author may change (`main(argv)`: 2 on a bad base or a missing unit).
 - `skill-edit-step.sh`: run a skill-edit step's author.
+- `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `stale-rows.sh`: requirements rows gone stale.
 
 ## grade_prose
