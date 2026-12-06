@@ -114,6 +114,21 @@ def leaf_text(top, command, tier, code, seconds, path):
         return render(Finished(tier, code, seconds, log.read(), path))
 
 
+def record_run(top, tier, suites, command, sha, lock, printed, code, seconds, ended):
+    """Records a green run for reuse and writes its test-run event, and a test-stretch event when it ran long."""
+    if code == 0 and sha:
+        after = green_record.tree(top)
+        if after and (after == sha or green_record.only_adds(top, sha, after)):
+            green_record.write(top, tier, command, after, lock, printed, sha)
+    event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
+                                                           f"seconds={seconds}", f"status={code}"], ended)
+    if tier in ("fast", "all"):
+        idle = ceiling.read_idle(tier)
+        if idle is not None and seconds > 2 * idle:
+            event.mark("", event.context(tunables.environment()), "test-stretch",
+                       [f"tier={tier}", f"seconds={seconds}", f"idle={idle}"], ended)
+
+
 def main(argv):
     refused = refusal(argv)
     if refused is not None:
@@ -136,17 +151,7 @@ def main(argv):
     printed = leaf_text(top, command, tier, code, ended - started, path)
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
-    if code == 0 and sha:
-        after = green_record.tree(top)
-        if after and (after == sha or green_record.only_adds(top, sha, after)):
-            green_record.write(top, tier, command, after, lock, printed, sha)
-    event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
-                                                           f"seconds={ended - started}", f"status={code}"], ended)
-    if tier in ("fast", "all"):
-        idle = ceiling.read_idle(tier)
-        if idle is not None and ended - started > 2 * idle:
-            event.mark("", event.context(tunables.environment()), "test-stretch",
-                       [f"tier={tier}", f"seconds={ended - started}", f"idle={idle}"], ended)
+    record_run(top, tier, suites, command, sha, lock, printed, code, ended - started, ended)
     return code
 
 
