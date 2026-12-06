@@ -30,6 +30,7 @@ Keys a tick may carry, each with the default an empty world would answer:
     capacity      C, the capacity before lane narrowing              8
     stretches     {issue: [(tier, seconds, idle) of each test-stretch]} {}
     lowering      (time, old T, new T, cases) of the load file       None
+    release_fails [(issue, stderr line, held)] a release of ready parks answers  []
 
 What it records: `said` (stdout text), `complained` (stderr text), `launched` (issues), `waits` (their count),
 `launched_at_wait` (the launches made so far, one list per wait, taken as the wait is called),
@@ -37,7 +38,7 @@ What it records: `said` (stdout text), `complained` (stderr text), `launched` (i
 lines as last recorded; the constructor's `notified` until then), `budget_written` (the lane need of every
 test-budget write, in order), `role_state_written` (the role state's lines at every whole-file write, in order; each
 write also becomes the lines a later tick without a `role_state` key reads), `logged` (dispatch.log's launched issues: the constructor's `logged`, then each
-launch appended), `parks_released` (how many times release_ready_parks was asked; it releases nothing).
+launch appended), `parks_released` (the held set of each release_ready_parks call, in order; it releases nothing).
 """
 
 
@@ -59,7 +60,7 @@ class FakeWorld:
         self.logged = list(logged)
         self.budget_written = []
         self.role_state_written = []
-        self.parks_released = 0
+        self.parks_released = []
 
     def _tick(self):
         return self.ticks[min(self.index, len(self.ticks) - 1)]
@@ -172,8 +173,9 @@ class FakeWorld:
         return list(self.logged)
 
     # acting
-    def release_ready_parks(self):
-        self.parks_released += 1
+    def release_ready_parks(self, held):
+        self.parks_released.append(set(held))
+        return self._answer("release_fails", [])
 
     def launch(self, issue):
         self.launched.append(issue)

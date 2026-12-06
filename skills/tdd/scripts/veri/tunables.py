@@ -147,6 +147,7 @@ TUNABLES = {
     "VERI_TOOL_IDLE": Tunable(tokens, "600"),
     "VERI_TIMEOUT": Tunable(tokens, "900"),
     "VERI_DISPATCH_RETRY_SLEEP": Tunable(isdigit_seconds, "5"),
+    "VERI_RELEASE_PARKS_INTERVAL": Tunable(isdigit_seconds, "300"),
     "VERI_QUEUE_POLLS": Tunable(queue_polls, "3"),
     "VERI_CONDUCTOR_TEST_WORKERS": Tunable(positive_tokens, "2"),
     "VERI_TEST_BUDGET_TTL": Tunable(positive_tokens, "3600"),

@@ -10,6 +10,16 @@ import pytest
 
 from dispatch_world import FakeWorld
 
+
+def real_release_world(*ticks):
+    """A FakeWorld whose release_ready_parks is the real World's, so a dispatch poll reaches dispatch_live through it."""
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    class RealRelease(FakeWorld):
+        release_ready_parks = dispatch_live.World.release_ready_parks
+
+    return RealRelease(*ticks)
+
 PARKED_COMMENT = {
     "body": "### ⏸ Parked\n\nCause: waiting on #9\nUnblock: close #9\nBlocked by: #9\n",
     "author_association": "OWNER",
@@ -26,7 +36,8 @@ def gh(monkeypatch, tmp_path):
     monkeypatch.setenv("VERI_GH_DRIVER", "rest")
     github = importlib.import_module("veri.github")
     deleted = []
-    fake = types.SimpleNamespace(deleted=deleted, blockers={"9": "closed"}, comment=dict(PARKED_COMMENT))
+    fake = types.SimpleNamespace(deleted=deleted, blockers={"9": "closed"}, comment=dict(PARKED_COMMENT),
+                                 labels=["parked", "taken:main"], issue_fails=False, issue_reads=0)
 
     def answer(stdout, code=0):
         return subprocess.CompletedProcess([], code, stdout, "")
@@ -46,9 +57,14 @@ def gh(monkeypatch, tmp_path):
             return answer(json.dumps([{"number": 7, "title": "A", "labels": [{"name": "parked"}, {"name": "taken:main"}]}]))
         blocker = path.rsplit("/issues/", 1)[-1]
         if blocker in fake.blockers:
+            if fake.blockers[blocker] is None:
+                return answer("", 1)
             return answer(json.dumps({"number": int(blocker), "state": fake.blockers[blocker]}))
         if path.endswith("/issues/7"):
-            return answer(json.dumps({"number": 7, "state": "open", "labels": [{"name": "parked"}, {"name": "taken:main"}]}))
+            fake.issue_reads += 1
+            if fake.issue_fails:
+                return answer("", 1)
+            return answer(json.dumps({"number": 7, "state": "open", "labels": [{"name": n} for n in fake.labels]}))
         return answer("[]")
 
     monkeypatch.setattr(github, "run_gh", run_gh)
@@ -59,7 +75,7 @@ def gh(monkeypatch, tmp_path):
 def test_5215_a_parked_issue_whose_every_blocker_is_closed_is_released_by_a_dispatch_pass(gh):
     dispatch_live = importlib.import_module("veri.dispatch_live")
 
-    dispatch_live.release_ready_parks()
+    assert dispatch_live.release_ready_parks() == []
 
     assert sorted(path.rsplit("/labels/", 1)[1] for path in gh.deleted if "/issues/7/labels/" in path) == [
         "bailed", "parked", "taken:main"]
@@ -89,4 +105,75 @@ def test_5215_one_dispatch_poll_releases_the_ready_parks_once():
 
     dispatch.step(dispatch.State(target=1), world)
 
-    assert world.parks_released == 1
+    assert world.parks_released == [set()]
+
+
+def test_5215_a_blocker_read_gh_fails_counts_as_waiting_and_the_park_keeps_its_labels(gh):
+    gh.blockers["9"] = None
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    assert dispatch_live.release_ready_parks() == []
+
+    assert [path for path in gh.deleted if "/issues/7/labels/" in path] == []
+
+
+def test_5215_a_release_that_exits_non_zero_is_one_stderr_line_retried_at_the_next_release(gh):
+    gh.issue_fails = True
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    failed = dispatch_live.release_ready_parks()
+
+    assert [(issue, held) for issue, _, held in failed] == [("7", False)]
+    assert failed[0][1].startswith("dispatch.sh: release-issue.sh 7 exited 2, retried at the next release: ")
+    assert failed[0][1].count("\n") == 1
+
+
+def test_5215_a_dispatch_poll_releases_a_ready_park_through_the_real_world(gh):
+    dispatch = importlib.import_module("veri.dispatch")
+    world = real_release_world({})
+
+    dispatch.step(dispatch.State(target=0), world)
+
+    assert sorted(path.rsplit("/labels/", 1)[1] for path in gh.deleted if "/issues/7/labels/" in path) == [
+        "bailed", "parked", "taken:main"]
+
+
+def test_5215_the_release_runs_at_the_first_poll_then_once_per_release_parks_interval(monkeypatch):
+    monkeypatch.setenv("VERI_RELEASE_PARKS_INTERVAL", "100")
+    dispatch = importlib.import_module("veri.dispatch")
+    world = FakeWorld({"clock": 1000}, {"clock": 1099}, {"clock": 1100}, {"clock": 1150}, {"clock": 1200})
+    state = dispatch.State(target=0)
+    released = []
+
+    for _ in range(5):
+        state, _ = dispatch.step(state, world)
+        released.append(len(world.parks_released))
+        world.wait()
+
+    assert released == [1, 1, 2, 2, 3]
+
+
+def test_5215_an_interval_that_is_not_a_whole_number_makes_dispatch_exit_2_naming_it(monkeypatch):
+    monkeypatch.setenv("VERI_RELEASE_PARKS_INTERVAL", "5m")
+    dispatch = importlib.import_module("veri.dispatch")
+    world = FakeWorld({})
+
+    assert dispatch.main(["--target", "0"], world) == 2
+    assert world.complained == ["dispatch.sh: VERI_RELEASE_PARKS_INTERVAL must be a whole number of seconds\n"]
+    assert world.parks_released == []
+
+
+def test_5215_a_park_another_lane_holds_is_reported_once_and_never_retried_by_the_same_dispatch(gh):
+    gh.labels = ["parked", "taken:other"]
+    dispatch = importlib.import_module("veri.dispatch")
+    world = real_release_world({"clock": 0}, {"clock": 300}, {"clock": 600})
+    state = dispatch.State(target=0)
+
+    for _ in range(3):
+        state, _ = dispatch.step(state, world)
+        world.wait()
+
+    assert [line for line in world.complained if "taken:other" in line] == [
+        "release-issue.sh: #7 carries taken:other, another lane's claim; not released\n"]
+    assert gh.issue_reads == 1
+    assert [path for path in gh.deleted if "/issues/7/labels/" in path] == []

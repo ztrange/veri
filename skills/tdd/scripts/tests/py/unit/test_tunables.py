@@ -277,6 +277,7 @@ DEFAULTED = {
     "VERI_WATCH_QUEUE_INTERVAL": ("60", "60", None),
     "VERI_DISPATCH_STALL": ("3600", "3600", None),
     "VERI_DISPATCH_OVERLAP_POLL": ("60", "60", None),
+    "VERI_RELEASE_PARKS_INTERVAL": ("300", "300", None),
     "VERI_STEP_BUDGET": ("12", "12", None),
     "VERI_RUN_BUDGET": ("120", "120", None),
     "VERI_UNIT_BUDGET": ("10", "10", None),

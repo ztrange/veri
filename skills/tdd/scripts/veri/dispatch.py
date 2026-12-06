@@ -49,7 +49,9 @@ USAGE = ("usage: dispatch.sh [--target <N>]  (N a whole number >= 0; --target 0 
          "the main working tree (.tdd/role-dev-<lane>.state under a VERI_LABEL of ready-for-agent:<lane>): its last n= "
          "line (a whole number, or auto: floor((T - W_other)/d), at least 1, at most live + the launchable queue), "
          "overridden by an unexpired timed-n line, and each override line pulls the issue it names to the front; "
-         "exit 2 if that file is unreadable, has no n= line, or has a malformed n=, timed-n or override line)")
+         "exit 2 if that file is unreadable, has no n= line, or has a malformed n=, timed-n or override line; "
+         "at its first poll, then at most once per VERI_RELEASE_PARKS_INTERVAL seconds (default 300), it releases, as "
+         "release-issue.sh does, each parked issue whose Blocked by: issues have all closed)")
 
 
 solvable_issues = watch_runs.solvable_issues
@@ -94,6 +96,8 @@ class State:
         self.holding = []  # the runs this poll holds for a silent-exit decision: never called stalled meanwhile
         self.held_at = None  # the clock() time the queue last had nothing launchable
         self.conductors = {}  # issue: the conductor identity last seen while the run was live
+        self.parks_released_at = None  # the clock() time of the last release of ready parks; None before the first
+        self.parks_held = set()  # the parks a release found claimed by another lane: never retried in this process
 
 
 def _merge_failed(state, world):
@@ -423,11 +427,30 @@ def _lower_n(state, world, cases):
     return old, new
 
 
+def _release_ready_parks(state, world):
+    """Releases the parks whose blockers have all closed, so none waits on an agent step: at the first poll, then at
+    most once per VERI_RELEASE_PARKS_INTERVAL seconds, since each release costs gh calls (1 + 3 per park) and dispatch
+    polls every few seconds. A release that exits non-zero prints its one stderr line and is retried at the next
+    release, save one another lane's claim refused: that park is held, never retried in this process, its line
+    printed once."""
+    if state.parks_released_at is not None and world.clock() - state.parks_released_at < release_parks_interval():
+        return
+    state.parks_released_at = world.clock()
+    for issue, line, held in world.release_ready_parks(frozenset(state.parks_held)):
+        if held:
+            state.parks_held.add(issue)
+        world.complain(line)
+
+
+def release_parks_interval():
+    return int(tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True))
+
+
 def step(state, world):
     """One poll: (state, exit code), the code None while dispatch keeps watching. Each line is printed through
-    world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. Every poll
-    first releases the parks whose blockers have all closed, so none waits on an agent step."""
-    world.release_ready_parks()
+    world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. A poll
+    first releases the parks whose blockers have all closed, when its interval is due (_release_ready_parks)."""
+    _release_ready_parks(state, world)
     live = world.live_runs()
     if state.logged is None:
         # a run an earlier call already reported is neither watched nor called stalled
@@ -484,6 +507,10 @@ def main(argv, world=None):
         return 2
     if not tunables.parses("VERI_QUEUE_POLLS", tunables.get("VERI_QUEUE_POLLS", unless_empty=True)):
         world.complain("dispatch.sh: VERI_QUEUE_POLLS must be a whole number of at least 2\n")
+        return 2
+    interval = tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True)
+    if not (interval.isascii() and tunables.parses("VERI_RELEASE_PARKS_INTERVAL", interval)):
+        world.complain("dispatch.sh: VERI_RELEASE_PARKS_INTERVAL must be a whole number of seconds\n")
         return 2
     if not tunables.parses("VERI_CONDUCTOR_TEST_WORKERS", tunables.get("VERI_CONDUCTOR_TEST_WORKERS")):
         world.complain("dispatch.sh: VERI_CONDUCTOR_TEST_WORKERS must be a whole number of at least 1\n")

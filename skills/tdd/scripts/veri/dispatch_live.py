@@ -1,7 +1,9 @@
 """dispatch.sh's real World, the adapter its loop asks of the outside, with the helpers only it uses. It never imports
 dispatch: each method looks its helper up in the namespace dispatch.py hands dispatch_reads (via), so a patch of the
 name on dispatch (`dispatch.wait`, `dispatch.launch`, ...) still takes effect."""
+import contextlib
 import glob
+import io
 import os
 import subprocess
 import sys
@@ -71,14 +73,37 @@ def occupants(directory, run=subprocess.run):
     return [pid for pid in done.stdout.split() if pid != str(os.getpid())]
 
 
-def release_ready_parks():
+TAKEN_ELSEWHERE = "another lane's claim"
+
+
+def release_ready_parks(held=frozenset()):
     """Releases, as release-issue.sh does, every parked issue whose `Blocked by:` issues have all closed
     (parked-issues.sh's fifth field `ready`), so a dispatch pass leaves no ready park for an agent step to miss. A park
-    with a blocker still open (`waiting`) or none (`-`, a question park) stays parked."""
+    with a blocker still open or unread (`waiting`) or none (`-`, a question park) stays parked, and so does one in
+    <held>. Answers [(issue, stderr line, held)] per release that exited non-zero, none raised: `held` when another
+    lane's `taken:` claim refused it (the line is release-issue.sh's own), else the line says it is retried at the next
+    release."""
+    failed = []
+
     def take(record):
-        if record[4] == "ready":
-            release_issue.released(str(record[0]))
+        issue = str(record[0])
+        if record[4] != "ready" or issue in held:
+            return
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            code = release_issue.released(issue)
+        if code == 0:
+            return
+        lines = said.getvalue().splitlines()
+        taken = next((line for line in lines if TAKEN_ELSEWHERE in line), None)
+        if taken is not None:
+            failed.append((issue, taken + "\n", True))
+            return
+        why = lines[-1] if lines else "no stderr"
+        failed.append((issue, "dispatch.sh: release-issue.sh %s exited %d, retried at the next release: %s\n"
+                       % (issue, code, why), False))
     parked_issues.each_record(take)
+    return failed
 
 
 def lane():
@@ -274,8 +299,9 @@ class World:
         return [w[1] for w in words if len(w) >= 2 and w[0] == "launched" and w[1].isascii() and w[1].isdigit()]
 
     # acting
-    def release_ready_parks(self):
-        via("release_ready_parks")()
+    def release_ready_parks(self, held):
+        """dispatch_live.release_ready_parks(<held>): the releases that exited non-zero."""
+        return via("release_ready_parks")(held)
 
     def launch(self, issue):
         """Launch <issue>'s run and append its `launched <n> <time>` line to dispatch.log."""
