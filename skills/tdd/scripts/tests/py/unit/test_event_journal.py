@@ -27,9 +27,10 @@ def test_event_line_is_appended_byte_for_byte_to_the_journal_while_events_jsonl_
     assert journal.read_bytes() == per_run
 
 
-def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path):
+def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path, monkeypatch):
     import importlib
     event = importlib.import_module("veri.event")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
     config = '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n'
     clones = []
     for name in ("via-mark", "via-mark-at"):
