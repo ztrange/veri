@@ -464,11 +464,11 @@ def test_4852_a_graded_unit_path_named_only_outside_the_acceptance_criteria_exit
     issue = tmp_path / "issue.md"
     issue.write_text(
         "## Problem\n\n- [ ] `CLAUDE.md` misstates the widget rule.\n\n"
-        "## Acceptance criteria\n\n- [ ] The widget rule holds.\n")
+        "## Requirements\n\nNo new rows.\n\n## Acceptance criteria\n\n- [ ] The widget rule holds.\n")
 
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
-    assert (code, err) == (0, ""), (code, out, err)
+    assert (code, err) == (0, ""), ("named only under Problem", code, out, err)
 
 
 def test_4852_a_body_with_a_taken_number_an_unheaded_criterion_unit_and_a_skill_edit_unit_with_no_heading_exits_2_once_naming_all_three(tmp_path, run_cli):
