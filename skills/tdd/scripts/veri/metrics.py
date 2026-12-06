@@ -42,6 +42,7 @@ from event_log import read_events
 from ledger import decode_ledger, ledger_steps
 from metrics_pricing import priced_turns, usage_dollars
 from prices import PRICES, family
+from prices import cache_write_tokens as cache_write_tokens
 
 FAMILIES_TOTAL = "Total"
 COMMENT_FAMILIES = [
