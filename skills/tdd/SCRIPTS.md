@@ -395,6 +395,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   nothing is appended, and a transcript with no priced usage appends nothing and creates no file. It always exits
   **0**, since a `Stop` hook's exit 2 would block the session: an unreadable payload, a missing or unreadable
   transcript, an unwritable directory or any other failure appends nothing and writes at most one line to stderr.
+  The lines are cumulative, so a file's last line is its session's total; no reader sums or subtracts a session's
+  lines, nor splits them by `issues`, to give a per-issue cost. A session's file is named after the hook payload's
+  `session_id`, so work resumed in a new session (a `/vdev --resume` handoff) writes a new file, and a piece of work's
+  total over several sessions is the sum of each file's last line. Each line prices the session's whole transcript, so
+  spend in the session before `/vdev` was invoked is counted in it.
 - `$S/over-budget.sh <tier> <seconds> <usual>` — say whether one recorded test-command run
   was slow enough to be worth a word: **exit 0** = over budget, **exit 1** = not, **exit 2** =
   `VERI_UNIT_BUDGET` or `VERI_TIME_WARN_RATIO` cannot be read (the same misconfiguration
