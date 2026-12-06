@@ -404,63 +404,96 @@ def sweep_dead_runs(run_state):
 Collectors = collections.namedtuple("Collectors", "unread results records")
 
 
-def conduct(text, issue, env, claim=None):
+def prepare_environment(env):
     strip_session_env(env)
     env.pop("VERI_NEW_SKILL", None)
     env.pop("FORCE_PROMPT_CACHING_5M", None)
     env.pop("VERI_EVENT_STRICT", None)
     env["SHELL"] = env["CLAUDE_CODE_SHELL"] = shutil.which("bash")
+
+
+def install_handlers(collectors, terminated):
+    return {sig: signal.signal(sig, handler) for sig, handler in (
+        (signal.SIGPIPE, lambda *_: collectors.unread.append(True)),
+        (signal.SIGTERM, lambda *_: terminated.append(True)),
+        (signal.SIGINT, lambda *_: None),
+        (signal.SIGHUP, lambda *_: None))}
+
+
+def launch_and_relay(text, issue, env, claim, binary, collectors):
+    read_end, write_end = os.pipe()
+    sys.stdout.flush()
+    terminal = os.dup(1)
+    reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, collectors),
+                              daemon=True)
+    reader.start()
+    os.dup2(write_end, 1)
+    recorded_read, recorded_write = os.pipe()
+    try:
+        pid_file = pid_file_path(issue)
+        os.makedirs(os.path.dirname(pid_file), exist_ok=True)
+        if claim is not None:
+            claim.keep_directories()
+
+        def record_pid():
+            recorded = pids.record(pid_file, os.getpid())
+            os.write(recorded_write, recorded.encode())
+            event.mark(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue)),
+                       "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1]])
+        return subprocess.run([binary, "-p", "--output-format", "stream-json",
+                               "--verbose"] + context_limits() + [
+                               "--permission-mode", "bypassPermissions", "--model",
+                               conductor_model()],
+                              input=text, env=env, preexec_fn=record_pid).returncode
+    finally:
+        os.close(recorded_write)
+        with os.fdopen(recorded_read, "rb") as recorded:
+            ours = recorded.read()
+        if ours and claim is not None:
+            claim.hand_off()
+        try:
+            with open(pid_file, "rb") as handle:
+                if handle.read() == ours:
+                    os.remove(pid_file)
+        except FileNotFoundError:
+            pass
+        os.dup2(terminal, 1)
+        os.close(write_end)
+        reader.join()
+        os.close(terminal)
+
+
+def handle_verdict(issue, result):
+    posted = verdict_posted(issue) if result is not None and not closed(issue) else True
+    if posted is None:
+        sys.stderr.write("run-conductor: no answer reading the comments of issue #%s; no needs-user bail written\n"
+                         % issue)
+        return 2
+    if not posted:
+        if event.mark(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue)),
+                      "bail", ["cause=needs-user"]) != 0:
+            return 2
+        event.state_labels(b"bail", issue)
+        paragraphs = [p for p in result.split("\n\n") if p.strip()]
+        quoted = "\n".join("> " + line for line in (paragraphs[-1] if paragraphs else "").strip().splitlines())
+        try:
+            github.gh_issue_comment(
+                issue, github.published("needs-user: the conductor stopped without a verdict.\n\n" + quoted))
+        except github.NoAnswer:
+            sys.stderr.write("run-conductor: needs-user comment on issue #%s was refused by GitHub\n" % issue)
+    return None
+
+
+def conduct(text, issue, env, claim=None):
+    prepare_environment(env)
     binary = tunables.claude_bin()
     event.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
     collectors = Collectors([], [], [])
     result = None
     terminated = []
-    previous = {sig: signal.signal(sig, handler) for sig, handler in (
-        (signal.SIGPIPE, lambda *_: collectors.unread.append(True)),
-        (signal.SIGTERM, lambda *_: terminated.append(True)),
-        (signal.SIGINT, lambda *_: None),
-        (signal.SIGHUP, lambda *_: None))}
+    previous = install_handlers(collectors, terminated)
     try:
-        read_end, write_end = os.pipe()
-        sys.stdout.flush()
-        terminal = os.dup(1)
-        reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, collectors),
-                                  daemon=True)
-        reader.start()
-        os.dup2(write_end, 1)
-        recorded_read, recorded_write = os.pipe()
-        try:
-            pid_file = pid_file_path(issue)
-            os.makedirs(os.path.dirname(pid_file), exist_ok=True)
-            if claim is not None:
-                claim.keep_directories()
-
-            def record_pid():
-                recorded = pids.record(pid_file, os.getpid())
-                os.write(recorded_write, recorded.encode())
-                event.mark(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue)),
-                           "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1]])
-            code = subprocess.run([binary, "-p", "--output-format", "stream-json",
-                                   "--verbose"] + context_limits() + [
-                                   "--permission-mode", "bypassPermissions", "--model",
-                                   conductor_model()],
-                                  input=text, env=env, preexec_fn=record_pid).returncode
-        finally:
-            os.close(recorded_write)
-            with os.fdopen(recorded_read, "rb") as recorded:
-                ours = recorded.read()
-            if ours and claim is not None:
-                claim.hand_off()
-            try:
-                with open(pid_file, "rb") as handle:
-                    if handle.read() == ours:
-                        os.remove(pid_file)
-            except FileNotFoundError:
-                pass
-            os.dup2(terminal, 1)
-            os.close(write_end)
-            reader.join()
-            os.close(terminal)
+        code = launch_and_relay(text, issue, env, claim, binary, collectors)
         result = collectors.results[-1] if collectors.results else None
         record_conductor_usage(issue, collectors.records)
     except FileNotFoundError:
@@ -478,23 +511,10 @@ def conduct(text, issue, env, claim=None):
             pass
     if code < 0:
         return 128 - code
-    posted = verdict_posted(issue) if code == 0 and result is not None and not closed(issue) else True
-    if posted is None:
-        sys.stderr.write("run-conductor: no answer reading the comments of issue #%s; no needs-user bail written\n"
-                         % issue)
-        return 2
-    if not posted:
-        if event.mark(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue)),
-                      "bail", ["cause=needs-user"]) != 0:
-            return 2
-        event.state_labels(b"bail", issue)
-        paragraphs = [p for p in result.split("\n\n") if p.strip()]
-        quoted = "\n".join("> " + line for line in (paragraphs[-1] if paragraphs else "").strip().splitlines())
-        try:
-            github.gh_issue_comment(
-                issue, github.published("needs-user: the conductor stopped without a verdict.\n\n" + quoted))
-        except github.NoAnswer:
-            sys.stderr.write("run-conductor: needs-user comment on issue #%s was refused by GitHub\n" % issue)
+    if code == 0:
+        failed = handle_verdict(issue, result)
+        if failed is not None:
+            return failed
     return 141 if code == 0 and collectors.unread else code
 
 
