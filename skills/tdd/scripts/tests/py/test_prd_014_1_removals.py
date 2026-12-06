@@ -76,6 +76,23 @@ def test_sweep_exclusions_still_find_a_non_requirements_file_naming_the_dash_wor
     assert found.returncode == 0 and "skills/x/NOTES.md" in found.stdout
 
 
+@pytest.mark.process("git: init, add and git grep in a throwaway repository")
+def test_sweep_exclusions_still_find_a_look_alike_of_requirements_md_naming_the_dash_word(tmp_path):
+    names = ["REQUIREMENTS.md.bak", "NOT_REQUIREMENTS.md"]
+    for name in names:
+        look_alike = tmp_path / "skills" / "x" / name
+        look_alike.parent.mkdir(parents=True, exist_ok=True)
+        look_alike.write_text(f"see the {DASH} page\n")
+    for argv in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", "-C", str(tmp_path), *argv], check=True, capture_output=True)
+    found = subprocess.run(
+        ["git", "-C", str(tmp_path), "grep", "-iE", DASH, "--", ".", *SWEEP_EXCLUSIONS],
+        capture_output=True, text=True,
+    )
+    assert found.returncode == 0
+    assert all(f"skills/x/{name}" in found.stdout for name in names)
+
+
 def test_invisible_work_suite_samples_never_use_the_removed_page_name():
     text = ((SCRIPTS / "tests/py/unit/test_invisible_work.py").read_text()
             + (SCRIPTS / "tests/py/test_invisible_work_process.py").read_text())
