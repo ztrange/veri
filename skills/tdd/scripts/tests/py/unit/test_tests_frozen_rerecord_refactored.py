@@ -477,7 +477,7 @@ def test_rerecord_refactored_exits_2_naming_the_record_when_writing_it_raises_26
     monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
     monkeypatch.chdir(tmp_path)
 
-    code = tests_frozen.rerecord_refactored(PLAN_LEDGER, green, tests_frozen._check_earlier)
+    code = tests_frozen.rerecord_refactored(PLAN_LEDGER, green, lambda *args, **kwargs: 0)
 
     assert (code, record.name in capfd.readouterr().err, record.read_bytes() == old) == (2, True, True)
 
