@@ -2613,6 +2613,22 @@ def test_main_launches_an_issue_naming_only_requirements_md_and_graded_paths_cha
     assert (launches, capsys.readouterr().out) == (["12"], "")
 
 
+def test_main_still_skips_an_issue_naming_a_module_an_open_run_draft_pr_changes_beside_index_files_it_also_changes_naming_the_module_issue_5277(
+        monkeypatch, capsys, tmp_path, dispatch):
+    readme, scripts, module = "skills/tdd/scripts/veri/README.md", "skills/tdd/SCRIPTS.md", "skills/tdd/scripts/veri/dispatch.py"
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["12", "15"], {}, None)
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-other", "headRefOid": "aaa"}],
+                        {"12": f"Update `{readme}`, `{scripts}` and `{module}`.\n", "15": "Nothing named.\n"},
+                        {90: [readme, scripts, module]})
+
+    with pytest.raises(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == (["15"], f"skip 12 {module} https://github.com/o/r/pull/90\n")
+
+
 def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everything_overlaps_yet_reports_a_conductor_exit_on_the_next_pass_issue_3478(
         monkeypatch, tmp_path, dispatch):
     times = [0, 10, 70, 80, 90]
