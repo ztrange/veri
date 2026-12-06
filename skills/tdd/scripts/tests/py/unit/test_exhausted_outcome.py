@@ -471,3 +471,25 @@ def test_4996_fix_exits_2_printing_nothing_and_naming_the_line_when_a_fix_sits_b
 
     assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
         2, "", f"exhausted-outcome.sh: a FIX: line sits beside another answer: {other}\n")
+
+
+def test_5267_fix_prints_the_statement_then_every_continuation_line_as_written_never_the_first_line_alone(run_cli, exhausted_outcome):
+    report = ("STATEMENT: x\n"
+              "FIX: change foo to return 3\n"
+              "  and also update bar to call foo twice\n"
+              "- then rename baz\n")
+
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
+        0, "change foo to return 3\n  and also update bar to call foo twice\n- then rename baz\n", "")
+
+
+def test_5267_fix_continuation_ends_at_a_blank_line_so_a_later_line_is_not_printed_and_a_new_fix_line_starts_a_statement(run_cli, exhausted_outcome):
+    report = ("FIX: change foo\n"
+              "  and update bar\n"
+              "\n"
+              "NOTE: later\n"
+              "FIX: second\n"
+              "  more second\n")
+
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
+        0, "change foo\n  and update bar\nsecond\n  more second\n", "")
