@@ -60,7 +60,11 @@ which file it sits in:
   logic to where it belongs.
 - **cosmetic** — rewords, re-cites, reflows or re-comments, without removing duplication
   and without changing an identifier or a structure.
-- **test-only** — any transform that would change only files under a `tests/` directory.
+- **test-only** — any transform that would change only test files: files veri's test-path rule
+  (`case_reader.is_test_path`) names, wherever they sit: a path under a `tests/` directory,
+  `*.test.*`, JS/TS `*.spec.*`, Go `*_test.go`, and Python `test_*.py` or `*_test.py`, save in
+  veri's own tree a path starting `skills/tdd/scripts/tests/leg/` or `skills/tdd/scripts/veri/`,
+  which is production.
   Report it on a `CANDIDATES: test-only | <transform>` line, never on a `CANDIDATES: structural` one.
 - **out-of-scope** — a structural transform outside the issue's bounds or ruled out by its spec.
   Report it on a `CANDIDATES: out-of-scope | <transform>` line instead of a `CANDIDATES: structural` one,
