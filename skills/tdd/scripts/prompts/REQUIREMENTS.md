@@ -226,7 +226,7 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| AW1 | The fragment names `affected-suites.sh HEAD` as what prints the test files for the leaf's change, the test files covering the files it changed, and says it reads `HEAD` to the working tree, untracked files included. (First three lines.) | The uncommitted change is what selects the test files. |
+| AW1 | The fragment names `{{AFFECTED_SUITES}} HEAD` as what prints the test files for the leaf's change, the test files covering the files it changed, and says it reads `HEAD` to the working tree, untracked files included. (First three lines.) | The uncommitted change is what selects the test files. |
 | AW2 | The fragment tells the leaf, for that reason, to build no commit, stash or worktree to name a range; it ends mid-sentence ("to name a range"), and the including prompt's sentence continues after it. (Last two lines.) | A commit, stash or worktree made only to name a range is wasted work, and a stash is unsafe. |
 | AW3 | The fragment names the test files covering the leaf's changed files as the only run beyond the fast command, not a separate `affected` tier. | One definition of what a leaf runs. |
 
