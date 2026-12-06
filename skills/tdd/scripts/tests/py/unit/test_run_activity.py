@@ -78,3 +78,15 @@ def test_a_run_with_no_journal_reads_as_running_with_zero_cost(tmp_path):
     a = run_activity.activity(str(run))
 
     assert (a.state, a.attempts, a.dollars, a.tokens, a.phase) == ("running", 0, 0, 0, "")
+
+
+def test_activity_of_a_run_whose_only_event_has_no_ts_is_returned_5246(tmp_path):
+    run_activity = importlib.import_module("veri.run_activity")
+    run = tmp_path / "wt" / "rv5239"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"event": "reroute", "issue": "", "step": "", "kind": "red"}) + "\n")
+
+    a = run_activity.activity(str(run))
+
+    assert isinstance(a, run_activity.Activity)
