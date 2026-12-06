@@ -128,8 +128,12 @@ its decisions: **carried**, **overturned** (with the reason), or **open**.
 A plan is finished when a fresh session could file from it: the issue points at a spec on the
 default branch, or holds the rows itself.
 
-A spec still on an unmerged PR is reported as **unfinished**. The PR merges only when the human
-says so.
+A spec still on an unmerged PR is reported as **unfinished**.
+
+The planning session merges the spec PR itself, once its checks are green and without asking
+for a merge say-so, when the human approved every decision the spec carries (answered in the
+grilling, or by accepting the recommendations). A spec PR carrying a decision the human did
+not approve, or a decision recorded as **open**, waits for the human's say-so.
 
 A PRD issue that is not itself the work carries no opt-in label.
 
