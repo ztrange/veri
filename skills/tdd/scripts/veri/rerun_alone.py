@@ -28,8 +28,9 @@ def rerun(alone_cmd, red_file):
     """Rerun each test target the red output at `red_file` names alone, through `alone_cmd`.
 
     Answers 0 after appending a suite-flake event when every target passes alone, 1 when
-    none is named or one stays red, else the event append's own nonzero code. The targets'
-    output goes to the inherited streams; this function prints nothing itself.
+    none is named or one stays red, 2 when a red one's output says "no runner owns", else
+    the event append's own nonzero code. Each target's output is passed on to stdout and
+    stderr once its run ends; this function prints nothing of its own.
     Raises OSError when `red_file` cannot be opened.
     """
     with open(red_file, errors="replace") as red:
@@ -38,7 +39,15 @@ def rerun(alone_cmd, red_file):
     if not targets:
         return 1
     cmd = alone_cmd if '"$1"' in alone_cmd else alone_cmd + ' "$1"'
-    still_red = [f for f in targets if subprocess.run(["sh", "-c", cmd, "sh", under_subdirectory(f)]).returncode]
+    still_red = []
+    for target in targets:
+        alone = subprocess.run(["sh", "-c", cmd, "sh", under_subdirectory(target)], capture_output=True)
+        sys.stdout.buffer.write(alone.stdout)
+        sys.stderr.buffer.write(alone.stderr)
+        if alone.returncode:
+            still_red.append(alone.stdout + alone.stderr)
+    if any(b"no runner owns" in output for output in still_red):
+        return 2
     if still_red:
         return 1
     return event.append("", {}, "suite-flake", ["files=" + ",".join(targets)])
