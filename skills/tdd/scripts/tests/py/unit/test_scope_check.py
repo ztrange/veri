@@ -639,3 +639,23 @@ def test_4709_a_step_only_quoting_skill_edit_in_its_prose_is_not_refused_though_
     code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
 
     assert (code, err) == (0, "")
+
+
+def test_5308_a_graded_twin_step_adding_a_bail_cause_passes_silently_with_no_skill_edit_step_and_no_requirements_section(
+    tmp_path, run_cli, scope_check
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    ledger = tdd / "issue-5308.md"
+    ledger.write_text(
+        "- [ ] add the cause `near-duplicates-failed` to `veri/event_table.py`'s `bail` cause list, "
+        "`classify_bail.CATEGORIES` and the `bail` row of `skills/tdd/JOURNAL.md`, "
+        "pinned equal by `unit/test_event_table.py` "
+        "⟦graded-twin: skills/tdd/JOURNAL.md⟧ ⟦criterion 1⟧\n",
+        encoding="utf-8",
+    )
+    (tdd / "issue-5308-spec.md").write_text("## What happened\n\nA bail cause is added.\n", encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (0, "")
