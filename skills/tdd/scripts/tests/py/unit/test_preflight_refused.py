@@ -125,12 +125,12 @@ def test_2481_c_a_second_refusal_of_a_refused_run_writes_no_event_posts_no_comme
     run = main / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
 
-    first = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
-    second = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
+    first = run_cli(preflight_refused, ["7", "full-tier baseline red", "make test exited 1"], cwd=main)
+    second = run_cli(preflight_refused, ["7", "full-tier baseline red", "make test exited 1"], cwd=main)
     events = [json.loads(text) for text in (run / ".tdd" / "events.jsonl").read_text().splitlines()]
 
     assert (first[0], second[0]) == (0, 3)
-    assert [e["check"] for e in events] == ["full-tier baseline red"]
+    assert [(e["check"], e["detail"]) for e in events] == [("full-tier baseline red", "make test exited 1")]
     assert [body.splitlines()[0] for _, body in posted] == ["### ⛔ Preflight refused — full-tier baseline red"]
 
 
