@@ -425,6 +425,7 @@
 | RF79 | Sub-step 1's code block runs `$S/near-duplicates.sh "$step_green"` into a file under `.tdd/` after `refactor-touched.sh` and passes that file to `build-develop-prompt.sh refactor` as its last argument; the prose under the block says exit 3 is no pair and the leaf is still launched, and exit 2 is a **bail** as a system failure. (Sub-step 1, the code block and the paragraph after it.) | The conductor's own route and `refactor-half.sh` build the same prompt, and a detector that could not answer is never read as "no duplication". |
 | RF80 | The section no longer says an `add-ledger-step.sh` exit 1 is that call meeting the plan-growth budget nor that texts become owed steps; the loop carries on as it does today (RF33 reworded). | The cap that caused that exit 1 is gone. |
 | RF81 | The *Refactor loop* section runs no `suite-reported.sh` call: the refactor leaf's prompt asks for no `SUITE:` line, so its wait exits 0 straight into verify-refactor and nothing checks the report for that line. | A conductor that ran `suite-reported.sh` after the refactor leaf would exit 2 on a report that owes no `SUITE:` line and bail a correct step. |
+| RF82 | The Refactor loop's sub-step 1 prose names the bail cause `BAIL.md` gives a `near-duplicates.sh` exit 2, not only "a system failure". (Sub-step 1, the paragraph after the code block.) | A bail whose cause the prose leaves unnamed is labelled by the conductor's guess. |
 
 ## skills/tdd/SKILL.md#A `⟦diff-checked⟧` step — develop-diff, then verify-diff (blind)
 
