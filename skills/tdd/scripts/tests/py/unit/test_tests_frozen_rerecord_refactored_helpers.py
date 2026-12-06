@@ -1238,3 +1238,14 @@ def test_rerecord_refactored_skips_a_jest_case_whose_refactor_moved_its_expect_l
     _, err, checked = _ts_rerecorded(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, inline, extracted)
 
     assert (_skip_lines(err, TS_SUITE + " x"), checked[0]) == (1, 1)
+
+
+def test_rerecord_refactored_then_check_earlier_exits_0_printing_no_skipped_for_a_jest_case_whose_expect_lines_the_refactor_moved_into_a_typed_arrow_const_helper_5268(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    inline = "test('x', () => {\n  const r = run();\n  expect(r.a).toBe(1);\n  expect(r.b).toBe(2);\n});\n"
+    extracted = ("test('x', () => {\n  const r = run();\n  checkAB(r);\n});\n\n"
+                 "const checkAB = (r: R): void => {\n  expect(r.a).toBe(1);\n  expect(r.b).toBe(2);\n};\n")
+
+    code, err, checked = _ts_rerecorded(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, inline, extracted)
+
+    assert (code, err, checked) == (0, "", (0, ""))
