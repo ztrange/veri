@@ -504,3 +504,12 @@ def test_5267_fix_continuation_ends_at_a_whitespace_only_line_so_a_later_line_is
 
     assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
         0, "change foo\n  and update bar\n", "")
+
+
+@pytest.mark.parametrize("report, other", [
+    ("SPLIT: a\nFIX: b\n", "SPLIT: a"),
+    ("FIX: b\n\nNEEDS_USER: q\n", "NEEDS_USER: q"),
+], ids=["other_answer_before_the_fix_line", "other_answer_after_a_blank_line"])
+def test_5267_fix_exits_2_printing_nothing_and_naming_the_line_when_the_other_answer_is_no_continuation_of_the_fix(run_cli, exhausted_outcome, report, other):
+    assert run_cli(exhausted_outcome, ["--fix"], stdin=report) == (
+        2, "", f"exhausted-outcome.sh: a FIX: line sits beside another answer: {other}\n")
