@@ -21,6 +21,7 @@ import pinned_scripts
 import requirements
 import run_dir
 import run_pins
+import run_records as run_records
 from skill_pin import Snapshot as Snapshot
 from skill_pin import adopt_carried_pin as adopt_carried_pin
 from skill_pin import carried_pin as carried_pin
