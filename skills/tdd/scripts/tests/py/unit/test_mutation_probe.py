@@ -356,7 +356,7 @@ def test_5039_main_skips_the_control_run_when_the_green_record_holds_the_command
     target = tmp_path / "target.py"
     target.write_bytes(original)
     monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
-    green_record.write(str(tmp_path), "changed", ["check"], "a" * 40, green_record.lock(str(tmp_path)), "1 passed\n")
+    green_record.write(str(tmp_path), green_record.RunKey("changed", ["check"], green_record.lock(str(tmp_path))), "a" * 40, "1 passed\n")
     held = []
 
     def exit_code(line, **kwargs):
@@ -389,7 +389,7 @@ def test_5039_main_makes_its_control_run_first_when_no_green_record_matches_the_
         Path(green_record.path(str(tmp_path))).write_text('{"tree": "' + "a" * 40 + '", "records": {"[": {"exit": 0}}}')
     elif record is not None:
         sha, command, digest = record
-        green_record.write(str(tmp_path), "changed", command, sha, digest, "1 passed\n")
+        green_record.write(str(tmp_path), green_record.RunKey("changed", command, digest), sha, "1 passed\n")
     held = []
 
     def exit_code(line, **kwargs):
@@ -415,7 +415,7 @@ def test_5039_main_exits_2_naming_the_unmutated_file_and_makes_no_mutated_run_wh
     monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
     if record is not None:
         sha, command, digest = record
-        green_record.write(str(tmp_path), "changed", command, sha, digest, "1 passed\n")
+        green_record.write(str(tmp_path), green_record.RunKey("changed", command, digest), sha, "1 passed\n")
     held = []
 
     def exit_code(line, **kwargs):
@@ -445,7 +445,7 @@ def test_5039_main_reads_the_green_record_under_the_main_checkouts_venv_lock_dig
     target = tmp_path / "target.py"
     target.write_bytes(original)
     monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40 if target.read_bytes() == original else "b" * 40)
-    green_record.write(str(tmp_path), "changed", ["check"], "a" * 40, digest if recorded_lock else None, "1 passed\n")
+    green_record.write(str(tmp_path), green_record.RunKey("changed", ["check"], digest if recorded_lock else None), "a" * 40, "1 passed\n")
     seen = []
 
     def exit_code(line, **kwargs):
@@ -503,7 +503,7 @@ def test_5185_probe_mutated_run_drops_the_tree_audits(run_cli, fake_processes, m
     ]
     command = ["make", "test", "TESTS=" + " ".join(paths)]
     monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
-    green_record.write(str(tmp_path), "changed", command, "a" * 40, green_record.lock(str(tmp_path)), "1 passed\n")
+    green_record.write(str(tmp_path), green_record.RunKey("changed", command, green_record.lock(str(tmp_path))), "a" * 40, "1 passed\n")
     fake = fake_processes.answers({"make": (1, "", "")})
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", *command])
     kept = f"{tests}/unit/test_session_cost.py {tests}/test_session_cost_process.py"
@@ -526,7 +526,7 @@ def test_5185_probe_mutated_run_keeps_a_command_naming_only_tree_audits_unchange
     ]
     command = ["make", "test", "TESTS=" + " ".join(paths)]
     monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
-    green_record.write(str(tmp_path), "changed", command, "a" * 40, green_record.lock(str(tmp_path)), "1 passed\n")
+    green_record.write(str(tmp_path), green_record.RunKey("changed", command, green_record.lock(str(tmp_path))), "a" * 40, "1 passed\n")
     fake = fake_processes.answers({"make": (1, "", "")})
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", *command])
     assert (code, fake.argvs) == (0, [command]), err

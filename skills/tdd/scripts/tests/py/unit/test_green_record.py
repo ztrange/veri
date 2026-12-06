@@ -17,10 +17,10 @@ def _held(tmp_path):
 
 
 def test_issue_4860_writing_a_record_for_a_tree_removes_every_other_trees_records(tmp_path, green_record):
-    green_record.write(str(tmp_path), "fast", ["make", "unit"], "a" * 40, None, "old fast\n")
-    green_record.write(str(tmp_path), "changed", ["make", "test", "TESTS=t"], "a" * 40, None, "old changed\n")
+    green_record.write(str(tmp_path), green_record.RunKey("fast", ["make", "unit"], None), "a" * 40, "old fast\n")
+    green_record.write(str(tmp_path), green_record.RunKey("changed", ["make", "test", "TESTS=t"], None), "a" * 40, "old changed\n")
 
-    green_record.write(str(tmp_path), "fast", ["make", "unit"], "b" * 40, None, "new fast\n")
+    green_record.write(str(tmp_path), green_record.RunKey("fast", ["make", "unit"], None), "b" * 40, "new fast\n")
 
     assert _held(tmp_path) == {"tree": "b" * 40, "records": {
         json.dumps(["fast", ["make", "unit"], None]): {"exit": 0, "text": "new fast\n"}}}
@@ -28,12 +28,12 @@ def test_issue_4860_writing_a_record_for_a_tree_removes_every_other_trees_record
 
 def test_issue_4860_writing_a_record_keeps_the_same_trees_records_under_another_tier_or_command(tmp_path, green_record):
     top = str(tmp_path)
-    green_record.write(top, "fast", ["make", "unit"], "a" * 40, "f" * 64, "fast\n")
-    green_record.write(top, "fast", ["make", "unit", "-x"], "a" * 40, "f" * 64, "fast x\n")
+    green_record.write(top, green_record.RunKey("fast", ["make", "unit"], "f" * 64), "a" * 40, "fast\n")
+    green_record.write(top, green_record.RunKey("fast", ["make", "unit", "-x"], "f" * 64), "a" * 40, "fast x\n")
 
-    green_record.write(top, "changed", ["make", "test", "TESTS=t"], "a" * 40, "f" * 64, "changed\n")
+    green_record.write(top, green_record.RunKey("changed", ["make", "test", "TESTS=t"], "f" * 64), "a" * 40, "changed\n")
 
-    found = [green_record.find(top, tier, command, "a" * 40, "f" * 64) for tier, command in (
+    found = [green_record.find(top, green_record.RunKey(tier, command, "f" * 64), "a" * 40) for tier, command in (
         ("fast", ["make", "unit"]), ("fast", ["make", "unit", "-x"]), ("changed", ["make", "test", "TESTS=t"]))]
     assert found == ["fast\n", "fast x\n", "changed\n"]
 
@@ -47,7 +47,7 @@ def test_issue_4860_a_record_file_not_of_the_records_shape_or_holding_no_exit_0_
     file.parent.mkdir(parents=True)
     file.write_text(content)
 
-    assert green_record.find(str(tmp_path), "fast", ["t"], "a" * 40, None) is None
+    assert green_record.find(str(tmp_path), green_record.RunKey("fast", ["t"], None), "a" * 40) is None
 
 
 def test_issue_4860_the_record_file_of_a_linked_worktree_lies_under_its_main_working_tree(tmp_path, monkeypatch):
@@ -80,7 +80,7 @@ def test_issue_4860_a_missing_git_gives_no_tree(tmp_path, fake_processes, green_
 
 def test_issue_4860_drop_deletes_the_record_file_and_names_it_or_answers_none_when_there_is_none(tmp_path, green_record):
     top = str(tmp_path)
-    green_record.write(top, "fast", ["t"], "a" * 40, None, "x\n")
+    green_record.write(top, green_record.RunKey("fast", ["t"], None), "a" * 40, "x\n")
     file = str(tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json"))
 
     assert (green_record.drop(top), green_record.drop(top)) == (file, None)
@@ -108,3 +108,9 @@ def test_5039_held_green_skips_a_record_key_not_of_the_tier_command_lock_shape_w
     file.write_text(json.dumps({"tree": "a" * 40, "records": {bad_key: {"exit": 0, "text": "x\n"}}}))
 
     assert green_record.held_green(str(tmp_path), ["t"], None) is False
+
+
+def test_issue_5256_a_run_key_gives_the_same_key_string_as_the_three_separate_values(green_record):
+    key = green_record.RunKey("changed", ("make", "test", "TESTS=t"), "f" * 64)
+
+    assert green_record._key(key) == json.dumps(["changed", ["make", "test", "TESTS=t"], "f" * 64])

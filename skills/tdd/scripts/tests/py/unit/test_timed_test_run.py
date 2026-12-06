@@ -693,7 +693,7 @@ def test_issue_4860_a_run_exiting_non_zero_writes_no_record(status, capfd, calls
 def test_issue_4860_a_failing_tree_key_git_call_still_runs_the_command_returns_its_status_and_records_or_reuses_nothing(
         trees, capfd, calls, events, worktree, timed_test_run):
     import green_record
-    green_record.write(os.getcwd(), "fast", ["make", "unit"], None, None, "recorded under no tree\n")
+    green_record.write(os.getcwd(), green_record.RunKey("fast", ["make", "unit"], None), None, "recorded under no tree\n")
     before = worktree.records()
     worktree.trees = list(trees)
     calls.status = lambda args: 0
