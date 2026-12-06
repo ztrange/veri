@@ -158,10 +158,7 @@ def overlap_poll():
 
 def issue_paths(issue):
     """The backticked words of <issue>'s body: the repo paths it names. Read once per dispatch process."""
-    bodies = via("_reads").setdefault("bodies", {})
-    if issue not in bodies:
-        bodies[issue] = answered(f"issue {issue}'s body", github.gh_issue_view, issue, "body")
-    return re.findall(r"`([^`\s]+)`", bodies[issue])
+    return re.findall(r"`([^`\s]+)`", issue_body(issue))
 
 
 def issue_body(issue):
