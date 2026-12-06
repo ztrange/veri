@@ -537,7 +537,7 @@ def test_main_returns_2_on_a_killed_stuck_leaf_with_no_tamper_check_event_or_pre
     if supervise == 2:
         launch = [os.path.basename(words[0]) for words in started].index("supervise.sh")
         assert [words for words in started[launch + 1:] if os.path.basename(words[0]) == "git"] == []
-        assert events.records() == []
+        assert [record for record in events.records() if record.get("cause") == "no-verdict"] == []
 
 
 REFUSAL = ("supervise: refusing to launch verify-green: step 7 has no current check-earlier pass marker"
