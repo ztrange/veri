@@ -386,6 +386,11 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 - `main_file(main, name)`: `<main>/.tdd/<name>`. `worktrees(main)`: `<main>/.tdd/wt`. `worktree(main, issue)`: the run of an issue. `main_of_worktree(run)`: the main tree a `<main>/.tdd/wt/<n>` directory sits under, from the layout alone, `None` for any other directory. `branch_issue(name)`: the issue a run's branch `tdd/<n>-<slug>` names, `None` for any other name.
 - `run_file(run, name)`: `<run>/.tdd/<name>`. `issue_file(run, issue, suffix="")`: `<run>/.tdd/issue-<n><suffix>`. `ledger(run, issue)`: the run's ledger.
 
+## skill_pin
+Which skill snapshot a run executes, decided from files, env and git, with no side effect.
+- `pin_mode(record, released)`: `"first"`, `"env"`, `"released"` or `"resume"` from the run's pin record, `VERI_NEW_SKILL` and the released marker.
+- `skill_snapshot(base, head_rev, record, mode, git=None)`: a `Snapshot(kind, commit, why, message, code)` naming the commit to pin and the effects the caller performs; `run_conductor` imports both names.
+
 ## run_pins
 The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together. The hard-timeout pin is `leaf_timeout`'s.
 - `write_skip_verify(root, issue, listed)`, `skip_verify(issue, *roots, unreadable_raises=False)`: the VERI_SKIP_VERIFY list; an unreadable pin answers `None`, or raises its `OSError` with `unreadable_raises`; the read answers the stripped text of the first root holding the pin, `None` when none does.
