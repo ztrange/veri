@@ -274,6 +274,9 @@ class World:
         return [w[1] for w in words if len(w) >= 2 and w[0] == "launched" and w[1].isascii() and w[1].isdigit()]
 
     # acting
+    def release_ready_parks(self):
+        via("release_ready_parks")()
+
     def launch(self, issue):
         """Launch <issue>'s run and append its `launched <n> <time>` line to dispatch.log."""
         via("launch")(issue)
