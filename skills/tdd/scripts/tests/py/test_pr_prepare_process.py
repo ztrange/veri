@@ -378,5 +378,6 @@ def test_5232_a_rebase_conflicting_beyond_a_graded_file_stops_at_exit_1_listing_
     code, out, err = run_cli(pr_prepare, ["12"], cwd=str(tmp_path), env={**IDENTITY, "VERI_ISSUE": "12"})
 
     assert code == 1 and "rebase-onto-default.sh exit 1" in out + err, out + err
-    assert "GRADED" in out + err and "a.md" in out + err, out + err
+    listed = [line.strip() for line in (out + err).splitlines()]
+    assert "GRADED" in listed and "a.md" in listed, out + err
     assert git("rev-parse", "HEAD", cwd=wt).strip() == pre
