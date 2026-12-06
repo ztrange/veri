@@ -4829,3 +4829,14 @@ def test_main_5033_criterion_2_a_wrong_test_naming_an_own_file_helper_and_the_ow
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
 
     assert (code, stdout) == (0, "repair %s\n" % own), stderr
+
+
+def test_main_5203_criterion_1_prints_missing_not_later_for_a_behaviour_a_later_skill_edit_step_shares_most_words_with(
+        run_cli, tmp_path, monkeypatch):
+    step = "A killed-stuck verifier is reported by its verdict ⟦criterion 1⟧"
+    skill_edit = "BAIL.md names the verdict event of a killed stuck verifier beside its name ⟦skill-edit⟧ ⟦criterion 3⟧"
+    behaviour = "the verdict event of a killed stuck verifier carries the name of the launched verify green leaf"
+
+    code, stdout, stderr = _word_route_4899(run_cli, tmp_path, monkeypatch, behaviour, skill_edit, step=step)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
