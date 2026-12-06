@@ -113,7 +113,7 @@ def bodies_of(text, case):
 
 
 _HELPER_NAME = (r"^(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?(\w+)"
-                r"|const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>)")
+                r"|const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)(?:\s*:\s*[^=\n]+?)?|\w+)\s*=>)")
 
 
 def _named_helpers(text, body, legacy=False, scoped=True):
