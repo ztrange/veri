@@ -146,7 +146,7 @@ def test_rerecord_refactored_whose_closing_check_earlier_fails_restores_two_earl
 def test_rerecord_refactored_exits_2_when_a_restored_record_cannot_be_written_4554(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     green = _tidied_and_stale(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
-    monkeypatch.setattr(tests_frozen, "write_record", lambda path, out: False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "write_record", lambda path, out: False)
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
@@ -474,7 +474,7 @@ def test_rerecord_refactored_exits_2_naming_the_record_when_writing_it_raises_26
             raise OSError(28, "No space left on device", str(name))
         return open(name, mode, *rest, **kwargs)
 
-    monkeypatch.setattr(tests_frozen, "open", refusing_open, raising=False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
     monkeypatch.chdir(tmp_path)
 
     code = tests_frozen.rerecord_refactored(PLAN_LEDGER, green)
