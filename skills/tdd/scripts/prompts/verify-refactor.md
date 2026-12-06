@@ -45,10 +45,12 @@ Render one verdict on the settled result.
    printed no pair. Read both sites of each pair. A pair that meets the catalogue's Duplicated
    Code row and has at least one site outside a `tests/` directory is a REJECT naming Duplicated
    Code and both sites' file and line range, whether or not `{{BASE_SHA}}..HEAD` is empty; a pair
-   that does not meet the row is not a REJECT. A pair whose two sites are both under a `tests/`
-   directory is not a REJECT and does not keep the verdict from PASS: name it in REASON: as a
-   test-only candidate, because the refactor leaf reports test-only transforms and never applies
-   them.
+   that does not meet the row is not a REJECT. A smell whose every site is a test file is not a
+   REJECT and does not keep the verdict from PASS, whether it is a printed pair or one your reading
+   of the catalogue found. A test file is one veri's test-path rule names: a path under a `tests/`
+   directory, or a file named `*_test.go`, `*.test.*`, `*.spec.*`, `test_*.py` or `*_test.py`,
+   wherever it sits. Name the smell in REASON: as a test-only candidate, because the refactor leaf
+   reports test-only transforms and never applies them.
    The settled code must not have smuggled in untested generality — generality is only earned
    through triangulation, not hand-written here.
 3. **A missing case is a flag, not a REJECT.** An obvious unhandled edge case the spec
