@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 import event
+import git as veri_git
 import github_outage
 import pinned_scripts
 import run_dir
@@ -59,7 +60,7 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
 
     An unreadable recorded file reads as "" (which does not resolve). `message` is the exact stderr text.
     """
-    git = git or _git
+    git = git or _in_base
     resolved = git(base, "rev-parse", head_rev,
                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     if resolved.returncode != 0:
@@ -80,8 +81,8 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
     return Snapshot("kept", recorded, "", "", 0)
 
 
-def _git(base, *args, **kwargs):
-    return subprocess.run(["git", "-C", base] + list(args), **kwargs)
+def _in_base(base, *args, **kwargs):
+    return veri_git.git("-C", base, *args, **kwargs)
 
 
 def carried_pin(issue):
@@ -102,7 +103,7 @@ def adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, g
     it is an ancestor of <head_rev> (the skill clone's origin default) in <base>; else "first", with one stderr line
     naming it. refs/veri/* lies outside the default branch's protection, so a pin anyone pushed there is honoured only
     when reviewed code already holds it."""
-    git = git or _git
+    git = git or _in_base
     if git(base, "merge-base", "--is-ancestor", carried, head_rev,
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
