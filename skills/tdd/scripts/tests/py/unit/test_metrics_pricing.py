@@ -1,0 +1,26 @@
+"""veri/metrics_pricing.py: the window edges `priced_turns` keeps."""
+import datetime
+import importlib
+
+STAMP = "2026-11-06T12:00:00+00:00"
+AT = datetime.datetime.fromisoformat(STAMP).timestamp()
+
+
+def one_turn():
+    usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100,
+             "cache_creation_input_tokens": 0}
+    return [{"timestamp": STAMP, "message": {"id": "m1", "model": "claude-opus-4", "usage": usage}}]
+
+
+def priced(since=None, until=None):
+    return importlib.import_module("veri.metrics_pricing").priced_turns(one_turn(), since, until)[0]
+
+
+def test_a_turn_exactly_at_since_is_counted_and_one_before_it_is_not():
+    assert priced(since=AT) == 1
+    assert priced(since=AT + 1) == 0
+
+
+def test_a_turn_exactly_at_until_is_counted_and_one_after_it_is_not():
+    assert priced(until=AT) == 1
+    assert priced(until=AT - 1) == 0
