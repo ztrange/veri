@@ -72,9 +72,12 @@ def occupants(directory, run=subprocess.run):
 
 
 def release_ready_parks():
-    """Releases, as release-issue.sh does, every parked issue parked-issues.sh lists, so a dispatch pass leaves no
-    park for an agent step to miss."""
-    parked_issues.each_record(lambda record: release_issue.released(str(record[0])))
+    """Releases, as release-issue.sh does, every parked issue parked-issues.sh lists save one with a blocker still
+    open (its fifth field `waiting`), so a dispatch pass leaves no ready park for an agent step to miss."""
+    def take(record):
+        if record[4] != "waiting":
+            release_issue.released(str(record[0]))
+    parked_issues.each_record(take)
 
 
 def lane():

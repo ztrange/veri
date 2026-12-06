@@ -2,6 +2,7 @@
 import importlib
 import json
 import subprocess
+import types
 import urllib.parse
 
 import pytest
@@ -15,12 +16,14 @@ PARKED_COMMENT = {
 
 @pytest.fixture
 def gh(monkeypatch, tmp_path):
-    """Fakes github.run_gh, and the release's origin ref delete (git): issue #7 is parked with its blocker #9 closed; returns the list of DELETE paths."""
+    """Fakes github.run_gh, and the release's origin ref delete (git): issue #7 is parked with its blocker #9 closed
+    unless the case sets `blockers`; returns the DELETE paths gh was asked (`deleted`) and the blockers' states."""
     (tmp_path / ".tdd").mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_GH_DRIVER", "rest")
     github = importlib.import_module("veri.github")
     deleted = []
+    fake = types.SimpleNamespace(deleted=deleted, blockers={"9": "closed"})
 
     def answer(stdout, code=0):
         return subprocess.CompletedProcess([], code, stdout, "")
@@ -38,15 +41,16 @@ def gh(monkeypatch, tmp_path):
             return answer(json.dumps([PARKED_COMMENT]))
         if "labels=parked" in path:
             return answer(json.dumps([{"number": 7, "title": "A", "labels": [{"name": "parked"}, {"name": "taken:main"}]}]))
-        if path.endswith("/issues/9"):
-            return answer(json.dumps({"number": 9, "state": "closed"}))
+        blocker = path.rsplit("/issues/", 1)[-1]
+        if blocker in fake.blockers:
+            return answer(json.dumps({"number": int(blocker), "state": fake.blockers[blocker]}))
         if path.endswith("/issues/7"):
             return answer(json.dumps({"number": 7, "state": "open", "labels": [{"name": "parked"}, {"name": "taken:main"}]}))
         return answer("[]")
 
     monkeypatch.setattr(github, "run_gh", run_gh)
     monkeypatch.setattr(importlib.import_module("veri.run_records"), "delete", lambda issue, cwd: None)
-    return deleted
+    return fake
 
 
 def test_5215_a_parked_issue_whose_every_blocker_is_closed_is_released_by_a_dispatch_pass(gh):
@@ -54,5 +58,14 @@ def test_5215_a_parked_issue_whose_every_blocker_is_closed_is_released_by_a_disp
 
     dispatch_live.release_ready_parks()
 
-    assert sorted(path.rsplit("/labels/", 1)[1] for path in gh if "/issues/7/labels/" in path) == [
+    assert sorted(path.rsplit("/labels/", 1)[1] for path in gh.deleted if "/issues/7/labels/" in path) == [
         "bailed", "parked", "taken:main"]
+
+
+def test_5215_a_parked_issue_with_one_blocker_still_open_keeps_its_labels_through_a_dispatch_pass(gh):
+    gh.blockers["9"] = "open"
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    dispatch_live.release_ready_parks()
+
+    assert [path for path in gh.deleted if "/issues/7/labels/" in path] == []
