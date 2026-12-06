@@ -267,3 +267,37 @@ def test_run_conductor_imports_no_leg_module_and_reads_the_directory_the_leg_pin
 
 
 REAL_RUN, REAL_POPEN = subprocess.run, subprocess.Popen
+
+
+def test_handle_verdict_exits_2_when_the_needs_user_bail_event_cannot_be_written(monkeypatch):
+    import run_conductor
+    monkeypatch.setattr(run_conductor, "verdict_posted", lambda issue: False)
+    monkeypatch.setattr(run_conductor, "closed", lambda issue: False)
+    monkeypatch.setattr(run_conductor, "run_worktree", lambda issue: "wt")
+    monkeypatch.setattr(run_conductor.event, "context", lambda values: {})
+    monkeypatch.setattr(run_conductor.event, "mark", lambda *args: 2)
+    monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: pytest.fail("labels set"))
+
+    assert run_conductor.handle_verdict("7", "no verdict") == 2
+
+
+def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(monkeypatch):
+    import signal
+    import run_conductor
+    marks = {sig: (lambda *_: None) for sig in
+             (signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    monkeypatch.setattr(run_conductor, "prepare_environment", lambda env: None)
+    monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
+    monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: None)
+    monkeypatch.setattr(run_conductor, "launch_and_relay", lambda *args: 0)
+    monkeypatch.setattr(run_conductor, "record_conductor_usage", lambda *args: None)
+    monkeypatch.setattr(run_conductor, "past_preflight", lambda issue: True)
+    monkeypatch.setattr(run_conductor, "handle_verdict", lambda issue, result: None)
+    before = {sig: signal.signal(sig, handler) for sig, handler in marks.items()}
+    try:
+        assert run_conductor.conduct("", "7", {}) == 0
+        after = {sig: signal.getsignal(sig) for sig in marks}
+        assert after == marks
+    finally:
+        for sig, handler in before.items():
+            signal.signal(sig, handler)
