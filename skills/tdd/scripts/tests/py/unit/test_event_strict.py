@@ -391,3 +391,15 @@ def test_5211_record_merged_still_appends_its_merged_line_when_the_journal_holds
     assert code == 0
     assert [(line["event"], line["pr"]) for line in map(json.loads, journal.read_text().splitlines())] == [
         ("done", pr), ("merged", pr)]
+
+
+def test_5211_event_sh_merged_writes_through_one_record_merged_call_with_the_issue_and_the_pr(
+        clone, monkeypatch, run_cli):
+    pr = "https://github.com/acme/widgets/pull/2"
+    seen = []
+    monkeypatch.setattr(event, "record_merged", lambda *args, **kwargs: seen.append(args) or 0, raising=False)
+
+    code, _, err = run_cli(event, ["merged", "pr=" + pr], env={"VERI_ISSUE": "7", "VERI_EVENT_STRICT": "0"},
+                           cwd=clone)
+
+    assert (code, [(str(a[1]), a[2]) for a in seen if len(a) >= 3]) == (0, [("7", pr)]), err
