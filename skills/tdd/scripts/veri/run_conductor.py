@@ -23,6 +23,9 @@ import requirements
 import run_dir
 import run_pins
 import run_records
+from skill_pin import Snapshot as Snapshot
+from skill_pin import pin_mode as pin_mode
+from skill_pin import skill_snapshot as skill_snapshot
 
 # Only the entry-point run switches bytecode off; an importer keeps its own setting.
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
@@ -131,7 +134,7 @@ def preflight_and_launch(argv, claim=None):
         if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
-    snap = skill_snapshot(base, head_rev, record_path(issue), mode)
+    snap = skill_snapshot(base, head_rev, record_path(issue), mode, git=git)
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
         return launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
@@ -288,9 +291,6 @@ def snapshot_run_stage(issue, claim, pinned):
             pinned_scripts.remove_tree(snapshot)
 
 
-Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
-
-
 def update_veri(here):
     """Fast-forward veri's own clone (update-veri.sh) before a fresh pin; a script that cannot start is skipped."""
     try:
@@ -348,69 +348,6 @@ def adopt_carried_pin(issue, base, head_rev, carried):
     # a rejected carry is a fresh launch in every respect.
     restore_carried_timeout(issue)
     return "resume"
-
-
-def pin_mode(record, released):
-    """Whether a launch resumes its pinned skill or takes the current one, from the run's files and env.
-
-    | record readable | VERI_NEW_SKILL=1 | released marker | mode       |
-    |-----------------|------------------|-----------------|------------|
-    | no              | any              | any             | "first"    |
-    | yes             | yes              | any             | "env"      |
-    | yes             | no               | exists          | "released" |
-    | yes             | no               | absent          | "resume"   |
-    """
-    if not os.access(record, os.R_OK):
-        return "first"
-    if tunables.get("VERI_NEW_SKILL") == "1":
-        return "env"
-    return "released" if os.path.exists(released) else "resume"
-
-
-def skill_snapshot(base, head_rev, record, mode):
-    """Which skill snapshot this run executes, decided from `mode` (see pin_mode) and git; no side effect.
-
-    Answers Snapshot(kind, commit, why, message, code), after `git rev-parse head_rev` in `base`:
-
-    | rev-parse | mode             | recorded commit        | kind       | commit        | why      | effects the     |
-    |           |                  | in `base`              |            |               |          | caller performs |
-    |-----------|------------------|------------------------|------------|---------------|----------|-----------------|
-    | fails     | any              | not looked up          | "unpinned" | None          | ""       | message, launch |
-    |           |                  |                        |            |               |          | unpinned        |
-    | ok        | "resume"         | resolves (cat-file -e) | "kept"     | the recorded  | ""       | seed            |
-    |           |                  |                        |            |               |          | .tdd/.gitignore |
-    | ok        | "resume"         | does not resolve       | "refused"  | None          | ""       | seed; message   |
-    |           |                  |                        |            |               |          | on stderr,      |
-    |           |                  |                        |            |               |          | code 2          |
-    | ok        | "first"          | not looked up          | "first"    | resolved head | "first"  | seed, write     |
-    |           |                  |                        |            |               |          | pin, consume    |
-    |           |                  |                        |            |               |          | marker, other   |
-    |           |                  |                        |            |               |          | pins            |
-    | ok        | "env"/"released" | not looked up          | "repin"    | resolved head | the mode | as "first",     |
-    |           |                  |                        |            |               |          | then the        |
-    |           |                  |                        |            |               |          | skill-repin     |
-    |           |                  |                        |            |               |          | event           |
-
-    An unreadable recorded file reads as "" (which does not resolve). `message` is the exact stderr text.
-    """
-    resolved = git(base, "rev-parse", head_rev,
-                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    if resolved.returncode != 0:
-        return Snapshot("unpinned", None, "", "", 0)
-    commit = resolved.stdout.strip()
-    if mode != "resume":
-        return Snapshot("first" if mode == "first" else "repin", commit, mode, "", 0)
-    try:
-        with open(record) as recorded_file:
-            recorded = recorded_file.read().rstrip("\n")
-    except OSError:
-        recorded = ""
-    if git(base, "cat-file", "-e", recorded + "^{commit}",
-           stderr=subprocess.DEVNULL).returncode != 0:
-        return Snapshot("refused", None, "",
-                        "run-conductor: recorded skill commit '%s' is not in '%s' — refusing to re-pin; "
-                        "set VERI_NEW_SKILL=1 to take the new skill\n" % (recorded, base), 2)
-    return Snapshot("kept", recorded, "", "", 0)
 
 
 def snapshot_change(snapshot, issue, extracted):

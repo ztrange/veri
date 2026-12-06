@@ -1,0 +1,76 @@
+"""Which skill snapshot a run executes: the pin mode a launch resumes in, and the snapshot git and the record decide."""
+import collections
+import os
+import subprocess
+
+import tunables
+
+Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
+
+
+def pin_mode(record, released):
+    """Whether a launch resumes its pinned skill or takes the current one, from the run's files and env.
+
+    | record readable | VERI_NEW_SKILL=1 | released marker | mode       |
+    |-----------------|------------------|-----------------|------------|
+    | no              | any              | any             | "first"    |
+    | yes             | yes              | any             | "env"      |
+    | yes             | no               | exists          | "released" |
+    | yes             | no               | absent          | "resume"   |
+    """
+    if not os.access(record, os.R_OK):
+        return "first"
+    if tunables.get("VERI_NEW_SKILL") == "1":
+        return "env"
+    return "released" if os.path.exists(released) else "resume"
+
+
+def skill_snapshot(base, head_rev, record, mode, git=None):
+    """Which skill snapshot this run executes, decided from `mode` (see pin_mode) and git; no side effect.
+
+    Answers Snapshot(kind, commit, why, message, code), after `git rev-parse head_rev` in `base`:
+
+    | rev-parse | mode             | recorded commit        | kind       | commit        | why      | effects the     |
+    |           |                  | in `base`              |            |               |          | caller performs |
+    |-----------|------------------|------------------------|------------|---------------|----------|-----------------|
+    | fails     | any              | not looked up          | "unpinned" | None          | ""       | message, launch |
+    |           |                  |                        |            |               |          | unpinned        |
+    | ok        | "resume"         | resolves (cat-file -e) | "kept"     | the recorded  | ""       | seed            |
+    |           |                  |                        |            |               |          | .tdd/.gitignore |
+    | ok        | "resume"         | does not resolve       | "refused"  | None          | ""       | seed; message   |
+    |           |                  |                        |            |               |          | on stderr,      |
+    |           |                  |                        |            |               |          | code 2          |
+    | ok        | "first"          | not looked up          | "first"    | resolved head | "first"  | seed, write     |
+    |           |                  |                        |            |               |          | pin, consume    |
+    |           |                  |                        |            |               |          | marker, other   |
+    |           |                  |                        |            |               |          | pins            |
+    | ok        | "env"/"released" | not looked up          | "repin"    | resolved head | the mode | as "first",     |
+    |           |                  |                        |            |               |          | then the        |
+    |           |                  |                        |            |               |          | skill-repin     |
+    |           |                  |                        |            |               |          | event           |
+
+    An unreadable recorded file reads as "" (which does not resolve). `message` is the exact stderr text.
+    """
+    git = git or _git
+    resolved = git(base, "rev-parse", head_rev,
+                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    if resolved.returncode != 0:
+        return Snapshot("unpinned", None, "", "", 0)
+    commit = resolved.stdout.strip()
+    if mode != "resume":
+        return Snapshot("first" if mode == "first" else "repin", commit, mode, "", 0)
+    try:
+        with open(record) as recorded_file:
+            recorded = recorded_file.read().rstrip("\n")
+    except OSError:
+        recorded = ""
+    if git(base, "cat-file", "-e", recorded + "^{commit}",
+            stderr=subprocess.DEVNULL).returncode != 0:
+        return Snapshot("refused", None, "",
+                        "run-conductor: recorded skill commit '%s' is not in '%s' — refusing to re-pin; "
+                        "set VERI_NEW_SKILL=1 to take the new skill\n" % (recorded, base), 2)
+    return Snapshot("kept", recorded, "", "", 0)
+
+
+def _git(base, *args, **kwargs):
+    return subprocess.run(["git", "-C", base] + list(args), **kwargs)
