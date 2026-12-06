@@ -983,6 +983,16 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none.
 - `grader_conf()`, `grader_model()`, `grader_env(model)`: `grader.conf`'s settings, its grader model, and the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with them.
 
+## skill_edit_rows
+The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` and `requirements_preflight`.
+- `REWORD`, `NEW_SUFFIX`, `NO_HEADING`: the row-ID mark of a reworded row, the heading suffix of a new unit, and the refusal's words for a unit `## Requirements` has no heading for.
+- `row_id(row)`, `row_text(row)`: a row's ID and Requirement cells. `unit_file(unit)`: the file a unit lives in. `names_unit(heading, unit)`: whether an issue heading names the unit.
+- `issue_requirements_lines(issue)`, `unit_rows(issue, unit)`: the `(heading, line)` pairs of the issue's `## Requirements`, and the unit's rows under it, header left out.
+- `refusal(issue, unit)`, `malformed_row(rows)`, `unknown_heading(issue)`: the words refusing the issue's table for the unit or its first row of other than three cells, and the first heading naming no existing unit; each `None` when sound.
+- `claimed(path, unit)`, `listed_texts(path, unit)`, `listed_ids(path, unit)`: what the list holds for the unit.
+- `clashes(rows, path, unit)`, `duplicated_rewords(issue_rows, path, unit)`, `foreign_rows(rows, path, unit)`: the rows the list refuses.
+- `apply(issue, unit)`: writes the issue's rows for the unit into its list; true when it moved the unit's own table there or created the unit.
+
 # Conductors and operator tools
 
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.

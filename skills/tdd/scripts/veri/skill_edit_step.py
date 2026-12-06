@@ -14,6 +14,7 @@ import grade_prose
 import leaf
 import requirements
 import skill_edit_guard
+import skill_edit_rows
 import tunables
 from extract_result import extract
 from paths import SCRIPTS
@@ -21,261 +22,20 @@ from paths import SCRIPTS
 USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"] <issue-body-file> <unit-file>"
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
-TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
-REWORD = "<reword>"
-NEW_SUFFIX = " (new)"
-SECTION_PREFIX = "## "
-ROW_MARK = "|"
 ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
-REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
-NO_HEADING = "## Requirements has no ### heading for unit: "
 CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
-
-
-def row_id(row):
-    return requirements.split_cells(row)[1]
-
-
-def _row_text(row):
-    return requirements.split_cells(row)[2]
-
-
-def issue_requirements_lines(issue):
-    return requirements.requirements_lines(requirements.read_lines(issue))
-
-
-def unit_file(unit):
-    """The file a unit lives in: a `file#heading` unit's part before `#`, a whole-file unit itself."""
-    return unit.partition("#")[0]
-
-
-def names_unit(heading, unit):
-    return heading in (unit, unit + NEW_SUFFIX)
-
-
-def _unit_table_lines(issue, unit):
-    rows = [line for heading, line in issue_requirements_lines(issue)
-            if names_unit(heading, unit) and line.startswith(ROW_MARK)]
-    return rows
-
-
-def unit_rows(issue, unit):
-    return _unit_table_lines(issue, unit)[2:]
-
-
-def _headerless(issue, unit):
-    rows = _unit_table_lines(issue, unit)
-    return bool(rows) and [r.replace(" ", "") for r in rows[:2]] != [h.replace(" ", "") for h in TABLE_HEAD]
-
-
-def _unknown_heading(issue):
-    for heading, line in issue_requirements_lines(issue):
-        if line.startswith("### ") and not heading.endswith(NEW_SUFFIX) and not os.path.exists(unit_file(heading)):
-            return heading
-    return None
-
-
-def _rows_outside_requirements(issue, unit):
-    inside = False
-    for line in requirements.read_lines(issue):
-        if line.startswith(SECTION_PREFIX):
-            inside = line[len(SECTION_PREFIX):].strip() == unit
-        elif inside and line.startswith(ROW_MARK):
-            return True
-    return False
-
-
-def _refusal(issue, unit):
-    unknown = _unknown_heading(issue)
-    if unknown:
-        return "Requirements heading names no existing unit: " + unknown
-    if _rows_outside_requirements(issue, unit):
-        return "rows for %s are not under ## Requirements" % unit
-    if any(heading is None and line.startswith(ROW_MARK) for heading, line in issue_requirements_lines(issue)):
-        return "a ## Requirements row is under no ### unit heading"
-    if (any(line.strip() == REQUIREMENTS_HEADING for line in requirements.read_lines(issue))
-            and not any(names_unit(h, unit) for h, _ in issue_requirements_lines(issue))):
-        return NO_HEADING + unit
-    if _headerless(issue, unit):
-        return "## Requirements table for %s lacks its header: %s" % (unit, " / ".join(TABLE_HEAD))
-    return malformed_row(unit_rows(issue, unit))
-
-
-def malformed_row(rows):
-    for row in rows:
-        cells = requirements.split_cells(row)
-        if len(cells) != 5:
-            advice = ": escape an unescaped | as \\|" if len(cells) > 5 else ""
-            return "Requirement row %s splits into %d cells, not ID, Requirement and Why%s" % (
-                row_id(row), len(cells) - 2, advice)
-    return None
-
-
-def _write(path, lines):
-    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
-        f.write("\n".join(lines))
-
-
-def _trimmed(lines):
-    while lines and lines[-1] == "":
-        lines.pop()
-    return lines
-
-
-def _claimed(path, unit):
-    return os.path.exists(path) and requirements.claims(path, unit)
-
-
-def listed_texts(path, unit):
-    return dict(row.split("\t", 1) for row in (_claimed(path, unit) or "").splitlines())
-
-
-def clashes(rows, path, unit):
-    """The rows whose ID the unit holds with other text, save a row whose Requirement and Why it holds under any ID."""
-    texts = listed_texts(path, unit)
-    held = _unit_held_texts(path, unit)
-    return [r for r in rows if row_id(r) in texts and _row_text(r) != texts[row_id(r)] and _full_text(r) not in held]
-
-
-def _unit_held_texts(path, unit):
-    return _held_texts(requirements.read_lines(path), unit) if os.path.exists(path) else set()
-
-
-def _listed_ids(path, unit):
-    return set(listed_texts(path, unit))
-
-
-def _file_ids(path):
-    """The IDs the table rows of every section of the list hold."""
-    lines = requirements.read_lines(path) if os.path.exists(path) else []
-    return {row_id(line) for line in lines if line.startswith(ROW_MARK)}
-
-
-def _id_sections(path):
-    """The section holding each ID of the list's table rows."""
-    holders, section = {}, None
-    for line in requirements.read_lines(path) if os.path.exists(path) else []:
-        if line.startswith(SECTION_PREFIX):
-            section = line[len(SECTION_PREFIX):]
-        elif line.startswith(ROW_MARK):
-            holders[row_id(line)] = section
-    return holders
-
-
-def _append_section(path, unit, table):
-    existing = _trimmed(requirements.read_lines(path)) if os.path.exists(path) else []
-    _write(path, existing + [""] * bool(existing) + [SECTION_PREFIX + unit, ""] + table + [""])
-
-
-def _write_list(path, unit, rows):
-    _append_section(path, unit, TABLE_HEAD + _numbered(rows, _file_ids(path) | {row_id(r) for r in rows}))
-
-
-def _create(unit, path, rows):
-    os.makedirs(os.path.dirname(unit) or ".", exist_ok=True)
-    open(unit, "w").close()
-    _write_list(path, unit, rows)
-
-
-def _move_table(unit, path):
-    lines = requirements.read_lines(unit)
-    start = next((n for n, line in enumerate(lines) if line.strip() == REQUIREMENTS_HEADING), None)
-    if start is None:
-        return False
-    end = next((n for n in range(start + 1, len(lines)) if lines[n].startswith(SECTION_PREFIX)), len(lines))
-    table = [line for line in lines[start:end] if line.startswith(ROW_MARK)]
-    if not table:
-        return False
-    _append_section(path, unit, table)
-    _write(unit, _trimmed(lines[:start] + lines[end:]) + [""])
-    return True
-
-
-def _numbered(rows, have):
-    have = set(have)
-    out = []
-    for row in rows:
-        cells = requirements.split_cells(row)
-        if cells[1].endswith("<next>"):
-            prefix = cells[1][:-len("<next>")]
-            top = max([int(i[len(prefix):]) for i in have if i.startswith(prefix) and i[len(prefix):].isdigit()],
-                      default=0)
-            cells[1] = "%s%d" % (prefix, top + 1)
-            row = row.replace("<next>", str(top + 1), 1)
-            have.add(cells[1])
-        out.append(row)
-    return out
-
-
-def _full_text(row):
-    return tuple(requirements.split_cells(row)[2:])
-
-
-def _section_table_lines(lines, unit):
-    in_unit = False
-    for number, line in enumerate(lines):
-        if line.startswith(SECTION_PREFIX):
-            in_unit = line[len(SECTION_PREFIX):] == unit
-        elif in_unit and line.startswith(ROW_MARK):
-            yield number, line
-
-
-def _held_texts(lines, unit):
-    return {_full_text(line) for _, line in _section_table_lines(lines, unit)}
-
-
-def _holders(lines, unit):
-    holders = {}
-    for _, line in _section_table_lines(lines, unit):
-        holders.setdefault(_full_text(line), requirements.split_cells(line)[1])
-    return holders
-
-
-def _duplicated_rewords(issue_rows, path, unit):
-    if not os.path.exists(path):
-        return []
-    lines = requirements.read_lines(path)
-    holders = _holders(lines, unit)
-    held = {(row_id(line), _full_text(line)) for _, line in _section_table_lines(lines, unit)}
-    rewords = [(row_id(r)[:-len(REWORD)], _full_text(r)) for r in issue_rows if row_id(r).endswith(REWORD)]
-    return [(own, holders[text]) for own, text in rewords if text in holders and (own, text) not in held]
-
-
-def apply(issue, unit):
-    path = requirements.list_path(unit)
-    dropped = "(dropped)"
-    moved = not _claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
-    rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
-            for r in unit_rows(issue, unit)]
-    kept = [r for r in rows if _row_text(r) != dropped]
-    if rows and not os.path.exists(unit_file(unit)):
-        _create(unit, path, kept)
-        return True
-    claimed = _claimed(path, unit)
-    if not claimed:
-        if kept:
-            _write_list(path, unit, kept)
-        return moved
-    have = _listed_ids(path, unit)
-    rows = _numbered(rows, _file_ids(path) | {row_id(r) for r in rows})
-    lines = requirements.read_lines(path)
-    held = _held_texts(lines, unit)
-    new = [r for r in rows if row_id(r) not in have and _full_text(r) not in held and _row_text(r) != dropped]
-    reworded = {row_id(r): r for r in rows if _full_text(r) not in held}
-    last = None
-    for number, line in _section_table_lines(lines, unit):
-        last = number
-        row = reworded.get(row_id(line), line)
-        lines[number] = None if _row_text(row) == dropped else row
-    lines[last + 1:last + 1] = new
-    _write(path, [line for line in lines if line is not None])
-    return moved
 
 
 _attempt = [1]
 _pins = [()]
 _change = [None]
+
+apply = skill_edit_rows.apply
+unit_rows = skill_edit_rows.unit_rows
+malformed_row = skill_edit_rows.malformed_row
+_unknown_heading = skill_edit_rows.unknown_heading
+_duplicated_rewords = skill_edit_rows.duplicated_rewords
 
 
 def _untrusted_text():
@@ -494,7 +254,7 @@ def _restore_stray(tree, present, named):
 def _regrade(job, snapshot):
     """(None, the verdict on the authored unit) when the trace lets the step go on, else (the exit code that ends it,
     None)."""
-    file = unit_file(job.unit)
+    file = skill_edit_rows.unit_file(job.unit)
     sentences = _changed_sentences(_unit_text_in(snapshot, job.unit),
                                    _unit_text_in(_read_existing([file]), job.unit))
     stop, untraced = _traced(TraceRequest(job.unit, job.rows, sentences))
@@ -509,7 +269,7 @@ def _author_attempts(job, verdict, snapshot):
     """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
     ends the step early."""
     graded, said = verdict
-    file, path = unit_file(job.unit), requirements.list_path(job.unit)
+    file, path = skill_edit_rows.unit_file(job.unit), requirements.list_path(job.unit)
     before = _read_existing([file, path, *job.pins])
     for attempt in range(1, int(tunables.get(BUDGET)) + 1):
         if graded != 1 and not (job.change is not None and attempt == 1):
@@ -536,16 +296,6 @@ def _author_attempts(job, verdict, snapshot):
     return graded, said
 
 
-def foreign_rows(rows, path, unit):
-    """The lines refusing each row whose ID is new to the unit but held by another section of the list, save a row
-    whose Requirement and Why the unit holds under any ID."""
-    listed, sections = _listed_ids(path, unit), _id_sections(path)
-    held = _unit_held_texts(path, unit)
-    return ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
-            % (own, sections[own]) for r in rows for own in [row_id(r).removesuffix(REWORD)]
-            if own in sections and own not in listed and _full_text(r) not in held]
-
-
 def _complaints(argv):
     """The lines refusing the request, none when it is sound."""
     if len(argv) < 2:
@@ -554,29 +304,30 @@ def _complaints(argv):
     budget = tunables.get(BUDGET)
     if not tunables.parses(BUDGET, budget):
         return [BUDGET + " must be a whole number >= 1: " + budget]
-    refusal = _refusal(issue, unit)
+    refusal = skill_edit_rows.refusal(issue, unit)
     if refusal:
         return [refusal]
-    issue_rows = unit_rows(issue, unit)
+    issue_rows = skill_edit_rows.unit_rows(issue, unit)
     for row in issue_rows:
-        if not requirements.well_formed_row_id(row_id(row)):
+        if not requirements.well_formed_row_id(skill_edit_rows.row_id(row)):
             return ["Requirement row ID is none of <prefix><digits>, <prefix><next>"
-                    " or <prefix><digits><letters>" + REWORD + ": " + row_id(row)]
-    explicit = [row_id(r) for r in issue_rows if not row_id(r).endswith("<next>")]
+                    " or <prefix><digits><letters>" + skill_edit_rows.REWORD + ": " + skill_edit_rows.row_id(row)]
+    explicit = [skill_edit_rows.row_id(r) for r in issue_rows if not skill_edit_rows.row_id(r).endswith("<next>")]
     for dup in explicit:
         if explicit.count(dup) > 1:
             return ["Requirement rows resolve to the same ID twice: " + dup]
     path = requirements.list_path(unit)
-    duplicated = [("Requirement row %s" + REWORD + " states the full text the unit already holds under %s") % pair
-                  for pair in _duplicated_rewords(issue_rows, path, unit)]
+    stated = "Requirement row %s" + skill_edit_rows.REWORD + " states the full text the unit already holds under %s"
+    duplicated = [stated % pair for pair in skill_edit_rows.duplicated_rewords(issue_rows, path, unit)]
     if duplicated:
         return duplicated
-    foreign = foreign_rows(issue_rows, path, unit)
+    foreign = skill_edit_rows.foreign_rows(issue_rows, path, unit)
     if foreign:
         return foreign
-    texts = listed_texts(path, unit)
+    texts = skill_edit_rows.listed_texts(path, unit)
     return ["Requirement row ID already held with different text: %s (existing: %s) (incoming: %s)"
-            % (row_id(r), texts[row_id(r)], _row_text(r)) for r in clashes(issue_rows, path, unit)]
+            % (skill_edit_rows.row_id(r), texts[skill_edit_rows.row_id(r)], skill_edit_rows.row_text(r))
+            for r in skill_edit_rows.clashes(issue_rows, path, unit)]
 
 
 def _before_author(issue, unit, flags, undo):
@@ -585,18 +336,20 @@ def _before_author(issue, unit, flags, undo):
     added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
     path, graded_file = requirements.list_path(unit), grade_prose.graded_path(unit)
     signed = _signature(_read_existing([graded_file]).get(graded_file), unit)
-    listed, texts = _listed_ids(path, unit), listed_texts(path, unit)
-    fresh = any(row_id(r) not in listed or _row_text(r) != texts.get(row_id(r)) for r in unit_rows(issue, unit))
-    moved = apply(issue, unit)
-    rows = [(i, t) for i, t in listed_texts(path, unit).items() if texts.get(i) != t]
-    if not _claimed(path, unit):
+    listed, texts = skill_edit_rows.listed_ids(path, unit), skill_edit_rows.listed_texts(path, unit)
+    fresh = any(skill_edit_rows.row_id(r) not in listed
+                or skill_edit_rows.row_text(r) != texts.get(skill_edit_rows.row_id(r))
+                for r in skill_edit_rows.unit_rows(issue, unit))
+    moved = skill_edit_rows.apply(issue, unit)
+    rows = [(i, t) for i, t in skill_edit_rows.listed_texts(path, unit).items() if texts.get(i) != t]
+    if not skill_edit_rows.claimed(path, unit):
         if added is not None:
             print("added step names a unit no requirements list claims, so nothing would change: " + added,
                   file=sys.stderr)
             undo()
             return 2, None
         return 3, None
-    if os.path.getsize(unit_file(unit)):
+    if os.path.getsize(skill_edit_rows.unit_file(unit)):
         stop = _traced(TraceRequest(unit, rows, []))[0] if added is not None and change is None else None
         if stop:
             undo()
@@ -641,7 +394,7 @@ def _commit_phase(job, applied):
     if not authored:
         event.append(".", event.context(os.environ), "skill-edit-no-author", ["unit=" + job.unit])
     files = ([requirements.list_path(job.unit), grade_prose.graded_path(job.unit)]
-             + [unit_file(job.unit)] * (authored or moved) + job.pins * authored)
+             + [skill_edit_rows.unit_file(job.unit)] * (authored or moved) + job.pins * authored)
     subprocess.run(["git", "add", *files], check=True)
     subprocess.run(["git", "commit", "-q", "-m", "docs: requirements for %s, graded" % job.unit, *files], check=True)
     return 0 if authored else 3
@@ -660,7 +413,7 @@ def main(argv):
     base = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     path = requirements.list_path(unit)
     graded_file = grade_prose.graded_path(unit)
-    file = unit_file(unit)
+    file = skill_edit_rows.unit_file(unit)
     snapshot = _read_existing((path, file, graded_file))
 
     def undo():
