@@ -11,6 +11,7 @@ import stem_walk
 
 USAGE = "usage: unwired.sh [--accepted <record>] <branch-base>"
 NOT_CODE = frozenset((".md", ".txt", ".rst", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".lock", ".csv"))
+NOT_CODE_NAMES = frozenset(("GRADED",))
 GO_PACKAGE = re.compile(rb"^package\s+(\w+)", re.M)
 GO_DECLARED = re.compile(rb"^(?:func\s+(?:\([^)]*\)\s*)?|(?:type|var|const)\s+)(\w+)", re.M)
 GO_GROUP = re.compile(rb"^(?:type|var|const)\s*\((.*?)^\)", re.M | re.S)
@@ -21,7 +22,7 @@ def code(path):
     """Whether <path> is code this gate checks: not a test file, not under `.tdd/` or `.github/`, and not of a prose,
     config or data extension."""
     return (not path.startswith((".tdd/", ".github/")) and not case_reader.is_test_path(path)
-            and os.path.splitext(path)[1] not in NOT_CODE)
+            and os.path.splitext(path)[1] not in NOT_CODE and os.path.basename(path) not in NOT_CODE_NAMES)
 
 
 def added(base):

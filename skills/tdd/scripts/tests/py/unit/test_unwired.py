@@ -234,3 +234,12 @@ def test_issue_5015_a_name_inside_a_call_a_var_block_opens_is_not_a_declared_nam
             "pkg/vals.go": "package pkg\n\nvar (\n\tx = f(\n\t\tA,\n\t)\n)\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["pkg/vals.go"]) == (1, "pkg/vals.go\n", "")
+
+
+def test_issue_5207_a_skills_graded_signature_file_nothing_names_is_skipped_and_exits_3(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {".claude/skills/x/GRADED": "x.md abc 2026-01-01 id t\n", "src/main.py": "x = 1\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, [".claude/skills/x/GRADED"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (unwired.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
