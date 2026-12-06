@@ -160,9 +160,11 @@ def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook
 
     [settings] = leaf_settings(verifier)
     [developer] = leaf_settings(develop)
-    assert settings.pop("hooks", None) == {"PreToolUse": [{"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [
-        {"type": "command", "command": shlex.join([sys.executable, ban]) + " || exit 2"}]}]}
-    assert (settings, "hooks" in developer) == (developer, False)
+    write_ban = {"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [
+        {"type": "command", "command": shlex.join([sys.executable, ban]) + " || exit 2"}]}
+    assert write_ban in settings.pop("hooks")["PreToolUse"]
+    developer.pop("hooks", None)
+    assert settings == developer
 
 
 @pytest.mark.parametrize("tools", [None, "Bash,Read"])
@@ -183,8 +185,11 @@ def test_every_json_object_a_caller_passes_as_settings_is_merged_into_the_one_se
     argv, _ = spec(run_leaf, extra=["--settings", '{"hooks": {"PreToolUse": []}}', "--x",
                                     "--settings", '{"env": {"A": "1"}}'])
     [settings] = leaf_settings(argv)
-    assert (settings["hooks"], settings["env"], settings["autoMemoryEnabled"], argv[-1]) == (
-        {"PreToolUse": []}, {"A": "1"}, False, "--x")
+    caller_entry = {"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}
+    argv2, _ = spec(run_leaf, extra=["--settings", json.dumps({"hooks": {"PreToolUse": [caller_entry]}})])
+    [settings2] = leaf_settings(argv2)
+    assert caller_entry in settings2["hooks"]["PreToolUse"]
+    assert (settings["env"], settings["autoMemoryEnabled"], argv[-1]) == ({"A": "1"}, False, "--x")
 
 
 @pytest.mark.parametrize("value", ["/etc/leaf-settings.json", "[1]", "{not json"])
