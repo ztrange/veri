@@ -101,6 +101,19 @@ def refusal(argv):
     return None
 
 
+def leaf_text(top, command, tier, code, seconds, path):
+    """The text the leaf is shown for the run whose output is saved at path."""
+    quiet = run_line.quiet_prefix(top or ".")
+    with open(path, "rb") as log:
+        if quiet and command[:len(quiet)] == quiet:
+            printed = log.read().decode(errors="surrogateescape")
+            if code == 2:
+                printed += "timed-test-run.sh: the quiet test command broke the run (exit 2): no test answer\n"
+            return printed
+        render = tail if tier == "changed" and not run_line.own_tree(top or ".") else report
+        return render(Finished(tier, code, seconds, log.read(), path))
+
+
 def main(argv):
     refused = refusal(argv)
     if refused is not None:
@@ -120,15 +133,7 @@ def main(argv):
     with open(path, "wb") as log:
         code = run(command, log)
     ended = int(time.time())
-    quiet = run_line.quiet_prefix(top or ".")
-    with open(path, "rb") as log:
-        if quiet and command[:len(quiet)] == quiet:
-            printed = log.read().decode(errors="surrogateescape")
-            if code == 2:
-                printed += "timed-test-run.sh: the quiet test command broke the run (exit 2): no test answer\n"
-        else:
-            render = tail if tier == "changed" and not run_line.own_tree(top or ".") else report
-            printed = render(Finished(tier, code, ended - started, log.read(), path))
+    printed = leaf_text(top, command, tier, code, ended - started, path)
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
     if code == 0 and sha:
