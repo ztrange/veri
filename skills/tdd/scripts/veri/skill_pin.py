@@ -1,8 +1,13 @@
 """Which skill snapshot a run executes: the pin mode a launch resumes in, and the snapshot git and the record decide."""
 import collections
 import os
+import re
 import subprocess
+import sys
 
+import event
+import github_outage
+import run_records
 import tunables
 
 Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
@@ -74,3 +79,36 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
 
 def _git(base, *args, **kwargs):
     return subprocess.run(["git", "-C", base] + list(args), **kwargs)
+
+
+def carried_pin(issue):
+    """The skill commit origin's refs/veri/runs/<issue> carries, when it carries a commit name; None otherwise."""
+    carried = (carried_record(issue, "issue-%s-skill-commit" % issue) or "").strip()
+    return carried if re.fullmatch(r"[0-9a-f]{7,40}", carried) else None
+
+
+def carried_record(issue, name):
+    """run_records.read from the main tree, the local ref read unfetched while git cannot reach origin."""
+    root = event.toplevel() or "."
+    return run_records.read(issue, name, root, fetch=not github_outage.git_operations_down(root))
+
+
+def adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None):
+    """The launch's mode once the <carried> pin is judged: "resume", <record> and the carried timeout
+    (through <restore_timeout>) written, when
+    it is an ancestor of <head_rev> (the skill clone's origin default) in <base>; else "first", with one stderr line
+    naming it. refs/veri/* lies outside the default branch's protection, so a pin anyone pushed there is honoured only
+    when reviewed code already holds it."""
+    git = git or _git
+    if git(base, "merge-base", "--is-ancestor", carried, head_rev,
+           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
+                         " pinning fresh\n" % (carried, head_rev, base))
+        return "first"
+    os.makedirs(os.path.dirname(record), exist_ok=True)
+    with open(record, "w") as out:
+        out.write(carried + "\n")
+    # The timeout travels with the pin it was settled under:
+    # a rejected carry is a fresh launch in every respect.
+    restore_timeout(issue)
+    return "resume"
