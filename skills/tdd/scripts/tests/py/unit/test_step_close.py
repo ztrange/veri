@@ -480,7 +480,7 @@ def test_a_refactor_half_record_that_exists_but_cannot_be_read_is_exit_2_not_the
 
 def test_a_refused_record_refreshed_event_stops_it_with_exit_2_and_leaves_the_record_4342(close, monkeypatch):
     """SC2: a rewrite whose event is refused stops the stage (exit 2) before the record is written."""
-    monkeypatch.setattr(importlib.import_module("veri.step_close").fused_step.event, "mark", lambda *a, **k: 2)
+    monkeypatch.setattr(importlib.import_module("veri.step_close").fused_step.event, "mark_at", lambda *a, **k: 2)
     stale = REFACTOR_HALF % "one thing works ⟦added⟧ ⟦criterion 1⟧"
     code, out, err, fake = close(half=stale)
 
@@ -505,9 +505,9 @@ def test_a_refused_record_refreshed_event_for_a_gained_uncovered_spec_line_stops
     """SC2 for #4029's flags: a gained `uncovered_spec=` line whose event is refused stops the stage (exit 2), the
     line not written."""
     event = importlib.import_module("veri.step_close").fused_step.event
-    mark = event.mark
-    monkeypatch.setattr(event, "mark", lambda wt, context, name, fields=(), **kw: 2 if "key=uncovered_spec" in fields
-                        else mark(wt, context, name, fields, **kw))
+    mark_at = event.mark_at
+    monkeypatch.setattr(event, "mark_at", lambda place, name, fields=(), *a, **kw: 2 if "key=uncovered_spec" in fields
+                        else mark_at(place, name, fields, *a, **kw))
     (close.wt / ".tdd" / "verify-refactor.log").write_text("FLAGS: uncovered-spec | a later verdict's flag\nVERDICT: PASS\n")
     code, out, err, fake = close()
 
