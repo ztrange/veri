@@ -9,8 +9,13 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   with no recorded exit and veri did not kill it (the supervisor's
   `supervise[<name>]: killed-external` status line); never retried → **system** failure,
   distinct from `killed-stuck`.
+- `verify-timeout` — a verify leaf (`verify-*`) that `supervise.sh` killed-stuck after its
+  stuck-retry budget (`verify.sh` exit **2**, its stderr carrying the
+  `supervise[verify-<phase>]: killed-stuck` status line) → **process** failure; its own cause,
+  distinct from `no-verdict` (an unparseable answer) and from `killed-stuck` (a developer leaf).
 - `no-verdict` — exit **2** from `verify.sh` / `run-verdict.sh` (a verifier with no verdict:
-  unparseable, or the leaf was killed), `grade-prose.sh` (the Draft PR regrade), the
+  an unparseable answer; a verify leaf killed-stuck bails `verify-timeout` instead),
+  `grade-prose.sh` (the Draft PR regrade), the
   ⟦skill-edit⟧ runner (`skill-edit-step.sh`, a bare exit 2 with no refusal message; one with a
   refusal message is `skill-edit-refused`), `resume-clean.sh`, `rebase-onto-default.sh`,
   `ledger-growth.sh` (the growth check at a ledger commit) or `cover-outcome.sh` → **system** failure.
