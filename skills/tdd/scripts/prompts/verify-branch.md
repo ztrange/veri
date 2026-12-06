@@ -12,7 +12,7 @@ branched at `{{BASE_SHA}}`. Judge the whole branch against the issue's criteria 
 {{ISSUE_SPEC}}
 
 Run the fast command, `{{FAST_CMD}}`, then the test files covering the files the
-diff touched, as `affected-suites.sh` prints them, each through the wrapper:
+diff touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper:
 
 {{INCLUDE:_exit-status-back.md}} so a red run stays red.
 
