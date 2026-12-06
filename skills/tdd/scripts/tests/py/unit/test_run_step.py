@@ -1044,6 +1044,16 @@ def test_4682_a_skill_edit_step_whose_reword_row_states_text_held_under_another_
     assert not any("step-done" in (p / ".tdd" / "events.jsonl").read_text() for p in events), events
 
 
+def test_5217_a_missing_test_branch_repair_step_under_a_refactor_spec_runs_the_red_half_not_the_refactor_kind_seam(step):
+    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
+    text = "fix what verify-branch rejected: criterion 3 has no case MISSING_TEST: a gear meshes ⟦branch-repair⟧"
+
+    code, out, err, stages = step(ledger=LEDGER % text)
+
+    assert "reason=kind" not in out, out + err
+    assert stages.names()[:1] == ["red-half.sh"], (stages.names(), out + err)
+
+
 def test_4709_a_step_that_only_quotes_diff_checked_in_its_prose_runs_the_cycle_series_not_diff_step(step):
     text = "appends a repair step carrying `⟦branch-repair⟧` and no `⟦diff-checked⟧` ⟦criterion 1⟧"
     code, out, err, stages = step(ledger=LEDGER % text)
