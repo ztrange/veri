@@ -155,7 +155,7 @@ def test_rerecord_approved_whose_second_record_cannot_be_written_exits_2_and_res
         if "w" in mode and str(path).endswith(second.name):
             raise OSError("read-only record")
         return real_open(path, mode, *args, **kwargs)
-    monkeypatch.setattr(tests_frozen, "open", refusing_open, raising=False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
 
     code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"], cwd=tmp_path)[0]
 

@@ -10,14 +10,56 @@ import case_identity
 import event
 import frozen_record
 import ledger
-from case_reader import old_cut_cases_all
+import replaces_case
+import tunables
+from case_reader import cut_cases, old_cut_cases_all
+from entry import write
 from frozen_record import body_digest, body_line, body_record, helper_records, record_path
 from ledger import ITEM_RE, KIND_RE, carries_mark, trailing_markers
 
+USAGE = ("usage: tests-frozen.sh record <record-file>|--step <step-text> [--red-case <red-test-id>] <test-file>... | "
+         "check <record-file>|--step <step-text> | diff --step <step-text> | snapshot --step <step-text> | "
+         "restore --step <step-text> | check-earlier <ledger> --step <step-text> [--except <case>]... | "
+         "rerecord-earlier <ledger> --step <step-text> | rerecord-refactored <ledger> <green-sha> | "
+         "rerecord-rebased <ledger> <pre-rebase-sha> | rerecord-approved <ledger> --approval <text> <case>... | "
+         "path <step-text>")
 
-def _open(*args, **kwargs):
-    import tests_frozen
-    return getattr(tests_frozen, "open", open)(*args, **kwargs)
+
+def write_record(path, out):
+    return frozen_record.write_record(path, out, open)
+
+
+def rewrite_records(earlier, rewrite):
+    return frozen_record.rewrite_records(earlier, rewrite, open)
+
+
+def earlier_records(lines, step, strict=False):
+    for line in lines:
+        match = ledger.ITEM_RE.match(line)
+        if not match or match.group(1) == " " or match.group(2) == step:
+            continue
+        path = record_path(match.group(2))
+        if not os.path.exists(path):
+            path = record_path(match.group(2).removesuffix(ledger.PENDING_MARK))
+        try:
+            with open(path, encoding="utf-8") as handle:
+                records = handle.read().splitlines()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            if strict:
+                raise
+            continue
+        yield match.group(2), path, records
+
+
+def issue():
+    """The issue whose ledger holds the step: VERI_ISSUE, else the number of a `tdd/<n>-…` branch."""
+    value = tunables.read("VERI_ISSUE")
+    if value:
+        return value
+    found = re.match(r"tdd/(\d+)-", case_history.current_branch())
+    return found.group(1) if found else ""
 
 
 def is_diff_checked(line):
@@ -25,27 +67,24 @@ def is_diff_checked(line):
     return bool(kind) and kind.group(1) == "diff-checked"
 
 
-
 def rerecord_earlier(ledger, step):
-    import tests_frozen
     if not is_diff_checked(step):
         return 3
-    root = tests_frozen.toplevel()
+    root = case_history.toplevel()
     if root is None:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: not inside a git repository\n%s" % tests_frozen.USAGE)
+        write(sys.stderr, "tests-frozen.sh: not inside a git repository\n%s" % USAGE)
         return 2
     try:
-        with _open(ledger, encoding="utf-8") as handle:
+        with open(ledger, encoding="utf-8") as handle:
             lines = handle.read().splitlines()
     except OSError as error:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: %s\n%s" % (error, tests_frozen.USAGE))
+        write(sys.stderr, "tests-frozen.sh: %s\n%s" % (error, USAGE))
         return 2
     ledger = os.path.abspath(ledger)
     os.chdir(root)
     base = case_history.first_revision_with(step, ledger)
     if not base:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: no commit touches the ledger %s, so the step base is unknown"
-                    % ledger)
+        write(sys.stderr, "tests-frozen.sh: no commit touches the ledger %s, so the step base is unknown" % ledger)
         return 2
     after = {}
 
@@ -70,10 +109,11 @@ def rerecord_earlier(ledger, step):
                 name, case, case_identity.helper_digest(head_text, body))
         return record
     try:
-        if not tests_frozen.rewrite_records(tests_frozen.earlier_records(lines, step), rewrite):
+        if not rewrite_records(earlier_records(lines, step), rewrite):
             return 2
     except OSError as error:
-        return tests_frozen.no_answer(error)
+        write(sys.stderr, "tests-frozen.sh: %s" % error)
+        return 2
     return 0
 
 
@@ -87,11 +127,10 @@ def rerecord_committed(step, root):
 
 
 def _rerecord_committed(step):
-    import tests_frozen
     path = record_path(step)
     if not os.path.exists(path):
         return 0
-    with _open(path, encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         records = handle.read().splitlines()
     held, out, changed = {}, [], False
     for record in records:
@@ -102,7 +141,8 @@ def _rerecord_committed(step):
                 at_head = case_history.cases_at("HEAD", name)
                 before = case_history.cases_at("HEAD~1", name) if case_history.has_rev("HEAD~1") else {}
                 if os.path.exists(name):
-                    tree = dict(tests_frozen.head_and_new_cases(name)[1])
+                    with open(name, encoding="utf-8", errors="replace") as handle:
+                        tree = dict(cut_cases(handle.read()))
                     if tree != at_head:
                         at_head, before = tree, case_history.cases_at("HEAD", name)
                 recorded = {r[1] for r in map(body_record, records) if r and r[0] == name}
@@ -111,7 +151,7 @@ def _rerecord_committed(step):
             if case not in at_head and fresh:
                 new = next((c for c in fresh if body_digest(at_head[c].replace(c, case)) == parsed[2]), None)
                 if new is None and len(fresh) > 1:
-                    tests_frozen.write(sys.stderr, "tests-frozen.sh: %s: cannot pair %s with one of %d new cases"
+                    write(sys.stderr, "tests-frozen.sh: %s: cannot pair %s with one of %d new cases"
                           % (path, case, len(fresh)))
                     return 2
                 new = new or fresh[0]
@@ -119,13 +159,12 @@ def _rerecord_committed(step):
                 record = body_line(name, new, at_head[new])
                 changed = True
         out.append(record + "\n")
-    return 0 if not changed or tests_frozen.write_record(path, out) else 2
+    return 0 if not changed or write_record(path, out) else 2
 
 def _is_suite_repair_green(lines, green):
     """True when `green` is one of the own commits of a ticked ⟦suite-repair⟧ step of the ledger `lines`: only
     then may a frozen case's body at `green^` stand for its record. A suite-repair step ticked elsewhere in the
     ledger vouches for its own commits, never for another step's green; any lookup that fails refuses."""
-    import tests_frozen
     try:
         sha = case_history.commit_of(green)
     except OSError:
@@ -135,7 +174,7 @@ def _is_suite_repair_green(lines, green):
         if not match or match.group(1) == " " or not carries_mark(trailing_markers(match.group(2)), "suite-repair"):
             continue
         try:
-            if sha in tests_frozen.step_commits(match.group(2)):
+            if sha in case_history.step_commits(match.group(2), issue()):
                 return True
         except (LookupError, OSError):
             continue
@@ -144,10 +183,9 @@ def _is_suite_repair_green(lines, green):
 
 def _snapshot(lines):
     """Each earlier record's path and text, to write back when a rewrite must not stand."""
-    import tests_frozen
     snapshot = {}
-    for _, path, __ in tests_frozen.earlier_records(lines, ""):
-        with _open(path, encoding="utf-8") as handle:
+    for _, path, __ in earlier_records(lines, ""):
+        with open(path, encoding="utf-8") as handle:
             snapshot[path] = handle.read()
     return snapshot
 
@@ -194,9 +232,8 @@ def _assertion_lines_skip_reason(green, where, verified, head):
 
 
 def _refactored_rewrite(lines, green, exempt, recorded_helpers):
-    import tests_frozen
     def skip(name, case, record, reason):
-        tests_frozen.write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
+        write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
         return record
 
     seen = {}
@@ -227,38 +264,37 @@ def _refactored_rewrite(lines, green, exempt, recorded_helpers):
     return rewrite
 
 
-def rerecord_refactored(ledger, green):
-    import tests_frozen
-    with _open(ledger, encoding="utf-8") as handle:
+def rerecord_refactored(ledger, green, check_earlier):
+    with open(ledger, encoding="utf-8") as handle:
         lines = handle.read().splitlines()
-    os.chdir(tests_frozen.toplevel())
+    os.chdir(case_history.toplevel())
     try:
-        with _open(".tdd/verdict-refactor.exit", encoding="utf-8") as handle:
+        with open(".tdd/verdict-refactor.exit", encoding="utf-8") as handle:
             if handle.read().strip() not in ("0", "skipped"):
                 return 3
     except FileNotFoundError:
         return 3
 
     recorded_helpers = {}
-    for _, __, records in tests_frozen.earlier_records(lines, ""):
+    for _, __, records in earlier_records(lines, ""):
         recorded_helpers.update(helper_records(records))
 
     exempt = set()
     for line in lines:
         item = ITEM_RE.match(line)
-        parsed = tests_frozen.parse_replaces(item.group(2)) if item else None
+        parsed = item and replaces_case.is_replaces_case_step(item.group(2)) and replaces_case.parse(item.group(2))
         if parsed:
             exempt.update((parsed[1], c) for c in parsed[0])
     rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers)
     snapshot = _snapshot(lines)
-    if not tests_frozen.rewrite_records(tests_frozen.earlier_records(lines, ""), rewrite):
+    if not rewrite_records(earlier_records(lines, ""), rewrite):
         return 2
-    code = tests_frozen.check_earlier(ledger, "", sanctioned=exempt)
+    code = check_earlier(ledger, "", sanctioned=exempt)
     if code != 0:
         # A failed check, exit 1 or 2, keeps no rewrite: .tdd/ is gitignored, so a record left at the refactored
         # digests would make the revert route skip every case (#4554).
         for path, text in snapshot.items():
-            if not tests_frozen.write_record(path, [text]):
+            if not write_record(path, [text]):
                 return 2
     return code
 
@@ -267,11 +303,10 @@ def rerecord_approved(ledger, approval, cases):
     """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
     `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. Each re-recorded case
     logs one `tests-frozen-rerecord-approved` event carrying the approval as given."""
-    import tests_frozen
-    with _open(ledger, encoding="utf-8") as handle:
+    with open(ledger, encoding="utf-8") as handle:
         lines = handle.read().splitlines()
-    os.chdir(tests_frozen.toplevel())
-    recorded = {(body[0], body[1]) for _, __, records in tests_frozen.earlier_records(lines, "")
+    os.chdir(case_history.toplevel())
+    recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
                 for body in filter(None, map(body_record, records))}
     # A selector is `<file>::<case>`, or a bare case name that must match exactly one recorded case.
     chosen, unknown, ambiguous = set(), [], []
@@ -284,18 +319,17 @@ def rerecord_approved(ledger, approval, cases):
             ambiguous.append("%s matches %s" % (selector, ", ".join("%s::%s" % key for key in sorted(found))))
         chosen |= found
     if unknown:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: no earlier record holds %s" % ", ".join(unknown))
+        write(sys.stderr, "tests-frozen.sh: no earlier record holds %s" % ", ".join(unknown))
         return 2
     if ambiguous:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: ambiguous case name, name it <file>::<case>: %s"
-                    % "; ".join(ambiguous))
+        write(sys.stderr, "tests-frozen.sh: ambiguous case name, name it <file>::<case>: %s" % "; ".join(ambiguous))
         return 2
     texts = {name: case_history.text_at("HEAD", name, quiet=True) for name, case in chosen}
     heads = {(name, case): "\n".join(case_identity.bodies_of(texts[name], case))
              for name, case in chosen}
     gone = ["%s (%s)" % (case, name) for name, case in sorted(heads) if not heads[(name, case)]]
     if gone:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: HEAD does not hold %s" % ", ".join(gone))
+        write(sys.stderr, "tests-frozen.sh: HEAD does not hold %s" % ", ".join(gone))
         return 2
 
     def rewrite(_, record, name, case, __):
@@ -305,31 +339,30 @@ def rerecord_approved(ledger, approval, cases):
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
             name, case, case_identity.helper_digest(texts[name], head))
     snapshot = _snapshot(lines)
-    if tests_frozen.rewrite_records(tests_frozen.earlier_records(lines, ""), rewrite):
+    if rewrite_records(earlier_records(lines, ""), rewrite):
         for name, case in sorted(heads):
             event.mark(".", event.context(os.environ), "tests-frozen-rerecord-approved",
                        ["case=" + case, "file=" + name, "approval=" + approval])
         return 0
     # A record that could not be written keeps no rewrite of the others: the approval took whole or not at all.
     for path, text in snapshot.items():
-        tests_frozen.write_record(path, [text])
+        write_record(path, [text])
     return 2
 
 
 def rerecord_rebased(ledger, pre):
-    import tests_frozen
     try:
-        with _open(ledger, encoding="utf-8") as handle:
+        with open(ledger, encoding="utf-8") as handle:
             lines = handle.read().splitlines()
     except FileNotFoundError:
         return 3
-    os.chdir(tests_frozen.toplevel())
+    os.chdir(case_history.toplevel())
     upstream = "origin/" + case_history.default_branch()
     refused, missing, stale = [], [], False
     try:
-        earlier = list(tests_frozen.earlier_records(lines, "", strict=True))
+        earlier = list(earlier_records(lines, "", strict=True))
     except OSError as error:
-        tests_frozen.write(sys.stderr, "tests-frozen.sh: a record could not be read: %s" % error)
+        write(sys.stderr, "tests-frozen.sh: a record could not be read: %s" % error)
         return 2
 
     latest_owner = {}
@@ -357,11 +390,11 @@ def rerecord_rebased(ledger, pre):
             return record
         stale = True
         return body_line(name, case, head)
-    if not tests_frozen.rewrite_records(earlier, rewrite):
+    if not rewrite_records(earlier, rewrite):
         return 2
     if missing:
-        tests_frozen.write(sys.stderr, "\n".join(missing))
+        write(sys.stderr, "\n".join(missing))
         return 2
     for line in refused:
-        tests_frozen.write(sys.stdout, line)
+        write(sys.stdout, line)
     return 1 if refused else 0 if stale else 3

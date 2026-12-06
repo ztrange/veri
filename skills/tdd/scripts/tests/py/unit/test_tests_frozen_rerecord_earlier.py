@@ -259,7 +259,7 @@ def test_rerecord_earlier_returns_2_naming_the_record_when_writing_it_raises_219
             raise OSError(28, "No space left on device", str(name))
         return open(name, mode, *rest, **kwargs)
 
-    monkeypatch.setattr(tests_frozen, "open", refusing_open, raising=False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
     monkeypatch.chdir(tmp_path)
 
     code = tests_frozen.rerecord_earlier(str(ledger), edit)

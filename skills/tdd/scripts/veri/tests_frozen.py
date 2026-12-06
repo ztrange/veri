@@ -12,10 +12,9 @@ import entry
 import event
 import frozen_record
 import git
-import ledger
 import replaces_case
 import run_dir
-import tunables
+import tests_frozen_rerecord
 from case_reader import UnclosedCase, cut_cases, old_cut_cases_all
 from frozen_record import (
     body_digest,
@@ -34,23 +33,10 @@ from frozen_record import (
     body_line as body_line,
 )
 from ledger import carries_mark, trailing_markers
-from tests_frozen_rerecord import (
-    rerecord_approved,
-    rerecord_earlier,
-    rerecord_rebased,
-    rerecord_refactored,
-)
-from tests_frozen_rerecord import (
-    rerecord_committed as rerecord_committed,
-)
+from tests_frozen_rerecord import USAGE, earlier_records, issue, rerecord_approved, rerecord_earlier, rerecord_rebased
+from tests_frozen_rerecord import rerecord_committed as rerecord_committed
+from tests_frozen_rerecord import rewrite_records as rewrite_records
 
-USAGE = ("usage: tests-frozen.sh record <record-file>|--step <step-text> [--red-case <red-test-id>] <test-file>... | "
-         "check <record-file>|--step <step-text> | diff --step <step-text> | snapshot --step <step-text> | "
-         "restore --step <step-text> | check-earlier <ledger> --step <step-text> [--except <case>]... | "
-         "rerecord-earlier <ledger> --step <step-text> | "
-         "rerecord-refactored <ledger> <green-sha> | "
-         "rerecord-rebased <ledger> <pre-rebase-sha> | "
-         "rerecord-approved <ledger> --approval <text> <case>... | path <step-text>")
 REPAIR_MARKS = ("suite-repair", "ci-repair", "fixture-repair")
 
 
@@ -134,19 +120,9 @@ def _recorded_digests(record, name):
         return {}
 
 
-def _issue():
-    """The issue whose ledger holds the step: VERI_ISSUE, else the number of a `tdd/<n>-…` branch."""
-    issue = tunables.read("VERI_ISSUE")
-    if issue:
-        return issue
-    branch = case_history.current_branch()
-    found = re.match(r"tdd/(\d+)-", branch)
-    return found.group(1) if found else ""
-
-
 def _step_commits(step):
     """The commits that are `step`'s own (case_history.step_commits) in the issue VERI_ISSUE or the branch names."""
-    return case_history.step_commits(step, _issue())
+    return case_history.step_commits(step, issue())
 
 
 def _introduced_by(name, own):
@@ -190,26 +166,6 @@ def _recorded_cases_intact(record, name):
     return bool(held) and all(digest in {body_digest(body) for c, body in now if c == case} for _, case, digest in held)
 
 
-def _earlier_records(lines, step, strict=False):
-    for line in lines:
-        match = ledger.ITEM_RE.match(line)
-        if not match or match.group(1) == " " or match.group(2) == step:
-            continue
-        path = record_path(match.group(2))
-        if not os.path.exists(path):
-            path = record_path(match.group(2).removesuffix(ledger.PENDING_MARK))
-        try:
-            with open(path, encoding="utf-8") as handle:
-                records = handle.read().splitlines()
-        except FileNotFoundError:
-            continue
-        except OSError:
-            if strict:
-                raise
-            continue
-        yield match.group(2), path, records
-
-
 def _helpers_stale(releg, name, case, recorded, text, body, at):
     current = case_identity.helper_digest(text, body)
     # A Go case's helper may live in a sibling _test.go file (#4606): rerecord-refactored records the digest over
@@ -251,9 +207,9 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
         write(sys.stderr, "tests-frozen.sh: %s\n%s" % (error, USAGE))
         return 2
     os.chdir(root)
-    issue = _issue()
-    run_ledger = run_dir.ledger("", issue)
-    if issue and given != os.path.realpath(run_ledger):
+    number = issue()
+    run_ledger = run_dir.ledger("", number)
+    if number and given != os.path.realpath(run_ledger):
         remove_pass_marker(step)
         write(sys.stderr, "tests-frozen.sh: %s is not the run's ledger %s" % (ledger, run_ledger))
         return 2
@@ -262,7 +218,7 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
     fixture = _FIXTURE_FILE.search(step) if carries_mark(trailing_markers(step), "fixture-repair") else None
     latest = {}
     helper_digests = {}
-    for owner, _, records in _earlier_records(lines, step):
+    for owner, _, records in earlier_records(lines, step):
         helper_digests.update(helper_records(records))
         bodies = [r for r in map(body_record, records) if r]
         marked = frozen_record.is_marked(records)
@@ -313,7 +269,7 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
             if (name, case) in releg:
                 return record + "\n" + frozen_record.helpers_line(name, case, releg[(name, case)])
             return record
-        if not rewrite_records(_earlier_records(lines, step), rewrite):
+        if not rewrite_records(earlier_records(lines, step), rewrite):
             return 2
         for name, case in releg:
             write(sys.stderr, "tests-frozen.sh: %s (%s): its helpers digest was re-recorded from the legacy formula"
@@ -331,40 +287,8 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
     return 1 if changed else 0
 
 
-def write_record(path, out):
-    return frozen_record.write_record(path, out, open)
-
-
-def rewrite_records(earlier, rewrite):
-    return frozen_record.rewrite_records(earlier, rewrite, open)
-
-
-def toplevel():
-    return _toplevel()
-
-
-def earlier_records(lines, step, strict=False):
-    return _earlier_records(lines, step, strict=strict)
-
-
-def head_and_new_cases(name):
-    return _head_and_new_cases(name)
-
-
-def parse_replaces(step):
-    return _parse_replaces(step)
-
-
-def step_commits(step):
-    return _step_commits(step)
-
-
-def no_answer(error):
-    return _no_answer(error)
-
-
-def check_earlier(ledger, step, exempt=(), sanctioned=()):
-    return _check_earlier(ledger, step, exempt, sanctioned)
+def rerecord_refactored(ledger, green):
+    return tests_frozen_rerecord.rerecord_refactored(ledger, green, _check_earlier)
 
 
 # Spellings the process suite reads off this module (it never patches them); the rules live in case_identity.

@@ -354,7 +354,7 @@ def test_rerecord_rebased_exits_2_naming_the_record_when_writing_a_stale_cases_r
             raise OSError(28, "No space left on device", str(name))
         return open(name, mode, *rest, **kwargs)
 
-    monkeypatch.setattr(tests_frozen, "open", refusing_open, raising=False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
     monkeypatch.chdir(repo)
 
     code = tests_frozen.rerecord_rebased(str(repo / LEDGER), before)
@@ -374,7 +374,7 @@ def test_rerecord_rebased_exits_2_naming_the_record_when_writing_a_stale_cases_r
             raise FileNotFoundError(2, "No such file or directory", str(name))
         return open(name, mode, *rest, **kwargs)
 
-    monkeypatch.setattr(tests_frozen, "open", refusing_open, raising=False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
     monkeypatch.chdir(repo)
 
     code = tests_frozen.rerecord_rebased(str(repo / LEDGER), before)
