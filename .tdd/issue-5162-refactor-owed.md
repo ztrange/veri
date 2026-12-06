@@ -1,0 +1,2 @@
+### Events written from two clones of one repository, the first clone writing again after the second, leave both main-working-tree paths in `identity.json`'s `clones`, each once, in the order first written (IY2) ⟦criterion 1⟧
+- Duplicated Code: Extract Function — `event.py:237-239` (`write_identity`) and `event.py:203-205` (`done_fields`) share only the `[]` initialiser, the `try:` and the `with open(...)` line. The bodies that follow differ, so a shared reader would need a new parameter or a callback, which is untested generality. Left unmerged.
