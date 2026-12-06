@@ -364,8 +364,9 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
             replaced = next(line for line in lines if is_anchor_step(line, anchor))
             first_open = next((line for line in lines if any(r.state == "open" for r in ledger_steps(line))), None)
             drop_replaced_records(tdd, issue.group(1), ledger_steps(replaced)[0].text, replaced == first_open)
-        event.mark(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1))),
-                   "plan", ["steps=%d" % len(ledger_steps(grown))])
+        event.mark_at(
+            event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1)))),
+            "plan", ["steps=%d" % len(ledger_steps(grown))])
     return 0
 
 

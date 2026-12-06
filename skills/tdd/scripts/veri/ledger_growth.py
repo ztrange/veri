@@ -125,7 +125,7 @@ def record_rewordings(ledger, pre_text, text):
     run = os.path.dirname(os.path.dirname(os.path.abspath(ledger)))
     for was, now in zip(old, new, strict=True):
         if was != now:
-            event.mark(run, run_context, "step-reworded", ["from=" + was, "to=" + now])
+            event.mark_at(event.RunPlace(run, run_context), "step-reworded", ["from=" + was, "to=" + now])
 
 
 def reopen(ledger, needle, change):

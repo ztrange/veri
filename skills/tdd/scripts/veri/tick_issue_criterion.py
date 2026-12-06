@@ -49,8 +49,8 @@ def tick(n, matcher):
     if not ticked:
         print("tick-issue-criterion: no unchecked criterion matched '%s' on #%s" % (matcher, n),
               file=sys.stderr)
-        event.mark(os.getcwd(), {**event.context(tunables.environment()), "issue": n}, "criterion-unticked",
-                   ["matcher=" + matcher])
+        event.mark_at(event.RunPlace(os.getcwd(), {**event.context(tunables.environment()), "issue": n}),
+                      "criterion-unticked", ["matcher=" + matcher])
         return 3
     text = "\n".join(lines[:start] + section.split("\n") + lines[end:])
     fd, tmp = tempfile.mkstemp()
