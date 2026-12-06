@@ -1,4 +1,5 @@
-"""dispatch_live.release_ready_parks: a parked issue whose blockers have all closed is released in-process, faking only gh."""
+"""dispatch_live.release_ready_parks: a parked issue whose blockers have all closed is released in-process, faking only gh;
+and dispatch.step asks for it once per poll (a FakeWorld)."""
 import importlib
 import json
 import subprocess
@@ -6,6 +7,8 @@ import types
 import urllib.parse
 
 import pytest
+
+from dispatch_world import FakeWorld
 
 PARKED_COMMENT = {
     "body": "### ⏸ Parked\n\nCause: waiting on #9\nUnblock: close #9\nBlocked by: #9\n",
@@ -78,3 +81,12 @@ def test_5215_a_question_park_with_no_blocker_keeps_its_labels_through_a_dispatc
     dispatch_live.release_ready_parks()
 
     assert [path for path in gh.deleted if "/issues/7/labels/" in path] == []
+
+
+def test_5215_one_dispatch_poll_releases_the_ready_parks_once():
+    dispatch = importlib.import_module("veri.dispatch")
+    world = FakeWorld({})
+
+    dispatch.step(dispatch.State(target=1), world)
+
+    assert world.parks_released == 1

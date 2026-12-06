@@ -16,7 +16,8 @@ import role_state
 import run_dir as layout
 import tunables
 import watch_runs
-from dispatch_live import World, lane, launch, now, occupants, restart_pending, run_dir, state_file
+from dispatch_live import (World, lane, launch, now, occupants, release_ready_parks, restart_pending, run_dir,
+                           state_file)
 from dispatch_reads import (
     PR_URL,
     TRANSIENT_RETRY_BOUND,
@@ -425,7 +426,9 @@ def _lower_n(state, world, cases):
 
 def step(state, world):
     """One poll: (state, exit code), the code None while dispatch keeps watching. Each line is printed through
-    world.say or world.complain as it is decided, so a later failure in the same poll never swallows it."""
+    world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. Every poll
+    first releases the parks whose blockers have all closed, so none waits on an agent step."""
+    world.release_ready_parks()
     live = world.live_runs()
     if state.logged is None:
         # a run an earlier call already reported is neither watched nor called stalled

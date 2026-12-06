@@ -37,7 +37,7 @@ What it records: `said` (stdout text), `complained` (stderr text), `launched` (i
 lines as last recorded; the constructor's `notified` until then), `budget_written` (the lane need of every
 test-budget write, in order), `role_state_written` (the role state's lines at every whole-file write, in order; each
 write also becomes the lines a later tick without a `role_state` key reads), `logged` (dispatch.log's launched issues: the constructor's `logged`, then each
-launch appended).
+launch appended), `parks_released` (how many times release_ready_parks was asked; it releases nothing).
 """
 
 
@@ -59,6 +59,7 @@ class FakeWorld:
         self.logged = list(logged)
         self.budget_written = []
         self.role_state_written = []
+        self.parks_released = 0
 
     def _tick(self):
         return self.ticks[min(self.index, len(self.ticks) - 1)]
@@ -171,6 +172,9 @@ class FakeWorld:
         return list(self.logged)
 
     # acting
+    def release_ready_parks(self):
+        self.parks_released += 1
+
     def launch(self, issue):
         self.launched.append(issue)
         self.logged.append(issue)
