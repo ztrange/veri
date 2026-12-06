@@ -37,7 +37,11 @@ def test_cli_run_through_a_symlink_to_the_scripts_directory_answers_red_green_an
         in_place = f"{SCRIPTS}/timed-test-run.sh"
         if in_place not in want.stdout:
             problems.append(f"{label} in place names no {in_place}")
+        affected = f"{SCRIPTS}/affected-suites.sh"
+        if affected not in want.stdout:
+            problems.append(f"{label} in place names no {affected}")
         expected = want.stdout.replace(in_place, f"{linked}/veri-scripts/timed-test-run.sh")
+        expected = expected.replace(affected, f"{linked}/veri-scripts/affected-suites.sh")
         expected = expected.replace(f"{tmp_path}/.tdd/", f"{linked}/.tdd/")
         if label == "red":
             if f"`{tmp_path}/.tdd/red-prediction.md`" not in want.stdout:

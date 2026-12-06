@@ -312,6 +312,7 @@ def render(parsed, chosen):
         values["REPLACES_CASE"] += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
     values.update(ISSUE_SPEC=_without_test_command(_read(spec)), STEP=os.fsencode(step), TEST_CMD=os.fsencode(args[2]),
                   TIMED_TEST_RUN=os.fsencode(f"{HERE}/timed-test-run.sh"),
+                  AFFECTED_SUITES=os.fsencode(f"{HERE}/affected-suites.sh"),
                   PRE_EXISTING_RED=os.fsencode(f"{HERE}/suite-red-resume.sh"))
     values["AFFECTED_RUN_LINE"], values["RUN_LINE"] = run_line.run_lines()
     if b"{{SMELL_NAMES}}" in text:

@@ -1,6 +1,6 @@
 # Plan for #5259 — Leaf prompt names affected-suites.sh bare; not on PATH, so the leaf runs find / over the whole disk
 
-- [ ] `build-develop-prompt.sh` fills `{{AFFECTED_SUITES}}` in a develop template with the absolute path of the skill's own `affected-suites.sh` (`<scripts dir>/affected-suites.sh`, as `{{TIMED_TEST_RUN}}` is filled), no production change beyond the builder ⟦criterion 1⟧
+- [x] `build-develop-prompt.sh` fills `{{AFFECTED_SUITES}}` in a develop template with the absolute path of the skill's own `affected-suites.sh` (`<scripts dir>/affected-suites.sh`, as `{{TIMED_TEST_RUN}}` is filled), no production change beyond the builder ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `build-verify-prompt.sh` fills `{{AFFECTED_SUITES}}` in a verify template with the absolute path of the skill's own `affected-suites.sh` (`<scripts dir>/affected-suites.sh`, as `{{TIMED_TEST_RUN}}` is filled) ⟦criterion 1⟧
 - [ ] `build-develop-prompt.sh` fills `{{TESTS_FROZEN}}` in a develop template with the absolute path of the skill's own `tests-frozen.sh` (`<scripts dir>/tests-frozen.sh`) ⟦criterion 2⟧
 - [ ] `skills/tdd/scripts/prompts/_affected-suites-working-tree.md`: the fragment names `{{AFFECTED_SUITES}} HEAD` as what prints the test files for the leaf's change, the placeholder the builder fills with the script's absolute path, never the bare name (row AW1 reworded) ⟦skill-edit⟧ ⟦criterion 1⟧
