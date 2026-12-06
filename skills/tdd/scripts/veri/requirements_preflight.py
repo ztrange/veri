@@ -26,20 +26,21 @@ def names_path(line, path):
 
 
 GRADER = "grade-contradiction"
+MARKER = "CONTRADICTION:"
 
 
 def contradiction_prompt(unit, held, added):
-    """The grader's prompt: the unit's held rows, the issue's new rows, and the CONTRADICTION reply protocol."""
+    """The grader's prompt: the unit's held rows, the issue's new rows, and the `MARKER` reply protocol."""
     return ("An issue adds requirement rows to the unit %s. Say whether any new row contradicts a held row: "
             "both cannot be true of the unit at once. You have no tools: judge from the held and new rows below alone."
             "\n\nHeld rows:\n%s\nNew rows:\n%s\n"
-            "End your reply with one line per contradiction, `CONTRADICTION: <new-row-id> <held-row-id>`, "
-            "or the single line `CONTRADICTION: none`.\n"
-            % (unit, "".join(r + "\n" for r in held), "".join(r + "\n" for r in added)))
+            "End your reply with one line per contradiction, `%s <new-row-id> <held-row-id>`, "
+            "or the single line `%s none`.\n"
+            % (unit, "".join(r + "\n" for r in held), "".join(r + "\n" for r in added), MARKER, MARKER))
 
 
 def grader_reply(prompt_path):
-    """(reply, None) from the first launch whose `CONTRADICTION:` lines all read, else (None, the last miss) once
+    """(reply, None) from the first launch whose `MARKER` lines all read, else (None, the last miss) once
     `VERI_NO_VERDICT_RETRIES` is spent."""
     effort = grade_prose.grader_conf().get("effort")
     for _ in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
@@ -50,12 +51,12 @@ def grader_reply(prompt_path):
             continue
         with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
             reply = extract(log.read())
-        answers = re.findall(r"^CONTRADICTION:(.*)$", reply, re.M)
+        answers = re.findall(r"^%s(.*)$" % MARKER, reply, re.M)
         unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
         if not answers:
-            miss = "its reply has no CONTRADICTION: line"
+            miss = "its reply has no %s line" % MARKER
         elif unreadable:
-            miss = "CONTRADICTION:" + unreadable[0]
+            miss = MARKER + unreadable[0]
         else:
             return reply, None
     return None, miss
@@ -83,7 +84,7 @@ def contradictions(unit, rows):
     if miss is not None:
         return ["%s: the contradiction grader gave no answer: %s" % (unit, miss)]
     return ["%s: new row %s contradicts held row %s" % (unit, new, old)
-            for new, old in re.findall(r"^CONTRADICTION: (\S+) (\S+)$", reply, re.M)]
+            for new, old in re.findall(r"^%s (\S+) (\S+)$" % MARKER, reply, re.M)]
 
 
 def issue_units(issue):
