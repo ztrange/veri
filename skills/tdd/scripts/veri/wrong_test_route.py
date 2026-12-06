@@ -70,7 +70,7 @@ def _exists(case):
     return titles.pop() if len(titles) == 1 else None
 
 
-def _defined_anywhere(name):
+def _defined_in_a_test_file(name):
     for root, file, py, go, _js in test_files():
         with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
             if defines_helper(name, handle.read(), py, go):
@@ -101,7 +101,7 @@ def _names_a_case(name, own_id):
     (an it(…)/test(…) title or inside emit(…)) anywhere in the searched files; any other backticked or quoted
     value is prose (#3543)."""
     return (re.fullmatch(r"test_\w+|Test[A-Z]\w*", name) or _is_own(name, own_id) or _resolves(name)
-            or _defined_anywhere(name) or _seen_as_title(name))
+            or _defined_in_a_test_file(name) or _seen_as_title(name))
 
 
 def _supersedes_own(report, own_id):
