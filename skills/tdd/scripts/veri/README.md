@@ -1002,6 +1002,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` 
 
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
+- `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `run_conductor` imports it.
 - `comment.sh`: post the run's Done or Bail comment on the issue.
 - `deny-ask-user.sh`: the `PreToolUse` hook that denies `AskUserQuestion`, naming P21.
 - `decision-log.sh`: record a judge's decision about no issue in `.tdd/decisions.jsonl` of the main working tree.

@@ -42,12 +42,12 @@ import launch_floor
 import leaf_timeout
 import run_end as run_end
 import tunables
+from conductor_relay import relay as relay
 from context_limits import context_limits
 from git import symref_default
 from issue_thread import closed, run_worktree, verdict_posted
 from issue_thread import last_resume as last_resume
 from issue_thread import posted_at as posted_at
-from leaf_log import result_records, result_text
 from session_env import strip_session_env
 
 USAGE = "usage: run-conductor.sh <issue>"
@@ -503,18 +503,6 @@ def record_conductor_usage(issue, records):
         with contextlib.suppress(SystemExit):
             event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
                        "usage", harvest_usage.usage_pairs(records[-1]))
-
-
-def relay(stream, terminal, collectors):
-    for raw in stream:
-        try:
-            os.write(terminal, raw)
-        except OSError:
-            collectors.unread.append(True)
-        text = result_text(raw)
-        if text is not None:
-            collectors.results.append(text)
-        collectors.records.extend(result_records([raw.decode(errors="replace")]))
 
 
 def record_path(issue):
