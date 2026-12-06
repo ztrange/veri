@@ -1,6 +1,6 @@
 # Plan for #5211 — Only queued_merge_cleanup writes the merged event, so a /vmerge or hand merge records none
 
-- [x] The stack join's cleanup (`queued_merge_cleanup.cleanup`) writes its `merged` event through one shared writer, a new `record_merged(directory, issue, pr, tag, message)` in `skills/tdd/scripts/veri/event.py`: a case swapping in a spy for `event.record_merged` sees the cleanup call it once for the PR, with the run's issue number and the PR url ⟦criterion 3⟧ ⟂ refactor pending
+- [x] The stack join's cleanup (`queued_merge_cleanup.cleanup`) writes its `merged` event through one shared writer, a new `record_merged(directory, issue, pr, tag, message)` in `skills/tdd/scripts/veri/event.py`: a case swapping in a spy for `event.record_merged` sees the cleanup call it once for the PR, with the run's issue number and the PR url ⟦criterion 3⟧
 - [ ] `event.record_merged` appends nothing when the run's journal already holds a `merged` line for that same PR url, so a merge is recorded exactly once ⟦criterion 1⟧
 - [ ] `event.record_merged` still appends its `merged pr=<url>` line when the run's journal holds a `merged` line only for a different PR url ⟦criterion 1⟧
 - [ ] `event.sh merged pr=<url>` (with `VERI_ISSUE=<n>`), the call `/vmerge` makes, writes through `event.record_merged`: a case swapping in a spy for it sees the CLI call it once with the issue number and the PR url ⟦criterion 3⟧
