@@ -1008,6 +1008,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `deny-ask-user.sh`: the `PreToolUse` hook that denies `AskUserQuestion`, naming P21.
 - `decision-log.sh`: record a judge's decision about no issue in `.tdd/decisions.jsonl` of the main working tree.
 - `dispatch.sh`: the dev session's dispatch target and exits watch.
+- `dispatch_exits`: dispatch.sh's exit rules: which seen runs left and what is printed for each (`logged_runs`, `reported`, `exits`).
 - `dispatch_live`: dispatch.sh's real `World` and the helpers only it uses, which look up each name a test patches on dispatch through `dispatch_reads.via`.
 - `dispatch_reads`: dispatch.sh's GitHub, queued-merge and overlap reads, its argument parsing, output and queue order, which look up each name a test patches on dispatch in the namespace dispatch.py hands them (`bind`, `via`).
 - `install-links.sh`: link veri's skills into a project.
