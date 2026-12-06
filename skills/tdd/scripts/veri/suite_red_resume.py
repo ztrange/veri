@@ -75,9 +75,13 @@ def candidate_units(text):
         candidates += [ROWS_SUITES[name] for name in basenames & set(ROWS_SUITES)]
     elif not set(names) & GRADE_SUITES and all(SEPARATOR in red for red in reds):
         listed = [unit for path in requirements.lists() for unit in requirements.listed_units(path)]
-        candidates = [unit for unit in listed if all(unit in red for red in reds)]
-    pinned = [unit for unit in candidates if all(unit in red for red in reds)]
+        candidates = [unit for unit in listed if all(names_unit(red, unit) for red in reds)]
+    pinned = [unit for unit in candidates if all(names_unit(red, unit) for red in reds)]
     return reds, candidates, pinned
+
+
+def names_unit(red, unit):
+    return re.search(rf"(?<![\w./-]){re.escape(unit)}", red) is not None
 
 
 def insert(ledger, branch_file):
