@@ -92,6 +92,9 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   several; its stderr line names that case and the check that refused it) → **system**
   failure, not `no-verdict`: no verifier was left without a verdict. The bail carries that
   stderr reason.
+- `near-duplicates-failed` — `near-duplicates.sh` exited **2** at the Refactor loop's
+  sub-step 1 (`refactor-half.sh` stopping at 1 on it) → **system** failure, not
+  `no-verdict`: no verifier was left without a verdict.
 - `ci-timeout` — a readied PR's check was still pending when the Draft PR step's bounded CI
   wait ran out → **system** failure (CI never answered, not the methodology). The bail can follow an
   adjudication (`Read` `<base directory>/ADJUDICATE.md`): it keeps this cause and class.
