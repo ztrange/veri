@@ -753,6 +753,12 @@ Every query runs in the current directory through `git.git`; a git failure becom
 - `paths_at(rev, directory)`: the files directly in `directory` at `rev`, `""` meaning the root; [] when git cannot list.
 - `changed_test_files()`: test files that differ from HEAD; raises OSError when a listing fails. `step_commits(step, issue)`, `commit_of(rev)`, `first_revision_with(needle, path)`: a step's own commits, a rev's sha, the oldest commit touching `needle`.
 
+## case_identity
+When a case in the tree is the same case as a recorded one; `tests_frozen` and `tests_frozen_rerecord` decide, this module only identifies.
+- `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`.
+- `helpers_in(text, body, legacy=False, transitive=True, scoped=True)`: the helper text a body calls. `helper_digest(text, body, legacy=False, transitive=True, scoped=True)`: the digest of its assertion lines. `called_helpers(rev, name, body, transitive=True, scoped=True)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body, transitive=True, scoped=True)`: the digest over the helpers beside `name`.
+- `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(name, case, digest, text, consumed)`: the case a rename left. `changed_by_refactor(name, case)`: whether a refactor changed the case.
+
 ## frozen_record
 The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its pass marker.
 - `record_path(step)`: the step's record file under `.tdd/`. The marker's path and the step's 16-hex key are this module's own; only tests read the marker's path, at this module.
@@ -767,7 +773,13 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 - `differing_tests()`: test files changed against HEAD; raises OSError when git cannot list.
 - `record(record_file, files, step=None)`, `check(record_file, step=None)`: the `record` and `check` subcommands with explicit arguments; each returns the exit code (0, 1 or 2) and speaks as the CLI does. `step=None` records or checks the files given; with a step it also covers the test files that differ from HEAD.
 - `record_path`: `frozen_record.record_path`, imported. `diff(record_file, step)`: the `diff --step` subcommand with an explicit record: for each file `check` would name, prints the unified diff to its current content from its kept content, from nothing for a recorded deletion or an untracked file, and from its HEAD content for an unrecorded tracked test file; returns 0, or 2 where `check` gives no answer or a kept content cannot be read. The `snapshot --step` subcommand writes, through a scratch index beside the record, a base commit of the working tree with each file `check` would name returned to the content `diff` diffs it from, then a tip commit on it holding those files at their content on disk, and prints the tip, the real index never written, exit 0, or exits 2 where `diff` does or on a failing git call.
+- `rerecord_earlier`, `rerecord_committed`: imported from `tests_frozen_rerecord`, where the `rerecord-*` commands are defined; `tick_ledger` calls them here.
+- `toplevel`, `earlier_records`, `head_and_new_cases`, `parse_replaces`, `step_commits`, `no_answer`, `check_earlier`, `write`, `write_record`, `rewrite_records`, `USAGE`: what `tests_frozen_rerecord` reads back from this module.
+
+## tests_frozen_rerecord
+The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands; it reaches `tests_frozen` only inside its functions, so a patch of a `tests_frozen` name reaches them.
 - `is_diff_checked(line)`: bool for a `⟦diff-checked⟧` step. `rerecord_earlier(ledger, step)`, `rerecord_committed(step, root)`: re-record earlier steps' frozen cases; `rerecord_earlier` returns 3 for a step that is not diff-checked, 2 on an unreadable ledger or outside a repo.
+- `rerecord_refactored(ledger, green)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a human's approval, and after a rebase.
 
 ## later_owner
 - `later(report, behaviour, spec)`: the later open step that owns the `MISSING_TEST:` behaviour: the one the report's first `LATER_STEP:` line names when it is open after `VERI_STEP`, else, with no such line, `later_owner`'s, else the one told by its own text or shared words; `None` for none or an unreadable ledger.

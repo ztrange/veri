@@ -12,6 +12,7 @@ import git
 import ledger
 import paths
 import tests_frozen
+import tests_frozen_rerecord
 
 USAGE = ("usage: tick-ledger.sh [--refactor-pending | --phase <phase> | --phase-owed <phase> | --surround-short"
          " | --already-holds <reason-file>] [--case <id>]... <ledger-file> <matcher>")
@@ -301,7 +302,7 @@ def after_write(ledger_path, step_line, mark):
         tdd_parent = os.path.dirname(os.path.dirname(os.path.abspath(ledger_path)))
         return event.append(tdd_parent, event.context(os.environ), "already-holds-step",
                             ["step=" + step_line.split("] ", 1)[1], "reason=" + mark.reason])
-    if tests_frozen.is_diff_checked(step_line):
+    if tests_frozen_rerecord.is_diff_checked(step_line):
         return tests_frozen.rerecord_earlier(ledger_path, step_line.split("] ", 1)[1])
     if mark.pending:
         return tests_frozen.rerecord_committed(
