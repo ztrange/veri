@@ -107,3 +107,9 @@ def test_4741_the_real_journal_names_no_retired_bail_cause_or_event():
 
     assert [name for name in ("repin-failed", "not-checked", "mutation-record-restored", "pin-retired")
             if name in text] == []
+
+
+def test_5211_a_record_merged_call_is_the_writer_of_the_merged_event():
+    source = 'event.record_merged(worktree, issue, pr, "v1", "msg")\n'
+
+    assert [kind for _, kind, _ in journal_schema.writer_calls(source)] == ["merged"]

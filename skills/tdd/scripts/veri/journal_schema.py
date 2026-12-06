@@ -114,6 +114,11 @@ def _shape(call, module):
     return None
 
 
+def _is_record_merged(call):
+    func = getattr(call, "func", None)
+    return (isinstance(call, ast.Call) and isinstance(func, ast.Attribute) and func.attr == "record_merged")
+
+
 def _line_call(call):
     """The elements of the literal list `event.line([kind, "k=v", …], …)` is given, else None: that call builds a line
     its caller writes itself, past event.append and its checks."""
@@ -142,6 +147,9 @@ def writer_calls(source, module=""):
             first = _literal(line_args[0]) if line_args else None
             names = [name for argument in line_args[1:] for name in _field_names(argument)]
             found.append((call.lineno, first if first and "=" not in first else None, names))
+            continue
+        if _is_record_merged(call):
+            found.append((call.lineno, "merged", ["pr", "tag", "message"]))
             continue
         shape = isinstance(call, ast.Call) and _shape(call, module)
         if not shape or len(call.args) <= shape[0]:
