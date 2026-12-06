@@ -126,3 +126,8 @@ def test_add_blocker_goes_after_a_url_blocker_line_5214(ib):
     url = "https://github.com/acme/widgets/issues/12"
 
     assert ib.add_blocker(f"## Blocked by\n\n{url}\n\n## Notes\n", "34") == f"## Blocked by\n\n{url}\n- #34\n\n## Notes\n"
+
+
+def test_add_blocker_twice_keeps_blockers_in_order_once_each_5214(ib):
+    body = ib.add_blocker(ib.add_blocker("## Blocked by\n\n#12\n\n## Notes\n", "34"), "56")
+    assert ib.blockers(body, "") == [12, 34, 56]
