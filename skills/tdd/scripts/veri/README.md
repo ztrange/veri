@@ -557,6 +557,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `tidy-first.sh`: read a green leaf's `TIDY_FIRST:` answer into the step it asks for.
 - `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
 - `verify_prompt_pins`: build-verify-prompt.sh and verify.sh: the commit-name pattern and the `pin` phase's test ids, split off the arguments and checked.
+- `verify_prompt_touching`: build-verify-prompt.sh: the `plan` phase's section naming the test cases touching the files the plan names.
 
 ## candidates
 - `KEY`: the `CANDIDATES:` marker. `line(text)`: what follows it and any ASCII whitespace on one line (str or bytes), found through `report`; `None` for another line.
