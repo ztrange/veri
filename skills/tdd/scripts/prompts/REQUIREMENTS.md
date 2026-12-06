@@ -833,6 +833,7 @@
 | ID | Requirement | Why |
 |---|---|---|
 | VQ1 | The prompt tells the verifier to read `git diff <base-sha>..HEAD` and REJECT a diff that is not exactly one catalogued edit (`sprout` or `extract and override`) or that changes any behaviour observable at the region's existing callers. | The break edits uncovered code; its own blind verifier is the only judge besides the existing suite (PRD 031, D8, D9). |
+| VQ2 | Check 3, "Still green", tells the verifier to run the fast command, `{{FAST_CMD}}`, then the test files covering the files the range touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper; `{{AFFECTED_SUITES}}` is filled with the script's absolute path, never a bare name. | The verifier's PATH does not hold the snapshot's scripts directory, so a bare `affected-suites.sh` is "command not found" (#5259). |
 
 ## skills/tdd/scripts/prompts/verify-plan.md
 
