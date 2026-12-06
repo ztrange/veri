@@ -1,0 +1,4 @@
+# Plan for #5216 — verify-refactor REJECTs duplication between Go *_test.go files, which no revise leaf may fix, because check 2 exempts only a tests/ directory
+
+- [ ] `skills/tdd/scripts/prompts/verify-refactor.md` check 2 states that a smell whose every site is a test file by veri's test-path rule (a path under a `tests/` directory, or a file named `*_test.go`, `*.test.*`, `*.spec.*`, `test_*.py` or `*_test.py`, wherever it sits) is not a REJECT, under the printed-pair clause and the catalogue clause alike, and is named in `REASON:` as a test-only candidate (row VF27 reworded) ⟦skill-edit⟧ ⟦criterion 1⟧
+- [ ] the check 2 that `build-verify-prompt.sh` prints for the `refactor` phase names `*_test.go` (or the test-path rule covering it) as an exempt test file, not only a `tests/` directory; the rendered prompt is the template, so no further production change is owed ⟦diff-checked⟧ ⟦criterion 2⟧
