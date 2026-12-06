@@ -444,7 +444,6 @@ NAMED_ELSEWHERE = {
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
     "timed-test-run.sh": "#4860: verify-green's fast and changed runs made first, so the verifier reuses their record",
     "affected-suites.sh": "#4860: the test files the changed run made before verify-green covers",
-    "grade-prose.sh": "SKILL.md's Green section owes naming it until its ⟦skill-edit⟧ step (#5308)",
 }
 
 
