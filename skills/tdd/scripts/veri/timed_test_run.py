@@ -114,12 +114,13 @@ def leaf_text(top, command, tier, code, seconds, path):
         return render(Finished(tier, code, seconds, log.read(), path))
 
 
-def record_run(top, tier, suites, command, sha, lock, printed, code, seconds, ended):
+def record_run(top, key, suites, sha, printed, code, seconds, ended):
     """Records a green run for reuse and writes its test-run event, and a test-stretch event when it ran long."""
+    tier = key.tier
     if code == 0 and sha:
         after = green_record.tree(top)
         if after and (after == sha or green_record.only_adds(top, sha, after)):
-            green_record.write(top, tier, command, after, lock, printed, sha)
+            green_record.write(top, key, after, printed, sha)
     event.mark("", event.context(tunables.environment()), "test-run", [f"tier={tier}", f"suites={suites}",
                                                            f"seconds={seconds}", f"status={code}"], ended)
     if tier in ("fast", "all"):
@@ -138,7 +139,7 @@ def main(argv):
     sha = lock = None
     if top:
         sha, lock = green_record.tree(top), green_record.lock(top)
-        text = green_record.find(top, tier, command, sha, lock) if sha else None
+        text = green_record.find(top, green_record.RunKey(tier, command, lock), sha) if sha else None
         if text is not None:
             return reuse(tier, suites, sha, text)
     started = int(time.time())
@@ -151,10 +152,9 @@ def main(argv):
     printed = leaf_text(top, command, tier, code, ended - started, path)
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
-    record_run(top, tier, suites, command, sha, lock, printed, code, ended - started, ended)
+    record_run(top, green_record.RunKey(tier, command, lock), suites, sha, printed, code, ended - started, ended)
     return code
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
