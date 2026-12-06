@@ -27,6 +27,30 @@ def test_event_line_is_appended_byte_for_byte_to_the_journal_while_events_jsonl_
     assert journal.read_bytes() == per_run
 
 
+def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    config = '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n'
+    clones = []
+    for name in ("via-mark", "via-mark-at"):
+        clone = tmp_path / name
+        (clone / ".git").mkdir(parents=True)
+        (clone / ".git" / "config").write_text(config)
+        clones.append(clone)
+    journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
+    context = {"issue": "42"}
+
+    code_mark = event.mark(str(clones[0]), context, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    journal_mark = journal.read_bytes()
+    journal.unlink()
+    code_at = event.mark_at(event.RunPlace(str(clones[1]), context), "done", ["pr=https://x/pull/1"], ts=1700000000)
+
+    lines = [(c / ".tdd" / "events.jsonl").read_bytes() for c in clones]
+    assert (code_mark, code_at) == (0, 0)
+    assert lines[0] == lines[1] and lines[0].count(b"\n") == 1
+    assert journal.read_bytes() == journal_mark == lines[0]
+
+
 def test_journal_only_on_main_writes_the_journal_and_no_events_jsonl_in_a_main_working_tree(tmp_path):
     import importlib
     event = importlib.import_module("veri.event")
