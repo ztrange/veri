@@ -84,7 +84,9 @@ def live_conductor(run, started):
     holder_dir.mkdir(parents=True, exist_ok=True)
     claude_pid = holder_dir / "claude.pid"
     claude = stub(holder_dir / "claude", '#!/bin/sh\necho $$ > "%s"\n%s' % (claude_pid, SPINNER.split("\n", 1)[1]))
-    launcher = stub(holder_dir / "run_conductor.py", '#!/bin/sh\n"%s" -p run\n' % claude)
+    launcher = stub(holder_dir / "run_conductor.py", (
+        '#!/bin/sh\n(while kill -0 %d 2>/dev/null; do kill -0 $$ 2>/dev/null || exit 0; /bin/sleep 0.2; done; kill -9 $$ 2>/dev/null) &\n"%s" -p run\n'
+        % (os.getpid(), claude)))
     proc = subprocess.Popen([str(launcher), run.name], start_new_session=True)
     holder = ConductorHolder(proc, proc.pid)
     started.append(holder)
