@@ -2975,7 +2975,7 @@ def test_main_2807_prints_revise_when_a_wrong_test_names_a_go_helper_defined_onl
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "TestOwn"], cwd=tmp_path)
 
-    assert (code, stdout) == (3, "revise\n")
+    assert (code, bare_route(stdout)) == (0, "repair TestOwn\n")
 
 
 def test_main_2845_prints_revise_and_exits_3_for_a_reject_whose_missing_test_line_is_lower_case_none_with_trailing_text(
@@ -4869,3 +4869,23 @@ def test_main_5203_criterion_3_a_later_step_line_naming_an_open_later_skill_edit
         wrong_test_route, _spec_args(tmp_path, step) + [str(report), "test_import"], cwd=tmp_path)
 
     assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_5240_prints_repair_of_the_own_case_for_a_wrong_test_quoting_only_a_function_defined_in_a_production_module(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    own = "test_5240_releases_a_parked_issue"
+    (suite / "test_dispatch.py").write_text("def %s():\n    pass\n" % own)
+    production = tmp_path / "veri"
+    production.mkdir()
+    (production / "github.py").write_text("def rest_items(path):\n    return []\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: the fake's paging check never returns an empty page, so `rest_items` never terminates\n")
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+
+    assert (code, bare_route(stdout)) == (0, "repair %s\n" % own)
