@@ -1250,7 +1250,7 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| RU1 | The fragment tells the leaf to run the test files covering the files it touched, as `affected-suites.sh` prints them, through the wrapper, the included `_timed-test-run.md` completing that sentence before a colon. (First sentence.) | The leaf runs the `changed` tier itself, recorded and bounded by the wrapper. |
+| RU1 | The fragment tells the leaf to run the test files covering the files it touched, as `{{AFFECTED_SUITES}}` prints them, through the wrapper, the included `_timed-test-run.md` completing that sentence before a colon. (First sentence.) | The leaf runs the `changed` tier itself, recorded and bounded by the wrapper. |
 | RU2 | The command line is the included `_timed-test-run-affected.md`, indented inside the list item. (The include line.) | The run is recorded under the `changed` tier with the files it ran. |
 | RU3 | It ends "They must stay green." (Last line.) | A red `changed` run means the leaf's work is not done. |
 
