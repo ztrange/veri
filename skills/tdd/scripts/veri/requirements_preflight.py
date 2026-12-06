@@ -123,13 +123,15 @@ def missing_headings(ledger_path, units):
     """(missing, unitless): the ledger's skill-edit units no heading names, and its skill-edit steps with no unit."""
     missing = []
     unitless = []
+    graded = [u for path in requirements.lists() for u in requirements.listed_units(path)]
     for line in open(ledger_path):
         step = re.sub(r"^- \[.\] ", "", line.rstrip("\n"))
         marked = ledger.is_skill_edit(step)
         unit = ledger.unit_of(line) if line.startswith("- [") and marked else None
         if line.startswith("- [") and marked and not unit:
             unitless.append(step)
-        if unit and not any(skill_edit_rows.names_unit(h, unit) for h in units):
+        held = ledger.is_added(step) and unit in graded
+        if unit and not held and not any(skill_edit_rows.names_unit(h, unit) for h in units):
             missing.append(unit)
     return missing, unitless
 

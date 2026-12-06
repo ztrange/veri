@@ -75,9 +75,13 @@ def candidate_units(text):
         candidates += [ROWS_SUITES[name] for name in basenames & set(ROWS_SUITES)]
     elif not set(names) & GRADE_SUITES and all(SEPARATOR in red for red in reds):
         listed = [unit for path in requirements.lists() for unit in requirements.listed_units(path)]
-        candidates = [unit for unit in listed if all(unit in red for red in reds)]
-    pinned = [unit for unit in candidates if all(unit in red for red in reds)]
+        candidates = [unit for unit in listed if all(names_unit(red, unit) for red in reds)]
+    pinned = [unit for unit in candidates if all(names_unit(red, unit) for red in reds)]
     return reds, candidates, pinned
+
+
+def names_unit(red, unit):
+    return re.search(rf"(?<![\w./-]){re.escape(unit)}", red) is not None
 
 
 def insert(ledger, branch_file):
@@ -97,13 +101,13 @@ def insert(ledger, branch_file):
             break
         pending.append(line)
     def covered_by(lines):
-        return bool(candidates) and all(any(unit in line for line in lines) for unit in candidates)
+        return bool(candidates) and all(any(names_unit(line, unit) for line in lines) for unit in candidates)
 
     if covered_by(pending):
         return 0
     every = [line for line in unchecked if has_kind(line, "⟦skill-edit⟧")]
     if covered_by(every):
-        named = [line for line in every if any(unit in line for unit in candidates)]
+        named = [line for line in every if any(names_unit(line, unit) for unit in candidates)]
         complain("a non-skill-edit step separates the pending skill-edit steps " + "; ".join(named)
                  + ": reorder them with reorder-ledger-steps.sh")
         return 2
