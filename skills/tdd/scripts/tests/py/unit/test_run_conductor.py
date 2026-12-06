@@ -283,6 +283,7 @@ def test_handle_verdict_exits_2_when_the_needs_user_bail_event_cannot_be_written
 
 def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(monkeypatch):
     import signal
+
     import run_conductor
     marks = {sig: (lambda *_: None) for sig in
              (signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
