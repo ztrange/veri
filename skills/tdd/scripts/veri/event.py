@@ -425,7 +425,7 @@ def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=Fal
 
 def mark_at(place, event, fields=(), ts=None):
     try:
-        return append_at(place, event, fields, ts)
+        return append(place.directory, place.context, event, fields, ts, place.journal_only_on_main)
     except Exception as exc:
         sys.stderr.flush()
         os.write(2, entry.refusal(main, exc).encode())
