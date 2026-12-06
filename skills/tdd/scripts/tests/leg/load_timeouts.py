@@ -70,7 +70,7 @@ def pytest_runtest_logreport(report):
     test_file = report.nodeid.split("::")[0]
     since = now - window()
     context = event.context(tunables.environment())
-    event.mark("", context, "case-timeout", ["nodeid=" + report.nodeid, "workers=%d" % workers])
+    event.mark_at(event.RunPlace("", context), "case-timeout", ["nodeid=" + report.nodeid, "workers=%d" % workers])
     try:
         with open(timeouts_path(), "a+") as f:
             f.seek(0)
@@ -91,7 +91,7 @@ def pytest_runtest_logreport(report):
         sys.stderr.write("load timeout: %s timed out within %d s, so T is lowered from %d to %d in %s\n" % (
             cases, window(), old, new, load_path()))
         sys.stderr.flush()
-        event.mark("", context, "t-lowered", ["old=%d" % old, "new=%d" % new, "cases=" + cases])
+        event.mark_at(event.RunPlace("", context), "t-lowered", ["old=%d" % old, "new=%d" % new, "cases=" + cases])
 
 
 def lower(t, now, old, cases):
