@@ -81,7 +81,7 @@ def candidate_units(text):
 
 
 def names_unit(red, unit):
-    return re.search(rf"(?<![\w./-]){re.escape(unit)}", red) is not None
+    return prose_owed.names_path(red, unit)
 
 
 def insert(ledger, branch_file):
@@ -114,7 +114,7 @@ def insert(ledger, branch_file):
     where, anchor = ("before", unchecked[0]) if unchecked else ("after", steps[-1])
     step = "fix the full-suite failure: " + "; ".join(reds) + " ⟦suite-repair⟧"
     if pinned:
-        step = skill_edit_step(pinned[0], reds)
+        step = skill_edit_step(max(pinned, key=len), reds)
     return add_ledger_step.add(ledger, where, anchor, [step])
 
 
