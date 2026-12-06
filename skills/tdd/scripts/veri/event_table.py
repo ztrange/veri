@@ -38,7 +38,7 @@ EVENTS = {
                    " reason:text,empty",
     "already-holds-step": "step:text reason:text",
     "bail": "cause:(killed-stuck|killed-external|report-missing|no-verdict|reconcile-failed|ci-timeout|ci-conflict"
-            "|step-add-refused|replaces-report-failed|criterion-unreadable|setup-failed|preflight-refused|pr-ready-failed|rerecord-failed|go-red-probe-unresolvable|route-unresolved|verify-timeout"
+            "|step-add-refused|replaces-report-failed|criterion-unreadable|setup-failed|preflight-refused|pr-ready-failed|rerecord-failed|go-red-probe-unresolvable|route-unresolved|near-duplicates-failed|verify-timeout"
             "|revise-exhausted|revise-impossible|untestable-criterion|rebase-unresolved|uncovered|ci-red"
             "|suite-red|rebased-tip-red|unreplaced-cases|needs-user|step-added-off-route|fixture-owed"
             "|missing-reroutes-exhausted|repair-reroutes-exhausted|graded-edit-outside-skill-edit"

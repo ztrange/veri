@@ -10,7 +10,7 @@ CATEGORIES = {
         ("killed-stuck", "killed-external", "report-missing", "no-verdict", "reconcile-failed", "ci-timeout",
          "ci-conflict", "step-add-refused", "replaces-report-failed", "criterion-unreadable", "setup-failed",
          "preflight-refused", "pr-ready-failed", "rerecord-failed", "go-red-probe-unresolvable",
-         "route-unresolved"), "system"),
+         "route-unresolved", "near-duplicates-failed"), "system"),
     **dict.fromkeys(
         ("revise-exhausted", "revise-impossible", "untestable-criterion", "rebase-unresolved",
          "uncovered", "ci-red", "suite-red", "rebased-tip-red", "unreplaced-cases", "needs-user",

@@ -290,3 +290,12 @@ def test_main_classifies_verify_timeout_as_process_and_no_verdict_as_system_with
         "verify-timeout": (0, "process\n", ""),
         "no-verdict": (0, "system\n", ""),
     }
+
+
+def test_5212_main_classifies_near_duplicates_failed_as_a_system_failure_and_a_bail_event_accepts_it(capsys, classify_bail):
+    from veri import event_table
+
+    code = classify_bail.main(["near-duplicates-failed"])
+
+    assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "near-duplicates-failed")) == (
+        (0, "system\n", ""), True)
