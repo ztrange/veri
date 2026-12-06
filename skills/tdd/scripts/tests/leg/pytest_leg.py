@@ -245,7 +245,7 @@ def claim(cleanups=None, cap=None):
                     with open(entry, "w") as f:
                         f.write(registration(count))
                     if said:
-                        event.mark("", event.context(tunables.environment()), "core-wait",
+                        event.mark_at(event.RunPlace("", event.context(tunables.environment())), "core-wait",
                                    ["seconds=%d" % round(time.monotonic() - began)])  # noqa: F821 -- set on an earlier pass of the loop
                     return count, entry, total
                 if not said:

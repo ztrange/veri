@@ -55,7 +55,7 @@ def rerun(alone_cmd, red_file):
         return 2
     if still_red:
         return 1
-    return event.append("", {}, "suite-flake", ["files=" + ",".join(targets)])
+    return event.append_at(event.RunPlace("", {}), "suite-flake", ["files=" + ",".join(targets)])
 
 
 def main(argv):
