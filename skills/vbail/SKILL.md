@@ -60,6 +60,11 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
 - `unwired`: a file nothing names, which only a human can wire, remove or accept. Do not
   resume it once: a resume without `release-issue.sh` bails `unwired` again. Park it at once
   (see A second bail: park), the unblock naming the listed files and that a release accepts them;
+- `uncovered`: the run's region lacks the coverage a coverage issue is to supply. It is neither
+  resumed, parked (`release-covered.sh` releases only a `bailed` issue, so it stays `bailed`) nor
+  handed to a vish fallback. Report the coverage issue its `## Blocked by` lists, and say that the
+  coverage run's `release-covered.sh <coverage issue>` (or, by hand once that issue has landed,
+  `$S/release-covered.sh <coverage issue>`) re-queues it;
 - any other cause: a real bail of that cause and its classify-bail category.
 
 ## A `system` bail: diagnose it
@@ -103,7 +108,7 @@ It spends no resume and costs no park.
 ## A first real bail: resume once
 
 Except a bail whose only unblock is another issue landing, which is parked at once (see A
-second bail: park), resume the run once with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target
+second bail: park), and an `uncovered` bail, which is not resumed, resume the run once with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target
 repository's main working tree. If the fix it needs
 landed after the commit recorded in `.tdd/issue-<n>-skill-commit`, set `VERI_NEW_SKILL=1`
 on that resume so it re-pins the skill; otherwise resume as it was.
@@ -128,16 +133,18 @@ spends no resume: it is not a second bail and goes to no fallback.
 
 Three parks skip the fallback, since vish can neither answer the human's question nor make a
 blocker land: a park whose unblock is a decision passes `vjudge` before it is parked (below), a
-bail of any kind, not only `needs-user`, whose only unblock is another issue landing is parked at once with
+bail of any kind but `uncovered`, not only `needs-user`, whose only unblock is another issue landing is parked at once with
 `--blocked-by` (below), and an `unwired` bail is parked at once (see Classify first). None of
-the three goes to a fallback; each is parked through `$S/park-issue.sh`.
+the three goes to a fallback; each is parked through `$S/park-issue.sh`. An `uncovered` bail goes
+to none of these routes: it stays `bailed` (see Classify first).
 
 When what would unblock it is another issue landing (a bug the run hit, filed or already open),
 add `--blocked-by <that issue>`: the parked issue then lists it under `## Blocked by`, so the
 blocker inherits the parked issue's selection band, and the parked issue is not selectable
-again until the blocker closes. A bail of any kind, not only `needs-user`, whose only unblock is
+again until the blocker closes. A bail of any kind but `uncovered`, not only `needs-user`, whose only unblock is
 another issue landing is parked this way at once, on the first bail too: it is neither resumed,
-nor handed to a vish fallback, nor asked.
+nor handed to a vish fallback, nor asked. An `uncovered` bail is not parked: it stays `bailed`,
+which `release-covered.sh` requires to release it.
 
 A park whose unblock is a decision (neither another issue landing nor an act only the human
 can do) first passes the question to `vjudge` (P22). Only a question the judge surfaces is
