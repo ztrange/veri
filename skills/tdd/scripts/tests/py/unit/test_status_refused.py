@@ -371,3 +371,20 @@ def test_5246_a_run_whose_launch_event_has_a_null_ts_is_named_on_stderr_and_the_
 
     assert (code, [r["issue"] for r in json.loads(out)["runs"]],
             str(tmp_path / ".tdd" / "wt" / "8" / ".tdd" / "events.jsonl") in capsys.readouterr().err) == (0, ["7"], True)
+
+
+def test_5246_a_wt_directory_not_named_for_an_issue_is_absent_from_the_runs_while_a_numeric_one_is_listed(
+        tmp_path, monkeypatch):
+    status = importlib.import_module("veri.status")
+    for n in ("7", "rv5239"):
+        run = tmp_path / ".tdd" / "wt" / n
+        (run / ".tdd").mkdir(parents=True)
+        (run / ".tdd" / "events.jsonl").write_text(
+            json.dumps({"ts": 100, "issue": n, "event": "launch", "step": "1"}) + "\n")
+    (tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "issue-7.md").write_text("# Plan for #7 — t\n")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+
+    code, out = status.json_document(scope="", read_states=False)
+
+    assert (code, [r["issue"] for r in json.loads(out)["runs"]]) == (0, ["7"])

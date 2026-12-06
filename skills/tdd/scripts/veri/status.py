@@ -154,6 +154,8 @@ def render(as_json, scope, read_states=True, stack=False):
     states = issue_states() if read_states else {}
     for run in runs:
         run = run.rstrip("/")
+        if not os.path.basename(run).isdigit():
+            continue
         branch = branch_of(run)
         activity = ""
         ledger = run_dir.ledger(run, os.path.basename(run))
