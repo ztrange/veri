@@ -583,3 +583,18 @@ def test_a_vish_fallback_run_handed_back_parked_after_its_last_bail_exits_1_prin
     code, out, _ = finish(run_cli, fake_processes, repo, "Closes #4242")
 
     assert (code, out.startswith("not-done")) == (1, True)
+
+
+def test_a_vish_fallback_run_handed_back_pr_ready_after_its_last_bail_with_an_unchecked_ledger_step_exits_1_printing_unchecked_5210(
+        tmp_path, run_cli, fake_processes):
+    steps = STEP + "- [ ] second step ⟦criterion 2⟧\n"
+    repo = make_run(tmp_path, [
+        LAUNCH % 1000,
+        '{"ts":1001,"event":"bail","phase":"red","classification":"process"}',
+        '{"ts":1002,"event":"vish-takeover","mode":"fallback"}',
+        '{"ts":1003,"event":"vish-handback","outcome":"pr-ready","pr":"https://github.com/o/r/pull/7"}'], steps)
+
+    code, out, _ = finish(run_cli, fake_processes, repo, "Closes #4242")
+
+    assert code == 1
+    assert out.startswith("unchecked ") and "second step" in out
