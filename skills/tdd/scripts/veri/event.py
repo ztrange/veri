@@ -207,7 +207,7 @@ def read_bytes(path):
         return b""
 
 
-def done_fields(path, ts, awake):
+def journal_marks(path):
     marks = []
     for text in read_bytes(path).decode(errors="replace").splitlines():
         try:
@@ -216,6 +216,11 @@ def done_fields(path, ts, awake):
             continue
         if isinstance(mark, dict):
             marks.append(mark)
+    return marks
+
+
+def done_fields(path, ts, awake):
+    marks = journal_marks(path)
     ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
     opening = next((m for m in reversed(marks) if m.get("event") == "resume"), marks[0] if marks else ending)
     clocked = all("awake" in m for m in marks if "ts" in m) and ending["awake"] is not None
@@ -413,6 +418,9 @@ def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=Fal
 
 
 def record_merged(directory, issue, pr, tag, message):
+    journal = journal_path(os.fspath(directory) or toplevel(), str(issue))
+    if any(m.get("event") == "merged" and m.get("pr") == pr for m in (journal_marks(journal) if journal else [])):
+        return 0
     return mark(directory, {"issue": str(issue)}, "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
 
 
