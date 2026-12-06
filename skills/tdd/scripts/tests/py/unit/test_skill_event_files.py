@@ -111,8 +111,9 @@ def test_every_line_launching_the_reconcile_leaf_points_at_reconcile_md_1716():
 
 
 def test_every_line_sending_the_run_into_the_pin_points_at_pin_md_1852():
-    """Subject is source text: each SKILL.md line sending a run into the pin names PIN.md, to Read, on PASSES."""
-    sends = [line for line in _outside_red(_lines()) if re.search(EVENT_FILES["PIN.md"], line)]
+    """Subject is source text: each SKILL.md or PLAN-MARKS.md line sending a run into the pin names PIN.md, to Read, on PASSES."""
+    lines = _outside_red(_lines()) + SKILL.with_name("PLAN-MARKS.md").read_text().splitlines()
+    sends = [line for line in lines if re.search(EVENT_FILES["PIN.md"], line)]
 
     assert len(sends) >= 1
     missing = [
