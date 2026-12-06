@@ -53,7 +53,8 @@ tells the user to commit or stash.
   already held by another section of the same `REQUIREMENTS.md`, its Requirement and Why held by the unit under no
   ID (`Requirement row ID new to the unit but already held by another section: <ID> (section: <s>)`; it needs a
   free ID or `<prefix><next>`), a `⟦skill-edit⟧` step whose unit has no
-  `### <path>` heading in the issue, a body line `` Measured: `<command>` prints `<value>` `` whose
+  `### <path>` heading in the issue (an `⟦added⟧` step whose unit a tracked `REQUIREMENTS.md` already lists
+  needs none), a body line `` Measured: `<command>` prints `<value>` `` whose
   command prints something else, a named `<dir>/<digits>-<slug>.<ext>` path that does not exist while
   another file of `<dir>` takes its number, an acceptance criterion naming a graded unit that the
   body's `## Requirements` (when the body has one) gives no `### <path>` heading, or a new row that
