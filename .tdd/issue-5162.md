@@ -7,5 +7,5 @@
 - [x] When `runs/<slug>/identity.json` names a `repo` other than the writing clone's (two repositories whose slugs collide), the event path leaves the file byte-for-byte unchanged, still writes the event to the journal as today, and names the collision in exactly one stderr line (IY3) ⟦criterion 2⟧
 - [x] An `identity.json` that cannot be read or parsed (not valid JSON) leaves the event written to the journal and `event.sh`'s exit code unchanged (IY4) ⟦criterion 3⟧
 - [x] An `identity.json` that cannot be written (its `runs/<slug>/` directory refuses the new file) leaves the event written to the journal and `event.sh`'s exit code unchanged (IY4) ⟦criterion 3⟧
-- [ ] `skills/tdd/JOURNAL.md` states the identity file's path `runs/<slug>/identity.json`, its two keys `repo` and `clones`, and when it is written, regraded PASS against the issue's `## Requirements` row JO<next> ⟦skill-edit⟧ ⟦criterion 3⟧
+- [x] `skills/tdd/JOURNAL.md` states the identity file's path `runs/<slug>/identity.json`, its two keys `repo` and `clones`, and when it is written, regraded PASS against the issue's `## Requirements` row JO<next> ⟦skill-edit⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
