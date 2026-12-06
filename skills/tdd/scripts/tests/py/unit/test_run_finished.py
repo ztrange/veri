@@ -559,3 +559,14 @@ def test_a_resumed_run_whose_ci_wait_after_its_reposted_done_ended_with_status_2
     assert_reposted_done_not_done(tmp_path, run_cli, fake_processes, [
         *REBASED, '{"ts":1109,"event":"stage-start","stage":"ci-wait"}',
         '{"ts":1110,"event":"stage-end","stage":"ci-wait","status":2,"secs":1}'])
+
+
+def test_a_vish_fallback_run_handed_back_pr_ready_after_its_last_bail_with_a_ticked_ledger_exits_0_and_prints_nothing_5210(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [
+        LAUNCH % 1000,
+        '{"ts":1001,"event":"bail","phase":"red","classification":"process"}',
+        '{"ts":1002,"event":"vish-takeover","mode":"fallback"}',
+        '{"ts":1003,"event":"vish-handback","outcome":"pr-ready","pr":"https://github.com/o/r/pull/7"}'])
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
