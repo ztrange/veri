@@ -233,7 +233,16 @@ def done_fields(path, ts, awake):
 def write_identity(top, directory):
     """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
     target = os.path.join(directory, "identity.json")
-    held = {"repo": "/".join(origin_slug(top)), "clones": [os.path.dirname(common_dir(top))]}
+    clone = os.path.dirname(common_dir(top))
+    clones = []
+    try:
+        with open(target, "rb") as handle:
+            clones = json.loads(handle.read().decode())["clones"]
+    except OSError:
+        pass
+    if clone not in clones:
+        clones.append(clone)
+    held = {"repo": "/".join(origin_slug(top)), "clones": clones}
     try:
         import metrics
         metrics.write_whole(target, json.dumps(held))
