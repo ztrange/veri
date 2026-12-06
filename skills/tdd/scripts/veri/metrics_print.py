@@ -1,4 +1,5 @@
 """The report's printing: a Fold laid out as markdown, and the tables' figures and words."""
+from metrics_runs import REJECT_OUTCOMES, STAGE_KEYS, rejects_json
 from metrics_sessions import COST_KEY, DOLLARS
 
 COUNTS = ["attempts", "PASS", "REJECT", "kills"]
@@ -53,17 +54,6 @@ NOT_APPLICABLE = "n/a"
 
 UNBUDGETED_PHASES = {"cover", "transform", "diff"}
 
-STAGE_KEYS = ("runs", "ok", "failed", "no_answer", "nothing", "unended", "wall_seconds")
-
-REJECT_OUTCOMES = ("caught", "flipped", "overturned", "unresolved", "pending", "untracked")
-
-def rejects_json(outcomes, wanted):
-    """The six outcome counts over `outcomes` whose (phase, step) `wanted` accepts."""
-    counts = dict.fromkeys(REJECT_OUTCOMES, 0)
-    for phase, step, said in outcomes:
-        if wanted(phase, step):
-            counts[said] += 1
-    return counts
 
 def known(number):
     """`number` as text, or "unknown" when it is None."""
