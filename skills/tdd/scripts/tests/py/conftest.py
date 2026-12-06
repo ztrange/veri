@@ -423,6 +423,23 @@ def evict_planted_modules(present, basetemp):
             sys.modules.pop(name, None)
 
 
+@pytest.fixture(autouse=True)
+def wrong_test_route_reads_its_events_under_tmp_path(request, monkeypatch, tmp_path):
+    if not request.module.__name__.startswith("test_wrong_test_route"):
+        return
+    import event_log
+    real = event_log.read_events
+    root = tmp_path.resolve()
+
+    def read_events(path, *args, **kwargs):
+        cwd = pathlib.Path.cwd().resolve()
+        if path == ".tdd/events.jsonl" and root not in (cwd, *cwd.parents):
+            path = str(tmp_path / "isolated-events.jsonl")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(event_log, "read_events", read_events)
+
+
 @pytest.fixture
 def run_cli(monkeypatch, capfd, tmp_path_factory):
     present, basetemp = set(sys.modules), tmp_path_factory.getbasetemp()
