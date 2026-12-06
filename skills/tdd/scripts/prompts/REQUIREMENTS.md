@@ -1058,7 +1058,7 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| QV1 | The fragment says a judgement that a change is or is not covered by a case is made by running the fast command the verifier was given, `{{FAST_CMD}}`, and the test files covering the files the change touched, as `affected-suites.sh` prints them, never one test file alone. (First sentence, up to the colon.) | A coverage claim made from one file misses cases elsewhere. |
+| QV1 | The fragment says a judgement that a change is or is not covered by a case is made by running the fast command the verifier was given, `{{FAST_CMD}}`, and the test files covering the files the change touched, as `{{AFFECTED_SUITES}}` prints them, never one test file alone. (First sentence, up to the colon.) | A coverage claim made from one file misses cases elsewhere. |
 | QV2 | It says a single file's green is not proof that no case covers the change. (First sentence, after the colon.) | It names the false inference the rule forbids. |
 | QV3 | It says a REJECT on that ground names the exact command that was run. (Last sentence.) | The developer can rerun the same command and see the gap. |
 
