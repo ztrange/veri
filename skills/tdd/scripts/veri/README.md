@@ -48,7 +48,7 @@ Directions the tree obeys (checked by the same test; every group states what it 
 - Budgets and cost imports only: Foundations; Run state and journal
 - Frozen tests and case history imports only: Foundations; Run state and journal; Ledger and plan
 - GitHub and issues imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers
-- Branch, PR and merge imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers; GitHub and issues
+- Branch, PR and merge imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers; GitHub and issues; Prose grading and requirements
 - Prose grading and requirements imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; GitHub and issues
 - Nothing imports Conductors and operator tools
 
