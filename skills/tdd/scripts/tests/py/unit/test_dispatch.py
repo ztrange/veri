@@ -2485,11 +2485,11 @@ def test_main_while_every_solvable_issue_overlaps_reads_each_issue_body_once_eac
 
     def diff(number):
         diffed.append(number)
-        return ["skills/tdd/scripts/veri/dispatch.py", "skills/tdd/SCRIPTS.md"]
+        return ["skills/tdd/scripts/veri/dispatch.py", "skills/tdd/scripts/veri/dispatch_reads.py"]
 
     def view(issue, field):
         viewed.append(issue)
-        return {"12": "Touches `skills/tdd/scripts/veri/dispatch.py`.", "15": "Edits `skills/tdd/SCRIPTS.md`."}[issue]
+        return {"12": "Touches `skills/tdd/scripts/veri/dispatch.py`.", "15": "Edits `skills/tdd/scripts/veri/dispatch_reads.py`."}[issue]
 
     _serve_pulls(monkeypatch, dispatch, open_prs)
     monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", diff)
@@ -2559,7 +2559,7 @@ def test_main_counts_only_a_path_an_issue_body_names_in_backticks_not_one_it_nam
 
 def test_main_counts_only_an_open_draft_pr_on_a_tdd_branch_as_a_run_pr_issue_3478(
         monkeypatch, tmp_path, dispatch):
-    path, other = "skills/tdd/scripts/veri/dispatch.py", "skills/tdd/SCRIPTS.md"
+    path, other = "skills/tdd/scripts/veri/dispatch.py", "skills/tdd/scripts/veri/dispatch_reads.py"
 
     def pr(number, draft, head):
         return {"number": number, "url": f"https://github.com/o/r/pull/{number}", "isCrossRepository": False, "isDraft": draft,
