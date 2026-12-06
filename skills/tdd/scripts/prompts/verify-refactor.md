@@ -43,13 +43,14 @@ Render one verdict on the settled result.
    added since `{{STEP_GREEN_SHA}}^`, then a place in the cycle's files (check 8) that repeats it,
    ignoring whitespace and identifier names, each as `<file>:<first>-<last>`; exit 3 means it
    printed no pair. Read both sites of each pair. A pair that meets the catalogue's Duplicated
-   Code row and has at least one site outside a `tests/` directory is a REJECT naming Duplicated
+   Code row and has at least one site that is not a test file is a REJECT naming Duplicated
    Code and both sites' file and line range, whether or not `{{BASE_SHA}}..HEAD` is empty; a pair
    that does not meet the row is not a REJECT. A smell whose every site is a test file is not a
    REJECT and does not keep the verdict from PASS, whether it is a printed pair or one your reading
-   of the catalogue found. A test file is one veri's test-path rule names: a path under a `tests/`
-   directory, or a file named `*_test.go`, `*.test.*`, `*.spec.*`, `test_*.py` or `*_test.py`,
-   wherever it sits. Name the smell in REASON: as a test-only candidate, because the refactor leaf
+   of the catalogue found. A test file is one veri's test-path rule (`case_reader.is_test_path`)
+   names, wherever it sits: a path under a `tests/` directory, `*.test.*`, JS/TS `*.spec.*`, Go
+   `*_test.go`, and Python `test_*.py` or `*_test.py`, save in veri's own tree a path starting
+   `skills/tdd/scripts/tests/leg/` or `skills/tdd/scripts/veri/`, which is production. Name the smell in REASON: as a test-only candidate, because the refactor leaf
    reports test-only transforms and never applies them.
    The settled code must not have smuggled in untested generality — generality is only earned
    through triangulation, not hand-written here.
