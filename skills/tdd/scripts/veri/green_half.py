@@ -11,7 +11,7 @@ import fused
 import fused_step
 import github
 import github_queue
-import grade_prose
+import graded_file
 import ledger
 import plan_publish
 import replaces_case
@@ -217,7 +217,7 @@ def grade(wt, twin):
     """grade-prose.sh on a graded-twin step's unit: its REJECT (exit 1) is left as verify-green's,
     `.tdd/verdict-green.exit` holding 1 and the grader's output in `.tdd/verify-green.reason`, so the step goes round
     the revise loop; any other exit but 0 stops at 3 with it."""
-    args = (fused.script("grade-prose.sh"), grade_prose.requirements_beside(twin), twin)
+    args = (fused.script("grade-prose.sh"), graded_file.requirements_beside(twin), twin)
     code, out, _ = fused.call(*args, cwd=wt)
     if code == 1:
         with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
