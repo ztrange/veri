@@ -16,8 +16,7 @@ import role_state
 import run_dir as layout
 import tunables
 import watch_runs
-from dispatch_live import (World, lane, launch, now, occupants, release_ready_parks, restart_pending, run_dir,
-                           state_file)
+from dispatch_live import World, lane, launch, now, occupants, release_ready_parks, restart_pending, run_dir, state_file
 from dispatch_reads import (
     PR_URL,
     TRANSIENT_RETRY_BOUND,
