@@ -28,7 +28,8 @@ def main(argv):
     issue, check = argv[0], argv[1]
     detail = argv[2] if len(argv) > 2 else None
     run = run_dir.worktree(main_checkout(), issue)
-    if os.path.isfile(event_log.path(run)) and run_end.run_end(run)[2].get("event") == CAUSE:
+    last = run_end.run_end(run)[2] if os.path.isfile(event_log.path(run)) else {}
+    if last.get("event") == CAUSE and last.get("detail") == detail:
         return 3
     code = event.mark(run, {"issue": issue}, CAUSE,
                       ["check=" + check, "cause=" + CAUSE, "classification=" + classify_bail.CATEGORIES[CAUSE],
