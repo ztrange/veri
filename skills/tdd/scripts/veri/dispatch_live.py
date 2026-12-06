@@ -13,8 +13,10 @@ import full_run_lock
 import github
 import leg_budget
 import leg_registry
+import parked_issues
 import paths
 import pid_file
+import release_issue
 import restart_marker
 import role_state
 import run_dir as layout
@@ -67,6 +69,12 @@ def occupants(directory, run=subprocess.run):
     if done.returncode != 0:
         return None
     return [pid for pid in done.stdout.split() if pid != str(os.getpid())]
+
+
+def release_ready_parks():
+    """Releases, as release-issue.sh does, every parked issue parked-issues.sh lists, so a dispatch pass leaves no
+    park for an agent step to miss."""
+    parked_issues.each_record(lambda record: release_issue.released(str(record[0])))
 
 
 def lane():
