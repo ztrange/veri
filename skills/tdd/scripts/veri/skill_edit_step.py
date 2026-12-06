@@ -11,6 +11,7 @@ import types
 import event
 import fused
 import grade_prose
+import grader_leaf
 import leaf
 import requirements
 import skill_edit_guard
@@ -68,7 +69,7 @@ def _author(unit, path, reasons):
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(text)
     env = dict(os.environ)
-    env["PATH"] = grade_prose.modern_python_dir() + env.get("PATH", "")
+    env["PATH"] = grader_leaf.modern_python_dir() + env.get("PATH", "")
     try:
         return leaf.launch("author-skill-edit-%d" % _attempt[0], f.name,
                            "--permission-mode", "bypassPermissions", env=env).returncode

@@ -8,6 +8,7 @@ import tempfile
 
 import entry
 import grade_prose
+import grader_leaf
 import issue_body
 import leaf
 import ledger
@@ -45,7 +46,7 @@ def grader_reply(prompt_path):
     effort = grade_prose.grader_conf().get("effort")
     for _ in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
         ran = leaf.launch(GRADER, prompt_path, *(() if effort is None else ("--effort", effort)),
-                          env=grade_prose.grader_env(grade_prose.grader_model()))
+                          env=grader_leaf.grader_env(grade_prose.grader_model()))
         if ran.returncode:
             miss = "its leaf exited %d" % ran.returncode
             continue

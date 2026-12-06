@@ -232,7 +232,7 @@ def test_4010_the_grader_leaf_grade_unit_launches_excludes_claude_md_and_claude_
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n")
     monkeypatch.setattr(grade_prose, "SCRIPTS", str(work / "scripts"))
     monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "sonnet-4"})
-    monkeypatch.setattr(grade_prose, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     launches = []
 
     def run_leaf_in_process(name, prompt, *args, env=None):

@@ -222,8 +222,8 @@ def test_prose_owed_sh_stays_at_exit_0_after_an_edit_to_the_grader_instructions_
     grade_prose.record_graded(unit, grade_prose.signature("REQUIREMENTS.md", unit), "g1")
     assert run_cli(prose_owed, [str(tmp_path)])[:2] == (0, "")
 
-    monkeypatch.setattr(grade_prose, "GRADER_INSTRUCTIONS",
-                        grade_prose.GRADER_INSTRUCTIONS + "\nAlso weigh the prose's brevity.\n")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "GRADER_INSTRUCTIONS",
+                        importlib.import_module("veri.grader_leaf").GRADER_INSTRUCTIONS + "\nAlso weigh the prose's brevity.\n")
 
     code, out, err = run_cli(prose_owed, [str(tmp_path)])
     assert (code, out) == (0, ""), (code, out, err)

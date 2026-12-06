@@ -970,6 +970,7 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 Graded prose: the Requirements rows of a unit, grading them with a leaf, the prose still owed grading and the skill-edit step. Builds on Leaf launch and supervision, Ledger and plan, GitHub and issues, Run state and journal and Foundations.
 
 - `grade-prose.sh`: grade a unit's requirements rows with a leaf.
+- `grader_leaf`: the grader leaf's prompt, environment and reply reading.
 - `graded-changed.sh`: whether graded prose changed in a range.
 - `prose-owed.sh`: the graded prose still owed grading.
 - `requirements-preflight.sh`: check an issue's requirements rows.
@@ -986,8 +987,14 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `signature(path, unit, text=None, units=None)`: the sha256 that stamps a graded unit, over `text` when given (the text a grade was made on) and the working tree's otherwise (a split whole-file unit's view of it; `units`, the listed units when the caller has read them), its rows and the grader model, plus the effort level when `grader.conf` has an `effort=` line; the model is the `model=` line's value wherever it sits in `grader.conf`. `unit_text(unit, reader=None)`, `graded_path(unit)`: the unit's text (read through `reader`, the working tree when `None`), its `GRADED` file path. A `file#heading` unit's text is its own text, up to the next unfenced heading line of any level; a heading matching no unfenced heading line, or several, raises ValueError naming the unit and the count. `claimed_headings(file, units=None)`: the headings of the listed `file#heading` units. `signed_text(unit, text, units=None)`: what a unit signs and the grader is shown, a split whole-file unit's view (its heading lines, then the text above the first heading and every unclaimed section's own text) or else `text`.
 - `owed_listed(path="REQUIREMENTS.md")`: `(owed, orphans)`, with `owed` the `(list, unit)` pairs whose graded signature is stale; `prose_owed` imports it (`suite_red_resume` reads it as `prose_owed.owed_listed`). It lives here so `prose_owed` builds on `grade_prose` and not the reverse: `signer()` runs the tree's own `grade_prose.py` for the formula, so the stamp's functions stay in that one file.
 - `listed_pairs(path)`: `(pairs, units)`, every `(list, unit)` pair the tracked lists name, `path` first, and the units alone; `prose_owed` reads the units to name each prompt file no list names (`(no rows)`).
-- `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none.
-- `grader_conf()`, `grader_model()`, `grader_env(model)`: `grader.conf`'s settings, its grader model, and the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with them.
+- `grader_conf()`, `grader_model()`: `grader.conf`'s settings and its grader model.
+
+## grader_leaf
+The grader leaf of `grade_prose`: its prompt, its environment and the reading of its reply; it imports no `grade_prose`.
+- `GRADER_INSTRUCTIONS`, `prompt(unit, text, claims)`: the grader's instructions (`grade_prose` hashes them for the `GRADED` grader-template prefix) and the prompt that carries them.
+- `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none; `skill_edit_step` puts it first on its author's PATH.
+- `grader_env(model)`: the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with it.
+- `Grading`: one grading's answer (`code`, `verdict`, `failing`, `lines`, `cost`, `grading_id`, and the property `out`). `graded_ids(text)`, `drop_off_list(lines, allowed)`, `no_verdict(detail)`, `keeps_protocol(reply, wanted)`, `read_block(reply, wanted)`: the reading of a GRADES reply.
 
 ## skill_edit_rows
 The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` and `requirements_preflight`.

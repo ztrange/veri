@@ -23,7 +23,7 @@ def grader_finds_no_contradiction(monkeypatch):
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
 
 
 def test_3567_an_issue_whose_requirements_rows_are_all_new_identical_or_reword_marked_exits_0(tmp_path, run_cli, grader_finds_no_contradiction):
@@ -507,7 +507,7 @@ def test_4852_the_contradiction_grader_runs_on_the_model_grader_conf_names(tmp_p
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(grade_prose, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "claude-conf-grader-model"})
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
@@ -535,7 +535,7 @@ def test_4852_a_held_row_the_issue_rewords_is_not_put_to_the_grader_while_the_ot
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
@@ -566,9 +566,9 @@ def test_4852_the_contradiction_grader_gets_the_effort_and_python_grade_prose_ha
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "claude-sonnet-5-5", "effort": "low"})
-    monkeypatch.setattr(grade_prose, "modern_python_dir", lambda: "/modern/bin:")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "/modern/bin:")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -586,7 +586,7 @@ def test_4852_a_unit_adding_only_identical_or_reword_marked_rows_launches_no_gra
     leaf = importlib.import_module("veri.leaf")
     launched = []
     monkeypatch.setattr(leaf, "launch", lambda name, prompt, *args, env=None: launched.append(name))
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
@@ -614,7 +614,7 @@ def test_4852_a_grader_contradiction_line_neither_none_nor_two_ids_exits_2_sayin
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -642,7 +642,7 @@ def test_4852_a_contradiction_in_each_of_two_units_exits_2_once_naming_both_unit
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "other.md").write_text("The gadget is small.\n")
@@ -702,7 +702,7 @@ def test_5137_a_grader_reply_with_no_contradiction_line_is_retried_and_a_followi
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -727,7 +727,7 @@ def test_5137_with_no_verdict_retries_0_a_first_reply_with_no_contradiction_line
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -753,7 +753,7 @@ def test_5137_a_grader_that_never_replies_with_a_contradiction_line_is_launched_
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -781,7 +781,7 @@ def test_5137_a_grader_leaf_exiting_non_zero_first_is_retried_and_a_following_no
         return subprocess.CompletedProcess([name, prompt, *args], exit_code)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -809,7 +809,7 @@ def test_5137_a_grader_leaf_exiting_non_zero_with_a_contradiction_line_in_its_lo
         return subprocess.CompletedProcess([name, prompt, *args], exit_codes.pop(0))
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -837,7 +837,7 @@ def test_5137_a_grader_reply_with_an_unreadable_contradiction_line_is_retried_an
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
@@ -918,7 +918,7 @@ def test_a_grader_reply_that_is_a_tool_call_written_as_text_is_a_miss_on_every_l
         return subprocess.CompletedProcess([name, prompt, *args], 0)
 
     monkeypatch.setattr(leaf, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
