@@ -94,7 +94,9 @@ names.
 `duplicate`, stale rows (`$S/stale-rows.sh <issue>`, read by its exits as `## Before labelling
 ready` says), its requirement rows against the held ones (once `stale-rows.sh` exits 0 or 3, an
 issue with a `## Requirements` section has its body run through `$S/requirements-preflight.sh
-<body-file>`, read by its exits as *The requirements preflight* says, so an exit 2 parks it) and
+<body-file>`, read by its exits as *The requirements preflight* says, so an exit 2 parks it; one that touches graded prose, a unit a `GRADED` file lists or a file under
+`skills/tdd/scripts/prompts/`, and has no `## Requirements` section is reported `needs-rewrite`,
+naming the missing section, as `## Before labelling ready` says, not skipped past the preflight) and
 whether its body still meets `../vfile/SKILL.md`'s `## The issue body`. The groom
 removes its opt-in label only with the reason stated in that issue's report line, and never
 otherwise; a `ready` one keeps the label it has.
@@ -195,9 +197,17 @@ Before labelling an issue ready, run `$S/stale-rows.sh <issue>` against it:
 
 The groom never rewrites a requirement row.
 
+**Graded prose.** Once `stale-rows.sh` exits 0 or 3, the groom decides whether the issue touches
+graded prose: a criterion names a unit a `GRADED` file lists, or a file under
+`skills/tdd/scripts/prompts/`. One that does and has no `## Requirements` section is
+`needs-rewrite`, its report line naming the missing section, and is **not** labelled ready; the
+preflight below runs on the section once it is present. The same rule holds for an issue already
+opted in.
+
 **The requirements preflight.** Once `stale-rows.sh` exits 0 or 3, an issue with a
 `## Requirements` section has its body written to a file and passed to
-`$S/requirements-preflight.sh <body-file>`; an issue without one goes straight to the input check.
+`$S/requirements-preflight.sh <body-file>`; an issue that touches no graded prose and has no such
+section goes straight to the input check.
 
 - **exit 0** — go on to the input check (below).
 - **exit 2** — park the issue with `$S/park-issue.sh <issue> <cause> <unblock>`, the cause
