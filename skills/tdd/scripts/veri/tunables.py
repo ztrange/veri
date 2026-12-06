@@ -178,6 +178,7 @@ TUNABLES = {
     "VERI_CI_RETRY_BACKOFF": Tunable(text, "1"),
     "VERI_CI_NO_RUN_WAIT": Tunable(text, "600"),
     "VERI_CI_HEAD_WAIT": Tunable(text, "600"),
+    "VERI_CI_CEILING": Tunable(text, "600"),
     "VERI_CI_QUEUE_WAIT": Tunable(text, "3600"),
     "VERI_PRIORITY_LABEL": Tunable(text, "priority"),
     "VERI_RECHECK_PERMISSIONS": Tunable(choice("0", "1"), "0"),

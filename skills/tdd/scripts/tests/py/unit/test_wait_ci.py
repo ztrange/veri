@@ -929,6 +929,18 @@ def test_main_records_a_deadline_from_the_ci_workflows_recent_runs_or_its_capped
     }
 
 
+def test_main_records_a_deadline_1500_s_past_its_first_call_when_ver_ci_ceiling_is_1800_issue_5290(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "ceiling"
+    (work / ".tdd").mkdir(parents=True)
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
+    readings = served(fake_processes, bodies)
+    code, out, err = run_cli(wait_ci, [PR, "1500", "1500", FULL_SHA],
+                             env={"VERI_POLL": "0", "VERI_CI_CEILING": "1800"}, cwd=work)
+    recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
+    assert (code, recorded) == (3, 1500)
+
+
 def test_main_names_a_conflicting_pr_at_its_first_read_only_while_its_head_has_no_check_and_otherwise_decides_by_its_checks_issue_688(
         tmp_path, wait_ci, fake_processes, run_cli):
     def run(status, conclusion=None):
