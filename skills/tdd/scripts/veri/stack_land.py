@@ -315,6 +315,10 @@ def main(argv):
             closed = re.findall(r"^Closes #(\d+)$", answers[-1].get("body") or "", re.M)
             print("pull request: %s\nmerge commit: %s\nissues closed: %s"
                   % (pr, answers[-1].get("merge_commit_sha"), " ".join("#" + n for n in closed)))
+            for run_pr in github.merged_pulls(stack):
+                for issue in github.closed_issues(run_pr.body):
+                    if issue in closed and run_pr.html_url:
+                        event.record_merged(".", issue, run_pr.html_url, "", "")
             stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
             return _after(pr, cut, repo, closed)
         last = answers[-1] or {}
