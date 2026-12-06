@@ -40,7 +40,8 @@ import run_records
 import tunables
 from event_log import read_events
 from ledger import decode_ledger, ledger_steps
-from prices import PRICES, cache_write_tokens, family
+from metrics_pricing import priced_turns, usage_dollars
+from prices import PRICES, family
 
 FAMILIES_TOTAL = "Total"
 COMMENT_FAMILIES = [
@@ -122,9 +123,6 @@ NOT_APPLICABLE = "n/a"
 
 UNBUDGETED_PHASES = {"cover", "transform", "diff"}
 
-
-TURN_RATES = {"input_tokens": "input", "output_tokens": "output",
-              "cache_read_input_tokens": "cache_read"}
 
 CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
 
@@ -1402,35 +1400,6 @@ def render(issue, path, ledger):
     """Print the report of `issue`: the journal at `path` and the ledger at `ledger`, folded then laid out, a standing
     `metrics-cut` line read as the run's end (#4332)."""
     layout(fold(issue, path, ledger, cut=True))
-
-
-def usage_dollars(usage, prices):
-    return (sum((usage.get(key) or 0) * prices[rate] / 1e6 for key, rate in TURN_RATES.items())
-            + sum(tokens * prices[rate] / 1e6 for rate, tokens in cache_write_tokens(usage).items()))
-
-
-def priced_turns(rows, since=None, until=None):
-    turns, cache_read, dollars = 0, 0, 0.0
-    seen = set()
-    for row in rows:
-        message = row.get("message", {})
-        usage = message.get("usage")
-        if not usage:
-            continue
-        stamp = row.get("timestamp")
-        if stamp:
-            moment = datetime.datetime.fromisoformat(stamp).timestamp()
-            if (since is not None and moment < since) or (until is not None and moment > until):
-                continue
-        if message.get("id") is not None:
-            if message["id"] in seen:
-                continue
-            seen.add(message["id"])
-        prices = PRICES[family(message["model"])]
-        turns += 1
-        cache_read += usage["cache_read_input_tokens"]
-        dollars += usage_dollars(usage, prices)
-    return turns, cache_read, dollars
 
 
 def session_spend(directory, command, since, until=None):
