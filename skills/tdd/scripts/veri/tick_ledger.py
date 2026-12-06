@@ -196,10 +196,9 @@ def main(argv):
     if argv[:1] == ["--surround-short"] and len(argv) == 3 and all(argv[1:]):
         return surround_short(argv[1], argv[2])
     pending, phase, owed, reason_file, cases = False, None, False, None, []
-    retire = None
     while True:
         if argv[:1] == ["--already-holds"] and len(argv) > 1:
-            retire, reason_file, argv = "already-holds", argv[1], argv[2:]
+            reason_file, argv = argv[1], argv[2:]
             continue
         if argv[:1] == ["--case"] and len(argv) > 1:
             cases, argv = [*cases, argv[1]], argv[2:]
@@ -215,7 +214,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     return tick((argv or [""])[0], (argv[1:] or [""])[0], cases=cases, pending=pending, phase=phase, owed=owed,
-                retire=retire, reason_file=reason_file)
+                reason_file=reason_file)
 
 
 def run_cases(matcher, cases, reason_file):
@@ -311,7 +310,7 @@ def after_write(ledger_path, step_line, mark):
     return 0
 
 
-def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None, owed=False, retire=None,
+def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None, owed=False,
          reason_file=None):
     """Tick the one unchecked step of the ledger at `ledger_path` that `matcher` names: what `tick-ledger.sh`
     does once its arguments are parsed.
@@ -320,9 +319,9 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     the `⟂ refactor pending` mark; `phase` ticks one phase of a step that lists phases, `owed` marking it owed
     (contract phases only);
     a non-empty `reason_file` retires the step ` ⟂ retired already holds` instead, appending one
-    `already-holds-step` event; it needs a `case`; `retire` names that retirement ("already-holds"). `pending` and
+    `already-holds-step` event; it needs a `case`. `pending` and
     `phase` do not combine.
-    Returns 0 ticked; 1 clean negative (the case fails; the reason does not qualify for `retire`; retire with no
+    Returns 0 ticked; 1 clean negative (the case fails; the reason does not qualify; a retirement with no
     case); 2 no answer (case never ran, bad combination, unreadable ledger, a ⟦go-red⟧ step with no
     `.tdd/go-red-probed` beside the ledger holding its probe clause and a commit's sha, a ledger left behind, an empty
     ledger_path -> usage line); 3 nothing to tick. Writes the ledger (and its added-steps record) and, for a
