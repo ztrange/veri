@@ -3523,3 +3523,16 @@ def test_4992_a_head_still_skipped_only_exactly_the_skipped_grace_after_its_firs
     code, _, _ = run_cli(wait_ci, [PR, "540", "540", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
 
     assert (code, [at - sighted[0] for at in re_readied_at]) == (0, [wait_ci.SKIPPED_GRACE])
+
+
+def test_ci_bound_in_a_tree_with_no_pull_request_workflow_lists_no_runs_and_bounds_the_wait_at_the_cap_issue_5289(
+        monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "release.yml").write_text("name: Release\non: [push]\njobs: {}\n")
+    monkeypatch.chdir(tmp_path)
+    calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
+
+    bound = wait_ci.ci_bound("o/r")
+
+    assert ([c for c in calls if c.startswith("gh run list")], bound, "bounding the wait at 540 s" in capsys.readouterr().err) \
+        == ([], "540", True)

@@ -29,7 +29,7 @@ from ci_decision import (
     decimal,
     retry_sleep,
 )
-from ci_on_pr import WORKFLOW_SUFFIXES, declared, pull_request_trigger, trigger_lines
+from ci_on_pr import WORKFLOW_SUFFIXES, declared, pull_request_trigger, trigger_lines, triggers_on_pull_request
 from github import NoAnswer, gh_api, gh_rest_list, pull, run_gh
 from json_documents import documents
 
@@ -89,6 +89,8 @@ def fall_back(why, ceiling=CEILING):
 
 
 def ci_bound(repo, ceiling=CEILING, n=5):
+    if not triggers_on_pull_request():
+        return fall_back("no workflow is triggered on pull_request", ceiling)
     pages = ""
     for c in ("success", "failure"):
         run = run_gh("run", "list", "--repo", repo, "--workflow", "CI", "--status", c,
