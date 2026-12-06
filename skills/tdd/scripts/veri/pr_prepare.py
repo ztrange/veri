@@ -60,6 +60,8 @@ def rebase(wt, n):
     regrade's wait recorded so a second call only waits again (FC6)."""
     questions(wt, n)
     code, said, _ = fused.call(fused.script("rebase-onto-default.sh"), cwd=wt)
+    if code == 1:
+        code, said, _ = fused.call(fused.script("rebase-onto-default.sh"), "--graded-only", cwd=wt)
     if code not in (0, 3):
         raise fused.Stop("1", "rebase-onto-default.sh exit %d" % code, code)
     values = {"rebased": "0", "rebased_from": "", "rebased_tip_suite": "none", "before": regrade(wt, n)}
