@@ -19,7 +19,7 @@ def named_targets(text):
     return list(dict.fromkeys(targets))
 
 
-def under_subdirectory(target):
+def resolved_target(target):
     path, separator, case = target.partition("::")
     return next(iter(glob.glob("**/" + path, recursive=True)), path) + separator + case
 
@@ -41,7 +41,7 @@ def rerun(alone_cmd, red_file):
     cmd = alone_cmd if '"$1"' in alone_cmd else alone_cmd + ' "$1"'
     still_red = []
     for target in targets:
-        alone = subprocess.run(["sh", "-c", cmd, "sh", under_subdirectory(target)], capture_output=True)
+        alone = subprocess.run(["sh", "-c", cmd, "sh", resolved_target(target)], capture_output=True)
         sys.stdout.buffer.write(alone.stdout)
         sys.stderr.buffer.write(alone.stderr)
         if alone.returncode:
