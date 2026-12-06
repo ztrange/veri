@@ -100,6 +100,14 @@ def test_helpers_in_does_not_count_the_assertions_of_a_function_after_the_helper
     assert case_identity.helpers_in(text, "it('one', () => {\n  sharedBase();\n});\n") == helper
 
 
+@pytest.mark.parametrize("text", ["class Checks:\n    def sharedBase(x):\n        assert x == 1\n\n\n",
+                                  "describe('s', () => {\n  const sharedBase = () => {\n    expect(x).toBe(1);\n  };\n});\n"])
+def test_helpers_in_does_not_take_an_indented_def_or_const_for_a_helper(case_identity, text):
+    body = "it('one', () => {\n  sharedBase();\n});\n"
+
+    assert case_identity.helpers_in(text + body, body) == ""
+
+
 def test_helper_digest_is_the_body_digest_of_the_sorted_squeezed_assertion_lines_of_the_called_helpers(
         case_identity, digest):
     text = "def check(x):\n    assert  x == 2\n    assert x == 1\n\n\n" + PY_CASE.replace("check_one", "check")
