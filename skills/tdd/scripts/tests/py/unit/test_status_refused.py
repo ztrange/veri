@@ -353,3 +353,21 @@ def test_3057_a_run_whose_events_end_in_a_bail_mark_with_no_live_conductor_still
     obj = json.loads(status.run_activity(str(run), True) or "{}")
 
     assert (obj.get("state"), obj.get("bail_phase"), obj.get("classification")) == ("bailed", "rebase", "process")
+
+
+def test_5246_a_run_whose_launch_event_has_a_null_ts_is_named_on_stderr_and_the_other_run_is_still_returned(
+        tmp_path, monkeypatch, capsys):
+    status = importlib.import_module("veri.status")
+    for n, line in (("7", {"ts": 100, "issue": "7", "event": "launch", "step": "1"}),
+                    ("8", {"event": "launch", "ts": None, "step": "1"})):
+        run = tmp_path / ".tdd" / "wt" / n
+        (run / ".tdd").mkdir(parents=True)
+        (run / ".tdd" / ("issue-%s.md" % n)).write_text("# Plan for #%s — t\n" % n)
+        (run / ".tdd" / "events.jsonl").write_text(json.dumps(line) + "\n")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+
+    code, out = status.json_document(scope="", read_states=False)
+
+    assert (code, [r["issue"] for r in json.loads(out)["runs"]],
+            str(tmp_path / ".tdd" / "wt" / "8" / ".tdd" / "events.jsonl") in capsys.readouterr().err) == (0, ["7"], True)
