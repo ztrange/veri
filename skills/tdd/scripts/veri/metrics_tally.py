@@ -1,0 +1,319 @@
+"""The per-run tally the report folds an event log into."""
+import collections
+import re
+
+from metrics_print import (
+    CELL_MARKS,
+    COST_COLUMNS,
+    COSTS,
+    COUNTS,
+    FIRST_TURN,
+    KIND,
+    LAUNCH_COLUMNS,
+    LEAVES,
+    LOST_COLUMNS,
+    MONEY,
+    PHASE_COLUMNS,
+    REWORK_COST,
+    REWORK_WALL,
+    STEP_COUNTS,
+    TIMES,
+    UNKNOWN,
+    WALL,
+    WASTE_COST,
+    WASTE_WALL,
+)
+from metrics_runs import span
+from metrics_sessions import COST_KEY, DOLLARS
+
+SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", "green", "pin", "red")}
+
+STEP_COLUMNS = STEP_COUNTS + TIMES + COST_COLUMNS
+
+ROLES = ("developer", "verifier", "adjudicator")
+
+FIRST_TRY_KEYS = ("verified_steps", "first_try_pass", "revise_cycles")
+
+UNNAMED = "unnamed"
+
+
+def reading(mark, clock, clocked):
+    """The `clock` ("ts" or "awake") reading of an event mark; None when the mark is missing or, for
+    "awake", when the log carries no awake clock (`clocked` is False)."""
+    if mark is None or (clock == "awake" and not clocked):
+        return None
+    return mark.get(clock)
+
+
+class _Tally:
+    """The event log's tables, accumulated one event at a time by `take`; `fold` reads them off."""
+
+    def __init__(self, models, clocked):
+        self.models = models
+        self.clocked = clocked
+        self.counts = {}
+        self.steps = {}
+        self.by_model = {}
+        self.spent = {}
+        self.passes = {}
+        self.open_passes = {}
+        self.attempts_spent = {}
+        self.rejected = []
+        self.recovered = set()
+        self.tier_runs = {}
+        self.total = dict.fromkeys(COST_COLUMNS, 0)
+        self.conductor_lines = []
+        self.switched_off = 0
+        self.switched_off_by = {}
+        self.adjudications = {}
+        self.opening = None
+        self.structural = None
+        self.launched = {}
+        self.green_rejects = []
+        self.launch_costs = {}
+        self.launch_cost_missing = 0
+        self.gradings = {"count": 0, "PASS": 0, "REJECT": 0, DOLLARS: 0.0, "efforts": set()}
+        self.first_verdicts = {}
+        self.leaves = {}
+        self.launch_names = {}
+        self.revise_cycles = collections.Counter()
+
+    def step_mark(self, step):
+        return self.spent.setdefault(step, {})
+
+    def open_pass(self, step):
+        return self.open_passes.setdefault(step, {"verdict": "", "revise": 0, WALL: 0, DOLLARS: 0.0})
+
+    def settle_pass(self, step, current):
+        if current["verdict"] == "PASS" and current.get("marked"):
+            self.open_passes.pop(step)
+
+    @staticmethod
+    def row_in(table, key, columns):
+        return table.setdefault(key, dict.fromkeys(columns, 0))
+
+    def tally(self, table, key, columns, count):
+        self.row_in(table, key, columns)[count] += 1
+
+    def model_row(self, line):
+        actor = line.get("actor")
+        if actor not in ROLES:
+            return None
+        attempt = (line.get("step", ""), line.get("phase", ""), line.get("attempt", ""), actor)
+        return self.row_in(self.by_model, (actor, self.models.get(attempt, "")), PHASE_COLUMNS)
+
+    def leaf_kind(self, line):
+        """The kind of the leaf a line is about: its own `name`, else the name of the `launch` sharing its step, phase,
+        attempt and actor, less a trailing -<digits>; "unnamed" when neither names one."""
+        name = line.get("name") or self.launch_names.get(
+            (line.get("step", ""), line.get("phase", ""), line.get("attempt", ""), line.get("actor")))
+        return re.sub(r"-[0-9]+$", "", name) if name else UNNAMED
+
+    def rows_for(self, phase, step, line):
+        rows = [r for r in [self.model_row(line)] if r is not None]
+        if phase:
+            rows.append(self.row_in(self.counts, phase, PHASE_COLUMNS))
+            rows.append(self.row_in(self.leaves, self.leaf_kind(line), PHASE_COLUMNS))
+        if step:
+            rows.append(self.row_in(self.steps, step, STEP_COLUMNS))
+        return rows
+
+    def add_seconds(self, phase, step, line, column, seconds):
+        for row_of in self.rows_for(phase, step, line):
+            row_of[column] += seconds
+
+    def attempt_in(self, phase, step, attempt):
+        if not phase or not step:
+            return None
+        return self.attempts_spent.setdefault((step, phase, attempt), {WALL: 0, DOLLARS: 0.0})
+
+    def add_cost(self, phase, step, line):
+        rows = self.rows_for(phase, step, line) + [self.total]
+        for heading, field in COSTS:
+            reported = line.get(field) or 0
+            amount = float(reported) if heading in MONEY else int(reported)
+            for row_of in rows:
+                row_of[heading] += amount
+
+    def route_green_rejects(self, event, step, line):
+        """Give each green REJECT still without a route the one this event is: a `reroute` of its step
+        (its kind), a `revise` of its step, or any `bail`."""
+        for each in self.green_rejects:
+            if each[2] is not None:
+                continue
+            if event == "reroute" and step == each[0]:
+                each[2] = line.get("kind", "")
+            elif event == "revise" and step == each[0]:
+                each[2] = "revise"
+            elif event == "bail":
+                each[2] = "bail"
+
+    def take(self, line):
+        """Fold one event of the log into the tables."""
+        event = line.get("event", "")
+        step = line.get("step", "")
+        phase = line.get("phase", "")
+        self.route_green_rejects(event, step, line)
+        if event == "verdict" and phase and step and line.get("verdict") in ("PASS", "REJECT"):
+            self.first_verdicts.setdefault((phase, step), line["verdict"])
+        if event == "revise" and phase:
+            self.revise_cycles[phase] += 1
+        if self.opening is None or event == "resume":
+            self.opening = line
+        if event == "structural-pass":
+            self.structural = line
+        if event in ("step-start", "step-done") and step:
+            self.step_mark(step)[event] = line
+            if event == "step-done":
+                self.recovered.add(step)
+            return
+        if event == "test-run":
+            seconds = line.get("seconds")
+            if seconds not in (None, ""):
+                self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
+            return
+        if event == "pin" and step:
+            self.recovered.add(step)
+            self.step_mark(step)[KIND] = "pin"
+        elif event == "verdict" and phase == "pin" and line.get("verdict") == "PASS" and step:
+            self.step_mark(step).setdefault(KIND, "already-satisfied")
+        attempt_no = line.get("attempt", "")
+        attempt = self.attempt_in(phase, step, attempt_no)
+        if event == "launch":
+            self.launched[(step, phase, attempt_no)] = line
+            self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
+            self.step_mark(step).setdefault("leaf phases", set()).add(phase)
+        if event == "exit":
+            awake = span(reading(self.launched.get((step, phase, attempt_no)), "awake", self.clocked),
+                         reading(line, "awake", self.clocked))
+            seconds = int(awake if awake is not None else (line.get("secs") or 0))
+            self.add_seconds(phase, step, line, "wall s", seconds)
+            if attempt is not None:
+                attempt[WALL] += seconds
+            if phase == "refactor":
+                self.open_pass(step)[WALL] += seconds
+        elif event == "usage":
+            self.count_usage(phase, step, attempt, line)
+        elif event == "verdict" and line.get("verdict") == "REJECT" and attempt is not None:
+            self.rejected.append((step, phase, attempt))
+        if event == "verdict" and phase == "green" and line.get("verdict") == "REJECT":
+            self.green_rejects.append([step, attempt_no, None, line.get("check", ""), line.get("reason")])
+        if event == "verdict" and phase == "refactor":
+            current = self.open_pass(step)
+            current["verdict"] = line.get("verdict", "")
+            self.settle_pass(step, current)
+        if event == "verify-refactor-skipped" and step:
+            self.open_pass(step)["verdict"] = "skipped"
+            if line.get("reason") == "switched-off":
+                self.switched_off += 1
+        skipped = SWITCHED_OFF_EVENTS.get(event)
+        if skipped and line.get("reason") == "switched-off":
+            self.switched_off_by[skipped] = self.switched_off_by.get(skipped, 0) + 1
+        if event == "grading":
+            gradings = self.gradings
+            gradings["count"] += 1
+            if line.get("verdict") in ("PASS", "REJECT"):
+                gradings[line["verdict"]] += 1
+            gradings[DOLLARS] += float(line.get("cost_usd") or 0)
+            if line.get("effort"):
+                gradings["efforts"].add(line["effort"])
+        if event == "adjudicated":
+            outcome = line.get("outcome")
+            self.adjudications[outcome] = self.adjudications.get(outcome, 0) + 1
+        if event == "revise" and step:
+            per_phase = self.step_mark(step).setdefault("revise phases", {})
+            per_phase[phase] = (per_phase.get(phase, (0, ""))[0] + 1, line.get("budget", ""))
+            if phase == "refactor":
+                self.open_pass(step)["revise"] += 1
+            return
+        if event == "reroute" and step and line.get("kind") == "repair":
+            self.step_mark(step).setdefault("revise phases", {}).setdefault(phase, (0, line.get("budget", "")))
+        if event == "refactor" and step:
+            mark = self.step_mark(step)
+            mark["transforms"] = line.get("transforms", "")
+            mark["refactor"] = line.get("budget", "")
+            mark["stopped"] = line.get("stopped", "")
+            current = self.open_pass(step)
+            self.passes[(step, line.get("pass", ""))] = (line, current)
+            current["marked"] = True
+            self.settle_pass(step, current)
+            return
+        if event in CELL_MARKS and step:
+            column, attribute = CELL_MARKS[event]
+            self.step_mark(step)[column] = line.get(attribute, "")
+            return
+        self.count_event(event, step, phase, line)
+
+    def count_usage(self, phase, step, attempt, line):
+        self.add_seconds(phase, step, line, "API s",
+                         int(line.get("duration_api_ms") or 0) // 1000)
+        self.add_cost(phase, step, line)
+        dollars = float(line.get(COST_KEY) or 0)
+        if attempt is not None:
+            attempt[DOLLARS] += dollars
+        if phase == "refactor":
+            self.open_pass(step)[DOLLARS] += dollars
+        if line.get("actor") == "conductor":
+            self.conductor_lines.append({**line, COST_KEY: dollars})
+        elif all(field in line for _, field in FIRST_TURN):
+            launch = self.row_in(self.launch_costs, (line.get("actor", ""), line.get("model", "")), LAUNCH_COLUMNS)
+            launch[LEAVES] += 1
+            for heading, field in FIRST_TURN:
+                launch[heading] += int(line[field])
+        else:
+            self.launch_cost_missing += 1
+
+    def count_event(self, event, step, phase, line):
+        if event == "launch":
+            count = "attempts"
+        elif event == "verdict" and line.get("verdict") in ("PASS", "REJECT"):
+            count = line["verdict"]
+        elif event == "exit" and line.get("status") == "2":
+            count = "kills"
+        elif event == "retry":
+            count = "retries"
+        elif event == "relaunch" and line.get("cause") == "no-verdict":
+            count = "no-verdict"
+        else:
+            return
+        if phase and count in COUNTS:
+            self.tally(self.counts, phase, PHASE_COLUMNS, count)
+            self.tally(self.leaves, self.leaf_kind(line), PHASE_COLUMNS, count)
+        model = self.model_row(line) if count in COUNTS else None
+        if model is not None:
+            model[count] += 1
+        if step:
+            self.tally(self.steps, step, STEP_COLUMNS, count)
+
+    def first_tries(self):
+        """Per phase: the steps with a PASS or REJECT verdict of it, those whose first such verdict was PASS, and its
+        `revise` events."""
+        tries = {}
+        for (phase, _step), word in self.first_verdicts.items():
+            counts = tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))
+            counts["verified_steps"] += 1
+            counts["first_try_pass"] += word == "PASS"
+        for phase, cycles in self.revise_cycles.items():
+            tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))["revise_cycles"] = cycles
+        return tries
+
+    def lost(self):
+        """Per phase, the wall seconds and dollars of rejected attempts of steps that later finished (rework)
+        and of every attempt of steps that never did (waste)."""
+        lost = {}
+        for phase in self.counts:
+            self.row_in(lost, phase, LOST_COLUMNS)
+
+        def lose(phase, attempt, wall_column, cost_column):
+            row_of = self.row_in(lost, phase, LOST_COLUMNS)
+            row_of[wall_column] += attempt[WALL]
+            row_of[cost_column] += attempt[DOLLARS]
+
+        for step, phase, attempt in self.rejected:
+            if step in self.recovered:
+                lose(phase, attempt, REWORK_WALL, REWORK_COST)
+        for (step, phase, _attempt_no), attempt in self.attempts_spent.items():
+            if step not in self.recovered:
+                lose(phase, attempt, WASTE_WALL, WASTE_COST)
+        return lost
+

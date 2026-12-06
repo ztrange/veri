@@ -1111,6 +1111,12 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
 - `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics.session_spend` and `session_cost` price with.
 
+## metrics_print
+- `layout(f)`, `outcome(f)`: a `Fold` laid out as the markdown report's lines, and the run's outcome line; `metrics` re-exports them.
+- `COUNTS`, `STEP_COUNTS`, `TIMES`, `WALL`, `API`, `COSTS`, `COST_COLUMNS`, `PHASE_COLUMNS`, `LAUNCH_COLUMNS`, `LOST_COLUMNS`, `FIRST_TURN`, `MARK_COLUMNS`: the report's columns, as `(heading, key)` pairs or keys; `metrics` and `metrics_tally` tally under them.
+- `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics` and `metrics_tally` read them.
+- `BUDGETS`, `UNBUDGETED_PHASES`, `CROSSED`, `SPLIT`, `CELL_MARKS`, `STAGE_HEADINGS`: the budget table's rows, its phases without a budget, its cell marks and the stage table's headings; `metrics` re-exports them.
+
 ## metrics_runs
 - `RUN_ENDINGS`, `CUT`, `cut_as_done(marks)`: the journal's run endings, the `metrics-cut` event and the journal with a standing cut read as `done`; `metrics` re-exports them.
 - `runs_of(marks)`, `stages_of(marks)`, `STAGE_ENDS`, `STAGE_KEYS`: the journal split into runs and into stages; `metrics.fold` and `metrics_print` read them.
@@ -1120,7 +1126,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
-- `unmatched_sessions(sessions, lines)`: the `sessions` no conductor `usage` line accounts for.
 - `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics.fold` calls it.
 - `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
 
