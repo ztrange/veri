@@ -544,7 +544,7 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| DA1 | The fragment tells the leaf to run the fast command, `{{FAST_CMD}}`, then the test files covering the files it changed, as `affected-suites.sh` prints them, each through the wrapper; the sentence runs into the include line of `_timed-test-run-tier.md`, ends in a colon, and is followed by the include line of `_timed-test-run-fast-affected.md`. (First two lines and the include after them.) | A diff-checked change is proven on the fast tier and the changed files' test files, each run recorded by the wrapper. |
+| DA1 | The fragment tells the leaf to run the fast command, `{{FAST_CMD}}`, then the test files covering the files it changed, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper; the sentence runs into the include line of `_timed-test-run-tier.md`, ends in a colon, and is followed by the include line of `_timed-test-run-fast-affected.md`. (First two lines and the include after them.) | A diff-checked change is proven on the fast tier and the changed files' test files, each run recorded by the wrapper. |
 | DA2 | The fragment's last line tells the leaf to finish only when both runs are green. (Last line.) | A red fast run, or a red run of the changed files' test files, means the change is not done. |
 
 ## skills/tdd/scripts/prompts/_develop-revise-freeze-test.md
