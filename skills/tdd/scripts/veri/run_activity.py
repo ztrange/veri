@@ -85,7 +85,7 @@ def activity(run, closed=False):
     return Activity(
         state=detail.split(" ")[0], detail=detail,
         phase=last.get("phase", ""), actor=last.get("actor", ""), leaf=last.get("name", ""),
-        elapsed_seconds=now - int(last["ts"]), attempts=attempts, dollars=dollars, tokens=tokens,
+        elapsed_seconds=now - int(last.get("ts", now)), attempts=attempts, dollars=dollars, tokens=tokens,
         pr=end.get("pr", ""), bail_phase=end.get("phase", ""), classification=end.get("classification", ""),
         stop_mode=end.get("mode", ""), cause=cause or "")
 
