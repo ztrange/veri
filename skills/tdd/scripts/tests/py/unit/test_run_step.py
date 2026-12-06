@@ -1113,6 +1113,113 @@ def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_r
     provoke("skill-edit-guard.sh: abc1234 is not a commit", commit=1)
 
 
+def _stderr_messages(tree):
+    """Each message the tree prints on stderr or returns as a complaint, rendered with its literal text kept, each
+    number it splices in as 0 and each other value as \\0; a message with no literal text at all (a bare variable) is
+    not a literal and is left out. A complaint is a value returned by a function whose result main prints on stderr
+    (directly, or through a local it assigns or loops over), or by any module function such a function calls,
+    transitively, a returned local read from its assignment; skill_edit_rows.<name> and skill_edit_trace.<name> are
+    read as <name>, so the walk crosses the modules the tree merges."""
+    import ast
+    import re
+
+    class Unqualified(ast.NodeTransformer):
+        def visit_Attribute(self, node):
+            self.generic_visit(node)
+            if isinstance(node.value, ast.Name) and node.value.id in ("skill_edit_rows", "skill_edit_trace"):
+                return ast.copy_location(ast.Name(node.attr, node.ctx), node)
+            return node
+
+    tree = Unqualified().visit(tree)
+    strings, functions = {}, {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            functions[node.name] = node
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError:
+                continue
+            if isinstance(value, str):
+                strings[node.targets[0].id] = value
+
+    def render(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name):
+            return strings.get(node.id, "\0")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return render(node.left) + render(node.right)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            return re.sub(r"%[sd]", lambda m: "0" if m.group() == "%d" else "\0", render(node.left))
+        if isinstance(node, ast.JoinedStr):
+            return "".join(render(v) if isinstance(v, ast.Constant) else "\0" for v in node.values)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "join":
+            return render(node.args[0])
+        if isinstance(node, (ast.GeneratorExp, ast.ListComp)):
+            return render(node.elt)
+        return "\0"
+
+    def stderr(call):
+        func = call.func
+        if isinstance(func, ast.Name) and func.id == "print":
+            return any(k.arg == "file" and ast.unparse(k.value) == "sys.stderr" for k in call.keywords)
+        return isinstance(func, ast.Attribute) and func.attr == "write" and ast.unparse(func.value) == "sys.stderr"
+
+    printed = [call.args[0] for call in ast.walk(tree) if isinstance(call, ast.Call) and stderr(call) and call.args]
+    main = functions["main"]
+    bound = {node.targets[0].id: node.value for node in ast.walk(main)
+             if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+    bound.update({node.target.id: node.iter for node in ast.walk(main)
+                  if isinstance(node, ast.For) and isinstance(node.target, ast.Name)})
+    pending = []
+    for call in [call for call in ast.walk(main) if isinstance(call, ast.Call) and stderr(call) and call.args]:
+        value, seen = call.args[0], set()
+        while isinstance(value, ast.Name) and value.id in bound and value.id not in seen:
+            seen.add(value.id)
+            value = bound[value.id]
+        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name):
+            pending.append(value.func.id)
+    complaining = set()
+    while pending:
+        name = pending.pop()
+        if name in complaining or name not in functions:
+            continue
+        complaining.add(name)
+        assigned = {node.targets[0].id: node.value for node in ast.walk(functions[name])
+                    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+        for node in ast.walk(functions[name]):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                pending.append(node.func.id)
+            if isinstance(node, ast.Return) and node.value is not None:
+                value = assigned.get(node.value.id, node.value) if isinstance(node.value, ast.Name) else node.value
+                printed.extend(value.elts if isinstance(value, ast.List) else [value])
+    assert complaining, "main prints no function's result on stderr"
+    rendered = [render(node) for node in printed]
+    return [m for m in rendered if m.replace("\0", "").strip()]
+
+
+def test_5086_every_exit_2_message_literal_the_skill_edit_modules_hold_is_a_refusal_run_step_matches():
+    """Criterion 2 of #4839, kept across #5086's split: a refusal added to skill_edit_step.py, skill_edit_rows.py or
+    skill_edit_trace.py without a REFUSAL pattern turns this red, which the provoked refusals above cannot do for a
+    refusal nobody names. The three stderr lines that are not refusals are named: the usage line (the conductor's own
+    call is malformed, a plumbing failure), the no-verdict line (no answer could be obtained) and the row-untraced line
+    (exit 1, a clean negative)."""
+    import ast
+
+    from conftest import SCRIPTS
+
+    run_step = importlib.import_module("veri.run_step")
+    modules = [SCRIPTS / "veri" / name for name in ("skill_edit_step.py", "skill_edit_rows.py", "skill_edit_trace.py")]
+    body = [node for module in modules for node in ast.parse(module.read_text()).body]
+    not_refusals = ("usage: ", "skill-edit-step.sh: no-verdict: ", "skill-edit-step.sh: row-untraced: ")
+    messages = [m for m in _stderr_messages(ast.Module(body=body, type_ignores=[]))
+                if not m.startswith(not_refusals)]
+
+    assert len(messages) >= 12, messages
+    assert [m for m in messages if not run_step.REFUSAL.match(m)] == []
+
+
 def test_5151_a_foreign_row_id_refusal_is_a_refusal_run_step_matches():
     """#5151: skill-edit-step.sh's refusal of a row ID new to the unit but held by another section is a refusal, so
     run-step.sh prints `refusal=yes` for it."""
