@@ -1,5 +1,6 @@
 """event.sh's mark, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import dataclasses
 import errno
 import glob
 import json
@@ -325,12 +326,24 @@ def main_working_tree(top):
     return os.path.isdir(os.path.join(top, ".git"))
 
 
+@dataclasses.dataclass(frozen=True)
+class RunPlace:
+    directory: object
+    context: dict
+    journal_only_on_main: bool = False
+
+
 def append(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
+    return append_at(RunPlace(directory, context, journal_only_on_main), event, fields, ts)
+
+
+def append_at(place, event, fields=(), ts=None):
     """Append the event's line to `<directory>/.tdd/events.jsonl` (the cwd's toplevel when `directory` is empty) and to
     its issue's journal. With `journal_only_on_main` and that directory a main working tree, the journal alone: a
     merge-time stage never dirties the main clone, whose `.tdd/events.jsonl` a target may track; no issue, nowhere."""
+    directory, journal_only_on_main = place.directory, place.journal_only_on_main
     args = [os.fsencode(event)] + [os.fsencode(field) for field in fields]
-    context = {os.fsencode(key): os.fsencode(value) for key, value in context.items()}
+    context = {os.fsencode(key): os.fsencode(value) for key, value in place.context.items()}
     if not args[0]:
         sys.stderr.buffer.write(USAGE)
         return 2
@@ -407,8 +420,12 @@ def context(environ):
 
 
 def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
+    return mark_at(RunPlace(directory, context, journal_only_on_main), event, fields, ts)
+
+
+def mark_at(place, event, fields=(), ts=None):
     try:
-        return append(directory, context, event, fields, ts, journal_only_on_main)
+        return append_at(place, event, fields, ts)
     except Exception as exc:
         sys.stderr.flush()
         os.write(2, entry.refusal(main, exc).encode())
