@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5256
 
-Wall time for the issue: 769 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 304 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 5 of 5 planned.
+Steps done: 6 of 6 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5279.
 Lane: ready-for-agent:mu
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $7.21 over 76 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $10.14 over 115 turns, in 8 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83541 tokens, largest 110276 tokens
 Conductor context: first turn 83542 tokens, largest 122943 tokens
@@ -14,7 +14,9 @@ Conductor context: first turn 83715 tokens, largest 116315 tokens
 Conductor context: first turn 116726 tokens, largest 123644 tokens
 Conductor context: first turn 83713 tokens, largest 109445 tokens
 Conductor context: first turn 109837 tokens, largest 116146 tokens
-Conductor context: first turn 83715 tokens, largest 126332 tokens
+Conductor context: first turn 83715 tokens, largest 151824 tokens
+Conductor context: first turn 83569 tokens, largest 117101 tokens
+Conductor context: first turn 83570 tokens, largest 99760 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -85,28 +87,67 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 62 | $0.05 | 112197 |
 | 63 | $0.05 | 115445 |
 | 64 | $0.04 | 116146 |
-| 65 | $0.52 | 83715 |
-| 66 | $0.03 | 85364 |
-| 67 | $0.05 | 89787 |
-| 68 | $0.03 | 91168 |
-| 69 | $0.03 | 93174 |
-| 70 | $0.07 | 99077 |
+| 65 | $0.53 | 83715 |
+| 66 | $0.04 | 85364 |
+| 67 | $0.06 | 89787 |
+| 68 | $0.04 | 91168 |
+| 69 | $0.04 | 93174 |
+| 70 | $0.08 | 99077 |
 | 71 | $0.03 | 100390 |
-| 72 | $0.02 | 100885 |
+| 72 | $0.04 | 100885 |
 | 73 | $0.06 | 105511 |
-| 74 | $0.02 | 105829 |
-| 75 | $0.04 | 107597 |
-| 76 | $0.03 | 108734 |
+| 74 | $0.03 | 105829 |
+| 75 | $0.05 | 107597 |
+| 76 | $0.04 | 108734 |
 | 77 | $0.03 | 109605 |
-| 78 | $0.04 | 112000 |
-| 79 | $0.05 | 115584 |
-| 80 | $0.03 | 116192 |
-| 81 | $0.03 | 116995 |
+| 78 | $0.05 | 112000 |
+| 79 | $0.06 | 115584 |
+| 80 | $0.04 | 116192 |
+| 81 | $0.04 | 116995 |
 | 82 | $0.05 | 119787 |
-| 83 | $0.04 | 121415 |
-| 84 | $0.04 | 123389 |
-| 85 | $0.03 | 124639 |
-| 86 | $0.04 | 126332 |
+| 83 | $0.05 | 121415 |
+| 84 | $0.05 | 123389 |
+| 85 | $0.04 | 124639 |
+| 86 | $0.05 | 126332 |
+| 87 | $0.04 | 127214 |
+| 88 | $0.06 | 131067 |
+| 89 | $0.09 | 137957 |
+| 90 | $0.05 | 139866 |
+| 91 | $0.04 | 140599 |
+| 92 | $0.05 | 141814 |
+| 93 | $0.05 | 143149 |
+| 94 | $0.05 | 144823 |
+| 95 | $0.05 | 146054 |
+| 96 | $0.04 | 146493 |
+| 97 | $0.04 | 146681 |
+| 98 | $0.04 | 147533 |
+| 99 | $0.04 | 148242 |
+| 100 | $0.05 | 148809 |
+| 101 | $0.04 | 149409 |
+| 102 | $0.04 | 150277 |
+| 103 | $0.05 | 150972 |
+| 104 | $0.04 | 151824 |
+| 105 | $0.53 | 83569 |
+| 106 | $0.04 | 85156 |
+| 107 | $0.06 | 89909 |
+| 108 | $0.09 | 98281 |
+| 109 | $0.03 | 98721 |
+| 110 | $0.03 | 99414 |
+| 111 | $0.05 | 102561 |
+| 112 | $0.11 | 112175 |
+| 113 | $0.04 | 113270 |
+| 114 | $0.05 | 116006 |
+| 115 | $0.04 | 117101 |
+| 116 | $0.52 | 83570 |
+| 117 | $0.02 | 83800 |
+| 118 | $0.02 | 84406 |
+| 119 | $0.08 | 92255 |
+| 120 | $0.03 | 93310 |
+| 121 | $0.03 | 94608 |
+| 122 | $0.03 | 96087 |
+| 123 | $0.02 | 96803 |
+| 124 | $0.03 | 97998 |
+| 125 | $0.03 | 99760 |
 
 #### Conductor comments, by family
 
@@ -131,12 +172,13 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 65 | 5.30 |
-| preflight | 3 | 0.10 |
+| between | 102 | 8.15 |
+| preflight | 4 | 0.11 |
 | plan | 8 | 0.43 |
 | verify-diff | 7 | 0.26 |
 | push | 2 | 0.11 |
-| rebase | 1 | 0.03 |
+| rebase | 1 | 0.04 |
+| refactor-loop | 1 | 0.05 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER sonnet, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -144,21 +186,21 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 5 | 5 | 0 | 0 | 49 | 38 | 9 | 18 | 4811 | 153627 | 126784 | 0.38 |
-| red | 3 | 2 | 0 | 0 | 476 | 28 | 12 | 24 | 3434 | 224684 | 53878 | 0.19 |
-| green | 6 | 1 | 0 | 0 | 666 | 67 | 35 | 64 | 7883 | 703942 | 104823 | 0.41 |
+| plan | 7 | 7 | 0 | 0 | 70 | 53 | 13 | 26 | 6843 | 250908 | 155646 | 0.48 |
+| red | 4 | 2 | 0 | 0 | 597 | 33 | 14 | 28 | 4096 | 252368 | 73061 | 0.25 |
+| green | 8 | 2 | 0 | 0 | 1180 | 87 | 43 | 80 | 10433 | 862018 | 145351 | 0.55 |
 | red-repair | 1 | 0 | 0 | 0 | 52 | 9 | 4 | 8 | 1350 | 77903 | 19554 | 0.07 |
-| refactor | 1 | 0 | 0 | 0 | 4 | 2 | 2 | 4 | 153 | 29697 | 19233 | 0.05 |
+| refactor | 2 | 0 | 0 | 0 | 8 | 4 | 3 | 6 | 364 | 35727 | 36875 | 0.10 |
 | diff | 6 | 3 | 0 | 0 | 1743 | 57 | 24 | 48 | 7952 | 421932 | 158116 | 0.52 |
 | test-quality | 1 | 0 | 0 | 0 | 10 | 9 | 4 | 6 | 1051 | 50817 | 20964 | 0.07 |
-| branch | 1 | 1 | 0 | 0 | 229 | 7 | 3 | 6 | 1033 | 46509 | 15115 | 0.05 |
+| branch | 2 | 2 | 0 | 0 | 474 | 15 | 6 | 12 | 2192 | 92905 | 31930 | 0.11 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 14 | 12 | 0 | 0 | 1619 | 116 | 45 | 90 | 13646 | 829561 | 298775 | 0.97 |
-| developer | claude-sonnet-5-5 | 10 | 0 | 0 | 0 | 1610 | 101 | 48 | 88 | 14021 | 879550 | 219692 | 0.78 |
+| verifier | claude-sonnet-5-5 | 18 | 16 | 0 | 0 | 2167 | 149 | 56 | 112 | 18154 | 1051887 | 364639 | 1.20 |
+| developer | claude-sonnet-5-5 | 13 | 0 | 0 | 0 | 1967 | 118 | 55 | 102 | 16127 | 992691 | 276858 | 0.95 |
 
 #### Rework and waste, by phase
 
@@ -181,6 +223,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `green_record.find(top, key, sha)` and `green_record.write(top, key, sha, text, before=None)` take one `RunKey` in place of `tier`, `command` and `digest`, `RunKey`'s fields being exactly `tier`, `command`, `digest` (a `NamedTuple`): every caller passes a `RunKey`, `timed_test_run.py`'s `find` and `write` calls, `held_green`, and the calls in `unit/test_green_record.py`, `unit/test_mutation_probe.py` and `unit/test_timed_test_run.py`, with no behaviour change and those suites green ⟦diff-checked⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 29 | 10 | 20 | 4170 | 203661 | 76204 | 0.25 | unknown | n/a | n/a | n/a |  |  | full |
 | `timed_test_run.record_run` takes the run's key as one `RunKey` in place of `tier`, `command` and `lock`, with at most 8 parameters and none named `tier`, `command` or `lock`; `main` builds the one `RunKey` it passes to both `green_record.find` and `record_run`, with no behaviour change ⟦diff-checked⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 15 | 7 | 14 | 2227 | 102674 | 51509 | 0.16 | unknown | n/a | n/a | n/a |  |  | full |
 | `timed_test_run.py` imports `entry` once: the re-import under the `__main__` guard is removed, the top-level `import entry` kept ⟦diff-checked⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 22 | 11 | 20 | 2606 | 166414 | 51367 | 0.17 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py — FAILED test_every_name_a_sibling_uses_is_listed_in_the_modules_section, test_every_call_a_section_lists_has_the_parameters_the_module_defines (veri/README.md's `## green_record` section does not list `RunKey` (used by timed_test_run) and still lists `find(top, tier, command, sha, digest)` and `write(top, tier, command, sha, digest, text, before)` where the functions take `(top, key, sha)` and `(top, key, sha, text, before)`) ⟦ci-repair⟧ ⟦criterion 4⟧ | 4 | 1 | 0 | 0 | 0 | 0 | 27 | 11 | 22 | 3423 | 191790 | 77353 | 0.25 | 993 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -189,6 +232,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | step | pass | refactor | stopped | verdict | revise | wall s | $ |
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | `green_record.RunKey(tier, command, digest)` exists and `green_record._key` takes one `RunKey`, returning the same JSON string the three-argument `_key(tier, command, digest)` returns on main (`json.dumps([tier, list(command), digest])`), pinned by a case in `skills/tdd/scripts/tests/py/unit/test_green_record.py`, so a record file written before the change is still found; `find`, `write` and `held_green` keep their signatures and build the key internally ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.05 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py — FAILED test_every_name_a_sibling_uses_is_listed_in_the_modules_section, test_every_call_a_section_lists_has_the_parameters_the_module_defines (veri/README.md's `## green_record` section does not list `RunKey` (used by timed_test_run) and still lists `find(top, tier, command, sha, digest)` and `write(top, tier, command, sha, digest, text, before)` where the functions take `(top, key, sha)` and `(top, key, sha, text, before)`) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.05 |
 
 #### Structural pass
 
@@ -199,33 +243,36 @@ Stopped: nothing-structural
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | `green_record.RunKey(tier, command, digest)` exists and `green_record._key` takes one `RunKey`, returning the same JSON string the three-argument `_key(tier, command, digest)` returns on main (`json.dumps([tier, list(command), digest])`), pinned by a case in `skills/tdd/scripts/tests/py/unit/test_green_record.py`, so a record file written before the change is still found; `find`, `write` and `held_green` keep their signatures and build the key internally ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_index_names_match_use.py — FAILED test_every_name_a_sibling_uses_is_listed_in_the_modules_section, test_every_call_a_section_lists_has_the_parameters_the_module_defines (veri/README.md's `## green_record` section does not list `RunKey` (used by timed_test_run) and still lists `find(top, tier, command, sha, digest)` and `write(top, tier, command, sha, digest, text, before)` where the functions take `(top, key, sha)` and `(top, key, sha, text, before)`) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 80 | 6 | 4 | 40 | 132 | 58 | 173 | 0 | 162 | 284 | 46 |
-| fast | 2 | 1 | 7 | 3 | 1 | 136 | 74 | 0 | 138 | 189 | 189 |
-| target | 2 | 93 | 55 |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 80 | 6 | 4 | 40 | 132 | 58 | 173 | 0 | 162 | 284 | 46 | 142 | 4 |
+| fast | 2 | 1 | 7 | 3 | 1 | 136 | 74 | 0 | 138 | 189 | 189 | 78 | 123 |
+| target | 2 | 93 | 55 | 79 |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 917 |
-| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 699 |
+| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 1209 |
+| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 918 |
 | plan | 2 | 1 | 1 | 0 | 0 | 0 | 66 |
-| rebase | 7 | 3 | 0 | 0 | 4 | 0 | 13 |
-| push | 13 | 13 | 0 | 0 | 0 | 0 | 24 |
+| rebase | 10 | 4 | 0 | 0 | 6 | 0 | 19 |
+| push | 20 | 20 | 0 | 0 | 0 | 0 | 36 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 27 |
+| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 50 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 409 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 147 | 290 | 49976 | 6916094 | 813864 | 8.95 (estimate) |
+| total | 216 | 428 | 77101 | 13086043 | 1168425 | 12.29 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -235,5 +282,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 14 | 248043 | 101366 | 28 |
-| developer | claude-sonnet-5-5 | 10 | 155680 | 59900 | 20 |
+| verifier | claude-sonnet-5-5 | 18 | 304810 | 149109 | 36 |
+| developer | claude-sonnet-5-5 | 13 | 207221 | 76924 | 26 |
