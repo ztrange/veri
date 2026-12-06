@@ -51,6 +51,11 @@ def target_repo_o_r(monkeypatch, dispatch):
 
 
 @pytest.fixture(autouse=True)
+def no_release_of_ready_parks(monkeypatch, dispatch):
+    monkeypatch.setattr(dispatch, "release_ready_parks", lambda *args, **kw: None, raising=False)
+
+
+@pytest.fixture(autouse=True)
 def every_issue_open(monkeypatch, dispatch):
     monkeypatch.setattr(dispatch, "issue_states", lambda issues: {issue: "OPEN" for issue in issues}, raising=False)
 

@@ -5,6 +5,12 @@ import json
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def no_release_of_ready_parks(monkeypatch):
+    dispatch = importlib.import_module("veri.dispatch")
+    monkeypatch.setattr(dispatch, "release_ready_parks", lambda *args, **kw: None, raising=False)
+
+
 @pytest.fixture
 def graphql_driver(monkeypatch):
     monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
