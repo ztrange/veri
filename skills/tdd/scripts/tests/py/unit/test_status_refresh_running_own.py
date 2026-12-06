@@ -1,6 +1,12 @@
 """Small cases for veri.status.refresh_running: only a refresh of this scripts directory's report-cache.sh counts as running."""
 import importlib
 import os
+import sys
+
+
+def _snapshot_module():
+    exposed = importlib.import_module("veri.status")
+    return sys.modules[exposed.refresh_if_stale.__module__]
 
 
 def _listing(monkeypatch, status, command):
@@ -9,7 +15,7 @@ def _listing(monkeypatch, status, command):
 
 
 def test_3711_refresh_running_is_true_while_a_refresh_of_this_scripts_directory_is_alive(monkeypatch):
-    status = importlib.import_module("veri.status")
+    status = _snapshot_module()
     own = os.path.join(status.paths.resolved_scripts_of(status.__file__), "report-cache.sh")
     _listing(monkeypatch, status, own)
 
@@ -17,7 +23,7 @@ def test_3711_refresh_running_is_true_while_a_refresh_of_this_scripts_directory_
 
 
 def test_3711_refresh_running_is_false_while_only_another_scripts_directory_refreshes(monkeypatch):
-    status = importlib.import_module("veri.status")
+    status = _snapshot_module()
     _listing(monkeypatch, status, "/elsewhere/scripts/report-cache.sh")
 
     assert status.refresh_running() is False
