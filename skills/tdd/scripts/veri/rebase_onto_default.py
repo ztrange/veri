@@ -11,6 +11,7 @@ import event
 import github_outage
 import run_dir
 import run_pins
+import skill_edit_rows
 import stack_branch
 from git import git
 
@@ -60,7 +61,7 @@ def live_duplicates(commit, path):
     rows = git("show", f"{commit}:{path}", text=True, stdout=subprocess.PIPE,
                stderr=subprocess.DEVNULL).stdout.splitlines()
     ids = [m.group(1) + m.group(2) for m, row in ((ROW_ID.match(r), r) for r in rows)
-           if m and row.split("|")[2].strip() != "(dropped)"]
+           if m and row.split("|")[2].strip() != skill_edit_rows.DROPPED]
     return [i for i in sorted(set(ids), key=ids.index) if ids.count(i) > 1]
 
 
@@ -106,7 +107,7 @@ def renumber_requirement_ids(onto):
         for n, line in enumerate(lines):
             m = ROW_ID.match(line)
             if m and ids.count(m.groups()) > 1 and line.rstrip("\n") not in old \
-                    and line.split("|")[2].strip() != "(dropped)":
+                    and line.split("|")[2].strip() != skill_edit_rows.DROPPED:
                 top = max(int(d) for p, d in used if p == m.group(1))
                 used.add((m.group(1), str(top + 1)))
                 lines[n] = line.replace(m.group(0), f"| {m.group(1)}{top + 1} |", 1)
