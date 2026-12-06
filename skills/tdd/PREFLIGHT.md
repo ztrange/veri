@@ -116,7 +116,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    `$S/requirements-preflight.sh "$body" [<ledger>]`, passing the ledger `.tdd/issue-<n>.md`
    when it exists (as on a resume). It checks every row of every `### <path>` table in the
    issue's `## Requirements` against that unit's `REQUIREMENTS.md` list, and each `⟦skill-edit⟧`
-   step's unit against the issue's `### <path>` tables. It also checks each `Measured:` line's
+   step's unit against the issue's `### <path>` tables, save an `⟦added⟧` step's unit a tracked
+   `REQUIREMENTS.md` already lists. It also checks each `Measured:` line's
    command against its value, each named numbered path against a taken number in its directory,
    each graded unit an acceptance criterion names against the issue's `### <path>` headings, and
    each unit's new rows against its held rows, through a grader. **Exit 2** is a preflight refusal: it
