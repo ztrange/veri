@@ -48,6 +48,20 @@ def test_no_tracked_file_outside_the_record_names_the_removed_scripts(monkeypatc
     assert found.returncode == 1 and found.stdout == ""
 
 
+@pytest.mark.process("git: init, add and git grep in a throwaway repository")
+def test_sweep_exclusions_skip_a_requirements_md_row_citing_the_dash_repo(tmp_path):
+    rows = tmp_path / "skills" / "x" / "REQUIREMENTS.md"
+    rows.parent.mkdir(parents=True)
+    rows.write_text(f"| B1 | cites ztrange/veri-{DASH}#1 |\n")
+    for argv in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", "-C", str(tmp_path), *argv], check=True, capture_output=True)
+    found = subprocess.run(
+        ["git", "-C", str(tmp_path), "grep", "-iE", DASH, "--", ".", *SWEEP_EXCLUSIONS],
+        capture_output=True, text=True,
+    )
+    assert found.returncode == 1 and found.stdout == ""
+
+
 def test_invisible_work_suite_samples_never_use_the_removed_page_name():
     text = ((SCRIPTS / "tests/py/unit/test_invisible_work.py").read_text()
             + (SCRIPTS / "tests/py/test_invisible_work_process.py").read_text())
