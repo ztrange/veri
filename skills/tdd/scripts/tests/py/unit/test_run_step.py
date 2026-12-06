@@ -1063,6 +1063,12 @@ def test_4707_a_branch_repair_step_without_diff_checked_runs_the_red_green_serie
 
     assert (code, stages.names()) == (0, list(STAGES)), out + err
 
+    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
+    code, out, err, stages = step(ledger=LEDGER % text)
+
+    assert "diff-step.sh" not in stages.names(), out + err
+    assert "next=%s" % importlib.import_module("veri.run_step").DIFF not in out, out + err
+
 
 def test_4839_every_exit_2_message_literal_skill_edit_step_prints_is_a_refusal_run_step_matches(
         run_cli, fake_processes, monkeypatch, tmp_path):
