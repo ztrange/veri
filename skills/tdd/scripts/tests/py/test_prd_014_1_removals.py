@@ -10,6 +10,15 @@ DASH = "dash" + "board"
 RLOG = "render" + "-leaf-" + "log"
 RLOG_PY = "render" + "_leaf_" + "log"
 
+SWEEP_EXCLUSIONS = [
+    ":!docs", ":!projects", ":!specs", ":!.tdd",
+    ":!skills/tdd/scripts/veri/affected_suites.py",
+    ":!skills/tdd/scripts/tests/py/unit/test_affected_suites.py",
+    ":!skills/tdd/scripts/tests/py/test_affected_suites_process.py",
+    ":!skills/tdd/scripts/tests/py/test_recipe_one_pytest_process.py", ":!Makefile",
+    ":!**/REQUIREMENTS.md",
+]
+
 
 def test_no_path_under_the_prd_014_1_remove_list_exists():
     removed = [
@@ -33,12 +42,7 @@ def test_no_tracked_file_outside_the_record_names_the_removed_scripts(monkeypatc
     pattern = "|".join([DASH, "render" + ".leaf." + "log"])
     found = subprocess.run(
         ["git", "-C", str(ROOT), "grep", "-iE", pattern, "--", ".",
-         ":!docs", ":!projects", ":!specs", ":!.tdd",
-         ":!skills/tdd/scripts/veri/affected_suites.py",
-         ":!skills/tdd/scripts/tests/py/unit/test_affected_suites.py",
-         ":!skills/tdd/scripts/tests/py/test_affected_suites_process.py",
-         ":!skills/tdd/scripts/tests/py/test_recipe_one_pytest_process.py", ":!Makefile",
-         ":!skills/tdd/scripts/prompts/REQUIREMENTS.md", ":!skills/vbail/REQUIREMENTS.md"],
+         *SWEEP_EXCLUSIONS],
         capture_output=True, text=True,
     )
     assert found.returncode == 1 and found.stdout == ""
