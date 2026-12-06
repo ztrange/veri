@@ -917,9 +917,9 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
      unit does not bail; any other printed unit, on any step, still bails as above, naming each such unit (`Read` `<base directory>/BAIL.md`).
      On that step the conductor grades the named unit before the tick, with
      `$S/grade-prose.sh <requirements-file> <unit>`, and commits the `GRADED` line it writes in the
-     step's one tick commit. A grader REJECT (exit 1) goes round the revise loop as a verify-green
-     REJECT of the step (`Read` `<base directory>/REVISE.md`), ticking and committing nothing; a grader
-     exit 2 **bails** with cause `no-verdict`, ticking nothing (`Read` `<base directory>/BAIL.md`).
+     step's one tick commit. A grader REJECT (exit 1) ticks and commits nothing and goes round the
+     revise loop as a verify-green REJECT of the step (`Read` `<base directory>/REVISE.md`).
+     A grader exit 2 **bails** with cause `no-verdict`, ticking nothing (`Read` `<base directory>/BAIL.md`).
      ```
      $S/tick-ledger.sh --refactor-pending .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"
      git add -A && git commit -m "feat: <STEP summary> (#<n>)"
