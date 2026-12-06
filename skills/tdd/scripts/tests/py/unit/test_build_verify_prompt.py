@@ -1354,6 +1354,12 @@ def test_main_exits_2_naming_the_fixture_repair_partial_when_it_is_missing_for_a
         2, b"", f"build-verify-prompt: cannot read '{scripts / 'prompts' / '_verify-green-fixture-repair.md'}'\n".encode())
 
 
+def coverage_probe():
+    text = (SCRIPTS / "prompts" / "_verify-coverage-probe.md").read_text()
+    return " ".join(text.replace("{{FAST_CMD}}", "make unit").replace(
+        "{{AFFECTED_SUITES}}", f"{SCRIPTS}/affected-suites.sh").split())
+
+
 def test_the_green_prompt_requires_a_coverage_judgement_to_run_the_fast_command_and_the_affected_suites_never_one_file_and_a_reject_to_name_the_command_run_2477(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
@@ -1362,7 +1368,7 @@ def test_the_green_prompt_requires_a_coverage_judgement_to_run_the_fast_command_
         ["--fast-cmd", "make unit", "green", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"]) == 0
     prompt = " ".join(capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape").split())
 
-    probe = " ".join((SCRIPTS / "prompts" / "_verify-coverage-probe.md").read_text().replace("{{FAST_CMD}}", "make unit").split())
+    probe = coverage_probe()
     assert probe in prompt
 
 
@@ -1370,7 +1376,7 @@ def test_the_refactor_and_diff_prompts_each_require_a_coverage_judgement_to_run_
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
-    probe = " ".join((SCRIPTS / "prompts" / "_verify-coverage-probe.md").read_text().replace("{{FAST_CMD}}", "make unit").split())
+    probe = coverage_probe()
     found = {}
     for phase, flags, rest in (("refactor", ["--step-green", "0123abc"], ["t", "0123abc"]), ("diff", ["--branch-base", "0123abc"], ["0123abc"])):
         assert build_verify_prompt.main(["--fast-cmd", "make unit", "--step", "s", *flags, phase, str(spec), *rest]) == 0
