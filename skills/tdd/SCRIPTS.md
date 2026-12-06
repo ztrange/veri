@@ -335,6 +335,8 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   issue: it adds `taken:<lane>` (the text after the last `:` of `VERI_LABEL`, `main` without one) and
   removes the opt-in label, so dispatch does not relaunch it.
   A short write of a line to either the event log or the journal exits **2** with `event: short write to journal <path>` on stderr, `<path>` naming the file written.
+  A `merged` event (`pr=<url>`) is written once per pull request: when the issue's journal already holds a `merged` line
+  with the same `pr`, it writes nothing and exits **0**.
   After an `exit`, `step-done`, `bail`, `done` or `stage-end` line reaches an issue's journal it also rewrites that issue's metrics
   file beside it (`PUBLISHED.md`); a failure there is one stderr line and never changes its exit code.
   Each line written to a journal in `$VERI_HOME/runs/<owner>-<repo>/` also leaves `identity.json` there (`JOURNAL.md`),
@@ -712,6 +714,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   or 3 names `stack-tag.sh <slice-pr-url>`; a `Closes` issue still open is named, and a `Closes` read that gets no
   answer names the issues whose closing is owed a check, the carry-over and the tagging having run. Any of them is
   **exit 2**.
+  On a landing, before freeing the lock, it records one `merged` event per pull request merged into the stack that
+  closes one of the slice's `Closes` issues, under that issue, carrying that pull request's url; a duplicate for the
+  same pull request is skipped, as `event.sh` skips it. A run pull request whose answer names no url is one stderr line
+  naming it, and a failure listing or recording them is one stderr line; neither changes the exit code or skips the
+  carry-over and the tagging.
   While `.tdd/github-outage` exists in the main working tree it exits **3** with one stderr line saying a landing
   waits for the GitHub outage to end, before any read and before taking the lock.
   The slice pull request's body names each commit of its range whose message carries a `Veri-Suite: skipped`

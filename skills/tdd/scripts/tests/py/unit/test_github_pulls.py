@@ -176,7 +176,7 @@ def test_joined_issues_asks_gh_pr_list_for_the_field_that_says_where_a_pr_s_head
     fake = fake_processes.answers({"gh pr list": (0, "[]", "")})
     github.joined_issues("stack")
     assert fake.calls == [
-        "gh pr list --base stack --state merged --limit 10000 --json number,body,state,baseRefName,isCrossRepository"]
+        "gh pr list --base stack --state merged --limit 10000 --json number,body,state,baseRefName,isCrossRepository,url"]
 
 
 def test_merged_pulls_are_the_pull_requests_the_answer_says_merged_into_the_base_with_their_number_body_and_side(
@@ -192,6 +192,19 @@ def test_merged_pulls_are_the_pull_requests_the_answer_says_merged_into_the_base
     found = github.merged_pulls("stack")
 
     assert [(pr.number, pr.body, pr.cross_repository) for pr in found] == [(4, "Closes #9", False), (5, "Closes #9", True)]
+
+
+def test_5211_merged_pulls_on_the_graphql_route_asks_for_each_pull_requests_url_and_reads_it(
+        github, fake_processes, monkeypatch):
+    monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
+    fake = fake_processes.answers({"gh pr list": (0, json.dumps([
+        {"number": 4, "body": "Closes #9", "state": "MERGED", "baseRefName": "stack", "isCrossRepository": False,
+         "url": "https://github.com/o/r/pull/4"}]), "")})
+
+    found = github.merged_pulls("stack")
+
+    assert (fake.calls[0].rsplit(" ", 1)[-1].split(","), [pr.url for pr in found]) == (
+        ["number", "body", "state", "baseRefName", "isCrossRepository", "url"], ["https://github.com/o/r/pull/4"])
 
 
 def test_pr_body_edit_patches_the_pull_requests_body_over_rest_and_a_refusal_is_no_answer(github, fake_processes):

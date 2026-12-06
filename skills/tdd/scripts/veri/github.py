@@ -747,13 +747,14 @@ def joined_issues(base, repo=None):
 
 
 def merged_pulls(base, repo=None):
-    """The pull requests merged into <base> as Pull records (number, body, cross_repository among them): closed pull
-    requests against <base>, kept only when the answer itself names <base> as the base and says merged (GraphQL state
-    MERGED, REST merged_at set); a fork's is kept too, its cross_repository True, for the caller to decide. NoAnswer
-    when GitHub gave none; ValueError when the answer is not JSON."""
+    """The pull requests merged into <base> as Pull records (number, body, url, cross_repository among them): closed
+    pull requests against <base>, kept only when the answer itself names <base> as the base and says merged (GraphQL
+    state MERGED, REST merged_at set); a fork's is kept too, its cross_repository True, for the caller to decide.
+    NoAnswer when GitHub gave none; ValueError when the answer is not JSON."""
     path = "repos/%s/pulls?state=closed&base=%s&per_page=100" % (repo or "{owner}/{repo}", base)
     answer = gh_json("stack-prs.json", path, "pr", "list", "--base", base, "--state", "merged", "--limit", "10000",
-                     "--json", "number,body,state,baseRefName,isCrossRepository", *(["--repo", repo] if repo else []))
+                     "--json", "number,body,state,baseRefName,isCrossRepository,url",
+                     *(["--repo", repo] if repo else []))
     return [_pull(raw) for raw in json_documents.items(answer)
             if (raw.get("baseRefName") or (raw.get("base") or {}).get("ref")) == base
             and (str(raw.get("state", "")).upper() == "MERGED" or raw.get("merged_at") or raw.get("mergedAt"))]

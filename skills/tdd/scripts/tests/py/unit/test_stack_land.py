@@ -1194,3 +1194,60 @@ def test_5211_a_landing_whose_merge_does_not_read_merged_by_the_end_of_the_settl
     code, out, err = run_cli(stack_land, ["--now"], env={"VERI_MERGE_SETTLE_READS": "2"})
 
     assert (code, seen) == (2, []), err
+
+
+def _landing(monkeypatch, merged_pulls):
+    """A World whose slice pull request 90 lands at the cut; github.merged_pulls answers <merged_pulls>(read), <read>
+    True once the landed merge has been read, so a fake can fail only the listing made after the merge."""
+    cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
+                  opens=url, subjects="feat: one (#11)\n", merged=[(101, "Closes #11\n")])
+    github = importlib.import_module("veri.github")
+    listing, before, read = github.gh_api, github.merged_pulls, []
+
+    def gh_api(path, stderr=None):
+        if path != "repos/owner/repo/pulls/90":
+            return listing(path, stderr=stderr)
+        read.append(path)
+        said = {"state": "closed", "merged": True, "merge_commit_sha": "0a1b2c3d", "body": world.bodies[-1]}
+        return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(said), "")
+
+    monkeypatch.setattr(github, "gh_api", gh_api)
+    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: (
+        merged_pulls(github) if read else before(base, repo)))
+    seen = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
+                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
+    return world, cut, url, seen
+
+
+def test_5211_a_landing_whose_merged_pulls_listing_fails_after_the_merge_exits_0_with_one_stderr_line_and_still_carries_and_tags(
+        monkeypatch, run_cli, stack_land):
+    def refused(github):
+        raise github.NoAnswer("", "gh pr list: HTTP 502")
+
+    world, cut, url, seen = _landing(monkeypatch, refused)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert (code, err.count("\n"), "HTTP 502" in err, "merged" in err, seen,
+            [ran[:2] for ran in world.scripts[-4:]]) == (
+        0, 1, True, True, [],
+        [("merge-lock.sh", "take"), ("merge-lock.sh", "release"), ("stack-carry.sh", cut), ("stack-tag.sh", url)]), err
+
+
+def test_5211_a_landing_records_merged_with_the_graphql_url_and_names_on_stderr_a_run_pull_request_with_no_url(
+        monkeypatch, run_cli, stack_land):
+    def graphql(github):
+        return github.pulls_in(json.dumps([
+            {"number": 101, "body": "Closes #11\n", "state": "MERGED", "baseRefName": "stack",
+             "isCrossRepository": False, "url": "https://github.com/owner/repo/pull/101"},
+            {"number": 102, "body": "Closes #11\n", "state": "MERGED", "baseRefName": "stack",
+             "isCrossRepository": False}]))
+
+    world, cut, url, seen = _landing(monkeypatch, graphql)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert (code, seen, err.count("\n"), "#102" in err) == (
+        0, [("11", "https://github.com/owner/repo/pull/101")], 1, True), err
