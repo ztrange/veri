@@ -1132,3 +1132,15 @@ def test_5308_a_graded_twin_step_whose_graded_changed_exits_0_is_not_graded_and_
     assert names.index("graded-changed.sh") < names.index("tick-ledger.sh")
     assert fake.call("git", "commit")[1] == ("commit", "-m", "feat: pin the bail cause (#12)")
     assert "- [x] %s ⟂ refactor pending" % twin in (green.wt / ".tdd" / "issue-12.md").read_text()
+
+
+def test_5308_a_graded_twin_step_whose_grade_prose_exits_2_stops_with_nothing_ticked_or_committed(green):
+    twin = "pin the bail cause ⟦graded-twin: skills/tdd/JOURNAL.md⟧ ⟦criterion 2⟧"
+    code, out, err, fake = green(step=twin, answers={("graded-changed.sh", None): (1, "skills/tdd/JOURNAL.md\n"),
+                                                     ("grade-prose.sh", None): (2, "")})
+
+    names = fake.names()
+    assert (code, names[-1], "tick-ledger.sh" in names, "commit" in [c[1][0] for c in fake.calls if c[0] == "git"]) == (
+        2, "grade-prose.sh", False, False)
+    assert out.splitlines()[-1].startswith("stopped at 3 grade-prose.sh")
+    assert out.splitlines()[-1].endswith("exit 2")
