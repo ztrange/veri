@@ -2595,6 +2595,24 @@ def test_main_launches_an_issue_naming_only_the_veri_readme_and_scripts_md_both_
     assert (launches, capsys.readouterr().out) == (["12"], "")
 
 
+def test_main_launches_an_issue_naming_only_requirements_md_and_graded_paths_changed_by_an_open_run_draft_pr_with_no_skip_line_issue_5277(
+        monkeypatch, capsys, tmp_path, dispatch):
+    paths = ["skills/tdd/REQUIREMENTS.md", "skills/tdd/GRADED", "docs/adr/GRADED"]
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["12"], {}, None)
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-other", "headRefOid": "aaa"}],
+                        {"12": "Update " + ", ".join(f"`{p}`" for p in paths) + ".\n"},
+                        {90: paths})
+
+    try:
+        dispatch.main(["--target", "1"])
+    except _StopWaiting:
+        pass
+
+    assert (launches, capsys.readouterr().out) == (["12"], "")
+
+
 def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everything_overlaps_yet_reports_a_conductor_exit_on_the_next_pass_issue_3478(
         monkeypatch, tmp_path, dispatch):
     times = [0, 10, 70, 80, 90]

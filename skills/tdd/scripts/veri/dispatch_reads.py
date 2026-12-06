@@ -213,7 +213,8 @@ def overlap(issue, changed):
     """(path, PR url) of the first path <issue> names that an open run draft PR in <changed> changes, else None."""
     heads = via("_reads").get("heads", {})
     return next(((path, url) for path in via("issue_paths")(issue) for url, files in changed.items()
-                 if path in files and path.rsplit("/", 1)[-1] not in ("README.md", "SCRIPTS.md")
+                 if path in files
+                 and path.rsplit("/", 1)[-1] not in ("README.md", "SCRIPTS.md", "REQUIREMENTS.md", "GRADED")
                  and not (heads.get(url) or "").startswith(f"tdd/{issue}-")),
                 None)
 
