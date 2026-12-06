@@ -293,7 +293,8 @@ def wait(pr, want, slice_arg, total):
     repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
     ceiling = int(tunables.get("VERI_CI_CEILING", unless_empty=True))
     scope = {}
-    span = capped(slice_arg or str(SLICE_CAP), SLICE_CAP, scope)
+    slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
+    span = capped(slice_arg or str(slice_cap), slice_cap, scope)
     if total:
         total = capped(total, ceiling, scope)
     else:
