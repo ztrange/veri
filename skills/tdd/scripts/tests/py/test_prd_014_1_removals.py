@@ -62,6 +62,20 @@ def test_sweep_exclusions_skip_a_requirements_md_row_citing_the_dash_repo(tmp_pa
     assert found.returncode == 1 and found.stdout == ""
 
 
+@pytest.mark.process("git: init, add and git grep in a throwaway repository")
+def test_sweep_exclusions_still_find_a_non_requirements_file_naming_the_dash_word(tmp_path):
+    notes = tmp_path / "skills" / "x" / "NOTES.md"
+    notes.parent.mkdir(parents=True)
+    notes.write_text(f"see the {DASH} page\n")
+    for argv in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", "-C", str(tmp_path), *argv], check=True, capture_output=True)
+    found = subprocess.run(
+        ["git", "-C", str(tmp_path), "grep", "-iE", DASH, "--", ".", *SWEEP_EXCLUSIONS],
+        capture_output=True, text=True,
+    )
+    assert found.returncode == 0 and "skills/x/NOTES.md" in found.stdout
+
+
 def test_invisible_work_suite_samples_never_use_the_removed_page_name():
     text = ((SCRIPTS / "tests/py/unit/test_invisible_work.py").read_text()
             + (SCRIPTS / "tests/py/test_invisible_work_process.py").read_text())
