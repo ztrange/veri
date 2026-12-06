@@ -22,6 +22,7 @@ from paths import SCRIPTS
 USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"] <issue-body-file> <unit-file>"
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
+TDD_DIR = ".tdd"
 ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
 
@@ -38,7 +39,7 @@ _duplicated_rewords = skill_edit_rows.duplicated_rewords
 
 
 def _answer_text():
-    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
+    with open(TDD_DIR + "/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
         return f.read()
 
 
@@ -92,9 +93,9 @@ def _trace_prompt(request):
 
 def _trace(unit, rows, sentences, misses=((), (), ())):
     name = "verify-trace-rows"
-    stem = ".tdd/" + name
+    stem = TDD_DIR + "/" + name
     prompt = stem + ".prompt"
-    os.makedirs(".tdd", exist_ok=True)
+    os.makedirs(TDD_DIR, exist_ok=True)
     with open(prompt, "w") as f:
         f.write(_trace_prompt(TraceRequest(unit, rows, sentences)))
         repeated, missing, unknown = misses
@@ -163,7 +164,7 @@ def _tree():
     tree = {}
     present = set()
     for root, dirs, files in os.walk("."):
-        dirs[:] = [d for d in dirs if d not in (".git", ".tdd")]
+        dirs[:] = [d for d in dirs if d not in (".git", TDD_DIR)]
         present.update(os.path.relpath(os.path.join(root, d)) for d in dirs)
         for name in files:
             path = os.path.relpath(os.path.join(root, name))
@@ -203,7 +204,7 @@ def _traced(request):
 def _restore_stray(tree, present, named):
     _restore(tree, *[n for n in named.splitlines()
                      if n in tree or (os.path.normpath(n) not in present
-                                      and not {".git", ".tdd"} & set(os.path.normpath(n).split(os.sep)))])
+                                      and not {".git", TDD_DIR} & set(os.path.normpath(n).split(os.sep)))])
 
 
 def _regrade(job, snapshot):
