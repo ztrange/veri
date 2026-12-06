@@ -227,7 +227,7 @@ def test_4016_grade_prose_shows_the_grader_a_split_whole_file_units_view_and_sig
     graded = tmp_path / "GRADED"
     signed = [line.split(" ")[1] for line in graded.read_text().splitlines() if line.startswith("f.md ")] if graded.exists() else []
     assert (code, prompts, signed, grade_prose.unit_text("f.md")) == (
-        0, [grade_prose.prompt("f.md", SPLIT_VIEW, "A1\tThe widget is blue.\n")],
+        0, [importlib.import_module("veri.grader_leaf").prompt("f.md", SPLIT_VIEW, "A1\tThe widget is blue.\n")],
         [grade_prose.signature("REQUIREMENTS.md", "f.md")], SPLIT), err
 
 

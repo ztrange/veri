@@ -729,7 +729,7 @@ def test_an_author_leaf_is_launched_with_permission_mode_bypass_permissions_2041
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\nIt stays silent.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(LIST % "crimson")
     launched = []
-    monkeypatch.setattr(skill_edit_step.grade_prose, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
     monkeypatch.setattr(skill_edit_step.leaf, "launch",
                         lambda name, prompt, *args, env=None: launched.append(list(args))
                         or subprocess.CompletedProcess([name], 0))

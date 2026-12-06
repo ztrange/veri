@@ -94,7 +94,7 @@ def test_the_prompt_grade_prose_renders_states_that_an_empty_unit_is_graded_fail
 
 
 def test_the_prompt_grade_prose_renders_fails_a_row_naming_a_file_section_or_identifier_unless_the_prose_names_it_2443(grade_prose):
-    prompt = " ".join(grade_prose.prompt("unit.md", "prose", "X1\tThe prose cites `README.md`.").split())
+    prompt = " ".join(importlib.import_module("veri.grader_leaf").prompt("unit.md", "prose", "X1\tThe prose cites `README.md`.").split())
 
     assert "A requirement row that names a concrete artefact (a file, a section heading or an identifier) FAILS when the prose does not name that artefact too" in prompt, prompt
 
@@ -290,7 +290,7 @@ def test_a_full_pass_writes_a_graded_line_naming_the_grader_template_after_unit_
 
     graded = tmp_path / "skills" / "demo" / "GRADED"
     fields = graded.read_text().split() if graded.exists() else []
-    template = hashlib.sha256(grade_prose.GRADER_INSTRUCTIONS.encode("utf-8")).hexdigest()
+    template = hashlib.sha256(importlib.import_module("veri.grader_leaf").GRADER_INSTRUCTIONS.encode("utf-8")).hexdigest()
     shape = [code, len(fields) > 4 and fields[0], len(fields) > 4 and bool(re.fullmatch(r"[0-9a-f]{64}", fields[1])),
              len(fields) > 4 and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", fields[2])),
              len(fields) > 4 and len(fields[4]) >= 7 and template.startswith(fields[4])]
@@ -1256,7 +1256,7 @@ def test_an_edit_to_the_grader_instructions_leaves_a_units_signature_unchanged_2
     monkeypatch.chdir(tmp_path)
 
     before = grade_prose.signature("REQUIREMENTS.md", "unit.md")
-    monkeypatch.setattr(grade_prose, "GRADER_INSTRUCTIONS", grade_prose.GRADER_INSTRUCTIONS + "\nA new rule.")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "GRADER_INSTRUCTIONS", importlib.import_module("veri.grader_leaf").GRADER_INSTRUCTIONS + "\nA new rule.")
     after = grade_prose.signature("REQUIREMENTS.md", "unit.md")
 
     assert after == before
@@ -1290,7 +1290,7 @@ def test_grade_prose_records_a_pass_verdict_when_the_shared_leaf_launch_wrapper_
 
 
 def test_the_prompt_grade_prose_renders_passes_a_row_naming_no_artefact_on_its_meaning_alone_in_any_wording_2443(grade_prose):
-    prompt = " ".join(grade_prose.prompt("unit.md", "prose", "X1\tThe widget is blue.").split())
+    prompt = " ".join(importlib.import_module("veri.grader_leaf").prompt("unit.md", "prose", "X1\tThe widget is blue.").split())
 
     assert "A row that names no artefact passes on meaning alone, in any wording" in prompt, prompt
 
