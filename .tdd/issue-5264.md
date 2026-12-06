@@ -5,4 +5,4 @@
 - [x] `test_skill_guard_subject_paragraph.py` goes red when the guard-subject paragraph is absent from `skills/tdd/PLAN-MARKS.md`, probe `skills/tdd/PLAN-MARKS.md` `lives in a guard suite` → `lives in a guarded file` on `skills/tdd/scripts/tests/py/unit/test_skill_guard_subject_paragraph.py` ⟦go-red⟧ ⟦criterion 2⟧
 - [x] `SKILL_CEILING_3174` in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` still evaluates to 139,698 (unchanged by the branch) and `wc -c < skills/tdd/SKILL.md` is at least 3,000 bytes below its size at the branch base ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_skill_guard_subject_paragraph.py::test_skill_md_guard_subject_paragraph_names_a_pytest_guard_suite_and_conftest_and_says_the_path_is_matched_exactly_1775: it checks only that the paragraph names some existing test path, never that it names `skills/tdd/scripts/tests/py/conftest.py` and a guard suite path as its name promises; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
