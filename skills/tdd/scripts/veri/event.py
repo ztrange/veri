@@ -199,19 +199,23 @@ def append_once(path, data):
         sys.exit(2)
 
 
-def done_fields(path, ts, awake):
-    marks = []
+def read_bytes(path):
     try:
         with open(path, "rb") as handle:
-            for text in handle.read().decode(errors="replace").splitlines():
-                try:
-                    mark = json.loads(text)
-                except ValueError:
-                    continue
-                if isinstance(mark, dict):
-                    marks.append(mark)
+            return handle.read()
     except OSError:
-        pass
+        return b""
+
+
+def done_fields(path, ts, awake):
+    marks = []
+    for text in read_bytes(path).decode(errors="replace").splitlines():
+        try:
+            mark = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(mark, dict):
+            marks.append(mark)
     ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
     opening = next((m for m in reversed(marks) if m.get("event") == "resume"), marks[0] if marks else ending)
     clocked = all("awake" in m for m in marks if "ts" in m) and ending["awake"] is not None
@@ -237,13 +241,12 @@ def write_identity(top, directory):
     repo = "/".join(origin_slug(top))
     clones = []
     try:
-        with open(target, "rb") as handle:
-            found = json.loads(handle.read().decode())
+        found = json.loads(read_bytes(target).decode())
         if found["repo"] != repo:
             sys.stderr.write("event: %s names repo %s, not %s\n" % (target, found["repo"], repo))
             return
         clones = found["clones"]
-    except (OSError, ValueError):
+    except ValueError:
         pass
     if clone not in clones:
         clones.append(clone)
