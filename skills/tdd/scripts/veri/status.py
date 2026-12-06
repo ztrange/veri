@@ -180,6 +180,9 @@ def render(as_json, scope, read_states=True, stack=False):
                     bare += 1
                 if not as_json:
                     activity = "  " + activity
+            except TypeError:
+                print("unreadable run %s: %s" % (run, event_log.path(run)), file=sys.stderr)
+                continue
             except (FileNotFoundError, ValueError):
                 activity = ""
                 if has_events:
