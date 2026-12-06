@@ -283,6 +283,18 @@ def test_4435_a_malformed_flip_line_is_a_reject_and_nothing_is_probed(diff, line
     assert (diff.wt / ".tdd" / "verify-diff.reason").read_text().startswith("REJECT: the report of develop-diff")
 
 
+def test_5206_a_flip_old_occurring_twice_in_its_test_file_is_a_reject_with_a_rejected_record_and_no_probe(diff):
+    (diff.wt / "tests" / "test_a.py").write_text("assert x == 1\nassert y == 1\nassert x == 1\n")
+    code, out, err, fake = _verified(diff, report=FLIP)
+
+    assert code == 1, err
+    reason = (diff.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert reason.splitlines()[0] == ("REJECT: the FLIP: line's <old> `assert x == 1` occurs 2 times in "
+                                      "tests/test_a.py, not once")
+    assert _rejected(diff)["at"] == "verdict-diff"
+    assert not {"mutation-probe.sh", "step-tick.sh"} & set(fake.names())
+
+
 def test_4435_a_develop_diff_leaf_with_no_suite_line_stops_exit_2_with_no_verifier(diff):
     """DST1, CY92: suite-reported.sh exit 2 launches no verifier; the adjudication is the conductor's."""
     diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")})

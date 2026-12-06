@@ -123,6 +123,11 @@ def flip(n, wt, step, values):
     if parsed is None:
         reject(n, wt, step, values, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
     path, old, new = parsed
+    with open(os.path.join(wt, path), encoding="utf-8") as f:
+        count = f.read().count(old)
+    if count != 1:
+        reject(n, wt, step, values, "flip", "REJECT: the FLIP: line's <old> `%s` occurs %d times in %s, not once\n"
+               "Widen <old> with text from its own line until it occurs once.\n" % (old, count, path))
     code, alone, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", "one test file", cwd=wt)
     if code == 0:
         command = ("sh", "-c", alone.strip(), "sh", path)
