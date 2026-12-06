@@ -4,6 +4,7 @@ import contextlib
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -110,8 +111,17 @@ def callers_settings(extra):
     return settings, rest
 
 
+def with_search_ban(settings):
+    """`settings` with the Bash search ban's PreToolUse entry added after the caller's own."""
+    command = shlex.join([sys.executable, os.path.join(paths.scripts_of(__file__), "veri", "leaf_search_ban.py")])
+    ban = {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}
+    hooks = settings.get("hooks", {})
+    return {**settings, "hooks": {**hooks, "PreToolUse": [*hooks.get("PreToolUse", []), ban]}}
+
+
 def leaf_argv(binary, model, extra, excludes=()):
     settings, extra = callers_settings(extra)
+    settings = with_search_ban(settings)
     argv = [binary, "-p",
             "--output-format", "stream-json", "--verbose"] + context_limits(excludes, settings)
     tools = tunables.read("VERI_LEAF_TOOLS", DEFAULT_TOOLS)
