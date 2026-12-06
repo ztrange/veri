@@ -1059,6 +1059,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `run-finished.sh`: whether an issue's run finished.
 - `script-help.sh`: look up a script's help.
 - `status.sh`: the runs and scope totals view.
+- `status_snapshot`: the snapshot and refresh readers `status` renders from (the report cache, the last-status file); the stack readers import it too.
 - `suite-red-resume.sh`: resume after a red suite.
 - `timed_n_format`: the `<n> until <ISO-8601>` text of a timed-n line; role_state's reader and writer both parse it.
 - `unreachable.sh`: walk reachability of the modules.
