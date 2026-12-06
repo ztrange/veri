@@ -2664,6 +2664,28 @@ def test_5288_main_skips_an_issue_naming_a_path_changed_by_the_draft_pr_of_a_run
     assert (launches, capsys.readouterr().out) == ([], f"skip 16 {path} https://github.com/o/r/pull/90\nqueue-blocked https://github.com/o/r/pull/90\n")
 
 
+@pytest.mark.parametrize("run_body", [
+    "## Blocked by\n\n- #150\n",
+    "Follows up #15.\n\n## Blocked by\n\n- #7\n",
+    "## Blocked by\n\n- #7\n\n## Notes\n\n- #15\n",
+    "## Blocked by\n\n- 15\n",
+], ids=["longer-number", "outside-section", "later-section", "bare-number"])
+def test_5288_main_still_skips_an_issue_the_blocked_by_section_of_a_run_does_not_name_as_hash_number(
+        monkeypatch, capsys, tmp_path, dispatch, run_body):
+    path = "f.go"
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["15"], {}, None)
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-refactor", "headRefOid": "aaa"}],
+                        {"15": f"Cover `{path}`.\n", "80": f"Refactor `{path}`.\n\n" + run_body},
+                        {90: [path]})
+
+    with contextlib.suppress(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == ([], f"skip 15 {path} https://github.com/o/r/pull/90\nqueue-blocked https://github.com/o/r/pull/90\n")
+
+
 def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everything_overlaps_yet_reports_a_conductor_exit_on_the_next_pass_issue_3478(
         monkeypatch, tmp_path, dispatch):
     times = [0, 10, 70, 80, 90]
