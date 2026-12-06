@@ -872,6 +872,9 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 ## park_decision
 - `own_words(body)`: a comment body without its quoted lines (`>`) and code fences, stripped; `""` when nothing else is left. The one reading of a human's own words in a comment: `issue_decisions` prints them as a decision, `parked_issues` counts them as the answer to a park's question.
 
+## release_issue
+- `released(number)`: releases issue `<number>` as `release-issue.sh <number>` does, under stage `release` carrying the issue, and answers its exit code: `release_covered` releases a covered refactor issue with it, `dispatch_live` every park whose blockers have all closed.
+
 # Branch, PR and merge
 
 Worktrees, pushing a branch, readying and merging the pull request, waiting for CI. Builds on GitHub and issues, Ledger and plan, Run state and journal, Target suites and tiers and Foundations.
