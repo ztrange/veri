@@ -550,3 +550,25 @@ def test_events_from_two_clones_of_one_repo_leave_both_main_trees_in_identity_js
     identity = tmp_path / "runs" / "acme-widgets" / "identity.json"
     held = json.loads(identity.read_text()) if identity.exists() else None
     assert (codes, held) == ([0, 0, 0], {"repo": "acme/widgets", "clones": [str(clones[0]), str(clones[1])]})
+
+
+def test_event_leaves_a_colliding_identity_json_unchanged_writes_the_journal_and_names_the_collision_on_one_stderr_line(
+        tmp_path, capfd):
+    import importlib
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    directory = tmp_path / "runs" / "acme-widgets"
+    directory.mkdir(parents=True)
+    identity = directory / "identity.json"
+    foreign = b'{"repo":  "acme-widgets/x", "clones": ["/elsewhere"]}\n'
+    identity.write_bytes(foreign)
+
+    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+
+    err = capfd.readouterr().err
+    journal = directory / "42.jsonl"
+    assert (code, identity.read_bytes(), journal.exists() and journal.read_bytes().count(b"\n"),
+            len(err.splitlines())) == (0, foreign, 1, 1)

@@ -234,15 +234,20 @@ def write_identity(top, directory):
     """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
     target = os.path.join(directory, "identity.json")
     clone = os.path.dirname(common_dir(top))
+    repo = "/".join(origin_slug(top))
     clones = []
     try:
         with open(target, "rb") as handle:
-            clones = json.loads(handle.read().decode())["clones"]
+            found = json.loads(handle.read().decode())
+        if found["repo"] != repo:
+            sys.stderr.write("event: %s names repo %s, not %s\n" % (target, found["repo"], repo))
+            return
+        clones = found["clones"]
     except OSError:
         pass
     if clone not in clones:
         clones.append(clone)
-    held = {"repo": "/".join(origin_slug(top)), "clones": clones}
+    held = {"repo": repo, "clones": clones}
     try:
         import metrics
         metrics.write_whole(target, json.dumps(held))
