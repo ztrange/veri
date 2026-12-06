@@ -9,9 +9,9 @@ import tempfile
 import time
 import uuid
 
+# graded_file and grader_leaf are imported inside the functions that use them, never here: a run pinned to a snapshot
+# older than #5121 lacks both, and its signer() loads this file by path for the stamp formula.
 import event
-import graded_file
-import grader_leaf
 import leaf
 import leaf_log
 import markdown_sections
@@ -153,7 +153,12 @@ def signer():
     import importlib.util
     spec = importlib.util.spec_from_file_location("tree_grade_prose", own)
     tree = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tree)
+    siblings = os.path.abspath(os.path.dirname(own))
+    sys.path.append(siblings)
+    try:
+        spec.loader.exec_module(tree)
+    finally:
+        sys.path.remove(siblings)
     return tree
 
 
@@ -161,6 +166,7 @@ def signed(base):
     """`grade-prose.sh --signed <base>`: one `<requirements file>\t<unit>` line per unit signed_units lists between
     `<base>` and HEAD that is not current; exit 0, an empty list included, or 2 when git cannot read either tree."""
     import git
+    import graded_file
     try:
         pairs = graded_file.signed_units(graded_file.graded_at(base), graded_file.graded_at("HEAD"))
     except git.GitFailed as e:
@@ -173,6 +179,7 @@ def signed(base):
 
 def current(path, unit):
     """Whether `unit`'s GRADED signature equals its signature under `path`; False when its file cannot be read."""
+    import graded_file
     try:
         return graded_file.graded_signature(unit) == signature(path, unit)
     except OSError:
@@ -186,12 +193,14 @@ def listed_pairs(path):
 
 
 def owed_listed(path="REQUIREMENTS.md"):
+    import graded_file
     listed, units = listed_pairs(path)
     owed = [(p, u) for p, u in listed if graded_file.graded_signature(u) != signature(p, u, units=units)]
     return owed, list(graded_file.orphans(units))
 
 
 def convert(path):
+    import graded_file
     with requirements.parsed_once():
         listed, units = listed_pairs(path)
         formula = signer()
@@ -237,6 +246,8 @@ def grade_unit(path, unit, read=None):
     no version, a grader.conf key repeated or effort level unknown, no requirements list, a reply that breaks the
     protocol, a signature disagreement), whose reason is
     on stderr."""
+    import graded_file
+    import grader_leaf
     try:
         model = grader_model()
         effort = grader_conf().get("effort")

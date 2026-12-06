@@ -4,7 +4,9 @@ A signature that drifts re-opens every graded unit (prose-owed lists it as owed)
 changing the formula, a unit's text cut or the grader.conf parse must change them on purpose, never by a refactor."""
 import hashlib
 import importlib
+import importlib.util
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -93,6 +95,42 @@ def test_signer_runs_the_trees_own_copy_of_grade_prose_when_the_tree_has_one(tmp
     tree.grader_model = lambda: MODEL
     assert tree is not grade_prose and tree.TREE_COPY is True
     assert tree.signature("REQUIREMENTS.md", "plain.md") == grade_prose.signature("REQUIREMENTS.md", "plain.md")
+
+
+def test_signer_loads_a_trees_grade_prose_that_imports_a_sibling_the_running_dir_lacks(
+        tmp_path, monkeypatch, grade_prose, request):
+    _tree(tmp_path)
+    tree_dir = tmp_path / "skills" / "tdd" / "scripts" / "veri"
+    tree_dir.mkdir(parents=True)
+    (tree_dir / "tree_only_sibling.py").write_text("MARK = 'from the tree'\n")
+    (tree_dir / "grade_prose.py").write_text(
+        "import tree_only_sibling\n" + Path(grade_prose.__file__).read_text())
+    request.addfinalizer(lambda: sys.modules.pop("tree_only_sibling", None))
+    monkeypatch.chdir(tmp_path)
+
+    tree = grade_prose.signer()
+
+    tree.grader_model = lambda: MODEL
+    assert tree.tree_only_sibling.MARK == "from the tree"
+    assert str(tree_dir) not in sys.path
+    assert tree.signature("REQUIREMENTS.md", "plain.md") == PINS["plain.md"]
+
+
+@pytest.mark.parametrize("split_off", ["graded_file", "grader_leaf"])
+def test_a_pre_split_snapshot_can_load_this_grade_prose_for_its_stamp_formula(
+        tmp_path, monkeypatch, grade_prose, split_off):
+    """A run pinned to a snapshot older than the split has no graded_file or grader_leaf, yet its signer() loads the
+    tree's grade_prose.py by path: the stamp formula must load and sign without them."""
+    _tree(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(sys.modules, split_off, None)
+    spec = importlib.util.spec_from_file_location("tree_grade_prose", grade_prose.__file__)
+    tree = importlib.util.module_from_spec(spec)
+
+    spec.loader.exec_module(tree)
+
+    tree.grader_model = lambda: MODEL
+    assert tree.signature("REQUIREMENTS.md", "plain.md") == PINS["plain.md"]
 
 
 def test_signer_is_the_running_module_when_the_tree_has_no_copy(tmp_path, monkeypatch, grade_prose):
