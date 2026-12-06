@@ -4870,3 +4870,23 @@ def test_main_5203_criterion_2_a_later_skill_edit_step_sharing_the_current_marke
         wrong_test_route, _spec_args(tmp_path, step) + [str(report), "test_import"], cwd=tmp_path)
 
     assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
+
+
+def test_main_5203_criterion_3_a_later_step_line_naming_an_open_later_skill_edit_step_prints_missing_not_later(
+        run_cli, tmp_path, monkeypatch):
+    step = "The import reads a list of rows ⟦criterion 1⟧"
+    skill_edit = "BAIL.md names the cursor of a sorted page ⟦skill-edit⟧ ⟦criterion 3⟧"
+    behaviour = "the cursor of a sorted page continues the draft list"
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-77.md").write_text(
+        "# Plan for #77\n\n" + "".join("- [ ] %s\n" % name for name in (step, skill_edit)))
+    monkeypatch.setenv("VERI_STEP", step)
+    monkeypatch.setenv("VERI_ISSUE", "77")
+    report = tmp_path / "verify-green.reason"
+    report.write_text("MISSING_TEST: %s\nLATER_STEP: %s\nVERDICT: REJECT\n" % (behaviour, skill_edit))
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, _spec_args(tmp_path, step) + [str(report), "test_import"], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "missing %s\n" % behaviour), stderr
