@@ -86,10 +86,10 @@ def _read(file):
     return held
 
 
-def find(top, tier, command, sha, digest):
-    """The text recorded for this tier, command, tree and lock hash, or None."""
+def find(top, key, sha):
+    """The text recorded for this run key and tree, or None."""
     held = _read(path(top))
-    record = held.get("records", {}).get(_key(RunKey(tier, command, digest))) if held.get("tree") == sha else None
+    record = held.get("records", {}).get(_key(key)) if held.get("tree") == sha else None
     if isinstance(record, dict) and record.get("exit") == 0 and isinstance(record.get("text"), str):
         return record["text"]
     return None
@@ -110,16 +110,16 @@ def held_green(top, command, digest):
     if not tiers:
         return False
     sha = tree(top)
-    return bool(sha) and any(find(top, tier, command, sha, digest) is not None for tier in tiers)
+    return bool(sha) and any(find(top, RunKey(tier, command, digest), sha) is not None for tier in tiers)
 
 
-def write(top, tier, command, sha, digest, text, before=None):
+def write(top, key, sha, text, before=None):
     """Records a green run begun on the tree `before` and ended on `sha`: keeps both trees' other tiers and commands,
     drops every other tree's records."""
     file = path(top)
     held = _read(file)
     records = held.get("records", {}) if held.get("tree") in (before, sha) else {}
-    records[_key(RunKey(tier, command, digest))] = {"exit": 0, "text": text}
+    records[_key(key)] = {"exit": 0, "text": text}
     os.makedirs(os.path.dirname(file), exist_ok=True)
     partial = f"{file}.{os.getpid()}.tmp"
     with open(partial, "w") as f:
