@@ -71,6 +71,17 @@ def _issueless_writes(index):
     return found
 
 
+def test_issueless_writes_reads_mark_at_on_an_empty_context_run_place_as_an_issueless_write():
+    class FakeIndex:
+        names = ["fake"]
+
+        @staticmethod
+        def text(module):
+            return 'event.mark_at(event.RunPlace(d, {}), "x", [])\n'
+
+    assert _issueless_writes(FakeIndex()) == {"x": "fake.py:1"}
+
+
 def _listed_as_log_only(text):
     """The backticked event names of the bullets under PUBLISHED.md's `### Events that never reach the journal`."""
     section = text.split("### Events that never reach the journal", 1)[1].split("\n#", 1)[0] if \
