@@ -1007,9 +1007,9 @@ def test_tick_retire_already_holds_without_a_case_exits_1_naming_the_matcher_and
     monkeypatch.setenv("VERI_ISSUE", "42")
     monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
 
-    no_case = tick_ledger.tick(str(ledger), "a one", retire="already-holds", reason_file=str(reason))
+    no_case = tick_ledger.tick(str(ledger), "a one", reason_file=str(reason))
     err = capsys.readouterr().err
-    held = tick_ledger.tick(str(ledger), "a one", case="tests/py/test_x.py::test_holds", retire="already-holds",
+    held = tick_ledger.tick(str(ledger), "a one", case="tests/py/test_x.py::test_holds",
                             reason_file=str(reason))
 
     assert (no_case, err) == (1, "tick-ledger.sh: a one: no case is named\n")
