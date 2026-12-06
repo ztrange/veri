@@ -12,7 +12,8 @@ def _open_after():
         steps = ledger_file.ledger_steps(ledger.read())
     current = tunables.read("VERI_STEP")
     names = [step[6].strip() for step in steps]
-    return ([step[6].strip() for step in steps[names.index(current) + 1:] if step[1] == "open"]
+    return ([step[6].strip() for step in steps[names.index(current) + 1:] if step[1] == "open"
+                                                          and not ledger_file.is_skill_edit(step[6].strip())]
             if current in names else [])
 
 
