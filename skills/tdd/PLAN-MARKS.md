@@ -1,0 +1,37 @@
+# Plan marks
+
+Read this file when a criterion needs `⟦replaces-case⟧`, `⟦guard-subject: <path>⟧`, a `⟦phases: …⟧` shape or `⟦fixture-repair⟧`; not before.
+
+## ⟦fixture-repair⟧
+
+A defect in a test's own fixture, stub or harness whose script under test is correct is planned as:
+
+`- [ ] <criterion>: repairs the fixture '<fixture or stub name>' in <fixture file>, reproduced by a case in <test file> ⟦fixture-repair⟧ ⟦criterion k⟧`
+
+Name the fixture by a function, stub or helper, never a line range. `<fixture file>` must be a test file by the rule of transform-touches-tests. The mark is used for nothing else: a defect in the script under test is an ordinary step (#1021).
+
+## ⟦replaces-case⟧
+
+A criterion replacing an implementation case under ADR 0027 with a pytest case asserting the same behaviour is planned as one step marked `⟦replaces-case⟧`, naming the suite path and that suite's cases, each by its exact name, grouped about a dozen at most; one case is a valid group of one. That step's Red is the pytest cases failing against the code before the change, and its Green deletes the named bash cases and nothing else (#671, #1260).
+
+A replacement that drives unchanged code passes against it by design. When its Red reports `AGAINST_UNMODIFIED: PASSES`, the conductor `Read`s `<base directory>/PIN.md` and the step takes the pin path there: verify-pin, then a green leaf that deletes exactly the named cases. Refactor and the ` ⟂ refactor pending` mark follow that deletion green as they follow any Green (#1397).
+
+## ⟦guard-subject: <path>⟧
+
+A `⟦guard-subject: <path>⟧` path is the full repo-relative path, matched exactly: a directory or a glob exempts nothing. The case pinning the behaviour stays frozen, and any other unrecorded test file is still flagged.
+
+A guard-subject that is also its step's Red test file is never exempted, because `tests-frozen` records the Red's test file whole. The plan therefore puts that step's Red case in a different file, and verify-plan rejects a plan whose step names one file as both (#2111).
+
+## ⟦phases: …⟧
+
+An interface change, a production interface replaced by a new one with its callers moved across and the old one removed (ADR 0030), is planned as one step listing the phases it needs in the order they run:
+
+`⟦phases: expand, cover-new, migrate, contract-a, contract-b⟧`
+
+`cover-new` is listed for every interface change that adds a new interface, and a phase with nothing to do is left out. When the criterion also asks for a test case, that case is planned as a separate Red/Green step tagged with the same `⟦criterion k⟧`.
+
+Beside the interface-change shape: a change that supersedes existing frozen cases, and whose proxy over the new interface would itself change pinned behaviour, is planned as one step listing:
+
+`⟦phases: beside, cover-new, dual-stub, migrate, contract-a, contract-b⟧`
+
+This shape applies in place of `expand`, and is distinct from `⟦replaces-case⟧`.
