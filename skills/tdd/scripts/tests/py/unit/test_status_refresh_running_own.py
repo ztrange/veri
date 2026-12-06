@@ -16,7 +16,8 @@ def _listing(monkeypatch, status, command):
 
 def test_3711_refresh_running_is_true_while_a_refresh_of_this_scripts_directory_is_alive(monkeypatch):
     status = _snapshot_module()
-    own = os.path.join(status.paths.resolved_scripts_of(status.__file__), "report-cache.sh")
+    scripts = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
+    own = os.path.join(scripts, "report-cache.sh")
     _listing(monkeypatch, status, own)
 
     assert status.refresh_running() is True
