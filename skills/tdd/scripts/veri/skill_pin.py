@@ -7,6 +7,9 @@ import sys
 
 import event
 import github_outage
+import pinned_scripts
+import run_dir
+import run_pins
 import run_records
 import tunables
 
@@ -112,3 +115,35 @@ def adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, g
     # a rejected carry is a fresh launch in every respect.
     restore_timeout(issue)
     return "resume"
+
+
+def snapshot_change(snapshot, issue, extracted):
+    """What changed since extraction, against the digest <extracted> held in memory since then (never re-read from
+    disk, where a leaf can write): the first entry of <snapshot> that differs, relative to it, `.` when the snapshot
+    cannot be read (fail closed); else the digest file's path when that file no longer holds <extracted> (a leaf
+    tampered with what supervise.sh trusts); None when nothing changed."""
+    try:
+        changed = pinned_scripts.first_change(extracted, snapshot)
+    except OSError:
+        changed = snapshot
+    if changed is not None:
+        return os.path.relpath(changed, snapshot)
+    try:
+        recorded = run_pins.snapshot_digest(issue, event.toplevel())
+    except (OSError, ValueError):
+        recorded = None
+    if recorded != pinned_scripts.digest_text(extracted):
+        return os.path.abspath(run_dir.issue_file(event.toplevel(), issue, run_pins.SNAPSHOT_DIGEST))
+    return None
+
+
+def keep_pinned_scripts(snapshot, worktree, registered):
+    kept = run_dir.run_file(worktree, "pinned-scripts")
+    if registered and os.path.isdir(os.path.join(snapshot, "scripts")):
+        if os.path.lexists(kept):
+            pinned_scripts.remove_tree(kept)
+        pinned_scripts.copy_writable(os.path.join(snapshot, "scripts"), kept)
+        with open(os.path.join(kept, ".gitignore"), "w") as ignore:
+            ignore.write("*\n")
+        with open(os.path.join(kept, ".snapshot-dir"), "w") as where:
+            where.write(snapshot)

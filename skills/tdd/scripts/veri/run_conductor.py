@@ -22,12 +22,14 @@ import requirements
 import run_dir
 import run_pins
 import run_records as run_records
+import skill_pin
 from skill_pin import Snapshot as Snapshot
 from skill_pin import adopt_carried_pin as adopt_carried_pin
 from skill_pin import carried_pin as carried_pin
 from skill_pin import carried_record as carried_record
 from skill_pin import pin_mode as pin_mode
 from skill_pin import skill_snapshot as skill_snapshot
+from skill_pin import snapshot_change as snapshot_change
 
 # Only the entry-point run switches bytecode off; an importer keeps its own setting.
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
@@ -276,7 +278,7 @@ def snapshot_run_stage(issue, claim, pinned):
         pinned_scripts.make_read_only(snapshot)
         extracted = pinned_scripts.snapshot_digest(snapshot)
         run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
-        keep_pinned_scripts(snapshot, issue)
+        skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
         code = launch(snapshot, issue, commit, claim=claim, **pinned)
         changed = snapshot_change(snapshot, issue, extracted)
         if changed is None:
@@ -289,7 +291,7 @@ def snapshot_run_stage(issue, claim, pinned):
         return 2
     finally:
         try:
-            keep_pinned_scripts(snapshot, issue)
+            skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
         finally:
             pinned_scripts.remove_tree(snapshot)
 
@@ -319,38 +321,6 @@ def restore_carried_timeout(issue):
     os.makedirs(os.path.dirname(pin), exist_ok=True)
     with open(pin, "w") as out:
         out.write(carried.rstrip("\n") + "\n")
-
-
-def snapshot_change(snapshot, issue, extracted):
-    """What changed since extraction, against the digest <extracted> held in memory since then (never re-read from
-    disk, where a leaf can write): the first entry of <snapshot> that differs, relative to it, `.` when the snapshot
-    cannot be read (fail closed); else the digest file's path when that file no longer holds <extracted> (a leaf
-    tampered with what supervise.sh trusts); None when nothing changed."""
-    try:
-        changed = pinned_scripts.first_change(extracted, snapshot)
-    except OSError:
-        changed = snapshot
-    if changed is not None:
-        return os.path.relpath(changed, snapshot)
-    try:
-        recorded = run_pins.snapshot_digest(issue, event.toplevel())
-    except (OSError, ValueError):
-        recorded = None
-    if recorded != pinned_scripts.digest_text(extracted):
-        return os.path.abspath(run_dir.issue_file(event.toplevel(), issue, run_pins.SNAPSHOT_DIGEST))
-    return None
-
-
-def keep_pinned_scripts(snapshot, issue):
-    kept = run_dir.run_file(run_worktree(issue), "pinned-scripts")
-    if is_registered_worktree(issue) and os.path.isdir(os.path.join(snapshot, "scripts")):
-        if os.path.lexists(kept):
-            pinned_scripts.remove_tree(kept)
-        pinned_scripts.copy_writable(os.path.join(snapshot, "scripts"), kept)
-        with open(os.path.join(kept, ".gitignore"), "w") as ignore:
-            ignore.write("*\n")
-        with open(os.path.join(kept, ".snapshot-dir"), "w") as where:
-            where.write(snapshot)
 
 
 def pinned_tmpdir():
