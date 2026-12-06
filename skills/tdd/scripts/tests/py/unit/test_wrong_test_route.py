@@ -4913,3 +4913,29 @@ def test_main_5240_prints_repair_of_the_own_case_for_a_wrong_test_quoting_only_a
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
 
     assert (code, bare_route(stdout)) == (0, "repair %s\n" % own)
+
+
+def test_main_5240_prints_repair_exhausted_and_exits_1_for_a_wrong_test_quoting_only_a_production_function_once_the_log_holds_a_repair_reroute_after_the_first(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    suite = tmp_path / "tests" / "py" / "unit"
+    suite.mkdir(parents=True)
+    own = "test_5240_releases_a_parked_issue"
+    (suite / "test_dispatch.py").write_text("def %s():\n    pass\n" % own)
+    production = tmp_path / "veri"
+    production.mkdir()
+    (production / "github.py").write_text("def rest_items(path):\n    return []\n")
+    (tmp_path / ".tdd").mkdir()
+    step = "a dispatch pass releases a parked issue whose blockers closed"
+    monkeypatch.setenv("VERI_STEP", step)
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event": "reroute", "step": "%s", "kind": "red"}\n'
+        '{"event": "reroute", "step": "%s", "kind": "repair"}\n' % (step, step))
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "WRONG_TEST: the fake's paging check never returns an empty page, so `rest_items` never terminates\n")
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
+
+    assert (code, bare_route(stdout)) == (1, "repair-exhausted %s\n" % own)
