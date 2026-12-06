@@ -209,7 +209,8 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    and leaves the rebase applied. The run then goes on as after an exit 0: `rebased=1`, `rebased_from` the pre-rebase sha,
    the regrade block, under `VERI_REBASED_TIP_SUITE=local` the full test command once on the rebased tip (a red result
    taking the same `suite-red-resume.sh rebased-tip` path), and the `push-branch.sh --rebased-from=<pre-rebase-sha>` push.
-   Otherwise (a conflicting file that is not a `GRADED` file, or a `--graded-only` call that exits non-zero),
+   A `--graded-only` exit 2 bails as an exit 2 above (`no-verdict`). Otherwise (a conflicting file that is not a
+   `GRADED` file, which the `--graded-only` call reports by exiting 1),
    resolving them writes new code no verifier has seen, so a `develop-rebase` leaf does it,
    launched **through the supervisor** like every other, and a blind `verify-rebase` judges
    the resolution before the PR is readied:
