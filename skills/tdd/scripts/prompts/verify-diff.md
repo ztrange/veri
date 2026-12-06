@@ -15,7 +15,7 @@ against `git diff {{STEP_BASE_SHA}}..HEAD`. Do not read the range's commit messa
 {{ISSUE_SPEC}}
 
 Run the fast command, `{{FAST_CMD}}`, then the test files covering the files the
-diff touched, as `affected-suites.sh` prints them, each through the wrapper {{INCLUDE:_timed-test-run-tier.md}}:
+diff touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper {{INCLUDE:_timed-test-run-tier.md}}:
 
 {{INCLUDE:_timed-test-run-fast-affected.md}}
 
