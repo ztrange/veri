@@ -779,7 +779,7 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 ## tests_frozen_rerecord
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
 - `is_diff_checked(line)`: bool for a `⟦diff-checked⟧` step. `rerecord_earlier(ledger, step)`, `rerecord_committed(step, root)`: re-record earlier steps' frozen cases; `rerecord_earlier` returns 3 for a step that is not diff-checked, 2 on an unreadable ledger or outside a repo.
-- `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a human's approval, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen` passes in.
+- `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a human's approval, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
 - `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line.
 
 ## later_owner

@@ -477,7 +477,7 @@ def test_rerecord_refactored_exits_2_naming_the_record_when_writing_it_raises_26
     monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", refusing_open, raising=False)
     monkeypatch.chdir(tmp_path)
 
-    code = tests_frozen.rerecord_refactored(PLAN_LEDGER, green)
+    code = tests_frozen.rerecord_refactored(PLAN_LEDGER, green, tests_frozen._check_earlier)
 
     assert (code, record.name in capfd.readouterr().err, record.read_bytes() == old) == (2, True, True)
 
@@ -756,7 +756,7 @@ def test_rerecord_refactored_exits_2_not_1_when_check_earlier_cannot_obtain_an_a
     monkeypatch.setattr(tests_frozen, "_check_earlier", lambda ledger, step, exempt=(), sanctioned=(): 2)
     monkeypatch.chdir(tmp_path)
 
-    assert tests_frozen.rerecord_refactored(PLAN_LEDGER, green) == 2
+    assert tests_frozen.rerecord_refactored(PLAN_LEDGER, green, tests_frozen._check_earlier) == 2
 
 
 def _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):

@@ -14,7 +14,7 @@ import frozen_record
 import git
 import replaces_case
 import run_dir
-import tests_frozen_rerecord
+import tests_frozen_rerecord as tests_frozen_rerecord
 from case_reader import UnclosedCase, cut_cases, old_cut_cases_all
 from frozen_record import (
     body_digest,
@@ -33,9 +33,17 @@ from frozen_record import (
     body_line as body_line,
 )
 from ledger import carries_mark, trailing_markers
-from tests_frozen_rerecord import USAGE, earlier_records, issue, rerecord_approved, rerecord_earlier, rerecord_rebased
+from tests_frozen_rerecord import (
+    USAGE,
+    earlier_records,
+    issue,
+    rerecord_approved,
+    rerecord_earlier,
+    rerecord_rebased,
+    rewrite_records,
+)
 from tests_frozen_rerecord import rerecord_committed as rerecord_committed
-from tests_frozen_rerecord import rewrite_records as rewrite_records
+from tests_frozen_rerecord import rerecord_refactored as rerecord_refactored
 
 REPAIR_MARKS = ("suite-repair", "ci-repair", "fixture-repair")
 
@@ -285,10 +293,6 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
             return 2
         write_pass_marker(step, tree)
     return 1 if changed else 0
-
-
-def rerecord_refactored(ledger, green):
-    return tests_frozen_rerecord.rerecord_refactored(ledger, green, _check_earlier)
 
 
 # Spellings the process suite reads off this module (it never patches them); the rules live in case_identity.
@@ -576,7 +580,7 @@ def _main(argv):
     if argv[:1] == ["rerecord-earlier"] and len(argv) == 4 and argv[2] == "--step" and argv[3]:
         return rerecord_earlier(argv[1], argv[3])
     if argv[:1] == ["rerecord-refactored"] and len(argv) == 3:
-        return rerecord_refactored(argv[1], argv[2])
+        return rerecord_refactored(argv[1], argv[2], _check_earlier)
     if argv[:1] == ["rerecord-approved"] and len(argv) >= 5 and argv[2] == "--approval" and argv[3]:
         return rerecord_approved(argv[1], argv[3], argv[4:])
     if argv[:1] == ["rerecord-rebased"] and len(argv) == 3:
