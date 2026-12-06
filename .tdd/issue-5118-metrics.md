@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5118
 
-Wall time for the issue: 144 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 513 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 10 of 10 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5291.
 Lane: ready-for-agent:mu
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $14.96 over 211 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $15.13 over 215 turns, in 10 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83816 tokens, largest 135229 tokens
 Conductor context: first turn 83724 tokens, largest 143921 tokens
@@ -17,7 +17,7 @@ Conductor context: first turn 83575 tokens, largest 130185 tokens
 Conductor context: first turn 83579 tokens, largest 119386 tokens
 Conductor context: first turn 83619 tokens, largest 115584 tokens
 Conductor context: first turn 83629 tokens, largest 160712 tokens
-Conductor context: first turn 83629 tokens, largest 120523 tokens
+Conductor context: first turn 83629 tokens, largest 128691 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -233,6 +233,10 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 207 | $0.03 | 116955 |
 | 208 | $0.03 | 117258 |
 | 209 | $0.05 | 120523 |
+| 210 | $0.03 | 121669 |
+| 211 | $0.06 | 126211 |
+| 212 | $0.04 | 128231 |
+| 213 | $0.03 | 128691 |
 
 #### Conductor comments, by family
 
@@ -257,7 +261,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 182 | 13.82 |
+| between | 186 | 13.99 |
 | preflight | 7 | 0.21 |
 | plan | 2 | 0.13 |
 | push | 8 | 0.40 |
@@ -357,18 +361,18 @@ Stopped: nothing-structural
 | preflight | 10 | 10 | 0 | 0 | 0 | 0 | 1676 |
 | baseline | 10 | 10 | 0 | 0 | 0 | 0 | 1301 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 12 |
-| push | 30 | 30 | 0 | 0 | 0 | 0 | 53 |
+| push | 31 | 31 | 0 | 0 | 0 | 0 | 55 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 12 | 7 | 0 | 0 | 5 | 0 | 25 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
-| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 341 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 7 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 670 |
 | refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 25 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 399 | 778 | 155209 | 25600094 | 2085735 | 18.91 (estimate) |
+| total | 399 | 778 | 155209 | 25600094 | 2085735 | 19.08 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
