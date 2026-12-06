@@ -2648,6 +2648,22 @@ def test_5288_main_launches_an_issue_naming_a_path_changed_by_the_draft_pr_of_a_
     assert (launches, capsys.readouterr().out) == (["15"], "")
 
 
+def test_5288_main_skips_an_issue_naming_a_path_changed_by_the_draft_pr_of_a_run_not_blocked_by_that_issue(
+        monkeypatch, capsys, tmp_path, dispatch):
+    path = "f.go"
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["16"], {}, None)
+    _real_overlap_reads(monkeypatch, dispatch,
+                        [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
+                          "headRefName": "tdd/80-refactor", "headRefOid": "aaa"}],
+                        {"16": f"Cover `{path}`.\n", "80": f"Refactor `{path}`.\n\n## Blocked by\n\n- #15\n"},
+                        {90: [path]})
+
+    with contextlib.suppress(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == ([], f"skip 16 {path} https://github.com/o/r/pull/90\nqueue-blocked https://github.com/o/r/pull/90\n")
+
+
 def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everything_overlaps_yet_reports_a_conductor_exit_on_the_next_pass_issue_3478(
         monkeypatch, tmp_path, dispatch):
     times = [0, 10, 70, 80, 90]
