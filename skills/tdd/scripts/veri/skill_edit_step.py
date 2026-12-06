@@ -15,15 +15,14 @@ import leaf
 import requirements
 import skill_edit_guard
 import skill_edit_rows
+import skill_edit_trace
 import tunables
-from extract_result import extract
 from paths import SCRIPTS
 
 USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"] <issue-body-file> <unit-file>"
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
-CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
 
 
@@ -36,6 +35,7 @@ unit_rows = skill_edit_rows.unit_rows
 malformed_row = skill_edit_rows.malformed_row
 _unknown_heading = skill_edit_rows.unknown_heading
 _duplicated_rewords = skill_edit_rows.duplicated_rewords
+_trace_misses = skill_edit_trace.trace_misses
 
 
 def _untrusted_text():
@@ -64,18 +64,6 @@ def _author(unit, path, reasons):
         os.unlink(f.name)
 
 
-def _sentences(text):
-    """The sentences of `text`: its whitespace runs collapsed, split after each `.`, `!` or `?` that whitespace
-    follows."""
-    return [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s]
-
-
-def _changed_sentences(before, after):
-    """The sentences of `after` that `before` does not hold, in `after`'s order."""
-    held = set(_sentences(before))
-    return [s for s in _sentences(after) if s not in held]
-
-
 def _unit_text_in(snapshot, unit):
     """`unit`'s text as `snapshot` holds its file; empty when the file or its heading is not there yet."""
     try:
@@ -91,52 +79,6 @@ def _trace_prompt(request):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
-CLAIM_ID = re.compile(r"[A-Za-z][A-Za-z0-9-]*\d[A-Za-z]*")
-
-
-def _verb_first(line):
-    """`line` with an id-first claim line (`<id> <VERB> ...`) turned verb-first; any other line as it is. Only a first
-    word shaped like a claim id flips, so prose such as `All TRACED claims cite HEAD.` stays prose."""
-    words = line.split()
-    flips = words[1:2] in [[word] for word in CLAIM_WORDS] and CLAIM_ID.fullmatch(words[0])
-    return " ".join([words[1], words[0]] + words[2:]) if flips else line
-
-
-def _trace_answer():
-    """(the line as written, the line verb-first) for each claim-word line of the last trace answer."""
-    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
-        pairs = [(line, _verb_first(line)) for line in map(str.strip, extract(f.read()).splitlines())]
-    return [(line, verb) for line, verb in pairs if verb.split()[:1] in [[word] for word in CLAIM_WORDS]]
-
-
-def _trace_lines():
-    return [verb for _, verb in _trace_answer()]
-
-
-def _wanted_claims(rows, sentences):
-    return [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
-
-
-def _well_formed(words):
-    return ((words[0] == NOT_CODE and len(words) > 1)
-            or (words[0] == TRACED and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
-            or (words[0] == UNTRACED and len(words) > 2))
-
-
-def _trace_misses(rows, sentences):
-    """(asked claim ids more than one claim-word line names, well-formed or not; asked claim ids no well-formed line
-    answers; words a claim-word line names as its id, well-formed or not, that were never asked) in the last trace
-    answer, each id named once."""
-    wanted = _wanted_claims(rows, sentences)
-    lines = list(map(str.split, _trace_lines()))
-    named = [words[1] for words in lines if words[1:]]
-    ids = [words[1] for words in lines if _well_formed(words)]
-    return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(named)
-                               if claim_id in wanted and claim_id in named[:k])),
-            [claim_id for claim_id in wanted if claim_id not in ids],
-            list(dict.fromkeys(claim_id for claim_id in named if claim_id not in wanted)))
-
-
 def _trace(unit, rows, sentences, misses=((), (), ())):
     name = "verify-trace-rows"
     stem = ".tdd/" + name
@@ -150,18 +92,19 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
         for claim_id in missing:
             f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
         asked_not = [[claim_id] for claim_id in unknown]
-        for line in [line for line, verb in (_trace_answer() if unknown else []) if verb.split()[1:2] in asked_not]:
+        answered_lines = skill_edit_trace.trace_answer() if unknown else []
+        for line in [line for line, verb in answered_lines if verb.split()[1:2] in asked_not]:
             f.write("\n\nYour last answer held the line `%s`, which answers no claim this prompt asked: answer only"
                     " the claims listed, exactly one line each, shaped `TRACED <id> <file>:<line>`,"
                     " `UNTRACED <id> <why>` or `NOT-CODE <id>`." % line)
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
-    lines = _trace_lines()
-    wanted = _wanted_claims(rows, sentences)
-    answered = [words[1] for words in map(str.split, lines) if _well_formed(words)]
+    lines = skill_edit_trace.trace_lines()
+    wanted = skill_edit_trace.wanted_claims(rows, sentences)
+    answered = [words[1] for words in map(str.split, lines) if skill_edit_trace.well_formed(words)]
     if len(answered) != len(lines) or sorted(answered) != sorted(wanted):
         return None
-    return [line for line in lines if line.split()[0] == UNTRACED]
+    return [line for line in lines if line.split()[0] == skill_edit_trace.UNTRACED]
 
 
 def _grade(path, unit):
@@ -229,11 +172,12 @@ def _traced(request):
         if answer is not None:
             break
         event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
-        answer = _trace(*request, _trace_misses(request.rows, request.sentences))
+        answer = _trace(*request, skill_edit_trace.trace_misses(request.rows, request.sentences))
     if answer is None:
         kinds = ("answered more than once", "no line", "never asked")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
-                        for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences), strict=True) if ids)
+                        for kind, ids in zip(kinds, skill_edit_trace.trace_misses(request.rows, request.sentences),
+                                             strict=True) if ids)
         print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
               + named, file=sys.stderr)
         return 2, []
@@ -255,8 +199,8 @@ def _regrade(job, snapshot):
     """(None, the verdict on the authored unit) when the trace lets the step go on, else (the exit code that ends it,
     None)."""
     file = skill_edit_rows.unit_file(job.unit)
-    sentences = _changed_sentences(_unit_text_in(snapshot, job.unit),
-                                   _unit_text_in(_read_existing([file]), job.unit))
+    sentences = skill_edit_trace.changed_sentences(_unit_text_in(snapshot, job.unit),
+                                                  _unit_text_in(_read_existing([file]), job.unit))
     stop, untraced = _traced(TraceRequest(job.unit, job.rows, sentences))
     if stop:
         return stop, None

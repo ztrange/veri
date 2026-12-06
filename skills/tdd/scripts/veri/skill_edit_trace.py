@@ -1,0 +1,64 @@
+"""The trace-answer reading of a skill-edit step: a unit's changed sentences and the verify-trace-rows answer."""
+import re
+
+from extract_result import extract
+
+CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
+
+
+def _sentences(text):
+    """The sentences of `text`: its whitespace runs collapsed, split after each `.`, `!` or `?` that whitespace
+    follows."""
+    return [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s]
+
+
+def changed_sentences(before, after):
+    """The sentences of `after` that `before` does not hold, in `after`'s order."""
+    held = set(_sentences(before))
+    return [s for s in _sentences(after) if s not in held]
+
+
+CLAIM_ID = re.compile(r"[A-Za-z][A-Za-z0-9-]*\d[A-Za-z]*")
+
+
+def _verb_first(line):
+    """`line` with an id-first claim line (`<id> <VERB> ...`) turned verb-first; any other line as it is. Only a first
+    word shaped like a claim id flips, so prose such as `All TRACED claims cite HEAD.` stays prose."""
+    words = line.split()
+    flips = words[1:2] in [[word] for word in CLAIM_WORDS] and CLAIM_ID.fullmatch(words[0])
+    return " ".join([words[1], words[0]] + words[2:]) if flips else line
+
+
+def trace_answer():
+    """(the line as written, the line verb-first) for each claim-word line of the last trace answer."""
+    with open(".tdd/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
+        pairs = [(line, _verb_first(line)) for line in map(str.strip, extract(f.read()).splitlines())]
+    return [(line, verb) for line, verb in pairs if verb.split()[:1] in [[word] for word in CLAIM_WORDS]]
+
+
+def trace_lines():
+    return [verb for _, verb in trace_answer()]
+
+
+def wanted_claims(rows, sentences):
+    return [claim_id for claim_id, _ in rows] + ["S%d" % k for k in range(1, len(sentences) + 1)]
+
+
+def well_formed(words):
+    return ((words[0] == NOT_CODE and len(words) > 1)
+            or (words[0] == TRACED and len(words) > 2 and re.fullmatch(r"\S+:\d+", words[2]))
+            or (words[0] == UNTRACED and len(words) > 2))
+
+
+def trace_misses(rows, sentences):
+    """(asked claim ids more than one claim-word line names, well-formed or not; asked claim ids no well-formed line
+    answers; words a claim-word line names as its id, well-formed or not, that were never asked) in the last trace
+    answer, each id named once."""
+    wanted = wanted_claims(rows, sentences)
+    lines = list(map(str.split, trace_lines()))
+    named = [words[1] for words in lines if words[1:]]
+    ids = [words[1] for words in lines if well_formed(words)]
+    return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(named)
+                               if claim_id in wanted and claim_id in named[:k])),
+            [claim_id for claim_id in wanted if claim_id not in ids],
+            list(dict.fromkeys(claim_id for claim_id in named if claim_id not in wanted)))
