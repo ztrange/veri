@@ -136,10 +136,10 @@ def main(argv):
         return refused
     tier, suites, command = argv[0], argv[1], argv[2:]
     top = event.toplevel()
-    sha = lock = None
+    sha = green_record.tree(top) if top else None
+    key = green_record.RunKey(tier, command, green_record.lock(top) if top else None)
     if top:
-        sha, lock = green_record.tree(top), green_record.lock(top)
-        text = green_record.find(top, green_record.RunKey(tier, command, lock), sha) if sha else None
+        text = green_record.find(top, key, sha) if sha else None
         if text is not None:
             return reuse(tier, suites, sha, text)
     started = int(time.time())
@@ -152,7 +152,7 @@ def main(argv):
     printed = leaf_text(top, command, tier, code, ended - started, path)
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
-    record_run(top, green_record.RunKey(tier, command, lock), suites, sha, printed, code, ended - started, ended)
+    record_run(top, key, suites, sha, printed, code, ended - started, ended)
     return code
 
 
