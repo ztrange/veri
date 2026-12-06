@@ -182,6 +182,24 @@ def test_4031_a_conflicted_or_refused_rebase_stops_it_with_its_code(prep, inner)
     assert out.splitlines()[-1] == "stopped at 1 rebase-onto-default.sh exit %d" % inner
 
 
+def test_5232_a_refused_rebase_stops_it_with_exit_2_and_never_calls_graded_only(prep):
+    code, out, err, fake = prep(answers={("rebase-onto-default.sh", "--graded-only"): (0, PRE + "\n"),
+                                         ("rebase-onto-default.sh", None): (2, "")})
+
+    assert code == 2
+    assert [c[1] for c in fake.calls if c[0] == "rebase-onto-default.sh"] == [()]
+    assert out.splitlines()[-1] == "stopped at 1 rebase-onto-default.sh exit 2"
+
+
+def test_5232_a_conflict_whose_graded_only_retry_exits_2_stops_it_with_exit_2(prep):
+    code, out, err, fake = prep(answers={("rebase-onto-default.sh", "--graded-only"): (2, ""),
+                                         ("rebase-onto-default.sh", None): (1, "src/a.py\n")})
+
+    assert code == 2
+    assert [c[1] for c in fake.calls if c[0] == "rebase-onto-default.sh"] == [(), ("--graded-only",)]
+    assert out.splitlines()[-1] == "stopped at 1 rebase-onto-default.sh exit 2"
+
+
 @pytest.mark.parametrize("inner", [1, 2])
 def test_4031_a_regrade_block_whose_highest_exit_is_1_or_2_stops_it_after_the_block(prep, inner):
     code, out, err, fake = prep(answers={("detach-command.sh", ("wait", "regrade-12")): (1, "%d\n" % inner)})
