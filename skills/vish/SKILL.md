@@ -143,7 +143,8 @@ the run's journal**, by the main thread, from the run's worktree:
   runs, `hand` in a resumed hand run.
 - **When you stop working on that run, once**, if you wrote `vish-takeover` for it:
   `VERI_ISSUE=<n> $S/event.sh vish-handback outcome=<pr-ready|parked|released>`. `pr-ready` when you
-  mark the run's PR ready; `parked` when the fallback ends on a question and parks the issue, written
+  mark the run's PR ready, written with that PR's url as `pr=<url>`, since `run-finished.sh` reads the
+  PR from it; `parked` when the fallback ends on a question and parks the issue, written
   before you return the question file's path; `released` when you leave the run to the conductor
   (`$S/run-conductor.sh <n>`).
 
