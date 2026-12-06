@@ -1,0 +1,2 @@
+### `veri/leaf_search_ban.py` exits 2 with the same one stderr line for a whole-disk index search, whatever its arguments: `locate x`, `mdfind x`; one parametrized in-process case in `skills/tdd/scripts/tests/py/unit/test_leaf_search_ban.py` drives each (a small case, no process) ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the three cases in `test_leaf_search_ban.py` repeat the lines that import `veri.leaf_search_ban`, build the PreToolUse `call` JSON and run `run_cli`. They could share one helper, with the assertions left unchanged.
