@@ -1057,7 +1057,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `seam-settle.sh`: after a stage done by hand, the record its script would have written.
 - `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam.
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
-- `revise_verdict.py`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
+- `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
 - `go-red-step.sh`: a ⟦go-red⟧ step's one stage, a mutation probe on its named case, ending on `step-tick.sh`.
 - `step-tick.sh`: the close of a step no cycle closes, in one call.
