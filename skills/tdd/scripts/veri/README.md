@@ -1097,6 +1097,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics
 - `publish(target, issue, journal, ledger, run)`: writes the `metrics.sh --json` object of the journal at `journal` to `target`, renamed into place from a temporary file beside it; `run` is the run directory whose end, conductor log and pins the fold reads (`None`: the journal alone). `event` calls it for the published metrics file.
+- `write_whole(target, text)`: writes `text` to `target`, renamed into place from a temporary file beside it that is removed when anything fails. `event` calls it for the metrics file's and the identity file's writes.
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `session_spend` and `session_cost` price with.
 

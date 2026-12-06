@@ -230,6 +230,17 @@ def done_fields(path, ts, awake):
     return fields
 
 
+def write_identity(top, directory):
+    """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
+    target = os.path.join(directory, "identity.json")
+    held = {"repo": "/".join(origin_slug(top)), "clones": [os.path.dirname(common_dir(top))]}
+    try:
+        import metrics
+        metrics.write_whole(target, json.dumps(held))
+    except OSError:
+        pass
+
+
 def write_journal(top, context, text):
     """Append `text` to the issue's journal; the journal's path when it was written, else None."""
     journal = journal_path(top, os.fsdecode(context.get(b"issue", b"")))
@@ -237,6 +248,7 @@ def write_journal(top, context, text):
         try:
             os.makedirs(os.path.dirname(journal), exist_ok=True)
             append_once(journal, text)
+            write_identity(top, os.path.dirname(journal))
             return journal
         except OSError:
             sys.stderr.write("event: cannot write journal " + journal + "\n")

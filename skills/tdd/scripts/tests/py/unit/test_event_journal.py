@@ -488,3 +488,21 @@ def test_event_main_with_both_issues_set_writes_to_veri_issues_journal_not_veri_
 
     journals = tmp_path / "runs" / "acme-widgets"
     assert (code, (journals / "27.jsonl").exists(), (journals / "28.jsonl").exists()) == (0, True, False)
+
+
+def test_event_leaves_identity_json_naming_the_repo_and_the_main_tree_with_no_temporary_file_beside_it(tmp_path):
+    import importlib
+    import json
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+
+    directory = tmp_path / "runs" / "acme-widgets"
+    identity = directory / "identity.json"
+    held = json.loads(identity.read_text()) if identity.exists() else None
+    beside = sorted(p.name for p in directory.iterdir() if p.name not in ("42.jsonl", "42.metrics.json"))
+    assert (code, held, beside) == (0, {"repo": "acme/widgets", "clones": [str(clone)]}, ["identity.json"])
