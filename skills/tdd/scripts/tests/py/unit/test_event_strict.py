@@ -330,3 +330,25 @@ def test_5159_strict_event_sh_refuses_a_vish_takeover_naming_an_undeclared_mode(
     assert code == 2, err
     journal = tmp_path / "runs" / "acme-widgets" / "7.jsonl"
     assert not journal.exists() or journal.read_bytes() == b""
+
+
+def test_5227_strict_event_sh_writes_a_pr_ready_vish_handback_carrying_its_pr_url(clone, tmp_path, monkeypatch, run_cli):
+    import json
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["vish-handback", "outcome=pr-ready", "pr=https://github.com/o/r/pull/7"],
+                           env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 0, err
+    written = [[json.loads(line) for line in path.read_text().splitlines()] for path in journals(clone, tmp_path)]
+    assert [[(line["event"], line["outcome"], line["pr"]) for line in lines] for lines in written] == [
+        [("vish-handback", "pr-ready", "https://github.com/o/r/pull/7")]] * 2
+
+
+def test_5227_strict_event_sh_refuses_a_vish_handback_whose_pr_is_not_a_url(clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, _, err = run_cli(event, ["vish-handback", "outcome=pr-ready", "pr=7"], env={"VERI_ISSUE": "7"}, cwd=clone)
+
+    assert code == 2, err
+    assert [path for path in journals(clone, tmp_path) if path.exists() and path.read_bytes()] == []

@@ -129,7 +129,7 @@ EVENTS = {
     "verify-pin-skipped": "reason:(switched-off)",
     "verify-red-skipped": "reason:(switched-off)",
     "verify-refactor-skipped": "reason:(nothing-landed|switched-off)",
-    "vish-handback": "outcome:(pr-ready|parked|released)",
+    "vish-handback": "outcome:(pr-ready|parked|released) pr?:url",
     "vish-takeover": "mode:(fallback|hand)",
 }
 CONTEXT_KEYS = tuple(token.partition(":")[0] for token in CONTEXT.split())
