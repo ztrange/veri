@@ -112,7 +112,7 @@ def bodies_of(text, case):
     return [b for c, b in cut_cases(text) if c == case]
 
 
-_HELPER_NAME = (r"^(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?(\w+)"
+_HELPER_NAME = (r"^(?:[ \t]*(?=function\b))?(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?(\w+)"
                 r"|const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)(?:\s*:\s*[^=\n]+?)?|\w+)\s*=>)")
 
 
