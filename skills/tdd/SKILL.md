@@ -434,39 +434,7 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
 
    On a `⟦skill-edit⟧` step, in place of Red, Green and Refactor, `Read` and run `<base directory>/SKILL-EDIT.md`.
 
-   A criterion replacing an implementation case under ADR 0027 with a pytest case asserting
-   the same behaviour is planned as one step marked `⟦replaces-case⟧`, naming the suite path
-   and a list of that suite's cases, each by its exact name: `- [ ] <criterion>: replaces
-   '<case name>', '<case name>' in <suite path> ⟦replaces-case⟧ ⟦criterion k⟧`. Group
-   related cases of one suite into one step, about a dozen at most; one case is a valid
-   group of one. That step's Red is the pytest cases failing against the code before the
-   change; its Green deletes the named bash cases and nothing else. A replacement that drives
-   unchanged code passes against it by design:
-   when a Red reports `AGAINST_UNMODIFIED: PASSES`, the step takes the pin path, verify-pin and then a green leaf that deletes exactly the named cases (`Read` `<base directory>/PIN.md`).
-   Refactor and the ` ⟂ refactor pending` mark follow that deletion green as they follow any Green.
-
-   A criterion about behaviour that lives in a guard suite (such as
-   `skills/tdd/scripts/tests/py/test_no_tracked_artifacts.py`) or a test helper a suite uses (such as
-   `skills/tdd/scripts/tests/py/conftest.py`), so that only editing that file can meet it, is
-   marked `⟦guard-subject: <path>⟧`, naming that file: the test freeze then lets Green
-   edit it. The path is the full repo-relative path, matched exactly: a directory or a glob
-   exempts nothing. The case pinning the behaviour stays frozen, and any other unrecorded test file is still flagged.
-   A guard-subject that is also its step's Red test file is never exempted, because `tests-frozen` records the Red's test file whole: the plan puts that step's Red case in a different file, and verify-plan rejects a plan whose step names one file as both.
-
-   An **interface change** — a production interface replaced by a new one, its callers moved
-   across, the old one removed (ADR 0030) — is planned as one step listing the phases it
-   needs, in the order they run: `- [ ] <criterion> ⟦phases: expand, cover-new, migrate,
-   contract-a, contract-b⟧ ⟦criterion k⟧`. `cover-new` is listed for every interface change
-   that adds a new interface; a phase with nothing to do is left out.
-   A test case the criterion also asks for (one refusing a sibling script's start at the
-   process boundary, say) is a separate Red/Green step tagged with the same `⟦criterion k⟧`,
-   never only inside the phased step.
-
-   A change that supersedes existing frozen cases, and whose proxy over the new interface
-   would itself change pinned behaviour, is planned as one step listing its phases: `- [ ] <criterion> ⟦phases:
-   beside, cover-new, dual-stub, migrate, contract-a, contract-b⟧ ⟦criterion k⟧`. This shape
-   applies in place of `expand`, and it is distinct from `⟦replaces-case⟧`, which swaps a bash case for a pytest
-   case asserting the same behaviour and supersedes no frozen pytest case.
+   A criterion that needs `⟦replaces-case⟧`, `⟦guard-subject: <path>⟧`, a `⟦phases: …⟧` shape or `⟦fixture-repair⟧`: `Read` `<base directory>/PLAN-MARKS.md` and plan by it.
 
    Each step's text carries every constraint the issue attaches to the cases that step covers,
    since leaves work from the step text, not the issue: the case size it must
@@ -476,15 +444,6 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
    A step whose criterion already holds is an already-holding step (its Red reports `HOLDS`
    or `PASSES`), never `⟦diff-checked⟧`: that mark is reserved for steps that leave no test
    behind.
-
-   The one exception is a defect in a test's own fixture, stub or harness whose script under
-   test is correct. Plan it as `- [ ] <criterion>: repairs the fixture '<fixture or stub name>' in
-   <fixture file>, reproduced by a case in <test file> ⟦fixture-repair⟧ ⟦criterion k⟧`. Name the
-   fixture by a function, stub or helper, never a line range; `<fixture file>` must be a test file
-   by the rule of transform-touches-tests. Use the mark for nothing else: a defect in the script
-   under test is an ordinary step. Such a step is an ordinary Red/Green step whose criterion is
-   that the reproducing case passes against the unchanged script under test; Green may edit only
-   the named fixture.
 
    An issue whose work changes only tests (extracting a repeated helper, sharing a fixture,
    production untouched) is planned as `⟦diff-checked⟧` steps, whatever its label, refactor-kind or not.

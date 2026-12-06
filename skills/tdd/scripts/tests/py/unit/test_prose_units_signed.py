@@ -98,7 +98,7 @@ def test_2782_the_eleven_wording_rows_sit_under_their_units_and_the_seven_units_
     owed = {
         "skills/tdd/SKILL.md#The scripts (this skill's `scripts/` directory)":
             ("skills/tdd/REQUIREMENTS.md", ["SS1", "SS2", "SS3"]),
-        "skills/tdd/SKILL.md#2. Scope & plan → the ledger": ("skills/tdd/REQUIREMENTS.md", ["PL63"]),
+        "skills/tdd/SKILL.md#2. Scope & plan → the ledger": ("skills/tdd/REQUIREMENTS.md", ["PL283"]),
         "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)":
             ("skills/tdd/REQUIREMENTS.md", ["CY129"]),
         "skills/tdd/PREFLIGHT.md": ("skills/tdd/REQUIREMENTS.md", ["PF37", "PF38"]),
