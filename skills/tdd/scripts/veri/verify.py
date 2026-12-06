@@ -56,6 +56,18 @@ def mark(role, *words):
     return event.mark("", event.context(role), words[0], words[1:])
 
 
+def no_answer(role, leaf, said):
+    refused = [line for line in said.splitlines() if line.startswith("supervise: refusing to launch")]
+    if refused:
+        write(sys.stdout, "verifier leaf not launched — %s" % refused[0])
+        return 2
+    if "supervise[%s]: killed-stuck" % leaf in said:
+        mark(role, "verdict", "verdict=malformed",
+             "reason=verifier leaf killed-stuck", "cause=verify-timeout")
+    write(sys.stdout, "verifier leaf killed-stuck — no verdict rendered (see .tdd/%s.log)" % leaf)
+    return 2
+
+
 def preserve(issue, step, leaf, attempt, outcome):
     if preserve_attempt.preserve(".", issue, step, leaf, attempt, outcome):
         write(sys.stderr, "verify: could not preserve the %s attempt (issue %s step %s %s attempt %s)"
@@ -364,12 +376,7 @@ def main(argv):
         if said:
             write(sys.stderr, said.removesuffix("\n"))
         if launched.returncode == 2:
-            refused = [line for line in said.splitlines() if line.startswith("supervise: refusing to launch")]
-            if refused:
-                write(sys.stdout, "verifier leaf not launched — %s" % refused[0])
-                return 2
-            write(sys.stdout, "verifier leaf killed-stuck — no verdict rendered (see .tdd/%s.log)" % leaf)
-            return 2
+            return no_answer(role, leaf, said)
         found = guard.changes()
         if isinstance(found, leaf_tree_guard.Unreadable):
             write(sys.stderr, "verify: could not read the tree after the %s leaf; its verdict is not accepted\n%s"

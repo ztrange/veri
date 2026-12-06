@@ -588,6 +588,29 @@ def test_verify_sh_passes_the_blind_prompt_carrying_the_spec_to_the_leaf_and_a_h
                 err.count("supervise[verify-red]: killed-stuck"), "retry " in err) == (2, True, 1, False)
 
 
+@HUNG
+def test_verify_sh_killed_stuck_after_its_retry_budget_exits_2_with_a_verify_timeout_malformed_verdict_never_no_verdict_5149(
+        run_cli, tmp_path):
+    (tmp_path / "spec.md").write_text(SPEC)
+    verify = importlib.import_module("veri.verify")
+    claude = tmp_path / "claude-hang"
+    claude.write_text(HUNG_LEAF)
+    claude.chmod(0o755)
+    (tmp_path / ".gitignore").write_text(".tdd/\n")
+    env = {"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_STUCK_RETRIES": "1", "VERI_TIMEOUT": "0",
+           "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
+           **checked_step(tmp_path, with_origin_head(tmp_path))}
+
+    code, _, err = run_cli(verify, [*based(tmp_path), "red", str(tmp_path / "spec.md"), "tests/test_slugify.py",
+                                    "test_lowercases"], env=env, cwd=tmp_path)
+
+    lines = (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()
+    verdicts = [json.loads(line) for line in lines if json.loads(line)["event"] == "verdict"]
+    assert (code, "supervise[verify-red]: killed-stuck" in err,
+            [(v["verdict"], v.get("cause")) for v in verdicts]) == (
+        2, True, [("malformed", "verify-timeout")])
+
+
 def stream(*results):
     records = ['{"type":"system","subtype":"init","session_id":"s"}']
     records += ['{"type":"result","subtype":"success","is_error":false,"result":%s}' % json.dumps(r)
