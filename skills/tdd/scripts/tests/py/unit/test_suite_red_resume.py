@@ -1221,3 +1221,20 @@ def test_insert_names_the_longest_listed_unit_the_red_line_names_as_a_whole_path
     assert code == 0 and len(steps) == 1
     want = f"- [ ] fix the full-suite failure by editing `{named}`: " if named else "- [ ] fix the full-suite failure: "
     assert steps[0].startswith(want)
+
+
+def test_insert_pins_no_owed_unit_that_a_grade_suite_red_names_only_inside_a_longer_path_5244(run_cli, tmp_path, monkeypatch):
+    module = importlib.import_module("veri.suite_red_resume")
+    for name in ("prose_owed", "veri.prose_owed"):
+        monkeypatch.setattr(importlib.import_module(name), "owed_listed", lambda path="REQUIREMENTS.md": ([("REQUIREMENTS.md", "README.md")], []))
+    (tmp_path / "events.jsonl").write_text(json.dumps({"event": "bail", "cause": "suite-red"}) + "\n")
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text("# Plan for #7\n\n- [x] a ⟦criterion 1⟧\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text("test_prd_015_prose_signed.py — FAIL skills/tdd/scripts/tests/py/README.md synopsis\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(steps) == 1
+    assert steps[0].startswith("- [ ] fix the full-suite failure: ") and " ⟦suite-repair⟧" in steps[0]
