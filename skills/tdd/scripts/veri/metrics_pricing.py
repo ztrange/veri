@@ -1,3 +1,4 @@
+"""The report's pricing: what a turn's usage and a transcript's turns cost."""
 import datetime
 
 from prices import PRICES, cache_write_tokens, family
