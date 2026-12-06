@@ -934,6 +934,7 @@
 | BL186 | No cause is one of the three retired plan-growth causes, the split, prep and TIDY_FIRST ones (BL9, BL51, BL167 dropped), and no entry names a growth budget or owed steps (BL10–BL12 reworded; BL12 loses the "no plan commit" exit 2 that served only the cap). | Their only source, the cap's exit 1, is gone. |
 | BL187 | Cause `step-add-declined`, class `process`: `add-ledger-step.sh` exited 1 at a split, prep, TIDY_FIRST or diff-rename insertion (an unreadable `⟦replaces-case⟧` text or a second one-per-run repair step); nothing was inserted. | The residual clean negative keeps a cause of its own, never merged with exit 2. |
 | BL188 | A verify leaf (`verify-*`) that `supervise.sh` killed-stuck after its stuck-retry budget bails with a cause token of its own, distinct from `no-verdict` and stated beside the `killed-stuck` and `no-verdict` entries; a **process** failure. | A verifier that cannot finish its commands in the time it is given fails the same way on a resume, so it is not transient plumbing. |
+| BL189 | `BAIL.md` lists a cause, other than `no-verdict`, for a `near-duplicates.sh` exit 2 at the Refactor loop's sub-step 1 (`refactor-half.sh` stopping at 1 on it), classified **system**, and says it is not `no-verdict` because no verifier was left without a verdict. (The cause list.) | A detector that could not answer is a system failure, but labelling it a verifier's missing verdict misleads `/vbail`'s diagnosis and the bail counts. |
 
 ## skills/tdd/SCOPE-LOOP.md
 
