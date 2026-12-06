@@ -210,6 +210,10 @@ def test_4450_it_passes_the_tracked_test_file_spans_after_the_unit_in_the_steps_
     (wt / ".tdd" / "issue-12.md").write_text(
         "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`, pinned by `tests/test_b.py`, "
         "`tests/test_untracked.py`, `docs/notes.md` and `tests/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    (wt / "tests").mkdir()
+    (wt / "tests/test_b.py").write_text("")
+    (wt / "tests/test_untracked.py").write_text("")
+    (wt / "tests/test_a.py").write_text("")
     tracked = ["tests/test_a.py", "tests/test_b.py"]
     calls = []
 
@@ -242,6 +246,10 @@ def test_4450_with_every_file_tracked_it_passes_only_the_test_file_spans_after_t
     (wt / ".tdd" / "issue-12.md").write_text(
         "# Plan for #12\n\n- [ ] reword `tests/test_unit.py` with `--flag`, `docs/notes.md`, "
         "`tests/test_c.py` and `tests/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    (wt / "tests").mkdir()
+    (wt / "tests/test_unit.py").write_text("")
+    (wt / "tests/test_c.py").write_text("")
+    (wt / "tests/test_a.py").write_text("")
     calls = []
 
     def fake(name, *args, cwd=None, env=None, **kw):
@@ -269,6 +277,8 @@ def test_4450_it_passes_no_tracked_path_span_after_the_unit_that_is_not_a_test_f
     (wt / ".tdd" / "issue-12.md").write_text(
         "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`, see `skills/tdd/scripts/veri/ledger.py` "
         "and `skills/tdd/SCRIPTS.md`, pinned by `tests/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    (wt / "tests").mkdir()
+    (wt / "tests/test_a.py").write_text("")
     calls = []
 
     def fake(name, *args, cwd=None, env=None, **kw):
@@ -296,6 +306,8 @@ def test_4450_it_passes_no_test_file_span_after_the_unit_that_git_does_not_track
     (wt / ".tdd" / "issue-12.md").write_text(
         "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`, pinned by `tests/test_gone.py` "
         "⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    (wt / "tests").mkdir()
+    (wt / "tests/test_gone.py").write_text("")
     calls = []
 
     def fake(name, *args, cwd=None, env=None, **kw):
@@ -915,6 +927,8 @@ def test_5322_pins_leaves_out_a_tracked_directory_and_keeps_a_tracked_test_file_
     tests_dir = tmp_path / "skills" / "tdd" / "scripts" / "tests" / "py"
     (tests_dir / "unit").mkdir(parents=True)
     (tests_dir / "unit" / "test_a.py").write_text("")
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
     monkeypatch.setattr(fused, "call", lambda *args, **kw: (0, "", ""))
     step = ("reword `skills/tdd/SKILL.md`, pinned by `skills/tdd/scripts/tests/py/` and "
             "`skills/tdd/scripts/tests/py/unit/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧")
