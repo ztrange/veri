@@ -1,0 +1,1 @@
+- [ ] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_preflight_refused.py::test_2481_c_a_second_refusal_of_a_refused_run_writes_no_event_posts_no_comment_and_exits_3: the repeat has no detail, so a regression that deduplicates only detail-less repeats would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧
