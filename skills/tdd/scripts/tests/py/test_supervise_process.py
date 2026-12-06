@@ -306,6 +306,33 @@ def test_2427_a_leaf_killed_by_the_supervisors_own_hard_timeout_stays_killed_stu
         2, 1, ["hard timeout 1s exceeded"]), ran.stderr
 
 
+@pytest.mark.process("supervise.sh runs a real hanging verifier stub as verdict-green past VERI_TIMEOUT, then classify-bail.sh"
+                     " classifies the cause its verdict event carries")
+@pytest.mark.timeout(60)
+def test_5149_an_outer_verdict_supervision_killed_stuck_after_its_retries_records_verify_timeout_a_process_cause(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    verifier = tmp_path / "hung-verifier"
+    verifier.write_text("#!/bin/sh\nexec sleep 60\n")
+    verifier.chmod(0o755)
+    env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+           "VERI_STUCK_RETRIES": "1", "VERI_POLL": "0.05", "VERI_TIMEOUT": "1", "VERI_HEARTBEAT": "1",
+           "VERI_ISSUE": "5149", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-green", str(verifier)],
+                         cwd=work, capture_output=True, text=True, timeout=30, env=env)
+    journal = work / ".tdd" / "events.jsonl"
+    events = [json.loads(line) for line in journal.read_text().splitlines()] if journal.exists() else []
+    verdicts = [(e.get("actor"), e.get("phase"), e.get("verdict"), e.get("cause"))
+                for e in events if e.get("event") == "verdict"]
+    classified = subprocess.run([str(SCRIPTS / "classify-bail.sh"), *[cause for *_, cause in verdicts[:1]]],
+                                capture_output=True, text=True, timeout=30, env=env)
+
+    assert (ran.returncode, "supervise[verdict-green]: killed-stuck" in ran.stderr, verdicts,
+            classified.returncode, classified.stdout) == (
+        2, True, [("verifier", "green", "malformed", "verify-timeout")], 0, "process\n"), ran.stderr
+
+
 @pytest.mark.process("supervise.sh runs a real leaf that streams a tool call with no result, then outlives VERI_TIMEOUT")
 @pytest.mark.timeout(60)
 def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_naming_its_command_and_seconds(tmp_path):

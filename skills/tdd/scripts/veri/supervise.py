@@ -305,6 +305,16 @@ def mark(role, env, *fields):
     event.mark("", event.context(dict(env, **dict(pair.split("=", 1) for pair in role.split()))), fields[0], fields[1:])
 
 
+def verify_timeout(name, env, reason):
+    """A `verdict-<phase>` supervision killed-stuck after its retry budget writes the verdict event `verify.sh` writes
+    for its own `verify-<phase>` leaf's kill, `cause=verify-timeout`, under that leaf's role (#5149): both supervisors
+    get the same VERI_TIMEOUT and this outer one starts first, so it fires first and kills the whole process group,
+    `verify.sh` with it, before `verify.sh` can write the event."""
+    role = leaf_role("verify-" + name.removeprefix("verdict-"))
+    mark(" ".join(f"{k}={v}" for k, v in role.items()), env, "verdict", "verdict=malformed",
+         f"reason={name} killed-stuck — {reason}", "cause=verify-timeout")
+
+
 def production_files():
     ran = subprocess.run(["git", "ls-files", "-m", "-z"], capture_output=True)
     out = {}
@@ -805,6 +815,8 @@ def main(argv):
         harvest_usage.harvest(name, leaf_env)
     print(f"supervise[{name}]: {status}" + (f" — {reason}" if reason else ""), file=sys.stderr)
     sys.stderr.flush()
+    if status == "killed-stuck" and name.startswith("verdict-"):
+        verify_timeout(name, leaf_env, reason)
     mark(role, leaf_env, "exit", f"status={ec}", *([f"cause={reason}"] if reason else []), f"secs={secs}",
          f"name={name}")
     data = read_log(name, log) or b""
