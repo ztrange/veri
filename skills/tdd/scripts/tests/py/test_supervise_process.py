@@ -5464,3 +5464,25 @@ def test_5248_a_verdict_supervision_is_still_killed_at_its_hard_timeout_when_its
                          cwd=work, capture_output=True, text=True, timeout=40, env=env)
 
     assert (ran.returncode, "supervise[verdict-rebase]: killed-stuck — hard timeout" in ran.stderr) == (2, True), ran.stderr
+
+
+@pytest.mark.process("a real verdict-rebase supervise.sh around a real inner supervise.sh whose stub records its pid in the leg's lock-wait marker, as the core wait does, past VERI_TIMEOUT")
+@pytest.mark.timeout(60)
+def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_waits_for_free_workers_past_the_hard_timeout(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    stub = tmp_path / "core-waiting-verifier"
+    stub.write_text("#!%s\nimport os, sys, time\nsys.path.insert(0, %r)\nimport pid_file\n"
+                    "marker = os.environ['PYTEST_LEG_LOCK_WAIT_MARKER']\n"
+                    "pid_file.record(marker, os.getpid(), atomic=True)\ntime.sleep(4)\nos.remove(marker)\n"
+                    % (sys.executable, str(SCRIPTS / "veri")))
+    stub.chmod(0o755)
+    env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+           "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
+           "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-rebase", str(SCRIPTS / "supervise.sh"),
+                          "verify-rebase", str(stub)],
+                         cwd=work, capture_output=True, text=True, timeout=40, env=env)
+
+    assert (ran.returncode, "killed-stuck — hard timeout" in ran.stderr) == (0, False), ran.stderr
