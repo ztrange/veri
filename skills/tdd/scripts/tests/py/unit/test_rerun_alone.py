@@ -36,7 +36,10 @@ def test_rerun_answers_0_and_records_a_suite_flake_when_every_named_file_passes_
     recorded = []
     one_fails = fake_processes.answers(
         {"sh ": lambda line, **kw: (int(one_fails.argvs[-1][-1].startswith("sub/tests/b")), "", "")})
-    monkeypatch.setattr(rerun_alone.event, "append", lambda *a: recorded.append(a) or 0)
+    monkeypatch.setattr(
+        rerun_alone.event, "append_at",
+        lambda place, event, fields=(), ts=None: recorded.append(
+            (place.directory, place.context, event, list(fields))) or 0)
 
     still_red = rerun_alone.rerun("alone-cmd", str(red))
     all_pass = fake_processes.answers({"sh ": (0, "", "")})
