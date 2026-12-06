@@ -201,3 +201,44 @@ def test_prose_owed_lists_the_stale_and_the_unsigned_units_and_the_orphan_and_no
     code, out, err = run_cli(owed, [str(tmp_path)])
 
     assert (code, out.split("\n")[:-1]) == (1, ["empty.md", "unicode.md", "gone.md (orphan)"]), (code, out, err)
+
+
+def test_resign_rewrites_only_the_line_of_that_unit_carrying_that_signature(tmp_path, monkeypatch):
+    graded_file = importlib.import_module("veri.graded_file")
+    _graded(tmp_path, ["plain.md old 2026-01-01 g1 t1", "empty.md old 2026-01-01 g2 t1",
+                       "plain.md other 2026-01-01 g3 t1"])
+    monkeypatch.chdir(tmp_path)
+
+    graded_file.resign("plain.md", "old", "new")
+
+    assert (tmp_path / "GRADED").read_text().splitlines() == [
+        "plain.md new 2026-01-01 g1 t1", "empty.md old 2026-01-01 g2 t1", "plain.md other 2026-01-01 g3 t1"]
+
+
+def test_record_graded_stamps_the_first_twelve_hex_digits_of_the_grader_template_hash(tmp_path, monkeypatch):
+    graded_file = importlib.import_module("veri.graded_file")
+    template = hashlib.sha256(importlib.import_module("veri.grader_leaf").GRADER_INSTRUCTIONS.encode("utf-8")).hexdigest()
+    monkeypatch.chdir(tmp_path)
+
+    graded_file.record_graded("plain.md", "sig", "gid")
+
+    assert (tmp_path / "GRADED").read_text().split()[4] == template[:12]
+
+
+def test_convert_resigns_a_listed_unit_graded_under_the_running_formula_to_the_trees_signature(
+        tmp_path, monkeypatch, grade_prose):
+    _tree(tmp_path)
+    tree_dir = tmp_path / "skills" / "tdd" / "scripts" / "veri"
+    tree_dir.mkdir(parents=True)
+    (tree_dir / "grade_prose.py").write_text(
+        Path(grade_prose.__file__).read_text()
+        + "\ngrader_model = lambda: 'grader-model-1'\n_old = stamp\ndef stamp(parts):\n    return _old(parts + ['x'])\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(f"## plain.md\n\n{ROW}\n")
+    _graded(tmp_path, [f"plain.md {PINS['plain.md']} 2026-01-01 g1 t1"])
+    monkeypatch.chdir(tmp_path)
+    tree_sig = grade_prose.signer().signature("REQUIREMENTS.md", "plain.md")
+
+    code = grade_prose.convert("REQUIREMENTS.md")
+
+    assert (code, tree_sig != PINS["plain.md"], (tmp_path / "GRADED").read_text()) == (
+        None, True, f"plain.md {tree_sig} 2026-01-01 g1 t1\n")
