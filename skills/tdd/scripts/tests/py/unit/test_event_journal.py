@@ -625,3 +625,28 @@ def test_event_whose_runs_directory_refuses_identity_json_still_writes_the_journ
         code = "raised"
 
     assert (code, journal.read_bytes().count(b"\n"), (directory / "identity.json").exists()) == (0, 1, False)
+
+
+def test_event_with_a_parseable_identity_json_of_the_wrong_shape_still_writes_the_journal_and_returns_exit_code_0(
+        tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    directory = tmp_path / "runs" / "acme-widgets"
+    directory.mkdir(parents=True)
+    shapes = ["{}", "[]", '{"clones": []}', '{"repo": "acme/widgets"}',
+              '{"repo": "acme/widgets", "clones": 5}']
+
+    codes = []
+    for shape in shapes:
+        (directory / "identity.json").write_text(shape)
+        try:
+            codes.append(event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000))
+        except Exception as error:
+            codes.append(type(error).__name__)
+
+    journal = directory / "42.jsonl"
+    assert (codes, journal.exists() and journal.read_bytes().count(b"\n")) == ([0] * len(shapes), len(shapes))

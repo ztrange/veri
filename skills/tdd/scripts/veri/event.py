@@ -246,8 +246,10 @@ def write_identity(top, directory):
             sys.stderr.write("event: %s names repo %s, not %s\n" % (target, found["repo"], repo))
             return
         clones = found["clones"]
-    except ValueError:
-        pass
+        if not isinstance(clones, list):
+            clones = []
+    except (ValueError, KeyError, TypeError):
+        clones = []
     if clone not in clones:
         clones.append(clone)
     held = {"repo": repo, "clones": clones}
