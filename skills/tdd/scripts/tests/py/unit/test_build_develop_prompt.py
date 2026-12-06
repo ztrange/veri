@@ -2372,3 +2372,18 @@ def test_main_renders_the_rebase_prompt_naming_the_pre_existing_rerun_of_each_re
     out, _ = capsysbinary.readouterr()
     rerun = os.fsencode(str(SCRIPTS / "suite-red-resume.sh")) + b" pre-existing fedcba9 "
     assert (code, rerun in out, b"{{" in out) == (0, True, False)
+
+
+def test_main_renders_affected_suites_as_the_absolute_path_of_the_scripts_dir_script_issue_5259(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux".\n')
+    scripts_dir = os.path.dirname(os.path.dirname(os.path.abspath(build_develop_prompt.__file__)))
+    absolute = os.fsencode(os.path.join(scripts_dir, "affected-suites.sh"))
+    step = 'QWIXTLE: zorblat quuxes ⟦criterion 1⟧'
+
+    code = build_develop_prompt.main(["red", str(spec), step, "make test"])
+    out, _ = capsysbinary.readouterr()
+    bare = re.findall(rb"(?<!/)affected-suites\.sh", out)
+
+    assert (code, bare, absolute in out, os.access(absolute, os.X_OK)) == (0, [], True, True)
