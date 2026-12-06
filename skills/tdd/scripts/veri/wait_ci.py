@@ -270,6 +270,14 @@ def main(argv):
     return event.stage("ci-wait", lambda: wait(argv[0], want, *numbers), journal_only_on_main=True)
 
 
+def whole_number_tunable(name):
+    value = tunables.get(name, unless_empty=True)
+    if not re.fullmatch(r"[0-9]+", value):
+        warn("%s '%s' is not a non-negative whole number" % (name, value))
+        return None
+    return int(value)
+
+
 def wait(pr, want, slice_arg, total):
     try:
         stated = declared()
@@ -282,20 +290,16 @@ def wait(pr, want, slice_arg, total):
     if backoff not in ("0", "1"):
         warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
         return 2
-    no_run_wait = tunables.get("VERI_CI_NO_RUN_WAIT", unless_empty=True)
-    if not re.fullmatch(r"[0-9]+", no_run_wait):
-        warn("VERI_CI_NO_RUN_WAIT '%s' is not a non-negative whole number" % no_run_wait)
+    no_run_wait = whole_number_tunable("VERI_CI_NO_RUN_WAIT")
+    if no_run_wait is None:
         return 2
-    head_wait = tunables.get("VERI_CI_HEAD_WAIT", unless_empty=True)
-    if not re.fullmatch(r"[0-9]+", head_wait):
-        warn("VERI_CI_HEAD_WAIT '%s' is not a non-negative whole number" % head_wait)
+    head_wait = whole_number_tunable("VERI_CI_HEAD_WAIT")
+    if head_wait is None:
         return 2
     repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
-    ceiling = tunables.get("VERI_CI_CEILING", unless_empty=True)
-    if not re.fullmatch(r"[0-9]+", ceiling):
-        warn("VERI_CI_CEILING '%s' is not a non-negative whole number" % ceiling)
+    ceiling = whole_number_tunable("VERI_CI_CEILING")
+    if ceiling is None:
         return 2
-    ceiling = int(ceiling)
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = capped(slice_arg or str(slice_cap), slice_cap, scope)
@@ -308,9 +312,9 @@ def wait(pr, want, slice_arg, total):
             print_crash()
             total = span
     poll = tunables.read("VERI_POLL", unless_empty="10")
-    options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=int(no_run_wait),
+    options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
                       queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True), poll=poll,
-                      span=arith(span, scope), total=arith(total, scope), head_wait=int(head_wait))
+                      span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)
     bound = {}
     call_end = epoch() + options.span
     loop = Loop()
