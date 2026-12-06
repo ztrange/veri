@@ -5,6 +5,7 @@ changing the formula, a unit's text cut or the grader.conf parse must change the
 import hashlib
 import importlib
 import importlib.util
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -242,3 +243,19 @@ def test_convert_resigns_a_listed_unit_graded_under_the_running_formula_to_the_t
 
     assert (code, tree_sig != PINS["plain.md"], (tmp_path / "GRADED").read_text()) == (
         None, True, f"plain.md {tree_sig} 2026-01-01 g1 t1\n")
+
+
+def test_signer_compares_the_trees_grade_prose_by_bytes_not_by_size_and_mtime(tmp_path, monkeypatch, grade_prose):
+    _tree(tmp_path)
+    own = Path(grade_prose.__file__)
+    tree_file = tmp_path / "skills" / "tdd" / "scripts" / "veri" / "grade_prose.py"
+    tree_file.parent.mkdir(parents=True)
+    text = own.read_text()
+    tree_file.write_text(text.replace("entry point", "entry_point", 1))
+    os.utime(tree_file, ns=(own.stat().st_atime_ns, own.stat().st_mtime_ns))
+    assert (tree_file.stat().st_size, tree_file.stat().st_mtime_ns) == (own.stat().st_size, own.stat().st_mtime_ns)
+    monkeypatch.chdir(tmp_path)
+
+    tree = grade_prose.signer()
+
+    assert tree is not grade_prose and "entry_point" in tree.__doc__
