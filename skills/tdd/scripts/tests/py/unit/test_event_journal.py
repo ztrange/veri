@@ -27,6 +27,21 @@ def test_event_line_is_appended_byte_for_byte_to_the_journal_while_events_jsonl_
     assert journal.read_bytes() == per_run
 
 
+def test_journal_only_on_main_writes_the_journal_and_no_events_jsonl_in_a_main_working_tree(tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000,
+                        journal_only_on_main=True)
+
+    journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
+    assert (code, journal.read_bytes().count(b"\n"), (clone / ".tdd" / "events.jsonl").exists()) == (0, 1, False)
+
+
 def test_journal_defaults_to_dot_veri_and_skips_a_clone_without_origin_url_or_an_event_without_issue(
         tmp_path, monkeypatch):
     import importlib
