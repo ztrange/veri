@@ -34,7 +34,6 @@ from frozen_record import (
 )
 from ledger import carries_mark, trailing_markers
 from tests_frozen_rerecord import (
-    USAGE,
     earlier_records,
     issue,
     rerecord_approved,
@@ -45,6 +44,7 @@ from tests_frozen_rerecord import (
 from tests_frozen_rerecord import rerecord_committed as rerecord_committed
 from tests_frozen_rerecord import rerecord_refactored as rerecord_refactored
 
+USAGE = tests_frozen_rerecord.USAGE
 REPAIR_MARKS = ("suite-repair", "ci-repair", "fixture-repair")
 
 
