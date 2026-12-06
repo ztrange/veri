@@ -540,6 +540,34 @@ def test_main_returns_2_on_a_killed_stuck_leaf_with_no_tamper_check_event_or_pre
         assert [record for record in events.records() if record.get("cause") == "no-verdict"] == []
 
 
+def test_5149_a_verify_leaf_supervise_exit_2_that_is_killed_external_not_killed_stuck_ends_exit_2_with_no_verify_timeout_event(
+        tmp_path, monkeypatch, capfdbinary, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("VERI_ISSUE", "5149")
+    monkeypatch.setenv("VERI_STEP", "7")
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    status = "supervise[verify-green]: killed-external"
+
+    def fake(args, *_, **__):
+        words = [str(a) for a in (args if isinstance(args, (list, tuple)) else [args])]
+        if os.path.basename(words[0]) == "supervise.sh":
+            return subprocess.CompletedProcess(args, 2, b"", (status + "\n").encode())
+        if words[0] == "git" and "write-tree" in words:
+            return subprocess.CompletedProcess(args, 0, b"0123456789abcdef0123456789abcdef01234567\n", b"")
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, fake)
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", "tests/x.test.sh"])
+
+    capfdbinary.readouterr()
+    assert (code, [r for r in events.records() if r.get("cause") == "verify-timeout"]) == (2, [])
+
+
 REFUSAL = ("supervise: refusing to launch verify-green: step 7 has no current check-earlier pass marker"
            " (run tests-frozen.sh check-earlier first)")
 
