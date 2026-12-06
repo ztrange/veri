@@ -906,3 +906,17 @@ def test_4919_main_on_a_unit_graded_after_the_ledger_prints_the_tick_next_line_u
     code, out, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
 
     assert (code, "next=cycle" in out.splitlines()) == (0, True), (code, out)
+
+
+def test_5322_pins_leaves_out_a_tracked_directory_and_keeps_a_tracked_test_file_backticked_beside_it(
+        monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+    tests_dir = tmp_path / "skills" / "tdd" / "scripts" / "tests" / "py"
+    (tests_dir / "unit").mkdir(parents=True)
+    (tests_dir / "unit" / "test_a.py").write_text("")
+    monkeypatch.setattr(fused, "call", lambda *args, **kw: (0, "", ""))
+    step = ("reword `skills/tdd/SKILL.md`, pinned by `skills/tdd/scripts/tests/py/` and "
+            "`skills/tdd/scripts/tests/py/unit/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧")
+
+    assert skill_edit_half.pins(step, str(tmp_path)) == ["skills/tdd/scripts/tests/py/unit/test_a.py"]
