@@ -1736,3 +1736,9 @@
 | CY361 | At §3 *The step's cost check* (the over-budget split), an `add-ledger-step.sh` exit 2 keeps its stderr in `.tdd/add-ledger-step.err` and, with `adjudicate.sh left <n>` exit 0, launches `adjudicate-step-add-refused` through `supervise.sh` before any `bail` event (`Read` `<base directory>/ADJUDICATE.md`); every outcome, `retry` included, then bails `step-add-refused` and `add-ledger-step.sh` is not called again. | Split from CY177. The site names the rule in one line, and RETRY reruns nothing here. |
 | CY429 | An over-budget step is split by inserting its parts with `add-ledger-step.sh`, never through a `ledger-growth.sh` split subcommand; its exit 1 bails `step-add-declined`, and the section names no retired plan-growth cause (CY10 reworded). | The split subcommand and the cause it fed are gone; 1 stays apart from 2. |
 | DU1 | `OVER-BUDGET.md`, exit 0 (split) bullet: this bullet states the replacement split in full, in its code block (`git reset --hard HEAD`, `git clean -f -- <test-path>`, the `step-added` and `step-split at=over-budget` marks, one `add-ledger-step.sh .tdd/issue-<n>.md instead-of …` call and `git add -A && git commit -m "plan: replace <STEP summary> with <count> smaller steps (#<n>)"`), and it calls itself a copy of no other path's split. | This is the one statement of the replacement split; REVISE.md's exhausted split names it. |
+
+## skills/tdd/JOURNAL.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| JO1 | `JOURNAL.md` states the identity file's path, its two keys and when it is written. | The page that states the journal's path states what sits beside it. |
