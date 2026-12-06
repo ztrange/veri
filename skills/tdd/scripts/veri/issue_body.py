@@ -100,7 +100,8 @@ def add_blocker(body, new):
             lines.append(blocker)
             placed = True
             continue
-        if in_blocked and (line.startswith("- #") or re.match(r"#\d", line)):
+        if in_blocked and (line.startswith("- #")
+                           or re.match(r"#\d|https://github\.com/[^/\s]+/[^/\s]+/issues/\d", line)):
             last = len(lines)
         lines.append(line)
     if last is not None:

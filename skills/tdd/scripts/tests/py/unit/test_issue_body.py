@@ -120,3 +120,9 @@ def test_add_blocker_writes_into_every_section_whose_heading_starts_with_it_as_c
 
 def test_add_blocker_goes_after_a_bare_hash_blocker_line_5214(ib):
     assert ib.add_blocker("## Blocked by\n\n#12\n\n## Notes\n", "34") == "## Blocked by\n\n#12\n- #34\n\n## Notes\n"
+
+
+def test_add_blocker_goes_after_a_url_blocker_line_5214(ib):
+    url = "https://github.com/acme/widgets/issues/12"
+
+    assert ib.add_blocker(f"## Blocked by\n\n{url}\n\n## Notes\n", "34") == f"## Blocked by\n\n{url}\n- #34\n\n## Notes\n"
