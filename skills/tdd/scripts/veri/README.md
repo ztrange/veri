@@ -386,12 +386,6 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 - `main_file(main, name)`: `<main>/.tdd/<name>`. `worktrees(main)`: `<main>/.tdd/wt`. `worktree(main, issue)`: the run of an issue. `main_of_worktree(run)`: the main tree a `<main>/.tdd/wt/<n>` directory sits under, from the layout alone, `None` for any other directory. `branch_issue(name)`: the issue a run's branch `tdd/<n>-<slug>` names, `None` for any other name.
 - `run_file(run, name)`: `<run>/.tdd/<name>`. `issue_file(run, issue, suffix="")`: `<run>/.tdd/issue-<n><suffix>`. `ledger(run, issue)`: the run's ledger.
 
-## skill_pin
-Which skill snapshot a run executes, decided from files, env and git, with no side effect.
-- `pin_mode(record, released)`: `"first"`, `"env"`, `"released"` or `"resume"` from the run's pin record, `VERI_NEW_SKILL` and the released marker.
-- `skill_snapshot(base, head_rev, record, mode, git=None)`: a `Snapshot(kind, commit, why, message, code)` naming the commit to pin and the effects the caller performs; `run_conductor` imports both names.
-- `carried_pin(issue)`: the skill commit origin's run ref carries, or None. `carried_record(issue, name)`: a record of that ref, read unfetched while git cannot reach origin. `adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None)`: `"resume"` with `record` written and `restore_timeout(issue)` called when the pin is an ancestor of `head_rev`, else `"first"`; `run_conductor` imports all three.
-
 ## run_pins
 The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together. The hard-timeout pin is `leaf_timeout`'s.
 - `write_skip_verify(root, issue, listed)`, `skip_verify(issue, *roots, unreadable_raises=False)`: the VERI_SKIP_VERIFY list; an unreadable pin answers `None`, or raises its `OSError` with `unreadable_raises`; the read answers the stripped text of the first root holding the pin, `None` when none does.
@@ -1018,6 +1012,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `cloud-install.sh`: add the `SessionStart` hook that runs `cloud-setup.sh` in a Claude Code cloud session to a project's `.claude/settings.json`.
 - `cloud-setup.sh`: in a Claude Code cloud session, build veri's venv once per lock and put it on the session's PATH.
 - `metrics.sh`: a run's metrics report.
+- `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts`, which `run_conductor` imports.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
 - `no-product-caller.sh`: scan for callers of a product name.
