@@ -1,6 +1,5 @@
 """mutation-probe.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import json
 import os
 import re
 import signal
@@ -13,7 +12,7 @@ import event
 import green_record
 import tunables
 from affected_suites import TREE_AUDITS
-from event_log import run_keeping_journal
+from event_log import read_events, run_keeping_journal
 
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
@@ -81,11 +80,10 @@ def latest_green_changed_seconds():
     """Seconds of the journal's latest green, unreused `changed` test-run, or 0 when there is none."""
     seconds = 0
     try:
-        lines = Path(".tdd/events.jsonl").read_text().splitlines()
+        records = read_events(".tdd/events.jsonl")
     except OSError:
         return 0
-    for text in lines:
-        record = json.loads(text)
+    for record in records:
         if record.get("event") == "test-run" and record.get("tier") == "changed":
             if record.get("status") == 0 and not record.get("reused"):
                 seconds = record["seconds"]
