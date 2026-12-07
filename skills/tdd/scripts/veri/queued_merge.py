@@ -132,12 +132,18 @@ def _to_merge(pid, repo, pr, worktree, branch):
     def wait():
         run = common.start("merge-lock.sh", "gate", "--keep", "--pid", pid, "--",
                            os.path.join(SCRIPTS, "wait-ci.sh"), pr, "540", "", head, cwd=worktree, capture=True)
+        sys.stdout.write(run.stdout or "")
+        sys.stderr.write(run.stderr or "")
         lookup[:] = [ci_on_pr.WORKFLOW_LOOKUP_REFUSAL in (run.stderr or "")]
         return run.returncode
 
     code = merge_common.ci_wait(wait)
+    if code and lookup[0]:
+        common.say("wait-ci.sh could not find the pull_request workflow; lock kept, clear it with merge-lock.sh "
+                   "release --force")
+        return "", (code, LEAVE)
     if code:
-        return "", (code, LEAVE if lookup[0] else RELEASE)
+        return "", (code, RELEASE)
     refusal = _before_merge(pid, repo, pr, worktree, branch, before, head)
     if refusal:
         return "", _refused(*refusal)
