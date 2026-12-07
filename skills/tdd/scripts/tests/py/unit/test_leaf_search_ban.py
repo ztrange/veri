@@ -54,3 +54,40 @@ def test_main_5269_allows_a_scoped_fd_or_a_non_fd_command_ending_in_a_slash_with
     code, out, err = run_cli(ban, [], stdin=call)
 
     assert (code, out, err) == (0, "", "")
+
+
+def _bash_call(command):
+    return json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}})
+
+
+@pytest.mark.parametrize("command", [
+    "/usr/bin/find / -name x", "/usr/bin/locate x", "find /;ls", "find /&&ls", "ls||find /", "ls|find /", "ls;locate x",
+    "find -L / -name x", "find . / -name x", "sudo locate x", "env locate x", "FOO=1 find / -name x",
+    "sudo find / -name x", "find ~/ -name x", "find $HOME/ -name x", "find /Users/ -name x", "find // -name x"])
+def test_main_5269_blocks_a_search_the_first_cut_missed_with_exit_2_and_one_line_telling_the_leaf_to_bail(
+        command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err.count("\n"), "prompt" in err, "bail" in err) == (2, "", 1, True, True)
+
+
+@pytest.mark.parametrize("command", [
+    "git ls-files", "ls /find/x", "find /tmp/find/ -name x", "find . -name /", "find . -name x;ls /", "ls /;find ."])
+def test_main_5269_allows_a_command_that_only_mentions_a_root_or_the_word_find_with_exit_0_and_no_output(
+        command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err) == (0, "", "")
+
+
+def test_main_5269_refuses_a_command_with_an_unterminated_quote_with_exit_2_and_a_one_line_message_not_a_traceback(
+        run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call('find "/ -name x'))
+
+    assert (code, out, err.count("\n"), "Traceback" in err, "bail" in err) == (2, "", 1, False, True)
