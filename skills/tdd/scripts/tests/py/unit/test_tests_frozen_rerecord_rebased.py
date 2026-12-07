@@ -492,3 +492,32 @@ def test_rerecord_rebased_still_exits_2_for_a_recorded_case_committed_at_the_pre
     code, _, err = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), with_ghost], cwd=repo)
 
     assert (code, "names case test_ghost_2994, which tests/test_suite.py does not hold at HEAD" in err) == (2, True)
+
+
+HELPED_5365 = "def check_5365(x):\n    assert x == %d\n\n\ndef test_config_5365():\n    check_5365(1)\n    assert f() == 1\n"
+
+
+def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_helpers_digest_drift_comes_from_an_edit_the_branch_made_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: "def test_other_5365():\n    assert f() == 0\n"})
+    (repo / SUITE).write_text(HELPED_5365 % 1)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    body = "def test_config_5365():\n    check_5365(1)\n    assert f() == 1"
+    digest = tests_frozen._helper_digest(HELPED_5365 % 1, body)
+    lines = record.read_text().splitlines(keepends=True)
+    at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_5365")) + 1
+    record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_5365\t%s\n" % (SUITE, digest)] + lines[at + 1:]))
+    _commit(repo, fed, "step one", {SUITE: HELPED_5365 % 1})
+    _commit(repo, fed, "step two weakens the helper", {SUITE: HELPED_5365 % 2})
+    (repo / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})],
+                     [("step one", {SUITE: HELPED_5365 % 1}), ("step two weakens the helper", {SUITE: HELPED_5365 % 2})])
+    old = record.read_bytes()
+    ledger = repo / LEDGER
+
+    code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+
+    assert (code, record.read_bytes(), after) == (3, old, 1)
