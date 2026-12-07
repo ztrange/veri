@@ -787,6 +787,51 @@ def test_5340_record_merged_records_one_merged_per_run_pull_request_without_a_la
     assert sorted(seen) == [("11", pulls[101][1]), ("12", pulls[102][1])]
 
 
+def _5340_record_merged_seen(monkeypatch, pulls):
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
+        [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base, "isCrossRepository": False,
+          "url": url, "html_url": html_url} for n, (body, url, html_url) in pulls.items()])))
+    seen = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
+                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
+    return seen
+
+
+def test_5340_record_merged_skips_a_pull_request_whose_urls_match_no_pull_url_and_names_it_on_stderr(
+        monkeypatch, stack_land, capsys):
+    good = "https://github.com/owner/repo/pull/102"
+    seen = _5340_record_merged_seen(monkeypatch, {
+        101: ("Closes #11", "https://example.com/owner/repo/issues/101", "not a url"),
+        102: ("Closes #12", good, good)})
+
+    stack_land._record_merged("stack", {"11", "12"})
+
+    assert (seen, "run pull request #101 names no pull request url; no merged event recorded for #11"
+            in capsys.readouterr().err) == ([("12", good)], True)
+
+
+def test_5340_record_merged_prefers_html_url_and_falls_back_to_url_when_html_url_is_malformed(
+        monkeypatch, stack_land):
+    api, html = "https://github.com/owner/repo/pull/101", "https://github.com/owner/repo/pull/201"
+    seen = _5340_record_merged_seen(monkeypatch, {
+        101: ("Closes #11", api, html),
+        102: ("Closes #12", "https://github.com/owner/repo/pull/102", "https://github.com/owner/repo")})
+
+    stack_land._record_merged("stack", {"11", "12"})
+
+    assert sorted(seen) == [("11", html), ("12", "https://github.com/owner/repo/pull/102")]
+
+
+def test_5340_record_merged_says_nothing_on_stderr_for_a_pull_request_closing_no_issue_of_the_slice(
+        monkeypatch, stack_land, capsys):
+    seen = _5340_record_merged_seen(monkeypatch, {101: ("Closes #99", "bad", "bad")})
+
+    stack_land._record_merged("stack", {"11"})
+
+    assert (seen, capsys.readouterr().err) == ([], "")
+
+
 @pytest.mark.parametrize("tagged, code", [((0, "v0.2 #11 c1\n"), 0), ((3, ""), 0), ((2, ""), 2), ((1, ""), 2)])
 def test_after_a_landing_stack_tag_sh_runs_on_the_slice_and_an_exit_but_0_or_3_is_exit_2_naming_the_command_owed(
         monkeypatch, run_cli, stack_land, tagged, code):
