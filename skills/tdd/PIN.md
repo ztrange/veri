@@ -74,9 +74,9 @@ Every other step takes the verdict as follows:
   git add -A && git commit -m "test: pin <STEP summary> (#<n>)"
   ```
   **Then run `$S/stop-requested.sh`**, immediately after that commit: it is a ledger commit
-  like Green's, so handle its exit 0, exit 2 and exit 3 as the stop check in `SKILL.md`'s
+  like Green's, so handle its exit 0 and exit 2 as the stop check in `SKILL.md`'s
   *Green* does after its push (on a stop, `Read` `<base directory>/STOPPING.md`); where
-  Green continues to the Refactor loop, a pin carries on to the mirror below.
+  Green continues to the Refactor loop, a pin carries on to the mirror below; on exit 3 it carries on too.
   Then **mirror**: post a `### 📌 Already satisfied — <STEP>` comment carrying the
   verifier's reason with `$S/comment.sh <n> pin`, ask whether the step's criterion is finished
   (`$S/criterion-finished.sh <k> < .tdd/issue-<n>.md`) and on exit **0** tick it in the
