@@ -31,7 +31,10 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   killed-stuck included — that is what makes a detached launch waitable. And because a
   killed-stuck leaf is relaunched (`VERI_STUCK_RETRIES`), one call can take **more than one**
   `VERI_TIMEOUT` of wall time, which is why the wait below loops rather than naming one long
-  timeout. A `verdict-<phase>` supervision that ends killed-stuck after its retry budget writes the
+  timeout. A `run-leaf.sh <prompt-file>` leaf killed-stuck with a tool call in flight is relaunched on
+  `.tdd/<name>.retry-prompt`: its original prompt plus a note naming that call (the `<tool>: <command head>`
+  the kill cause names) and telling the leaf not to repeat it unbounded (one test file, time-limited) (#5355).
+  A first attempt, a retry with no call in flight, and a retry of any other command keep their input unchanged. A `verdict-<phase>` supervision that ends killed-stuck after its retry budget writes the
   verdict event `verdict=malformed cause=verify-timeout` under the `verify-<phase>` leaf's role, the one
   `verify.sh` writes for its own leaf's kill: this outer supervisor starts first under the same `VERI_TIMEOUT`,
   so it fires first and kills `verify.sh` with the process group before `verify.sh` can write it. When a `develop-red…` or `revise-red-…` leaf exits,
