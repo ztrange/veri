@@ -52,7 +52,7 @@ def pull_request_trigger(text):
     if isinstance(document, dict):
         return "pull_request" in json.dumps(document["on"]) if "on" in document else None
     lines = list(trigger_lines(text))
-    return any("pull_request" in line for line in lines) if lines else None
+    return any("pull_request" in line.split("#", 1)[0] for line in lines) if lines else None
 
 
 def line_answer(root="."):
