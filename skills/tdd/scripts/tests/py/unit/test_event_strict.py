@@ -21,7 +21,7 @@ def journals(clone, tmp_path):
 def write(how, clone, monkeypatch, run_cli, name, fields):
     """Writes one event through event.mark or event.sh's main, issue 7; returns (exit, stderr)."""
     if how == "mark":
-        code = event.mark(str(clone), {"issue": "7"}, name, fields)
+        code = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), name, fields)
         return code, None
     code, _, err = run_cli(event, [name, *fields], env={"VERI_ISSUE": "7"}, cwd=clone)
     return code, err
@@ -106,14 +106,14 @@ def test_without_strict_each_refused_call_writes_its_line_and_exits_0_saying_not
 
 
 def test_a_case_emitting_an_undeclared_key_through_event_mark_gets_exit_2_with_no_strict_setting_of_its_own(clone):
-    assert event.mark(str(clone), {"issue": "7"}, "comment", ["kind=red", "url=u", "colour=blue"]) == 2
+    assert event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "comment", ["kind=red", "url=u", "colour=blue"]) == 2
 
 
 def test_4221_strict_writes_a_verdict_naming_the_sha_of_the_tree_it_judged_and_refuses_one_whose_tree_is_not_a_sha(
         clone, tmp_path, monkeypatch, capfd):
     monkeypatch.setenv("VERI_EVENT_STRICT", "1")
-    judged = event.mark(str(clone), {"issue": "7"}, "verdict", ["verdict=PASS", "reason=fine", "tree=" + "a" * 40])
-    refused = event.mark(str(clone), {"issue": "7"}, "verdict", ["verdict=PASS", "reason=fine", "tree=the-tree"])
+    judged = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "verdict", ["verdict=PASS", "reason=fine", "tree=" + "a" * 40])
+    refused = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "verdict", ["verdict=PASS", "reason=fine", "tree=the-tree"])
     err = capfd.readouterr().err
 
     assert (judged, refused) == (0, 2)
@@ -129,38 +129,38 @@ def test_4224_strict_writes_an_exit_retry_usage_and_verdict_line_naming_its_leaf
     lines = [("exit", ["status=0", "secs=3"]), ("retry", ["cause=stuck"]), ("usage", usage),
              ("verdict", ["verdict=PASS", "reason=fine"])]
 
-    codes = [event.mark(str(clone), {"issue": "7"}, name, fields + ["name=verify-green-2"]) for name, fields in lines]
+    codes = [event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), name, fields + ["name=verify-green-2"]) for name, fields in lines]
 
     assert codes == [0, 0, 0, 0]
 
 
 def test_4226_strict_writes_a_step_reworded_line_naming_both_texts_and_refuses_one_without_its_new_text(clone):
-    written = event.mark(str(clone), {"issue": "7"}, "step-reworded", ["from=old text", "to=new text"])
-    refused = event.mark(str(clone), {"issue": "7"}, "step-reworded", ["from=old text"])
+    written = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "step-reworded", ["from=old text", "to=new text"])
+    refused = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "step-reworded", ["from=old text"])
 
     assert (written, refused) == (0, 2)
 
 
 def test_4228_strict_writes_a_stage_start_and_end_of_a_listed_stage_and_refuses_an_unlisted_stage(clone):
-    started = event.mark(str(clone), {"issue": "7"}, "stage-start", ["stage=preflight"])
-    ended = event.mark(str(clone), {"issue": "7"}, "stage-end", ["stage=baseline", "status=1", "secs=12"])
-    unlisted = event.mark(str(clone), {"issue": "7"}, "stage-start", ["stage=lunch"])
+    started = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-start", ["stage=preflight"])
+    ended = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-end", ["stage=baseline", "status=1", "secs=12"])
+    unlisted = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-start", ["stage=lunch"])
 
     assert (started, ended, unlisted) == (0, 0, 2)
 
 
 @pytest.mark.parametrize("stage", ["push", "draft-pr", "full-suite", "ready", "ci-wait"])
 def test_4230_strict_writes_a_stage_start_and_end_of_each_stage_push_readying_and_the_ci_wait_add(clone, stage):
-    started = event.mark(str(clone), {"issue": "7"}, "stage-start", ["stage=" + stage])
-    ended = event.mark(str(clone), {"issue": "7"}, "stage-end", ["stage=" + stage, "status=0", "secs=3"])
+    started = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-start", ["stage=" + stage])
+    ended = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-end", ["stage=" + stage, "status=0", "secs=3"])
 
     assert (started, ended) == (0, 0)
 
 
 @pytest.mark.parametrize("stage", ["plan", "refactor-loop", "structural", "rebase", "merge", "release"])
 def test_4232_strict_writes_a_stage_start_and_end_of_each_stage_the_plan_rebase_merge_and_release_add(clone, stage):
-    started = event.mark(str(clone), {"issue": "7"}, "stage-start", ["stage=" + stage])
-    ended = event.mark(str(clone), {"issue": "7"}, "stage-end", ["stage=" + stage, "status=1", "secs=3"])
+    started = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-start", ["stage=" + stage])
+    ended = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), "stage-end", ["stage=" + stage, "status=1", "secs=3"])
 
     assert (started, ended) == (0, 0)
 
