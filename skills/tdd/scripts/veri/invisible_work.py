@@ -4,7 +4,7 @@ import re
 import subprocess
 import sys
 
-from entry import no_arguments
+import entry
 from git import GitFailed, git, symref_default
 from git import default_branch as local_default_branch
 from git import out as git_value
@@ -74,7 +74,7 @@ USAGE = "usage: invisible-work.sh"
 
 
 def main(argv):
-    refused = no_arguments(argv, USAGE)
+    refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
     if git("ls-remote", "--heads", "origin", stdout=subprocess.DEVNULL).returncode != 0:
@@ -134,5 +134,4 @@ def report(branches, locals_, issues_text, prs_text):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
