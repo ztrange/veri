@@ -96,8 +96,11 @@ by the steps below. Steps 1 to 7 stay stated here.
    `$S/rebase-onto-default.sh` before its baseline, so the baseline runs on the rebased tip.
    On an exit 0 the first stdout line of `rebase-onto-default.sh` is `<pre-rebase-sha>`, the HEAD
    the branch held before the rebase (`preflight.sh`'s `rebased_from=` line when it ran the rebase). An exit 3 — the branch already contains `origin/<default>` — goes on unchanged. An exit 1 —
-   the rebase conflicted and was aborted, HEAD untouched — goes on from the old base and
-   leaves the conflict to the Draft PR step's `develop-rebase` path.
+   the rebase conflicted and was aborted, HEAD untouched — hands the conflict to the conductor: preflight settles each
+   conflicting file as a `conflict=` line and the HEAD it held as `pre_rebase_sha=`, and `$S/resume-start.sh` resolves
+   them before the next unchecked step runs, as the Draft PR step does: a `develop-rebase` leaf launched through the
+   supervisor, then a blind `verify-rebase`. A resolution not reached within budget resets to `<pre-rebase-sha>` and
+   bails `rebase-unresolved`, a process failure; it is never left for the Draft PR step.
    An exit 0 moved the branch, and is marked in the run log as its own event,
    `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh resume-rebase from=<pre-rebase-sha> rebased="$(git rev-parse HEAD)"`,
    a name nothing the Draft PR step's rebase records shares.

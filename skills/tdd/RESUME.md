@@ -38,7 +38,12 @@ the sub-step its `stopped at` line names. It asks sub-step 2's pending refactor 
 `chore: record the steps the ledger grew before its record (#<n>)`; a pending refactor stops it at 2 with no record
 made, so no commit lands between that step's green commit and its refactor. A stop at 4 after its
 `comment.sh <n> resuming` line exited 0 has already marked the resume and posted the Resuming comment: do not repeat
-them.
+them. When preflight carried a rebase conflict (`pre_rebase_sha=` in `.tdd/issue-<n>-preflight`), it first settles it,
+before reading any sub-step: a `develop-rebase` leaf, then `rebase-onto-default.sh --resolved <onto>` and a blind
+`verify-rebase`, a REJECT relaunched as `revise-rebase` while `REVISE_BUDGET` lasts; a PASS publishes the rebased tip
+and marks `resume-rebase`. Any other end resets to `<pre-rebase-sha>` and runs `$S/bail.sh <n> rebase-unresolved
+rebase` (`no-verdict` when no answer came) naming every conflicting file, its last line `stopped at 4 bailed <cause>`:
+the run has bailed, so end it.
 
 1. Do **not** re-plan — the ledger is the source of truth — save two exceptions: the amended
    criteria are planned with `--planned` in sub-step 3, and a park decision that changes the plan

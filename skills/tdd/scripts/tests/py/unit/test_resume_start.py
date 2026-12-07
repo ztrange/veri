@@ -322,7 +322,7 @@ def test_4389_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(resum
     made = [name for name in fake.names() if name not in ("git", "gh")]
     assert code == 0
     carried_only = {"build-develop-prompt.sh", "rebase-onto-default.sh", "push-branch.sh", "tests-frozen.sh",
-                    "supervise.sh", "run-verdict.sh"}
+                    "supervise.sh", "run-verdict.sh", "run-leaf.sh", "extract-result.sh", "bail.sh"}
     required = [name for name in resume_start.CALLS if name not in carried_only]
     assert set(made) <= set(resume_start.CALLS)
     assert set(required) <= set(made)
@@ -378,31 +378,188 @@ def test_4389_a_failing_git_or_gh_call_is_exit_2_never_its_own_code(resume, fail
             fake.names()[-1]) == (2, True, failing[0])
 
 
-def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_verify_plan(resume):
-    onto, pre = "d" * 40, "e" * 40
+ONTO, PRE = "d" * 40, "e" * 40
+
+
+class Rebase(Fake):
+    """A Fake whose `wait-leaf.sh <leaf>` answers come from <waits>, a {leaf: [code, ...]} each call taking the next
+    (the last kept), and whose verdict-rebase REJECT and develop-rebase report are canned."""
+
+    def __init__(self, answers=None, waits=None, **kw):
+        base = {("git", "rev-parse"): (0, ONTO + "\n"), ("extract-result.sh", None): (0, "REBASE: RESOLVED\n"),
+                ("rebase-onto-default.sh", "--resolved"): (0, BRANCH_BASE + "\n")}
+        base.update(answers or {})
+        super().__init__(base, **kw)
+        self.waits = {leaf: list(codes) for leaf, codes in (waits or {}).items()}
+
+    def __call__(self, name, *args, cwd=None, env=None, **kw):
+        if os.path.basename(name) == "wait-leaf.sh" and args[0] in self.waits:
+            self.calls.append(("wait-leaf.sh", args, cwd, env, kw))
+            codes = self.waits[args[0]]
+            return (codes.pop(0) if len(codes) > 1 else codes[0]), "", ""
+        return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+
+    def launched(self):
+        return [c[1][1] for c in self.calls if c[0] == "detach-leaf.sh"]
+
+    def bails(self):
+        return [c[1][:3] for c in self.calls if c[0] == "bail.sh"]
+
+
+def _carry(resume):
     (resume.wt / ".tdd" / "issue-12-preflight").write_text(
         "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
-        "conflict=a/one.py\nconflict=b/two.md\npre_rebase_sha=%s\n" % (resume.wt, pre))
+        "conflict=a/one.py\nconflict=b/two.md\npre_rebase_sha=%s\n" % (resume.wt, PRE))
+    for leaf in ("develop-rebase", "revise-rebase"):
+        (resume.wt / ".tdd" / ("%s.out" % leaf)).write_text("report\n")
 
-    code, out, err, fake = resume(verify_plan="owed", answers={("git", "rev-parse"): (0, onto + "\n")})
+
+def _note(resume):
+    return (resume.wt / ".tdd" / "resume-rebase-note.md").read_text()
+
+
+def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_verify_plan(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(), verify_plan="owed")
 
     prompts = [c[1] for c in fake.calls if c[0] == "build-develop-prompt.sh"]
-    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
-    assert launched[:1] == ["develop-rebase"]
+    assert fake.launched() == ["develop-rebase", "verdict-rebase", "verdict-plan"]
     assert os.path.basename(fake.call("detach-leaf.sh")[1][0]) == "supervise.sh"
     assert [(p[0], p[1], p[-3], p[-2], p[-1].split()) for p in prompts] == [
-        ("rebase", ".tdd/issue-12-spec.md", onto, pre, ["a/one.py", "b/two.md"])]
+        ("rebase", ".tdd/issue-12-spec.md", ONTO, PRE, ["a/one.py", "b/two.md"])]
 
 
 def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_stopping_on_a_pending_refactor(resume):
-    onto, pre = "d" * 40, "e" * 40
-    (resume.wt / ".tdd" / "issue-12-preflight").write_text(
-        "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
-        "conflict=a/one.py\npre_rebase_sha=%s\n" % (resume.wt, pre))
+    _carry(resume)
     (resume.wt / ".tdd" / "issue-12.md").write_text(LEDGER.replace("⟦criterion 1⟧", "⟦criterion 1⟧ ⟂ refactor pending"))
 
-    code, out, err, fake = resume(answers={("git", "rev-parse"): (0, onto + "\n"),
-                                           ("next-pending-refactor.sh", None): (0, "one ⟦criterion 1⟧\n")})
+    code, out, err, fake = resume(fake=Rebase({("next-pending-refactor.sh", None): (0, "one ⟦criterion 1⟧\n")}))
 
-    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
-    assert (launched, code, out.splitlines()[-1].startswith("stopped at 2 ")) == (["develop-rebase"], 1, True)
+    assert (fake.launched(), code, out.splitlines()[-1].startswith("stopped at 2 ")) == (
+        ["develop-rebase", "verdict-rebase"], 1, True)
+
+
+def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_stopping_on_an_unserved_criterion(
+        resume):
+    _carry(resume)
+    (resume.wt / ".tdd" / "issue-12-spec.md").write_text(SPEC + "- [ ] third\n")
+
+    code, out, err, fake = resume(fake=Rebase())
+
+    assert (fake.launched()[:1], code, out.splitlines()[-1]) == (
+        ["develop-rebase"], 1, "stopped at 3 criterion 3 no ledger step serves")
+
+
+def test_5336_a_resolved_rebase_re_records_the_branch_base_onto_the_default_branch_then_launches_verify_rebase(
+        resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase())
+
+    seq = [(c[0], c[1][:2]) for c in fake.calls if c[0] in ("rebase-onto-default.sh", "detach-leaf.sh")]
+    assert seq[:3] == [("detach-leaf.sh", (fake.call("detach-leaf.sh")[1][0], "develop-rebase")),
+                       ("rebase-onto-default.sh", ("--resolved", ONTO)),
+                       ("detach-leaf.sh", (fake.call("detach-leaf.sh")[1][0], "verdict-rebase"))]
+
+
+def test_5336_verify_rebase_is_launched_blind_through_supervise_before_the_next_unchecked_step_is_picked(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase())
+
+    names = fake.names()
+    verify = next(c[1] for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-rebase")
+    assert os.path.basename(verify[0]) == "supervise.sh"
+    assert [os.path.basename(verify[2])] + list(verify[3:]) == [
+        "run-verdict.sh", "--branch-base", ONTO, "--step", "two ⟦criterion 2⟧", "rebase", ".tdd/issue-12-spec.md",
+        ONTO, PRE]
+    assert names.index("detach-leaf.sh") < names.index("next-unchecked.sh")
+    assert code == 0
+
+
+@pytest.mark.parametrize("answers, waits", [
+    ({("extract-result.sh", None): (0, "REBASE: FAILED\n")}, {}),
+    ({}, {"develop-rebase": [1]}),
+    ({}, {"develop-rebase": [2]}),
+    ({("extract-result.sh", None): (0, "SUMMARY: done\n")}, {})])
+def test_5336_a_develop_rebase_that_does_not_resolve_resets_and_bails_rebase_unresolved_naming_every_file(
+        resume, answers, waits):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(answers, waits))
+
+    assert ("git", ("reset", "--hard", PRE)) in [(c[0], c[1]) for c in fake.calls]
+    assert ("rebase-onto-default.sh", "--resolved") not in [(c[0], c[1][:1][0] if c[1] else None) for c in fake.calls]
+    assert (fake.bails(), fake.launched(), code) == ([("12", "rebase-unresolved", "rebase")], ["develop-rebase"], 1)
+    assert "a/one.py" in _note(resume) and "b/two.md" in _note(resume)
+    assert "next-unchecked.sh" not in fake.names()
+
+
+def test_5336_a_resolved_re_record_that_exits_2_bails_no_verdict_with_no_verify_rebase_and_no_next_step(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase({("rebase-onto-default.sh", "--resolved"): (2, "")}))
+
+    assert (fake.bails(), fake.launched(), code) == ([("12", "no-verdict", "rebase")], ["develop-rebase"], 2)
+    assert "next-unchecked.sh" not in fake.names()
+
+
+def test_5336_an_exit_3_during_a_rebase_leaf_resumes_that_wait_when_called_again_never_the_verdict_plan_path(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(waits={"develop-rebase": [3]}), verify_plan="owed")
+    assert (code, out.splitlines()[-1]) == (3, "waiting on develop-rebase")
+
+    code, out, err, fake = resume(fake=Rebase(waits={"verdict-rebase": [3]}), verify_plan="owed")
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-rebase")
+    assert [c[1][:1] for c in fake.calls if c[0] == "wait-leaf.sh"] == [("develop-rebase",), ("verdict-rebase",)]
+    assert "build-develop-prompt.sh" not in fake.names()
+
+    code, out, err, fake = resume(fake=Rebase(), verify_plan="owed")
+    assert [c[1][:1] for c in fake.calls if c[0] == "wait-leaf.sh"] == [("verdict-rebase",), ("verdict-plan",)]
+    assert (code, fake.launched()) == (0, ["verdict-plan"])
+
+
+def test_5336_a_verify_rebase_pass_publishes_re_records_and_marks_the_rebased_tip_once(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase())
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    assert ("push-branch.sh", ("--rebased-from=" + PRE,)) in calls
+    assert ("tests-frozen.sh", ("rerecord-rebased", ".tdd/issue-12.md", PRE)) in calls
+    assert ("event.sh", ("resume-rebase", "from=" + PRE, "rebased=" + ONTO)) in calls
+    assert (code, fake.bails()) == (0, [])
+
+    code, out, err, fake = resume(fake=Rebase())
+    assert (code, fake.launched(), "push-branch.sh" in fake.names()) == (0, [], False)
+
+
+def test_5336_a_verify_rebase_reject_with_budget_left_relaunches_the_rebase_leaf_with_the_reason(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(waits={"verdict-rebase": [1, 0]}))
+
+    revise = [c[1] for c in fake.calls if c[0] == "build-develop-prompt.sh" and c[1][:1] == ("revise",)]
+    assert fake.launched() == ["develop-rebase", "verdict-rebase", "revise-rebase", "verdict-rebase"]
+    assert [(r[1], r[-1]) for r in revise] == [("rebase", ".tdd/verify-rebase.reason")]
+    assert ("git", "reset") not in [(c[0], c[1][:1][0] if c[1] else None) for c in fake.calls]
+    assert (code, fake.bails()) == (0, [])
+
+
+def test_5336_verify_rebase_rejects_past_the_budget_reset_re_record_the_replaced_base_and_bail_unresolved(
+        resume, monkeypatch):
+    monkeypatch.setenv("REVISE_BUDGET", "1")
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(waits={"verdict-rebase": [1]}))
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    assert fake.launched() == ["develop-rebase", "verdict-rebase", "revise-rebase", "verdict-rebase"]
+    assert calls.index(("git", ("reset", "--hard", PRE))) < calls.index(
+        ("rebase-onto-default.sh", ("--resolved", BRANCH_BASE)))
+    assert (fake.bails(), code, "push-branch.sh" in fake.names()) == ([("12", "rebase-unresolved", "rebase")], 1,
+                                                                        False)
+    assert "a/one.py" in _note(resume) and "b/two.md" in _note(resume)
+
+
+def test_5336_a_verify_rebase_with_no_answer_resets_re_records_and_bails_no_verdict(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(waits={"verdict-rebase": [2]}))
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    assert ("git", ("reset", "--hard", PRE)) in calls
+    assert ("rebase-onto-default.sh", ("--resolved", BRANCH_BASE)) in calls
+    assert (fake.bails(), code) == ([("12", "no-verdict", "rebase")], 2)
