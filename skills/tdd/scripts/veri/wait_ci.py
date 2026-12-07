@@ -37,6 +37,8 @@ from ci_on_pr import (
     pull_request_trigger,
     trigger_lines,
     triggers_on_pull_request,
+    workflow_files,
+    workflow_reference,
 )
 from github import NoAnswer, gh_api, gh_rest_list, pull, run_gh
 from json_documents import documents
@@ -101,12 +103,18 @@ def fall_back(why, ceiling=CEILING):
 
 
 def pull_request_workflow_name():
-    for name in os.listdir(WORKFLOWS):
-        with open(os.path.join(WORKFLOWS, name)) as workflow:
+    """The one workflow triggered on pull_request, as `gh run list --workflow` names it; WorkflowNotFound when none or
+    more than one is, since the mean of another workflow's runs would bound this one's wait."""
+    named = []
+    for file in workflow_files("."):
+        with open(os.path.join(WORKFLOWS, file)) as workflow:
             text = workflow.read()
-        named = re.search(r"^name:\s*(\S.*?)\s*$", text, re.MULTILINE)
         if pull_request_trigger(text):
-            return named.group(1)
+            named.append((file, workflow_reference(text, file)))
+    if len(named) != 1:
+        raise WorkflowNotFound("%d workflows are triggered on pull_request (%s), not one"
+                               % (len(named), ", ".join(file for file, _ in named) or "none"))
+    return named[0][1]
 
 
 def ci_bound(repo, ceiling=CEILING, n=5):
@@ -119,7 +127,7 @@ def ci_bound(repo, ceiling=CEILING, n=5):
                   "--limit", str(n), "--json", "databaseId,conclusion,startedAt,updatedAt", stderr=subprocess.PIPE)
         if run.returncode != 0:
             if "could not find any workflows named" in (run.stderr or ""):
-                raise WorkflowNotFound
+                raise WorkflowNotFound(run.stderr.strip())
             sys.stderr.write(run.stderr or "")
             return fall_back("gh run list could not answer", ceiling)
         pages += run.stdout.rstrip("\n")
@@ -334,7 +342,8 @@ def wait(pr, want, slice_arg, total):
     else:
         try:
             total = ci_bound(repo, ceiling)
-        except WorkflowNotFound:
+        except WorkflowNotFound as lookup:
+            warn("cannot find the pull_request workflow: %s" % lookup)
             return 2
         except Exception:
             print_crash()
