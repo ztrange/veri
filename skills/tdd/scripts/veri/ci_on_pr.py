@@ -10,6 +10,7 @@ import tunables
 WORKFLOWS = ".github/workflows"
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
 ON_KEYS = ("on:", '"on":', "'on':")
+WORKFLOW_LOOKUP_REFUSAL = "cannot find the pull_request workflow"
 
 
 def trigger_lines(text):
