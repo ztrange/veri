@@ -3571,3 +3571,74 @@ def test_main_with_the_total_omitted_exits_2_when_gh_run_list_cannot_find_the_wo
     code, _, _ = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
 
     assert code == 2
+
+
+def listed_workflows(calls):
+    return [re.search(r"--workflow (.+?) --(?:status|event)", c).group(1) for c in calls if c.startswith("gh run list")]
+
+
+@pytest.mark.parametrize("declared, listed", [
+    ('name: "My CI"', "My CI"),
+    ("name: 'My CI'", "My CI"),
+    ("name: My CI", "My CI"),
+    ("", "checks.yml"),
+])
+def test_ci_bound_names_the_pull_request_workflow_without_quotes_or_by_its_file_when_it_has_no_name_issue_5289(
+        monkeypatch, tmp_path, wait_ci, fake_processes, declared, listed):
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "checks.yml").write_text("%s\non: [pull_request]\njobs: {}\n" % declared)
+    monkeypatch.chdir(tmp_path)
+    calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
+
+    wait_ci.ci_bound("o/r")
+
+    assert set(listed_workflows(calls)) == {listed}
+
+
+def test_ci_bound_ignores_a_file_that_is_not_a_workflow_issue_5289(monkeypatch, tmp_path, wait_ci, fake_processes):
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "a-notes.txt").write_text("name: Notes\non: [pull_request]\n")
+    (workflows / "checks.yml").write_text("name: Checks\non: [pull_request]\njobs: {}\n")
+    monkeypatch.chdir(tmp_path)
+    calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
+
+    wait_ci.ci_bound("o/r")
+
+    assert set(listed_workflows(calls)) == {"Checks"}
+
+
+def test_main_with_the_total_omitted_exits_2_naming_both_when_two_workflows_trigger_on_pull_request_issue_5289(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "lint.yml").write_text("name: Lint\non: [pull_request]\njobs: {}\n")
+    (work / ".github" / "workflows" / "test.yml").write_text("name: Test\non: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+    lines = []
+    served(fake_processes, bodies, lambda line: lines.append(line))
+
+    code, _, err = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert (code, "lint.yml" in err and "test.yml" in err, [c for c in lines if c.startswith("gh run list")]) \
+        == (2, True, [])
+
+
+def test_main_with_the_total_omitted_exits_2_when_a_workflow_on_pull_request_has_no_name_and_gh_cannot_find_it_issue_5289(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "checks.yml").write_text("on: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+
+    def run_list(line):
+        if line.startswith("gh run list "):
+            return 1, "", "could not find any workflows named checks.yml\n"
+
+    served(fake_processes, bodies, run_list)
+    code, _, _ = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert code == 2

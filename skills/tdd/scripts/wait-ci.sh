@@ -6,7 +6,7 @@
 #
 # Status: 0 every check completed SUCCESS, NEUTRAL or SKIPPED, not all SKIPPED · 1 a completed check
 # concluded anything else · 2 no answer (bad arguments, a <head-sha> that is not a full 40-hex sha (one stderr line), a read of the checks still failing at the deadline (a rate limit is waited out to its reset when that falls before the deadline, else exit 2 at once; any refused read (PR head, check runs or commit status) whose reset falls past this call's slice end sleeps only to the slice end and exits 3), a 4xx other than
-# 403/429 at once), a
+# 403/429 at once, a workflow lookup that fails: no workflow or several trigger on pull_request, or `gh run list` cannot find it), a
 # check still pending past the deadline an earlier call recorded for the same head commit, or
 # checks never started: still queued VERI_CI_QUEUE_WAIT secs after the first call that saw them
 # queued, or a ready, mergeable PR's head with no check run and no commit status for
@@ -18,7 +18,7 @@
 # The deadline does not run only while every pending check is queued (or the PR reports a
 # head other than <head-sha>). It is recorded in .tdd/ci-deadline-<sha> by the first call
 # where that is not so (a check in progress, no check yet, or only a commit status pending),
-# <total-seconds> after it: default twice the mean of the last 5 CI runs, capped at 600; 540
+# <total-seconds> after it: default twice the mean of the last 5 runs of the workflow triggered on pull_request (found under .github/workflows by its trigger, named by its `name:` or its file name), capped at 600; 540
 # when fewer than 5 exist or gh cannot answer; the slice length when reading them fails
 # otherwise. The first queued sighting is recorded in .tdd/ci-queued-<sha>;
 # the first no-run sighting in .tdd/ci-none-<sha>, inherited by later calls for the same sha and
