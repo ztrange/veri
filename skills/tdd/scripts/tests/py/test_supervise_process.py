@@ -364,7 +364,8 @@ def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_
 RETRY_STUB = """#!/bin/sh
 n=$(ls %(inputs)s | wc -l | tr -d ' ')
 cat >%(inputs)s/input-$n
-if [ "$n" = 0 ]; then
+printf '%%s\\n' "$@" >%(argvs)s/argv-$n
+if [ "$n" -lt %(hangs)s ]; then
   cat %(stream)s
   exec sleep 60
 fi
@@ -372,37 +373,57 @@ exit 0
 """
 
 
-@pytest.mark.process("supervise.sh runs run-leaf.sh over a CLAUDE_BIN stub that streams a tool call, then hangs once")
-@pytest.mark.timeout(60)
-def test_5355_a_killed_stuck_run_leaf_retrys_prompt_names_the_hung_call_and_bounds_it(tmp_path):
+def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None):
+    """supervise.sh over run-leaf.sh with a trailing claude argument, its CLAUDE_BIN stub streaming a `make test`
+    call and hanging on its first `hangs` attempts: `(ran, work, inputs, argvs)`, one input and argv per attempt."""
     work = tmp_path / "work"
     work.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
-    inputs = tmp_path / "inputs"
+    before(work)
+    inputs, argvs = tmp_path / "inputs", tmp_path / "argvs"
     inputs.mkdir()
+    argvs.mkdir()
     stream = tmp_path / "stream.jsonl"
     stream.write_text(
         '{"type":"system","subtype":"init","session_id":"s"}\n'
         '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
         '"input":{"command":"make test"}}]},"session_id":"s"}\n')
     stub = tmp_path / "claude"
-    stub.write_text(RETRY_STUB % {"inputs": inputs, "stream": stream})
+    stub.write_text(RETRY_STUB % {"inputs": inputs, "argvs": argvs, "stream": stream, "hangs": hangs})
     stub.chmod(0o755)
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("write the failing test")
-
-    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", str(SCRIPTS / "run-leaf.sh"), str(prompt)],
-                         cwd=work, capture_output=True, text=True, timeout=40,
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", str(SCRIPTS / "run-leaf.sh"), str(prompt),
+                          "--permission-mode", "bypassPermissions"],
+                         cwd=work, capture_output=True, text=True, timeout=50,
                          env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
-                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
-                              "VERI_POLL": "0.05", "VERI_TOOL_IDLE": "1", "VERI_TIMEOUT": "600",
-                              "VERI_HEARTBEAT": "600", "CLAUDE_BIN": str(stub), "VERI_ISSUE": "5355", "VERI_STEP": "1",
-                              "PYTHONDONTWRITEBYTECODE": "1"})
-    first, retry = ((inputs / f"input-{n}").read_text() for n in (0, 1))
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+                              "VERI_STUCK_RETRIES": str(retries), "VERI_POLL": "0.05", "VERI_TOOL_IDLE": "1",
+                              "VERI_TIMEOUT": "600", "VERI_HEARTBEAT": "600", "CLAUDE_BIN": str(stub),
+                              "VERI_ISSUE": "5355", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+    attempts = range(len(list(inputs.iterdir())))
+    return (ran, work, [(inputs / f"input-{n}").read_text() for n in attempts],
+            [(argvs / f"argv-{n}").read_text().splitlines() for n in attempts])
+
+
+@pytest.mark.process("supervise.sh runs run-leaf.sh over a CLAUDE_BIN stub that streams a tool call, then hangs once")
+@pytest.mark.timeout(60)
+def test_5355_a_killed_stuck_run_leaf_retrys_prompt_names_the_hung_call_and_bounds_it(tmp_path):
+    ran, _, (first, retry), argvs = run_hanging_leaf(tmp_path, retries=1, hangs=1)
     note = retry[len(first):]
 
     assert (first, retry.startswith(first), "Bash: make test" in note, "one test file" in note,
-            "time" in note) == ("write the failing test", True, True, True, True), ran.stderr
+            "time" in note, [a[-2:] for a in argvs]) == (
+        "write the failing test", True, True, True, True, [["--permission-mode", "bypassPermissions"]] * 2), ran.stderr
+
+
+@pytest.mark.process("supervise.sh runs run-leaf.sh over a CLAUDE_BIN stub that streams a tool call, then hangs twice")
+@pytest.mark.timeout(80)
+def test_5355_a_second_killed_stuck_retry_gets_the_original_prompt_and_one_note(tmp_path):
+    ran, _, (first, second, third), _ = run_hanging_leaf(tmp_path, retries=2, hangs=2)
+
+    assert (third.startswith(first), third.count("Your previous attempt was killed as stuck"), third == second) == (
+        True, 1, True), ran.stderr
 
 
 VERDICT_RETRY_STUB = """#!/bin/sh
