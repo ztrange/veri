@@ -508,3 +508,105 @@ def test_5049_a_resume_rebase_over_a_moved_main_pushes_the_rebased_branch_withou
     assert tip != pre
     assert (code, run("rev-parse", "tdd/12-x", cwd=origin).strip(),
             events.is_file() and "push-rejected" in events.read_text()) == (0, tip, False), out + err
+
+
+@pytest.mark.process("preflight then resume-start with git and rebase-onto-default.sh real against a bare origin, the "
+                     "develop-rebase leaf stubbed by a real git rebase that settles the conflict")
+def test_5336_a_landed_blocker_behind_a_conflicting_sibling_is_in_head_before_the_retried_steps_first_leaf(
+        tmp_path, monkeypatch, run_cli):
+    preflight = importlib.import_module("veri.preflight")
+    resume_start = importlib.import_module("veri.resume_start")
+    fused = importlib.import_module("veri.fused")
+    real = importlib.import_module("veri.preflight_support").run_script
+    identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+                "GIT_COMMITTER_EMAIL": "t@example.com"}
+    env = {**os.environ, **identity, "GIT_EDITOR": "true"}
+
+    def run(*args, cwd, check=True):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=check,
+                              timeout=60).stdout
+
+    origin, other = tmp_path / "origin.git", tmp_path / "other"
+    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    run("clone", "-q", str(origin), str(other), cwd=tmp_path)
+    (other / "shared.txt").write_text("base\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
+        run(*args, cwd=other)
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    run("clone", "-q", str(origin), str(wt), cwd=tmp_path)
+    base = run("rev-parse", "HEAD", cwd=wt).strip()
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n")
+    (wt / "shared.txt").write_text("the done step's edit\n")
+    for args in (["checkout", "-q", "-b", "tdd/12-x"], ["add", "-A"], ["add", "-f", ".tdd/issue-12.md"],
+                 ["commit", "-q", "-m", "one (#12)"], ["push", "-q", "-u", "origin", "tdd/12-x"]):
+        run(*args, cwd=wt)
+    pre = run("rev-parse", "HEAD", cwd=wt).strip()
+    (other / "test_blocker.py").write_text("def test_blocker():\n    pass\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "the coverage blocker (#11)"]):
+        run(*args, cwd=other)
+    blocker = run("rev-parse", "HEAD", cwd=other).strip()
+    (other / "shared.txt").write_text("a sibling's edit\n")
+    for args in (["add", "-A"], ["commit", "-q", "-m", "a sibling"], ["push", "-q", "origin", "HEAD:main"]):
+        run(*args, cwd=other)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "handed-back").write_text("")
+
+    def answer(name, *args, cwd=None, env=None):
+        what = os.path.basename(name)
+        if what in ("git", "rebase-onto-default.sh") and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=env)
+        if what == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if what == "detect-test-command.sh":
+            return 0, {"fast": "make unit\n", "all": "make test\n"}.get(args[1], "make test TESTS=$1\n"), ""
+        if what == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        if what == "gh" and args[-1] == ".default_branch":
+            return 0, "main\n", ""
+        if what == "gh" and args[-1] == ".body":
+            return 0, "BODY\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", answer)
+    code, out, err = run_cli(preflight, ["12", "x"], cwd=str(tmp_path), env={**identity, "VERI_ISSUE": "12"})
+    assert "pre_rebase_sha=" + pre in out, out + err
+    assert run("rev-parse", "HEAD", cwd=wt).strip() == pre
+
+    (wt / ".tdd" / "issue-12-run-start").write_text("run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=skip\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("## Acceptance criteria\n\n- [x] first\n- [ ] second\n")
+    calls = []
+
+    def leaf(name, *args, cwd=None, env=None, **kw):
+        what = os.path.basename(name)
+        calls.append((what,) + args[:2])
+        if what in ("git", "rebase-onto-default.sh") and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=env)
+        if what == "detach-leaf.sh" and args[1] == "develop-rebase":
+            run("rebase", "origin/main", cwd=wt, check=False)
+            (wt / "shared.txt").write_text("a sibling's edit\nthe done step's edit\n")
+            run("add", "shared.txt", cwd=wt)
+            run("-c", "core.editor=true", "rebase", "--continue", cwd=wt)
+            (wt / ".tdd" / "develop-rebase.out").write_text("REBASE: RESOLVED\n")
+            return 0, "", ""
+        if what == "extract-result.sh":
+            return 0, "REBASE: RESOLVED\n", ""
+        if what == "gh":
+            return 0, "https://github.com/o/r/pull/77\n", ""
+        if what in ("next-pending-refactor.sh", "stop-requested.sh"):
+            return 3, "", ""
+        if what in ("next-unchecked.sh", "ledger-steps.sh"):
+            return 0, "two ⟦criterion 2⟧\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", leaf)
+    code, out, err = run_cli(resume_start, ["12"], cwd=str(tmp_path), env=identity)
+
+    names = [c[0] for c in calls]
+    assert code == 0, out + err
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", blocker, "HEAD"], cwd=wt, timeout=60).returncode == 0
+    assert (wt / "test_blocker.py").is_file()
+    assert "bail.sh" not in names
+    assert names.index("rebase-onto-default.sh") < names.index("next-unchecked.sh")
