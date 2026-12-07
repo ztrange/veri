@@ -1,12 +1,15 @@
 """preflight's baseline suite tiers and the settled lines it prints once they pass."""
 import json
 import math
+import os
+import re
 import sys
 import time
 
 import github_outage
 import run_dir
 import tunables
+from ci_on_pr import WORKFLOWS, trigger_lines
 from preflight_support import (
     CARRIED,
     call,
@@ -32,14 +35,28 @@ def recorded_green(n, wt, fast, body_file, detect):
     return out.strip() == "skip"
 
 
+def push_workflow_name(wt):
+    root = os.path.join(wt, WORKFLOWS)
+    files = sorted(os.listdir(root)) if os.path.isdir(root) else []
+    for file in files:
+        with open(os.path.join(root, file)) as workflow:
+            text = workflow.read()
+        named = re.search(r"^name:\s*(\S.*?)\s*$", text, re.MULTILINE)
+        if named and any("push" in line for line in trigger_lines(text)):
+            return named.group(1)
+
+
 def ci_green(wt):
-    """Whether CI's `CI` workflow concluded `success` on a `push` of the commit under test. A `pull_request` run
-    reports the PR head's sha but tests the merge commit with its base, so it never vouches for this tree, and while
-    the main working tree's .tdd/github-outage names Actions no run is read."""
+    """Whether CI's workflow triggered on `push` concluded `success` on a `push` of the commit under test. A
+    `pull_request` run reports the PR head's sha but tests the merge commit with its base, so it never vouches for this
+    tree, and while the main working tree's .tdd/github-outage names Actions no run is read."""
     if "Actions" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or []):
         return False
     sha = call("git", "rev-parse", "HEAD", cwd=wt)[1].strip()
-    code, out, _ = call("gh", "run", "list", "--workflow", "CI", "--event", "push", "--commit", sha, "--limit", "1",
+    workflow = push_workflow_name(wt)
+    if workflow is None:
+        return False
+    code, out, _ = call("gh", "run", "list", "--workflow", workflow, "--event", "push", "--commit", sha, "--limit", "1",
                         "--json", "headSha,status,conclusion,event", cwd=wt)
     if code != 0:
         return False

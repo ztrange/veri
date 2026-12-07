@@ -1487,6 +1487,8 @@ def test_4337_a_baseline_skipped_on_cis_word_whose_full_tier_was_waited_on_write
     preflight = importlib.import_module("veri.preflight")
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
+    (wt / ".github" / "workflows").mkdir(parents=True)
+    (wt / ".github" / "workflows" / "checks.yml").write_text("name: Checks\non:\n  push:\n")
     calls = []
     full_waits = iter([3, 0])
 
@@ -1516,6 +1518,7 @@ def test_4337_a_baseline_skipped_on_cis_word_whose_full_tier_was_waited_on_write
     assert (first[0], first[1].splitlines()[-1], second[0]) == (3, "waiting on preflight-full-12", 0)
     assert [a for b, a in calls if b == "detach-command.sh" and a[:2] == ("start", "preflight-fast-12")] == []
     assert [a for b, a in calls if b == "baseline-full-tier.sh" and a[:1] == ("--record-green",)] == []
+    assert {a[a.index("--workflow") + 1] for b, a in calls if b == "gh" and a[:2] == ("run", "list")} == {"Checks"}
 
 
 def test_4337_a_fast_tier_that_ran_and_was_waited_on_to_green_is_recorded(monkeypatch, run_cli, tmp_path):
