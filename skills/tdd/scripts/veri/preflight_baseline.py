@@ -2,14 +2,13 @@
 import json
 import math
 import os
-import re
 import sys
 import time
 
 import github_outage
 import run_dir
 import tunables
-from ci_on_pr import WORKFLOWS, trigger_lines
+from ci_on_pr import WORKFLOWS, trigger_lines, workflow_files, workflow_reference
 from preflight_support import (
     CARRIED,
     call,
@@ -36,14 +35,15 @@ def recorded_green(n, wt, fast, body_file, detect):
 
 
 def push_workflow_name(wt):
-    root = os.path.join(wt, WORKFLOWS)
-    files = sorted(os.listdir(root)) if os.path.isdir(root) else []
-    for file in files:
-        with open(os.path.join(root, file)) as workflow:
+    """The one workflow triggered on `push`, as `gh run list --workflow` names it; None when none or more than one is,
+    since a green run of another workflow would not vouch for the tree's tests."""
+    named = []
+    for file in workflow_files(wt):
+        with open(os.path.join(wt, WORKFLOWS, file)) as workflow:
             text = workflow.read()
-        named = re.search(r"^name:\s*(\S.*?)\s*$", text, re.MULTILINE)
-        if named and any("push" in line for line in trigger_lines(text)):
-            return named.group(1)
+        if any("push" in line for line in trigger_lines(text)):
+            named.append(workflow_reference(text, file))
+    return named[0] if len(named) == 1 else None
 
 
 def ci_green(wt):

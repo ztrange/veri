@@ -2,6 +2,7 @@
 and of the workflows in the current directory."""
 import json
 import os
+import re
 
 import detect_test_command
 import tunables
@@ -23,6 +24,21 @@ def trigger_lines(text):
         indent = depth if line.lstrip(" ").startswith(ON_KEYS) else None
         if indent is not None:
             yield line
+
+
+def workflow_files(root):
+    """The workflow files of <root>'s `.github/workflows`: `.yml` and `.yaml` only, [] when it is absent."""
+    directory = os.path.join(root, WORKFLOWS)
+    return [f for f in os.listdir(directory) if f.endswith(WORKFLOW_SUFFIXES)] if os.path.isdir(directory) else []
+
+
+def workflow_reference(text, file):
+    """What `gh run list --workflow` is given for a workflow: its `name:` without surrounding quotes, else its file
+    name, which is how GitHub names a workflow that declares none."""
+    named = re.search(r"^name:\s*(\S.*?)\s*$", text, re.MULTILINE)
+    if not named:
+        return file
+    return re.sub(r"""^(["'])(.*)\1$""", r"\2", named.group(1))
 
 
 def pull_request_trigger(text):
