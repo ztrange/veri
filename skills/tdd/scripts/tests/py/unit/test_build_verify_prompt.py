@@ -2470,3 +2470,17 @@ def test_main_fills_affected_suites_in_a_verify_template_with_the_absolute_path_
     out, _ = capsysbinary.readouterr()
 
     assert split_closing(out)[0] == f"shared rules\nrun {scripts}/affected-suites.sh HEAD\n".encode()
+
+
+@pytest.mark.parametrize("phase_args", [["green", "t"], ["transform", "t", "0123abc"]], ids=["green", "transform"])
+def test_5363_the_green_and_transform_verifiers_render_a_compound_fast_command_as_one_wrapped_command(
+        tmp_path, capsysbinary, build_verify_prompt, phase_args):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+
+    code = build_verify_prompt.main(["--step", "s", "--fast-cmd", "make unit && a/b", phase_args[0], str(spec),
+                                     *phase_args[1:]])
+    out, err = capsysbinary.readouterr()
+
+    assert (code, err, b" fast '' sh -c 'make unit && a/b'" in out, b" fast '' make unit && a/b" in out) == (
+        0, b"", True, False)
