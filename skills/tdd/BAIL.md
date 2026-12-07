@@ -14,10 +14,12 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   `supervise[verify-<phase>]: killed-stuck` status line), or whose outer `verdict-<phase>`
   supervisor killed it first (`wait-leaf.sh verdict-<phase>` exit **2**, the
   `supervise[verdict-<phase>]: killed-stuck` status line); either kill writes the verdict event
-  `cause=verify-timeout` → **process** failure; its own cause,
+  `cause=verify-timeout`; or a verify leaf that finished with no verdict line after its mutation probe outlived
+  its cap (its stdout carrying `outlived VERI_MUTATION_PROBE_TIMEOUT`; `verify.sh` does not relaunch it and writes
+  that verdict event, and `bail.sh` rewrites a `no-verdict` cause to `verify-timeout` from it, #5352) → **process** failure; its own cause,
   distinct from `no-verdict` (an unparseable answer) and from `killed-stuck` (a developer leaf).
 - `no-verdict` — exit **2** from `verify.sh` / `run-verdict.sh` (a verifier with no verdict:
-  an unparseable answer; a verify leaf killed-stuck bails `verify-timeout` instead),
+  an unparseable answer; a verify leaf killed-stuck, or whose mutation probe outlived its cap, bails `verify-timeout` instead),
   `grade-prose.sh` (the Draft PR regrade), the
   ⟦skill-edit⟧ runner (`skill-edit-step.sh`, a bare exit 2 with no refusal message; one with a
   refusal message is `skill-edit-refused`), `resume-clean.sh`, `rebase-onto-default.sh`,
