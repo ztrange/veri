@@ -13,6 +13,7 @@ import github_queue
 import metrics as metrics_module
 import paths
 import restart_marker
+import run_activity
 import run_dir
 import run_pins
 from ledger import handed_out, is_retired, ledger_steps
@@ -80,7 +81,13 @@ def post_done(issue):
         # run-finished.sh's standing rule: a hand-back counts only while nothing later ended or resumed the run
         standing = standing_mark(event_log.events(".", skip_unreadable=True), (*MARKS, "vish-handback"))
         if standing.get("event") == "vish-handback" and standing.get("outcome") == "pr-ready":
-            done = standing
+            # and, as run_finished.py reads it, only a bailed run's hand-back: a stop or refusal before it is not one
+            if run_activity.state(".") == "bailed":
+                done = standing
+            else:
+                print("comment.sh: the pr-ready vish-handback stands, but the run is not bailed, so it is not done",
+                      file=sys.stderr)
+                return 2
     if done is None:
         print("comment.sh: no done event in .tdd/events.jsonl, so there is no pr-url to post", file=sys.stderr)
         return 2
