@@ -311,3 +311,16 @@ def test_a_refusal_of_a_refused_run_naming_a_different_check_is_recorded_and_pos
         ("preflight-refused", "baseline"),
     ], 1)
     assert "baseline" in posted[0][1]
+
+
+def test_the_preflight_refused_event_carries_the_issue_number(tmp_path, monkeypatch, run_cli):
+    preflight_refused = importlib.import_module("veri.preflight_refused")
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment", lambda number, body: None)
+    main = tmp_path / "main"
+    (main / ".git").mkdir(parents=True)
+
+    code, out, err = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
+
+    events = [json.loads(text) for text in (main / ".tdd" / "wt" / "7" / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert code == 0
+    assert [(e["event"], e.get("issue")) for e in events] == [("preflight-refused", "7")]
