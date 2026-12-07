@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5352
 
-Wall time for the issue: 143 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 869 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 1 s, excluded from it.
 Steps done: 10 of 10 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5357.
 Lane: ready-for-agent:mu
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $14.03 over 190 turns, in 9 sessions, on opus (estimate).
+Conductor own spending: $14.47 over 201 turns, in 9 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 82888 tokens, largest 154028 tokens
 Conductor context: first turn 82887 tokens, largest 122484 tokens
@@ -17,7 +17,7 @@ Conductor context: first turn 82887 tokens, largest 122155 tokens
 Conductor context: first turn 82887 tokens, largest 115720 tokens
 Conductor context: first turn 116114 tokens, largest 123621 tokens
 Conductor context: first turn 82889 tokens, largest 142711 tokens
-Conductor context: first turn 82825 tokens, largest 148870 tokens
+Conductor context: first turn 82825 tokens, largest 161124 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -232,6 +232,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 206 | $0.03 | 138403 |
 | 207 | $0.04 | 139474 |
 | 208 | $0.10 | 148870 |
+| 209 | $0.04 | 149977 |
+| 210 | $0.03 | 150540 |
+| 211 | $0.03 | 150934 |
+| 212 | $0.05 | 153888 |
+| 213 | $0.07 | 158444 |
+| 214 | $0.03 | 158651 |
+| 215 | $0.03 | 159000 |
+| 216 | $0.04 | 159463 |
+| 217 | $0.04 | 160012 |
+| 218 | $0.04 | 160498 |
+| 219 | $0.04 | 161124 |
 
 #### Conductor comments, by family
 
@@ -256,7 +267,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 179 | 12.72 |
+| between | 190 | 13.17 |
 | preflight | 2 | 0.06 |
 | plan | 2 | 0.12 |
 | verify-green | 4 | 0.19 |
@@ -281,6 +292,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | exhausted | 1 | 0 | 0 | 0 | 18 | 15 | 3 | 6 | 1358 | 48028 | 17778 | 0.13 |
 | test-quality | 1 | 0 | 0 | 0 | 13 | 11 | 2 | 4 | 1048 | 26560 | 19360 | 0.06 |
 | branch | 2 | 2 | 0 | 0 | 213 | 25 | 8 | 16 | 2041 | 140056 | 35765 | 0.12 |
+| ci-timeout | 1 | 0 | 0 | 0 | 51 | 28 | 8 | 16 | 2560 | 140850 | 24469 | 0.20 |
 
 #### REJECT outcomes
 
@@ -295,6 +307,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | verifier | claude-sonnet-5-5 | 31 | 27 | 4 | 0 | 2580 | 485 | 132 | 258 | 46576 | 2579077 | 656486 | 2.37 |
 | developer | claude-sonnet-5-5 | 22 | 0 | 0 | 0 | 1223 | 372 | 122 | 230 | 36248 | 2672961 | 507152 | 1.90 |
 | developer | claude-opus-5-5 | 9 | 0 | 0 | 0 | 813 | 189 | 59 | 112 | 20171 | 1276288 | 211868 | 1.37 |
+| adjudicator | claude-opus-5-5 | 1 | 0 | 0 | 0 | 51 | 28 | 8 | 16 | 2560 | 140850 | 24469 | 0.20 |
 
 #### Revise-green, by model
 
@@ -314,6 +327,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | exhausted | 0 | 0.00 | 18 | 0.13 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| ci-timeout | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -329,6 +343,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset and no green `changed` test-run recorded, bounds each run by the 600 s default ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 17 | 7 | 12 | 1553 | 110125 | 39767 | 0.13 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset, bounds each run by the 600 s default when twice the latest green `changed` test-run's seconds is below it ⟦criterion 2⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 39 | 11 | 22 | 3764 | 217250 | 61844 | 0.21 | unknown | unknown | unknown | unknown |  |  | pin |
 | fix the CI failure: skills/tdd/scripts/tests/py/test_events_jsonl_openers.py — FAILED test_no_module_but_event_and_event_log_opens_events_jsonl - AssertionError: assert ['mutation_probe.py'] == [] (mutation_probe.py opens events.jsonl itself instead of through event_log) ⟦ci-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 68 | 26 | 42 | 6493 | 408319 | 102497 | 0.36 | 539 | unknown | 0/5 | nothing-left |  |  | full |
+
+Adjudications: retry 1, bail 0, route 0, unparsed 0
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -376,18 +392,18 @@ Stopped: nothing-structural
 | preflight | 9 | 9 | 0 | 0 | 0 | 0 | 1014 |
 | baseline | 9 | 9 | 0 | 0 | 0 | 0 | 649 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 7 |
-| push | 29 | 29 | 0 | 0 | 0 | 0 | 62 |
+| push | 30 | 30 | 0 | 0 | 0 | 0 | 64 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 11 | 1 | 0 | 0 | 10 | 0 | 22 |
 | refactor-loop | 7 | 7 | 0 | 0 | 0 | 0 | 253 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
-| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 353 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 8 |
+| ci-wait | 3 | 0 | 1 | 1 | 1 | 0 | 965 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 487 | 956 | 171715 | 25160418 | 2158479 | 19.66 (estimate) |
+| total | 495 | 972 | 174275 | 25301268 | 2182948 | 20.30 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -410,3 +426,4 @@ Green rejects by check: 4 4, unnamed 0
 | verifier | claude-sonnet-5-5 | 31 | 571272 | 220809 | 62 |
 | developer | claude-sonnet-5-5 | 25 | 424548 | 142846 | 50 |
 | developer | claude-opus-5-5 | 6 | 112899 | 17832 | 12 |
+| adjudicator | claude-opus-5-5 | 1 | 16544 | 0 | 2 |
