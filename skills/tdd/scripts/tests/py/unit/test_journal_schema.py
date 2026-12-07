@@ -119,3 +119,9 @@ def test_5250_a_mark_at_or_append_at_call_gives_its_kind_and_field_names():
     source = 'event.mark_at(event.RunPlace(d, c), "usage", ["k=v"])\nevent.append_at(p, "bail", ["cause=x"])\n'
 
     assert journal_schema.writer_calls(source) == [(1, "usage", ["k"]), (2, "bail", ["cause"])]
+
+
+def test_5255_the_call_shapes_hold_only_the_run_place_writers():
+    calls = journal_schema.CALLS
+    assert ("event", "mark") not in calls and ("event", "append") not in calls
+    assert ("event", "mark_at") in calls and ("event", "append_at") in calls

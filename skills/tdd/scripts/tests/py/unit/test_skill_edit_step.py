@@ -21,7 +21,7 @@ def skill_edit(tmp_path, monkeypatch):
     """A factory: chdir into tmp_path, write the tree (unit.md, REQUIREMENTS.md, issue.md: `unit`, `listing`,
     `issue`, each None to write no such file), and, unless `stubbed=False`, install the four stubs every run
     of the step needs: `_grade` (`grade`: a (code, text) answered every time, a list of them answered in order,
-    or a callable), `_author` (`author`: an exit code or a callable), `event.append`, and a fake `subprocess`
+    or a callable), `_author` (`author`: an exit code or a callable), `event.append_at`, and a fake `subprocess`
     whose `run` (`run`: a callable, default answering 0 with "abc1234\\n") stands in for git. `author=None` or
     `run=None` leaves that one unstubbed, for a case that fakes `leaf.launch` or uses `fake_processes`, and
     `grade=None` leaves `_grade` unstubbed, for a case that grades through `fake_processes`;

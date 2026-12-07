@@ -6,7 +6,7 @@ from event_roster import SKILLS, documented_events, emitted_events
 JOURNAL = SKILLS / "tdd" / "JOURNAL.md"
 
 
-@pytest.mark.tree_audit("reads every file under skills/ for event.sh call sites and event.mark calls")
+@pytest.mark.tree_audit("reads every file under skills/ for event.sh call sites and event.mark_at calls")
 def test_every_event_emitted_under_skills_is_documented_in_journal_md():
     journal = JOURNAL.read_text(encoding="utf-8") if JOURNAL.is_file() else ""
     emitted = emitted_events()

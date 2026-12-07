@@ -121,7 +121,7 @@ def _is_record_merged(call):
 
 def _line_call(call):
     """The elements of the literal list `event.line([kind, "k=v", …], …)` is given, else None: that call builds a line
-    its caller writes itself, past event.append and its checks."""
+    its caller writes itself, past event.append_at and its checks."""
     func = getattr(call, "func", None)
     if (isinstance(call, ast.Call) and isinstance(func, ast.Attribute) and func.attr == "line"
             and isinstance(func.value, ast.Name) and func.value.id == "event"
