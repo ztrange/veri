@@ -18,6 +18,7 @@ from entry import write
 
 ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
 PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
+XARGS_VALUED = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
 SEPARATORS = "();<>|&"
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 
@@ -36,7 +37,15 @@ def segments(command):
 
 
 def is_root(word):
-    return (word.rstrip("/") or word[:1]) in ROOTS
+    return (os.path.normpath(word).rstrip("/") or "/") in ROOTS
+
+
+def after_xargs(args):
+    """`args` without xargs's leading options, and the value of those that take one."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in XARGS_VALUED else 1
+    return args[i:]
 
 
 def find_paths(args):
@@ -53,8 +62,8 @@ def find_paths(args):
 
 
 def wide(words):
-    while words and (words[0] in PREFIXES or "=" in words[0]):
-        words = words[1:]
+    while words and (words[0] in PREFIXES or "=" in words[0] or words[0] == "xargs"):
+        words = after_xargs(words[1:]) if words[0] == "xargs" else words[1:]
     if not words:
         return False
     name, args = os.path.basename(words[0]), words[1:]

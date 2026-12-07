@@ -63,7 +63,9 @@ def _bash_call(command):
 @pytest.mark.parametrize("command", [
     "/usr/bin/find / -name x", "/usr/bin/locate x", "find /;ls", "find /&&ls", "ls||find /", "ls|find /", "ls;locate x",
     "find -L / -name x", "find . / -name x", "sudo locate x", "env locate x", "FOO=1 find / -name x",
-    "sudo find / -name x", "find ~/ -name x", "find $HOME/ -name x", "find /Users/ -name x", "find // -name x"])
+    "sudo find / -name x", "find ~/ -name x", "find $HOME/ -name x", "find /Users/ -name x", "find // -name x",
+    "find /tmp/../ -name x", "find /tmp/.. -name x", "find /./ -name x", "xargs find /", "ls | xargs find /",
+    "ls | xargs -0 find /", "ls | xargs -n 1 find /", "ls | xargs -I {} find /"])
 def test_main_5269_blocks_a_search_the_first_cut_missed_with_exit_2_and_one_line_telling_the_leaf_to_bail(
         command, run_cli):
     ban = importlib.import_module("veri.leaf_search_ban")
@@ -74,7 +76,8 @@ def test_main_5269_blocks_a_search_the_first_cut_missed_with_exit_2_and_one_line
 
 
 @pytest.mark.parametrize("command", [
-    "git ls-files", "ls /find/x", "find /tmp/find/ -name x", "find . -name /", "find . -name x;ls /", "ls /;find ."])
+    "git ls-files", "ls /find/x", "find /tmp/find/ -name x", "find . -name /", "find . -name x;ls /", "ls /;find .",
+    "find /tmp -name x", "find /tmp/a/.. -name x", "ls | xargs grep find", "ls | xargs -n 1 echo /"])
 def test_main_5269_allows_a_command_that_only_mentions_a_root_or_the_word_find_with_exit_0_and_no_output(
         command, run_cli):
     ban = importlib.import_module("veri.leaf_search_ban")
