@@ -72,7 +72,10 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   has no tools). A `--tools` in the caller's own arguments wins over all three.
   Every `--settings` value in the caller's arguments that is a JSON object is merged into the
   one `--settings` flag it passes `claude`; a value that is not a JSON object (a file path, say)
-  is refused with exit **2**, naming it, before any launch.
+  is refused with exit **2**, naming it, before any launch. Every leaf's merged `--settings` also
+  carries a `PreToolUse` hook matching `Bash` (`veri/leaf_search_ban.py`) that refuses (exit 2, telling
+  the leaf to bail) a filesystem-wide search: a `find` or `fd` from a root such as `/` or `~`, or `locate`
+  or `mdfind`.
   It always sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` in `claude`'s environment, and sets
   `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` to the leaf's effective timeout, the one
   `supervise.sh` enforces (`VERI_TIMEOUT`, else the run's `.tdd/issue-<n>-timeout`, else 900 s),
@@ -141,7 +144,7 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   naming each such commit and file on stdout. Outside a git repository neither gate runs.
   A verifier leaf is launched with the developer's `--tools` list and no `--disallowedTools`; its
   `--settings` carry a `PreToolUse` hook matching `Write|Edit|MultiEdit|NotebookEdit` that blocks
-  such a call (exit 2, saying the verifier may not modify files). A verifier that changes the tree
+  such a call (exit 2, saying the verifier may not modify files). Like every leaf's, they also carry the `Bash` search-ban hook. A verifier that changes the tree
   another way (through `Bash`) is still restored, relaunched and then refused (exit **2**). The
   hook's limits: it bans only those four write tools, a write through `Bash` is caught by the
   tree-change guard inside the repository only, and a hook that outlives the CLI's hook timeout
