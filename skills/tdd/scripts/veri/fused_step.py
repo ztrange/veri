@@ -159,7 +159,8 @@ def refresh(here, record, facts):
         else:
             lines[at] = key + "=" + value
         changed = True
-        if event.mark_at(event.RunPlace(here.wt, {"issue": here.n, "actor": "conductor", "step": facts.get("step", "")}),
+        if event.mark_at(event.RunPlace(here.wt, {"issue": here.n, "actor": "conductor",
+                                                    "step": facts.get("step", "")}),
                          "record-refreshed", ["stage=" + here.stage, "key=" + key, "old=" + old, "new=" + value]):
             raise Stop(here.stage, "record-refreshed event refused", 2)
     if changed:
