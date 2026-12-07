@@ -446,6 +446,41 @@ def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_ar
     assert (ran.returncode, attempts) == (0, [args, args]), ran.stderr
 
 
+SILENT_RETRY_STUB = """#!/bin/sh
+n=$(ls %(inputs)s | wc -l | tr -d ' ')
+cat >%(inputs)s/input-$n
+if [ "$n" = 0 ]; then
+  exec sleep 60
+fi
+exit 0
+"""
+
+
+@pytest.mark.process("supervise.sh runs run-leaf.sh over a CLAUDE_BIN stub that hangs once with no tool call in flight")
+@pytest.mark.timeout(60)
+def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempts_prompt_unchanged(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    stub = tmp_path / "claude"
+    stub.write_text(SILENT_RETRY_STUB % {"inputs": inputs})
+    stub.chmod(0o755)
+    prompt = tmp_path / "prompt.txt"
+    prompt.write_text("write the failing test")
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", str(SCRIPTS / "run-leaf.sh"), str(prompt)],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                              "VERI_POLL": "0.05", "VERI_TOOL_IDLE": "1", "VERI_TIMEOUT": "600",
+                              "VERI_HEARTBEAT": "600", "CLAUDE_BIN": str(stub), "VERI_ISSUE": "5355", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+
+    assert [p.read_text() for p in sorted(inputs.iterdir())] == ["write the failing test"] * 2, ran.stderr
+
+
 @pytest.mark.process("supervise.sh runs a real leaf that outlives the wait the shared helper gives it")
 @pytest.mark.timeout(60)
 def test_2644_a_supervisor_whose_leaf_outlives_the_cases_wait_is_gone_after_the_helper_exits(tmp_path):
