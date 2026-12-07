@@ -409,7 +409,8 @@ def main(argv):
         if err:
             entry.write(sys.stderr, err.removesuffix("\n"))
         no_verdict = code == 2 and "no VERDICT: line found" in err
-        if not no_verdict or relaunches >= retries:
+        probe_timed_out = no_verdict and b"outlived VERI_MUTATION_PROBE_TIMEOUT" in launched.stdout
+        if not no_verdict or probe_timed_out or relaunches >= retries:
             break
         relaunches += 1
         marked = mark(role, "relaunch", "cause=no-verdict")
@@ -420,7 +421,7 @@ def main(argv):
         if surviving[0]:
             code, reason = surviving
     word = {0: "PASS", 1: "REJECT"}.get(code, "malformed")
-    cause = ["cause=no-verdict"] if no_verdict else []
+    cause = ["cause=verify-timeout"] if probe_timed_out else ["cause=no-verdict"] if no_verdict else []
     check = named_check(launched.stdout) if words[0] == "green" else []
     judged = ["tree=" + guard.tree] if guard.tree else []
     marked = mark(role, "verdict", "verdict=" + word, "reason=" + reason.split("\n", 1)[0], *cause, *check, *judged,
