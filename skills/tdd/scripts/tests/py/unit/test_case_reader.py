@@ -280,3 +280,13 @@ def test_file_defines_5224_still_misses_a_commented_out_js_title_after_a_lone_ap
         "const s = 'x';\n")
 
     assert case_reader.file_defines(str(tmp_path / "rx.spec.ts"), "T") is False
+
+
+def test_file_defines_5224_finds_a_js_title_after_a_string_with_an_escaped_quote_before_a_comment_opener(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "esc.spec.ts").write_text(
+        'const a = "a\\"/*";\n'
+        "test('E', () => {});\n"
+        'const b = "*/";\n')
+
+    assert case_reader.file_defines(str(tmp_path / "esc.spec.ts"), "E") is True
