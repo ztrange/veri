@@ -288,6 +288,17 @@ def test_5308_a_graded_twin_step_whose_only_changed_unit_is_its_named_one_is_gra
     assert "- [x] %s ⟂ refactor pending" % twin in (green.wt / ".tdd" / "issue-12.md").read_text()
 
 
+def test_5308_a_graded_twin_step_naming_a_heading_unit_with_spaces_whose_only_changed_unit_it_is_is_graded_then_ticked(green):
+    unit = "skills/tdd/SKILL.md#Green 3: the tick"
+    twin = "pin the tick ⟦graded-twin: %s⟧ ⟦criterion 1⟧" % unit
+    code, out, err, fake = green(step=twin, answers={("graded-changed.sh", None): (1, unit + "\n")})
+
+    names = fake.names()
+    graded = fake.call("grade-prose.sh") if "grade-prose.sh" in names else None
+    assert (code, graded[1][1:] if graded else None) == (0, (unit,))
+    assert names.index("graded-changed.sh") < names.index("grade-prose.sh") < names.index("tick-ledger.sh")
+
+
 def test_5308_a_graded_twin_step_whose_changed_units_include_another_still_stops_at_graded_changed_with_nothing_ticked(green):
     twin = "pin the bail cause ⟦graded-twin: skills/tdd/JOURNAL.md⟧ ⟦criterion 1⟧"
     printed = "skills/tdd/JOURNAL.md\nskills/tdd/SKILL.md\n"

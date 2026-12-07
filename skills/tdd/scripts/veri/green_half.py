@@ -196,7 +196,7 @@ def finish(n, wt, step, values):
     base = fused.checked("3", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
     twin = graded_twin(step)
     code, printed, _ = fused.call(fused.script("graded-changed.sh"), base, cwd=wt)
-    if code == 1 and twin and printed.split() == [twin]:
+    if code == 1 and twin and printed.splitlines() == [twin]:
         grade(wt, twin)
     elif code != 0:
         raise fused.Stop("3", "graded-changed.sh %s exit %d" % (base, code), code)
