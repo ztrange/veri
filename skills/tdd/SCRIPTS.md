@@ -918,7 +918,7 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   commit statuses of the PR's head; given `<head-sha>`, a PR still reporting another head reads
   as pending; a `<head-sha>` that is not a full 40-hex sha exits 2 with one stderr line. `<slice-seconds>` (default and cap 540, or `VERI_CI_CEILING` seconds when that knob is set to a value other than 600) bounds this call; `<total-seconds>` (cap
   600, or `VERI_CI_CEILING` seconds) bounds the whole wait, and when it is not given it is twice the mean of the last 5
-  completed CI runs, capped at that ceiling; 540 (at most the ceiling) when fewer than 5 exist or `gh` cannot answer; the
+  completed runs of the one workflow triggered on `pull_request`, capped at that ceiling; 540 (at most the ceiling) when fewer than 5 exist or `gh` cannot answer; the
   slice length when reading them fails otherwise. The deadline does not run only while every
   pending check is `queued` (none `in_progress`), or the PR reports another head: it is
   recorded in `.tdd/ci-deadline-<sha>`, which later calls inherit, by the first call where that
@@ -934,7 +934,7 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   else reads as pending, never as green or as no checks. **Exit 2** no answer: bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; the call exits 2 at once, naming the rate limit and its reset time, when the reset falls at or past the deadline; a 4xx other than 403 or 429 exits 2 at once), a
   PR with no checks (or only skipped ones) that conflicts with its base branch (stderr says
   `conflicts with its base branch`), a check still pending past the recorded deadline, an
-  unreadable deadline file, or checks that never started — still queued more than
+  unreadable deadline file, a `pull_request` workflow lookup that fails when it is time to bound the wait (none or several workflows triggered on `pull_request`, or `gh` finding no workflow of the discovered name; stderr names them), or checks that never started — still queued more than
   `VERI_CI_QUEUE_WAIT` seconds after the first call that saw them queued, or a ready,
   mergeable PR whose head has stayed none (no check run, no commit status) for
   `VERI_CI_NO_RUN_WAIT` seconds while a `pull_request` workflow exists (stderr names
