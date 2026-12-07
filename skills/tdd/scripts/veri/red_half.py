@@ -100,6 +100,11 @@ def launch_verdict(where, n, wt, settled, step, values):
                  err=".tdd/verify-red.err")
 
 
+def tree_check(where, wt):
+    if [p for p in fused.changed_paths(where, wt) if not p.startswith(".tdd/") and not case_reader.is_test_path(p)]:
+        raise fused.Stop(where, "tree-check", 1)
+
+
 def finish(ctx):
     """Red 2's record and Red 3's comments on the PASS path (RH9-RH12): the frozen tests recorded with the Red case,
     red-setup.sh's record, the tree checked, the Red and verify-red comments, and the settled file."""
@@ -112,8 +117,7 @@ def finish(ctx):
                       values["test_path"], cwd=wt, out=".tdd/verify-red.reason")
         fused.checked("2", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
                       stdin=read(wt, ".tdd/develop-red.out"))
-    if [p for p in fused.changed_paths("3", wt) if not p.startswith(".tdd/") and not case_reader.is_test_path(p)]:
-        raise fused.Stop("3", "tree-check", 1)
+    tree_check("3", wt)
     note = ".tdd/red-half-note.md"
     with open(os.path.join(wt, note), "w") as f:
         f.write(REFRESHED.get(values.get("refresh"), "") + "Prediction matched: verify-red judged the test.\n")
@@ -150,8 +154,7 @@ def develop(n, wt, settled, step):
     refreshed = fused.call(fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt)[0]
     if refreshed == 1:
         raise fused.Stop("1", fused.label("refresh-spec.sh", n, SPEC % n) + " exit 1", 1)
-    if [p for p in fused.changed_paths("1", wt) if not p.startswith(".tdd/") and not case_reader.is_test_path(p)]:
-        raise fused.Stop("1", "tree-check", 1)
+    tree_check("1", wt)
     fused.checked("1", fused.script("build-develop-prompt.sh"), "red", SPEC % n, step, settled["fast_cmd"], cwd=wt,
                   out=".tdd/develop-red.prompt")
     with fused.quiet():
