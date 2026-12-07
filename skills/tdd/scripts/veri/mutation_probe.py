@@ -77,10 +77,11 @@ def without_tree_audits(argument):
 
 
 def latest_green_changed_seconds():
-    """Seconds of the journal's latest green, unreused `changed` test-run, or 0 when there is none."""
+    """Seconds of the journal's latest green, unreused `changed` test-run, or 0 when there is none; an unreadable
+    line is skipped, so a damaged journal never fails the probe."""
     seconds = 0
     try:
-        records = read_events(".tdd/events.jsonl")
+        records = read_events(".tdd/events.jsonl", skip_unreadable=True)
     except OSError:
         return 0
     for record in records:

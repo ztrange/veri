@@ -477,6 +477,43 @@ def test_5352_no_verdict_when_a_leaf_launch_follows_the_verify_timeout_verdict_i
         "event.sh bail cause=no-verdict classification=system"]
 
 
+ANSWERS_5352 = {"ledger-steps.sh current-or-last-done": (0, "3\n", ""),
+                "classify-bail.sh no-verdict": (0, "system\n", ""),
+                "classify-bail.sh verify-timeout": (0, "process\n", "")}
+
+
+@pytest.mark.parametrize("journal", [
+    None,
+    '{"event":"bail","cause":"verify-timeout"}\n',
+], ids=["no-journal", "no-verdict-or-launch-event"])
+def test_5352_no_verdict_with_no_journal_or_no_verdict_or_launch_event_in_it_is_still_recorded_as_no_verdict_system(
+        run_cli, fake_processes, bail, tmp_path, journal):
+    if journal is not None:
+        (tmp_path / ".tdd").mkdir()
+        (tmp_path / ".tdd" / "events.jsonl").write_text(journal)
+    fake = fake_processes.answers(ANSWERS_5352, default=(0, "", ""))
+
+    code, out, err = run_cli(bail, ["7", "no-verdict", "verify-green", "--note-file", "n.md"], cwd=tmp_path)
+
+    assert (code, [c for c in fake.calls if c.startswith("event.sh")]) == (
+        0, ["event.sh bail cause=no-verdict classification=system"]), err
+
+
+def test_5352_an_unreadable_journal_line_is_skipped_and_the_verify_timeout_verdict_before_it_still_rewrites_no_verdict(
+        run_cli, fake_processes, bail, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"launch","role":"verify-green"}\n'
+        '{"event":"verdict","verdict":"malformed","cause":"verify-timeout"}\n'
+        'not json at all\n')
+    fake = fake_processes.answers(ANSWERS_5352, default=(0, "", ""))
+
+    code, out, err = run_cli(bail, ["7", "no-verdict", "verify-green", "--note-file", "n.md"], cwd=tmp_path)
+
+    assert (code, [c for c in fake.calls if c.startswith("event.sh")]) == (
+        0, ["event.sh bail cause=verify-timeout classification=process"]), err
+
+
 def test_an_unopenable_note_path_is_named_on_a_line_with_its_failure_and_both_comments_still_run_ending_exit_0(
         run_cli, fake_processes, bail, tmp_path):
     fake = fake_processes.answers(

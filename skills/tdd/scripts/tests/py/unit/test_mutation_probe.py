@@ -601,3 +601,36 @@ def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_twice_t
     bounds = []
     mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
     assert bounds == [600, 600]
+
+
+@pytest.mark.parametrize("journal", [
+    '{"event":"test-run","tier":"changed","suites":"a","seconds":5000,"status":1}\n'
+    '{"event":"test-run","tier":"changed","suites":"a","seconds":0,"status":0,"reused":1}\n'
+    '{"event":"verdict","tier":"changed","seconds":900,"status":0}\n',
+    'not json at all\n',
+], ids=["no-matching-green-changed-run", "only-an-unreadable-line"])
+def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_the_journal_holds_no_readable_green_changed_run(
+    mutation_probe, monkeypatch, tmp_path, journal
+):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(journal)
+    bounds = []
+    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
+    assert bounds == [600, 600]
+
+
+def test_5352_an_unreadable_journal_line_is_skipped_and_the_green_changed_run_around_it_still_scales_the_bound(
+    mutation_probe, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":450,"status":0}\n'
+        '{"event":"test-run","tier":"chan\n'
+    )
+    bounds = []
+    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
+    assert bounds == [900, 900]

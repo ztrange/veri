@@ -29,7 +29,7 @@ def _valid(argv):
 def _timed_out_verifier(cause):
     if cause != "no-verdict":
         return cause
-    events = event_log.read_events(".tdd/events.jsonl", skip_unreadable=True)
+    events = event_log.events(".", skip_unreadable=True)
     for event in reversed(events):
         if event.get("event") == "launch":
             return cause
