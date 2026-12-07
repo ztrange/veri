@@ -369,6 +369,8 @@ def test_4026_a_record_exit_1_or_2_stops_it_before_any_comment(red, recorded):
 
 @pytest.mark.parametrize("porcelain", [" M src/a.py\n", "?? lib/b.py\n?? tests/test_a.py\n"])
 def test_4026_a_production_path_in_the_tree_stops_it_at_3_tree_check_before_any_comment(red, porcelain):
+    _pid(red, "111\nTue Nov 17 07:00:00 2026\n")
+    red(answers={("wait-leaf.sh", "verdict-red"): (3, "")})
     code, out, err, fake = red(fake=Fake(porcelain=porcelain))
 
     assert (code, out.splitlines()[-1], "comment.sh" in fake.names()) == (1, "stopped at 3 tree-check", False)
