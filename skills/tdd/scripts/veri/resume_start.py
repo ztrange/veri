@@ -62,7 +62,11 @@ def run(n):
     ledger = os.path.relpath(run_dir.ledger(".", n))
     with open(os.path.join(wt, ledger)) as f:
         text = f.read()
-    fused.checked("2", fused.script("next-pending-refactor.sh"), cwd=wt, stdin=text, ok=(3,))
+    code, pending, _ = fused.call(fused.script("next-pending-refactor.sh"), cwd=wt, stdin=text)
+    if code == 0 and "pre_rebase_sha" in settled:
+        develop_rebase(n, wt, settled, preflight, pending.strip())
+    if code != 3:
+        raise fused.Stop("2", "next-pending-refactor.sh exit %d" % code, code)
     if not os.path.exists(os.path.join(wt, added(n))) and grown(wt, ledger):
         record_existing(n, wt, ledger)
     unserved(n, wt, text)

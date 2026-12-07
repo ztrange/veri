@@ -392,3 +392,17 @@ def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_ve
     assert os.path.basename(fake.call("detach-leaf.sh")[1][0]) == "supervise.sh"
     assert [(p[0], p[1], p[-3], p[-2], p[-1].split()) for p in prompts] == [
         ("rebase", ".tdd/issue-12-spec.md", onto, pre, ["a/one.py", "b/two.md"])]
+
+
+def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_stopping_on_a_pending_refactor(resume):
+    onto, pre = "d" * 40, "e" * 40
+    (resume.wt / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
+        "conflict=a/one.py\npre_rebase_sha=%s\n" % (resume.wt, pre))
+    (resume.wt / ".tdd" / "issue-12.md").write_text(LEDGER.replace("⟦criterion 1⟧", "⟦criterion 1⟧ ⟂ refactor pending"))
+
+    code, out, err, fake = resume(answers={("git", "rev-parse"): (0, onto + "\n"),
+                                           ("next-pending-refactor.sh", None): (0, "one ⟦criterion 1⟧\n")})
+
+    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
+    assert (launched, code, out.splitlines()[-1].startswith("stopped at 2 ")) == (["develop-rebase"], 1, True)
