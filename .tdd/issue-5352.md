@@ -9,4 +9,4 @@
 - [x] mutation-probe.sh bounds each run by `VERI_MUTATION_PROBE_TIMEOUT` when it is set explicitly, even below twice the latest green `changed` test-run's seconds ⟦criterion 2⟧
 - [x] mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset and no green `changed` test-run recorded, bounds each run by the 600 s default ⟦criterion 2⟧ ⟂ retired already holds
 - [x] mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset, bounds each run by the 600 s default when twice the latest green `changed` test-run's seconds is below it ⟦criterion 2⟧
-- [x] fix the CI failure: skills/tdd/scripts/tests/py/test_events_jsonl_openers.py — FAILED test_no_module_but_event_and_event_log_opens_events_jsonl - AssertionError: assert ['mutation_probe.py'] == [] (mutation_probe.py opens events.jsonl itself instead of through event_log) ⟦ci-repair⟧ ⟦criterion 2⟧ ⟂ refactor pending
+- [x] fix the CI failure: skills/tdd/scripts/tests/py/test_events_jsonl_openers.py — FAILED test_no_module_but_event_and_event_log_opens_events_jsonl - AssertionError: assert ['mutation_probe.py'] == [] (mutation_probe.py opens events.jsonl itself instead of through event_log) ⟦ci-repair⟧ ⟦criterion 2⟧
