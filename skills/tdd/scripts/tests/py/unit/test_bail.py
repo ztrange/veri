@@ -425,6 +425,23 @@ def test_needs_user_is_taken_as_given_and_the_bail_event_carries_cause_needs_use
         "event.sh bail cause=needs-user classification=process"]
 
 
+def test_5352_no_verdict_after_a_verify_timeout_verdict_with_no_later_launch_is_recorded_as_verify_timeout_process(
+        run_cli, fake_processes, bail, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"launch","role":"verify-green"}\n'
+        '{"event":"verdict","verdict":"REJECT","cause":"verify-timeout"}\n')
+    fake = fake_processes.answers(
+        {"ledger-steps.sh current-or-last-done": (0, "3\n", ""),
+         "classify-bail.sh no-verdict": (0, "system\n", ""),
+         "classify-bail.sh verify-timeout": (0, "process\n", "")}, default=(0, "", ""))
+
+    code, out, err = run_cli(bail, ["7", "no-verdict", "verify-green", "--note-file", "n.md"], cwd=tmp_path)
+
+    assert [c for c in fake.calls if c.startswith("event.sh")] == [
+        "event.sh bail cause=verify-timeout classification=process"]
+
+
 def test_an_unopenable_note_path_is_named_on_a_line_with_its_failure_and_both_comments_still_run_ending_exit_0(
         run_cli, fake_processes, bail, tmp_path):
     fake = fake_processes.answers(
