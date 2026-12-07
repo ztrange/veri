@@ -426,6 +426,17 @@ def test_5355_a_second_killed_stuck_retry_gets_the_original_prompt_and_one_note(
         True, 1, True), ran.stderr
 
 
+@pytest.mark.process("supervise.sh runs run-leaf.sh over a hanging stub where the retry prompt cannot be written")
+@pytest.mark.timeout(60)
+def test_5355_a_retry_prompt_that_cannot_be_written_retries_the_original_command_and_records_its_exit(tmp_path):
+    ran, work, inputs, _ = run_hanging_leaf(
+        tmp_path, retries=1, hangs=1, before=lambda w: (w / ".tdd" / "develop-red.retry-prompt").mkdir(parents=True))
+    warned = [line for line in ran.stderr.splitlines() if "develop-red.retry-prompt" in line]
+
+    assert (ran.returncode, inputs, len(warned), (work / ".tdd" / "develop-red.exit").read_text().strip()) == (
+        0, ["write the failing test"] * 2, 1, "0"), ran.stderr
+
+
 VERDICT_RETRY_STUB = """#!/bin/sh
 n=$(ls %(argvs)s | wc -l | tr -d ' ')
 printf '%%s\\n' "$@" >%(argvs)s/argv-$n
