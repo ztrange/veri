@@ -1238,3 +1238,16 @@ def test_insert_pins_no_owed_unit_that_a_grade_suite_red_names_only_inside_a_lon
     steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
     assert code == 0 and len(steps) == 1
     assert steps[0].startswith("- [ ] fix the full-suite failure: ") and " ⟦suite-repair⟧" in steps[0]
+
+
+def test_5252_flake_returns_the_exit_code_of_the_suite_flake_event_write_when_it_fails(run_cli, tmp_path, monkeypatch):
+    module = importlib.import_module("veri.suite_red_resume")
+    red = tmp_path / "red"
+    red.write_text("backend/a.test.ts — FAIL a\n")
+    alone = tmp_path / "alone-red"
+    alone.write_text("none\n")
+    monkeypatch.setattr(module.event, "append_at", lambda place, name, pairs: 2)
+
+    code, _, _ = run_cli(module, ["flake", "resume", str(red), str(alone)], cwd=tmp_path)
+
+    assert code == 2
