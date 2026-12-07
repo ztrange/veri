@@ -913,9 +913,9 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
 - `$S/wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>` — **wait one bounded slice
   for a PR's checks**, then be called again: *4. Draft PR*'s CI wait. The second form, `wait-ci.sh --fresh-window <head-sha>`, removes `.tdd/ci-deadline-<sha>`, `.tdd/ci-queued-<sha>`, `.tdd/ci-none-<sha>` and `.tdd/ci-head-<sha>` for that sha so the next wait records a fresh deadline and a fresh head wait; it reads no checks and exits 0. Reads the check runs and
   commit statuses of the PR's head; given `<head-sha>`, a PR still reporting another head reads
-  as pending; a `<head-sha>` that is not a full 40-hex sha exits 2 with one stderr line. `<slice-seconds>` (default and cap 540) bounds this call; `<total-seconds>` (cap
-  600) bounds the whole wait, and when it is not given it is twice the mean of the last 5
-  completed CI runs, capped at 600; 540 when fewer than 5 exist or `gh` cannot answer; the
+  as pending; a `<head-sha>` that is not a full 40-hex sha exits 2 with one stderr line. `<slice-seconds>` (default and cap 540, or `VERI_CI_CEILING` seconds when that knob is set to a value other than 600) bounds this call; `<total-seconds>` (cap
+  600, or `VERI_CI_CEILING` seconds) bounds the whole wait, and when it is not given it is twice the mean of the last 5
+  completed CI runs, capped at that ceiling; 540 (at most the ceiling) when fewer than 5 exist or `gh` cannot answer; the
   slice length when reading them fails otherwise. The deadline does not run only while every
   pending check is `queued` (none `in_progress`), or the PR reports another head: it is
   recorded in `.tdd/ci-deadline-<sha>`, which later calls inherit, by the first call where that
@@ -983,7 +983,7 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   doubles the retry sleep; `0` keeps it flat), `VERI_CI_QUEUE_WAIT` (default 3600 s),
   `VERI_CI_NO_RUN_WAIT` (default 600 s, a non-negative whole number; anything else is an
   **exit 2** naming it), `VERI_CI_HEAD_WAIT` (default 600 s, a non-negative whole number; anything
-  else is an **exit 2** before any read, naming it), `VERI_CI_ON_PR` (unset means the target repository's `CLAUDE.md` `veri: ci on pr: 0` or `1` line decides, else checks are expected, unless the detection above finds no
+  else is an **exit 2** before any read, naming it), `VERI_CI_CEILING` (default 600 s, the cap on `<total-seconds>` and the computed total, and on `<slice-seconds>` when set to a value other than 600, which otherwise stays 540; a non-negative whole number, anything else an **exit 2** before any read, naming it and its value), `VERI_CI_ON_PR` (unset means the target repository's `CLAUDE.md` `veri: ci on pr: 0` or `1` line decides, else checks are expected, unless the detection above finds no
   `pull_request` workflow).
   Each wait call marks its run as stage `ci-wait`, one stage run per slice, so a slice that runs out ends with status 3: a `stage-start` before it and a `stage-end` after it whose `status` is its exit code, both carrying the run's issue (`VERI_ISSUE`, else `VERI_STATE_LABEL_ISSUE`, which the conductor exports); run from a main working tree (its `.git` a directory), both lines go to the issue's journal alone, never to that tree's `.tdd/events.jsonl`, which a target may track and preflight would then find dirty (#4866), and with no issue they are written nowhere; a call refused for its arguments, or run where there is no `.tdd/`, is not marked, and a line it cannot write never changes its exit code. The `--fresh-window` form waits for nothing and is not marked.
 - `$S/stop-reason.sh <issue>` — why a run ended with no ✅ Done or ⛔ Bailed comment: the operator's helper. Exit 2 on no argument, an issue with no run under `.tdd/wt`, a missing events log, or a run whose `conductor-<n>.log` has no result record. Nothing in the procedure calls it.
