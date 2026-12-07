@@ -1,0 +1,3 @@
+# Plan for #5368 — SKILL.md has no handling for a red-half tree-check stop: a hand Red relaunches develop-red on uncommitted production code
+
+- [ ] A rule in the Red section of `skills/tdd/SKILL.md#Red — one failing test (developer leaf), then verify-red (blind)` says that after a `stopped at 1 tree-check` or `stopped at 3 tree-check` stop the conductor does not run Red sub-step 1 by hand, and instead either drops the stray production change with `git reset --hard HEAD` and re-calls `run-step.sh <n>`, or bails with a named cause, regraded by the issue's requirement row ⟦skill-edit⟧ ⟦criterion 1⟧
