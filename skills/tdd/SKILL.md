@@ -202,7 +202,8 @@ step takes as a path. A **2** after a kill, by the verifier leaf's own superviso
 (`supervise[verify-<phase>]: killed-stuck`) or by this outer one (`supervise[verdict-<phase>]: killed-stuck`,
 which fires first under the same `VERI_TIMEOUT`), finds the verdict event `cause=verify-timeout` in the journal
 either way: **bail** with cause `verify-timeout`, a **process** failure, while a clean finish with no verdict line stays
-`no-verdict` (see `<base directory>/BAIL.md`).
+`no-verdict`, save one whose mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout):
+`verify.sh` writes `cause=verify-timeout` for it and `bail.sh` records the bail as `verify-timeout` (see `<base directory>/BAIL.md`).
 
 Supervising that wrapper gives the wait a second way to end, and it is the one a developer
 leaf's **2** already means: `wait-leaf.sh verdict-<phase>` also exits **2** when that
@@ -782,7 +783,9 @@ Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<i
      **bails** with cause `verify-timeout`, a **process** failure; any other exit 2 (an unparseable answer)
      **bails** as a system failure (`no-verdict`), not a clean process stop (see `<base directory>/BAIL.md`). `verify.sh`
      already relaunched a verifier that exited cleanly with no verdict, up to `VERI_NO_VERDICT_RETRIES` times
-     (default 1, ADR-0020), so exit 2 arrives only once that budget is spent: never relaunch it from the conductor.
+     (default 1, ADR-0020), so exit 2 arrives only once that budget is spent, save a verifier whose mutation probe
+     outlived its cap, which `verify.sh` does not relaunch (a rerun repeats the timeout; `cause=verify-timeout`):
+     never relaunch it from the conductor.
 
 #### Green — minimum implementation (developer leaf), then verify-green (blind)
 

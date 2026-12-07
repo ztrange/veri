@@ -40,7 +40,8 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
 
 - `killed-stuck`: killed-stuck;
 - `no-verdict`: the no-verdict budget;
-- `verify-timeout`: a verifier killed-stuck after its stuck-retry budget, a `process` bail, never
+- `verify-timeout`: a verifier killed-stuck after its stuck-retry budget, or one that finished with no verdict after
+  its mutation probe outlived its cap (#5352), a `process` bail, never
   `transient`: its commands do not finish in the time the verifier is given, so a resume repeats the kill;
 - `revise-exhausted`: revise-exhausted (`REVISE_BUDGET`, or a ⟦skill-edit⟧ step's budget);
 - `needs-user` with `classification` `process`: a ledger question. Quote it from that run's
