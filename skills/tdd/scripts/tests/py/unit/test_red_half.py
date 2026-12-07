@@ -557,14 +557,17 @@ def test_4026_every_inner_call_in_the_ordered_list_is_a_script_the_red_section_n
 
 
 def test_4026_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(red):
-    red_half = importlib.import_module("veri.red_half")
+    expected = ("refresh-spec.sh", "build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
+                "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh",
+                "red-divergence.sh", "unreplaced-cases.sh", "tests-frozen.sh", "event.sh", "run-verdict.sh",
+                "red-setup.sh", "comment.sh")
     code, out, err, fake = red(step=REPLACES)
 
     made = [c[0] for c in fake.calls if c[0] != "git"]
     made += [os.path.basename(a) for c in fake.calls if c[0] == "detach-leaf.sh" for a in c[1] if a.endswith(".sh")]
     assert code == 0
-    assert set(made) | {"event.sh"} == set(red_half.CALLS)
-    firsts = [made.index(name) for name in red_half.CALLS if name in made and name not in (
+    assert set(made) | {"event.sh"} == set(expected)
+    firsts = [made.index(name) for name in expected if name in made and name not in (
         "supervise.sh", "run-leaf.sh", "run-verdict.sh")]
     assert firsts == sorted(firsts)
 
