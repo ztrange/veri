@@ -42,8 +42,8 @@ def record(n):
     if step is None:
         sys.stderr.write("red-setup: the ledger of #%s has no current step\n" % n)
         return 2
-    return event.mark(".", event.context(tunables.with_values(VERI_ISSUE=n, VERI_STEP=step.text)), "red-setup",
-                      ["count=%d" % int(found.group(1)), "what=" + found.group(2)])
+    return event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n, VERI_STEP=step.text))),
+                         "red-setup", ["count=%d" % int(found.group(1)), "what=" + found.group(2)])
 
 
 def worst(n, owed):
