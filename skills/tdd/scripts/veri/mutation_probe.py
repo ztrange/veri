@@ -1,5 +1,6 @@
 """mutation-probe.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import json
 import os
 import re
 import signal
@@ -76,6 +77,21 @@ def without_tree_audits(argument):
     return prefix + " ".join(kept) if kept else argument
 
 
+def latest_green_changed_seconds():
+    """Seconds of the journal's latest green, unreused `changed` test-run, or 0 when there is none."""
+    seconds = 0
+    try:
+        lines = Path(".tdd/events.jsonl").read_text().splitlines()
+    except OSError:
+        return 0
+    for text in lines:
+        record = json.loads(text)
+        if record.get("event") == "test-run" and record.get("tier") == "changed":
+            if record.get("status") == 0 and not record.get("reused"):
+                seconds = record["seconds"]
+    return seconds
+
+
 def run_both_bounded(control_fails, mutated_run):
     """The mutated run's result, or None, an exit 2, when the control run failed or either run outlived the bound."""
     knob = "VERI_MUTATION_PROBE_TIMEOUT"
@@ -84,6 +100,7 @@ def run_both_bounded(control_fails, mutated_run):
         sys.stderr.write(f"{MESSAGE_PREFIX}{knob} must be a whole number >= 1, not {raw}\n")
         return None
     bound = int(raw)
+    bound = max(bound, 2 * latest_green_changed_seconds())
     run = "control"
     try:
         if control_fails(bound):

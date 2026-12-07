@@ -555,3 +555,21 @@ def test_5185_probe_control_run_drops_the_tree_audits_when_no_green_record_holds
     code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", *command])
     audit_free = ["make", "test", f"TESTS={tests}/unit/test_session_cost.py {tests}/test_session_cost_process.py"]
     assert (code, fake.argvs) == (0, [audit_free, audit_free]), err
+
+
+def test_5352_with_the_probe_timeout_unset_the_bound_is_twice_the_latest_unreused_green_changed_run_above_600_seconds(
+    mutation_probe, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":900,"status":0}\n'
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":400,"status":0}\n'
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":0,"status":0,"reused":1}\n'
+        '{"event":"test-run","tier":"fast","suites":"","seconds":2000,"status":0}\n'
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":5000,"status":1}\n'
+    )
+    bounds = []
+    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
+    assert bounds == [800, 800]
