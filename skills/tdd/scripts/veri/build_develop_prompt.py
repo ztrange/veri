@@ -12,7 +12,6 @@ import paths
 import run_line
 import tidy_first
 import tunables
-from entry import write
 from ledger import INTERFACE_PHASES, carries_mark, trailing_markers
 from prompt_template import (
     IncludeRefused,
@@ -347,7 +346,7 @@ def main(argv):
         if parsed.usage:
             entry.refuse(parsed.message, usage=USAGE)
         else:
-            write(sys.stderr, parsed.message, before=False, after=False)
+            entry.write(sys.stderr, parsed.message, before=False, after=False)
         return parsed.code
     sys.stdout.buffer.write(parsed + b"\n")
     return 0

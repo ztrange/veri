@@ -9,8 +9,8 @@ import os
 import re
 import sys
 
+import entry
 from case_reader import file_defines
-from entry import no_arguments
 from report import report_values
 
 # The ASCII whitespace a marker's value is stripped of, the C locale's: a no-break space is kept.
@@ -135,7 +135,7 @@ def main(argv):
         return step_ahead(argv[1])
     if argv == ["--fix"]:
         return fix()
-    refused = no_arguments(argv, USAGE)
+    refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
     lines = _lines()
@@ -158,5 +158,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

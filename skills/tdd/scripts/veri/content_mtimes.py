@@ -4,8 +4,8 @@ import hashlib
 import os
 import sys
 
+import entry
 import git
-from entry import no_arguments, write
 
 USAGE = "usage: content_mtimes.py"
 # Every stamp lies between 2001-09-09 and 2010-01-04: in the past, so the leg's record of a .pyc never takes its
@@ -23,12 +23,12 @@ def stamp(data):
 
 
 def main(argv):
-    refused = no_arguments(argv, USAGE)
+    refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
     top = git.git("rev-parse", "--show-toplevel", capture_output=True, text=True)
     if top.returncode != 0:
-        write(sys.stderr, "content_mtimes: not inside a git working tree; changed no file.")
+        entry.write(sys.stderr, "content_mtimes: not inside a git working tree; changed no file.")
         return 2
     root = top.stdout.rstrip("\n")
     listed = git.git("ls-files", "-z", cwd=root, capture_output=True, check=True).stdout
@@ -43,5 +43,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
