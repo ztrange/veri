@@ -2371,3 +2371,15 @@ def test_post_and_record_returns_the_exit_code_of_the_comment_event_write_when_i
 
     assert code == 2
     assert written == [("comment", ["kind=step-done", "url=https://github.com/o/r/issues/7#issuecomment-1"])]
+
+
+def test_queue_returns_the_exit_code_of_the_comment_queued_event_write_when_it_fails(monkeypatch, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    monkeypatch.setattr(comment.github_queue, "queue_comment", lambda top, issue, kind, body: "k1")
+    written = []
+    monkeypatch.setattr(comment.event, "append_at", lambda place, name, fields: written.append((name, fields)) or 2)
+
+    code = comment.queue(str(tmp_path), "7", "step-done", "### ✅ Step done\n")
+
+    assert code == 2
+    assert written == [("comment-queued", ["kind=step-done", "key=k1"])]
