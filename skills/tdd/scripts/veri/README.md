@@ -345,13 +345,6 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `origin_slug(clone)`: `(owner, repo)` of a clone's `origin` remote, read from its git config without a process; `None` when the config is unreadable or names none.
 - `journals(who="status.sh")`: `(path, events)` of every shared journal beside the main tree's, sorted by path; a torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`. `run_name(path)`: the run a journal's path names, `#<n>`. `state_labels(event, issue)`: mirrors a bail, resume or start onto the issue's labels.
 
-## event_fields
-- `escape(value)`: the bytes of `value` as the inside of an ASCII JSON string.
-- `structural_pass_refusal(args)`: why a `structural-pass` event's `key=value` byte arguments are refused (bytes), or `None`.
-- `read_bytes(path)`: the file's bytes, `b""` when it cannot be read.
-- `journal_marks(path)`: the JSON objects of a journal's lines, in order, unreadable lines skipped.
-- `done_fields(path, ts, awake)`: the `wall_seconds`, `awake_seconds` and `lane` fields of a `done` or `metrics-cut` event, read from the journal at `path`.
-
 ## event_log
 - `path(run)`: the journal of a run directory, `<run>/.tdd/events.jsonl`.
 - `events(run, *kinds, skip_unreadable=False, errors="replace")`: the events of those kinds (all when none), in order; `[]` when the run has no journal; ValueError on an unreadable line unless skipped.
