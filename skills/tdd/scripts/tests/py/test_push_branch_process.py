@@ -390,3 +390,13 @@ def test_a_failed_push_leaves_the_lease_so_the_next_push_with_origin_back_replac
 
     assert (failed[0], lease_after_failure, remote_after_failure) == (0, pre, pre)
     assert (pushed[0], remote_at(remote), lease.exists()) == (0, git(repo, "rev-parse", "HEAD"), False)
+
+
+@pytest.mark.process("push-branch.sh refusing an unknown argument as a real process")
+def test_push_branch_sh_hands_its_arguments_to_main(tmp_path):
+    ran = subprocess.run([str(SCRIPTS / "push-branch.sh"), "--bogus"], cwd=tmp_path,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    assert (ran.returncode, ran.stdout) == (2, "")
+    assert ran.stderr == ("push-branch.sh: the only argument is --rebased-from=<sha>, got '--bogus'\n"
+                          "usage: push-branch.sh [--rebased-from=<sha>]\n")
