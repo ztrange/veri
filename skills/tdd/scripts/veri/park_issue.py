@@ -200,7 +200,8 @@ def record_park(number, cause, blocker, question):
         sys.stderr.write("park-issue.sh: cannot write the park line: no journal for #%s, as %s has no origin remote\n"
                          % (number, top or "the working directory, outside a git repository,"))
         return
-    event.mark_at(event.RunPlace(top, event.context(tunables.with_values(VERI_ISSUE=number)), journal_only_on_main=True),
+    event.mark_at(event.RunPlace(top, event.context(tunables.with_values(VERI_ISSUE=number)),
+                                 journal_only_on_main=True),
                   "park",
                   ["cause=" + cause, "blocked_by=" + ",".join(blocker or []), "question=" + ("yes" if question else "no")])
 
