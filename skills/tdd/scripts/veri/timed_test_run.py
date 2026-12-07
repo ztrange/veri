@@ -122,7 +122,8 @@ def record_run(top, key, suites, sha, printed, code, seconds, ended):
         if after and (after == sha or green_record.only_adds(top, sha, after)):
             green_record.write(top, key, after, printed, sha)
     place = event.RunPlace("", event.context(tunables.environment()))
-    event.mark_at(place, "test-run", [f"tier={tier}", f"suites={suites}", f"seconds={seconds}", f"status={code}"], ended)
+    event.mark_at(place, "test-run",
+                  [f"tier={tier}", f"suites={suites}", f"seconds={seconds}", f"status={code}"], ended)
     if tier in ("fast", "all"):
         idle = ceiling.read_idle(tier)
         if idle is not None and seconds > 2 * idle:
