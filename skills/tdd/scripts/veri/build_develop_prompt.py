@@ -246,8 +246,8 @@ def render(parsed, chosen):
                             "PRE_EXISTING_RED"), b"")
     for name, value in zip(names[3:], args[3:], strict=False):
         if name in ARGUMENT_PLACEHOLDERS:
-            values[ARGUMENT_PLACEHOLDERS[name]] = os.fsencode(
-                f"sh -c {shlex.quote(value)}" if re.search(r"&&", value) else value)
+            wrap = name == "<fast-cmd>" and re.search(r"[;&|\n]", value)
+            values[ARGUMENT_PLACEHOLDERS[name]] = os.fsencode(f"sh -c {shlex.quote(value)}" if wrap else value)
     if phase == "test-quality":
         values["TEST_FILES"] = os.fsencode(_bullets(args[3:]).lstrip("\n"))
     if phase == "red-supersede":
