@@ -132,7 +132,7 @@ def flake(at, red_file, alone_file):
         return 1
     if not text:
         return 1
-    return event.append("", {}, "suite-flake", ["at=" + at, "files=" + ",".join(text)])
+    return event.append_at(event.RunPlace("", {}), "suite-flake", ["at=" + at, "files=" + ",".join(text)])
 
 
 def git_lines(*args):
