@@ -563,3 +563,33 @@ def test_5336_a_verify_rebase_with_no_answer_resets_re_records_and_bails_no_verd
     assert ("git", ("reset", "--hard", PRE)) in calls
     assert ("rebase-onto-default.sh", ("--resolved", BRANCH_BASE)) in calls
     assert (fake.bails(), code) == ([("12", "no-verdict", "rebase")], 2)
+
+
+def test_5336_a_revise_rebase_that_fails_resets_re_records_the_replaced_base_and_bails_unresolved(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(waits={"verdict-rebase": [1], "revise-rebase": [1]}))
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    assert fake.launched() == ["develop-rebase", "verdict-rebase", "revise-rebase"]
+    assert ("git", ("reset", "--hard", PRE)) in calls
+    assert ("rebase-onto-default.sh", ("--resolved", BRANCH_BASE)) in calls
+    assert (fake.bails(), code, "push-branch.sh" in fake.names()) == ([("12", "rebase-unresolved", "rebase")], 1,
+                                                                        False)
+
+
+def test_5336_a_verify_rebase_pass_whose_frozen_tests_need_no_re_record_still_settles_the_rebased_tip(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (3, "")}))
+
+    assert (code, fake.bails()) == (0, [])
+    assert (resume.wt / ".tdd" / "issue-12-resume-rebased").read_text().strip() == PRE
+
+
+@pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
+                                     ("build-develop-prompt.sh", "rebase")])
+def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase({failing: (2, "")}))
+
+    assert (code, fake.launched(), fake.bails()) == (2, [], [])
+    assert out.splitlines()[-1].startswith("stopped at 4 ")
