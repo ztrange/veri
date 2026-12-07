@@ -406,4 +406,4 @@ def test_5211_event_sh_merged_writes_through_one_record_merged_call_with_the_iss
 
 
 def test_5255_event_defines_no_six_parameter_append_or_mark():
-    assert not hasattr(event, "append") and not hasattr(event, "mark")
+    assert not {"append", "mark"} & set(dir(event))
