@@ -122,6 +122,15 @@ def test_5354_a_fast_command_holding_any_shell_operator_reaches_the_green_prompt
     assert shlex.split(rest[:rest.index("'", rest.index("'") + 1) + 1]) == ["sh", "-c", fast]
 
 
+def test_5354_a_wrapped_fast_command_holding_quotes_and_dollars_splits_back_to_itself(bdp, spec):
+    fast = "pytest -k 'a or b' && echo \"$HOME\" && make lint"
+
+    text = rendered(bdp, ["green", spec, "the step", "make test", "t/test_x.py", "test_x", fast]).decode()
+
+    line = next(ln for ln in text.splitlines() if " fast '' " in ln)
+    assert shlex.split(line.split(" fast '' ", 1)[1]) == ["sh", "-c", fast]
+
+
 def test_5354_a_case_holding_and_and_reaches_the_red_repair_prompt_verbatim(bdp, spec, tmp_path):
     report = tmp_path / "green.out"
     report.write_bytes(b"WRONG_TEST: it asserts the old thing\n")
