@@ -105,3 +105,7 @@ def test_pull_request_trigger_is_false_for_an_on_block_naming_pull_request_only_
     text = "on:\n  workflow_run: # not a pull_request trigger\n    workflows: [A]\n"
 
     assert ci_on_pr.pull_request_trigger(text) is False
+
+
+def test_pull_request_trigger_reads_an_on_block_past_a_full_line_comment_at_the_on_keys_own_depth_issue_5351(ci_on_pr):
+    assert ci_on_pr.pull_request_trigger("on:\n# note\n  pull_request:\n") is True
