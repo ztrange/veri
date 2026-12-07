@@ -3642,3 +3642,15 @@ def test_main_with_the_total_omitted_exits_2_when_a_workflow_on_pull_request_has
     code, _, _ = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
 
     assert code == 2
+
+
+def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_when_another_mentions_it_only_in_an_on_block_comment_issue_5351(
+        tmp_path, monkeypatch, wait_ci):
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "a.yml").write_text("name: A\non:\n  pull_request:\njobs: {}\n")
+    (workflows / "b.yml").write_text(
+        "name: B\non:\n  # A pull_request run presents a subject\n  workflow_run:\n    workflows: [A]\njobs: {}\n")
+    monkeypatch.chdir(tmp_path)
+
+    assert wait_ci.pull_request_workflow_name() == "A"
