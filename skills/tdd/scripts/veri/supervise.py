@@ -774,6 +774,23 @@ def launch_plan(argv):
                   Watch(watched, timeout, heartbeat, poll, kill_poll, tool_idle))
 
 
+def retry_command(name, cmd, log):
+    """`cmd`, a `run-leaf.sh <prompt-file>` launch, with its prompt file swapped for `.tdd/<name>.retry-prompt`: the
+    original prompt plus a note naming the tool call in flight when the last attempt was killed-stuck, so the retry
+    does not hang on the same unbounded call again."""
+    tool = log_in_flight_tool(log)
+    if not tool:
+        return cmd
+    with open(cmd[1]) as f:
+        prompt = f.read()
+    note = (f"Your previous attempt was killed as stuck while this tool call was in flight: "
+            f"{tool}. Do not repeat it unbounded: run one test file at a time, time-limited.")
+    retry = run_dir.run_file("", f"{name}.retry-prompt")
+    with open(retry, "w") as f:
+        f.write(f"{prompt}\n\n{note}\n")
+    return [cmd[0], retry, *cmd[2:]]
+
+
 def main(argv):
     ignored = {sig for sig in TRAPPED if signal.getsignal(sig) is signal.SIG_IGN}
     if signal.SIGINT not in ignored:
@@ -796,8 +813,9 @@ def main(argv):
     preexec = leaf_dispositions(ignored)
     trap(holder, exitfile, kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
     tries = 0
+    launch = cmd
     while True:
-        status, reason, rc, a0 = attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch)
+        status, reason, rc, a0 = attempt_once(holder, name, launch, log, rcfile, leaf_env, preexec, watch)
         if status != "killed-stuck":
             break
         preserve_killed_attempt(name, tries + 1, leaf_env)
@@ -806,6 +824,7 @@ def main(argv):
         tries += 1
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
+        launch = retry_command(name, cmd, log)
     if production is not None:
         restore_production_files(production, role, leaf_env, name)
     drop_records(role, leaf_env, name)
