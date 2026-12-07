@@ -15,7 +15,7 @@ ON_KEYS = ("on:", '"on":', "'on':")
 def trigger_lines(text):
     indent = None
     for line in text.splitlines():
-        if not line.strip():
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
         depth = len(line) - len(line.lstrip(" "))
         if indent is not None and depth > indent:
