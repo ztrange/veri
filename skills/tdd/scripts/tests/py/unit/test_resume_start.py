@@ -435,8 +435,8 @@ def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_st
 
     code, out, err, fake = resume(fake=Rebase({("next-pending-refactor.sh", None): (0, "one ⟦criterion 1⟧\n")}))
 
-    assert (fake.launched(), code, out.splitlines()[-1].startswith("stopped at 2 ")) == (
-        ["develop-rebase", "verdict-rebase"], 1, True)
+    assert (fake.launched(), code, out.splitlines()[-1].split()[:3]) == (
+        ["develop-rebase", "verdict-rebase"], 1, ["stopped", "at", "2"])
 
 
 def test_5336_a_carried_resume_rebase_conflict_launches_develop_rebase_before_stopping_on_an_unserved_criterion(
