@@ -207,3 +207,12 @@ def test_worst_exiting_3_drops_the_testability_row_an_earlier_run_recorded_and_k
 
     assert _worst(run_cli, red_setup, tmp_path, env={"VERI_SETUP_THRESHOLD": "5"}) == (
         3, "", "### step one\n- extract the shared partial\n")
+
+
+def test_5252_record_returns_the_exit_code_of_the_red_setup_event_write_when_it_fails(
+        tmp_path, run_cli, red_setup, monkeypatch):
+    monkeypatch.setattr(red_setup.event, "mark_at", lambda place, name, pairs: 2)
+
+    code, _, _ = run_cli(red_setup, ["record", "7"], stdin=REPORT, cwd=_run(tmp_path))
+
+    assert code == 2

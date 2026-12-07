@@ -229,3 +229,17 @@ def test_reorder_ledger_steps_3338_shim_header_states_it_does_not_commit_from_it
     exit_at = next(i for i, line in enumerate(header) if line.startswith("# Exit"))
 
     assert any("does not commit" in line for line in header[exit_at:])
+
+
+def test_5252_reroute_later_returns_the_exit_code_of_the_reroute_event_write_when_it_fails(
+        tmp_path, run_cli, reorder, monkeypatch):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    ledger = tdd / "issue-5252.md"
+    ledger.write_text("# Plan for #5252\n\n- [ ] alpha step\n- [ ] bravo step\n")
+    monkeypatch.setattr(reorder.event, "mark_at", lambda place, name, pairs: 2)
+
+    code, _, _ = run_cli(reorder, ["--reroute-later", str(ledger), "bravo", "before", "alpha"],
+                         env={"VERI_ISSUE": "5252", "VERI_STEP": "alpha step"})
+
+    assert code == 2
