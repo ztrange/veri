@@ -587,3 +587,17 @@ def test_5352_an_explicit_probe_timeout_bounds_each_run_even_below_twice_the_lat
     bounds = []
     mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
     assert bounds == [100, 100]
+
+
+def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_twice_the_latest_green_changed_run_is_below_it(
+    mutation_probe, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":250,"status":0}\n'
+    )
+    bounds = []
+    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
+    assert bounds == [600, 600]

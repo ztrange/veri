@@ -8,4 +8,4 @@
 - [x] mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset, bounds each run by twice the seconds of the run's latest green `changed` test-run that ran (not reused) when that is above the 600 s default ⟦criterion 2⟧
 - [x] mutation-probe.sh bounds each run by `VERI_MUTATION_PROBE_TIMEOUT` when it is set explicitly, even below twice the latest green `changed` test-run's seconds ⟦criterion 2⟧
 - [x] mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset and no green `changed` test-run recorded, bounds each run by the 600 s default ⟦criterion 2⟧ ⟂ retired already holds
-- [ ] mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset, bounds each run by the 600 s default when twice the latest green `changed` test-run's seconds is below it ⟦criterion 2⟧
+- [x] mutation-probe.sh, with `VERI_MUTATION_PROBE_TIMEOUT` unset, bounds each run by the 600 s default when twice the latest green `changed` test-run's seconds is below it ⟦criterion 2⟧
