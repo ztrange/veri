@@ -126,6 +126,52 @@ def test_verify_sh_red_whose_lint_gate_fails_on_its_tree_but_passes_without_it_e
 
 
 @pytest.mark.process("verify.sh red run as a real shim over veri/verify.py in a throwaway git repo whose"
+                     " VERI_TEST_CMD chains a typecheck gate and a real test runner, around a stub claude")
+def test_red_gate_still_refuses_ts2307_with_another_error(tmp_path):
+    with_origin_head(tmp_path)
+    identity = {"GIT_AUTHOR_NAME": "veri", "GIT_AUTHOR_EMAIL": "veri@example.test",
+                "GIT_COMMITTER_NAME": "veri", "GIT_COMMITTER_EMAIL": "veri@example.test",
+                "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def commit(message):
+        for argv in (["add", "-A"], ["commit", "-q", "-m", message]):
+            subprocess.run(["git", "-C", str(tmp_path), *argv], check=True, env={**os.environ, **identity})
+
+    (tmp_path / "src").mkdir()
+    (tmp_path / "spec.md").write_text("the behavior spec\n")
+    (tmp_path / ".gitignore").write_text(".tdd/\n")
+    (tmp_path / "typecheck.sh").write_text(
+        "if [ -e src/a.test.ts ]; then\n"
+        "  echo \"src/a.test.ts(2,34): error TS2307: Cannot find module './a' or its corresponding type declarations.\"\n"
+        "  echo \"src/a.test.ts(5,9): error TS2322: Type 'string' is not assignable to type 'number'.\"\n"
+        "  exit 1\n"
+        "fi\n")
+    (tmp_path / "test.sh").write_text("echo 'FAILED src/a.test.ts - boom'\nexit 1\n")
+    commit("base")
+    (tmp_path / "src" / "a.test.ts").write_text("import { a } from './a'\n")
+    commit("red")
+    head = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], check=True, capture_output=True,
+                          text=True).stdout.strip()
+    launched = tmp_path / ".tdd" / "leaf-launched"
+    claude = tmp_path / "claude-pass"
+    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
+    claude.chmod(0o755)
+    env = {"VERI_HOME": os.environ["VERI_HOME"],
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
+           "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
+           "VERI_TEST_CMD": "sh typecheck.sh && sh test.sh",
+           **checked_step(tmp_path, head)}
+
+    done = subprocess.run(
+        [str(SCRIPTS / "verify.sh"), *based(tmp_path), "red", "spec.md", "src/a.test.ts", "a"],
+        cwd=tmp_path, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    first = done.stdout.splitlines()[0] if done.stdout else ""
+    assert (done.returncode, first.startswith("GATE: sh typecheck.sh fails on the Red's tree"),
+            launched.exists()) == (1, True, False), done.stdout + done.stderr
+
+
+@pytest.mark.process("verify.sh red run as a real shim over veri/verify.py in a throwaway git repo whose"
                      " VERI_TEST_CMD chains a passing lint gate and a real test runner, around a stub claude")
 def test_verify_sh_red_whose_lint_gate_passes_and_whose_only_failure_is_the_target_test_launches_the_verifier_and_its_pass_stands(
         tmp_path):
