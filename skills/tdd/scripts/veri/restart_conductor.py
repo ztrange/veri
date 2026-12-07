@@ -186,7 +186,7 @@ def main(argv):
         offset = _log_size(run)
         detach_leaf(run)
         restarts += 1
-        event.mark(_run_dir(run), event.context(tunables.environment()), "conductor-restart",
+        event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "conductor-restart",
                    [f"growth={asked_growth}", f"knob={knob}"])
         appeared = _new_conductor_appears(run)
         restart_marker.clear(_run_dir(run))
