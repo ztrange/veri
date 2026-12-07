@@ -353,7 +353,7 @@ def rerecord_approved(ledger, approval, cases):
 def _helpers_at(rev, name, body):
     """The helpers digest of `body` in `name` read at `rev`: the case's file and its Go siblings as `rev` holds them."""
     helpers = case_identity.called_helpers(rev, name, body)
-    return case_identity.body_digest("\n".join(sorted(case_identity.assertion_lines(helpers))))
+    return body_digest("\n".join(sorted(case_identity.assertion_lines(helpers))))
 
 
 def rerecord_rebased(ledger, pre):
