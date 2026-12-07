@@ -99,6 +99,6 @@ Every other step takes the verdict as follows:
   On a recovered `PASS` from `pin`, do the PASS bullet's tick above, or the deletion path
   on a `⟦replaces-case⟧` step; from `red`,
   continue to Green. On budget-exhausted, **bail** as a **process** failure.
-- **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-<phase>.err` carrying `supervise[verify-<phase>]: killed-stuck`, or `supervise[verdict-<phase>]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
+- **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-<phase>.err` carrying `supervise[verify-<phase>]: killed-stuck`, or `supervise[verdict-<phase>]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`)
   with cause `verify-timeout`, a **process** failure; any other exit 2 as a **system** failure (`no-verdict`) —
   see `<base directory>/BAIL.md`.

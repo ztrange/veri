@@ -9,7 +9,7 @@ sets out, the leaf as `develop-<phase>` and the verifier as `verdict-<phase>`. O
 the phase with `tick-ledger.sh --phase <phase> .tdd/issue-<n>.md "<STEP>"` and commit the
 ledger with that phase's commit, then push, and go back to `next-phase` for the step's next
 phase. On REJECT, revise under `REVISE_BUDGET` as `REVISE.md` sets out (when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`). On exit 2,
-**bail**: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-<phase>.err` carrying `supervise[verify-<phase>]: killed-stuck`, or `supervise[verdict-<phase>]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way) with cause `verify-timeout`, a
+**bail**: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-<phase>.err` carrying `supervise[verify-<phase>]: killed-stuck`, or `supervise[verdict-<phase>]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`) with cause `verify-timeout`, a
 **process** failure; any other exit 2 as a system failure (`no-verdict`, see `<base directory>/BAIL.md`). Once `next-phase` exits 3 every listed phase is
 marked, the step reads as done, and the loop goes back to `next-unchecked.sh`.
 

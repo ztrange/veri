@@ -576,7 +576,7 @@ reaches the thread even on a PASS.
 - **PASS (exit 0):** continue to the cycle loop.
 - **REJECT (exit 1):** the plan is wrong, not the run — `Read` `<base directory>/REVISE.md` and follow its verify-plan REJECT section.
 - **Malformed / killed-stuck (exit 2):** no verdict could be obtained — **bail**, after the stop check in
-  *Launching a leaf*: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-plan.err` carrying `supervise[verify-plan]: killed-stuck`, or `supervise[verdict-plan]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way) with cause
+  *Launching a leaf*: a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-plan.err` carrying `supervise[verify-plan]: killed-stuck`, or `supervise[verdict-plan]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`) with cause
   `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`) (see
   `<base directory>/BAIL.md`). A plan nobody looked at is never a PASS.
 
@@ -957,7 +957,7 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
    - **REJECT (exit 1):** enter the **revise loop** — `Read` `<base directory>/REVISE.md`. On a
      recovered PASS, do the same atomic tick-and-commit and continue; on budget-exhausted,
      **bail** (see `<base directory>/BAIL.md`).
-   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-green.err` carrying `supervise[verify-green]: killed-stuck`, or `supervise[verdict-green]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
+   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-green.err` carrying `supervise[verify-green]: killed-stuck`, or `supervise[verdict-green]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`)
      with cause `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`);
      see `<base directory>/BAIL.md`.
 
@@ -1096,7 +1096,7 @@ that push; else the ending call's code (a bail's too).
      projection: **bail** (`Read` `<base directory>/BAIL.md`).
    - **REJECT (exit 1):** enter the **revise loop** — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. On recovered PASS, mirror and loop; on
      budget-exhausted, **bail** (`Read` `<base directory>/BAIL.md`).
-   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-refactor.err` carrying `supervise[verify-refactor]: killed-stuck`, or `supervise[verdict-refactor]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
+   - **Malformed / killed-stuck (exit 2):** **bail** — a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-refactor.err` carrying `supervise[verify-refactor]: killed-stuck`, or `supervise[verdict-refactor]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`)
      with cause `verify-timeout`, a **process** failure; any other exit 2 as a system failure (`no-verdict`)
      (`Read` `<base directory>/BAIL.md`).
 
@@ -1194,6 +1194,6 @@ is that repo's, not this skill's: its `veri: <tier> tests:` CLAUDE.md lines, rec
   review at the Draft PR step, always carries `Closes #<n>`, and is **never merged** by you.
 - On a `REJECT`, run the **bounded revise loop** (default 2 attempts, fresh leaf carrying
   the reason; when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`). If it exhausts, **bail** (process failure, see `<base directory>/BAIL.md`). On a **killed-stuck** developer leaf past
-  its retry budget, or an unreadable verdict, **bail** (system failure); on a verifier killed-stuck past it, **bail**
+  its retry budget, or an unreadable verdict, **bail** (system failure); on a verifier killed-stuck past it, or one whose mutation probe outlived its cap, **bail**
   `verify-timeout` (process failure, see `<base directory>/BAIL.md`). Always preserve
   commits and classify the cause. Never hand-fix the code yourself or loop past the budget.
