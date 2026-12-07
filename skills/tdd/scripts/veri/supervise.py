@@ -777,17 +777,23 @@ def launch_plan(argv):
 def retry_command(name, cmd, log):
     """`cmd`, a `run-leaf.sh <prompt-file>` launch, with its prompt file swapped for `.tdd/<name>.retry-prompt`: the
     original prompt plus a note naming the tool call in flight when the last attempt was killed-stuck, so the retry
-    does not hang on the same unbounded call again."""
+    does not hang on the same unbounded call again. When the prompt cannot be read or the retry prompt written, it
+    warns on stderr and returns `cmd` unchanged, so the retry still runs and its exit is still recorded."""
     tool = log_in_flight_tool(log)
     if not tool or os.path.basename(cmd[0]) != "run-leaf.sh":
         return cmd
-    with open(cmd[1]) as f:
-        prompt = f.read()
     note = (f"Your previous attempt was killed as stuck while this tool call was in flight: "
             f"{tool}. Do not repeat it unbounded: run one test file at a time, time-limited.")
     retry = run_dir.run_file("", f"{name}.retry-prompt")
-    with open(retry, "w") as f:
-        f.write(f"{prompt}\n\n{note}\n")
+    try:
+        with open(cmd[1]) as f:
+            prompt = f.read()
+        with open(retry, "w") as f:
+            f.write(f"{prompt}\n\n{note}\n")
+    except OSError as error:
+        print(f"supervise[{name}]: could not write the retry prompt {retry}: {error.strerror}"
+              " — retrying with the first attempt's prompt", file=sys.stderr)
+        return cmd
     return [cmd[0], retry, *cmd[2:]]
 
 
