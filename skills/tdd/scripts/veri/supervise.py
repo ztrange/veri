@@ -302,7 +302,8 @@ def launch_fields(name, cmd, model):
 def mark(role, env, *fields):
     if not role:
         return
-    event.mark("", event.context(dict(env, **dict(pair.split("=", 1) for pair in role.split()))), fields[0], fields[1:])
+    pairs = dict(pair.split("=", 1) for pair in role.split())
+    event.mark_at(event.RunPlace("", event.context(dict(env, **pairs))), fields[0], fields[1:])
 
 
 def verify_timeout(name, env, reason):
@@ -351,7 +352,8 @@ def drop_records(role, env, name):
         return
     if file:
         pairs = dict(pair.split("=", 1) for pair in role.split())
-        event.mark("", event.context(dict(env, **pairs)), "test-records-dropped", (f"name={name}", f"file={file}"))
+        place = event.RunPlace("", event.context(dict(env, **pairs)))
+        event.mark_at(place, "test-records-dropped", (f"name={name}", f"file={file}"))
 
 
 class Refusal:
