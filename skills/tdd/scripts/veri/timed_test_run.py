@@ -77,8 +77,8 @@ def reuse(tier, suites, sha, text):
     sys.stdout.buffer.write(text.encode(errors="surrogateescape"))
     sys.stdout.write(f"timed-test-run.sh: reused the green run recorded for tree {sha}\n")
     sys.stdout.flush()
-    event.mark_at(event.RunPlace("", event.context(tunables.environment())), "test-run", [f"tier={tier}", f"suites={suites}",
-                                                           "seconds=0", "status=0", "reused=1"])
+    place = event.RunPlace("", event.context(tunables.environment()))
+    event.mark_at(place, "test-run", [f"tier={tier}", f"suites={suites}", "seconds=0", "status=0", "reused=1"])
     return 0
 
 
@@ -121,13 +121,12 @@ def record_run(top, key, suites, sha, printed, code, seconds, ended):
         after = green_record.tree(top)
         if after and (after == sha or green_record.only_adds(top, sha, after)):
             green_record.write(top, key, after, printed, sha)
-    event.mark_at(event.RunPlace("", event.context(tunables.environment())), "test-run", [f"tier={tier}", f"suites={suites}",
-                                                           f"seconds={seconds}", f"status={code}"], ended)
+    place = event.RunPlace("", event.context(tunables.environment()))
+    event.mark_at(place, "test-run", [f"tier={tier}", f"suites={suites}", f"seconds={seconds}", f"status={code}"], ended)
     if tier in ("fast", "all"):
         idle = ceiling.read_idle(tier)
         if idle is not None and seconds > 2 * idle:
-            event.mark_at(event.RunPlace("", event.context(tunables.environment())), "test-stretch",
-                       [f"tier={tier}", f"seconds={seconds}", f"idle={idle}"], ended)
+            event.mark_at(place, "test-stretch", [f"tier={tier}", f"seconds={seconds}", f"idle={idle}"], ended)
 
 
 def main(argv):
