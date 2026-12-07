@@ -540,7 +540,7 @@ def test_rerecord_rebased_re_records_the_helpers_line_and_exits_0_when_the_helpe
     before = _rebase(repo, fed, base, [("upstream weakens the helper", {SUITE: (HELPED_5365 % 2).replace("f() == 1", "f() == 0")})],
                      [("step one", {SUITE: HELPED_5365 % 2})])
     ledger = repo / LEDGER
-    fresh = tests_frozen._helper_digest(HELPED_5365 % 2, body)
+    fresh = "a4337d50492cb3f0c0e87bde93d562e409d0b830f585a9e8ec3e1a2d207758de"
 
     stale = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
     code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
