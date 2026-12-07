@@ -9,9 +9,9 @@ import os
 import re
 import sys
 
+import entry
 import paths
 import run_records
-from entry import no_arguments
 from report import report_values
 
 USAGE = "usage: tidy-first.sh < green-report.txt"
@@ -62,7 +62,7 @@ def _in_tree(file):
 
 
 def main(argv):
-    refused = no_arguments(argv, USAGE)
+    refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
     data = getattr(sys.stdin, "buffer", sys.stdin).read()
@@ -96,5 +96,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

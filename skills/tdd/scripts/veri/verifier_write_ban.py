@@ -16,7 +16,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import json
 import sys
 
-from entry import write
+import entry
 
 BANNED = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
@@ -26,11 +26,10 @@ def main(argv):
     if not isinstance(tool, str):
         raise TypeError("tool_name is %s, not a string" % json.dumps(tool))
     if tool.lower() in (name.lower() for name in BANNED):
-        write(sys.stderr, "verifier-write-ban: the verifier may not modify files (%s)" % tool)
+        entry.write(sys.stderr, "verifier-write-ban: the verifier may not modify files (%s)" % tool)
         return 2
     return 0
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

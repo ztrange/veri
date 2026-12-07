@@ -21,7 +21,6 @@ import replaces_case_survivors
 import run_dir
 import tunables
 from case_reader import is_js_test_file
-from entry import write
 from js_tests import CALL
 from leaf_model import env_value, resolve
 from leaf_role import leaf_role
@@ -59,23 +58,23 @@ def mark(role, *words):
 def no_answer(role, leaf, said):
     refused = [line for line in said.splitlines() if line.startswith("supervise: refusing to launch")]
     if refused:
-        write(sys.stdout, "verifier leaf not launched — %s" % refused[0])
+        entry.write(sys.stdout, "verifier leaf not launched — %s" % refused[0])
         return 2
     if "supervise[%s]: killed-stuck" % leaf in said:
         mark(role, "verdict", "verdict=malformed",
              "reason=verifier leaf killed-stuck", "cause=verify-timeout")
-    write(sys.stdout, "verifier leaf killed-stuck — no verdict rendered (see .tdd/%s.log)" % leaf)
+    entry.write(sys.stdout, "verifier leaf killed-stuck — no verdict rendered (see .tdd/%s.log)" % leaf)
     return 2
 
 
 def preserve(issue, step, leaf, attempt, outcome):
     if preserve_attempt.preserve(".", issue, step, leaf, attempt, outcome):
-        write(sys.stderr, "verify: could not preserve the %s attempt (issue %s step %s %s attempt %s)"
+        entry.write(sys.stderr, "verify: could not preserve the %s attempt (issue %s step %s %s attempt %s)"
                % (outcome, issue, step, leaf, attempt))
 
 
 def unreadable_gitconfig(unreadable):
-    write(sys.stderr, "verify: cannot read the global git config %s: %s" % (unreadable.path, unreadable.strerror))
+    entry.write(sys.stderr, "verify: cannot read the global git config %s: %s" % (unreadable.path, unreadable.strerror))
     return 2
 
 
@@ -95,17 +94,17 @@ def save_diff(leaf, tree_before, tree_after):
             os.remove(path)
         except OSError:
             pass
-        write(sys.stdout, "diff could not be saved to %s" % path)
+        entry.write(sys.stdout, "diff could not be saved to %s" % path)
         return None
     return path
 
 
 def refuse_modified(what, leaf, paths, diff=None):
-    write(sys.stdout, "verifier leaf modified %s — verdict not accepted"
+    entry.write(sys.stdout, "verifier leaf modified %s — verdict not accepted"
            " (see .tdd/%s.log); changed:" % (what, leaf))
     if diff:
-        write(sys.stdout, "diff saved to %s" % diff)
-    write(sys.stdout, "\n".join(paths))
+        entry.write(sys.stdout, "diff saved to %s" % diff)
+    entry.write(sys.stdout, "\n".join(paths))
     return 2
 
 
@@ -236,10 +235,10 @@ def diff_gate(words, options):
         changed = [(case, changed_rename(case, step_base, taken, tip)) for case in deleted]
         pairs = [(case, other) for case, other in changed if other]
         if pairs:
-            write(sys.stdout, "step renamed and changed test cases, so the step must be split: "
+            entry.write(sys.stdout, "step renamed and changed test cases, so the step must be split: "
                    + ", ".join("%s::%s -> %s" % (case + (other,)) for case, other in pairs))
             return 1
-        write(sys.stdout, "step deleted test cases an earlier step added: "
+        entry.write(sys.stdout, "step deleted test cases an earlier step added: "
                + ", ".join("%s::%s" % case for case in deleted))
         return 1
     return None
@@ -252,17 +251,17 @@ def rebase_gate(words, options):
         return None
     status = leaf_tree_guard.git("status", "--porcelain", "--untracked-files=no")
     if status.returncode:
-        write(sys.stderr, "verify: git status failed (exit %d), so whether the tree holds uncommitted changes "
+        entry.write(sys.stderr, "verify: git status failed (exit %d), so whether the tree holds uncommitted changes "
               "to tracked files is unknown" % status.returncode)
         return 2
     dirty = [line[3:] for line in os.fsdecode(status.stdout).splitlines() if line.strip()]
     if dirty:
-        write(sys.stderr, "verify: the tree has uncommitted changes to tracked files, "
+        entry.write(sys.stderr, "verify: the tree has uncommitted changes to tracked files, "
               "so HEAD is not what the verifier would judge: " + ", ".join(dirty))
         return 2
     marked = added_markers(words[2])
     if marked:
-        write(sys.stdout, "rebase committed conflict markers: "
+        entry.write(sys.stdout, "rebase committed conflict markers: "
                + ", ".join("%s %s" % pair for pair in marked))
         return 1
     return None
@@ -272,10 +271,10 @@ def red_gate(words, options):
     """2 for a refusal of verify's own, 1 for a gate that fails on the Red's tree, else None."""
     failure = red_gate_failure()
     if failure and failure.startswith("verify: "):
-        write(sys.stderr, failure)
+        entry.write(sys.stderr, failure)
         return 2
     if failure:
-        write(sys.stdout, failure)
+        entry.write(sys.stdout, failure)
         return 1
     return None
 
@@ -307,11 +306,11 @@ def main(argv):
     effort = tunables.get("VERI_EFFORT_VERIFIER")
     flags = leaf_args(leaf_words)
     if effort and not tunables.parses("VERI_EFFORT_VERIFIER", effort):
-        write(sys.stderr, "verify: VERI_EFFORT_VERIFIER is %r, not one of low, medium, high, xhigh or max"
+        entry.write(sys.stderr, "verify: VERI_EFFORT_VERIFIER is %r, not one of low, medium, high, xhigh or max"
                " — the CLI would ignore it and run at its default effort" % effort)
         return 2
     if effort and any(flag == "--effort" or flag.startswith("--effort=") for flag in flags):
-        write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --effort and VERI_EFFORT_VERIFIER is '%s'"
+        entry.write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --effort and VERI_EFFORT_VERIFIER is '%s'"
                " — which one the leaf would run at is flag order; unset one of them" % effort)
         return 2
     flags = flags + (["--effort", effort] if effort else [])
@@ -319,7 +318,7 @@ def main(argv):
         model = resolve(leaf)
         if (model and not is_echo_flag(model) and "--model" in flags
                 and (env_value("VERI_MODEL_VERIFIER") or env_value("VERI_MODEL"))):
-            write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --model and a role model"
+            entry.write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --model and a role model"
                    " variable resolved '%s' — which one the leaf would run on is flag order;"
                    " unset one of them" % model)
             return 2
@@ -354,7 +353,9 @@ def main(argv):
         prompt.write(built.rstrip(b"\n"))
     guard = leaf_tree_guard.snapshot()
     if isinstance(guard, leaf_tree_guard.Unreadable):
-        write(sys.stderr, "verify: could not read the tree before the %s leaf; its verdict is not accepted" % leaf)
+        entry.write(
+            sys.stderr, "verify: could not read the tree before the %s leaf; its verdict is not accepted" % leaf
+        )
         return 2
     if isinstance(guard, leaf_tree_guard.ConfigUnreadable):
         return unreadable_gitconfig(guard)
@@ -362,7 +363,7 @@ def main(argv):
     try:
         retries = tunables.tokens(raw_retries)
     except ValueError:
-        write(sys.stderr, "verify: VERI_NO_VERDICT_RETRIES must be a non-negative integer,"
+        entry.write(sys.stderr, "verify: VERI_NO_VERDICT_RETRIES must be a non-negative integer,"
                " got '%s'" % raw_retries)
         return 2
     role = {**os.environ, **leaf_role(leaf)}
@@ -374,12 +375,12 @@ def main(argv):
             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         said = (launched.stderr or b"").decode("utf-8", "replace")
         if said:
-            write(sys.stderr, said.removesuffix("\n"))
+            entry.write(sys.stderr, said.removesuffix("\n"))
         if launched.returncode == 2:
             return no_answer(role, leaf, said)
         found = guard.changes()
         if isinstance(found, leaf_tree_guard.Unreadable):
-            write(sys.stderr, "verify: could not read the tree after the %s leaf; its verdict is not accepted\n%s"
+            entry.write(sys.stderr, "verify: could not read the tree after the %s leaf; its verdict is not accepted\n%s"
                   % (leaf, guard.restore_unreadable()))
             return 2
         if isinstance(found, leaf_tree_guard.Changed):
@@ -397,7 +398,7 @@ def main(argv):
             return refuse_modified("the operator's global git config", leaf, [found.path])
         code, reason, err = parse(without_checks(launched.stdout) if words[0] == "green" else launched.stdout)
         if err:
-            write(sys.stderr, err.removesuffix("\n"))
+            entry.write(sys.stderr, err.removesuffix("\n"))
         no_verdict = code == 2 and "no VERDICT: line found" in err
         if not no_verdict or relaunches >= retries:
             break
@@ -421,7 +422,7 @@ def main(argv):
     if word != "PASS" and guard.tree and issue and step:
         preserve(issue, step, leaf, role["VERI_ATTEMPT"],
                  "no-verdict" if no_verdict else word.lower())
-    write(sys.stdout, reason)
+    entry.write(sys.stdout, reason)
     return entry.to_contract(code)
 
 
