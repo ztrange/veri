@@ -324,3 +324,17 @@ def test_the_preflight_refused_event_carries_the_issue_number(tmp_path, monkeypa
     events = [json.loads(text) for text in (main / ".tdd" / "wt" / "7" / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert code == 0
     assert [(e["event"], e.get("issue")) for e in events] == [("preflight-refused", "7")]
+
+
+def test_main_exits_with_the_code_of_the_preflight_refused_event_write_when_it_fails(tmp_path, monkeypatch, run_cli):
+    preflight_refused = importlib.import_module("veri.preflight_refused")
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment", lambda number, body: None)
+    written = []
+    monkeypatch.setattr(preflight_refused.event, "mark_at", lambda place, name, fields: written.append(name) or 2)
+    main = tmp_path / "main"
+    (main / ".git").mkdir(parents=True)
+
+    code, out, err = run_cli(preflight_refused, ["7", "full-tier baseline red"], cwd=main)
+
+    assert code == 2
+    assert written == ["preflight-refused"]
