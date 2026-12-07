@@ -1,0 +1,1 @@
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/test_events_jsonl_openers.py — FAILED test_no_module_but_event_and_event_log_opens_events_jsonl - AssertionError: assert ['mutation_probe.py'] == [] (mutation_probe.py opens events.jsonl itself instead of through event_log) ⟦ci-repair⟧ ⟦criterion 2⟧
