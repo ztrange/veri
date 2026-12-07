@@ -14,3 +14,18 @@ def test_5154_a_gained_value_writes_a_record_refreshed_event_carrying_the_given_
 
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [e["step"] for e in events if e["event"] == "record-refreshed"] == [step]
+
+
+def test_5331_a_refreshed_key_writes_a_record_refreshed_event_whose_new_is_the_rewritten_value(tmp_path):
+    fused_step = importlib.import_module("veri.fused_step")
+    (tmp_path / ".tdd").mkdir()
+    record = tmp_path / ".tdd" / "issue-12-refactor-half"
+    record.write_text("count=1\n")
+
+    here = fused_step.StageRun("step-close", str(tmp_path), "12")
+    fused_step.refresh(here, "refactor-half", {"count": "2"})
+
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    refreshed = [e for e in events if e["event"] == "record-refreshed"]
+    assert [e["new"] for e in refreshed] == ["2"]
+    assert record.read_text() == "count=2\n"
