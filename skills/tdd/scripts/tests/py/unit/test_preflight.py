@@ -1381,6 +1381,8 @@ def _ci_run(monkeypatch, run_cli, tmp_path, ci=None, gh_code=0, fast_code=0, out
     preflight = importlib.import_module("veri.preflight")
     wt = tmp_path / "wt"
     (wt / ".tdd").mkdir(parents=True)
+    (wt / ".github" / "workflows").mkdir(parents=True)
+    (wt / ".github" / "workflows" / "ci.yml").write_text("name: CI\non:\n  push:\n")
     if outage is not None:
         (wt / ".tdd" / "github-outage").write_text(outage)
     calls = []
