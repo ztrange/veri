@@ -696,6 +696,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `workflow_reference(text, file)`: what `gh run list --workflow` is given for a workflow: its `name:` without surrounding quotes, else `file`, which is how GitHub names a nameless workflow.
 - `WORKFLOWS`: the directory (`.github/workflows`) the local reader lists; `wait_ci.ci_bound` reads it for the name of the `pull_request` workflow.
 - `WORKFLOW_SUFFIXES`: the file-name endings (`.yml`, `.yaml`) of the entries of `.github/workflows/` GitHub reads as workflows; the local and the remote readers skip other names.
+- `WORKFLOW_LOOKUP_REFUSAL`: the text (`cannot find the pull_request workflow`) `wait_ci` opens its workflow-lookup refusal with; `queued_merge` keeps the merge lock on a `wait-ci.sh` exit 2 whose stderr holds it.
 
 ## detect_test_command
 - `resolved(tier, issue, root, claude_md=None)`: the test command for a tier, `None` when none is found; `claude_md`, when given, is the CLAUDE.md text read instead of `root`'s file, and only a line it declares answers (no tier is inferred from `root`'s other files).
