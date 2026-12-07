@@ -595,7 +595,7 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `same-reject.sh`: compare two rejects.
 - `verify.sh`: run a verify leg and decide its verdict.
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
-- `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` searching from a filesystem-wide root (exit 2, one line telling the leaf to bail), lets any other call through.
+- `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), lets any other call through.
 - `leaf_tree_guard`: snapshot the repository before a verifier leaf, report what the leaf changed and put it back; `start(args, **kwargs)` (a `subprocess.run` answering a 127 CompletedProcess when the program cannot start) and `git(*args, env=None)` (its stdout captured, stderr dropped) are the process boundary `verify` shares.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
 
