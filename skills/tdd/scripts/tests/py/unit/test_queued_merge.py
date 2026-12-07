@@ -185,6 +185,22 @@ def test_3978_queued_merge_whose_wait_ci_exits_2_on_a_head_that_never_matched_ex
             len(after_wait) <= 1) == (2, [True] * 3, [], [], True)
 
 
+def test_5351_queued_merge_whose_wait_ci_exits_2_on_a_workflow_lookup_refusal_keeps_the_lock_and_makes_no_merge_call(fake_processes, run_cli):
+    refusal = "cannot find the pull_request workflow: 2 workflows are triggered on pull_request (a.yml, b.yml), not one"
+
+    def lookup_refuses(answer):
+        return fake_processes(lambda line, **kw: (2, "", refusal) if "wait-ci.sh" in line else answer(line, **kw))
+
+    calls = scenario(lookup_refuses)
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    waits = [c for c in calls if "wait-ci.sh" in c]
+    after_wait = [c for c in calls[first(calls, "wait-ci.sh"):] if c.startswith("merge-lock.sh") and "wait-ci.sh" not in c]
+    merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
+    assert (code, ["--keep" in c.split(" -- ")[0] for c in waits], after_wait, merges) == (2, [True], [], [])
+
+
 @pytest.mark.parametrize("take", [2, 1])
 def test_2372_queued_merge_whose_take_fails_stops_with_takes_code_and_touches_nothing(fake_processes, run_cli, take):
     calls = scenario(fake_processes, take=take)

@@ -127,10 +127,17 @@ def _to_merge(pid, repo, pr, worktree, branch):
     head = common.rev(worktree, "HEAD")
     if not head:
         return "", _refused("the pushed head does not resolve")
-    code = merge_common.ci_wait(lambda: common.gate(pid, os.path.join(SCRIPTS, "wait-ci.sh"), pr, "540", "", head,
-                                                       cwd=worktree))
+    lookup = []
+
+    def wait():
+        run = common.start("merge-lock.sh", "gate", "--keep", "--pid", pid, "--",
+                           os.path.join(SCRIPTS, "wait-ci.sh"), pr, "540", "", head, cwd=worktree, capture=True)
+        lookup[:] = ["cannot find the pull_request workflow" in (run.stderr or "")]
+        return run.returncode
+
+    code = merge_common.ci_wait(wait)
     if code:
-        return "", (code, LEAVE)
+        return "", (code, LEAVE if lookup[0] else RELEASE)
     refusal = _before_merge(pid, repo, pr, worktree, branch, before, head)
     if refusal:
         return "", _refused(*refusal)
@@ -149,7 +156,8 @@ def _locked(pid, repo, pr, worktree, branch, message, window):
       - the push under the pinned lease is refused: exits git's code.
 
     Already settled by the callee:
-      - the first fetch, the wait-ci gate: a gate without --keep releases the lock itself on failure;
+      - the first fetch: a gate without --keep releases the lock itself on failure;
+      - the wait-ci gate, kept: main releases on its failure except a workflow lookup refusal, which keeps the lock;
       - cleanup.cleanup: releases the lock after the tag, branch delete and worktree removal.
 
     An exception escaping before the merge call is exit 2, named in entry.refusal's form: RELEASE, or LEAVE when
