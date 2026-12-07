@@ -430,7 +430,8 @@ def record_merged(directory, issue, pr, tag, message):
     journal = journal_path(os.fspath(directory) or toplevel(), str(issue))
     if any(m.get("event") == "merged" and m.get("pr") == pr for m in (journal_marks(journal) if journal else [])):
         return 0
-    return mark_at(RunPlace(directory, {"issue": str(issue)}), "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
+    place = RunPlace(directory, {"issue": str(issue)})
+    return mark_at(place, "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
 
 
 def stage_mark(directory, run_context, name, fields, journal_only_on_main=False):
