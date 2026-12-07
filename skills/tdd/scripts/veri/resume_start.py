@@ -73,6 +73,8 @@ def run(n):
         if code != 0:
             raise fused.Stop("4", "suite-red-resume.sh insert exit %d" % code, 1)
     lines = ["step=" + step, "pr_url=" + pr_url(wt)]
+    if "pre_rebase_sha" in settled:
+        develop_rebase(n, wt, settled, preflight, step)
     if values["verify_plan"] == "owed":
         return verify_plan(n, wt, settled, ledger, lines)
     return fused.settle(wt, n, "resume-start", lines + ["verify_plan=skip"])
@@ -80,6 +82,18 @@ def run(n):
 
 LEAF = "verdict-plan"
 OWNER = "resume-start"
+
+
+def develop_rebase(n, wt, settled, preflight, step):
+    """The carried resume-rebase conflict's develop-rebase leaf, launched as the Draft PR step launches it."""
+    onto = pr_finish.answered("4", "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
+    conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
+    test_cmd = settled["fast_cmd"]
+    prompt = ".tdd/develop-rebase.prompt"
+    fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", ".tdd/issue-%s-spec.md" % n, step, test_cmd,
+                  onto, settled["pre_rebase_sha"], conflicting, cwd=wt, out=prompt)
+    fused.launch("4", wt, "develop-rebase", "run-leaf.sh", prompt, env=None, out=".tdd/develop-rebase.out",
+                 err=".tdd/develop-rebase.err")
 
 
 def verify_plan(n, wt, settled, ledger, lines):
