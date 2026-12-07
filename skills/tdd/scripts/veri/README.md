@@ -96,7 +96,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `CASE_HEAD`: the compiled pattern of a case's head line (a Python `test*` def, a Go `Test*` func, a JS `it(`/`test(` call with its title), indented or not; `case_identity` ends a helper at the first one after its own lines.
 - `old_cut_cases_all(text, call_form_only=False)`: the earlier cutter, kept for comparing old and new records.
 - `defined_name(case, text, py_file, go_file)`: the def a case name resolves to, `None` if none. `defines_helper(name, text, py_file, go_file)`: bool.
-- `live_titles(case, text)`: the titles in `text` that match a JS case, ignoring comments. `js_title_pattern(case)`: that compiled pattern.
+- `live_titles(case, text)`: the titles in `text` that match a JS case, ignoring comments (`//` and `/* */`) and any comment opener inside a string literal. `js_title_pattern(case)`: that compiled pattern.
 - `cut_prefix(case)`: the case with its trailing `…`/`...` cut, `None` when it has none. `strip_param_suffix(name)`: the name without `[param]`.
 - `file_defines(path, case, classes=(), any_title=False)`: whether the test file at `path` defines `case` (a Python or Go def, a live JS title, a `.test.sh` `name=`); with `classes`, only a Python file whose class chain defines it; with `any_title`, any live JS title `case`'s pattern matches, so a name cut at `…` resolves to the longer title (bool).
 
