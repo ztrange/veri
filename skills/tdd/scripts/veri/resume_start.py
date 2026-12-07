@@ -63,7 +63,8 @@ def run(n):
     ledger = os.path.relpath(run_dir.ledger(".", n))
     with open(os.path.join(wt, ledger)) as f:
         text = f.read()
-    no_pending_refactor(n, wt, settled, preflight, text)
+    rebase = (lambda step: develop_rebase(n, wt, settled, preflight, step)) if "pre_rebase_sha" in settled else None
+    no_pending_refactor(wt, text, rebase)
     if not os.path.exists(os.path.join(wt, added(n))) and grown(wt, ledger):
         record_existing(n, wt, ledger)
     unserved(n, wt, text)
@@ -74,18 +75,19 @@ def run(n):
         if code != 0:
             raise fused.Stop("4", "suite-red-resume.sh insert exit %d" % code, 1)
     lines = ["step=" + step, "pr_url=" + pr_url(wt)]
-    if "pre_rebase_sha" in settled:
-        develop_rebase(n, wt, settled, preflight, step)
+    if rebase is not None:
+        rebase(step)
     if values["verify_plan"] == "owed":
         return verify_plan(n, wt, settled, ledger, lines)
     return fused.settle(wt, n, "resume-start", lines + ["verify_plan=skip"])
 
 
-def no_pending_refactor(n, wt, settled, preflight, text):
-    """Stops at sub-step 2 for a pending refactor, after the carried rebase conflict's develop-rebase leaf."""
+def no_pending_refactor(wt, text, rebase):
+    """Stops at sub-step 2 for a pending refactor, after <rebase>, the carried rebase conflict's develop-rebase
+    launch, when there is one."""
     code, pending, _ = fused.call(fused.script("next-pending-refactor.sh"), cwd=wt, stdin=text)
-    if code == 0 and "pre_rebase_sha" in settled:
-        develop_rebase(n, wt, settled, preflight, pending.strip())
+    if code == 0 and rebase is not None:
+        rebase(pending.strip())
     if code != 3:
         raise fused.Stop("2", "next-pending-refactor.sh exit %d" % code, code)
 
