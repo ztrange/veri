@@ -82,6 +82,9 @@ A developer agent has written the implementation intended to make the target tes
    Never REJECT a behaviour no test of the step requires, such as a crash or a wrong result
    on an input no test of the step exercises, that a survivor's removal leaves: the issue's
    acceptance criteria are judged over the whole branch by verify-branch, not by verify-green.
+   A REJECT's `REASON:` names every finding of checks 4 and 5 over the step's diff, each once,
+   one per line: a failing check 5 (a comment) does not end the sweep of check 4's probes, nor
+   a check-4 survivor the check-5 read.
 5. {{INCLUDE:_verify-comments-lead.md}} change {{INCLUDE:_verify-comments-allowed.md}} change {{INCLUDE:_verify-comments-never-reject.md}}
 6. **No exit code is discarded.** Run `{{DISCARDED_EXIT}}` in the worktree. REJECT each
    `<file>:<line>` it prints, naming that line, unless the spec says that call's failure is
