@@ -356,7 +356,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
                                # bounds only the reviewed range (#4544).
                                (b"STEP_GREEN_SHA", os.fsencode(step_green)),
                                (b"BRANCH_BASE", os.fsencode(branch_base)),
-                               (b"FAST_CMD", os.fsencode(fast_cmd)),
+                               (b"FAST_CMD", os.fsencode(run_line.wrap_fast(fast_cmd))),
                                (b"FULL_CMD", lambda: run_line.full_line(root, branch_base)),
                                (b"ONTO_SHA", os.fsencode(slots["ONTO_SHA"])),
                                (b"PRE_REBASE_SHA", os.fsencode(slots["PRE_REBASE_SHA"])),

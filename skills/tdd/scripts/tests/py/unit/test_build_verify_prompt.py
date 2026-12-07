@@ -464,7 +464,7 @@ def test_main_substitutes_sequentially_globally_and_literally_in_order_filling_e
                                                     str(spec), "4567def"])
     real_timed = f"{build_verify_prompt.HERE}/timed-test-run.sh".encode()
     assert (code, err, b"git diff 0123abc..HEAD" in out, b"git diff 4567def..HEAD" in out,
-            b"       " + real_timed + b" fast '' make unit && a/b\n"
+            b"       " + real_timed + b" fast '' sh -c 'make unit && a/b'\n"
             b"       " + real_timed + b" changed '<the test files you ran>' make test TESTS=\"<those paths>\"\n"
             in out) == (0, b"", True, True, True)
 
@@ -1399,7 +1399,7 @@ def test_main_renders_a_red_prompt_with_fast_cmd_that_runs_it_once_and_rejects_a
     prompt = " ".join(out.decode("utf-8", "surrogateescape").split())
     assert (code, err) == (0, b"")
     fast = " ".join((SCRIPTS / "prompts" / "_verify-red-fast.md").read_text()
-                    .replace("{{FAST_CMD}}", "npm run lint && npm test").split())
+                    .replace("{{FAST_CMD}}", "sh -c 'npm run lint && npm test'").split())
     assert fast in prompt
 
 
