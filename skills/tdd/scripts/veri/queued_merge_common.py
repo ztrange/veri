@@ -62,7 +62,7 @@ def rebase(pid, worktree, git_args):
                 or git(worktree, "status", "--porcelain").stdout.strip()):
             break
         gate(pid, "git", "-C", worktree, "update-index", "--really-refresh", keep=True)
-        event.mark(worktree, {}, "rebase-refresh-retry")
+        event.mark_at(event.RunPlace(worktree, {}), "rebase-refresh-retry")
         code, output = _gate_output(pid, "git", "-C", worktree, "rebase", "--continue")
     return code
 
