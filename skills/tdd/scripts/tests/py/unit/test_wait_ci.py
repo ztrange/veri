@@ -430,7 +430,7 @@ def test_main_bounds_an_omitted_or_empty_total_by_the_mean_of_the_last_five_ci_r
     long = {success: runs((9, 400), (7, 400), (5, 400)), failure: runs((8, 400), (6, 400), (1, 10))}
     instant = {success: runs((9, 0), (7, 0), (5, 0)), failure: runs((8, 0), (6, 0))}
     few = {success: runs((9, 120), (7, 120)), failure: runs((8, 120), (6, 120))}
-    fewer = "wait-ci.sh: fewer than 5 success or failure CI runs found; bounding the wait at 540 s\n"
+    fewer = "wait-ci.sh: fewer than 5 success or failure runs of workflow CI found; bounding the wait at 540 s\n"
     silent = "wait-ci.sh: gh run list could not answer; bounding the wait at 540 s\n"
     cases = [
         ([PR, "30"], mixed, (3, "", "", {mark: "1251\n"}, [success, failure] + tick)),
@@ -903,7 +903,7 @@ def test_main_records_a_deadline_from_the_ci_workflows_recent_runs_or_its_capped
         return [done(c, s) for c, s in zip(("success", "failure", "success", "success", "failure"), seconds, strict=True)]
     few = [done("success", 100), done("cancelled", 3000), done("failure", 120), done("skipped", 3000),
            done("success", 80)]
-    fewer = "wait-ci.sh: fewer than 5 success or failure CI runs found; bounding the wait at 540 s\n"
+    fewer = "wait-ci.sh: fewer than 5 success or failure runs of workflow CI found; bounding the wait at 540 s\n"
     silent = "HTTP 502: Bad Gateway\nwait-ci.sh: gh run list could not answer; bounding the wait at 540 s\n"
 
     observed = {

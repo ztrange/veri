@@ -136,7 +136,7 @@ def ci_bound(repo, ceiling=CEILING, n=5):
     runs = sorted((r for page in documents(pages) for r in page),
                   key=lambda r: r["databaseId"], reverse=True)[:n]
     if len(runs) < n:
-        return fall_back("fewer than %d success or failure CI runs found" % n, ceiling)
+        return fall_back("fewer than %d success or failure runs of workflow %s found" % (n, workflow), ceiling)
     return str(min(ceiling, round(2 * sum(at(r["updatedAt"]) - at(r["startedAt"]) for r in runs) / len(runs))))
 
 
