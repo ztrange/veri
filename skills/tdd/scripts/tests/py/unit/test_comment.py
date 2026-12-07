@@ -444,6 +444,20 @@ def test_done_exits_2_with_one_stderr_line_posting_and_journaling_nothing_when_t
     assert "comment" not in (tmp_path / ".tdd" / "events.jsonl").read_text()
 
 
+def test_done_5236_exits_2_posting_nothing_when_the_journal_holds_only_a_parked_vish_handback(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    parked = {"event": "vish-handback", "outcome": "parked", "pr": "https://github.com/o/r/pull/12"}
+    posted = _done_setup(monkeypatch, tmp_path, [parked])
+    (tmp_path / ".tdd" / "issue-7-metrics.md").write_text("### 📊 Metrics\n")
+
+    code, out, err = run_cli(comment, ["7", "done"], cwd=tmp_path)
+
+    assert code == 2
+    assert posted == []
+    assert "comment" not in (tmp_path / ".tdd" / "events.jsonl").read_text()
+
+
 def test_done_adds_the_stop_arrived_line_when_a_stop_request_is_pending_and_none_otherwise(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
