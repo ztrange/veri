@@ -208,10 +208,10 @@ def fails_at_head(gate, output):
 
 
 def only_missing_module_errors(output):
-    """Whether the gate's output names type errors and every one is a missing module (TS2307): a valid red the
-    verifier judges (VR7), not a gate failure."""
+    """Whether the gate's output names type errors and every one is a missing module or export (TS2307, TS2305):
+    a valid red the verifier judges (VR7), not a gate failure."""
     codes = re.findall(r"error (TS\d+)", output)
-    return bool(codes) and all(code == "TS2307" for code in codes)
+    return bool(codes) and all(code in ("TS2307", "TS2305") for code in codes)
 
 
 def red_gate_failure():
