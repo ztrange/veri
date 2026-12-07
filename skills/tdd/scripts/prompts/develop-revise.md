@@ -35,10 +35,7 @@ instead of an {{INCLUDE:_develop-split.md}} leave the working tree exactly as yo
 1. Read what this step left on disk and rewrite it to answer that objection — and only
    that objection. Do not drift beyond what the criterion and the reason require: a fix
    that also changes something the verifier did not object to gives it new grounds to
-   reject. Redoing green, an objection only a test the step lacks can meet — a request to
-   remove a guard an input the criterion covers needs among them — is answered as item 4
-   says, not by rewriting the code here.
-2. Edit a test only as the phase you are redoing allows. {{TEST_REWRITE}}
+   reject.2. Edit a test only as the phase you are redoing allows. {{TEST_REWRITE}}
 3. Redoing green only: first run the fast command, the one `detect-test-command.sh --tier
    fast` prints, and confirm it is green. Then, whichever phase you are redoing, run the
    test files {{INCLUDE:_affected-suites-working-tree.md}} — and confirm the result the phase you
@@ -61,13 +58,9 @@ instead of an {{INCLUDE:_develop-split.md}} leave the working tree exactly as yo
    code, or the reason asks for something the step cannot deliver — report `IMPOSSIBLE`
    and say why. That is a legitimate outcome and the pipeline acts on it. Do not fake a
    pass, weaken a test, or invent work to look productive.
-   Redoing green only: when the objection can only be met by a test the step lacks, edit
-   no test — report `OUTCOME: IMPOSSIBLE` with one `MISSING_TEST: <behaviour>` line naming
-   the behaviour to pin, before the `OUTCOME:` line. In particular, when the rejection
-   asks you to remove a guard whose removal would make the step's code wrong on an input
-   the step's criterion covers, neither remove the guard nor keep it and report
-   `REWRITTEN`: report `OUTCOME: IMPOSSIBLE` with one `MISSING_TEST:` line naming that
-   input, before the `OUTCOME:` line.
+   Redoing green only: when the rejection asks you to remove code no test requires, remove
+   it and report `REWRITTEN`, even when the removal makes the code wrong on an input no
+   test of the step exercises.
    Redoing green on a `⟦suite-repair⟧` or `⟦ci-repair⟧` step only: you may edit the one
    failing test the full run or CI left red, only as far as the repair needs. Every other
    test stays frozen.
