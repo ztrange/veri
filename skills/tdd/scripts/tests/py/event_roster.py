@@ -5,7 +5,7 @@ import shlex
 
 SKILLS = pathlib.Path(__file__).resolve().parents[4]
 SH_CALL = re.compile(r"event\.sh +([a-z][a-z0-9-]*)")
-MARK_CALL = re.compile(r"""(?:event|verify|supervise)\.mark\((?:[^"']|""|"[^"]*:"|"[A-Za-z_]+"(?=\s*:))*?,\s*"([a-z][a-z0-9-]*)"\s*[,)]""")
+MARK_CALL = re.compile(r"""(?:event|verify|supervise)\.mark(?:_at)?\((?:[^"']|""|"[^"]*:"|"[A-Za-z_]+"(?=\s*:))*?,\s*"([a-z][a-z0-9-]*)"\s*[,)]""")
 BARE_MARK_CALL = re.compile(r"""mark\([^,]*,\s*[A-Za-z_]\w*\s*,\s*"([a-z][a-z0-9-]*)"\s*[,)]""")
 ROLE_FIRST_MARK_CALL = re.compile(r"""mark\(\s*[A-Za-z_]\w*\s*,\s*"([a-z][a-z0-9-]*)"\s*,""")
 RECORD_CALL = re.compile(r"""record\(\s*"([a-z][a-z0-9-]*)"\s*[,)]""")
