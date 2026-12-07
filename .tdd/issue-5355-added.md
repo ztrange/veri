@@ -1,1 +1,1 @@
-- [ ] A `killed-stuck` retry of a command that is not `run-leaf.sh <prompt-file>` (a `verdict-<phase>` supervision of `run-verdict.sh`) whose stream log holds an in-flight tool call is relaunched with its arguments unchanged
+- [x] A `killed-stuck` retry of a command that is not `run-leaf.sh <prompt-file>` (a `verdict-<phase>` supervision of `run-verdict.sh`) whose stream log holds an in-flight tool call is relaunched with its arguments unchanged
