@@ -44,6 +44,7 @@ the CLAUDE.md git holds at <branch_base>, a commit name build-verify-prompt.sh a
 argument, option or environment variable reaches the result, so a builder that fills it gains no input.
 """
 import os
+import re
 import shlex
 
 import detect_test_command
@@ -127,3 +128,9 @@ def argv(line):
     tokens = shlex.shlex(line, posix=True)
     tokens.commenters = ""
     return ["sh", "-c", line] if shell_operators.intersection(tokens) else shlex.split(line)
+
+
+def wrap_fast(command):
+    if re.search(r"&&|[;|\n]", command):
+        return f"sh -c {shlex.quote(command)}"
+    return command

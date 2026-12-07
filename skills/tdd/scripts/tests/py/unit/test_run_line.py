@@ -48,3 +48,9 @@ def test_5109_argv_splits_a_line_with_a_backslash_escaped_quote():
     run_line = importlib.import_module("veri.run_line")
 
     assert run_line.argv("make a ARGS=it\\'s") == ["make", "a", "ARGS=it's"]
+
+
+def test_5363_wrap_fast_returns_a_compound_command_as_a_quoted_sh_c():
+    run_line = importlib.import_module("veri.run_line")
+
+    assert run_line.wrap_fast("make unit && a/b") == "sh -c 'make unit && a/b'"
