@@ -203,7 +203,8 @@ def record_park(number, cause, blocker, question):
     event.mark_at(event.RunPlace(top, event.context(tunables.with_values(VERI_ISSUE=number)),
                                  journal_only_on_main=True),
                   "park",
-                  ["cause=" + cause, "blocked_by=" + ",".join(blocker or []), "question=" + ("yes" if question else "no")])
+                  ["cause=" + cause, "blocked_by=" + ",".join(blocker or []),
+                   "question=" + ("yes" if question else "no")])
 
 
 if __name__ == "__main__":
