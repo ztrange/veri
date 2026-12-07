@@ -105,3 +105,9 @@ def test_5354_a_compound_fast_command_reaches_the_green_prompt_as_one_wrapped_co
 
     line = next(ln for ln in text.splitlines() if "timed-test-run.sh fast ''" in ln or " fast '' " in ln)
     assert shlex.split(line.split(" fast '' ", 1)[1]) == ["sh", "-c", fast]
+
+
+def test_5354_a_fast_command_without_shell_operators_reaches_the_green_prompt_unwrapped(bdp, spec):
+    text = rendered(bdp, ["green", spec, "the step", "make test", "t/test_x.py", "test_x", "make unit"]).decode()
+
+    assert any(ln.endswith(" fast '' make unit") for ln in text.splitlines())
