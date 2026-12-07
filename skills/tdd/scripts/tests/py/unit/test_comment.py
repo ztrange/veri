@@ -2397,3 +2397,17 @@ def test_queue_returns_the_exit_code_of_the_comment_queued_event_write_when_it_f
 
     assert code == 2
     assert written == [("comment-queued", ["kind=step-done", "key=k1"])]
+
+
+def test_done_5236_posts_the_done_heading_with_the_pr_url_when_the_journal_holds_only_a_pr_ready_vish_handback(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    pr = "https://github.com/o/r/pull/12"
+    handback = {"event": "vish-handback", "outcome": "pr-ready", "pr": pr}
+    posted = _done_setup(monkeypatch, tmp_path, [handback])
+    (tmp_path / ".tdd" / "issue-7-metrics.md").write_text("### 📊 Metrics\n")
+
+    code, out, err = run_cli(comment, ["7", "done"], cwd=tmp_path)
+
+    assert code == 0
+    assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {pr}"]
