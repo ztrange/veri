@@ -641,6 +641,9 @@ sub-step its `stopped at` line names (`--hand <stage>` keeps a stage, `--from <s
 Red, Green or the loop by hand, a revise's PASS too, ends with its `seam-settle.sh`, then
 `$S/run-step.sh <n> --from <next stage>`, never a bare re-call.
 Red by hand ends `$S/seam-settle.sh <n> red-half test_path=<path> target_test=<id>`.
+After `run-step.sh` or `red-half.sh` stops on `stopped at 1 tree-check` or `stopped at 3 tree-check`, never run sub-step 1 by hand on that tree:
+it holds a stray production change, and a test written against it passes, so verify-red rejects it until `REVISE_BUDGET` is spent.
+Drop the change with `git reset --hard HEAD` (as a resume's preflight does) and re-call `$S/run-step.sh <n>`, or **bail** with a named cause (`Read` `<base directory>/BAIL.md`).
 
 1. **Develop.** Before the prompt is built, run `$S/refresh-spec.sh <n> .tdd/issue-<n>-spec.md`.
    Exits 0, 2, 3 go on; the step's `### 🔴 Red` comment names a 0 as a refreshed spec,
