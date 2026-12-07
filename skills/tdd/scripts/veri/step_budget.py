@@ -4,8 +4,8 @@ import os
 import re
 import sys
 
-import tunables
 import entry
+import tunables
 
 USAGE = "usage: step-budget.sh (takes no arguments)"
 NUMBER = re.compile(rb"[0-9]+(\.[0-9]+)?")

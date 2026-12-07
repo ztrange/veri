@@ -5,9 +5,9 @@ import re
 import subprocess
 import sys
 
+import entry
 import paths
 import tunables
-import entry
 
 USAGE = "usage: surround-mutants.sh <report-file>… -- <command…>"
 MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
