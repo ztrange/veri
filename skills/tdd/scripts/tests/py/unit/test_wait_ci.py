@@ -3536,3 +3536,18 @@ def test_ci_bound_in_a_tree_with_no_pull_request_workflow_lists_no_runs_and_boun
 
     assert ([c for c in calls if c.startswith("gh run list")], bound, "bounding the wait at 540 s" in capsys.readouterr().err) \
         == ([], "540", True)
+
+
+def test_ci_bound_lists_the_runs_of_the_workflow_triggered_on_pull_request_not_one_named_ci_issue_5289(
+        monkeypatch, tmp_path, wait_ci, fake_processes):
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "checks.yml").write_text("name: Checks\non: [pull_request]\njobs: {}\n")
+    (workflows / "release.yml").write_text("name: Release\non: [push]\njobs: {}\n")
+    monkeypatch.chdir(tmp_path)
+    calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
+
+    wait_ci.ci_bound("o/r")
+
+    listed = [c.split(" ")[c.split(" ").index("--workflow") + 1] for c in calls if c.startswith("gh run list")]
+    assert set(listed) == {"Checks"}

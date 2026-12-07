@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import base64
 import calendar
 import json
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +30,14 @@ from ci_decision import (
     decimal,
     retry_sleep,
 )
-from ci_on_pr import WORKFLOW_SUFFIXES, declared, pull_request_trigger, trigger_lines, triggers_on_pull_request
+from ci_on_pr import (
+    WORKFLOW_SUFFIXES,
+    WORKFLOWS,
+    declared,
+    pull_request_trigger,
+    trigger_lines,
+    triggers_on_pull_request,
+)
 from github import NoAnswer, gh_api, gh_rest_list, pull, run_gh
 from json_documents import documents
 
@@ -88,12 +96,22 @@ def fall_back(why, ceiling=CEILING):
     return str(bound)
 
 
+def pull_request_workflow_name():
+    for name in os.listdir(WORKFLOWS):
+        with open(os.path.join(WORKFLOWS, name)) as workflow:
+            text = workflow.read()
+        named = re.search(r"^name:\s*(\S.*?)\s*$", text, re.MULTILINE)
+        if pull_request_trigger(text):
+            return named.group(1)
+
+
 def ci_bound(repo, ceiling=CEILING, n=5):
     if not triggers_on_pull_request():
         return fall_back("no workflow is triggered on pull_request", ceiling)
+    workflow = pull_request_workflow_name()
     pages = ""
     for c in ("success", "failure"):
-        run = run_gh("run", "list", "--repo", repo, "--workflow", "CI", "--status", c,
+        run = run_gh("run", "list", "--repo", repo, "--workflow", workflow, "--status", c,
                   "--limit", str(n), "--json", "databaseId,conclusion,startedAt,updatedAt")
         if run.returncode != 0:
             return fall_back("gh run list could not answer", ceiling)
