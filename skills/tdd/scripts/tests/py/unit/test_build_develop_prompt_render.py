@@ -111,3 +111,22 @@ def test_5354_a_fast_command_without_shell_operators_reaches_the_green_prompt_un
     text = rendered(bdp, ["green", spec, "the step", "make test", "t/test_x.py", "test_x", "make unit"]).decode()
 
     assert any(ln.endswith(" fast '' make unit") for ln in text.splitlines())
+
+
+@pytest.mark.parametrize("fast", ["make lint || make unit", "make lint; make unit", "make unit | tail -5",
+                                  "make lint\nmake unit"], ids=["or", "semicolon", "pipe", "newline"])
+def test_5354_a_fast_command_holding_any_shell_operator_reaches_the_green_prompt_as_one_wrapped_command(bdp, spec, fast):
+    text = rendered(bdp, ["green", spec, "the step", "make test", "t/test_x.py", "test_x", fast]).decode()
+
+    rest = text.partition(" fast '' ")[2]
+    assert shlex.split(rest[:rest.index("'", rest.index("'") + 1) + 1]) == ["sh", "-c", fast]
+
+
+def test_5354_a_case_holding_and_and_reaches_the_red_repair_prompt_verbatim(bdp, spec, tmp_path):
+    report = tmp_path / "green.out"
+    report.write_bytes(b"WRONG_TEST: it asserts the old thing\n")
+    case = "tests/test_x.py::test_a[x && y]"
+
+    text = rendered(bdp, ["red-repair", spec, "the step", "make test", case, str(report)]).decode()
+
+    assert (case in text, "sh -c" in text) == (True, False)
