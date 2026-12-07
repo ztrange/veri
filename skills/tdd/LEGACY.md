@@ -53,7 +53,7 @@
      reject, `break` being the phase revised (`Read` `<base directory>/REVISE.md`).
    - `transform-touches-tests.sh` exit 2, or no verdict once `verify.sh` has relaunched the leaf
      `VERI_NO_VERDICT_RETRIES` times: **bail** as a system failure (`no-verdict`) (`Read`
-     `<base directory>/BAIL.md`); but a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-break.err` carrying `supervise[verify-break]: killed-stuck`, or `supervise[verdict-break]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
+     `<base directory>/BAIL.md`); but a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-break.err` carrying `supervise[verify-break]: killed-stuck`, or `supervise[verdict-break]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`)
      bails with cause `verify-timeout`, a **process** failure.
 
    **Surround.** Once every legacy step's seam is confirmed, the run goes on to Surround. For each
@@ -96,7 +96,7 @@
      revised (when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`).
    - No verdict: `verify.sh` relaunches the leaf up to `VERI_NO_VERDICT_RETRIES` times; once
      spent, **bail** as a system failure (`no-verdict`) (`Read` `<base directory>/BAIL.md`).
-     A verifier killed-stuck after its stuck-retry budget (`.tdd/verify-surround.err` carrying `supervise[verify-surround]: killed-stuck`, or `supervise[verdict-surround]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way)
+     A verifier killed-stuck after its stuck-retry budget (`.tdd/verify-surround.err` carrying `supervise[verify-surround]: killed-stuck`, or `supervise[verdict-surround]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`)
      bails with cause `verify-timeout` instead, a **process** failure.
    verify-surround adds no budget of its own; the rows a mutant table owes are
    `VERI_SURROUND_MUTANTS`, a budget on an axis of its own, never folded into `REVISE_BUDGET`.
