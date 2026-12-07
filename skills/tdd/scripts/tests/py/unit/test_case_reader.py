@@ -227,3 +227,20 @@ def test_file_defines_5224_finds_a_js_title_between_a_string_holding_a_comment_o
         "page.route('**/y', handler);\n")
 
     assert case_reader.file_defines(str(tmp_path / "foo.spec.ts"), "title between strings") is True
+
+
+def test_file_defines_5224_finds_a_js_title_between_double_quoted_or_template_strings_holding_a_comment_opener_and_closer(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "dq.spec.ts").write_text(
+        'page.route("https://x/**", handler);\n'
+        "test('title between double quotes', () => {});\n"
+        'page.route("**/y", handler);\n')
+    (tmp_path / "bt.spec.ts").write_text(
+        "page.route(`https://x/**`, handler);\n"
+        "test('title between backticks', () => {});\n"
+        "page.route(`**/y`, handler);\n")
+
+    assert [
+        case_reader.file_defines(str(tmp_path / "dq.spec.ts"), "title between double quotes"),
+        case_reader.file_defines(str(tmp_path / "bt.spec.ts"), "title between backticks"),
+    ] == [True, True]
