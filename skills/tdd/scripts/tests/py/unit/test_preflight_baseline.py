@@ -69,3 +69,11 @@ def test_ci_green_ignores_a_file_that_is_not_a_workflow_issue_5289(tmp_path, pre
         "a-notes.txt": "name: Notes\non: [push]\n", "release.yml": "name: Release\non: [push]\njobs: {}\n"})
 
     assert listed == ["Release"]
+
+
+def test_ci_green_finds_a_push_workflow_whose_on_block_also_has_lines_without_push_issue_5289(
+        tmp_path, preflight_baseline, fake_processes):
+    listed = listed_after_ci_green(tmp_path, preflight_baseline, fake_processes, {
+        "release.yml": "name: Release\non:\n  push:\n    branches: [main]\n  pull_request:\njobs: {}\n"})
+
+    assert listed == ["Release"]
