@@ -31,9 +31,9 @@ def main(argv):
     last = run_end.run_end(run)[2] if os.path.isfile(event_log.path(run)) else {}
     if last.get("event") == CAUSE and last.get("check") == check and last.get("detail") == detail:
         return 3
-    code = event.mark(run, {"issue": issue}, CAUSE,
-                      ["check=" + check, "cause=" + CAUSE, "classification=" + classify_bail.CATEGORIES[CAUSE],
-                       *(["detail=" + detail] if detail is not None else [])])
+    code = event.mark_at(event.RunPlace(run, {"issue": issue}), CAUSE,
+                         ["check=" + check, "cause=" + CAUSE, "classification=" + classify_bail.CATEGORIES[CAUSE],
+                          *(["detail=" + detail] if detail is not None else [])])
     try:
         body = "### ⛔ Preflight refused — %s\n" % check
         if detail is not None:
