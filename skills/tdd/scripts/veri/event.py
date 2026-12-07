@@ -14,6 +14,7 @@ import entry
 import event_table
 import run_dir
 import tunables
+from event_fields import done_fields, escape, journal_marks, read_bytes, structural_pass_refusal
 
 USAGE = "usage: event.sh <event> [key=value …]\n".encode()
 CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
@@ -22,59 +23,6 @@ CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VE
 # the events that end a phase, after which the issue's metrics file is rewritten (PRD 035.2, D5), as it is after a
 # conductor's `usage` line
 METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
-STOPPED = (b"candidates-done", b"budget-spent", b"nothing-structural")
-REASONS = b", ".join(STOPPED)
-
-
-def structural_pass_refusal(args):
-    transforms = budget = stopped = b""
-    for arg in args:
-        key, sep, value = arg.partition(b"=")
-        if not sep:
-            continue
-        if key == b"transforms":
-            transforms = value
-        elif key == b"budget":
-            budget = value
-        elif key == b"stopped":
-            stopped = value
-            if stopped not in STOPPED:
-                return b"event.sh: structural-pass stopped=" + stopped + b" is not one of " + REASONS
-    if not stopped:
-        return b"event.sh: structural-pass needs stopped=, one of " + REASONS
-    if stopped == b"budget-spent" and transforms != budget:
-        return (b"event.sh: structural-pass stopped=budget-spent needs transforms equal to budget, got transforms="
-                + transforms + b" budget=" + budget)
-    return None
-
-
-ESCAPES = {0x22: b'\\"', 0x5c: b"\\\\", 0x08: b"\\b", 0x0c: b"\\f", 0x0a: b"\\n", 0x0d: b"\\r",
-           0x09: b"\\t"}
-LEADS = ((0xE0, 0xC0, 2, 0x1F), (0xF0, 0xE0, 3, 0x0F), (0xF8, 0xF0, 4, 0x07))
-
-
-def escape(value):
-    out = bytearray()
-    i = 0
-    while i < len(value):
-        byte = value[i]
-        if byte in ESCAPES:
-            out += ESCAPES[byte]
-        elif 0x20 <= byte < 0x7f:
-            out.append(byte)
-        else:
-            nbytes, cp = next(((n, byte & m) for mask, lead, n, m in LEADS if byte & mask == lead), (1, byte))
-            for k in range(1, nbytes):
-                cont = value[i + k] if i + k < len(value) else 0
-                cp = (cp << 6) | (cont & 0x3F)
-            if cp <= 0xFFFF:
-                out += b"\\u%04x" % cp
-            else:
-                cp -= 0x10000
-                out += b"\\u%04x\\u%04x" % (0xD800 | (cp >> 10), 0xDC00 | (cp & 0x3FF))
-            i += nbytes - 1
-        i += 1
-    return bytes(out)
 
 
 def run_clock(clock):
@@ -198,46 +146,6 @@ def append_once(path, data):
     if written != len(data):
         sys.stderr.write("event: short write to journal " + str(path) + "\n")
         sys.exit(2)
-
-
-def read_bytes(path):
-    try:
-        with open(path, "rb") as handle:
-            return handle.read()
-    except OSError:
-        return b""
-
-
-def journal_marks(path):
-    marks = []
-    for text in read_bytes(path).decode(errors="replace").splitlines():
-        try:
-            mark = json.loads(text)
-        except ValueError:
-            continue
-        if isinstance(mark, dict):
-            marks.append(mark)
-    return marks
-
-
-def done_fields(path, ts, awake):
-    marks = journal_marks(path)
-    ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
-    opening = next((m for m in reversed(marks) if m.get("event") == "resume"), marks[0] if marks else ending)
-    clocked = all("awake" in m for m in marks if "ts" in m) and ending["awake"] is not None
-    wall = ts - opening["ts"] if "ts" in opening else None
-    span = ending["awake"] - opening["awake"] if clocked and opening.get("awake") is not None else None
-    if wall is None:
-        wall = span
-    elif span is not None and span < wall:
-        wall = span
-    fields = []
-    if wall is not None:
-        fields.append(b"wall_seconds=%d" % wall)
-    if span is not None:
-        fields.append(b"awake_seconds=%d" % span)
-    fields.append(b"lane=" + os.fsencode(tunables.get("VERI_LABEL", unless_empty=True)))
-    return fields
 
 
 def write_identity(top, directory):
