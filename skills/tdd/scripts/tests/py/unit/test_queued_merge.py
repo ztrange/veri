@@ -211,6 +211,34 @@ def test_5351_queued_merge_whose_wait_ci_exits_1_on_red_ci_releases_the_lock_onc
     assert (code, after_wait, merges) == (1, ["merge-lock.sh release --pid %s" % PID], [])
 
 
+def test_5351_queued_merge_whose_wait_ci_exits_2_on_a_workflow_lookup_refusal_writes_wait_cis_refusal_and_says_the_lock_is_kept(fake_processes, run_cli):
+    refusal = "cannot find the pull_request workflow: no workflow is triggered on pull_request"
+
+    def lookup_refuses(answer):
+        return fake_processes(lambda line, **kw: (2, "", refusal + "\n") if "wait-ci.sh" in line else answer(line, **kw))
+
+    scenario(lookup_refuses)
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    kept = [line for line in err.splitlines()
+            if line.startswith("queued-merge: ") and "lock kept, clear it with merge-lock.sh release --force" in line]
+    assert (code, refusal in err.splitlines(), len(kept)) == (2, True, 1)
+
+
+def test_5351_queued_merge_whose_wait_ci_exits_1_on_red_ci_writes_wait_cis_output_through(fake_processes, run_cli):
+    def red(answer):
+        return fake_processes(lambda line, **kw: (1, "check: tests failure\n", "wait-ci: CI is red on abc\n")
+                              if "wait-ci.sh" in line else answer(line, **kw))
+
+    scenario(red)
+
+    code, out, err = run_cli(queued_merge, ARGV)
+
+    assert (code, "check: tests failure" in out.splitlines(), "wait-ci: CI is red on abc" in err.splitlines(),
+            "lock kept" in err) == (1, True, True, False)
+
+
 @pytest.mark.parametrize("take", [2, 1])
 def test_2372_queued_merge_whose_take_fails_stops_with_takes_code_and_touches_nothing(fake_processes, run_cli, take):
     calls = scenario(fake_processes, take=take)
