@@ -17,6 +17,7 @@ import run_dir
 import run_pins
 from ledger import handed_out, is_retired, ledger_steps
 from report import report_values
+from run_end import MARKS, standing_mark
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
@@ -76,12 +77,14 @@ def render_metrics(issue):
 def post_done(issue):
     done = event_log.last(".", "done", skip_unreadable=True)
     if done is None:
-        handbacks = event_log.events(".", "vish-handback", skip_unreadable=True)
-        done = next((e for e in reversed(handbacks) if e.get("outcome") == "pr-ready"), None)
-    pr = done["pr"] if done is not None else None
-    if pr is None:
+        # the same standing rule run-finished.sh reads: a hand-back counts only while nothing later ended or resumed the run
+        standing = standing_mark(event_log.events(".", skip_unreadable=True), (*MARKS, "vish-handback"))
+        if standing.get("event") == "vish-handback" and standing.get("outcome") == "pr-ready":
+            done = standing
+    if done is None:
         print("comment.sh: no done event in .tdd/events.jsonl, so there is no pr-url to post", file=sys.stderr)
         return 2
+    pr = done["pr"]
     metrics = read_or_empty(run_dir.issue_file(".", issue, "-metrics.md"))
     if not metrics.startswith("### 📊 Metrics"):
         code, metrics = render_metrics(issue)

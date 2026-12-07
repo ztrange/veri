@@ -2411,3 +2411,54 @@ def test_done_5236_posts_the_done_heading_with_the_pr_url_when_the_journal_holds
 
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {pr}"]
+
+
+PR_A = "https://github.com/o/r/pull/12"
+PR_B = "https://github.com/o/r/pull/13"
+HAND_BACK = {"event": "vish-handback", "outcome": "pr-ready", "pr": PR_A}
+
+
+def _done_with(monkeypatch, run_cli, tmp_path, events):
+    comment = importlib.import_module("veri.comment")
+    posted = _done_setup(monkeypatch, tmp_path, events)
+    (tmp_path / ".tdd" / "issue-7-metrics.md").write_text("### 📊 Metrics\n")
+    code, out, err = run_cli(comment, ["7", "done"], cwd=tmp_path)
+    return code, err, posted
+
+
+@pytest.mark.parametrize("later", [
+    {"event": "bail", "phase": "red"},
+    {"event": "vish-handback", "outcome": "parked"},
+    {"event": "vish-handback", "outcome": "released"},
+    {"event": "resume"},
+    {"event": "step-added"},
+], ids=["bail", "parked", "released", "resume", "step-added"])
+def test_done_5236_exits_2_posting_nothing_when_a_later_event_superseded_the_pr_ready_vish_handback(
+        monkeypatch, run_cli, tmp_path, later):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [HAND_BACK, later])
+
+    assert (code, posted) == (2, [])
+
+
+def test_done_5236_posts_the_pr_ready_vish_handback_that_stands_after_an_earlier_bail(
+        monkeypatch, run_cli, tmp_path):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [{"event": "bail", "phase": "red"}, HAND_BACK])
+
+    assert code == 0
+    assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
+
+
+def test_done_5236_ignores_a_pr_ready_outcome_on_an_event_that_is_not_a_vish_handback(
+        monkeypatch, run_cli, tmp_path):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path,
+                                   [{"event": "bail", "outcome": "pr-ready", "pr": PR_A}])
+
+    assert (code, posted) == (2, [])
+
+
+def test_done_5236_posts_the_url_of_the_last_of_two_pr_ready_vish_handbacks(monkeypatch, run_cli, tmp_path):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [HAND_BACK, dict(HAND_BACK, pr=PR_B)])
+
+    assert code == 0
+    assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_B}"]
+
