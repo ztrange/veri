@@ -30,7 +30,6 @@ FIELD_LITERAL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=")
 
 # call shape -> (index of the kind among the positional arguments, index where the fields start)
 CALLS = {
-    ("event", "mark"): (2, 3), ("event", "append"): (2, 3),
     ("event", "mark_at"): (1, 2), ("event", "append_at"): (1, 2),
     ("verify", "mark"): (1, 2), ("supervise", "mark"): (2, 3), ("push_branch", "record"): (0, 1),
 }
