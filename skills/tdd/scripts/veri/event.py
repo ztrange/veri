@@ -333,10 +333,6 @@ class RunPlace:
     journal_only_on_main: bool = False
 
 
-def append(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
-    return append_at(RunPlace(directory, context, journal_only_on_main), event, fields, ts)
-
-
 def append_at(place, event, fields=(), ts=None):
     """Append the event's line to `<directory>/.tdd/events.jsonl` (the cwd's toplevel when `directory` is empty) and to
     its issue's journal. With `journal_only_on_main` and that directory a main working tree, the journal alone: a
@@ -419,13 +415,9 @@ def context(environ):
     return {os.fsdecode(key): environ.get(os.fsdecode(name), "") for key, name in CONTEXT if name}
 
 
-def mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False):
-    return mark_at(RunPlace(directory, context, journal_only_on_main), event, fields, ts)
-
-
 def mark_at(place, event, fields=(), ts=None):
     try:
-        return append(place.directory, place.context, event, fields, ts, place.journal_only_on_main)
+        return append_at(place, event, fields, ts)
     except Exception as exc:
         sys.stderr.flush()
         os.write(2, entry.refusal(main, exc).encode())
@@ -438,14 +430,14 @@ def record_merged(directory, issue, pr, tag, message):
     journal = journal_path(os.fspath(directory) or toplevel(), str(issue))
     if any(m.get("event") == "merged" and m.get("pr") == pr for m in (journal_marks(journal) if journal else [])):
         return 0
-    return mark(directory, {"issue": str(issue)}, "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
+    return mark_at(RunPlace(directory, {"issue": str(issue)}), "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
 
 
 def stage_mark(directory, run_context, name, fields, journal_only_on_main=False):
-    """`mark`, and a SystemExit it lets through (append_once's short write exits 2) kept from ending the stage's caller:
+    """`mark_at`, and a SystemExit it lets through (append_once's short write exits 2) kept from ending the stage's caller:
     inside `stage`'s finally it would replace the body's exit code. Its stderr line is already written."""
     try:
-        mark(directory, run_context, name, fields, journal_only_on_main=journal_only_on_main)
+        mark_at(RunPlace(directory, run_context, journal_only_on_main), name, fields)
     except SystemExit:
         pass
 
@@ -454,13 +446,13 @@ def stage(name, body, directory="", run_context=None, journal_only_on_main=False
     """Run `body()`, which returns an exit code, as stage `name` (D13): `stage-start stage=<name>` before it and
     `stage-end stage=<name> status=<code> secs=<whole seconds>` after it, on every exit; a body that raises ends its
     stage with status 2 and its error is raised on, and so does a code outside the four exit codes (a script's 4, git's
-    128): no answer could be obtained, the code itself returned unchanged. Each line goes through `mark`, so a line that
+    128): no answer could be obtained, the code itself returned unchanged. Each line goes through `mark_at`, so a line that
     cannot be written is one stderr line and never changes what the body returns: telemetry never bails a run. With no
     `run_context`, the environment's, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset: the conductor
     exports that to every command it runs, so a script's stage reaches its issue's journal. A directory with no `.tdd/`
     runs the body unmarked: a stage never creates it, as its absence is state a body may read (wait-ci.sh's marks).
     `journal_only_on_main` (the merge-time stages: ci-wait, release, rebase, merge) writes both lines to the issue's
-    journal alone when the directory is a main working tree (`append`), never to its `.tdd/events.jsonl`."""
+    journal alone when the directory is a main working tree (`append_at`), never to its `.tdd/events.jsonl`."""
     if not os.path.isdir(os.path.join(os.fspath(directory) or toplevel(), ".tdd")):
         return body()
     if run_context is None:
@@ -487,7 +479,7 @@ def main(argv):
     if os.fsdecode(argv[0]) == "merged":
         fields = dict(os.fsdecode(a).partition("=")[::2] for a in argv[1:])
         return record_merged("", os.fsdecode(context[b"issue"]), fields["pr"], "", "")
-    return append("", context, argv[0], argv[1:])
+    return append_at(RunPlace("", context), argv[0], argv[1:])
 
 
 if __name__ == "__main__":
