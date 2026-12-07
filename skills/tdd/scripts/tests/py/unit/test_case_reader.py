@@ -256,3 +256,27 @@ def test_file_defines_5224_still_misses_a_js_title_inside_a_real_block_comment(t
         "page.route('**/y', handler);\n")
 
     assert case_reader.file_defines(str(tmp_path / "bc.spec.ts"), "commented out title") is False
+
+
+def test_file_defines_5224_still_misses_a_commented_out_js_title_after_a_lone_apostrophe_in_a_line_comment(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "lc.spec.ts").write_text(
+        "// it's a note\n"
+        "/*\n"
+        "test('T', () => {});\n"
+        "*/\n"
+        "const s = 'x';\n")
+
+    assert case_reader.file_defines(str(tmp_path / "lc.spec.ts"), "T") is False
+
+
+def test_file_defines_5224_still_misses_a_commented_out_js_title_after_a_lone_apostrophe_in_a_regex_literal(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "rx.spec.ts").write_text(
+        "const quote = /'/;\n"
+        "/*\n"
+        "test('T', () => {});\n"
+        "*/\n"
+        "const s = 'x';\n")
+
+    assert case_reader.file_defines(str(tmp_path / "rx.spec.ts"), "T") is False
