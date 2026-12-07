@@ -244,3 +244,15 @@ def test_file_defines_5224_finds_a_js_title_between_double_quoted_or_template_st
         case_reader.file_defines(str(tmp_path / "dq.spec.ts"), "title between double quotes"),
         case_reader.file_defines(str(tmp_path / "bt.spec.ts"), "title between backticks"),
     ] == [True, True]
+
+
+def test_file_defines_5224_still_misses_a_js_title_inside_a_real_block_comment(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "bc.spec.ts").write_text(
+        "page.route('https://x/**', handler);\n"
+        "/*\n"
+        "test('commented out title', () => {});\n"
+        "*/\n"
+        "page.route('**/y', handler);\n")
+
+    assert case_reader.file_defines(str(tmp_path / "bc.spec.ts"), "commented out title") is False
