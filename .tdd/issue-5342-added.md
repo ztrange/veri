@@ -1,1 +1,2 @@
 - [ ] fix what verify-branch rejected: `test_build_verify_prompt.py` is red (`#671 byte-identity` still expects the old verify-green checksums), and `develop-revise.md:38` merges item 2 into item 1 (`reject.2. Edit a test…`), breaking the revise prompt's numbered list (row DV2). ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] regrade `skills/tdd/scripts/prompts/develop-revise.md` ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
