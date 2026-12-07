@@ -151,5 +151,4 @@ def push(argv, landed):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

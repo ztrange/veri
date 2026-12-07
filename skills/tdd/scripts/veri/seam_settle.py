@@ -116,5 +116,4 @@ RECORDS = {"red-half": red_half, "green-half": green_half, "refactor-half": refa
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

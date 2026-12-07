@@ -112,5 +112,4 @@ def run_git(*args, env=None, capture=True, quiet=False, cwd=None):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
