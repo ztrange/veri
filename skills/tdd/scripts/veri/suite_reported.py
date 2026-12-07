@@ -59,7 +59,8 @@ def main(argv):
                 return 0
     except OSError:
         pass
-    event.mark("", event.context(tunables.environment()), "report-missing", ["name=" + argv[0], "missing=SUITE"])
+    event.mark_at(event.RunPlace("", event.context(tunables.environment())), "report-missing",
+                  ["name=" + argv[0], "missing=SUITE"])
     print(f"suite-reported.sh: {argv[0]} left no SUITE: line", file=sys.stderr)
     return 2
 
