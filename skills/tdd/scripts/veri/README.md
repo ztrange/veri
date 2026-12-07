@@ -691,6 +691,8 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `trigger_lines(text)`: generator of the lines of a workflow's `on:` block (an `on:`, `"on":` or `'on':` key).
 - `pull_request_trigger(text)`: True when a workflow's text holds a `pull_request` trigger, False when it was read in full and holds none (a JSON mapping, or a block YAML whose `on:` block was found), None when it was not read (no `on` key found: a flow-mapping root, empty contents); `wait_ci` and `runs_on_pull_requests` fail closed on None.
 - `triggers_on_pull_request()`: True when a workflow under the current directory's `.github/workflows` has a `pull_request` trigger or was not read; False when none does or the directory is absent; `wait_ci.ci_bound` reads it.
+- `workflow_files(root)`: the `.yml`/`.yaml` files of `root`'s `.github/workflows`, `[]` when absent; `wait_ci.pull_request_workflow_name` and `preflight_baseline.push_workflow_name` list them.
+- `workflow_reference(text, file)`: what `gh run list --workflow` is given for a workflow: its `name:` without surrounding quotes, else `file`, which is how GitHub names a nameless workflow.
 - `WORKFLOWS`: the directory (`.github/workflows`) the local reader lists; `wait_ci.ci_bound` reads it for the name of the `pull_request` workflow.
 - `WORKFLOW_SUFFIXES`: the file-name endings (`.yml`, `.yaml`) of the entries of `.github/workflows/` GitHub reads as workflows; the local and the remote readers skip other names.
 
