@@ -436,8 +436,7 @@ def record_merged(directory, issue, pr, tag, message):
 
 def stage_mark(directory, run_context, name, fields, journal_only_on_main=False):
     """`mark_at`, and a SystemExit it lets through (append_once's short write exits 2) kept from ending the stage's
-    caller:
-    inside `stage`'s finally it would replace the body's exit code. Its stderr line is already written."""
+    caller: inside `stage`'s finally it would replace the body's exit code. Its stderr line is already written."""
     try:
         mark_at(RunPlace(directory, run_context, journal_only_on_main), name, fields)
     except SystemExit:
@@ -449,8 +448,8 @@ def stage(name, body, directory="", run_context=None, journal_only_on_main=False
     `stage-end stage=<name> status=<code> secs=<whole seconds>` after it, on every exit; a body that raises ends its
     stage with status 2 and its error is raised on, and so does a code outside the four exit codes (a script's 4, git's
     128): no answer could be obtained, the code itself returned unchanged. Each line goes through `mark_at`, so a line
-    that cannot be written is one stderr line and never changes what the body returns: telemetry never bails a run. With no
-    `run_context`, the environment's, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset: the conductor
+    that cannot be written is one stderr line and never changes what the body returns: telemetry never bails a run.
+    With no `run_context`, the environment's, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset: the conductor
     exports that to every command it runs, so a script's stage reaches its issue's journal. A directory with no `.tdd/`
     runs the body unmarked: a stage never creates it, as its absence is state a body may read (wait-ci.sh's marks).
     `journal_only_on_main` (the merge-time stages: ci-wait, release, rebase, merge) writes both lines to the issue's
