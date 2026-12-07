@@ -4,6 +4,7 @@ import os
 import re
 import sys
 
+import entry
 import frozen_record
 import reroute_events
 import tunables
@@ -16,7 +17,6 @@ from case_reader import (
     live_titles,
     strip_param_suffix,
 )
-from entry import write
 from later_owner import later
 from wrong_test_claims import (
     cited_as_pattern,
@@ -195,11 +195,11 @@ def _superseded(report, step, own_id=None):
         if case in own:
             continue
         if not case:
-            write(sys.stderr, "the line carried no case name: SUPERSEDED:" + claim)
+            entry.write(sys.stderr, "the line carried no case name: SUPERSEDED:" + claim)
             continue
         found = _exists(case)
         if found is None:
-            write(sys.stderr, "no defined test case resolves: SUPERSEDED:" + claim)
+            entry.write(sys.stderr, "no defined test case resolves: SUPERSEDED:" + claim)
         if found and found not in cases and not (own_id and _is_own(found, own_id)):
             cases.append(found)
     return cases
@@ -233,24 +233,24 @@ def _missing(report):
         if behaviour:
             return behaviour
     if lines:
-        write(sys.stderr, "no well-formed MISSING_TEST: line was found")
+        entry.write(sys.stderr, "no well-formed MISSING_TEST: line was found")
     return None
 
 
 def _supersede(report, own_id, older, recorded):
     if any(c not in older and _exists(c) for c in named_cases(report)):
-        write(sys.stdout, "revise")
+        entry.write(sys.stdout, "revise")
         return 3
     own = _case_name(own_id)
     if own in recorded:
-        write(sys.stdout, "supersede-diff " + " ".join(older))
+        entry.write(sys.stdout, "supersede-diff " + " ".join(older))
     else:
         where = [_defining_file(c) for c in older]
         if None in where:
-            write(sys.stderr, "a superseded case is defined in no test file or in several: %s"
+            entry.write(sys.stderr, "a superseded case is defined in no test file or in several: %s"
                   % " ".join(c for f, c in zip(where, older, strict=True) if f is None))
             return 2
-        write(sys.stdout, "supersede " + " ".join(_file_case(f, c) for f, c in zip(where, older, strict=True)))
+        entry.write(sys.stdout, "supersede " + " ".join(_file_case(f, c) for f, c in zip(where, older, strict=True)))
     return 0
 
 
@@ -271,7 +271,7 @@ def _routes_to_repair(report, own_id, step, rerouted):
 
 def main(argv):
     if len(argv) != 4 or argv[0] != "--spec" or not all(argv[1:]):
-        write(sys.stderr, USAGE)
+        entry.write(sys.stderr, USAGE)
         return 2
     spec, argv = argv[1], argv[2:]
     step = tunables.read("VERI_STEP")
@@ -280,25 +280,25 @@ def main(argv):
     if missing:
         owner = later(argv[0], missing, spec)
         if owner:
-            write(sys.stdout, "later " + owner)
+            entry.write(sys.stdout, "later " + owner)
             return 0
         budget = tunables.get("VERI_MISSING_REROUTE_BUDGET", unless_empty=True)
         if reroute_events.missing_reroutes(step) >= int(budget):
-            write(sys.stdout, "missing-exhausted " + missing)
+            entry.write(sys.stdout, "missing-exhausted " + missing)
             return 1
-        write(sys.stdout, "missing " + missing)
+        entry.write(sys.stdout, "missing " + missing)
         return 0
     test_text = _test_text(argv[0], step)
     if test_text:
-        write(sys.stdout, "test-text " + " ".join(test_text))
+        entry.write(sys.stdout, "test-text " + " ".join(test_text))
         return 0
     repair = None if rerouted else _recorded(argv[0], step, argv[1])
     if repair is not None:
         superseded = _superseded(argv[0], step)
         if superseded != _superseded(argv[0], step, argv[1]):
-            write(sys.stdout, "revise")
+            entry.write(sys.stdout, "revise")
             return 3
-        write(sys.stdout, " ".join(
+        entry.write(sys.stdout, " ".join(
             ["repair", repair] + [c for c in superseded if c != repair and c not in _recorded_cases(step)]))
         return 0
     recorded = _recorded_cases(step)
@@ -312,30 +312,32 @@ def main(argv):
     if case is not None and "::" not in case:
         where = _contradicted_file(argv[0], case)
         if where is None:
-            write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
+            entry.write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
             return 2
     helper = None if case is not None or rerouted or "⟦fixture-repair⟧" in step or any(
         _is_own(c, argv[1]) for c in contradicted(argv[0])) else fixture(argv[0], argv[1])
     if helper is not None and not any(_is_own(c, argv[1]) for c in wrong_test_cases(argv[0])):
-        write(sys.stdout, "fixture %s %s" % helper)
+        entry.write(sys.stdout, "fixture %s %s" % helper)
         return 0
     if _unparseable_claim(argv[0], argv[1]) and any(
             e.get("kind") == "repair" for e in reroute_events.reroutes(step)[1:]):
-        write(sys.stdout, "repair-exhausted " + _case_name(argv[1]))
+        entry.write(sys.stdout, "repair-exhausted " + _case_name(argv[1]))
         return 1
     ghosts = [c for c in contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
     if _existing_other(wrong_test_cases(argv[0]), argv[1]):
         ghosts = [c for c in ghosts if re.match(r"test_|Test[A-Z]", c)]
     if case is None and ghosts:
-        write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
+        entry.write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
         return 2
     unresolved = _unresolved_superseded(argv[0], step, argv[1]) if case is None else []
     if unresolved:
-        write(sys.stderr, "the superseded case %s is defined in no test file or in several" % " ".join(unresolved))
+        entry.write(
+            sys.stderr, "the superseded case %s is defined in no test file or in several" % " ".join(unresolved)
+        )
         return 2
     if case is None and _routes_to_repair(argv[0], argv[1], step, rerouted):
         file, sep, _ = argv[1].partition("::")
-        write(sys.stdout, "repair " + (file + sep if sep else "") + _case_name(argv[1]))
+        entry.write(sys.stdout, "repair " + (file + sep if sep else "") + _case_name(argv[1]))
         return 0
     if case is None and rerouted:
         cases = _superseded(argv[0], step, argv[1])
@@ -343,21 +345,20 @@ def main(argv):
         if other is not None:
             defining = _defining_files(other)
             if len(defining) != 1:
-                write(sys.stderr, "the contradicted case %s is not defined in exactly one test file: %s"
+                entry.write(sys.stderr, "the contradicted case %s is not defined in exactly one test file: %s"
                       % (other, " ".join(defining)))
                 return 2
             cases.append(other)
         prep = [_file_case(_defining_file(c), c) for c in cases]
         if prep:
-            write(sys.stdout, "prep " + " ".join(prep))
+            entry.write(sys.stdout, "prep " + " ".join(prep))
             return 0
     if case is None:
-        write(sys.stdout, "revise")
+        entry.write(sys.stdout, "revise")
         return 3
-    write(sys.stdout, "red " + (_file_case(where, case) if where else case))
+    entry.write(sys.stdout, "red " + (_file_case(where, case) if where else case))
     return 0
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
