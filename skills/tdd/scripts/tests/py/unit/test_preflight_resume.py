@@ -136,6 +136,27 @@ def test_4023_a_rebase_that_did_not_move_the_branch_goes_on_with_no_event_and_no
     assert [c[0] for c in _handed_back_calls(fake)] == ["resume-clean.sh", "rebase-onto-default.sh"]
 
 
+def test_5336_a_resume_rebase_that_conflicted_carries_its_files_and_the_pre_rebase_sha_as_the_last_lines(drive):
+    code, out, fake = drive(ledger=True, handed_back=True,
+                            answers={("rebase-onto-default.sh", None): (1, "a/one.py\nb/two.md\n")})
+
+    settled = _settled(drive)
+    assert code == 0
+    assert settled[-3:] == ["conflict=a/one.py", "conflict=b/two.md", "pre_rebase_sha=" + POST]
+    assert out.splitlines()[-3:] == settled[-3:]
+
+
+def test_5336_a_conflicted_resume_rebase_carries_only_the_trimmed_non_empty_file_names(drive):
+    code, out, fake = drive(ledger=True, handed_back=True,
+                            answers={("rebase-onto-default.sh", None): (1, "\n  a/one.py  \n\n   \n\tb/two.md\n\n")})
+
+    settled = _settled(drive)
+    assert code == 0
+    assert settled[-3:] == ["conflict=a/one.py", "conflict=b/two.md", "pre_rebase_sha=" + POST]
+    assert not [line for line in settled if line.startswith("conflict=") and line != line.strip()]
+    assert len([line for line in settled if line.startswith("conflict=")]) == 2
+
+
 def test_4023_a_rebase_exit_2_stops_preflight_at_3_with_no_later_call(drive):
     code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (2, "")})
 

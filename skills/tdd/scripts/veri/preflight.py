@@ -52,6 +52,9 @@ def handed_back(n, wt, ledger):
     code, out, _ = call(script("rebase-onto-default.sh"), cwd=wt)
     if code not in (0, 1, 3):
         raise Stop(3, "rebase-onto-default.sh", code)
+    if code == 1:
+        CARRIED["conflict"] = [line.strip() for line in out.splitlines() if line.strip()]
+        CARRIED["pre_rebase_sha"] = checked(3, "git", "rev-parse", "HEAD", cwd=wt).strip()
     if code != 0:
         return
     pre = out.split("\n", 1)[0].strip()
