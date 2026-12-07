@@ -1553,7 +1553,7 @@ def test_3980_queued_merge_whose_exception_escapes_while_a_rebase_is_stopped_kee
         raise OSError("events.jsonl is not writable")
 
     calls = scenario(phantom_world)
-    monkeypatch.setattr(queued_merge_read("event"), "mark", broken_mark)
+    monkeypatch.setattr(queued_merge_read("event"), "mark_at", broken_mark)
 
     code, _, err = run_cli(queued_merge, ARGV)
 

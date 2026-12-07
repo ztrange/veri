@@ -129,7 +129,7 @@ def test_4018_exits_2_when_an_alone_run_gets_no_answer_the_log_holds_a_line_with
     log = {"unprefixed-line": RED_LOG + "FAILED skills/a/test_z.py::test_three\n",
            "glued-line": RED_LOG.replace("\n", " ", 1)}.get(case, RED_LOG)
     if case == "event-unwritable":
-        monkeypatch.setattr(ci_flake.event, "mark", lambda *args, **kwargs: 2)
+        monkeypatch.setattr(ci_flake.event, "mark_at", lambda *args, **kwargs: 2)
     fake = answered(fake_processes, {"sh -c": HANGS if case == "alone-run-hangs" else
                                    [(0, "", ""), (-9, "", "")] if case == "alone-run-killed-by-a-signal" else
                                    [(0, "", ""), (137, "", "")] if case == "alone-run-child-killed-137" else (0, "", ""),
