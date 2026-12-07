@@ -21,7 +21,9 @@ def test_4034_the_shim_with_no_argument_prints_its_usage_and_exits_2(tmp_path):
 
 
 @pytest.mark.process("git, event.sh, stop-requested.sh and comment.sh, all real, against a stub gh")
-def test_4034_the_done_comment_is_posted_and_the_stop_request_cleared_for_real(tmp_path, run_cli):
+@pytest.mark.parametrize("mark", [["done", "pr=" + URL], ["vish-handback", "outcome=pr-ready", "pr=" + URL]],
+                         ids=["done", "pr-ready-vish-handback-5236"])
+def test_4034_the_done_comment_is_posted_and_the_stop_request_cleared_for_real(tmp_path, run_cli, mark):
     run_done = importlib.import_module("veri.run_done")
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
@@ -38,7 +40,7 @@ def test_4034_the_done_comment_is_posted_and_the_stop_request_cleared_for_real(t
                                'esac; done\necho https://github.com/o/r/issues/12#issuecomment-1\n')
     env = {"PATH": str(bin_dir) + os.pathsep + os.environ["PATH"], "CALLS": str(calls),
            "POSTED": str(tmp_path / "posted"), "VERI_GH_DRIVER": "auto"}
-    subprocess.run([str(SCRIPTS / "event.sh"), "done", "pr=" + URL], cwd=wt, check=True, capture_output=True,
+    subprocess.run([str(SCRIPTS / "event.sh"), *mark], cwd=wt, check=True, capture_output=True,
                    timeout=60, env=dict(os.environ, VERI_ISSUE="12", VERI_ACTOR="conductor"))
 
     code, out, err = run_cli(run_done, ["12"], cwd=str(tmp_path), env=env)
