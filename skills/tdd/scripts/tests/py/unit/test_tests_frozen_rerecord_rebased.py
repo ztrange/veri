@@ -700,6 +700,19 @@ def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_rebased_tip_weak
     assert _kept(repo, run_cli, tests_frozen, record, before) == (3, True, 1)
 
 
+@pytest.mark.parametrize("pre", ["0" * 40, "nonsense"])
+def test_rerecord_rebased_exits_2_naming_a_pre_rebase_sha_that_names_no_commit_when_only_the_helpers_drifted_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits, pre):
+    repo = tmp_path / "repo"
+    record, _ = _helped(repo, run_cli, tests_frozen, fed_commits, (NESTED_5365 % 1).replace("f() == 1", "f() == 0"),
+                        NESTED_5365 % 1, [], NESTED_5365 % 2)
+    old = record.read_bytes()
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), pre], cwd=repo)
+
+    assert (code, out, pre in err, record.read_bytes()) == (2, "", True, old)
+
+
 def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_branch_added_a_go_sibling_helper_and_then_weakened_it_5365(
         tmp_path, run_cli, tests_frozen, fed_commits):
     repo = tmp_path / "repo"

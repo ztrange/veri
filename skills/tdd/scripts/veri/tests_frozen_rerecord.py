@@ -364,6 +364,12 @@ def rerecord_rebased(ledger, pre):
         return 3
     os.chdir(case_history.toplevel())
     upstream = "origin/" + case_history.default_branch()
+    # An unknown rev reads as empty, so a helpers check against it would keep every record and exit 3 silently.
+    try:
+        case_history.commit_of(pre)
+    except OSError:
+        write(sys.stderr, "tests-frozen.sh: pre-rebase sha %s names no commit" % pre)
+        return 2
     refused, missing, stale = [], [], False
     try:
         earlier = list(earlier_records(lines, "", strict=True))
