@@ -624,10 +624,12 @@ NESTED_5365 = ("def inner_5365(x):\n    assert x == %d\n\n\ndef check_5365(x):\n
                "def test_config_5365():\n    check_5365(1)\n    assert f() == 1\n")
 
 
-def _helped(root, run_cli, tests_frozen, fed_commits, origin, recorded, branch, upstream):
+def _helped(root, run_cli, tests_frozen, fed_commits, origin, recorded, branch, upstream, resolved=()):
     """origin holds `origin` as the suite; step one commits `recorded` and records test_config_5365 with the helpers
     line its text gives; `branch` is the suite texts of the branch's later commits, `upstream` the suite text the
-    default branch then commits (None: a README commit only). Returns the record and the pre-rebase head."""
+    default branch then commits (None: a README commit only), `resolved` the commits the rebase adds after the
+    branch's own (with a README-only upstream), as a conflict resolution would. Returns the record and the pre-rebase
+    head."""
     repo, base = _origin(root, fed_commits, {SUITE: origin})
     (root / SUITE).write_text(recorded)
     run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=root)
@@ -642,7 +644,8 @@ def _helped(root, run_cli, tests_frozen, fed_commits, origin, recorded, branch, 
         _commit(root, repo, subject, files)
     (root / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
     if upstream is None:
-        return record, _rebase(root, repo, base, [("upstream", {"README.md": "upstream\n"})], commits)
+        return record, _rebase(root, repo, base, [("upstream", {"README.md": "upstream\n"})],
+                               commits + list(resolved))
     return record, _rebase(root, repo, base, [("upstream", {SUITE: upstream})],
                            [(subject, {SUITE: upstream if subject == "step one" else files[SUITE]})
                             for subject, files in commits])
@@ -686,6 +689,15 @@ def test_rerecord_rebased_re_records_the_helpers_line_when_only_the_default_bran
     after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
 
     assert (stale, code, after) == (1, 0, 0)
+
+
+def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_rebased_tip_weakens_a_helper_the_pre_rebase_sha_kept_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    record, before = _helped(repo, run_cli, tests_frozen, fed_commits, OTHER_5365, HELPED_5365 % 1, [], None,
+                             resolved=[("resolution", {SUITE: HELPED_5365 % 2})])
+
+    assert _kept(repo, run_cli, tests_frozen, record, before) == (3, True, 1)
 
 
 def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_branch_added_a_go_sibling_helper_and_then_weakened_it_5365(
