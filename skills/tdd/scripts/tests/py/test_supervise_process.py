@@ -431,7 +431,7 @@ def test_5355_a_second_killed_stuck_retry_gets_the_original_prompt_and_one_note(
 def test_5355_a_retry_prompt_that_cannot_be_written_retries_the_original_command_and_records_its_exit(tmp_path):
     ran, work, inputs, _ = run_hanging_leaf(
         tmp_path, retries=1, hangs=1, before=lambda w: (w / ".tdd" / "develop-red.retry-prompt").mkdir(parents=True))
-    warned = [line for line in ran.stderr.splitlines() if "develop-red.retry-prompt" in line]
+    warned = [line for line in ran.stderr.splitlines() if "develop-red.retry-prompt" in line and "Is a directory" in line]
 
     assert (ran.returncode, inputs, len(warned), (work / ".tdd" / "develop-red.exit").read_text().strip()) == (
         0, ["write the failing test"] * 2, 1, "0"), ran.stderr
@@ -475,7 +475,7 @@ def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_ar
                               "PYTHONDONTWRITEBYTECODE": "1"})
     attempts = [p.read_text().splitlines() for p in sorted(argvs.iterdir())]
 
-    assert (ran.returncode, attempts) == (0, [args, args]), ran.stderr
+    assert (ran.returncode, attempts, "retry-prompt" in ran.stderr) == (0, [args, args], False), ran.stderr
 
 
 SILENT_RETRY_STUB = """#!/bin/sh
