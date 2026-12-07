@@ -26,7 +26,7 @@ def _report(gaps):
 
 @pytest.mark.tree_audit("skills/tdd/scripts/veri")
 def test_every_literal_event_and_key_a_writer_passes_is_declared_in_the_table(veri_modules_index):
-    """Walks `event.mark`/`event.append`, `verify.mark`, `supervise.mark` and `push_branch.record` calls
+    """Walks `event.mark_at`/`event.append_at`, `verify.mark`, `supervise.mark` and `push_branch.record` calls
     (and the bare `mark`/`record` inside the modules that define them) with `ast`, and fails when a call
     whose kind is a string literal names a kind the table does not hold, or passes a field written as a
     literal `"name=…"` the table does not declare for it.

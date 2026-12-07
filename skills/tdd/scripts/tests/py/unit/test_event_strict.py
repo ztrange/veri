@@ -1,4 +1,4 @@
-"""VERI_EVENT_STRICT=1: event.sh and event.mark refuse an event veri/event_table.py does not allow (PRD 030.1, ET3, ET4), and a
+"""VERI_EVENT_STRICT=1: event.sh and event.mark_at refuse an event veri/event_table.py does not allow (PRD 030.1, ET3, ET4), and a
 value its key's declared format rejects (PRD 030.6, FS1, FS2)."""
 import json
 
@@ -19,7 +19,7 @@ def journals(clone, tmp_path):
 
 
 def write(how, clone, monkeypatch, run_cli, name, fields):
-    """Writes one event through event.mark or event.sh's main, issue 7; returns (exit, stderr)."""
+    """Writes one event through event.mark_at or event.sh's main, issue 7; returns (exit, stderr)."""
     if how == "mark":
         code = event.mark_at(event.RunPlace(str(clone), {"issue": "7"}), name, fields)
         return code, None
@@ -403,3 +403,7 @@ def test_5211_event_sh_merged_writes_through_one_record_merged_call_with_the_iss
                            cwd=clone)
 
     assert (code, [(str(a[1]), a[2]) for a in seen if len(a) >= 3]) == (0, [("7", pr)]), err
+
+
+def test_5255_event_defines_no_six_parameter_append_or_mark():
+    assert not hasattr(event, "append") and not hasattr(event, "mark")
