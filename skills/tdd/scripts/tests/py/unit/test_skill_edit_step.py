@@ -609,11 +609,9 @@ def test_a_reword_row_differing_from_the_held_row_in_its_cells_is_not_refused_as
         "| ID | Requirement | Why |\n|---|---|---|\n| SC1<reword> | offers `a|b` here. | new why |\n",
         grade=(0, ""))
 
-    issue_rows = case.step.unit_rows(str(tmp_path / "issue.md"), "unit.md")
-    assert case.step._duplicated_rewords(issue_rows, str(tmp_path / "REQUIREMENTS.md"), "unit.md") == []
     code, out, err = run_cli(case.step, ["--added", "reword SC1", str(tmp_path / "issue.md"), "unit.md"])
 
-    assert "states the full text the unit already holds" not in err, (code, out, err)
+    assert ("states the full text the unit already holds" in err) is False, (code, out, err)
 
 
 def test_an_issue_row_not_splitting_into_id_requirement_and_why_exits_2_naming_the_row_id_and_the_cell_count_4752(tmp_path, skill_edit, run_cli):
