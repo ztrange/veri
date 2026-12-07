@@ -207,12 +207,21 @@ def fails_at_head(gate, output):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def only_missing_module_errors(output):
+    """Whether the gate's output names type errors and every one is a missing module (TS2307): a valid red the
+    verifier judges (VR7), not a gate failure."""
+    codes = re.findall(r"error (TS\d+)", output)
+    return bool(codes) and all(code == "TS2307" for code in codes)
+
+
 def red_gate_failure():
     for gate in (g.strip() for g in tunables.read("VERI_TEST_CMD").split("&&")[:-1]):
         passed, output = passes_in(gate, ".")
         if not passed:
             if fails_at_head(gate, output):
                 return "verify: %s is red before the Red (a pre-existing red suite, not the Red's fault)" % gate
+            if only_missing_module_errors(output):
+                continue
             return "GATE: %s fails on the Red's tree: %s" % (gate, output.rstrip().rsplit("\n", 1)[-1].strip())
     return None
 
