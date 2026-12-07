@@ -3626,6 +3626,22 @@ def test_main_with_the_total_omitted_exits_2_naming_both_when_two_workflows_trig
         == (2, True, [])
 
 
+def test_main_with_the_total_omitted_starts_its_stderr_with_the_workflow_lookup_refusal_when_it_cannot_find_the_workflow_issue_5351(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    from veri import ci_on_pr
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "lint.yml").write_text("name: Lint\non: [pull_request]\njobs: {}\n")
+    (work / ".github" / "workflows" / "test.yml").write_text("name: Test\non: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+    served(fake_processes, bodies, lambda line: None)
+
+    code, _, err = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert (code, err.startswith("wait-ci.sh: " + ci_on_pr.WORKFLOW_LOOKUP_REFUSAL)) == (2, True), err
+
+
 def test_main_with_the_total_omitted_exits_2_when_a_workflow_on_pull_request_has_no_name_and_gh_cannot_find_it_issue_5289(
         tmp_path, wait_ci, fake_processes, run_cli):
     work = tmp_path / "work"
