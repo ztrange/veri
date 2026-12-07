@@ -398,9 +398,12 @@ def rerecord_rebased(ledger, pre):
                 return record
             head_text = case_history.text_at("HEAD", name, quiet=True)
             fresh = case_identity.helper_digest_beside(name, head_text, head)
-            # Helper drift is the default branch's only when its helpers (the case's file and, for Go, every
-            # sibling _test.go file) already read as they do at HEAD: the branch's own commits changed none of them.
-            if recorded == fresh or _helpers_at(upstream, name, head) != _helpers_at("HEAD", name, head):
+            # Helper drift is the default branch's only when the helpers (the case's file and, for Go, every sibling
+            # _test.go file) still matched the record at the pre-rebase sha and already read at origin as they do at
+            # HEAD: the branch's own commits changed none of them. An origin read that fails reads empty; the
+            # pre-rebase match keeps that from re-recording a helper the branch added.
+            if (recorded == fresh or _helpers_at(pre, name, head) != recorded
+                    or _helpers_at(upstream, name, head) != _helpers_at("HEAD", name, head)):
                 return record
             stale = True
             return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(

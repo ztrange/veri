@@ -616,3 +616,95 @@ def test_rerecord_rebased_exits_3_and_keeps_the_record_when_neither_the_go_case_
     code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
     assert (code, out, record.read_bytes()) == (3, "", old)
+
+
+OTHER_5365 = "def test_other_5365():\n    assert f() == 0\n"
+HOLLOWED_5365 = (HELPED_5365 % 1).replace("    assert x == 1\n", "    print(x)\n")
+NESTED_5365 = ("def inner_5365(x):\n    assert x == %d\n\n\ndef check_5365(x):\n    inner_5365(x)\n\n\n"
+               "def test_config_5365():\n    check_5365(1)\n    assert f() == 1\n")
+
+
+def _helped(root, run_cli, tests_frozen, fed_commits, origin, recorded, branch, upstream):
+    """origin holds `origin` as the suite; step one commits `recorded` and records test_config_5365 with the helpers
+    line its text gives; `branch` is the suite texts of the branch's later commits, `upstream` the suite text the
+    default branch then commits (None: a README commit only). Returns the record and the pre-rebase head."""
+    repo, base = _origin(root, fed_commits, {SUITE: origin})
+    (root / SUITE).write_text(recorded)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=root)
+    (record,) = (root / ".tdd").glob("tests-frozen-*.record")
+    digest = tests_frozen._helper_digest(recorded, "def test_config_5365():\n    check_5365(1)\n    assert f() == 1")
+    lines = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers: ")]
+    at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_5365")) + 1
+    record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_5365\t%s\n" % (SUITE, digest)]
+                              + lines[at + 1:]))
+    commits = [("step one", {SUITE: recorded})] + [("step two", {SUITE: text}) for text in branch]
+    for subject, files in commits:
+        _commit(root, repo, subject, files)
+    (root / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    if upstream is None:
+        return record, _rebase(root, repo, base, [("upstream", {"README.md": "upstream\n"})], commits)
+    return record, _rebase(root, repo, base, [("upstream", {SUITE: upstream})],
+                           [(subject, {SUITE: upstream if subject == "step one" else files[SUITE]})
+                            for subject, files in commits])
+
+
+def _kept(repo, run_cli, tests_frozen, record, before):
+    old = record.read_bytes()
+    ledger = repo / LEDGER
+    code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+    return code, record.read_bytes() == old, after
+
+
+def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_branch_added_a_helper_and_then_hollowed_it_out_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    record, before = _helped(repo, run_cli, tests_frozen, fed_commits, OTHER_5365, HELPED_5365 % 1,
+                             [HOLLOWED_5365], None)
+
+    assert _kept(repo, run_cli, tests_frozen, record, before) == (3, True, 1)
+
+
+def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_branch_weakened_a_helper_the_case_s_helper_calls_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    record, before = _helped(repo, run_cli, tests_frozen, fed_commits, OTHER_5365, NESTED_5365 % 1,
+                             [NESTED_5365 % 2], None)
+
+    assert _kept(repo, run_cli, tests_frozen, record, before) == (3, True, 1)
+
+
+def test_rerecord_rebased_re_records_the_helpers_line_when_only_the_default_branch_changed_a_helper_the_case_s_helper_calls_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    record, before = _helped(repo, run_cli, tests_frozen, fed_commits, (NESTED_5365 % 1).replace("f() == 1", "f() == 0"),
+                             NESTED_5365 % 1, [], NESTED_5365 % 2)
+    ledger = repo / LEDGER
+
+    stale = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+    code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+
+    assert (stale, code, after) == (1, 0, 0)
+
+
+def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_branch_added_a_go_sibling_helper_and_then_weakened_it_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {GO_SUITE: GO_OTHER_5365})
+    (repo / GO_SUITE).write_text(GO_PAGE_5365)
+    (repo / GO_HELPERS).write_text(GO_HELPER_5365)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, GO_SUITE], cwd=repo)
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    lines = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers: ")]
+    at = next(i for i, line in enumerate(lines) if line.startswith("case: TestPage")) + 1
+    record.write_text("".join(lines[:at + 1] + ["helpers: %s\tTestPage\t%s\n" % (GO_SUITE, GO_RECORDED)]
+                              + lines[at + 1:]))
+    commits = [("step one", {GO_SUITE: GO_PAGE_5365, GO_HELPERS: GO_HELPER_5365}),
+               ("step two", {GO_HELPERS: GO_HELPER_5365.replace("t.Fatalf", "t.Logf")})]
+    for subject, files in commits:
+        _commit(repo, fed, subject, files)
+    (repo / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})], commits)
+
+    assert _kept(repo, run_cli, tests_frozen, record, before) == (3, True, 1)
