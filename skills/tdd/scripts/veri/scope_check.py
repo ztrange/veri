@@ -120,8 +120,9 @@ def main(argv):
     if not clashes:
         if issue:
             tdd = os.path.dirname(os.path.abspath(path))
-            event.mark(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1))),
-                       "plan", ["steps=%d" % len(steps)])
+            event.mark_at(
+                event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1)))),
+                "plan", ["steps=%d" % len(steps)])
         return 0
     print("\n".join(clashes), file=sys.stderr)
     return 1

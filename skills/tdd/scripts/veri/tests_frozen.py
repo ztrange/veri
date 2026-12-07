@@ -317,7 +317,8 @@ def _log_refusal(code):
     """Journal a refused `record` (exit 1 or 2) as a tests-frozen-refused event: the exit code and the last thing
     said."""
     reason = " ".join(_said[-1].split()) if _said else ""
-    event.mark(".", event.context(os.environ), "tests-frozen-refused", ["exit=%d" % code, "reason=" + reason])
+    event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-refused",
+                  ["exit=%d" % code, "reason=" + reason])
 
 
 def _take_red_case(files):

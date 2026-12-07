@@ -341,8 +341,8 @@ def rerecord_approved(ledger, approval, cases):
     snapshot = _snapshot(lines)
     if rewrite_records(earlier_records(lines, ""), rewrite):
         for name, case in sorted(heads):
-            event.mark(".", event.context(os.environ), "tests-frozen-rerecord-approved",
-                       ["case=" + case, "file=" + name, "approval=" + approval])
+            event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecord-approved",
+                          ["case=" + case, "file=" + name, "approval=" + approval])
         return 0
     # A record that could not be written keeps no rewrite of the others: the approval took whole or not at all.
     for path, text in snapshot.items():
