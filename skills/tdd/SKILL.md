@@ -1194,6 +1194,6 @@ is that repo's, not this skill's: its `veri: <tier> tests:` CLAUDE.md lines, rec
   review at the Draft PR step, always carries `Closes #<n>`, and is **never merged** by you.
 - On a `REJECT`, run the **bounded revise loop** (default 2 attempts, fresh leaf carrying
   the reason; when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`). If it exhausts, **bail** (process failure, see `<base directory>/BAIL.md`). On a **killed-stuck** developer leaf past
-  its retry budget, or an unreadable verdict, **bail** (system failure); on a verifier killed-stuck past it, or one whose mutation probe outlived its cap, **bail**
+  its retry budget, or an unreadable verdict, **bail** (system failure); on a verifier killed-stuck past it, or one with no verdict whose mutation probe outlived its cap, **bail**
   `verify-timeout` (process failure, see `<base directory>/BAIL.md`). Always preserve
   commits and classify the cause. Never hand-fix the code yourself or loop past the budget.
