@@ -40,8 +40,10 @@ def test_4034_the_done_comment_is_posted_and_the_stop_request_cleared_for_real(t
                                'esac; done\necho https://github.com/o/r/issues/12#issuecomment-1\n')
     env = {"PATH": str(bin_dir) + os.pathsep + os.environ["PATH"], "CALLS": str(calls),
            "POSTED": str(tmp_path / "posted"), "VERI_GH_DRIVER": "auto"}
-    subprocess.run([str(SCRIPTS / "event.sh"), *mark], cwd=wt, check=True, capture_output=True,
-                   timeout=60, env=dict(os.environ, VERI_ISSUE="12", VERI_ACTOR="conductor"))
+    marks = [["bail", "cause=pr-ready-failed"], mark] if mark[0] == "vish-handback" else [mark]
+    for one in marks:  # a standing hand-back counts only after the run bailed, as in the real fallback
+        subprocess.run([str(SCRIPTS / "event.sh"), *one], cwd=wt, check=True, capture_output=True,
+                       timeout=60, env=dict(os.environ, VERI_ISSUE="12", VERI_ACTOR="conductor"))
 
     code, out, err = run_cli(run_done, ["12"], cwd=str(tmp_path), env=env)
 
