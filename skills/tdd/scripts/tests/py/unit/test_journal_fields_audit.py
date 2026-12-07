@@ -31,7 +31,7 @@ def test_every_literal_event_and_key_a_writer_passes_is_declared_in_the_table(ve
     whose kind is a string literal names a kind the table does not hold, or passes a field written as a
     literal `"name=…"` the table does not declare for it.
 
-    It cannot see: a computed kind (`event.mark(d, c, event_name, …)`), `**fields`, a field list built in a
+    It cannot see: a computed kind (`event.mark_at(place, event_name, …)`), `**fields`, a field list built in a
     variable (`harvest_usage`'s `pairs`) or a field whose name is not a literal; calls reached through a
     wrapper other than the five shapes; and events that prose writes through `event.sh`."""
     gaps = _undeclared(_writes(veri_modules_index))

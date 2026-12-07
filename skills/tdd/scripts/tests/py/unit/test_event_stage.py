@@ -70,7 +70,7 @@ def test_4228_a_stage_line_whose_write_exits_the_process_still_runs_the_body_and
     def short_write(*args, **kwargs):
         raise SystemExit(2)  # append_once's short journal write
 
-    monkeypatch.setattr(event, "append", short_write)
+    monkeypatch.setattr(event, "append_at", short_write)
 
     returned = event.stage("baseline", lambda: ran.append(code) or code, str(run), {"issue": "7"})
 
