@@ -148,9 +148,10 @@ def waited(wt, n, where, name, step):
 
 
 def develop(n, wt, settled, step):
-    """Red 1: refresh the spec (0, 2 and 3 go on), build the red prompt, launch develop-red and record the step's
-    start (the HEAD the leaf launched on, STEP_START), so a launch refused for a live leaf leaves the record as it was
-    (RH2, RH3, #5044)."""
+    """Red 1: refresh the spec (0, 2 and 3 go on), check the tree (a path neither a test file nor under .tdd/ stops it
+    at `1 tree-check`, exit 1, before the prompt is built or any leaf launched, RH10, #5358), build the red prompt,
+    launch develop-red and record the step's start (the HEAD the leaf launched on, STEP_START), so a launch refused
+    for a live leaf leaves the record as it was (RH2, RH3, #5044)."""
     refreshed = fused.call(fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt)[0]
     if refreshed == 1:
         raise fused.Stop("1", fused.label("refresh-spec.sh", n, SPEC % n) + " exit 1", 1)
