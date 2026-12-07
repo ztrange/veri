@@ -121,16 +121,18 @@ def _seq(fake):
 def test_4026_it_refreshes_the_spec_builds_the_red_prompt_checks_for_a_stop_and_launches_develop_red(red):
     for name in ("develop-red.exit", "develop-red.pid", "red-prediction.md", "red-run-output.txt"):
         (red.wt / ".tdd" / name).write_text("old\n")
-    code, out, err, fake = red(answers=DEVELOP_ONLY)
+    code, out, err, fake = red(fake=Fake(answers=DEVELOP_ONLY, porcelain="?? tests/test_a.py\n M .tdd/x\n"))
+    calls = [c for c in fake.calls if c[:2] != ("git", ("status", "--porcelain", "--untracked-files=all"))]
 
-    assert [c[0] for c in fake.calls[:6]] == ["refresh-spec.sh", "build-develop-prompt.sh", "git", "stop-requested.sh",
+    assert out.splitlines()[-1] != "stopped at 1 tree-check"
+    assert [c[0] for c in calls[:6]] == ["refresh-spec.sh", "build-develop-prompt.sh", "git", "stop-requested.sh",
                                               "detach-leaf.sh", "wait-leaf.sh"]
-    assert fake.calls[0][1] == ("12", ".tdd/issue-12-spec.md")
-    assert fake.calls[1][1] == ("red", ".tdd/issue-12-spec.md", STEP, "make unit")
-    assert fake.calls[1][4]["out"] == ".tdd/develop-red.prompt"
-    assert fake.calls[2][1] == ("rev-parse", "HEAD")
-    assert fake.calls[5][1] == ("develop-red",)
-    launch = fake.calls[4]
+    assert calls[0][1] == ("12", ".tdd/issue-12-spec.md")
+    assert calls[1][1] == ("red", ".tdd/issue-12-spec.md", STEP, "make unit")
+    assert calls[1][4]["out"] == ".tdd/develop-red.prompt"
+    assert calls[2][1] == ("rev-parse", "HEAD")
+    assert calls[5][1] == ("develop-red",)
+    launch = calls[4]
     assert tuple(os.path.basename(a) if a.endswith(".sh") else a for a in launch[1]) == (
         "supervise.sh", "develop-red", "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
         "bypassPermissions")
@@ -374,6 +376,12 @@ def test_4026_a_production_path_in_the_tree_stops_it_at_3_tree_check_before_any_
     code, out, err, fake = red(fake=Fake(porcelain=porcelain))
 
     assert (code, out.splitlines()[-1], "comment.sh" in fake.names()) == (1, "stopped at 3 tree-check", False)
+
+
+def test_5358_a_fresh_red_on_a_tree_holding_a_production_path_stops_it_at_1_tree_check_and_launches_no_leaf(red):
+    code, out, err, fake = red(fake=Fake(porcelain=" M skills/app/handler.py\n"))
+
+    assert (code, out.splitlines()[-1], "detach-leaf.sh" in fake.names()) == (1, "stopped at 1 tree-check", False)
 
 
 def test_4026_on_a_clean_path_it_posts_red_with_a_note_then_verify_red_and_settles_last(red):

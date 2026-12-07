@@ -150,6 +150,8 @@ def develop(n, wt, settled, step):
     refreshed = fused.call(fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt)[0]
     if refreshed == 1:
         raise fused.Stop("1", fused.label("refresh-spec.sh", n, SPEC % n) + " exit 1", 1)
+    if [p for p in fused.changed_paths("1", wt) if not p.startswith(".tdd/") and not case_reader.is_test_path(p)]:
+        raise fused.Stop("1", "tree-check", 1)
     fused.checked("1", fused.script("build-develop-prompt.sh"), "red", SPEC % n, step, settled["fast_cmd"], cwd=wt,
                   out=".tdd/develop-red.prompt")
     with fused.quiet():
