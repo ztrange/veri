@@ -1778,3 +1778,13 @@ def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_rebased_from_t
     code, out, err = run_cli(push_branch, ["--rebased-from=%s" % pre], env=landed_env, cwd=clone)
 
     assert (code, git(origin, "rev-parse", "tdd/1-a-run")) == (0, tip), err
+
+
+@pytest.mark.process("rebase-onto-default.sh refusing a bare --resolved as a real process")
+def test_rebase_onto_default_sh_hands_its_arguments_to_main(tmp_path):
+    ran = subprocess.run([str(SCRIPTS / "rebase-onto-default.sh"), "--resolved"], cwd=tmp_path,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    assert (ran.returncode, ran.stdout) == (2, "")
+    assert ran.stderr == ("rebase-onto-default: --resolved takes one <onto-sha>\n"
+                          "usage: rebase-onto-default.sh [--graded-only] | --resolved <onto-sha>\n")

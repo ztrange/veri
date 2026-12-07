@@ -6432,3 +6432,13 @@ def test_an_outage_file_naming_issues_or_api_requests_beside_git_operations_leav
     assert ([call for call in calls if runs_update_veri(call)] != [],
             ["git", "fetch", "-q", "origin", "+refs/veri/runs/4242:refs/veri/runs/4242"] in calls,
             ["git", "-C", base, "fetch", "-q", "origin"] in calls, launches) == (True, True, True, [])
+
+
+@pytest.mark.process("run-conductor.sh refusing a bad free-space knob as a real process, before any launch")
+def test_run_conductor_sh_hands_its_arguments_to_main(tmp_path, monkeypatch):
+    monkeypatch.setenv("VERI_MIN_FREE_GB", "x")
+    ran = subprocess.run([str(SCRIPTS / "run-conductor.sh"), "5"], cwd=tmp_path,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    assert (ran.returncode, ran.stdout) == (2, "")
+    assert ran.stderr == "run-conductor: VERI_MIN_FREE_GB must be a whole number >= 0, got 'x'\n"
