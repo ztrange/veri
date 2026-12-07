@@ -84,7 +84,10 @@ def post_done(issue):
     if done is None:
         print("comment.sh: no done event in .tdd/events.jsonl, so there is no pr-url to post", file=sys.stderr)
         return 2
-    pr = done["pr"]
+    pr = done.get("pr")
+    if pr is None:
+        print(f"comment.sh: the {done['event']} event has no pr key, so there is no pr-url to post", file=sys.stderr)
+        return 2
     metrics = read_or_empty(run_dir.issue_file(".", issue, "-metrics.md"))
     if not metrics.startswith("### 📊 Metrics"):
         code, metrics = render_metrics(issue)

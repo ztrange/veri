@@ -2462,3 +2462,11 @@ def test_done_5236_posts_the_url_of_the_last_of_two_pr_ready_vish_handbacks(monk
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_B}"]
 
+
+def test_done_5236_exits_2_naming_the_missing_pr_key_when_the_pr_ready_vish_handback_has_none(
+        monkeypatch, run_cli, tmp_path):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path,
+                                   [{"event": "vish-handback", "outcome": "pr-ready"}])
+
+    assert (code, posted) == (2, [])
+    assert err.splitlines() == ["comment.sh: the vish-handback event has no pr key, so there is no pr-url to post"]
