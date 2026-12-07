@@ -290,3 +290,50 @@ def test_file_defines_5224_finds_a_js_title_after_a_string_with_an_escaped_quote
         'const b = "*/";\n')
 
     assert case_reader.file_defines(str(tmp_path / "esc.spec.ts"), "E") is True
+
+
+def test_file_defines_5224_finds_a_js_title_between_two_block_comments(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "two.spec.ts").write_text(
+        "/* first */\n"
+        "test('between comments', () => {});\n"
+        "/* second */\n")
+
+    assert case_reader.file_defines(str(tmp_path / "two.spec.ts"), "between comments") is True
+
+
+def test_file_defines_5224_finds_a_js_title_after_a_comment_opener_inside_a_line_comment(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "lcopen.spec.ts").write_text(
+        "// see /* here\n"
+        "test('after line comment', () => {});\n"
+        "/* later */\n")
+
+    assert case_reader.file_defines(str(tmp_path / "lcopen.spec.ts"), "after line comment") is True
+
+
+def test_file_defines_5224_finds_a_js_title_after_a_string_of_each_quote_kind_escaping_its_own_quote_around_a_comment_opener(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    tail = "test('E', () => {});\n"
+    sources = {
+        "dq": 'const a = "\\"/*\\"";\n' + tail + 'const b = "*/";\n',
+        "sq": "const a = '\\'/*\\'';\n" + tail + "const b = '*/';\n",
+        "bt": "const a = `\\`/*\\``;\n" + tail + "const b = `*/`;\n",
+    }
+    for kind, source in sources.items():
+        (tmp_path / (kind + ".spec.ts")).write_text(source)
+
+    assert {kind: case_reader.file_defines(str(tmp_path / (kind + ".spec.ts")), "E") for kind in sources} == {
+        "dq": True, "sq": True, "bt": True}
+
+
+def test_file_defines_5224_still_misses_a_commented_out_js_title_after_a_lone_double_quote_in_a_regex_literal(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "rxdq.spec.ts").write_text(
+        'const quote = /"/;\n'
+        "/*\n"
+        "test('T', () => {});\n"
+        "*/\n"
+        'const s = "x";\n')
+
+    assert case_reader.file_defines(str(tmp_path / "rxdq.spec.ts"), "T") is False
