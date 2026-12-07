@@ -779,7 +779,7 @@ def retry_command(name, cmd, log):
     original prompt plus a note naming the tool call in flight when the last attempt was killed-stuck, so the retry
     does not hang on the same unbounded call again."""
     tool = log_in_flight_tool(log)
-    if not tool:
+    if not tool or os.path.basename(cmd[0]) != "run-leaf.sh":
         return cmd
     with open(cmd[1]) as f:
         prompt = f.read()

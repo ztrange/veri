@@ -405,6 +405,47 @@ def test_5355_a_killed_stuck_run_leaf_retrys_prompt_names_the_hung_call_and_boun
             "time" in note) == ("write the failing test", True, True, True, True), ran.stderr
 
 
+VERDICT_RETRY_STUB = """#!/bin/sh
+n=$(ls %(argvs)s | wc -l | tr -d ' ')
+printf '%%s\\n' "$@" >%(argvs)s/argv-$n
+if [ "$n" = 0 ]; then
+  cat %(stream)s
+  exec sleep 60
+fi
+exit 0
+"""
+
+
+@pytest.mark.process("supervise.sh runs a run-verdict.sh-like stub that streams a tool call, then hangs once")
+@pytest.mark.timeout(60)
+def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_arguments(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    argvs = tmp_path / "argvs"
+    argvs.mkdir()
+    stream = tmp_path / "stream.jsonl"
+    stream.write_text(
+        '{"type":"system","subtype":"init","session_id":"s"}\n'
+        '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
+        '"input":{"command":"make test"}}]},"session_id":"s"}\n')
+    verdict = tmp_path / "run-verdict.sh"
+    verdict.write_text(VERDICT_RETRY_STUB % {"argvs": argvs, "stream": stream})
+    verdict.chmod(0o755)
+    args = ["--step", "x", "green", "spec", "test"]
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-green", str(verdict), *args],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                              "VERI_POLL": "0.05", "VERI_TIMEOUT": "1",
+                              "VERI_HEARTBEAT": "600", "VERI_ISSUE": "5355", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+    attempts = [p.read_text().splitlines() for p in sorted(argvs.iterdir())]
+
+    assert (ran.returncode, attempts) == (0, [args, args]), ran.stderr
+
+
 @pytest.mark.process("supervise.sh runs a real leaf that outlives the wait the shared helper gives it")
 @pytest.mark.timeout(60)
 def test_2644_a_supervisor_whose_leaf_outlives_the_cases_wait_is_gone_after_the_helper_exits(tmp_path):
