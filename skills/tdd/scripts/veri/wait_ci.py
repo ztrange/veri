@@ -59,6 +59,10 @@ def warn(message):
     print("wait-ci.sh: %s" % message, file=sys.stderr)
 
 
+class WorkflowNotFound(Exception):
+    pass
+
+
 class ArithError(ValueError):
     pass
 
@@ -112,8 +116,11 @@ def ci_bound(repo, ceiling=CEILING, n=5):
     pages = ""
     for c in ("success", "failure"):
         run = run_gh("run", "list", "--repo", repo, "--workflow", workflow, "--status", c,
-                  "--limit", str(n), "--json", "databaseId,conclusion,startedAt,updatedAt")
+                  "--limit", str(n), "--json", "databaseId,conclusion,startedAt,updatedAt", stderr=subprocess.PIPE)
         if run.returncode != 0:
+            if "could not find any workflows named" in (run.stderr or ""):
+                raise WorkflowNotFound
+            sys.stderr.write(run.stderr or "")
             return fall_back("gh run list could not answer", ceiling)
         pages += run.stdout.rstrip("\n")
     def at(s):
@@ -327,6 +334,8 @@ def wait(pr, want, slice_arg, total):
     else:
         try:
             total = ci_bound(repo, ceiling)
+        except WorkflowNotFound:
+            return 2
         except Exception:
             print_crash()
             total = span

@@ -3551,3 +3551,21 @@ def test_ci_bound_lists_the_runs_of_the_workflow_triggered_on_pull_request_not_o
 
     listed = [c.split(" ")[c.split(" ").index("--workflow") + 1] for c in calls if c.startswith("gh run list")]
     assert set(listed) == {"Checks"}
+
+
+def test_main_with_the_total_omitted_exits_2_when_gh_run_list_cannot_find_the_workflow_issue_5289(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "checks.yml").write_text("name: Checks\non: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+
+    def run_list(line):
+        if line.startswith("gh run list "):
+            return 1, "", "could not find any workflows named Checks\n"
+
+    served(fake_processes, bodies, run_list)
+    code, _, _ = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
+
+    assert code == 2
