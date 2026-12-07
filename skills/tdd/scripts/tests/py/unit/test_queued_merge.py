@@ -201,6 +201,16 @@ def test_5351_queued_merge_whose_wait_ci_exits_2_on_a_workflow_lookup_refusal_ke
     assert (code, ["--keep" in c.split(" -- ")[0] for c in waits], after_wait, merges) == (2, [True], [], [])
 
 
+def test_5351_queued_merge_whose_wait_ci_exits_1_on_red_ci_releases_the_lock_once_after_the_gate_and_makes_no_merge_call(fake_processes, run_cli):
+    calls = scenario(fake_processes, ci=(1,))
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    after_wait = [c for c in calls[first(calls, "wait-ci.sh") + 1:] if c.startswith("merge-lock.sh")]
+    merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
+    assert (code, after_wait, merges) == (1, ["merge-lock.sh release --pid %s" % PID], [])
+
+
 @pytest.mark.parametrize("take", [2, 1])
 def test_2372_queued_merge_whose_take_fails_stops_with_takes_code_and_touches_nothing(fake_processes, run_cli, take):
     calls = scenario(fake_processes, take=take)
