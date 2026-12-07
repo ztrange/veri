@@ -77,7 +77,7 @@ def render_metrics(issue):
 def post_done(issue):
     done = event_log.last(".", "done", skip_unreadable=True)
     if done is None:
-        # the same standing rule run-finished.sh reads: a hand-back counts only while nothing later ended or resumed the run
+        # run-finished.sh's standing rule: a hand-back counts only while nothing later ended or resumed the run
         standing = standing_mark(event_log.events(".", skip_unreadable=True), (*MARKS, "vish-handback"))
         if standing.get("event") == "vish-handback" and standing.get("outcome") == "pr-ready":
             done = standing

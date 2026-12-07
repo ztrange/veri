@@ -748,7 +748,8 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    `.tdd/issue-<n>-metrics.md` when `.tdd/issue-<n>-pr-ready-wait` holds a non-zero `metrics=`: a failed render's leftover.
    Before posting it, run `$S/stop-requested.sh`. Then post the final done comment by running
    `$S/comment.sh <n> done`, composing none of it: it posts `### ✅ Done — <pr-url>` (the url from
-   the `done` mark sub-step 2 wrote) with the same `### 📊 Metrics` block under it, verbatim from
+   the `done` mark sub-step 2 wrote or, when none exists, from a `vish-handback` `outcome=pr-ready`
+   mark that still stands, as `run-finished.sh` reads it) with the same `### 📊 Metrics` block under it, verbatim from
    the file just committed — or, when that file is absent or unusable and `metrics.sh` cannot render
    it, the line `metrics could not be rendered: metrics.sh exited <code>` in its place. When
    `.tdd/issue-<n>-skip-verify` is non-empty it adds `⚠️ Unverified phases: <list>`, and when
