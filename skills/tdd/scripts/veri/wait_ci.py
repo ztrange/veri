@@ -31,6 +31,7 @@ from ci_decision import (
     retry_sleep,
 )
 from ci_on_pr import (
+    WORKFLOW_LOOKUP_REFUSAL,
     WORKFLOW_SUFFIXES,
     WORKFLOWS,
     declared,
@@ -343,7 +344,7 @@ def wait(pr, want, slice_arg, total):
         try:
             total = ci_bound(repo, ceiling)
         except WorkflowNotFound as lookup:
-            warn("cannot find the pull_request workflow: %s" % lookup)
+            warn("%s: %s" % (WORKFLOW_LOOKUP_REFUSAL, lookup))
             return 2
         except Exception:
             print_crash()
