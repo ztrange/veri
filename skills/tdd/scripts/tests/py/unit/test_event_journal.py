@@ -19,7 +19,7 @@ def test_event_line_is_appended_byte_for_byte_to_the_journal_while_events_jsonl_
     (clone / ".git" / "config").write_text(
         '[core]\n\tbare = false\n[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     per_run = (clone / ".tdd" / "events.jsonl").read_bytes()
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
@@ -41,7 +41,7 @@ def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     context = {"issue": "42"}
 
-    code_mark = event.mark(str(clones[0]), context, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code_mark = event.mark_at(event.RunPlace(str(clones[0]), context), "done", ["pr=https://x/pull/1"], ts=1700000000)
     journal_mark = journal.read_bytes()
     journal.unlink()
     code_at = event.mark_at(event.RunPlace(str(clones[1]), context), "done", ["pr=https://x/pull/1"], ts=1700000000)
@@ -70,8 +70,7 @@ def test_journal_only_on_main_writes_the_journal_and_no_events_jsonl_in_a_main_w
     (clone / ".git" / "config").write_text(
         '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000,
-                        journal_only_on_main=True)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}, True), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     assert (code, journal.read_bytes().count(b"\n"), (clone / ".tdd" / "events.jsonl").exists()) == (0, 1, False)
@@ -84,8 +83,7 @@ def test_journal_only_on_main_still_appends_to_events_jsonl_in_a_linked_run_work
     worktree.mkdir()
     (worktree / ".git").write_text("gitdir: " + str(tmp_path / "clone" / ".git" / "worktrees" / "w") + "\n")
 
-    code = event.append(str(worktree), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000,
-                        journal_only_on_main=True)
+    code = event.append_at(event.RunPlace(str(worktree), {"issue": "42"}, True), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     per_run = worktree / ".tdd" / "events.jsonl"
     assert (code, per_run.read_bytes().count(b"\n")) == (0, 1)
@@ -112,9 +110,9 @@ def test_journal_defaults_to_dot_veri_and_skips_a_clone_without_origin_url_or_an
     without_url = clone_with("b", "[core]\n\tbare = false\n")
 
     codes = (
-        event.append(str(with_origin), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000),
-        event.append(str(with_origin), {}, "done", ["pr=https://x/pull/1"], ts=1700000001),
-        event.append(str(without_url), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000002),
+        event.append_at(event.RunPlace(str(with_origin), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000),
+        event.append_at(event.RunPlace(str(with_origin), {}), "done", ["pr=https://x/pull/1"], ts=1700000001),
+        event.append_at(event.RunPlace(str(without_url), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000002),
     )
 
     written = sorted(str(p.relative_to(home)) for p in (home / ".veri").rglob("*")
@@ -133,8 +131,8 @@ def test_clone_without_readable_git_config_writes_no_journal_and_a_url_word_with
         '[remote "origin"]\n\turlish\n\turl = https://github.com/acme/widgets.git\n')
 
     codes = (
-        event.append(str(no_config), {"issue": "7"}, "done", ["pr=https://x/pull/1"], ts=1700000000),
-        event.append(str(keyless), {"issue": "8"}, "done", ["pr=https://x/pull/1"], ts=1700000001),
+        event.append_at(event.RunPlace(str(no_config), {"issue": "7"}), "done", ["pr=https://x/pull/1"], ts=1700000000),
+        event.append_at(event.RunPlace(str(keyless), {"issue": "8"}), "done", ["pr=https://x/pull/1"], ts=1700000001),
     )
 
     written = sorted(str(p.relative_to(tmp_path)) for p in (tmp_path / "runs").rglob("*")
@@ -151,7 +149,7 @@ def test_journal_path_is_named_from_origins_url_when_another_remotes_url_comes_f
         '[remote "upstream"]\n\turl = https://github.com/other/forked.git\n'
         '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     written = sorted(str(p.relative_to(tmp_path)) for p in (tmp_path / "runs").rglob("*")
                      if p.is_file() and p.name != "identity.json")
@@ -171,7 +169,7 @@ def test_event_with_an_empty_issue_creates_nothing_under_veri_home_and_prints_no
     with_home = os.environ.get("VERI_HOME")
     os.environ["VERI_HOME"] = str(home)
     try:
-        code = event.append(str(clone), {"issue": ""}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+        code = event.append_at(event.RunPlace(str(clone), {"issue": ""}), "done", ["pr=https://x/pull/1"], ts=1700000000)
     finally:
         os.environ["VERI_HOME"] = with_home
 
@@ -192,7 +190,7 @@ def test_event_in_a_clone_with_no_origin_remote_creates_nothing_under_veri_home_
     with_home = os.environ.get("VERI_HOME")
     os.environ["VERI_HOME"] = str(home)
     try:
-        code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+        code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
     finally:
         os.environ["VERI_HOME"] = with_home
 
@@ -213,7 +211,7 @@ def test_linked_worktree_names_the_journal_from_the_common_dirs_config(tmp_path)
     linked.mkdir()
     (linked / ".git").write_text("gitdir: " + str(admin) + "\n")
 
-    code = event.append(str(linked), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(linked), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     per_run = (linked / ".tdd" / "events.jsonl").read_bytes()
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
@@ -228,7 +226,7 @@ def test_scp_form_origin_names_the_same_journal_path_as_its_https_form(tmp_path)
     (clone / ".git" / "config").write_text(
         '[remote "origin"]\n\turl = git@github.com:acme/widgets.git\n')
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     written = sorted(str(p.relative_to(tmp_path)) for p in (tmp_path / "runs").rglob("*")
                      if p.is_file() and p.name != "identity.json")
@@ -245,7 +243,7 @@ def test_with_veri_home_unset_the_journal_is_written_under_dot_veri_in_home(tmp_
     (clone / ".git" / "config").write_text(
         '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     per_run = (clone / ".tdd" / "events.jsonl").read_bytes()
     journal = tmp_path / ".veri" / "runs" / "acme-widgets" / "42.jsonl"
@@ -262,7 +260,7 @@ def test_failed_journal_write_prints_one_stderr_line_naming_the_path_and_still_w
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     journal.mkdir(parents=True)
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     err = capfd.readouterr().err
     per_run = (clone / ".tdd" / "events.jsonl").read_bytes()
@@ -302,7 +300,7 @@ def test_one_journal_write_starts_no_process_and_is_one_os_write_on_an_o_append_
         if hasattr(os, name):
             monkeypatch.setattr(os, name, spy_process)
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     to_journal = [(data, target[1]) for _, data, target in written if target[0] == str(journal)]
     flags = [flag for _, flag in to_journal]
@@ -324,7 +322,7 @@ def test_done_records_pr_and_wall_seconds_capped_by_the_awake_span_counted_from_
         '{"ts": 2000, "awake": 500, "event": "resume"}\n')
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=2100)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2100)
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("pr"), done.get("wall_seconds"), done.get("awake_seconds")) == (
@@ -344,7 +342,7 @@ def test_4332_a_metrics_cut_records_the_pr_wall_awake_and_lane_as_done_does(tmp_
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
     monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
 
-    code = event.append(str(clone), {"issue": "42"}, "metrics-cut", ["pr=https://x/pull/1"], ts=2100)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "metrics-cut", ["pr=https://x/pull/1"], ts=2100)
 
     cut = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, cut.get("event"), cut.get("pr"), cut.get("wall_seconds"), cut.get("awake_seconds"),
@@ -366,7 +364,7 @@ def test_done_without_a_resume_skips_unparseable_lines_and_leaves_out_awake_seco
         '{"ts": 1500, "event": "step"}\n')
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=2100)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2100)
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("wall_seconds"), "awake_seconds" in done) == (0, "1100", False)
@@ -387,7 +385,7 @@ def test_done_figures_for_a_ts_less_mark_an_opening_without_ts_or_awake_an_unrea
         if log is not None:
             (clone / ".tdd" / "events.jsonl").write_text(log)
         reading["value"] = now
-        assert event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=2100) == 0
+        assert event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2100) == 0
         last = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
         return last.get("wall_seconds"), last.get("awake_seconds")
 
@@ -422,7 +420,7 @@ def test_done_still_records_wall_and_awake_seconds_when_the_log_holds_a_line_of_
         b'{"ts": 1000, "awake": 100, "event": "conductor-start"}\n')
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=2100)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2100)
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_bytes().splitlines()[-1])
     assert (code, done.get("wall_seconds"), done.get("awake_seconds")) == (0, "440", "440")
@@ -437,7 +435,7 @@ def test_done_records_lane_equal_to_the_veri_label_metrics_prints_on_its_lane_li
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
     monkeypatch.setenv("VERI_LABEL", "needs-agent")
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=2100)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2100)
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("lane")) == (0, "needs-agent")
@@ -452,7 +450,7 @@ def test_done_records_lane_ready_for_agent_when_veri_label_is_set_to_an_empty_st
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
     monkeypatch.setenv("VERI_LABEL", "")
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=2100)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2100)
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("lane")) == (0, "ready-for-agent")
@@ -563,7 +561,7 @@ def test_event_leaves_identity_json_naming_the_repo_and_the_main_tree_with_no_te
     (clone / ".git" / "config").write_text(
         '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     directory = tmp_path / "runs" / "acme-widgets"
     identity = directory / "identity.json"
@@ -588,7 +586,7 @@ def test_event_from_a_linked_worktree_records_the_clones_main_tree_in_identity_j
     linked.mkdir(parents=True)
     (linked / ".git").write_text("gitdir: " + str(admin) + "\n")
 
-    code = event.append(str(linked), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(linked), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     identity = tmp_path / "runs" / "acme-widgets" / "identity.json"
     held = json.loads(identity.read_text()) if identity.exists() else None
@@ -608,7 +606,7 @@ def test_events_from_two_clones_of_one_repo_leave_both_main_trees_in_identity_js
             '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
         clones.append(clone)
 
-    codes = [event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    codes = [event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
              for clone in (clones[0], clones[1], clones[0])]
 
     identity = tmp_path / "runs" / "acme-widgets" / "identity.json"
@@ -630,7 +628,7 @@ def test_event_leaves_a_colliding_identity_json_unchanged_writes_the_journal_and
     foreign = b'{"repo":  "acme-widgets/x", "clones": ["/elsewhere"]}\n'
     identity.write_bytes(foreign)
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     err = capfd.readouterr().err
     journal = directory / "42.jsonl"
@@ -652,7 +650,7 @@ def test_event_with_an_unparseable_identity_json_still_writes_the_journal_and_re
     (directory / "identity.json").write_text("{not json")
 
     try:
-        code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+        code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
     except ValueError:
         code = "raised"
 
@@ -684,7 +682,7 @@ def test_event_whose_runs_directory_refuses_identity_json_still_writes_the_journ
     monkeypatch.setattr(metrics, "write_whole", refuse)
 
     try:
-        code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+        code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
     except OSError:
         code = "raised"
 
@@ -708,7 +706,7 @@ def test_event_with_a_parseable_identity_json_of_the_wrong_shape_still_writes_th
     for shape in shapes:
         (directory / "identity.json").write_text(shape)
         try:
-            codes.append(event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000))
+            codes.append(event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000))
         except Exception as error:
             codes.append(type(error).__name__)
 
@@ -736,7 +734,7 @@ def test_event_whose_identity_json_write_fails_still_writes_the_journal_and_metr
     real = metrics.write_whole
     monkeypatch.setattr(metrics, "write_whole", refuse)
 
-    code = event.append(str(clone), {"issue": "42"}, "done", ["pr=https://x/pull/1"], ts=1700000000)
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
     journal = directory / "42.jsonl"
     stderr = capfd.readouterr().err

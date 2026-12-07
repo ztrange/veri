@@ -32,8 +32,8 @@ LEAF = {"issue": "42", "actor": "developer", "phase": "red", "step": "one", "att
 
 def leaf_exit(event, clone, status="0", ts=1700000100):
     """A red leaf of issue 42 launched then exited with <status>; the codes of both event calls."""
-    return (event.append(str(clone), LEAF, "launch", ["name=develop-red", "cmd=run-leaf.sh", "model="], ts=ts),
-            event.append(str(clone), LEAF, "exit", ["status=" + status, "secs=30"], ts=ts + 30))
+    return (event.append_at(event.RunPlace(str(clone), LEAF), "launch", ["name=develop-red", "cmd=run-leaf.sh", "model="], ts=ts),
+            event.append_at(event.RunPlace(str(clone), LEAF), "exit", ["status=" + status, "secs=30"], ts=ts + 30))
 
 
 def test_after_a_leafs_exit_the_metrics_file_beside_the_journal_holds_the_json_object_of_the_journal_with_that_line(
@@ -61,9 +61,9 @@ def test_4228_after_a_stage_end_the_metrics_file_holds_the_object_of_the_journal
     clone = clone_at(tmp_path)
     run = {"issue": "42", "actor": "", "phase": "", "step": "", "attempt": ""}
 
-    started = event.append(str(clone), run, "stage-start", ["stage=baseline"], ts=1700000000)
+    started = event.append_at(event.RunPlace(str(clone), run), "stage-start", ["stage=baseline"], ts=1700000000)
     written_at_start = metrics_file(tmp_path).exists()
-    ended = event.append(str(clone), run, "stage-end", ["stage=baseline", "status=1", "secs=12"], ts=1700000012)
+    ended = event.append_at(event.RunPlace(str(clone), run), "stage-end", ["stage=baseline", "status=1", "secs=12"], ts=1700000012)
 
     published = json.loads(metrics_file(tmp_path).read_text())
     assert (started, written_at_start, ended) == (0, False, 0)
@@ -74,13 +74,13 @@ def test_4228_after_a_stage_end_the_metrics_file_holds_the_object_of_the_journal
 def test_an_event_of_any_other_name_leaves_the_files_absence_and_its_bytes_unchanged(tmp_path, event):
     clone = clone_at(tmp_path)
 
-    launched = event.append(str(clone), LEAF, "launch", ["name=develop-red", "cmd=run-leaf.sh", "model="], ts=1700000000)
+    launched = event.append_at(event.RunPlace(str(clone), LEAF), "launch", ["name=develop-red", "cmd=run-leaf.sh", "model="], ts=1700000000)
     absent = metrics_file(tmp_path).exists()
-    event.append(str(clone), LEAF, "exit", ["status=0", "secs=30"], ts=1700000030)
+    event.append_at(event.RunPlace(str(clone), LEAF), "exit", ["status=0", "secs=30"], ts=1700000030)
     before = metrics_file(tmp_path).read_bytes()
-    later = [event.append(str(clone), LEAF, "usage", USAGE, ts=1700000031),
-             event.append(str(clone), LEAF, "verdict", ["verdict=PASS", "reason="], ts=1700000032),
-             event.append(str(clone), dict(LEAF, step="two"), "step-start", [], ts=1700000033)]
+    later = [event.append_at(event.RunPlace(str(clone), LEAF), "usage", USAGE, ts=1700000031),
+             event.append_at(event.RunPlace(str(clone), LEAF), "verdict", ["verdict=PASS", "reason="], ts=1700000032),
+             event.append_at(event.RunPlace(str(clone), dict(LEAF, step="two")), "step-start", [], ts=1700000033)]
 
     assert (launched, absent, later) == (0, False, [0, 0, 0])
     assert metrics_file(tmp_path).read_bytes() == before
@@ -100,7 +100,7 @@ def test_the_file_is_renamed_into_place_from_its_own_directory_so_a_failed_renam
 
     monkeypatch.setattr(os, "replace", refuse)
     monkeypatch.setattr(os, "rename", refuse)
-    event.mark(str(clone), LEAF, "exit", ["status=2", "secs=30"], ts=1700000200)
+    event.mark_at(event.RunPlace(str(clone), LEAF), "exit", ["status=2", "secs=30"], ts=1700000200)
 
     directory = metrics_file(tmp_path).parent
     assert renames == [(str(directory), True, str(metrics_file(tmp_path)))]
@@ -112,8 +112,7 @@ def test_the_file_is_renamed_into_place_from_its_own_directory_so_a_failed_renam
 def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_and_no_error(tmp_path, event, metrics):
     clone = clone_at(tmp_path)
     leaf_exit(event, clone)
-    event.append(str(clone), dict(LEAF, actor="conductor"), "bail", ["cause=uncovered", "classification=process"],
-                 ts=1700000400)
+    event.append_at(event.RunPlace(str(clone), dict(LEAF, actor="conductor")), "bail", ["cause=uncovered", "classification=process"], ts=1700000400)
     alone = tmp_path / "elsewhere" / "42.jsonl"
     alone.parent.mkdir()
     alone.write_bytes((tmp_path / "runs" / "acme-widgets" / "42.jsonl").read_bytes())
@@ -152,7 +151,7 @@ def test_a_run_that_writes_no_journal_writes_no_metrics_file_and_prints_nothing_
     clone = clone_at(tmp_path, origin=origin)
     context = dict(LEAF, issue=issue)
 
-    codes = [event.append(str(clone), context, name, fields, ts=1700000000 + at) for at, (name, fields) in enumerate([
+    codes = [event.append_at(event.RunPlace(str(clone), context), name, fields, ts=1700000000 + at) for at, (name, fields) in enumerate([
         ("launch", ["name=develop-red", "cmd=run-leaf.sh", "model="]), ("exit", ["status=0", "secs=30"]),
         ("step-done", []), ("bail", ["cause=uncovered"]), ("done", ["pr=https://github.com/acme/widgets/pull/1"])])]
 
@@ -189,7 +188,7 @@ def test_a_metrics_file_that_cannot_be_computed_or_written_leaves_the_event_writ
     else:
         unwritable(metrics_file(tmp_path).parent)
 
-    code = event.append(str(clone), LEAF, "exit", ["status=2", "secs=40"], ts=1700000300)
+    code = event.append_at(event.RunPlace(str(clone), LEAF), "exit", ["status=2", "secs=40"], ts=1700000300)
 
     err = capfd.readouterr().err
     journal = (tmp_path / "runs" / "acme-widgets" / "42.jsonl").read_text().splitlines()
@@ -205,9 +204,8 @@ def test_4576_the_metrics_file_of_a_journal_holding_two_bails_lists_both_under_r
     refactor = {"issue": "42", "actor": "conductor", "phase": "refactor", "step": "one", "attempt": "1"}
     green = {"issue": "42", "actor": "conductor", "phase": "green", "step": "two", "attempt": "2"}
 
-    codes = (event.append(str(clone), refactor, "bail", ["cause=needs-user", "classification=process"], ts=1700000000),
-             event.append(str(clone), green, "bail", ["cause=revise-impossible", "classification=system"],
-                          ts=1700000060))
+    codes = (event.append_at(event.RunPlace(str(clone), refactor), "bail", ["cause=needs-user", "classification=process"], ts=1700000000),
+             event.append_at(event.RunPlace(str(clone), green), "bail", ["cause=revise-impossible", "classification=system"], ts=1700000060))
 
     published = json.loads(metrics_file(tmp_path).read_text())
     assert codes == (0, 0)
