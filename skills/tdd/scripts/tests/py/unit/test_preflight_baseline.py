@@ -86,3 +86,12 @@ def test_push_workflow_name_is_none_for_a_lone_pull_request_workflow_with_a_trai
     (workflows / "checks.yml").write_text("name: Checks\non:\n  pull_request: # also push later\njobs:\n  a: {}\n")
 
     assert preflight_baseline.push_workflow_name(str(tmp_path)) is None
+
+
+def test_push_workflow_name_still_names_a_lone_workflow_whose_on_is_push_with_a_trailing_comment_issue_5362(
+        tmp_path, preflight_baseline):
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "checks.yml").write_text("name: Checks\non:\n  push: # main only\njobs:\n  a: {}\n")
+
+    assert preflight_baseline.push_workflow_name(str(tmp_path)) == "Checks"
