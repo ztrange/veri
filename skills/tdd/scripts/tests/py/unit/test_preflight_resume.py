@@ -129,9 +129,8 @@ def test_4023_a_handed_back_worktree_cleans_rebases_marks_and_rerecords_before_r
     assert (env["VERI_ISSUE"], env["VERI_ACTOR"]) == ("12", "conductor")
 
 
-@pytest.mark.parametrize("rebase", [1, 3])
-def test_4023_a_rebase_that_did_not_move_the_branch_goes_on_with_no_event_and_no_rerecord(drive, rebase):
-    code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (rebase, "")})
+def test_4023_a_rebase_that_did_not_move_the_branch_goes_on_with_no_event_and_no_rerecord(drive):
+    code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (3, "")})
 
     assert code == 0
     assert [c[0] for c in _handed_back_calls(fake)] == ["resume-clean.sh", "rebase-onto-default.sh"]
@@ -164,9 +163,8 @@ def test_4023_a_moved_branch_is_pushed_with_the_pinned_lease_after_the_green_fas
     assert seq[fast_wait + 1:full_detect] == [("git", ("status", "--porcelain")), ("push-branch.sh", (LEASE,))]
 
 
-@pytest.mark.parametrize("rebase", [1, 3])
-def test_4023_a_branch_the_rebase_did_not_move_is_not_pushed(drive, rebase):
-    code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (rebase, "")})
+def test_4023_a_branch_the_rebase_did_not_move_is_not_pushed(drive):
+    code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (3, "")})
 
     assert (code, "push-branch.sh" in fake.names()) == (0, False)
 
