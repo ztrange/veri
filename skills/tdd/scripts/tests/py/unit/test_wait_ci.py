@@ -970,15 +970,18 @@ def test_main_caps_its_computed_deadline_at_1800_s_not_600_when_ver_ci_ceiling_i
     assert (code, recorded) == (3, 1800)
 
 
+@pytest.mark.parametrize("unreadable", [True, False], ids=["gh fails", "fewer than 5 runs"])
 @pytest.mark.parametrize("ceiling, bound", [("300", 300), ("1800", 540)])
 def test_main_bounds_the_wait_at_the_lesser_of_540_and_ver_ci_ceiling_when_the_ci_runs_cannot_be_read_issue_5290(
-        tmp_path, wait_ci, fake_processes, run_cli, ceiling, bound):
+        tmp_path, wait_ci, fake_processes, run_cli, ceiling, bound, unreadable):
     work = tmp_path / "fallback-ceiling"
     (work / ".tdd").mkdir(parents=True)
     bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
 
     def run_list(line):
-        return (1, "", "HTTP 502: Bad Gateway\n") if line.startswith("gh run list ") else None
+        if not line.startswith("gh run list "):
+            return None
+        return (1, "", "HTTP 502: Bad Gateway\n") if unreadable else (0, "[]", "")
 
     readings = served(fake_processes, bodies, run_list)
     code, out, err = run_cli(wait_ci, [PR, "60", "", FULL_SHA],
@@ -2828,7 +2831,7 @@ def test_main_exits_2_naming_ci_ceiling_and_its_value_when_it_is_not_a_non_negat
     code, out, err = run_cli(wait_ci, [PR, "0", "120", FULL_SHA],
                              env={"VERI_POLL": "0", "VERI_CI_CEILING": value}, cwd=work)
 
-    assert (code, out, "VERI_CI_CEILING" in err and value in err,
+    assert (code, out, "VERI_CI_CEILING" in err and value in err and "Traceback" not in err,
             [c for c in calls if c.startswith("gh ")]) == (2, "", True, [])
 
 
