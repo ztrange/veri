@@ -7,7 +7,7 @@ import sys
 
 import paths
 import tunables
-from entry import write
+import entry
 
 USAGE = "usage: surround-mutants.sh <report-file>… -- <command…>"
 MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
@@ -31,7 +31,7 @@ def rows(text):
 
 
 def refuse(message):
-    write(sys.stderr, f"surround-mutants: {message}", before=False, after=False)
+    entry.write(sys.stderr, f"surround-mutants: {message}", before=False, after=False)
     return 2
 
 
@@ -40,7 +40,7 @@ def probe(row, command):
     ran = subprocess.run([os.path.join(paths.scripts_of(__file__), "mutation-probe.sh"), *row, "--", *command],
                          stdin=subprocess.DEVNULL, capture_output=True)
     if ran.returncode not in RESULTS and ran.stderr:
-        write(sys.stderr, ran.stderr.decode("utf-8", "replace").rstrip("\n"), before=False, after=False)
+        entry.write(sys.stderr, ran.stderr.decode("utf-8", "replace").rstrip("\n"), before=False, after=False)
     return RESULTS.get(ran.returncode, "no-answer")
 
 
@@ -48,7 +48,7 @@ def main(argv):
     split = argv.index("--") if "--" in argv else len(argv)
     reports, command = argv[:split], argv[split + 1:]
     if not reports or not command:
-        write(sys.stderr, USAGE, before=False, after=False)
+        entry.write(sys.stderr, USAGE, before=False, after=False)
         return 2
     owed, bad = tunables.resolve("VERI_SURROUND_MUTANTS")
     if bad:
@@ -66,17 +66,16 @@ def main(argv):
     results = []
     for row in table:
         results.append(probe(row, command))
-        write(sys.stdout, f"{' | '.join(row)} {results[-1]}", before=False, after=False)
+        entry.write(sys.stdout, f"{' | '.join(row)} {results[-1]}", before=False, after=False)
     if "no-answer" in results:
         return 2
     if "survived" in results:
         return 1
     if len(table) < owed:
-        write(sys.stdout, f"short {len(table)} of {owed}", before=False, after=False)
+        entry.write(sys.stdout, f"short {len(table)} of {owed}", before=False, after=False)
         return 1
     return 0
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

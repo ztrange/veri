@@ -3,15 +3,15 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import sys
 
 import tunables
-from entry import whole_number, write
+import entry
 
 USAGE = "usage: refactor-budget.sh [--issue] <count>"
 
 
 def _refused(name, value):
-    if whole_number(value, 0) is not None:
+    if entry.whole_number(value, 0) is not None:
         return False
-    write(sys.stderr, f"refactor-budget: {name} must be a whole number >= 0: {value}", before=False)
+    entry.write(sys.stderr, f"refactor-budget: {name} must be a whole number >= 0: {value}", before=False)
     return True
 
 
@@ -30,14 +30,13 @@ def main(argv):
     if _refused(budget_var, budget):
         return 2
     if _refused("<count>", count):
-        write(sys.stderr, USAGE, before=False)
+        entry.write(sys.stderr, USAGE, before=False)
         return 2
     spent = int(count) >= _arithmetic(budget)
-    write(sys.stdout, f"refactor {count}/{budget} — {'budget spent' if spent else 'another transform may run'}",
+    entry.write(sys.stdout, f"refactor {count}/{budget} — {'budget spent' if spent else 'another transform may run'}",
           before=False)
     return 3 if spent else 0
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
