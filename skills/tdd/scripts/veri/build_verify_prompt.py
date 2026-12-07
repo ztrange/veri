@@ -6,13 +6,13 @@ import re
 import sys
 
 import detect_test_command
+import entry
 import event_log
 import git
 import paths
 import run_line
 import tunables
 import verify_flags
-from entry import write
 from ledger import (
     INTERFACE_PHASES,
     carries_mark,
@@ -89,8 +89,8 @@ def _last_phase_check(step_arg, phase, number):
 
 def refuse(message=None):
     if message is not None:
-        write(sys.stderr, message, before=False, after=False)
-    write(sys.stderr, USAGE, before=False, after=False)
+        entry.write(sys.stderr, message, before=False, after=False)
+    entry.write(sys.stderr, USAGE, before=False, after=False)
     return 2
 
 
@@ -252,7 +252,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         return _refused(refusal)
     cap = tunables.get("VERI_PLAN_TOUCHING_CASES")
     if phase == "plan" and not tunables.parses("VERI_PLAN_TOUCHING_CASES", cap):
-        write(sys.stderr, f"build-verify-prompt: VERI_PLAN_TOUCHING_CASES must be a whole number, got '{cap}'",
+        entry.write(sys.stderr, f"build-verify-prompt: VERI_PLAN_TOUCHING_CASES must be a whole number, got '{cap}'",
               before=False, after=False)
         return 2, b""
     refused = _phase_input_refusal(phase, fast_cmd, branch_base, supersede_base, test_path)
@@ -287,7 +287,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         paths.append(test_path)
     for path in paths:
         if not os.access(path, os.R_OK):
-            write(sys.stderr, f"build-verify-prompt: cannot read '{path}'", before=False, after=False)
+            entry.write(sys.stderr, f"build-verify-prompt: cannot read '{path}'", before=False, after=False)
             return 2, b""
     prompts_b = os.fsencode(prompts)
     values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", "LEGACY_PLAN", "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
@@ -308,8 +308,9 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         return 2, b""
     except git.GitFailed as failed:
         reason = " ".join((failed.stderr or "").split()) or str(failed)
-        write(sys.stderr, f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}",
-              before=False, after=False)
+        entry.write(
+            sys.stderr, f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}",
+            before=False, after=False)
         return 2, b""
     step_block = _step_block(step_arg, phase, ledger, missing_test)
     out = template
@@ -324,15 +325,16 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
     try:
         run_lines = run_line.run_lines(root, branch_base=branch_base)
     except run_line.BaseUnresolved:
-        write(sys.stderr, f"build-verify-prompt: --branch-base '{branch_base}' names no commit git can resolve",
+        entry.write(sys.stderr, f"build-verify-prompt: --branch-base '{branch_base}' names no commit git can resolve",
               before=False, after=False)
         return 2, b""
     lint_repair = b""
     if phase == "diff" and carries_mark(trailing, "lint-repair"):
         lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, branch_base))
         if lint is None:
-            write(sys.stderr, "build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
-                  " CLAUDE.md declares no `veri: lint:` line", before=False, after=False)
+            entry.write(
+                sys.stderr, "build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
+                " CLAUDE.md declares no `veri: lint:` line", before=False, after=False)
             return 2, b""
         lint_repair = _read(f"{prompts}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
     out = out.replace(b"{{LINT_REPAIR}}", lint_repair)
@@ -371,5 +373,4 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

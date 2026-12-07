@@ -2,35 +2,35 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
-from entry import no_arguments, write
+import entry
 from report import report_read
 
 USAGE = "usage: cover-outcome.sh (the cover leaf's report on stdin)"
 
 
 def main(argv):
-    refused = no_arguments(argv, USAGE)
+    refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
     report = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
     fields = report_read(report, ("COVERED", "CAUGHT_BY", "PROOF"))
     covered = fields.get("COVERED", "")
     if covered == "yes":
-        write(sys.stdout, fields.get("CAUGHT_BY", ""), before=False, after=False)
+        entry.write(sys.stdout, fields.get("CAUGHT_BY", ""), before=False, after=False)
         return 0
     if covered == "no":
         return 1
     if covered in ("unreachable", "type-only"):
         proof = fields.get("PROOF", "")
         if proof in ("", "NONE"):
-            write(sys.stderr, "cover-outcome: COVERED: %s without a PROOF: line" % covered, before=False, after=False)
+            entry.write(
+                sys.stderr, "cover-outcome: COVERED: %s without a PROOF: line" % covered, before=False, after=False)
             return 2
-        write(sys.stdout, "%s: %s" % (covered, proof), before=False, after=False)
+        entry.write(sys.stdout, "%s: %s" % (covered, proof), before=False, after=False)
         return 3
-    write(sys.stderr, "cover-outcome: no COVERED: line found", before=False, after=False)
+    entry.write(sys.stderr, "cover-outcome: no COVERED: line found", before=False, after=False)
     return 2
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
