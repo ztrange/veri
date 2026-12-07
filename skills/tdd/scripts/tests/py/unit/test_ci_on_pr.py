@@ -98,3 +98,10 @@ def test_issue_4570_triggers_on_pull_request_ignores_a_workflows_entry_that_is_n
     monkeypatch.chdir(tmp_path)
 
     assert ci_on_pr.triggers_on_pull_request() is False
+
+
+def test_pull_request_trigger_is_false_for_an_on_block_naming_pull_request_only_in_text_after_a_hash_issue_5351(
+        ci_on_pr):
+    text = "on:\n  workflow_run: # not a pull_request trigger\n    workflows: [A]\n"
+
+    assert ci_on_pr.pull_request_trigger(text) is False
