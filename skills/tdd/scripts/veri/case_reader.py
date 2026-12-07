@@ -213,7 +213,8 @@ def defined_name(case, text, py_file, go_file):
 
 
 def live_titles(case, text):
-    text = re.sub(r"(\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*", lambda m: m.group(1) or "", text, flags=re.S)
+    strings = r"(\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)"
+    text = re.sub(strings + r"|/\*.*?\*/|//[^\n]*", lambda m: m.group(1) or "", text, flags=re.S)
 
     def code(prefix):
         return re.sub(r"\"[^\"]*\"|'[^']*'|`[^`]*`", "", prefix)
