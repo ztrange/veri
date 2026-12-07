@@ -14,7 +14,7 @@ import os
 import shlex
 import sys
 
-from entry import write
+import entry
 
 ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
 PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
@@ -79,14 +79,13 @@ def main(argv):
     try:
         parts = segments(call["tool_input"]["command"])
     except ValueError:
-        write(sys.stderr, MESSAGE + " (the command does not parse)")
+        entry.write(sys.stderr, MESSAGE + " (the command does not parse)")
         return 2
     if any(wide(words) for words in parts):
-        write(sys.stderr, MESSAGE)
+        entry.write(sys.stderr, MESSAGE)
         return 2
     return 0
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])

@@ -2,8 +2,8 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
+import entry
 import tunables
-from entry import write
 from leaf_role import is_revise, leaf_role
 
 USAGE = "usage: leaf-model.sh <leaf-name>"
@@ -17,9 +17,9 @@ def _is_echo_option(value):
 def _echo(value):
     if _is_echo_option(value):
         if "n" not in value:
-            write(sys.stdout, "")
+            entry.write(sys.stdout, "")
     else:
-        write(sys.stdout, value)
+        entry.write(sys.stdout, value)
 
 
 def env_value(key):
@@ -54,7 +54,7 @@ def resolve(name):
     if not model:
         model = tunables.default(shipped_default_knob(actor, revise, adjudicate))
     if any(c in WHITESPACE for c in model):
-        write(sys.stderr, f"leaf-model: model '{model}' contains whitespace (a model id or alias is one word)")
+        entry.write(sys.stderr, f"leaf-model: model '{model}' contains whitespace (a model id or alias is one word)")
         return None
     return model
 
@@ -70,7 +70,7 @@ def leaf_model(name):
 
 def main(argv):
     if not argv or not argv[0]:
-        write(sys.stderr, USAGE)
+        entry.write(sys.stderr, USAGE)
         return 2
     model = resolve(argv[0])
     if model is None:
@@ -80,5 +80,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
