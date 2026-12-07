@@ -94,7 +94,9 @@ def load_pending(wt, n):
 def carried_lines():
     """The `stray=` and `rebased_from=` lines a handed-back worktree carries (RP6, RP7)."""
     return (["stray=" + path for path in CARRIED.get("stray", [])]
-            + (["rebased_from=" + CARRIED["rebased_from"]] if CARRIED.get("rebased_from") else []))
+            + (["rebased_from=" + CARRIED["rebased_from"]] if CARRIED.get("rebased_from") else [])
+            + ["conflict=" + path for path in CARRIED.get("conflict", [])]
+            + (["pre_rebase_sha=" + CARRIED["pre_rebase_sha"]] if CARRIED.get("pre_rebase_sha") else []))
 
 
 def stopped(step, what, code):
