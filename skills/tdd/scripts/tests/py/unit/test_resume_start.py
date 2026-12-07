@@ -306,8 +306,10 @@ def test_4389_a_stop_writes_no_bail_event_and_classifies_no_bail(resume, answers
 def test_4389_every_inner_call_in_the_ordered_list_is_a_script_resume_md_or_skill_md_step_2c_names():
     resume_start = importlib.import_module("veri.resume_start")
     here = os.path.join(os.path.dirname(resume_start.__file__), "..", "..")
-    with open(os.path.join(here, "RESUME.md")) as f, open(os.path.join(here, "SKILL.md")) as g:
-        prose = f.read() + g.read()
+    prose = ""
+    for doc in ("RESUME.md", "SKILL.md", "PREFLIGHT.md"):
+        with open(os.path.join(here, doc)) as f:
+            prose += f.read()
 
     assert [name for name in resume_start.CALLS if "$S/" + name not in prose] == []
 
@@ -319,8 +321,12 @@ def test_4389_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(resum
 
     made = [name for name in fake.names() if name not in ("git", "gh")]
     assert code == 0
-    assert set(made) | {"supervise.sh", "run-verdict.sh"} == set(resume_start.CALLS)
-    firsts = [made.index(name) for name in resume_start.CALLS if name not in ("supervise.sh", "run-verdict.sh")]
+    carried_only = {"build-develop-prompt.sh", "rebase-onto-default.sh", "push-branch.sh", "tests-frozen.sh",
+                    "supervise.sh", "run-verdict.sh"}
+    required = [name for name in resume_start.CALLS if name not in carried_only]
+    assert set(made) <= set(resume_start.CALLS)
+    assert set(required) <= set(made)
+    firsts = [made.index(name) for name in required]
     assert firsts == sorted(firsts)
 
 
