@@ -84,7 +84,8 @@ def harvest(name, env):
     role = leaf_role.leaf_role(name)
     if role is None:
         return 2
-    return entry.to_contract(event.mark("", event.context(dict(env, **role)), "usage", pairs + ["name=" + name]))
+    place = event.RunPlace("", event.context(dict(env, **role)))
+    return entry.to_contract(event.mark_at(place, "usage", pairs + ["name=" + name]))
 
 
 USAGE = "usage: harvest-usage.sh <leaf-name>"
