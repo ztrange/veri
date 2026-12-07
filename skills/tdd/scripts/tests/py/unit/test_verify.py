@@ -661,17 +661,14 @@ def test_5352_a_no_verdict_leaf_whose_mutation_probe_outlived_its_cap_is_not_rel
     assert (len(supervised), verdicts) == (1, ["verify-timeout"])
 
 
-def test_5352_a_no_verdict_leaf_is_still_relaunched_when_the_only_mutation_probe_timeout_was_recorded_before_it_launched(
+def test_5352_a_no_verdict_leaf_naming_the_probe_knob_without_the_probes_timeout_line_is_still_relaunched(
         tmp_path, monkeypatch, events, fake_processes):
     monkeypatch.chdir(tmp_path)
     write_inputs(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
-    earlier = tmp_path / ".tdd" / "test-runs"
-    earlier.mkdir(parents=True)
-    (earlier / "earlier.out").write_text(
-        "mutation-probe.sh: the mutated run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n")
-    supervised = answering_leaf(monkeypatch, fake_processes, NO_VERDICT, b"VERDICT: PASS\nfine\n")
+    knob_only = b"VERI_MUTATION_PROBE_TIMEOUT is unset, so the probe runs under its default.\n"
+    supervised = answering_leaf(monkeypatch, fake_processes, knob_only, b"VERDICT: PASS\nfine\n")
     events.refuse_event_sh()
     verify = importlib.import_module("veri.verify")
 
@@ -679,6 +676,23 @@ def test_5352_a_no_verdict_leaf_is_still_relaunched_when_the_only_mutation_probe
 
     marks = [(r["event"], r.get("cause")) for r in events.records()]
     assert (len(supervised), marks) == (2, [("relaunch", "no-verdict"), ("verdict", None)])
+
+
+@pytest.mark.parametrize("verdict", [b"VERDICT: PASS\nfine\n", b"VERDICT: REJECT\nno test reached it\n"])
+def test_5352_a_leaf_with_a_verdict_whose_stdout_carries_the_probe_timeout_line_records_no_verify_timeout_cause(
+        tmp_path, monkeypatch, events, fake_processes, verdict):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    timed_out = b"mutation-probe.sh: the mutated run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n"
+    supervised = answering_leaf(monkeypatch, fake_processes, timed_out + verdict)
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    verify.main([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", "tests/x.test.sh"])
+
+    verdicts = [(r.get("verdict"), r.get("cause")) for r in events.records() if r["event"] == "verdict"]
+    assert (len(supervised), verdicts) == (1, [(verdict.split()[1].decode(), None)])
 
 
 def test_main_returns_2_when_the_relaunch_record_cannot_be_appended_and_makes_no_relaunch(
