@@ -627,7 +627,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    **bail**, with cause `ci-timeout`, rather than waiting on (`Read` `<base directory>/BAIL.md`).
    A `wait-ci.sh` exit 2 naming no conflict is adjudicated first, before the `ci-timeout` bail event (`Read` `<base directory>/ADJUDICATE.md`): a `retry` runs `$S/wait-ci.sh --fresh-window "$(git rev-parse HEAD)"` and then the same `wait-ci.sh` line once more, its exits handled as at the first wait; any other outcome runs `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh bail cause=ci-timeout classification="$($S/classify-bail.sh ci-timeout)"` alone in a Bash call of its own, and a spent budget or an unreadable event log writes that bail on the block's `adjudicate.sh left` line, whose exit 0 ends the call, as the comment in each block says.
    That deadline is `wait-ci.sh`'s own bound, since the call gives no total-seconds: twice the
-   mean of the last 5 completed CI runs, capped at 10 minutes (`VERI_CI_CEILING` seconds when that knob is set), or 540 s (at most that ceiling) when fewer than 5
+   mean of the last 5 completed runs of the one workflow triggered on `pull_request`, capped at 10 minutes (`VERI_CI_CEILING` seconds when that knob is set), or 540 s (at most that ceiling) when fewer than 5
    exist or `gh` cannot answer.
    A failed check does not bail: read its run's log with `gh run view <run-id> --log-failed`,
    append a repair step to the ledger whose text quotes the failing suite and its `FAIL -`
