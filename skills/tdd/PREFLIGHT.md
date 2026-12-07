@@ -185,7 +185,7 @@ by the steps below. Steps 1 to 7 stay stated here.
    (1) a record on this machine: `$S/baseline-full-tier.sh --green <n> <tree> <fast-cmd> <full-cmd>` prints `skip`
    when `.tdd/baseline-green.json` in the main checkout holds a green baseline keyed by the tree under test
    (`git rev-parse HEAD^{tree}`), both commands, the run's skill commit pin `.tdd/issue-<n>-skill-commit` and a sha256 of
-   the dev venv lock `requirements-dev.txt`; (2) CI: `gh run list --workflow CI --event push --commit <sha>`, whose latest run
+   the dev venv lock `requirements-dev.txt`; (2) CI: `gh run list --workflow <the repo's push workflow> --event push --commit <sha>` (the one workflow under `.github/workflows` triggered on `push`, named by its `name:` or, without one, its file name; none, or more than one, skips nothing), whose latest run
    is a `push` run, `completed` with conclusion `success` on exactly the commit being baselined (`git rev-parse HEAD`, a fresh launch's
    `origin/<default>` tip). A `pull_request` run never counts: it reports the PR head's sha but tests the merge commit
    with its base, so a resumed PR whose base moved would skip on a tree CI never ran. The record is asked first, so a resume whose branch tip CI never ran is covered by it.
