@@ -970,6 +970,41 @@ def test_main_caps_its_computed_deadline_at_1800_s_not_600_when_ver_ci_ceiling_i
     assert (code, recorded) == (3, 1800)
 
 
+@pytest.mark.parametrize("ceiling, bound", [("300", 300), ("1800", 540)])
+def test_main_bounds_the_wait_at_the_lesser_of_540_and_ver_ci_ceiling_when_the_ci_runs_cannot_be_read_issue_5290(
+        tmp_path, wait_ci, fake_processes, run_cli, ceiling, bound):
+    work = tmp_path / "fallback-ceiling"
+    (work / ".tdd").mkdir(parents=True)
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
+
+    def run_list(line):
+        return (1, "", "HTTP 502: Bad Gateway\n") if line.startswith("gh run list ") else None
+
+    readings = served(fake_processes, bodies, run_list)
+    code, out, err = run_cli(wait_ci, [PR, "60", "", FULL_SHA],
+                             env={"VERI_POLL": "0", "VERI_CI_CEILING": ceiling}, cwd=work)
+    recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
+    assert (code, recorded, f"bounding the wait at {bound} s\n" in err) == (3, bound, True)
+
+
+@pytest.mark.parametrize("env, expected", [
+    ({}, (3, 600, 540)),
+    ({"VERI_CI_CEILING": ""}, (3, 600, 540)),
+    ({"VERI_CI_CEILING": "600"}, (3, 600, 540)),
+    ({"VERI_CI_CEILING": "0"}, (3, 0, 0)),
+    ({"VERI_CI_CEILING": "300"}, (3, 300, 300)),
+], ids=["unset", "empty", "600", "zero", "300"])
+def test_main_caps_arguments_of_1500_s_at_540_slice_and_600_total_unless_ver_ci_ceiling_names_another_issue_5290(
+        tmp_path, wait_ci, fake_processes, run_cli, env, expected):
+    work = tmp_path / "caps"
+    (work / ".tdd").mkdir(parents=True)
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
+    readings = served(fake_processes, bodies)
+    code, out, err = run_cli(wait_ci, [PR, "1500", "1500", FULL_SHA], env={"VERI_POLL": "0", **env}, cwd=work)
+    recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
+    assert (code, recorded, readings[-1] - readings[0]) == expected
+
+
 def test_main_names_a_conflicting_pr_at_its_first_read_only_while_its_head_has_no_check_and_otherwise_decides_by_its_checks_issue_688(
         tmp_path, wait_ci, fake_processes, run_cli):
     def run(status, conclusion=None):

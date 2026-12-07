@@ -82,9 +82,10 @@ def capped(value, cap, scope):
     return cap if arith(value, scope) > cap else value
 
 
-def fall_back(why):
-    warn("%s; bounding the wait at %s s" % (why, SLICE_CAP))
-    return str(SLICE_CAP)
+def fall_back(why, ceiling=CEILING):
+    bound = min(SLICE_CAP, ceiling)
+    warn("%s; bounding the wait at %s s" % (why, bound))
+    return str(bound)
 
 
 def ci_bound(repo, ceiling=CEILING, n=5):
@@ -93,14 +94,14 @@ def ci_bound(repo, ceiling=CEILING, n=5):
         run = run_gh("run", "list", "--repo", repo, "--workflow", "CI", "--status", c,
                   "--limit", str(n), "--json", "databaseId,conclusion,startedAt,updatedAt")
         if run.returncode != 0:
-            return fall_back("gh run list could not answer")
+            return fall_back("gh run list could not answer", ceiling)
         pages += run.stdout.rstrip("\n")
     def at(s):
         return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").timestamp()
     runs = sorted((r for page in documents(pages) for r in page),
                   key=lambda r: r["databaseId"], reverse=True)[:n]
     if len(runs) < n:
-        return fall_back("fewer than %d success or failure CI runs found" % n)
+        return fall_back("fewer than %d success or failure CI runs found" % n, ceiling)
     return str(min(ceiling, round(2 * sum(at(r["updatedAt"]) - at(r["startedAt"]) for r in runs) / len(runs))))
 
 
