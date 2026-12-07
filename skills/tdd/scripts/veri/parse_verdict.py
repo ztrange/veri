@@ -4,7 +4,7 @@ import re
 import string
 import sys
 
-from entry import no_arguments
+import entry
 
 SPACE = " \t\n\v\f\r"
 
@@ -110,7 +110,7 @@ def verdict(text):
 
 
 def main(argv):
-    refused = no_arguments(argv, USAGE)
+    refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
     code, reason, err = verdict(sys.stdin.read())
@@ -121,5 +121,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
