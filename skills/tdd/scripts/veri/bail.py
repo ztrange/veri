@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import entry
+import event_log
 import git
 import run_dir
 import tunables
@@ -23,6 +24,16 @@ def _valid(argv):
     if len(argv) not in (5, 7) or entry.whole_number(argv[0]) is None or argv[3] != NOTE_FILE_FLAG:
         return False
     return len(argv) == 5 or (argv[5] == "--attempt" and entry.whole_number(argv[6]) is not None)
+
+
+def _timed_out_verifier(cause):
+    if cause != "no-verdict":
+        return cause
+    events = event_log.read_events(".tdd/events.jsonl", skip_unreadable=True)
+    for event in reversed(events):
+        if event.get("event") == "verdict":
+            return "verify-timeout"
+    return cause
 
 
 def _run(label, cmd, **kw):
@@ -96,7 +107,9 @@ def _publish(here, issue, note_file, metrics):
 def main(argv):
     if not _valid(argv):
         return _bad_arguments()
-    issue, cause, phase, note_file = argv[0], argv[1], argv[2], argv[4]
+    issue, phase, note_file = argv[0], argv[2], argv[4]
+    cause = _timed_out_verifier(argv[1])
+    argv = [issue, cause] + argv[2:]
     here = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     classified = _run("classify-bail.sh", [os.path.join(here, "classify-bail.sh"), cause])
     if classified.returncode != 0:
