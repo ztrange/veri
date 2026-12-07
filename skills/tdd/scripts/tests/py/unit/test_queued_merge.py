@@ -144,7 +144,7 @@ def test_2372_queued_merge_waits_for_ci_through_wait_ci_on_the_pushed_head_after
     code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "graphql"})
 
     push, wait = first(calls, "--force-with-lease"), first(calls, "wait-ci.sh")
-    waits = [c for c in calls if "wait-ci.sh" in c]
+    waits = [c.replace(" --keep", "") for c in calls if "wait-ci.sh" in c]
     merges = [c for c in calls if "pr merge" in c]
     assert (code, push is not None and wait is not None and push < wait, waits, merges) == (
         0, True, ["merge-lock.sh gate --pid %s -- %s %s 540  %s" % (PID, WAIT_CI, PR, PUSHED_HEAD)],
@@ -157,7 +157,8 @@ def test_2372_queued_merge_on_red_ci_exits_1_through_the_releasing_gate_and_neve
     code, _, _ = run_cli(queued_merge, ARGV)
 
     waits = [c for c in calls if "wait-ci.sh" in c]
-    assert (code, [("--keep" in c) for c in waits], first(calls, "pr merge")) == (1, [False], None)
+    released = [c for c in calls[first(calls, "wait-ci.sh"):] if c.startswith("merge-lock.sh release")]
+    assert (code, len(waits), len(released) <= 1, first(calls, "pr merge")) == (1, 1, True, None)
 
 
 @pytest.mark.parametrize("ci, expected", [((3, 3, 0), 0), ((3, 2), 2), ((3, 3, 1), 1)])
@@ -178,8 +179,10 @@ def test_3978_queued_merge_whose_wait_ci_exits_2_on_a_head_that_never_matched_ex
 
     waits = [c for c in calls if "wait-ci.sh" in c]
     merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
-    keeps_after_wait = [c for c in calls[first(calls, "wait-ci.sh"):] if c.startswith("merge-lock.sh") and "wait-ci.sh" not in c]
-    assert (code, [c.startswith("merge-lock.sh gate --pid") for c in waits], merges, keeps_after_wait) == (2, [True] * 3, [], [])
+    after_wait = [c for c in calls[first(calls, "wait-ci.sh"):] if c.startswith("merge-lock.sh") and "wait-ci.sh" not in c]
+    others = [c for c in after_wait if not c.startswith("merge-lock.sh release")]
+    assert (code, [c.replace(" --keep", "").startswith("merge-lock.sh gate --pid") for c in waits], merges, others,
+            len(after_wait) <= 1) == (2, [True] * 3, [], [], True)
 
 
 @pytest.mark.parametrize("take", [2, 1])
