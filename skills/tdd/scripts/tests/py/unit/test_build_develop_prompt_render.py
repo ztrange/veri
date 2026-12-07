@@ -1,5 +1,6 @@
 """build_develop_prompt.render fills the placeholders of the checked arguments and answers the text or a refusal."""
 import importlib
+import shlex
 
 import pytest
 
@@ -95,3 +96,12 @@ def test_a_revise_prompt_with_the_issue_number_quotes_the_step_into_its_step_arg
     text = rendered(bdp, ["revise", "red", spec, "two words", "make test", str(reason)])
 
     assert (b"'two words'" in text, b"42" in text) == (True, True)
+
+
+def test_5354_a_compound_fast_command_reaches_the_green_prompt_as_one_wrapped_command(bdp, spec):
+    fast = "npm run lint && npm run typecheck && npm test"
+
+    text = rendered(bdp, ["green", spec, "the step", "make test", "t/test_x.py", "test_x", fast]).decode()
+
+    line = next(ln for ln in text.splitlines() if "timed-test-run.sh fast ''" in ln or " fast '' " in ln)
+    assert shlex.split(line.split(" fast '' ", 1)[1]) == ["sh", "-c", fast]
