@@ -159,8 +159,8 @@ def refresh(here, record, facts):
         else:
             lines[at] = key + "=" + value
         changed = True
-        if event.mark(here.wt, {"issue": here.n, "actor": "conductor", "step": facts.get("step", "")},
-                      "record-refreshed", ["stage=" + here.stage, "key=" + key, "old=" + old, "new=" + value]):
+        if event.mark_at(event.RunPlace(here.wt, {"issue": here.n, "actor": "conductor", "step": facts.get("step", "")}),
+                         "record-refreshed", ["stage=" + here.stage, "key=" + key, "old=" + old, "new=" + value]):
             raise Stop(here.stage, "record-refreshed event refused", 2)
     if changed:
         with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
@@ -177,8 +177,8 @@ def gain(here, record, key, values):
         lines = f.read().splitlines()
     added = [value for value in dict.fromkeys(values) if key + "=" + value not in lines]
     for value in added:
-        if event.mark(here.wt, {"issue": here.n, "actor": "conductor", "step": here.step}, "record-refreshed",
-                      ["stage=" + here.stage, "key=" + key, "old=", "new=" + value]):
+        if event.mark_at(event.RunPlace(here.wt, {"issue": here.n, "actor": "conductor", "step": here.step}),
+                         "record-refreshed", ["stage=" + here.stage, "key=" + key, "old=", "new=" + value]):
             raise Stop(here.stage, "record-refreshed event refused", 2)
     if added:
         with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
