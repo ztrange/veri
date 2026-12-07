@@ -13,6 +13,7 @@ import run_start
 import tunables
 
 USAGE = "usage: resume-start.sh <n>"
+SPEC = ".tdd/issue-%s-spec.md"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_resume_start.py fails
 # when one is a script RESUME.md and SKILL.md do not name (FC19).
@@ -94,7 +95,7 @@ def develop_rebase(n, wt, settled, preflight, step):
     conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
     test_cmd = settled["fast_cmd"]
     prompt = ".tdd/develop-rebase.prompt"
-    fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", ".tdd/issue-%s-spec.md" % n, step, test_cmd,
+    fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, test_cmd,
                   onto, settled["pre_rebase_sha"], conflicting, cwd=wt, out=prompt)
     fused.launch("4", wt, "develop-rebase", "run-leaf.sh", prompt, env=None, out=".tdd/develop-rebase.out",
                  err=".tdd/develop-rebase.err")
@@ -104,7 +105,7 @@ def verify_plan(n, wt, settled, ledger, lines):
     """Step 2c's verify-plan, launched as plan-publish.sh launches it; 0 posts the verify-plan comment and settles
     <lines> with verify_plan=PASS."""
     fused.launch("4", wt, LEAF, "run-verdict.sh", "--branch-base", fused_step.branch_base("4", wt, n), "plan",
-                 ".tdd/issue-%s-spec.md" % n, ledger,
+                 SPEC % n, ledger,
                  env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
                  out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
     fused.save_wait(wt, n, OWNER, "4", lines)
@@ -180,10 +181,10 @@ def unserved(n, wt, text):
     import issue_body
     import ledger as ledger_module
     try:
-        with open(os.path.join(wt, ".tdd", "issue-%s-spec.md" % n)) as f:
+        with open(os.path.join(wt, SPEC % n)) as f:
             spec = f.read()
     except OSError as error:
-        raise fused.Stop("3", "no .tdd/issue-%s-spec.md" % n, 2) from error
+        raise fused.Stop("3", "no " + SPEC % n, 2) from error
     served = {step.criterion for step in ledger_module.ledger_steps(text)}
     for k, (_, line) in enumerate(issue_body.criteria(spec), 1):
         if ledger_module.STEP_RE.fullmatch(line).group(2) == " " and str(k) not in served:
