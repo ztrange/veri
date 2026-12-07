@@ -2404,7 +2404,7 @@ def test_done_5236_posts_the_done_heading_with_the_pr_url_when_the_journal_holds
     comment = importlib.import_module("veri.comment")
     pr = "https://github.com/o/r/pull/12"
     handback = {"event": "vish-handback", "outcome": "pr-ready", "pr": pr}
-    posted = _done_setup(monkeypatch, tmp_path, [handback])
+    posted = _done_setup(monkeypatch, tmp_path, [{"event": "bail", "phase": "red"}, handback])
     (tmp_path / ".tdd" / "issue-7-metrics.md").write_text("### 📊 Metrics\n")
 
     code, out, err = run_cli(comment, ["7", "done"], cwd=tmp_path)
@@ -2416,6 +2416,7 @@ def test_done_5236_posts_the_done_heading_with_the_pr_url_when_the_journal_holds
 PR_A = "https://github.com/o/r/pull/12"
 PR_B = "https://github.com/o/r/pull/13"
 HAND_BACK = {"event": "vish-handback", "outcome": "pr-ready", "pr": PR_A}
+BAIL = {"event": "bail", "phase": "red"}
 
 
 def _done_with(monkeypatch, run_cli, tmp_path, events):
@@ -2435,14 +2436,14 @@ def _done_with(monkeypatch, run_cli, tmp_path, events):
 ], ids=["bail", "parked", "released", "resume", "step-added"])
 def test_done_5236_exits_2_posting_nothing_when_a_later_event_superseded_the_pr_ready_vish_handback(
         monkeypatch, run_cli, tmp_path, later):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [HAND_BACK, later])
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [BAIL, HAND_BACK, later])
 
     assert (code, posted) == (2, [])
 
 
 def test_done_5236_posts_the_pr_ready_vish_handback_that_stands_after_an_earlier_bail(
         monkeypatch, run_cli, tmp_path):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [{"event": "bail", "phase": "red"}, HAND_BACK])
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [BAIL, HAND_BACK])
 
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
@@ -2457,7 +2458,7 @@ def test_done_5236_ignores_a_pr_ready_outcome_on_an_event_that_is_not_a_vish_han
 
 
 def test_done_5236_posts_the_url_of_the_last_of_two_pr_ready_vish_handbacks(monkeypatch, run_cli, tmp_path):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [HAND_BACK, dict(HAND_BACK, pr=PR_B)])
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [BAIL, HAND_BACK, dict(HAND_BACK, pr=PR_B)])
 
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_B}"]
@@ -2466,7 +2467,29 @@ def test_done_5236_posts_the_url_of_the_last_of_two_pr_ready_vish_handbacks(monk
 def test_done_5236_exits_2_naming_the_missing_pr_key_when_the_pr_ready_vish_handback_has_none(
         monkeypatch, run_cli, tmp_path):
     code, err, posted = _done_with(monkeypatch, run_cli, tmp_path,
-                                   [{"event": "vish-handback", "outcome": "pr-ready"}])
+                                   [BAIL, {"event": "vish-handback", "outcome": "pr-ready"}])
 
     assert (code, posted) == (2, [])
     assert err.splitlines() == ["comment.sh: the vish-handback event has no pr key, so there is no pr-url to post"]
+
+
+@pytest.mark.parametrize("before", [
+    [{"event": "stop", "mode": "now"}],
+    [{"event": "preflight-refused", "check": "baseline"}],
+    [],
+], ids=["stop", "preflight-refused", "no-prior-end"])
+def test_done_5236_exits_2_posting_nothing_when_the_pr_ready_vish_handback_follows_an_end_that_is_not_a_bail(
+        monkeypatch, run_cli, tmp_path, before):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [*before, HAND_BACK])
+
+    assert (code, posted) == (2, [])
+    assert "bail" in err
+
+
+def test_done_5236_posts_the_done_events_url_when_a_standing_pr_ready_vish_handback_names_another(
+        monkeypatch, run_cli, tmp_path):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path,
+                                   [{"event": "done", "pr": PR_B}, BAIL, HAND_BACK])
+
+    assert code == 0
+    assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_B}"]
