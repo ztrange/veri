@@ -2356,3 +2356,18 @@ def test_4803_a_post_in_a_linked_worktree_whose_gitdir_is_unreadable_exits_2_que
     assert (code, out) == (2, "")
     assert "Traceback" not in err and "TypeError" not in err
     assert _queued(tmp_path) is None and not (wt / ".tdd" / "github-queue").exists()
+
+
+def test_post_and_record_returns_the_exit_code_of_the_comment_event_write_when_it_fails(monkeypatch, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: "https://github.com/o/r/issues/7#issuecomment-1")
+    written = []
+    monkeypatch.setattr(comment.event, "append_at", lambda place, name, fields: written.append((name, fields)) or 2)
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+
+    code = comment.post_and_record("7", "step-done", "### ✅ Step done\n")
+
+    assert code == 2
+    assert written == [("comment", ["kind=step-done", "url=https://github.com/o/r/issues/7#issuecomment-1"])]
