@@ -20,7 +20,7 @@ def trigger_lines(text):
             continue
         depth = len(line) - len(line.lstrip(" "))
         if indent is not None and depth > indent:
-            yield line
+            yield line.split("#", 1)[0]
             continue
         indent = depth if line.lstrip(" ").startswith(ON_KEYS) else None
         if indent is not None:

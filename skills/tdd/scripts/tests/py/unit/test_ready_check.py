@@ -1267,3 +1267,9 @@ def test_4856_a_compound_tier_command_starts_through_sh_c_so_and_and_never_reach
     for tier, command in (("fast", "make lint && make unit"), ("all", "make lint && make test")):
         starts = calls_in(fake, f"detach-command.sh start ready-{tier} ")
         assert [argv[3:] for argv, _ in starts] == [["sh", "-c", command]], fake.calls
+
+
+def test_issue_5362_a_trailing_comment_naming_pull_request_on_a_push_line_does_not_make_the_workflow_trigger_on_pull_request(ready_check, fake_processes):
+    fake_processes.answers({**WITH_WORKFLOWS, "git show": (0, "on:\n  push: # pull_request later\njobs:\n  a: {}\n", "")})
+
+    assert (ready_check.triggers_on("pull_request"), ready_check.triggers_on("push")) == (False, True)
