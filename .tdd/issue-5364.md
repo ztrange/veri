@@ -1,3 +1,4 @@
 # Plan for #5364 — verify-green names one minimum-code finding per REJECT, so findings present from attempt 1 spend the whole revise budget
 
 - [x] `skills/tdd/scripts/prompts/verify-green.md` tells the verifier to complete the sweep of check 4 (every added branch, option, flag, parameter and guard probed) and of check 5 before it answers, and to name every finding of both in one `REASON:`, each once and one per line, whatever check fails first; graded by the issue's VG row ⟦skill-edit⟧ ⟦criterion 1⟧
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py — FAILED test_main_refuses_diff_without_fast_cmd_reads_the_refactor_plan_replaces_case_and_suite_repair_paragraphs_for_their_phase_alone_renders_the_comment_rules_byte_identical_unmarked_green_and_resolves_or_refuses_includes: #671 byte-identity checksums of the rendered verify-green prompt changed ⟦ci-repair⟧ ⟦criterion 1⟧
