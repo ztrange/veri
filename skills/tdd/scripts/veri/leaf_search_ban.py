@@ -1,7 +1,8 @@
 """The PreToolUse hook command that refuses a Bash command that searches the whole disk.
 
-Reads the tool call Claude Code hands it as JSON on stdin; exit 2 with one stderr line for a `find` or `fd` from a root, or a `locate` or `mdfind`, in any
-segment of the line and behind a path, `sudo` or `VAR=`; else 0.
+Reads the tool call Claude Code hands it as JSON on stdin;
+exit 2 with one stderr line for a `find` or `fd` from a root, or a `locate` or `mdfind`,
+in any segment of the line, behind a path, `sudo` or `VAR=`; else 0.
 
 Interface:
   ROOTS        the words a find may not take as a path operand
