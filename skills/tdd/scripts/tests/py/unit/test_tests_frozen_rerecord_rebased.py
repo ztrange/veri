@@ -521,3 +521,29 @@ def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_helpers_digest_d
     after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
 
     assert (code, record.read_bytes(), after) == (3, old, 1)
+
+
+def test_rerecord_rebased_re_records_the_helpers_line_and_exits_0_when_the_helpers_digest_drift_comes_only_from_upstream_5365(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: (HELPED_5365 % 1).replace("f() == 1", "f() == 0")})
+    (repo / SUITE).write_text(HELPED_5365 % 1)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    body = "def test_config_5365():\n    check_5365(1)\n    assert f() == 1"
+    digest = tests_frozen._helper_digest(HELPED_5365 % 1, body)
+    lines = record.read_text().splitlines(keepends=True)
+    at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_5365")) + 1
+    record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_5365\t%s\n" % (SUITE, digest)] + lines[at + 1:]))
+    _commit(repo, fed, "step one", {SUITE: HELPED_5365 % 1})
+    (repo / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    before = _rebase(repo, fed, base, [("upstream weakens the helper", {SUITE: (HELPED_5365 % 2).replace("f() == 1", "f() == 0")})],
+                     [("step one", {SUITE: HELPED_5365 % 2})])
+    ledger = repo / LEDGER
+    fresh = tests_frozen._helper_digest(HELPED_5365 % 2, body)
+
+    stale = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+    code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+
+    assert (stale, code, after, "\t%s\n" % fresh in record.read_text()) == (1, 0, 0, True)

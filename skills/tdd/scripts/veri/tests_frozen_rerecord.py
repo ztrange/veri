@@ -370,6 +370,10 @@ def rerecord_rebased(ledger, pre):
         for body in filter(None, map(body_record, records)):
             latest_owner[(body[0], body[1])] = who
 
+    recorded_helpers = {}
+    for _, __, records in earlier:
+        recorded_helpers.update(helper_records(records))
+
     def rewrite(owner, record, name, case, digest):
         nonlocal stale
         if latest_owner.get((name, case), owner) != owner:
@@ -383,7 +387,18 @@ def rerecord_rebased(ledger, pre):
                            % (paths[0], case, name))
             return record
         if body_digest(head) == digest:
-            return record
+            recorded = recorded_helpers.get((name, case))
+            if recorded is None:
+                return record
+            head_text = case_history.text_at("HEAD", name, quiet=True)
+            fresh = case_identity.helper_digest_beside(name, head_text, head)
+            upstream_text = case_history.text_at(upstream, name, quiet=True) or ""
+            upstream_fresh = case_identity.helper_digest(upstream_text, head)
+            if upstream_fresh != case_identity.helper_digest(head_text, head):
+                return record
+            stale = True
+            return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(
+                name, case, fresh)
         if (body_digest(case_history.cases_at(pre, name).get(case, "")) != digest
                 or head != case_history.cases_at(upstream, name).get(case)):
             refused.append("%s (%s)" % (case, owner))
