@@ -56,7 +56,7 @@ def post_and_record(issue, kind, body, strip_url=False, target=None):
         return queue(top, target or issue, kind, body)
     if strip_url:
         url = url.rstrip("\n")
-    return event.append("", {}, "comment", [f"kind={kind}", f"url={url}"])
+    return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={url}"])
 
 
 def queue(top, issue, kind, body):
@@ -64,7 +64,7 @@ def queue(top, issue, kind, body):
     key = github_queue.queue_comment(top, issue, kind, body)
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
-    return event.append("", {}, "comment-queued", [f"kind={kind}", f"key={key}"])
+    return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={kind}", f"key={key}"])
 
 
 def render_metrics(issue):
