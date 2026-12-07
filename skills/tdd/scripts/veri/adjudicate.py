@@ -50,7 +50,7 @@ def main(argv):
             parsed = ("unparsed", "no ADJUDICATION line")
         outcome, reason = parsed
         code = 2 if outcome == "unparsed" else 0
-        event.mark(".", event.context(tunables.with_values(VERI_ISSUE=argv[1])), "adjudicated",
+        event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=argv[1]))), "adjudicated",
                    ["cause=" + argv[2], "outcome=" + outcome.split()[0], "reason=" + reason])
         print(outcome)
         if code:

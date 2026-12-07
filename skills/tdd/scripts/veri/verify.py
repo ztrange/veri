@@ -53,7 +53,7 @@ def sibling(name):
 
 
 def mark(role, *words):
-    return event.mark("", event.context(role), words[0], words[1:])
+    return event.mark_at(event.RunPlace("", event.context(role)), words[0], words[1:])
 
 
 def no_answer(role, leaf, said):

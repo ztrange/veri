@@ -359,7 +359,7 @@ def grade_unit(path, unit, read=None):
         if not failed:
             said = ["PASS"]
     grading_id = uuid.uuid4().hex
-    event.append(".", {}, "grading", ["unit=" + unit, "verdict=" + said[-1],
+    event.append_at(event.RunPlace(".", {}), "grading", ["unit=" + unit, "verdict=" + said[-1],
                                        "failing=" + ",".join(line.split(":")[0] for line in failed),
                                        "cost_usd=%s" % leaf_log.plain(cost), "id=" + grading_id,
                                        "effort=" + (effort or "default")])

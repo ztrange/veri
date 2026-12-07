@@ -51,7 +51,7 @@ def waived_owed(owed):
     with open(ledger, encoding="utf-8") as f:
         still, waived = waive(f.read(), [u for _, u in owed])
     for unit, step in waived:
-        event.append(".", {}, "prose-owed-waived", ["unit=" + unit, "step=" + step])
+        event.append_at(event.RunPlace(".", {}), "prose-owed-waived", ["unit=" + unit, "step=" + step])
     return [(p, u) for p, u in owed if u in still]
 
 

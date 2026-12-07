@@ -25,7 +25,7 @@ def _main(argv):
         if count < 2 and not touched:
             return 3
         head = git.out("rev-parse", "HEAD")
-        return event.append(".", {}, "diff-leaf-deviation",
+        return event.append_at(event.RunPlace(".", {}), "diff-leaf-deviation",
                             ["leaf=" + leaf, "base=" + base, "head=" + head, "commits=" + str(count)])
     print(USAGE, file=sys.stderr)
     return 2
