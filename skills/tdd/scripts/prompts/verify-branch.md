@@ -18,5 +18,7 @@ diff touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper:
 
 PASS if the branch satisfies every acceptance criterion. REJECT, naming each criterion or
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one
-`MISSING_TEST: <behaviour>` line for each criterion or behaviour no case pins. REJECT, too, if the fast
+`MISSING_TEST: <behaviour>` line for each criterion or behaviour no case pins, except a defect
+in an existing test's assertion or wait (a flaky existing test), which you name in a plain
+reason with no `MISSING_TEST:` line. REJECT, too, if the fast
 command or those test files are red. End with `VERDICT: PASS` or `VERDICT: REJECT`.
