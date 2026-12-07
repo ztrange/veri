@@ -332,8 +332,8 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 
 ## event
 - `record_merged(directory, issue, pr, tag, message)`: the one writer of the `merged` event for PR `pr` of run `issue`, through `mark`; returns its code.
-- `mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: appends an event to the run journal; returns 0, or 2 after printing the refusal on any exception; it builds a frozen RunPlace (directory, context, journal_only_on_main=False) and calls mark_at (place, event, fields=(), ts=None), which holds the body.
-- `append(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: the same without the catch; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why); it calls append_at (place, event, fields=(), ts=None) with a RunPlace, which holds the body.
+- `mark(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: appends an event to the run journal; returns 0, or 2 after printing the refusal on any exception; it builds a frozen `RunPlace` (directory, context, journal_only_on_main=False) and calls `mark_at` (place, event, fields=(), ts=None), which holds the body.
+- `append(directory, context, event, fields=(), ts=None, journal_only_on_main=False)`: the same without the catch; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why); it calls `append_at` (place, event, fields=(), ts=None) with a `RunPlace`, which holds the body.
 - `RunPlace(directory, context, journal_only_on_main=False)`: the frozen run location `append_at` and `mark_at` take.
 - `append_at(place, event, fields=(), ts=None)`: `append` over a `RunPlace`.
 - `mark_at(place, event, fields=(), ts=None)`: `mark` over a `RunPlace`.

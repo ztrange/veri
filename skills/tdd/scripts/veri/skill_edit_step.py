@@ -185,7 +185,7 @@ def _traced(request):
     for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if answer is not None:
             break
-        event.mark("", event.context(os.environ), "relaunch", ["cause=no-verdict"])
+        event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
         answer = _trace(*request, _trace_misses(request.rows, request.sentences))
     if answer is None:
         kinds = ("answered more than once", "no line", "never asked")
@@ -350,7 +350,7 @@ def _commit_phase(job, applied):
     moved, _, graded, _ = applied
     authored = _author_due(graded, job.change)
     if not authored:
-        event.append(".", event.context(os.environ), "skill-edit-no-author", ["unit=" + job.unit])
+        event.append_at(event.RunPlace(".", event.context(os.environ)), "skill-edit-no-author", ["unit=" + job.unit])
     files = ([requirements.list_path(job.unit), graded_file.graded_path(job.unit)]
              + [skill_edit_rows.unit_file(job.unit)] * (authored or moved) + job.pins * authored)
     subprocess.run(["git", "add", *files], check=True)
