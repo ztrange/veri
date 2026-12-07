@@ -643,6 +643,24 @@ def test_main_relaunches_a_leaf_with_no_verdict_line_up_to_the_no_verdict_budget
         expected_code, launches, [record(*mark) for mark in marks], expected_err)
 
 
+def test_5352_a_no_verdict_leaf_whose_mutation_probe_outlived_its_cap_is_not_relaunched_and_its_verdict_event_says_verify_timeout(
+        tmp_path, monkeypatch, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+    timed_out = (b"mutation-probe.sh: the mutated run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n"
+                 b"I did not rerun the probe another way.\n")
+    supervised = answering_leaf(monkeypatch, fake_processes, timed_out)
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    verify.main([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", "tests/x.test.sh"])
+
+    verdicts = [r.get("cause") for r in events.records() if r["event"] == "verdict"]
+    assert (len(supervised), verdicts) == (1, ["verify-timeout"])
+
+
 def test_main_returns_2_when_the_relaunch_record_cannot_be_appended_and_makes_no_relaunch(
         tmp_path, monkeypatch, capfdbinary, events, fake_processes):
     monkeypatch.chdir(tmp_path)
