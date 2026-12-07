@@ -24,7 +24,7 @@ def trigger_lines(text):
             continue
         indent = depth if line.lstrip(" ").startswith(ON_KEYS) else None
         if indent is not None:
-            yield line
+            yield line.split("#", 1)[0]
 
 
 def workflow_files(root):
