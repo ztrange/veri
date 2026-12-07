@@ -573,3 +573,17 @@ def test_5352_with_the_probe_timeout_unset_the_bound_is_twice_the_latest_unreuse
     bounds = []
     mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
     assert bounds == [800, 800]
+
+
+def test_5352_an_explicit_probe_timeout_bounds_each_run_even_below_twice_the_latest_green_changed_run(
+    mutation_probe, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("VERI_MUTATION_PROBE_TIMEOUT", "100")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":900,"status":0}\n'
+    )
+    bounds = []
+    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
+    assert bounds == [100, 100]

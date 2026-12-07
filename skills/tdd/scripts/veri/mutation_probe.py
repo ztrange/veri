@@ -100,7 +100,8 @@ def run_both_bounded(control_fails, mutated_run):
         sys.stderr.write(f"{MESSAGE_PREFIX}{knob} must be a whole number >= 1, not {raw}\n")
         return None
     bound = int(raw)
-    bound = max(bound, 2 * latest_green_changed_seconds())
+    if tunables.read(knob, None) is None:
+        bound = max(bound, 2 * latest_green_changed_seconds())
     run = "control"
     try:
         if control_fails(bound):
