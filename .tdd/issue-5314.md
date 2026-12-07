@@ -1,4 +1,4 @@
 # Plan for #5314 — Cover the behaviour #5263 refactors
 
 - [x] `step-cost.sh` run as a real process hands its command-line arguments to `step_cost.main` through the `if __name__ == "__main__":` guard: in a directory whose `.tdd/events.jsonl` holds a `usage` event for a step, `step-cost.sh '<that step>'` prints that step's two-decimal figure and exits 0 (dropping the arguments would exit 2 with the usage line), pinned by one new case named `test_step_cost_sh_hands_its_arguments_to_main` in the new file `skills/tdd/scripts/tests/py/test_step_cost_process.py`, a medium case marked `@pytest.mark.process` that starts the real shim; no production change ⟦criterion 1⟧
-- [ ] the guard mutation goes red, probe `skills/tdd/scripts/veri/step_cost.py` `entry.run(main, sys.argv[1:])` → `entry.run(main, [])` on `test_step_cost_sh_hands_its_arguments_to_main` ⟦go-red⟧ ⟦criterion 1⟧
+- [x] the guard mutation goes red, probe `skills/tdd/scripts/veri/step_cost.py` `entry.run(main, sys.argv[1:])` → `entry.run(main, [])` on `test_step_cost_sh_hands_its_arguments_to_main` ⟦go-red⟧ ⟦criterion 1⟧
