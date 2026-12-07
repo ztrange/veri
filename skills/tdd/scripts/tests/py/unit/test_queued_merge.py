@@ -182,7 +182,7 @@ def test_3978_queued_merge_whose_wait_ci_exits_2_on_a_head_that_never_matched_ex
     after_wait = [c for c in calls[first(calls, "wait-ci.sh"):] if c.startswith("merge-lock.sh") and "wait-ci.sh" not in c]
     others = [c for c in after_wait if not c.startswith("merge-lock.sh release")]
     assert (code, [c.replace(" --keep", "").startswith("merge-lock.sh gate --pid") for c in waits], merges, others,
-            len(after_wait) <= 1) == (2, [True] * 3, [], [], True)
+            len(after_wait)) == (2, [True] * 3, [], [], 1)
 
 
 def test_5351_queued_merge_whose_wait_ci_exits_2_on_a_workflow_lookup_refusal_keeps_the_lock_and_makes_no_merge_call(fake_processes, run_cli):
