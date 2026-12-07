@@ -42,7 +42,7 @@ def test_the_real_journal_documents_bail_with_its_optional_suites():
 
 
 def test_a_writer_call_gives_its_literal_kind_and_field_names():
-    source = 'event.mark(".", ctx, "plan", ["steps=%d" % n, f"x={y}", "k=" + v, "c=1", other])\n'
+    source = 'event.mark_at(event.RunPlace(".", ctx), "plan", ["steps=%d" % n, f"x={y}", "k=" + v, "c=1", other])\n'
 
     assert journal_schema.writer_calls(source) == [(1, "plan", ["steps", "x", "k", "c"])]
 
@@ -56,7 +56,7 @@ def test_an_event_line_call_gives_the_kind_and_fields_of_its_argument_list_bytes
 
 def test_every_writer_call_shape_is_seen():
     source = (
-        'event.append(".", {}, "a", ["f1=1"])\n'
+        'event.append_at(event.RunPlace(".", {}), "a", ["f1=1"])\n'
         'verify.mark(role, "b", "f2=1", "f3=2")\n'
         'supervise.mark(role, env, "c", f"f4={x}")\n'
         'push_branch.record("d", "f5=1")\n'
@@ -73,13 +73,13 @@ def test_a_bare_mark_is_a_writer_only_inside_the_module_that_defines_it():
 
 
 def test_a_conditional_or_starred_field_list_is_read_through():
-    source = 'event.mark(d, c, "exit", ["a=1", *(["detail=" + x] if x else [])])\n'
+    source = 'event.mark_at(event.RunPlace(d, c), "exit", ["a=1", *(["detail=" + x] if x else [])])\n'
 
     assert journal_schema.writer_calls(source) == [(1, "exit", ["a", "detail"])]
 
 
 def test_a_computed_kind_is_reported_without_a_kind_and_a_variable_field_list_without_names():
-    source = 'event.mark(d, c, event_name, pairs)\nevent.mark(d, c, "usage", pairs)\n'
+    source = 'event.mark_at(event.RunPlace(d, c), event_name, pairs)\nevent.mark_at(event.RunPlace(d, c), "usage", pairs)\n'
 
     assert journal_schema.writer_calls(source) == [(1, None, []), (2, "usage", [])]
 
@@ -91,13 +91,13 @@ def test_other_calls_named_mark_or_append_are_not_writers():
 
 
 def test_a_kind_named_by_a_module_level_string_constant_is_resolved():
-    source = 'CAUSE = "preflight-refused"\n\ndef go():\n    event.mark(run, {}, CAUSE, ["check=x"])\n'
+    source = 'CAUSE = "preflight-refused"\n\ndef go():\n    event.mark_at(event.RunPlace(run, {}), CAUSE, ["check=x"])\n'
 
     assert journal_schema.writer_calls(source) == [(4, "preflight-refused", ["check"])]
 
 
 def test_a_name_assigned_twice_or_inside_a_function_is_not_resolved():
-    source = 'K = "a"\nK = "b"\ndef go():\n    J = "c"\n    event.mark(r, {}, K, [])\n    event.mark(r, {}, J, [])\n'
+    source = 'K = "a"\nK = "b"\ndef go():\n    J = "c"\n    event.mark_at(event.RunPlace(r, {}), K, [])\n    event.mark_at(event.RunPlace(r, {}), J, [])\n'
 
     assert journal_schema.writer_calls(source) == [(5, None, []), (6, None, [])]
 

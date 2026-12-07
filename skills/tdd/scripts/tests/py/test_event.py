@@ -363,8 +363,8 @@ def test_issue_1528_append_and_mark_use_an_explicit_directory_as_given_from_a_su
     monkeypatch.chdir(cwd)
     monkeypatch.delenv("VERI_AWAKE_CLOCK", raising=False)
 
-    assert event.append(given_append, {}, "x") == 0
-    assert event.mark(given_mark, {}, "y") == 0
+    assert event.append_at(event.RunPlace(given_append, {}), "x") == 0
+    assert event.mark_at(event.RunPlace(given_mark, {}), "y") == 0
 
     assert sorted(os.listdir(root)) == [".git", "elsewhere", "sub"]
     assert os.listdir(cwd) == []

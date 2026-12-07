@@ -47,9 +47,8 @@ def _issueless_place(node):
 
 
 def _issueless_writes(index):
-    """{event: 'file:line'} for the events a veri module writes with no issue in their context: `event.append` or
-    `event.mark` given a literal `{}` context, `event.append_at` or `event.mark_at` given an `event.RunPlace(...)` whose
-    second argument is a literal `{}`, and every `event.line([kind, …], …)` (its caller writes the line itself,
+    """{event: 'file:line'} for the events a veri module writes with no issue in their context: `event.append_at` or
+    `event.mark_at` given an `event.RunPlace(...)` whose second argument is a literal `{}`, and every `event.line([kind, …], …)` (its caller writes the line itself,
     to the worktree's log only)."""
     found = {}
     for module in index.names:
@@ -57,10 +56,7 @@ def _issueless_writes(index):
             if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
                     and isinstance(call.func.value, ast.Name) and call.func.value.id == "event"):
                 continue
-            if (call.func.attr in ("append", "mark") and len(call.args) > 2 and isinstance(call.args[1], ast.Dict)
-                    and not call.args[1].keys):
-                kind = _literal(call.args[2])
-            elif call.func.attr in ("append_at", "mark_at") and len(call.args) > 1 and _issueless_place(call.args[0]):
+            if call.func.attr in ("append_at", "mark_at") and len(call.args) > 1 and _issueless_place(call.args[0]):
                 kind = _literal(call.args[1])
             elif call.func.attr == "line" and call.args and isinstance(call.args[0], (ast.List, ast.Tuple)):
                 kind = _literal(call.args[0].elts[0]) if call.args[0].elts else None

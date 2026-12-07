@@ -65,7 +65,7 @@ def test_a_bail_event_labels_the_state_label_issue_bailed_and_takes_its_pr_ready
     monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "42")
     calls = fake_gh(fake_processes, lambda args: (0, "", ""))
 
-    code = event.append(clone(tmp_path), {"issue": "42"}, "bail", ["cause=revise-exhausted"], ts=1700000000)
+    code = event.append_at(event.RunPlace(clone(tmp_path), {"issue": "42"}), "bail", ["cause=revise-exhausted"], ts=1700000000)
 
     assert (code, calls) == (0, [("gh", "api", "repos/{owner}/{repo}/labels/bailed"), ADD_BAILED, DELETE_PR_READY])
 
@@ -75,7 +75,7 @@ def test_a_resume_event_takes_the_bailed_label_off_the_state_label_issue_and_re_
     monkeypatch.delenv("VERI_LABEL", raising=False)
     calls = fake_gh(fake_processes, lambda args: (0, "", ""))
 
-    code = event.append(clone(tmp_path), {"issue": "42"}, "resume", [], ts=1700000000)
+    code = event.append_at(event.RunPlace(clone(tmp_path), {"issue": "42"}), "resume", [], ts=1700000000)
 
     assert (code, DELETE_BAILED in calls, ADD_TAKEN_MAIN in calls) == (0, True, True)
 
@@ -85,7 +85,7 @@ def test_a_resume_event_adds_the_lane_taken_label_and_takes_the_opt_in_label_off
     monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
     calls = fake_gh(fake_processes, lambda args: (0, "", ""))
 
-    code = event.append(clone(tmp_path), {"issue": "42"}, "resume", [], ts=1700000000)
+    code = event.append_at(event.RunPlace(clone(tmp_path), {"issue": "42"}), "resume", [], ts=1700000000)
 
     delete_opt_in = ("gh", "api", "-X", "DELETE", "repos/{owner}/{repo}/issues/42/labels/ready-for-agent")
     assert (code, ADD_TAKEN_MAIN in calls, delete_opt_in in calls) == (0, True, True)
@@ -98,7 +98,7 @@ def test_issue_4081_a_stop_event_labels_the_state_label_issue_stopped(event, mon
     monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "42")
     calls = fake_gh(fake_processes, lambda args: (0, "", ""))
 
-    code = event.append(clone(tmp_path), {"issue": "42"}, "stop", ["mode=now", "at=green"], ts=1700000000)
+    code = event.append_at(event.RunPlace(clone(tmp_path), {"issue": "42"}), "stop", ["mode=now", "at=green"], ts=1700000000)
 
     assert (code, calls) == (0, [("gh", "api", "repos/{owner}/{repo}/labels/stopped"), ADD_STOPPED])
 
@@ -120,7 +120,7 @@ def test_a_bail_event_gh_refuses_to_label_still_writes_its_line_exits_0_and_name
     fake_gh(fake_processes, lambda args: (1, "", "HTTP 502: Bad Gateway\n"))
     run = clone(tmp_path)
 
-    code = event.append(run, {"issue": "42"}, "bail", ["cause=revise-exhausted"], ts=1700000000)
+    code = event.append_at(event.RunPlace(run, {"issue": "42"}), "bail", ["cause=revise-exhausted"], ts=1700000000)
 
     lines = open(run + "/.tdd/events.jsonl").read().count("\n")
     assert (code, lines, capsys.readouterr().err) == (0, 1, "event: no answer from gh labelling #42's run state\n")
@@ -178,7 +178,7 @@ def test_issue_4081_an_event_whose_label_the_repository_lacks_adds_nothing_says_
     calls = fake_gh(fake_processes, lambda args: missing if args[-1] == "repos/{owner}/{repo}/labels/" + label else (0, "", ""))
     fields = {"stop": ["mode=now", "at=green"], "bail": ["cause=revise-exhausted"]}[name]
 
-    code = event.append(clone(tmp_path), {"issue": "42"}, name, fields, ts=1700000000)
+    code = event.append_at(event.RunPlace(clone(tmp_path), {"issue": "42"}), name, fields, ts=1700000000)
 
     adds = [c for c in calls if "labels[]=" + label in c]
     assert (code, adds) == (0, [])
