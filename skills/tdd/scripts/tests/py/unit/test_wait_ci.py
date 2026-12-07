@@ -960,6 +960,8 @@ def test_main_caps_its_computed_deadline_at_1800_s_not_600_when_ver_ci_ceiling_i
         tmp_path, wait_ci, fake_processes, run_cli):
     work = tmp_path / "computed-ceiling"
     (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
     bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
     slow = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
                         "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
