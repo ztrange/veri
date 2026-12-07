@@ -350,6 +350,12 @@ def rerecord_approved(ledger, approval, cases):
     return 2
 
 
+def _helpers_at(rev, name, body):
+    """The helpers digest of `body` in `name` read at `rev`: the case's file and its Go siblings as `rev` holds them."""
+    helpers = case_identity.called_helpers(rev, name, body)
+    return case_identity.body_digest("\n".join(sorted(case_identity.assertion_lines(helpers))))
+
+
 def rerecord_rebased(ledger, pre):
     try:
         with open(ledger, encoding="utf-8") as handle:
@@ -392,9 +398,9 @@ def rerecord_rebased(ledger, pre):
                 return record
             head_text = case_history.text_at("HEAD", name, quiet=True)
             fresh = case_identity.helper_digest_beside(name, head_text, head)
-            upstream_text = case_history.text_at(upstream, name, quiet=True) or ""
-            upstream_fresh = case_identity.helper_digest(upstream_text, head)
-            if upstream_fresh != case_identity.helper_digest(head_text, head):
+            # Helper drift is the default branch's only when its helpers (the case's file and, for Go, every
+            # sibling _test.go file) already read as they do at HEAD: the branch's own commits changed none of them.
+            if recorded == fresh or _helpers_at(upstream, name, head) != _helpers_at("HEAD", name, head):
                 return record
             stale = True
             return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(
