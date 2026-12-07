@@ -770,6 +770,23 @@ def test_5211_a_landing_records_one_merged_per_run_pull_request_through_record_m
     assert (code, sorted(seen)) == (0, [("11", pulls[101][1]), ("12", pulls[102][1])]), err
 
 
+def test_5340_record_merged_records_one_merged_per_run_pull_request_without_a_landing(monkeypatch, stack_land):
+    github = importlib.import_module("veri.github")
+    pulls = {101: ("Closes #11", "https://github.com/owner/repo/pull/101"),
+             102: ("Closes #12", "https://github.com/owner/repo/pull/102"),
+             103: ("Closes #99", "https://github.com/owner/repo/pull/103")}
+    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
+        [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base,
+          "isCrossRepository": False, "url": u, "html_url": u} for n, (body, u) in pulls.items()])))
+    seen = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
+                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
+
+    stack_land._record_merged("stack", {"11", "12"})
+
+    assert sorted(seen) == [("11", pulls[101][1]), ("12", pulls[102][1])]
+
+
 @pytest.mark.parametrize("tagged, code", [((0, "v0.2 #11 c1\n"), 0), ((3, ""), 0), ((2, ""), 2), ((1, ""), 2)])
 def test_after_a_landing_stack_tag_sh_runs_on_the_slice_and_an_exit_but_0_or_3_is_exit_2_naming_the_command_owed(
         monkeypatch, run_cli, stack_land, tagged, code):
