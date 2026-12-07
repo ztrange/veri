@@ -4,4 +4,4 @@
 - [x] A process-marked case in skills/tdd/scripts/tests/py/test_verify_process.py whose typecheck gate fails with only an `error TS2307: Cannot find module` line on the Red's tree: `verify.py red` prints no `GATE:` line and the verifier is launched; it fails on current main ⟦criterion 1⟧
 - [x] The sibling case goes red when the guard is broken on purpose to accept every gate failure, then the code is restored, probe `skills/tdd/scripts/veri/verify.py` `if not passed:` → `if False:` on `test_red_gate_still_refuses_ts2307_with_another_error` ⟦go-red⟧ ⟦criterion 2⟧
 - [x] A process-marked case in skills/tdd/scripts/tests/py/test_verify_process.py whose typecheck gate fails with only an `error TS2305: Module './a' has no exported member 'b'` line on the Red's tree: `verify.py red` prints no `GATE:` line and the verifier is launched
-- [ ] No graded prose changes on the branch: no unit with a requirements list, no REQUIREMENTS.md and no GRADED file is changed ⟦diff-checked⟧ ⟦criterion 3⟧
+- [x] No graded prose changes on the branch: no unit with a requirements list, no REQUIREMENTS.md and no GRADED file is changed ⟦diff-checked⟧ ⟦criterion 3⟧
