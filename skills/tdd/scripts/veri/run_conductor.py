@@ -259,7 +259,7 @@ def pin_stage(issue, snap):
     if snap.kind == "repin":
         worktree = run_worktree(issue)
         os.makedirs(worktree, exist_ok=True)
-        if event.mark(worktree, event.context(tunables.with_values(VERI_ISSUE=issue)),
+        if event.mark_at(event.RunPlace(worktree, event.context(tunables.with_values(VERI_ISSUE=issue))),
                       "skill-repin", ["commit=" + snap.commit]) != 0:
             return 2
     return None
@@ -286,7 +286,7 @@ def snapshot_run_stage(issue, claim, pinned):
         sys.stderr.write("run-conductor: the skill snapshot changed during the run\n")
         worktree = run_worktree(issue)
         os.makedirs(worktree, exist_ok=True)
-        event.mark(worktree, event.context(tunables.with_values(VERI_ISSUE=issue)),
+        event.mark_at(event.RunPlace(worktree, event.context(tunables.with_values(VERI_ISSUE=issue))),
                    "snapshot-changed", ["path=" + changed])
         return 2
     finally:
@@ -438,7 +438,7 @@ def launch_and_relay(text, issue, env, claim, binary, collectors):
         def record_pid():
             recorded = pids.record(pid_file, os.getpid())
             os.write(recorded_write, recorded.encode())
-            event.mark(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue)),
+            event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
                        "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1]])
         return subprocess.run([binary, "-p", "--output-format", "stream-json",
                                "--verbose"] + context_limits() + [
@@ -470,7 +470,7 @@ def handle_verdict(issue, result):
                          % issue)
         return 2
     if not posted:
-        if event.mark(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue)),
+        if event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
                       "bail", ["cause=needs-user"]) != 0:
             return 2
         event.state_labels(b"bail", issue)
@@ -521,8 +521,9 @@ def conduct(text, issue, env, claim=None):
 def record_conductor_usage(issue, records):
     if records and "usage" in records[-1]:
         with contextlib.suppress(SystemExit):
-            event.mark(run_worktree(issue), event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}),
-                       "usage", harvest_usage.usage_pairs(records[-1]))
+            place = event.RunPlace(run_worktree(issue),
+                                   event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
+            event.mark_at(place, "usage", harvest_usage.usage_pairs(records[-1]))
 
 
 def record_path(issue):
