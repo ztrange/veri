@@ -75,6 +75,9 @@ def render_metrics(issue):
 
 def post_done(issue):
     done = event_log.last(".", "done", skip_unreadable=True)
+    if done is None:
+        handbacks = event_log.events(".", "vish-handback", skip_unreadable=True)
+        done = next((e for e in reversed(handbacks) if e.get("outcome") == "pr-ready"), None)
     pr = done["pr"] if done is not None else None
     if pr is None:
         print("comment.sh: no done event in .tdd/events.jsonl, so there is no pr-url to post", file=sys.stderr)
