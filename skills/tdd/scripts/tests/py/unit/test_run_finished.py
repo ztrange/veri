@@ -660,3 +660,10 @@ def test_a_vish_fallback_run_that_added_a_step_before_a_parked_handback_exits_1_
         '{"ts":1004,"event":"vish-handback","outcome":"parked","pr":"https://github.com/o/r/pull/7"}'])
 
     assert finish(run_cli, fake_processes, repo, "Closes #4242")[:2] == (1, "not-done stale\n")
+
+
+def test_a_pr_ready_handback_on_a_stale_run_whose_journal_holds_no_bail_exits_1_printing_not_done_stale_5404(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [LAUNCH % 1000, BAILED_AND_HANDED_BACK[3]])
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242")[:2] == (1, "not-done stale\n")

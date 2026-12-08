@@ -18,7 +18,7 @@ import run_dir
 import run_pins
 from ledger import handed_out, is_retired, ledger_steps
 from report import report_values
-from run_end import MARKS, standing_mark
+from run_end import MARKS, handback_may_stand, standing_mark
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
@@ -79,10 +79,11 @@ def post_done(issue):
     done = event_log.last(".", "done", skip_unreadable=True)
     if done is None:
         # run-finished.sh's standing rule: a hand-back counts only while nothing later ended or resumed the run
-        standing = standing_mark(event_log.events(".", skip_unreadable=True), (*MARKS, "vish-handback"))
+        events = event_log.events(".", skip_unreadable=True)
+        standing = standing_mark(events, (*MARKS, "vish-handback"))
         if standing.get("event") == "vish-handback" and standing.get("outcome") == "pr-ready":
-            # and, as run_finished.py reads it, only a bailed run's hand-back: a stop or refusal before it is not one
-            if run_activity.state(".") == "bailed":
+            # and, as run_finished.py reads it, only a bailed (or bailed-then-stale) run's: a stop or refusal is not one
+            if handback_may_stand(run_activity.state("."), events):
                 done = standing
             else:
                 print("comment.sh: the pr-ready vish-handback stands, but the run is not bailed, so it is not done",
