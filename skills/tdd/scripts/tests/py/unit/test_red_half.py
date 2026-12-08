@@ -245,15 +245,19 @@ def test_4770_holds_stops_it_with_exit_1_naming_the_covering_ids_git_tracks_and_
     assert "verdict-red" not in fake.launched()
 
 
-@pytest.mark.parametrize("covering", ["", "tests/test_z.py::test_nine", " | ".join("tests/test_b.py::t%d" % i
-                                                                                   for i in range(6))])
-def test_4770_holds_whose_covering_ids_covering_tests_refuses_stops_it_with_exit_2(red, covering):
-    """PRD 044.2: no id, an id whose path git does not track, or more than five, is no answer: exit 2, no verdict."""
+@pytest.mark.parametrize("covering, refusal", [
+    ("", "holds no id"),
+    ("tests/test_z.py::test_nine", "tests/test_z.py is not tracked"),
+    (" | ".join("tests/test_b.py::t%d" % i for i in range(6)), "holds 6 ids, at most 5"),
+])
+def test_4770_holds_whose_covering_ids_covering_tests_refuses_stops_it_with_exit_2(red, covering, refusal):
+    """PRD 044.2: no id, an id whose path git does not track, or more than five, is no answer: exit 2, no verdict,
+    the stop naming the refusal, the count first for more than five."""
     report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\n" % covering
     code, out, err, fake = red(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=report))
 
     assert code == 2, (out, err)
-    assert out.splitlines()[-1].split(" ", 3)[:3] == ["stopped", "at", "2"]
+    assert out.splitlines()[-1] == "stopped at 2 COVERING_TESTS: " + refusal
     assert "verdict-red" not in fake.launched()
 
 
