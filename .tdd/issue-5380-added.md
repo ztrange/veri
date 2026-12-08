@@ -1,0 +1,1 @@
+- [ ] `covering_tests.ids` returns, unrefused, a `<path>::<case>` id whose tracked file is of a kind `case_reader` does not read (e.g. `notes.txt::x`), the same verdict `verify_prompt_pins.pin_ids_refusal` gives that id (a small case, no git) ⟦added⟧ ⟦criterion 1⟧
