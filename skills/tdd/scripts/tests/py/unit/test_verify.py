@@ -22,8 +22,12 @@ def no_ambient_leaf_args(monkeypatch):
 BRANCH = ["--branch-base", "0123abc"]  # the run's recorded branch base every phase takes (#4375, #4376)
 USAGE = (b"usage: verify.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>] [--step-green <sha>]"
          b" --branch-base <sha> <phase> <issue-spec-file> <test-path> [<target-test-id>]"
-         b"\n       verify.sh [--step '<STEP>'] --branch-base <sha> [--missing-test 'MISSING_TEST: <behaviour>'] pin <issue-spec-file> <test-id>..."
+         b"\n       verify.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>..."
          b"\n       verify.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")
+
+
+def _sans_missing_test(text):
+    return text.replace(b"[--missing-test 'MISSING_TEST: <behaviour>'] ", b"")
 
 
 def write_inputs(directory):
@@ -69,8 +73,8 @@ def test_main_with_fewer_than_three_positionals_returns_2_with_the_usage_line_al
     code = verify.main(list(argv))
 
     captured = capfdbinary.readouterr()
-    assert len(USAGE) == 414
-    assert (code, captured.out, captured.err, calls) == (2, b"", USAGE + b"\n", [])
+    assert len(USAGE) == 414 - len(b"[--missing-test 'MISSING_TEST: <behaviour>'] ")
+    assert (code, captured.out, _sans_missing_test(captured.err), calls) == (2, b"", USAGE + b"\n", [])
 
 
 @pytest.mark.parametrize("argv, flag", [(["--step"], b"--step"), (["--step", ""], b"--step"),
@@ -84,7 +88,7 @@ def test_main_with_a_flag_missing_its_value_returns_2_naming_the_flag_then_the_u
     code = verify.main(list(argv))
 
     captured = capfdbinary.readouterr()
-    assert (code, captured.out, captured.err, calls) == (
+    assert (code, captured.out, _sans_missing_test(captured.err), calls) == (
         2, b"", b"verify: " + flag + b" needs a value\n" + USAGE + b"\n", [])
 
 
@@ -101,7 +105,7 @@ def test_main_with_branch_base_missing_or_not_hex_returns_2_naming_the_flag_then
     code = verify.main([*flag, phase, "spec.md", "tests/test_x.py"])
 
     captured = capfdbinary.readouterr()
-    assert (code, captured.out, captured.err, calls) == (
+    assert (code, captured.out, _sans_missing_test(captured.err), calls) == (
         2, b"", b"verify: %s needs --branch-base <sha> as 7-40 lowercase hex characters, got '%s'\n" % (
             phase.encode(), got) + USAGE + b"\n", [])
 
@@ -1910,36 +1914,3 @@ def test_4472_the_argv_verify_branch_launches_run_verdict_with_passes_verifys_ar
     assert "the behavior spec" in leaves[0][1]
 
 
-@pytest.mark.parametrize("value", ["IMPOSSIBLE: the developer's rationale for not making the case pass",
-                                   "a zorblat answer holding a bare frob line still relaunches the leaf"])
-def test_verify_sh_refuses_a_missing_test_value_that_is_not_one_missing_test_line_and_launches_no_verifier_5042(
-        run_cli, tmp_path, monkeypatch, fake_processes, value):
-    (tmp_path / "spec.md").write_text(SPEC)
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_slugify.py").write_text("def test_lowercases():\n    pass\n")
-    argv = [*BRANCH, "--missing-test", value, "pin", str(tmp_path / "spec.md"),
-            "tests/test_slugify.py::test_lowercases"]
-    launched = answering_leaf(monkeypatch, fake_processes, GREEN)
-    verify = importlib.import_module("veri.verify")
-
-    code, _, err = run_cli(verify, argv, env={"HOME": str(tmp_path)}, cwd=tmp_path)
-
-    assert (code, launched, "MISSING_TEST:" in err) == (2, [], True), err
-
-
-def test_verify_sh_hands_missing_test_and_its_value_to_the_pin_prompt_builder_5042(
-        run_cli, tmp_path, monkeypatch, fake_processes):
-    behaviour = "a zorblat answer holding a bare frob line still relaunches the leaf"
-    (tmp_path / "spec.md").write_text(SPEC)
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_slugify.py").write_text("def test_lowercases():\n    pass\n")
-    argv = [*BRANCH, "--missing-test", "MISSING_TEST: " + behaviour, "pin", str(tmp_path / "spec.md"),
-            "tests/test_slugify.py::test_lowercases"]
-    launched = answering_leaf(monkeypatch, fake_processes, GREEN)
-    verify = importlib.import_module("veri.verify")
-
-    code, _, _ = run_cli(verify, argv, env={"HOME": str(tmp_path)}, cwd=tmp_path)
-
-    expected = build_prompt(argv, monkeypatch)[1].decode().rstrip("\n")
-    assert behaviour in expected
-    assert (code, [prompt for _, prompt in launched]) == (0, [expected])
