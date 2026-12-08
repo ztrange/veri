@@ -794,17 +794,6 @@ The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rereco
 - `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a human's approval, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
 - `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line.
 
-## later_owner
-- `later_owner(behaviour, spec, after)`: the first of the step names `after` whose criterion text in `spec` contains `behaviour` or is contained in it, compared case-insensitively; `None` for none.
-- `later_owner_by_id(behaviour, spec, after)`: the first of the step names `after` that `behaviour` names by a criterion number or requirement id; `None` for none.
-- `IDENTIFIER`: the pattern of those identifiers.
-
-## wrong_test_claims
-- `claims(report, key)`: the value of every `key:` line of the report file, no space required or removed. `text(report)`: the file's text.
-- `contradicted(report)`, `wrong_test_cases(report)`, `named_cases(report)`: the spellings on its `CONTRADICTS:` lines, its `WRONG_TEST:` lines, and both. `spellings(line)`: the case-like spellings in a line.
-- `cited_as_pattern(report, name)`, `prose_claim(line)`, `is_none(body)`: whether a `WRONG_TEST:` line cites `name` as the pattern to follow, whether a line mentions `WRONG_TEST` in prose, and whether a value begins `none`.
-- `files()`: `(root, name)` of every file under the cwd outside `.git`, `.tdd`, `.venv` and `node_modules`; `test_files()`: `(root, name, py, go, js)` of the test files among them. `fixture(report, own_id)`: `(path, name)` of the first named helper a test file defines (the own id's file when it names one), else `None`.
-
 # GitHub and issues
 
 gh access, issue selection (solvable, parked, blocked), claiming and releasing issues, specs captured from issues and ticking an issue's criteria. Builds on Ledger and plan, Run state and journal, Target suites and tiers and Foundations.
