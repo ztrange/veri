@@ -26,7 +26,7 @@ READERS = {
     "coverage_blocker": ("develop-cover",),
     "exhausted_outcome": ("develop-exhausted", "develop-over-budget"),
     "later_owner": ("develop-green", "develop-revise", "_develop-wrong-test-format"),
-    "pin_target": ("develop-red", "develop-red-missing"),
+    "pin_target": ("develop-red",),
     "quality_findings": ("develop-test-quality",),
     "red_divergence": ("develop-red", "develop-revise"),
     "red_setup": ("develop-red", "develop-revise"),
