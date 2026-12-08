@@ -196,7 +196,7 @@ def js_title_pattern(case):
         title = "(%s%s)" % (re.escape(prefix), gap)
     else:
         title = "(%s)" % gap.join(literal(part) for part in re.split(r"…|\.\.\.", case))
-    return re.compile(CALL + r"(['\"])" + title + r"\1")
+    return re.compile(CALL + r"(['\"`])" + title + r"\1")
 
 
 # wrong_test_route.py (owned by an open PR) still imports the old spelling; drop this once it takes the public one.
