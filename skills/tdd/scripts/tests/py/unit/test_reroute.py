@@ -324,6 +324,15 @@ def test_5344_a_missing_answer_is_exit_2_launching_no_leaf_and_writing_no_rerout
     assert (code, fake.launched(), fake.all("event.sh")) == (2, [], []), out + err
 
 
+def test_5344_a_later_answer_is_exit_2_not_the_plan_growth_stop_launching_no_leaf(reroute):
+    """#5344: the `later` answer is gone, so wrong-test-route.sh's `later <step>` (exit 0) is an answer no reroute
+    runs or stops on: exit 2, not the exit-1 stop of a plan-growth answer, and no leaf launched."""
+    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, "later two\n"),
+                                            ("wait-leaf.sh", None): (3, "")})
+
+    assert (code, fake.launched()) == (2, []), out + err
+
+
 @pytest.mark.parametrize("against", ["PASSES", "UNTESTABLE"])
 def test_a_rerouted_red_that_does_not_fail_stops_with_exit_1_naming_the_line_launching_no_verify_red_4434(
         reroute, against):

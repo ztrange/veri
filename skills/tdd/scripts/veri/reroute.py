@@ -31,9 +31,9 @@ CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-
 # The answers this stage runs (S12) -> the rerouted red's prompt phase, its leaf being `develop-<phase>`.
 RUNS = {"red": "red-contradicted", "repair": "red-repair", "supersede": "red-supersede"}
 
-# The answers it stops on with exit 1, naming them (RRT4, S11, S12): plan growth (`prep`, `later`, `fixture`), the
+# The answers it stops on with exit 1, naming them (RRT4, S11, S12): plan growth (`prep`, `fixture`), the
 # `diff` verifier over a stash snapshot (`supersede-diff`), and the two exhaustions, whose bail is the conductor's.
-STOPS = ("prep", "later", "fixture", "supersede-diff", "missing-exhausted", "repair-exhausted")
+STOPS = ("prep", "fixture", "supersede-diff", "missing-exhausted", "repair-exhausted")
 
 
 class Revise(Exception):
