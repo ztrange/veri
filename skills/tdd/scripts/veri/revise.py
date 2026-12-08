@@ -6,7 +6,6 @@ import re
 import shutil
 import sys
 
-import covering_tests
 import event_log
 import fused
 import fused_step
@@ -244,7 +243,7 @@ def revised_red(ctx, settled):
     if passes_unmodified(got["AGAINST_UNMODIFIED"]):
         return revise_verdict.verify(ctx, settled, "pin")
     if got["AGAINST_UNMODIFIED"] == "HOLDS":
-        ids = covering(wt, got["COVERING_TESTS"])
+        ids = red_half.covering("4", wt, got["COVERING_TESTS"])
         if not holds(n, wt, step, ids):
             return None
         return revise_verdict.verify(ctx, settled, "pin", ids)
@@ -266,17 +265,6 @@ def written(wt, k):
 def passes_unmodified(got):
     """A revised red whose report says `AGAINST_UNMODIFIED: PASSES`, bare or followed by its why, is a pin."""
     return got is not None and (got == "PASSES" or got.startswith("PASSES" + WHY))
-
-
-def covering(wt, line):
-    """The ids a revised red's `COVERING_TESTS:` <line> names, each path one `git ls-files` lists; a line
-    covering_tests refuses stops with exit 2, as red-half's (PRD 044.2)."""
-    try:
-        with fused.quiet():
-            tracked = set(fused.checked("4", "git", "ls-files", cwd=wt).splitlines())
-        return covering_tests.ids(line or "", tracked, wt)
-    except ValueError as error:
-        raise fused.Stop("4", str(error), 2) from error
 
 
 def holds(n, wt, step, ids):

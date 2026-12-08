@@ -182,6 +182,17 @@ def step_start(wt, n, step):
     return record.get("sha", "") if record.get("step") == step else ""
 
 
+def covering(where, wt, line):
+    """The ids a red report's `COVERING_TESTS:` <line> names, each path one `git ls-files` lists; a line
+    covering_tests refuses stops stage <where> with exit 2 (PRD 044.2)."""
+    try:
+        with fused.quiet():
+            tracked = set(fused.checked(where, "git", "ls-files", cwd=wt).splitlines())
+        return covering_tests.ids(line or "", tracked, wt)
+    except ValueError as error:
+        raise fused.Stop(where, str(error), 2) from error
+
+
 def red_report(wt):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, PASSES or UNTESTABLE with 1, and
     HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding spaces stays whole (PRD 044.2,
@@ -193,12 +204,7 @@ def red_report(wt):
             sys.stdout.write("%s=%s\n" % (key.lower(), got[key]))
     against = got["AGAINST_UNMODIFIED"]
     if against == "HOLDS":
-        try:
-            with fused.quiet():
-                tracked = set(fused.checked("2", "git", "ls-files", cwd=wt).splitlines())
-            held = covering_tests.ids(got["COVERING_TESTS"] or "", tracked, wt)
-        except ValueError as error:
-            raise fused.Stop("2", str(error), 2) from error
+        held = covering("2", wt, got["COVERING_TESTS"])
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
     if against in ("PASSES", "UNTESTABLE"):
         raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
