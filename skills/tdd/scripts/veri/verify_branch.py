@@ -6,14 +6,13 @@ import sys
 
 import fused
 import fused_step
-import run_dir
 import tunables
-from ledger import STEP_RE, has_kind, read_ledger
 
 LEAF = "verdict-branch"
 OWNER = "verify-branch"
 REASON = ".tdd/verify-branch.reason"
 USAGE = "usage: verify-branch.sh <n>"
+SUBJECT = "plan: verify-branch repair step"
 # parse_verdict's leniency (leading whitespace, any case; ASCII \s is its SPACE set) plus a list bullet and an
 # opening backtick.
 MISSING_TEST_RE = re.compile(r"^\s*(?:[-*]\s+)?`?missing_test:", re.IGNORECASE | re.ASCII)
@@ -58,9 +57,9 @@ def main(argv):
 
 
 def repair(n, wt):
-    ledger = run_dir.ledger(wt, n)
-    steps = [line for line in read_ledger(ledger).split("\n") if STEP_RE.fullmatch(line)]
-    if sum(has_kind(line, "⟦branch-repair⟧") for line in steps) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
+    base = fused_step.branch_base("1", wt, n)
+    _, log, _ = fused.run_script("git", "log", base + "..HEAD")
+    if log.split("\n").count(SUBJECT) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
         fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file",
                    REASON, cwd=wt)
         return 1
@@ -74,7 +73,7 @@ def repair(n, wt):
         "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
             flat(reason) or "see .tdd/verify-branch.reason")]
     here = fused_step.StageRun("1", wt, n)
-    code = fused_step.append_repair(here, steps, "plan: verify-branch repair step")
+    code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1
 
 
