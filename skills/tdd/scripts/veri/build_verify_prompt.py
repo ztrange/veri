@@ -194,14 +194,13 @@ def _sha_slots(step_arg, phase, test_path, fourth, branch_base):
     return slots, None
 
 
-def _step_block(step_arg, phase, ledger):
+def _step_block(step_arg):
     step = os.fsencode(step_arg)
     if not step:
         return b""
-    block = (b"### The step under judgement\n\n" + step + b"\n\n"
-             b"Your verdict is about this criterion only: the spec below is the whole issue, and its other\n"
-             b"criteria belong to other steps of the plan.\n\n")
-    return block
+    return (b"### The step under judgement\n\n" + step + b"\n\n"
+            b"Your verdict is about this criterion only: the spec below is the whole issue, and its other\n"
+            b"criteria belong to other steps of the plan.\n\n")
 
 
 def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", ledger="", supersede_base="",
@@ -274,7 +273,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
             sys.stderr, f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}",
             before=False, after=False)
         return 2, b""
-    step_block = _step_block(step_arg, phase, ledger)
+    step_block = _step_block(step_arg)
     out = template
     supersede = b""
     if supersede_base:
