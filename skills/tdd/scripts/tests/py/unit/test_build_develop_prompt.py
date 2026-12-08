@@ -1601,6 +1601,18 @@ def test_cli_unknown_phase_with_no_further_arguments_exits_2_names_the_phase_on_
         2, "", "build-develop-prompt.sh: unknown phase 'bogus' (want " + WANT_PHASES.decode() + ")\n" + USAGE.decode())
 
 
+def test_cli_red_missing_with_every_argument_exits_2_as_an_unknown_phase_printing_nothing_on_stdout_and_the_unknown_phase_line_on_stderr_5344(
+        tmp_path, run_cli, build_develop_prompt):
+    step = "QWIXTLE: a seed ending in a newline gains the block and reports added"
+    reason = tmp_path / "verify-green.reason"
+    reason.write_text("MISSING_TEST: zorblat refuses a frob with no nitz\n")
+
+    code, out, err = run_cli(build_develop_prompt, ["red-missing", _spec(tmp_path), step, "make test", str(reason)])
+
+    assert (code, out, err.splitlines()[:1]) == (
+        2, "", ["build-develop-prompt.sh: unknown phase 'red-missing' (want " + WANT_PHASES.decode() + ")"])
+
+
 def test_cli_red_tells_a_bugs_leaf_to_write_from_expected_drive_with_steps_and_fail_as_what_happened_describes_and_a_leaf_with_no_bug_section_none_of_it(
         tmp_path, run_cli, build_develop_prompt):
     bug = ('\n## Bug\n\n### What happened\n\nzorblat returned "FROB_NITZ" on the quuxed seed.\n\n### Expected\n\n'

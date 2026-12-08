@@ -27,12 +27,12 @@ DEVELOP_INTERFACE_PHASES = INTERFACE_PHASES[:1] + ("beside",) + INTERFACE_PHASES
 PHASES = ("red", "green", "refactor", "cover", "seam", "break", "surround", "transform", "diff", "structural",
           "predicate", "revise",
           "reconcile", "exhausted", "over-budget", "rebase", "replaces-report", "red-contradicted", "red-repair",
-          "red-missing", "red-supersede", "test-quality") + DEVELOP_INTERFACE_PHASES
+          "red-supersede", "test-quality") + DEVELOP_INTERFACE_PHASES
 REVISE_PHASES = ("red", "green", "refactor", "transform", "diff")
 WANT = {"red": 4, "green": 7, "refactor": 5, "cover": 4, "seam": 4, "break": 4, "surround": 4, "transform": 4,
         "diff": 5, "structural": 5,
         "predicate": 5, "revise": 6, "reconcile": 6, "exhausted": 5, "over-budget": 6, "rebase": 7,
-        "replaces-report": 6, "red-contradicted": 5, "red-repair": 6, "red-missing": 5, "red-supersede": 6,
+        "replaces-report": 6, "red-contradicted": 5, "red-repair": 6, "red-supersede": 6,
         "test-quality": 4,
         **dict.fromkeys(DEVELOP_INTERFACE_PHASES, 4)}
 ACCEPTED_WANT = {**WANT, "dual-stub": 4}
@@ -125,7 +125,6 @@ def arguments(argv):
         "replaces-report": ["<report-file>", "<missing-cases-file>"],
         "red-contradicted": ["<case>"],
         "red-repair": ["<case>", "<report-file>"],
-        "red-missing": ["<reason-file>"],
         "red-supersede": ["<report-file>", "<case>"],
         "test-quality": ["<test-file>"],
     }.get(phase, [])
@@ -216,7 +215,7 @@ def render(parsed, chosen):
     spec, step = args[0], args[1]
     paths = [f"{prompts}/{chosen.template}", f"{prompts}/_develop-shared.md", spec]
     optional = {}
-    if phase in ("revise", "exhausted", "red-missing"):
+    if phase in ("revise", "exhausted"):
         optional["REJECTION_REASON"] = args[3]
     if chosen.bug:
         optional["BUG_REPRODUCTION"] = f"{prompts}/{chosen.bug}"
