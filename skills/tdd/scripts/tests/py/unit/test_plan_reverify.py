@@ -280,3 +280,17 @@ def test_main_exits_2_with_a_message_when_the_ledger_name_does_not_match_issue_n
 
     assert code == 2
     assert "issue-<n>" in err and "Traceback" not in err
+
+
+def test_main_exits_3_when_a_newer_verify_plan_pass_carries_the_issue_as_a_string_5375(run_cli, tmp_path, monkeypatch):
+    import json
+    plan_reverify = importlib.import_module("veri.plan_reverify")
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text("- [ ] 1. a step\n")
+    (tmp_path / "events.jsonl").write_text(json.dumps(
+        {"ts": 2000, "issue": "7", "actor": "verifier", "phase": "plan", "event": "verdict", "verdict": "PASS"}) + "\n")
+    _stub_git(plan_reverify, monkeypatch, "1000\n")
+
+    code, out, err = run_cli(plan_reverify, [str(ledger)])
+
+    assert code == 3
