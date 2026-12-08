@@ -13,7 +13,7 @@ def ids(line, tracked, root=""):
     """The ids <line> holds, separated by ` | ` (space, pipe, space), each kept whole with its spaces; ValueError,
     naming the line, when it holds none, more than MOST, or one whose path (the part before `::`) is not in
     <tracked>, the paths `git ls-files` lists, or a `<path>::<case>` whose case is not one its file, under <root>,
-    defines."""
+    defines, where case_reader reads its kind."""
     found = [found_id.strip() for found_id in line.split(" | ")] if line.strip() else []
     if not found:
         raise ValueError("COVERING_TESTS: holds no id")
@@ -23,7 +23,7 @@ def ids(line, tracked, root=""):
         path, _, case = found_id.partition("::")
         if path not in tracked:
             raise ValueError("COVERING_TESTS: %s is not tracked" % path)
-        if not defines(os.path.join(root, path), case):
+        if case_kind(found_id) and not defines(os.path.join(root, path), case):
             raise ValueError("COVERING_TESTS: %s does not define %s" % (path, case))
     return found
 

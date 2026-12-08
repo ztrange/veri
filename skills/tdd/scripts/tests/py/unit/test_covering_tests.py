@@ -141,3 +141,14 @@ def test_5380_ids_refuses_a_case_its_tracked_file_does_not_define_as_the_pin_che
         covering_tests.ids("a_test.py::nope", {"a_test.py"})
 
     assert (pin_reason, str(refused.value).endswith(pin_reason)) == ("a_test.py does not define nope", True)
+
+
+def test_5380_ids_accepts_an_id_over_a_file_kind_case_reader_does_not_read_as_the_pin_check_does(monkeypatch, tmp_path):
+    covering_tests = importlib.import_module("veri.covering_tests")
+    pins = importlib.import_module("veri.verify_prompt_pins")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "notes.txt").write_text("x\n")
+    monkeypatch.setattr(pins.git, "out", lambda *args: "notes.txt\0")
+
+    assert (pins.pin_ids_refusal(("notes.txt::x",)), covering_tests.ids("notes.txt::x", {"notes.txt"})) == (
+        "", ["notes.txt::x"])
