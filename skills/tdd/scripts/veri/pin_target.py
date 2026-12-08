@@ -39,11 +39,7 @@ def main(argv):
     if len(argv) != 1:
         print(USAGE, file=sys.stderr)
         return 2
-    try:
-        found = target(*argv)
-    except ValueError as why:
-        print(why, file=sys.stderr)
-        return 2
+    found = target(*argv)
     if found is None:
         print("pin-target: no TARGET_TEST: line, or a bare one whose report has no TEST_PATH:", file=sys.stderr)
         return 2
