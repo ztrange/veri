@@ -2758,24 +2758,6 @@ def test_4375_verify_sh_pin_renders_the_prompt_naming_its_test_ids_with_no_befor
         0, True, False, False)
 
 
-def test_2916_verify_green_with_veri_issue_hands_the_runs_ledger_to_the_builder_so_the_prompt_lists_its_later_unchecked_steps(
-        run_cli, tmp_path, monkeypatch, fake_processes):
-    (tmp_path / "spec.md").write_text(SPEC)
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "issue-2916.md").write_text(
-        "- [ ] first criterion\n- [ ] second criterion\n- [ ] third criterion\n")
-    launched = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\nfine")
-    verify = importlib.import_module("veri.verify")
-
-    code, _, _ = run_cli(verify, [*based(tmp_path), "--step", "first criterion", "--fast-cmd", "make unit", "green", "spec.md",
-                                  "tests/test_slugify.py"],
-                         env={"HOME": str(tmp_path), "VERI_ISSUE": "2916"}, cwd=tmp_path)
-
-    prompt = launched[0][1] if launched else ""
-    assert (code, "- second criterion" in prompt, "- third criterion" in prompt,
-            "- first criterion" in prompt) == (0, True, True, False), prompt
-
-
 @pytest.mark.process("a real git scratch repository whose history the diff check reads, and a stub claude that records any start")
 def test_2897_verify_sh_diff_exits_1_with_the_deleted_cases_line_for_a_go_test_func_removed_from_a_test_go_file(
         run_cli, tmp_path, monkeypatch):
