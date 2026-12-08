@@ -32,8 +32,8 @@ CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-
 RUNS = {"red": "red-contradicted", "repair": "red-repair", "supersede": "red-supersede"}
 
 # The answers it stops on with exit 1, naming them (RRT4, S11, S12): plan growth (`prep`, `fixture`), the
-# `diff` verifier over a stash snapshot (`supersede-diff`), and the two exhaustions, whose bail is the conductor's.
-STOPS = ("prep", "fixture", "supersede-diff", "missing-exhausted", "repair-exhausted")
+# `diff` verifier over a stash snapshot (`supersede-diff`), and the repair exhaustion, whose bail is the conductor's.
+STOPS = ("prep", "fixture", "supersede-diff", "repair-exhausted")
 
 
 class Revise(Exception):
