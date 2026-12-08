@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5344
 
-Wall time for the issue: 366 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 279 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 5 of 26 planned.
 Outcome: the run bailed — revise-impossible, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.84 over 100 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $11.20 over 114 turns, in 7 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 83696 tokens, largest 210590 tokens
 Conductor context: first turn 83730 tokens, largest 121449 tokens
@@ -14,7 +14,8 @@ Conductor context: first turn 83733 tokens, largest 121554 tokens
 Conductor context: first turn 83731 tokens, largest 110655 tokens
 Conductor context: first turn 111054 tokens, largest 115935 tokens
 Conductor context: first turn 83733 tokens, largest 143419 tokens
-Conductor context: first turn 83731 tokens, largest 149425 tokens
+Conductor context: first turn 83731 tokens, largest 150735 tokens
+Conductor context: first turn 83732 tokens, largest 136728 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -120,18 +121,32 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 97 | $0.13 | 139968 |
 | 98 | $0.06 | 142695 |
 | 99 | $0.04 | 143419 |
-| 100 | $0.52 | 83731 |
-| 101 | $0.09 | 93420 |
-| 102 | $0.11 | 105090 |
-| 103 | $0.03 | 106484 |
+| 100 | $0.53 | 83731 |
+| 101 | $0.10 | 93420 |
+| 102 | $0.12 | 105090 |
+| 103 | $0.04 | 106484 |
 | 104 | $0.09 | 114727 |
-| 105 | $0.14 | 129060 |
-| 106 | $0.03 | 130104 |
-| 107 | $0.06 | 134748 |
-| 108 | $0.04 | 136993 |
+| 105 | $0.15 | 129060 |
+| 106 | $0.04 | 130104 |
+| 107 | $0.07 | 134748 |
+| 108 | $0.05 | 136993 |
 | 109 | $0.04 | 138114 |
 | 110 | $0.06 | 141840 |
-| 111 | $0.09 | 149425 |
+| 111 | $0.10 | 149425 |
+| 112 | $0.04 | 150354 |
+| 113 | $0.04 | 150735 |
+| 114 | $0.52 | 83732 |
+| 115 | $0.09 | 93398 |
+| 116 | $0.11 | 104907 |
+| 117 | $0.03 | 106301 |
+| 118 | $0.14 | 120557 |
+| 119 | $0.03 | 121544 |
+| 120 | $0.07 | 127515 |
+| 121 | $0.04 | 129174 |
+| 122 | $0.04 | 130377 |
+| 123 | $0.05 | 133382 |
+| 124 | $0.05 | 136178 |
+| 125 | $0.03 | 136728 |
 
 #### Conductor comments, by family
 
@@ -156,7 +171,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 72 | 7.20 |
+| between | 86 | 8.56 |
 | plan | 37 | 2.56 |
 | verify-green | 2 | 0.08 |
 
@@ -167,7 +182,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 53 | 50 | 7 | 14 | 6914 | 395504 | 73524 | 0.29 |
-| diff | 9 | 3 | 1 | 0 | 1258 | 216 | 73 | 142 | 28240 | 2517224 | 351153 | 1.56 |
+| diff | 11 | 3 | 2 | 0 | 1420 | 250 | 85 | 166 | 32034 | 2847709 | 422049 | 1.97 |
 | red | 4 | 2 | 0 | 0 | 436 | 92 | 33 | 64 | 12883 | 1039491 | 134017 | 0.57 |
 | green | 4 | 2 | 0 | 0 | 570 | 85 | 34 | 68 | 10830 | 1168233 | 143833 | 0.58 |
 | refactor | 2 | 0 | 0 | 0 | 31 | 23 | 9 | 18 | 2942 | 256985 | 85622 | 0.27 |
@@ -176,22 +191,22 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| diff | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| diff | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 9 | 8 | 1 | 0 | 988 | 178 | 58 | 116 | 23069 | 1958439 | 323562 | 1.24 |
+| verifier | claude-sonnet-5-5 | 10 | 8 | 2 | 0 | 995 | 183 | 61 | 122 | 23661 | 2016682 | 353883 | 1.32 |
 | developer | claude-sonnet-5-5 | 9 | 0 | 0 | 0 | 1136 | 224 | 80 | 156 | 30788 | 2803252 | 368273 | 1.51 |
-| developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 224 | 64 | 18 | 34 | 7952 | 615746 | 96314 | 0.53 |
+| developer | claude-opus-5-5 | 3 | 0 | 0 | 0 | 379 | 93 | 27 | 52 | 11154 | 887988 | 136889 | 0.85 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| diff | 0 | 0.00 | 590 | 0.96 |
+| diff | 0 | 0.00 | 752 | 1.37 |
 | red | 0 | 0.00 | 436 | 0.57 |
 | green | 0 | 0.00 | 570 | 0.58 |
 | refactor | 0 | 0.00 | 31 | 0.27 |
@@ -205,7 +220,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py`'s `PHASES`, `WANT_PHASES` and `USAGE` pins are exact again, holding the phase list without `red-missing`; test-only, no production change ⟦diff-checked⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 12 | 24 | 3603 | 312484 | 60786 | 0.22 | unknown | n/a | n/a | n/a |  |  | full |
 | Ahead of removing `--missing-test`, the cases pinning it go: delete `test_main_names_a_missing_reroutes_missing_test_behaviour_in_the_pin_prompt_only_when_given_missing_test_5042`, `test_main_refuses_a_missing_test_value_spanning_more_than_one_line_and_writes_no_prompt_5042`, `test_main_refuses_a_one_line_missing_test_value_that_is_not_one_missing_test_behaviour_and_writes_no_prompt_5042` and `test_main_refuses_missing_test_on_the_red_phase_and_writes_no_prompt_5042` from `unit/test_build_verify_prompt.py`; `test_verify_sh_refuses_a_missing_test_value_that_is_not_one_missing_test_line_and_launches_no_verifier_5042` and `test_verify_sh_hands_missing_test_and_its_value_to_the_pin_prompt_builder_5042` from `unit/test_verify.py`; `test_main_hands_missing_test_and_its_value_on_to_verify_unchanged_and_files_under_the_pin_phase_5042` and `test_the_usage_line_names_missing_test_in_its_pin_form_5042` from `unit/test_run_verdict.py`; `test_5042_a_revised_pin_of_a_missing_reroutes_case_re_verifies_pin_targets_case_with_its_missing_test`, `test_5042_the_missing_test_is_the_behaviour_of_the_steps_last_missing_reroute`, `test_5042_a_missing_reroutes_pin_with_no_target_or_behaviour_is_exit_2_launching_no_verdict_pin`, `test_5055_a_missing_reroutes_bare_target_with_no_test_path_stops_the_revised_pin_launching_no_verdict_pin`, `test_5042_an_undecodable_red_report_stops_the_revised_pin_with_exit_2` and `test_5042_a_missing_red_missing_report_stops_the_revised_pin_with_exit_2` from `unit/test_revise.py`; and the usage pins holding `[--missing-test 'MISSING_TEST: <behaviour>'] ` (`unit/test_build_verify_prompt.py` near lines 13 and 2191, `unit/test_verify.py` near line 25) accept the usage with or without that segment; test-only, no production change, every remaining case still passing on the unchanged code ⟦diff-checked⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 65 | 22 | 42 | 8657 | 868309 | 83539 | 0.38 | unknown | n/a | n/a | n/a |  |  | full |
 | `build-verify-prompt.sh --branch-base <sha> --missing-test 'MISSING_TEST: <behaviour>' pin <spec-file> <test-id>` exits 2 as an unknown argument, writing no prompt on stdout; in-process unit case in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` through `run_cli` ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 126 | 44 | 86 | 17208 | 1466889 | 188161 | 0.79 | unknown | unknown | 0/5 | nothing-left |  |  | full |
-| The usage pins in `unit/test_build_verify_prompt.py` and `unit/test_verify.py` that accepted the `[--missing-test 'MISSING_TEST: <behaviour>'] ` segment either way are exact again, holding the usage without it; test-only, no production change ⟦diff-checked⟧ ⟦criterion 1⟧ | 3 | 0 | 1 | 0 | 0 | 0 | 79 | 24 | 46 | 9945 | 797925 | 131309 | 0.66 | unknown | 1/2 | unknown | unknown |  |  | full |
+| The usage pins in `unit/test_build_verify_prompt.py` and `unit/test_verify.py` that accepted the `[--missing-test 'MISSING_TEST: <behaviour>'] ` segment either way are exact again, holding the usage without it; test-only, no production change ⟦diff-checked⟧ ⟦criterion 1⟧ | 5 | 0 | 2 | 0 | 0 | 0 | 113 | 36 | 70 | 13739 | 1128410 | 202205 | 1.07 | unknown | 2/2 | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -228,7 +243,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 137 | 117 | 132 | 124 | 0 | 123 | 122 | 122 | 123 | 128 | 138 | 0 | 120 |  |  |  |  |  |  |
+| fast | 137 | 117 | 132 | 124 | 0 | 123 | 122 | 122 | 123 | 128 | 138 | 0 | 120 | 115 |  |  |  |  |  |
 | changed | 14 | 14 | 15 | 16 | 51 | 48 | 0 | 15 | 15 | 17 | 17 | 14 | 14 | 14 | 66 | 65 | 0 | 16 | 15 |
 | target | 5 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
@@ -236,19 +251,19 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 1243 |
-| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 715 |
+| preflight | 7 | 7 | 0 | 0 | 0 | 0 | 1473 |
+| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 849 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 332 |
-| push | 14 | 14 | 0 | 0 | 0 | 0 | 39 |
+| push | 15 | 15 | 0 | 0 | 0 | 0 | 42 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 5 | 1 | 0 | 0 | 4 | 0 | 12 |
+| rebase | 6 | 1 | 0 | 0 | 5 | 0 | 14 |
 | refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 99 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 244 | 488 | 113995 | 16727039 | 1315493 | 13.11 (estimate) |
+| total | 270 | 540 | 122300 | 18690323 | 1518387 | 14.89 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -258,6 +273,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 9 | 256651 | 47552 | 18 |
+| verifier | claude-sonnet-5-5 | 10 | 285651 | 47552 | 20 |
 | developer | claude-sonnet-5-5 | 10 | 266031 | 29720 | 20 |
-| developer | claude-opus-5-5 | 1 | 28464 | 0 | 2 |
+| developer | claude-opus-5-5 | 2 | 56780 | 0 | 4 |
