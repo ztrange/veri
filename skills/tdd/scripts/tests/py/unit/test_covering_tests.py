@@ -127,3 +127,17 @@ def test_4907_ids_still_refuses_more_than_most_an_untracked_path_or_an_empty_lin
         covering_tests.ids(line, {"web/a.test.ts"})
 
     assert str(refused.value) == refusal
+
+
+def test_5380_ids_refuses_a_case_its_tracked_file_does_not_define_as_the_pin_check_does(monkeypatch, tmp_path):
+    covering_tests = importlib.import_module("veri.covering_tests")
+    pins = importlib.import_module("veri.verify_prompt_pins")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "a_test.py").write_text("def test_yes():\n    pass\n")
+    monkeypatch.setattr(pins.git, "out", lambda *args: "a_test.py\0")
+    pin_reason = pins.pin_ids_refusal(("a_test.py::nope",)).rpartition("': ")[2]
+
+    with pytest.raises(ValueError) as refused:
+        covering_tests.ids("a_test.py::nope", {"a_test.py"})
+
+    assert (pin_reason, str(refused.value).endswith(pin_reason)) == ("a_test.py does not define nope", True)

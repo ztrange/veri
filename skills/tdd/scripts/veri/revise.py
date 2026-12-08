@@ -274,7 +274,7 @@ def covering(wt, line):
     try:
         with fused.quiet():
             tracked = set(fused.checked("4", "git", "ls-files", cwd=wt).splitlines())
-        return covering_tests.ids(line or "", tracked)
+        return covering_tests.ids(line or "", tracked, wt)
     except ValueError as error:
         raise fused.Stop("4", str(error), 2) from error
 
