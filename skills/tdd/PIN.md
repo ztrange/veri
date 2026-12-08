@@ -16,7 +16,7 @@ verify-pin judges only that the named tests pass now and cover the criterion, an
 no probe and applies no mutation, so no file but the test is committed with a `PASSES` pin's tick.
 
 **Switched off:** with `pin` listed in `.tdd/issue-<n>-skip-verify`, no verify-pin launches on any
-step — not on Red's `PASSES` or `HOLDS`, not on a `red-missing` added case that passes, not as a
+step — not on Red's `PASSES` or `HOLDS`, not as a
 revised red's re-verify. Record `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-<n>.md)" $S/event.sh verify-pin-skipped reason=switched-off`,
 write `skipped` to `.tdd/verdict-pin.exit`, and take the PASS branch below as on exit 0: on `PASSES`
 with `pin-fast-tier.sh` (and `rerun-alone.sh` on its exit 1), on `HOLDS` with the tick resting on
