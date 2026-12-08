@@ -753,7 +753,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests-frozen.sh`: record and check that a step's tests stay frozen.
 - `transform-touches-tests.sh`: whether a transform touched tests.
 - `wrong-test-route.sh`: route a wrong test to its repair.
-- `later_owner`: which later open step of the ledger owns a behaviour, by a `LATER_STEP:` line, criterion text, own text, shared words or identifier.
+- `later_owner`: which later open step of the ledger owns a behaviour, by criterion text or identifier.
 - `reroute_events`: the events-log readers `wrong-test-route.sh` routes on: a step's reroutes and green revises since the last resume.
 - `wrong_test_claims`: the claim lines of a report `wrong-test-route.sh` routes on, and its walk over the test files.
 
@@ -795,7 +795,6 @@ The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rereco
 - `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line.
 
 ## later_owner
-- `later(report, behaviour, spec)`: the later open step that owns the `MISSING_TEST:` behaviour: the one the report's first `LATER_STEP:` line names when it is open after `VERI_STEP`, else, with no such line, `later_owner`'s, else the one told by its own text or shared words; `None` for none or an unreadable ledger.
 - `later_owner(behaviour, spec, after)`: the first of the step names `after` whose criterion text in `spec` contains `behaviour` or is contained in it, compared case-insensitively; `None` for none.
 - `later_owner_by_id(behaviour, spec, after)`: the first of the step names `after` that `behaviour` names by a criterion number or requirement id; `None` for none.
 - `IDENTIFIER`: the pattern of those identifiers.
