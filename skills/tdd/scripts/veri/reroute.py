@@ -29,7 +29,7 @@ CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-
          "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh",
          "extract-result.sh", "run-verdict.sh", "tests-frozen.sh")
 # The answers this stage runs (S12) -> the rerouted red's prompt phase, its leaf being `develop-<phase>`.
-RUNS = {"red": "red-contradicted", "repair": "red-repair", "supersede": "red-supersede", "missing": "red-missing"}
+RUNS = {"red": "red-contradicted", "repair": "red-repair", "supersede": "red-supersede"}
 
 # The answers it stops on with exit 1, naming them (RRT4, S11, S12): plan growth (`prep`, `later`, `fixture`), the
 # `diff` verifier over a stash snapshot (`supersede-diff`), and the two exhaustions, whose bail is the conductor's.
@@ -123,14 +123,12 @@ def reject(step_at, stage, at, red, **more):
 
 def prompt(kind, cases, report):
     """build-develop-prompt.sh's arguments after <test-cmd> for the answer's red: `red <case>`, `repair <case>
-    <superseded>…`, `supersede <case>…` and `missing <behaviour>`, the report being the brief of the last three."""
+    <superseded>…` and `supersede <case>…`, the report being the brief of the last two."""
     if kind == "red":
         return cases[:1]
     if kind == "repair":
         return [cases[0], report] + cases[1:]
-    if kind == "supersede":
-        return [report] + cases
-    return [report]
+    return [report] + cases
 
 
 def waited(wt, n, where, name):
@@ -258,10 +256,9 @@ def launch(step_at, settled, route):
     fast = settled["fast_cmd"]
     fused.checked("launch", fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
                   *prompt(kind, rest.split(), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
-    if kind in ("red", "repair", "missing"):
-        cases = [] if kind == "missing" else rest.split()
+    if kind in ("red", "repair"):
         fused.checked("launch", fused.script("restore-production.sh"), red["test_path"],
-                      *dict.fromkeys(case.partition("::")[0] for case in cases), cwd=wt)
+                      *dict.fromkeys(case.partition("::")[0] for case in rest.split()), cwd=wt)
     fused.launch("launch", wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/%s.out" % leaf, err=".tdd/%s.err" % leaf)
     values = {"step": step, "kind": kind, "cases": rest.split(), "report": report, "own": own,
