@@ -172,6 +172,24 @@ def test_4033_otherwise_it_ticks_and_commits_nothing_of_the_kind(finish, mode, l
     assert "plan: the full suite is owed to CI (#12)" not in _commits(fake)
 
 
+def test_5376_under_local_after_a_green_full_run_it_ticks_the_lines_and_criteria_and_commits_before_metrics(finish):
+    (finish.wt / ".tdd" / "events.jsonl").write_text(
+        '{"ts": 1, "awake": 1, "issue": "12", "actor": "conductor", "event": "stage-end", "stage": "full-suite", '
+        '"status": "1", "secs": "60"}\n'
+        '{"ts": 2, "awake": 2, "issue": "12", "actor": "conductor", "event": "stage-end", "stage": "full-suite", '
+        '"status": "0", "secs": "60"}\n')
+    code, out, err, fake = finish(fake=Fake(mode="local"), module="pr_ready_wait")
+
+    assert [c[1] for c in fake.made("tick-ledger.sh")] == [(".tdd/issue-12.md", "⟦full-suite⟧")] * 3
+    assert [c[1] for c in fake.made("tick-issue-criterion.sh")] == [("12", "two"), ("12", "three")]
+    made = [c[0] if c[0] != "git" else "git " + " ".join(c[1][:2]) for c in fake.calls
+            if c[0] in ("tick-issue-criterion.sh", "metrics.sh") or (c[0], c[1][:1]) in (("git", ("add",)),
+                                                                                         ("git", ("commit",)))]
+    assert made[:5] == ["tick-issue-criterion.sh", "tick-issue-criterion.sh", "git add .tdd/issue-12.md",
+                        "git commit -m", "metrics.sh"]
+    assert _commits(fake)[-1] == "metrics: what solving #12 cost (#12)" and len(_commits(fake)) == 2
+
+
 @pytest.mark.parametrize("stale", [None, "PR 42 has no checks\n"], ids=["no wait-ci.err", "a stale has-no-checks one"])
 def test_4332_under_ci_with_no_wait_ci_err_pr_ready_wait_ticks_the_line_and_commits_it_as_owed_before_readying(finish,
                                                                                                              stale):

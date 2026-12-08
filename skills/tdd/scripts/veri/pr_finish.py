@@ -8,6 +8,7 @@ import os
 import re
 import sys
 
+import event_log
 import fused
 import fused_step
 import github
@@ -91,10 +92,11 @@ def render(wt, n):
 
 
 def tick_full_suite(wt, n):
-    """MC1: under `ci`, with an unchecked ⟦full-suite⟧ line, each such line ticked with tick-ledger.sh until it exits
-    3, each line's issue criterion ticked, and the ledger committed as `plan: the full suite is owed to CI`; nothing
-    otherwise. It runs before readying, so no CI wait has spoken yet and none is read (#4332)."""
-    if fused.checked(WHERE, fused.script("branch-suite.sh"), cwd=wt).strip() != "ci":
+    """MC1: under `ci`, or after a green last full run (`full_run_green`), with an unchecked ⟦full-suite⟧ line, each
+    such line ticked with tick-ledger.sh until it exits 3, each line's issue criterion ticked, and the ledger committed
+    as `plan: the full suite is owed to CI`; nothing otherwise. It runs before
+    readying, so no CI wait has spoken yet and none is read (#4332)."""
+    if fused.checked(WHERE, fused.script("branch-suite.sh"), cwd=wt).strip() != "ci" and not full_run_green(wt):
         return
     lines = [r.text for r in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
              if r.state == "open" and FULL_SUITE in r.text]
@@ -110,6 +112,11 @@ def tick_full_suite(wt, n):
         fused.checked(WHERE, fused.script("tick-issue-criterion.sh"), n, criterion, cwd=wt, ok=(0, 3))
     answered(WHERE, "git", "add", LEDGER % n, cwd=wt)
     answered(WHERE, "git", "commit", "-m", "plan: the full suite is owed to CI (#%s)" % n, cwd=wt)
+
+
+def full_run_green(wt):
+    """Whether the run's last `stage-end stage=full-suite` event carries status 0; False when there is none."""
+    return {e.get("stage"): e.get("status") for e in event_log.events(wt, "stage-end")}.get("full-suite") == "0"
 
 
 def stacked(name, wt, n):
