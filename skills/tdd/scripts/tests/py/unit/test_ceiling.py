@@ -429,3 +429,16 @@ def test_4453_a_ramp_beside_a_live_and_an_expired_lane_entry_runs_every_step_and
 
     assert (code, [workers for workers, _, _ in make.calls], {name: open(os.path.join(root, name)).read() for name in os.listdir(root)}) == (
         0, [2, 4, 6], entries), err
+
+
+def test_5377_forget_lowering_called_without_main_removes_the_load_file(monkeypatch):
+    leg = ceiling.os.path.realpath(ceiling.LEG)
+    monkeypatch.setattr(ceiling.sys, "path", [p for p in ceiling.sys.path if ceiling.os.path.realpath(p) != leg])
+    monkeypatch.delitem(ceiling.sys.modules, "load_timeouts", raising=False)
+    load = ceiling.os.environ["VERI_TEST_LOAD_FILE"]
+    with open(load, "w") as f:
+        f.write(LOWERED)
+
+    ceiling.forget_lowering()
+
+    assert not ceiling.os.path.exists(load)
