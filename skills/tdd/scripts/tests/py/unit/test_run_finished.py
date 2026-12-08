@@ -640,3 +640,13 @@ def test_a_closed_issue_whose_run_stands_on_a_pr_ready_vish_handback_exits_1_pri
     fake_processes(lambda line, **kwargs: (0, json.dumps({"body": "Closes #4242"}) + "\n", ""))
 
     assert run_cli(run_finished, ["4242"])[:2] == (1, "not-done closed\n")
+
+
+def test_a_vish_fallback_run_that_added_a_step_before_its_pr_ready_handback_reads_stale_yet_exits_0_and_prints_nothing_5404(
+        tmp_path, run_cli, fake_processes):
+    repo = make_run(tmp_path, [
+        *BAILED_AND_HANDED_BACK[:3],
+        '{"ts":1003,"event":"step-added","anchor":"first step","added":"1"}',
+        '{"ts":1004,"event":"vish-handback","outcome":"pr-ready","pr":"https://github.com/o/r/pull/7"}'])
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
