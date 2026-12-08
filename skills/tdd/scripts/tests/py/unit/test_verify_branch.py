@@ -669,3 +669,35 @@ def test_5343_the_repair_rounds_are_counted_from_the_commit_subjects_of_a_git_lo
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
     assert (code, bails) == (1, [("12", "branch-rejected")])
+
+
+def test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_appends_its_steps_though_one_earlier_round_left_more_branch_repair_steps(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text("MISSING_TEST: a spring recoils\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] a gear meshes ⟦criterion 1⟧\n"
+        "- [x] fix what verify-branch rejected: a gear turns ⟦branch-repair⟧\n"
+        "- [x] fix what verify-branch rejected: a pawl clicks ⟦branch-repair⟧\n")
+    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "2")
+    calls = []
+
+    def call(name, *args, **kw):
+        calls.append((name.rsplit("/", 1)[-1], args))
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    bails = [args[:2] for name, args in calls if name == "bail.sh"]
+    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
+    assert (code, bails, len(repairs), "a spring recoils" in repairs[-1]) == (1, [], 3, True)
