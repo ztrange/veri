@@ -22,11 +22,8 @@ def _fields(path):
 
 def target(step_report):
     """The verify-pin target, <step_report>'s TARGET_TEST, a bare one joined to its TEST_PATH; None when the report
-    has no TARGET_TEST: or only a bare one with no TEST_PATH: (#5055). ValueError, its message the reason, when the
-    report says AGAINST_UNMODIFIED: FAILS."""
+    has no TARGET_TEST: or only a bare one with no TEST_PATH: (#5055)."""
     fields = _fields(step_report)
-    if fields.get(AGAINST_UNMODIFIED, "").strip() == "FAILS":
-        raise ValueError(f"pin-target: the step red report says {AGAINST_UNMODIFIED}: FAILS")
     found = fields.get("TARGET_TEST")
     if found is not None:
         found, test_path = found.strip(), fields.get("TEST_PATH")

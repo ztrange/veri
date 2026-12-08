@@ -93,3 +93,13 @@ def test_main_exits_2_with_the_one_report_usage_given_a_second_report_5344(
 
     assert (code, out) == (2, ""), err
     assert "usage: pin-target.sh <step-red-report>\n" == err, err
+
+
+def test_main_prints_a_fails_reports_bare_target_joined_to_its_test_path_5344(
+        tmp_path, run_cli, pin_target):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TEST_PATH: t.py\nTARGET_TEST: test_x\nAGAINST_UNMODIFIED: FAILS\n")
+
+    code, out, err = run_cli(pin_target, [str(red)], cwd=tmp_path)
+
+    assert (code, out) == (0, "t.py::test_x\n"), err
