@@ -39,6 +39,6 @@ def pin_ids_refusal(test_ids):
         path, _, case = test_id.partition("::")
         if path not in tracked:
             return f"build-verify-prompt: pin test id '{test_id}': {path} is not tracked or in the worktree"
-        if covering_tests.case_kind(test_id) and not covering_tests.defines(path, case):
+        if covering_tests.undefined_case(test_id):
             return f"build-verify-prompt: pin test id '{test_id}': {path} does not define {case}"
     return ""
