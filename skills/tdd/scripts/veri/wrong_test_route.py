@@ -17,7 +17,6 @@ from case_reader import (
     live_titles,
     strip_param_suffix,
 )
-from later_owner import later
 from wrong_test_claims import (
     cited_as_pattern,
     claims,
@@ -33,8 +32,8 @@ from wrong_test_claims import (
     wrong_test_cases,
 )
 
-USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test-id> (prints red <case>, missing"
-         " <behaviour>, later <step>, fixture <path> <name>, repair <case> <superseded>…, supersede <cases>,"
+USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test-id> (prints red <case>,"
+         " fixture <path> <name>, repair <case> <superseded>…, supersede <cases>,"
          " supersede-diff <cases>, prep <cases>, test-text <path>:<line>… or revise; repair-exhausted <case> on exit 1;"
          " a WRONG_TEST naming no case gets one extra repair after the free reroute, then repair-exhausted and exit 1)")
 
@@ -224,19 +223,6 @@ def _test_text(report, step):
     return cited
 
 
-def _missing(report):
-    lines = claims(report, "MISSING_TEST")
-    for claim in lines:
-        behaviour = claim.strip()
-        if is_none(behaviour):
-            return None
-        if behaviour:
-            return behaviour
-    if lines:
-        entry.write(sys.stderr, "no well-formed MISSING_TEST: line was found")
-    return None
-
-
 def _supersede(report, own_id, older, recorded):
     if any(c not in older and _exists(c) for c in named_cases(report)):
         entry.write(sys.stdout, "revise")
@@ -273,21 +259,9 @@ def main(argv):
     if len(argv) != 4 or argv[0] != "--spec" or not all(argv[1:]):
         entry.write(sys.stderr, USAGE)
         return 2
-    spec, argv = argv[1], argv[2:]
+    argv = argv[2:]
     step = tunables.read("VERI_STEP")
     rerouted = reroute_events.rerouted(step)
-    missing = _missing(argv[0])
-    if missing:
-        owner = later(argv[0], missing, spec)
-        if owner:
-            entry.write(sys.stdout, "later " + owner)
-            return 0
-        budget = tunables.get("VERI_MISSING_REROUTE_BUDGET", unless_empty=True)
-        if reroute_events.missing_reroutes(step) >= int(budget):
-            entry.write(sys.stdout, "missing-exhausted " + missing)
-            return 1
-        entry.write(sys.stdout, "missing " + missing)
-        return 0
     test_text = _test_text(argv[0], step)
     if test_text:
         entry.write(sys.stdout, "test-text " + " ".join(test_text))
