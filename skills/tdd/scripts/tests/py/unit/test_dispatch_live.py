@@ -81,3 +81,25 @@ def test_last_activity_counts_a_fresh_test_run_log_past_a_stale_journal_issue_53
     monkeypatch.setattr(dispatch, "run_dir", lambda issue: str(tmp_path))
 
     assert world.last_activity("5384") == fresh - 5
+
+
+def test_stalled_prints_no_stalled_line_for_a_stale_journal_beside_a_fresh_test_run_log_issue_5384(
+        monkeypatch, capsys, tmp_path):
+    dispatch = importlib.import_module("veri.dispatch")
+    world = importlib.import_module("veri.dispatch_live").World()
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    leg_log = tmp_path / ".tdd" / "test-runs" / "20261208T100000-changed-4242.log"
+    leg_log.parent.mkdir(parents=True)
+    journal.write_text("{}\n")
+    leg_log.write_text("collecting\n")
+    stall = int(dispatch.tunables.get("VERI_DISPATCH_STALL"))
+    now = 2_000_000_000
+    os.utime(journal, (now - stall - 60, now - stall - 60))
+    os.utime(leg_log, (now - 5, now - 5))
+    monkeypatch.setattr(dispatch, "run_dir", lambda issue: str(tmp_path))
+    monkeypatch.setattr(dispatch, "clock", lambda: now, raising=False)
+    monkeypatch.setattr(dispatch, "issue_states", lambda seen: {"5384": "OPEN"}, raising=False)
+    state = dispatch.State(1)
+    state.seen = ["5384"]
+
+    assert (dispatch._stalled(state, world), capsys.readouterr().out) == (None, "")
