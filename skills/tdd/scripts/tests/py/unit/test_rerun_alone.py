@@ -469,3 +469,20 @@ def test_named_targets_on_vitest_red_output_names_only_the_fail_line_file_never_
            " Test Files  1 failed | 1 passed (2)\n")
 
     assert rerun_alone.named_targets(red) == ["src/a.test.ts"]
+
+
+def test_vitest_fail_line_file_passing_alone_exits_0_and_writes_one_suite_flake_event_naming_only_it_never_a_pass_line_file_5395(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                              " FAIL  src/a.test.ts > S > c\n"
+                              " PASS  src/b.test.ts\n"
+                              " Test Files  1 failed | 1 passed (2)\n")
+
+    assert code == 0
+    assert targets(fake) == ["src/a.test.ts"]
+    flakes = flake_events(tmp_path)
+    assert len(flakes) == 1
+    assert "src/a.test.ts" in flakes[0] and "src/b.test.ts" not in flakes[0]
