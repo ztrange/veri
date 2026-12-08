@@ -86,14 +86,15 @@ _TRANSIENT_MARKERS = (
     "i/o timeout",
     "TLS handshake timeout",
     "unexpected EOF",
+    '": EOF',
 )
 
 
 def refusal_kind(text):
     """What kind of refusal gh's stderr <text> describes: "rate-limit" (the words `rate limit`, or a
     Retry-After or exhausted X-RateLimit-Remaining header), "transient" (an HTTP 5xx, no connection
-    to api.github.com, or a connection reset, timed out or cut off mid-read), else "refused". A rate
-    limit outranks a transient marker in the same text."""
+    to api.github.com, or a connection reset, timed out, cut off mid-read or dropped with a bare EOF),
+    else "refused". A rate limit outranks a transient marker in the same text."""
     lowered = text.lower()
     if any(m in text for m in _RATE_LIMIT_MARKERS) or any(m in lowered for m in _RATE_LIMIT_HEADERS):
         return "rate-limit"
