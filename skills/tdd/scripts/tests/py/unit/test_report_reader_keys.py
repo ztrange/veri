@@ -46,12 +46,7 @@ VERIFIER_KEYS = {
 
 # (reader, key) gaps this case found when it landed, each owed in graded prose (no Requirements row
 # covered the edit); an entry fails the case once its gap is fixed, so it is removed with the fix.
-OWED = {
-    # Asked in develop-revise.md's step 4, above `### Report`; declaring it on `revise` would make it required
-    # for that format's suite exemption (suite_reported.py:57-58), and no revise-<phase>.md prompt is read today.
-    ("wrong_test_route", "MISSING_TEST"):
-        "develop-revise.md asks for MISSING_TEST: on OUTCOME: IMPOSSIBLE; its REPORT-FORMAT revise omits it",
-}
+OWED = {}
 
 CALLS = ("report_values", "report_read")
 

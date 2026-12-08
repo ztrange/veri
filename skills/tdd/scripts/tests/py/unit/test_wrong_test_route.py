@@ -837,7 +837,7 @@ def test_main_1865_prints_repair_of_the_step_own_case_when_the_wrong_test_line_f
     assert (code, bare_route(stdout)) == (0, "repair %s\n" % own)
 
 
-def test_main_1865_prints_revise_and_says_on_stderr_no_well_formed_missing_test_line_was_found_when_every_missing_test_line_is_empty(
+def test_main_1865_prints_revise_when_every_missing_test_line_is_empty(
         run_cli, tmp_path, monkeypatch):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
     (tmp_path / ".tdd").mkdir()
@@ -850,7 +850,7 @@ def test_main_1865_prints_revise_and_says_on_stderr_no_well_formed_missing_test_
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "test_other"], cwd=tmp_path)
 
-    assert (code, stdout, "no well-formed MISSING_TEST: line" in stderr) == (3, "revise\n", True)
+    assert (code, stdout) == (3, "revise\n")
 
 
 def test_main_1865_prints_red_over_the_one_case_a_green_report_lists_as_superseded(
@@ -2782,22 +2782,6 @@ def test_main_2845_prints_revise_and_exits_3_for_a_reject_whose_missing_test_lin
     assert answers == [(3, "revise\n")] * 3
 
 
-def test_main_3058_a_later_step_line_with_an_unreadable_ledger_exits_2_not_missing(
-        run_cli, tmp_path, monkeypatch):
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    later = "a cog never moves alone ⟦criterion 3⟧"
-    (tmp_path / ".tdd").mkdir()
-    monkeypatch.setenv("VERI_STEP", "a cog turns ⟦criterion 1⟧")
-    monkeypatch.setenv("VERI_ISSUE", "77")
-    report = tmp_path / "verify-green.out"
-    report.write_text("MISSING_TEST: a cog never moves alone\nLATER_STEP: %s\nVERDICT: REJECT\n" % later)
-
-    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "test_a_cog_turns"], cwd=tmp_path)
-
-    assert (code, stdout) == (2, "")
-    assert "issue-77.md" in stderr
-
-
 def test_main_3037_criterion_2_prints_fixture_with_the_own_file_when_the_helper_is_defined_there_and_in_another_test_file(
         run_cli, tmp_path):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
@@ -4078,3 +4062,34 @@ def test_main_5240_prints_fixture_for_a_wrong_test_quoting_a_helper_of_the_own_t
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), own], cwd=tmp_path)
 
     assert (code, stdout) == (0, "fixture tests/py/unit/test_dispatch.py fake_gh\n")
+
+
+def test_main_5344_prints_revise_and_exits_3_for_a_missing_test_claim_whatever_later_step_it_matches_and_however_many_missing_reroutes_the_log_holds(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    own = "test_main_returns_zero"
+    own_id = "tests/py/unit/test_" + "ledger" + ".py::" + own
+    step = "wrong-test-route.sh totals an invoice ⟦criterion 1⟧"
+    later_step = "wrong-test-route.sh rounds an invoice total to cents ⟦criterion 1⟧"
+    behaviour = "wrong-test-route.sh rounds an invoice total to cents"
+    monkeypatch.setenv("VERI_STEP", step)
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    missing = '{"event": "reroute", "step": "%s", "kind": "missing"}\n' % step
+    results = []
+    for directory, events in (("plain", ""), ("later-step", ""), ("exhausted", missing * 3)):
+        repo = tmp_path / directory
+        suite = repo / "tests" / "py" / "unit"
+        suite.mkdir(parents=True)
+        (suite / ("test_" + "ledger" + ".py")).write_text("def %s():\n    pass\n" % own)
+        (repo / ".tdd").mkdir()
+        (repo / ".tdd" / "events.jsonl").write_text(events)
+        if directory == "later-step":
+            (repo / ".tdd" / "issue-7.md").write_text("- [ ] %s\n- [ ] %s\n" % (step, later_step))
+        spec = repo / ".tdd" / "issue-7-spec.md"
+        spec.write_text("## Acceptance criteria\n\n- [ ] %s\n" % behaviour)
+        report = repo / "green-report.txt"
+        report.write_text("SUITE: make test\nMISSING_TEST: %s\n" % behaviour)
+        code, stdout, stderr = run_cli(wrong_test_route, ["--spec", str(spec), str(report), own_id], cwd=repo)
+        results.append((directory, code, stdout))
+
+    assert results == [("plain", 3, "revise\n"), ("later-step", 3, "revise\n"), ("exhausted", 3, "revise\n")]
