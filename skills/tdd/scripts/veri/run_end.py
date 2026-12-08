@@ -63,6 +63,13 @@ def standing_mark(events, ends=MARKS):
     return mark
 
 
+def handback_may_stand(state, events):
+    """Whether a run in <state> with journal <events> may be finished by a pr-ready vish-handback: it is bailed, or it
+    reads stale (a step added after its bail leaves no end mark) and a bail is in the journal. A stop, a refusal or no
+    bail at all is not one. run-finished.sh and comment.sh done both ask this, so they cannot disagree."""
+    return state == "bailed" or (state == "stale" and any(e.get("event") == "bail" for e in events))
+
+
 def _ci_green_after(events):
     """Whether CI went green in <events>: a `ci-wait` stage ran and the last one ended with status 0. None ran is not
     green, so a conductor that died before its CI wait (in the rebase, say) never reads as finished."""

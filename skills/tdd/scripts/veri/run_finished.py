@@ -10,7 +10,7 @@ import github
 import run_dir as layout
 import status
 from ledger import OPEN_STEP, is_human_owed, ledger_steps
-from run_end import MARKS, standing_mark
+from run_end import MARKS, handback_may_stand, standing_mark
 
 json_document = functools.partial(status.json_document, read_states=False)
 
@@ -44,8 +44,9 @@ def main(argv):
         return 2
     run = run or {}
     state = run.get("state", "")
-    last_end = standing_mark(event_log.events(run_dir), (*MARKS, "vish-handback"))
-    handed_back = (state in ("bailed", "stale") and last_end.get("event") == "vish-handback"
+    events = event_log.events(run_dir)
+    last_end = standing_mark(events, (*MARKS, "vish-handback"))
+    handed_back = (handback_may_stand(state, events) and last_end.get("event") == "vish-handback"
                    and last_end.get("outcome") == "pr-ready")
     if state != "done" and not handed_back:
         print("not-done %s" % state)
