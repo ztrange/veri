@@ -69,13 +69,17 @@ def repair(n, wt):
             reason = f.read()
     except OSError:
         reason = ""
-    missing = any(MISSING_TEST_RE.match(line) for line in reason.split("\n"))
-    reason = " ".join(reason.replace("⟦", "[").replace("⟧", "]").replace("⟂", "").split())
-    step = "fix what verify-branch rejected: %s%s ⟦branch-repair⟧" % (
-        reason or "see .tdd/verify-branch.reason", "" if missing else " ⟦diff-checked⟧")
+    missing = [line for line in reason.split("\n") if MISSING_TEST_RE.match(line)]
+    steps = ["fix what verify-branch rejected: %s ⟦branch-repair⟧" % behaviour for behaviour in missing] or [
+        "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
+            flat(reason) or "see .tdd/verify-branch.reason")]
     here = fused_step.StageRun("1", wt, n)
-    code = fused_step.append_repair(here, step, "plan: verify-branch repair step")
+    code = fused_step.append_repair(here, steps, "plan: verify-branch repair step")
     return code or 1
+
+
+def flat(text):
+    return " ".join(text.replace("⟦", "[").replace("⟧", "]").replace("⟂", "").split())
 
 
 def launch(n, wt, settled):

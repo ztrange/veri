@@ -247,13 +247,13 @@ def branch_base(where, wt, n):
         raise Stop(where, "branch-base record of issue %s" % n, 2) from None
 
 
-def append_repair(here, text, subject):
-    """<text> appended as a step after the ledger's last step through add-ledger-step.sh, then the ledger and its
+def append_repair(here, texts, subject):
+    """<texts> appended as steps after the ledger's last step through add-ledger-step.sh, then the ledger and its
     added-steps record committed as one plan: commit, <subject>, stopping at <here.stage>:
     add-ledger-step.sh's exit code, nothing committed unless 0."""
     path = run_dir.ledger(here.wt, here.n)
     steps = [line for line in read_ledger(path).split("\n") if STEP_RE.fullmatch(line)]
-    code = add_ledger_step.add(path, "after", steps[-1], [text])
+    code = add_ledger_step.add(path, "after", steps[-1], texts)
     if code != 0:
         return code
     paths = [path, added_file(path)]
