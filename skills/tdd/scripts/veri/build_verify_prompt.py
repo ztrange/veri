@@ -114,7 +114,7 @@ def _author_less_block(issue):
 
 
 def main(argv):
-    options = dict.fromkeys((*(f for f in verify_flags.VALUE_FLAGS if f != "--missing-test"), "--ledger"), "")
+    options = dict.fromkeys((*verify_flags.VALUE_FLAGS, "--ledger"), "")
     while argv[:1] and argv[0] in options:
         if len(argv) < 2 or not argv[1]:
             return refuse(f"build-verify-prompt: {argv[0]} needs a value")
@@ -141,24 +141,6 @@ def main(argv):
 
 def _refused(message=None):
     return refuse(message), b""
-
-
-MISSING_TEST_PREFIX = "MISSING_TEST: "
-
-
-def _missing_test_refusal(phase, missing_test):
-    """The message refusing a --missing-test value, or None: it is the pin phase's one verifier-written
-    `MISSING_TEST: <behaviour>` line, so no developer text (an `IMPOSSIBLE:` line, prose) reaches the blind verifier."""
-    if not missing_test:
-        return None
-    if len(missing_test.splitlines()) > 1:
-        return "build-verify-prompt: --missing-test takes one line"
-    if phase != "pin":
-        return "build-verify-prompt: --missing-test is a pin phase input"
-    if not missing_test.startswith(MISSING_TEST_PREFIX) or not missing_test[len(MISSING_TEST_PREFIX):].strip():
-        return (f"build-verify-prompt: --missing-test takes one '{MISSING_TEST_PREFIX}<behaviour>' line,"
-                " the verifier's own, never a developer report")
-    return None
 
 
 def _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit):
@@ -219,11 +201,7 @@ def _sha_slots(step_arg, phase, test_path, fourth, branch_base):
     return slots, None
 
 
-def _step_block(step_arg, phase, ledger, missing_test):
-    if missing_test:
-        return (b"### The behaviour under judgement\n\n" + os.fsencode(missing_test) + b"\n\n"
-                b"Your verdict is about this behaviour only, in place of the step's criterion: the named case\n"
-                b"must assert it, and the step's own Red case covers the rest of the criterion.\n\n")
+def _step_block(step_arg, phase, ledger):
     step = os.fsencode(step_arg)
     if not step:
         return b""
@@ -238,14 +216,10 @@ def _step_block(step_arg, phase, ledger, missing_test):
 
 
 def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", ledger="", supersede_base="",
-          root=".", step_green="", frozen_edit="", test_ids=(), missing_test=""):
+          root=".", step_green="", frozen_edit="", test_ids=()):
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
         return _refused(refused)
-    refused = _missing_test_refusal(phase, missing_test)
-    if refused is not None:
-        return _refused(refused)
-    missing_test = missing_test[len(MISSING_TEST_PREFIX):].strip()
     refusal = pin_ids_refusal(test_ids)
     if refusal:
         return _refused(refusal)
@@ -311,7 +285,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
             sys.stderr, f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}",
             before=False, after=False)
         return 2, b""
-    step_block = _step_block(step_arg, phase, ledger, missing_test)
+    step_block = _step_block(step_arg, phase, ledger)
     out = template
     supersede = b""
     if supersede_base:

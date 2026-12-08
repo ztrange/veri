@@ -1755,6 +1755,21 @@ def test_verify_sh_hands_frozen_edit_to_the_diff_prompt_so_the_leaf_judges_the_s
     assert "when verify-red judged it" in prompts[0]
 
 
+def test_verify_sh_refuses_missing_test_as_an_unknown_argument_with_exit_2_and_launches_no_verifier_5344(
+        run_cli, tmp_path, monkeypatch, fake_processes):
+    (tmp_path / "spec.md").write_text(SPEC)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_slugify.py").write_text("def test_lowercases():\n    pass\n")
+    argv = ["--step", FLAG_STEP, "--branch-base", "0123abc", "--missing-test", "MISSING_TEST: slugify drops ampersands",
+            "pin", str(tmp_path / "spec.md"), "tests/test_slugify.py::test_lowercases"]
+    launched = answering_leaf(monkeypatch, fake_processes, GREEN)
+    verify = importlib.import_module("veri.verify")
+
+    code, _, _ = run_cli(verify, argv, env={"HOME": str(tmp_path)}, cwd=tmp_path)
+
+    assert (code, launched) == (2, [])
+
+
 def test_4544_verify_sh_hands_step_green_to_the_refactor_prompt_as_the_steps_green_commit_not_the_base_sha(
         run_cli, tmp_path, monkeypatch, fake_processes):
     (tmp_path / "spec.md").write_text(SPEC)
