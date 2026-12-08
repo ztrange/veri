@@ -99,7 +99,7 @@ def quality_repair(n, wt, found):
     text = "fix the bug a strengthened test found: POSSIBLE-BUG: %s ⟦diff-checked⟧ ⟦quality-repair⟧" % " ".join(
         found.replace("⟦", "[").replace("⟧", "]").split())
     here = fused_step.StageRun("tick", wt, n)
-    code = fused_step.append_repair(here, text, "plan: quality-repair step")
+    code = fused_step.append_repair(here, [text], "plan: quality-repair step")
     if code != 0:
         raise fused.Stop("tick", "add-ledger-step.sh exit %d" % code, 2)
 
