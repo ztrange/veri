@@ -351,3 +351,9 @@ def test_live_titles_5381_resolves_a_case_named_unescaped_against_a_double_quote
     case_reader = importlib.import_module("veri.case_reader")
 
     assert case_reader.live_titles('says "hi" twice', 'it("says \\"hi\\" twice", () => {});') != []
+
+
+def test_live_titles_5381_resolves_a_backtick_quoted_title():
+    case_reader = importlib.import_module("veri.case_reader")
+
+    assert case_reader.live_titles("records one demerit", "it(`records one demerit`, () => {});") != []
