@@ -453,3 +453,12 @@ def test_5377_forget_lowering_called_without_main_and_no_load_file_is_silent(mon
     ceiling.forget_lowering()
 
     assert capsys.readouterr() == ("", "")
+
+
+def test_5377_loading_the_timeouts_module_twice_puts_the_leg_dir_on_sys_path_once(monkeypatch):
+    monkeypatch.setattr(ceiling.sys, "path", list(ceiling.sys.path))
+
+    ceiling.load_timeouts_module()
+    ceiling.load_timeouts_module()
+
+    assert ceiling.sys.path.count(ceiling.LEG) == 1
