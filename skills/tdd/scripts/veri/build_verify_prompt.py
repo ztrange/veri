@@ -126,7 +126,7 @@ def main(argv):
     if base and not HEX_SHA.fullmatch(base):
         return refuse(f"build-verify-prompt: --supersede-base needs 7-40 lowercase hex characters, got '{base}'")
     code, out = build(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
-                      ledger=options["--ledger"], supersede_base=options["--supersede-base"],
+                      supersede_base=options["--supersede-base"],
                       step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids)
     sys.stdout.buffer.write(out)
     return code
@@ -203,7 +203,7 @@ def _step_block(step_arg):
             b"criteria belong to other steps of the plan.\n\n")
 
 
-def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", ledger="", supersede_base="",
+def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", supersede_base="",
           root=".", step_green="", frozen_edit="", test_ids=()):
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
