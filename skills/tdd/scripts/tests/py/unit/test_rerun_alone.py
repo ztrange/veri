@@ -460,3 +460,12 @@ def test_a_subdirectory_whose_name_only_contains_node_modules_is_still_run_so_a_
     assert sorted(targets(fake)) == ["api/src/store/a.test.ts", "old_node_modules/src/store/a.test.ts"]
     assert code == 1
     assert not (tmp_path / ".tdd" / "events.jsonl").exists()
+
+
+def test_named_targets_on_vitest_red_output_names_only_the_fail_line_file_never_a_pass_line_file_5395():
+    rerun_alone = importlib.import_module("veri.rerun_alone")
+    red = (" FAIL  src/a.test.ts > S > c\n"
+           " PASS  src/b.test.ts\n"
+           " Test Files  1 failed | 1 passed (2)\n")
+
+    assert rerun_alone.named_targets(red) == ["src/a.test.ts"]
