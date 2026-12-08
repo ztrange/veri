@@ -2866,6 +2866,22 @@ def test_main_2565_resolves_an_unquoted_superseded_line_naming_a_case_whose_own_
     assert (code, bare_route(stdout), "no defined test case resolves:" in stderr) == (0, "red %s\n" % title, False)
 
 
+def test_main_5381_resolves_a_superseded_line_naming_a_js_case_by_the_unescaped_spelling_of_its_escaped_quote_title(
+        run_cli, tmp_path):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    title = "after a further transfer, records one demerit against that transfer's previous owner only"
+    suite = tmp_path / "t"
+    suite.mkdir()
+    (suite / "a.test.ts").write_text("it('%s', () => {});\n" % title.replace("'", "\\'"))
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nSUPERSEDED: %s\n" % title)
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "test_other"], cwd=tmp_path)
+
+    assert (code, bare_route(stdout).startswith("red after a further transfer"),
+            "no defined test case resolves:" in stderr) == (0, True, False)
+
+
 def test_main_2807_prints_red_over_the_go_case_a_superseded_line_names_from_a_go_test_file(
         run_cli, tmp_path):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
