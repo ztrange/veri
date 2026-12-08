@@ -743,6 +743,7 @@
 | PF76 | Step 5 of preflight lists `VERI_QUALITY_REPAIRS` among the tunables it checks, a bad value being exit 2. | A bad budget is caught before the run spends anything. |
 | ON9 | PREFLIGHT.md states that with Git Operations named the branch base is `git merge-base HEAD <stack>` against the local `<stack>`. It also states that with Actions named CI's runs are not read, so the baseline runs locally. | The recorded base must be a commit the run's history holds. CI's answer cannot be read while Actions is down. |
 | PF78 | Preflight checks neither the retired plan-growth knob nor its older retired name; a value left set is ignored (PF10 dropped, PF33 reworded). Its other checks, `leaf-launchable.sh` before the baseline suite (PF1) among them, are unchanged. | A deleted knob has nothing to validate. |
+| PF80 | Step 5 describes `VERI_BRANCH_REPAIRS` as the verify-branch repair rounds per run, each round appending as many steps as its REJECT names behaviours, never as the repair steps per run. | The knob's unit changed (PRD 050 D9); a reader sizing it by steps would set it too high. |
 
 ## skills/tdd/PIN.md
 
