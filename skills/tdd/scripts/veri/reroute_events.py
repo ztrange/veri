@@ -25,8 +25,3 @@ def rerouted(step):
     # not the step's one free reroute, so it leaves the red, repair, supersede and fixture routes free.
     return any(e.get("kind") != "test-text" for e in reroutes(step))
 
-
-def missing_reroutes(step):
-    """The `reroute` events of kind `missing` naming <step> since the last `resume`, in `.tdd/events.jsonl` of the
-    cwd."""
-    return sum(1 for e in reroutes(step) if e.get("kind") == "missing")
