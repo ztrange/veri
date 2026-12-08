@@ -1212,6 +1212,12 @@ def test_a_network_level_failure_mid_read_is_transient_5378(github):
     assert [github.refusal_kind(text) for text in texts] == ["transient"] * 4
 
 
+def test_a_request_ended_by_a_bare_eof_is_transient_5378(github):
+    text = 'Get "https://api.github.com/repos/o/r/issues?state=all&per_page=100&page=7": EOF'
+
+    assert github.refusal_kind(text) == "transient"
+
+
 def test_a_rate_limit_marker_wins_over_a_network_level_failure_5378(github):
     texts = [
         "read: connection reset by peer\nAPI rate limit exceeded",
