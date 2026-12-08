@@ -1212,6 +1212,17 @@ def test_a_network_level_failure_mid_read_is_transient_5378(github):
     assert [github.refusal_kind(text) for text in texts] == ["transient"] * 4
 
 
+def test_a_rate_limit_marker_wins_over_a_network_level_failure_5378(github):
+    texts = [
+        "read: connection reset by peer\nAPI rate limit exceeded",
+        "i/o timeout\nRetry-After: 30",
+        "TLS handshake timeout\nX-RateLimit-Remaining: 0",
+        "unexpected EOF\nsecondary rate limit",
+    ]
+
+    assert [github.refusal_kind(text) for text in texts] == ["rate-limit"] * 4
+
+
 @pytest.mark.parametrize("answer, detail, kind", [
     ("", "API rate limit exceeded", "rate-limit"),
     ("API rate limit exceeded", "", "rate-limit"),
