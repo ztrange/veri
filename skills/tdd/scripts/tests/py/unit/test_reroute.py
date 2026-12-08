@@ -315,6 +315,15 @@ def test_an_answer_it_does_not_run_stops_with_exit_1_naming_the_answer_launching
     assert (fake.launched(), fake.all("event.sh")) == ([], [])
 
 
+def test_5344_a_missing_answer_is_exit_2_launching_no_leaf_and_writing_no_reroute_event(reroute):
+    """#5344: the `missing` route is gone, so wrong-test-route.sh's `missing <behaviour>` (exit 0) is an answer no
+    reroute runs: exit 2, no leaf launched and no `reroute` event written."""
+    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, "missing rejects a negative amount\n"),
+                                            ("wait-leaf.sh", None): (3, "")})
+
+    assert (code, fake.launched(), fake.all("event.sh")) == (2, [], []), out + err
+
+
 @pytest.mark.parametrize("against", ["PASSES", "UNTESTABLE"])
 def test_a_rerouted_red_that_does_not_fail_stops_with_exit_1_naming_the_line_launching_no_verify_red_4434(
         reroute, against):
