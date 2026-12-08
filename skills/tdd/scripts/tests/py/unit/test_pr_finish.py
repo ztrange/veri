@@ -190,6 +190,18 @@ def test_5376_under_local_after_a_green_full_run_it_ticks_the_lines_and_criteria
     assert _commits(fake)[-1] == "metrics: what solving #12 cost (#12)" and len(_commits(fake)) == 2
 
 
+def test_5376_under_local_a_red_last_full_run_after_a_green_one_ticks_and_commits_nothing(finish):
+    (finish.wt / ".tdd" / "events.jsonl").write_text(
+        '{"ts": 1, "awake": 1, "issue": "12", "actor": "conductor", "event": "stage-end", "stage": "full-suite", '
+        '"status": "0", "secs": "60"}\n'
+        '{"ts": 2, "awake": 2, "issue": "12", "actor": "conductor", "event": "stage-end", "stage": "full-suite", '
+        '"status": "1", "secs": "60"}\n')
+    code, out, err, fake = finish(fake=Fake(mode="local"), module="pr_ready_wait")
+
+    assert not {"tick-ledger.sh", "tick-issue-criterion.sh"} & set(fake.names())
+    assert not [m for m in _commits(fake) if m.startswith("plan:")]
+
+
 @pytest.mark.parametrize("stale", [None, "PR 42 has no checks\n"], ids=["no wait-ci.err", "a stale has-no-checks one"])
 def test_4332_under_ci_with_no_wait_ci_err_pr_ready_wait_ticks_the_line_and_commits_it_as_owed_before_readying(finish,
                                                                                                              stale):
