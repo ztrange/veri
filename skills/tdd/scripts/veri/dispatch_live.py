@@ -161,7 +161,7 @@ class World:
         return via("exit_line")(issue)
 
     def last_activity(self, issue):
-        """The last write time of the run's journal, outputs, logs and conductor.pid; None with no journal."""
+        """The newest mtime of the run's journal, outputs, logs, test-run logs and conductor.pid; None if no journal."""
         run = via("run_dir")(issue)
         events = event_log.path(run)
         if not os.path.exists(events):
@@ -169,6 +169,7 @@ class World:
         return max(os.path.getmtime(f)
                    for f in (events, *glob.glob(layout.run_file(run, "*.out")),
                              *glob.glob(layout.run_file(run, "*.log")),
+                             *glob.glob(layout.run_file(run, "test-runs/*.log")),
                              layout.run_file(run, "conductor.pid"))
                    if os.path.exists(f))
 

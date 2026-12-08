@@ -64,3 +64,20 @@ def test_issue_states_retries_a_connection_reset_page_and_returns_the_states_iss
         states = str(failure)
 
     assert states == {"7": "OPEN", "8": "CLOSED"}
+
+
+def test_last_activity_counts_a_fresh_test_run_log_past_a_stale_journal_issue_5384(monkeypatch, tmp_path):
+    dispatch = importlib.import_module("veri.dispatch")
+    world = importlib.import_module("veri.dispatch_live").World()
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    leg_log = tmp_path / ".tdd" / "test-runs" / "20261208T100000-changed-4242.log"
+    leg_log.parent.mkdir(parents=True)
+    journal.write_text("{}\n")
+    leg_log.write_text("collecting\n")
+    stall = int(dispatch.tunables.get("VERI_DISPATCH_STALL"))
+    fresh = 2_000_000_000
+    os.utime(journal, (fresh - stall - 60, fresh - stall - 60))
+    os.utime(leg_log, (fresh - 5, fresh - 5))
+    monkeypatch.setattr(dispatch, "run_dir", lambda issue: str(tmp_path))
+
+    assert world.last_activity("5384") == fresh - 5
