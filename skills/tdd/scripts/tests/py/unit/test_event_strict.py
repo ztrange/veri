@@ -407,3 +407,15 @@ def test_5211_event_sh_merged_writes_through_one_record_merged_call_with_the_iss
 
 def test_5255_event_defines_no_six_parameter_append_or_mark():
     assert not {"append", "mark"} & set(dir(event))
+
+
+def test_5344_event_sh_under_strict_accepts_and_writes_a_reroute_with_kind_missing_and_one_with_kind_later(
+        clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    codes = [write("sh", clone, monkeypatch, run_cli, "reroute", ["kind=" + kind]) for kind in ("missing", "later")]
+    journal = clone / ".tdd" / "events.jsonl"
+
+    assert [code for code, _ in codes] == [0, 0], codes
+    assert [(line["event"], line["kind"]) for line in map(json.loads, journal.read_text().splitlines())] == [
+        ("reroute", "missing"), ("reroute", "later")]
