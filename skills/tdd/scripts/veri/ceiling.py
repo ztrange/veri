@@ -218,7 +218,8 @@ def idle_fast(ceiling):
 def load_timeouts_module():
     """The leg's load_timeouts module, which reads the load file; it lives in tests/leg/ (LEG), which this puts on
     sys.path."""
-    sys.path.append(LEG)
+    if LEG not in sys.path:
+        sys.path.append(LEG)
     import load_timeouts
     return load_timeouts
 
