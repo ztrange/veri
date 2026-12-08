@@ -114,7 +114,7 @@ def _author_less_block(issue):
 
 
 def main(argv):
-    options = dict.fromkeys((*verify_flags.VALUE_FLAGS, "--ledger"), "")
+    options = dict.fromkeys((*(f for f in verify_flags.VALUE_FLAGS if f != "--missing-test"), "--ledger"), "")
     while argv[:1] and argv[0] in options:
         if len(argv) < 2 or not argv[1]:
             return refuse(f"build-verify-prompt: {argv[0]} needs a value")
@@ -134,8 +134,7 @@ def main(argv):
         return refuse(f"build-verify-prompt: --supersede-base needs 7-40 lowercase hex characters, got '{base}'")
     code, out = build(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
                       ledger=options["--ledger"], supersede_base=options["--supersede-base"],
-                      step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids,
-                      missing_test=options["--missing-test"])
+                      step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids)
     sys.stdout.buffer.write(out)
     return code
 
