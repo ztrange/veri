@@ -1180,6 +1180,20 @@ def test_unknown_phase_exits_non_zero(tmp_path, run_cli, build_verify_prompt):
     assert (code, out) == (2, "")
 
 
+def test_pin_refuses_missing_test_as_an_unknown_argument_with_exit_2_and_writes_no_prompt_5344(
+        tmp_path, run_cli, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(SPEC_TEXT.encode())
+    (tmp_path / "tests").mkdir()
+    (tmp_path / TESTPATH).write_text("def test_slugify_lowercases():\n    pass\n")
+
+    code, out, _ = run_cli(build_verify_prompt, [
+        "--branch-base", "3f9a1c0", "--missing-test", "MISSING_TEST: slugify drops ampersands",
+        "pin", str(spec), TESTPATH + "::test_slugify_lowercases"], cwd=tmp_path)
+
+    assert (code, out) == (2, "")
+
+
 @pytest.fixture
 def spec(tmp_path):
     path = tmp_path / "spec.md"
