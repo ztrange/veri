@@ -13,3 +13,4 @@
 - [x] `skills/tdd/PREFLIGHT.md` describes `VERI_BRANCH_REPAIRS` as repair rounds per run per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
 - [x] `skills/tdd/SCRIPTS.md` catalogues `verify-branch.sh`'s per-`MISSING_TEST:` repair steps per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
 - [x] `CLAUDE.md` names `VERI_BRANCH_REPAIRS` as verify-branch repair rounds per run in its budgets table per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
+- [ ] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_verify_branch.py::test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_appends_its_steps_though_one_earlier_round_left_more_branch_repair_steps: its fake `git log <base>..HEAD` returns only the one repair subject, never the round's other commits, so a `repair()` counting every commit in the range still passes it; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
