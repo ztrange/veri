@@ -11,5 +11,5 @@
 - [x] `skills/tdd/REVISE.md` states a verify-branch REJECT's routes per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
 - [x] `skills/tdd/BAIL.md` states the `branch-rejected` cause as a REJECT after `VERI_BRANCH_REPAIRS` repair rounds per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
 - [x] `skills/tdd/PREFLIGHT.md` describes `VERI_BRANCH_REPAIRS` as repair rounds per run per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
-- [ ] `skills/tdd/SCRIPTS.md` catalogues `verify-branch.sh`'s per-`MISSING_TEST:` repair steps per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
+- [x] `skills/tdd/SCRIPTS.md` catalogues `verify-branch.sh`'s per-`MISSING_TEST:` repair steps per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
 - [ ] `CLAUDE.md` names `VERI_BRANCH_REPAIRS` as verify-branch repair rounds per run in its budgets table per its `## Requirements` row ⟦skill-edit⟧ ⟦criterion 4⟧
