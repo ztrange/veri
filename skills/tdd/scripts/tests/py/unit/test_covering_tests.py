@@ -152,3 +152,11 @@ def test_5380_ids_accepts_an_id_over_a_file_kind_case_reader_does_not_read_as_th
 
     assert (pins.pin_ids_refusal(("notes.txt::x",)), covering_tests.ids("notes.txt::x", {"notes.txt"})) == (
         "", ["notes.txt::x"])
+
+
+def test_5380_ids_still_returns_an_id_whose_case_its_tracked_file_defines_and_a_bare_tracked_path(monkeypatch, tmp_path):
+    covering_tests = importlib.import_module("veri.covering_tests")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "a_test.py").write_text("def test_yes():\n    pass\n")
+
+    assert covering_tests.ids("a_test.py::test_yes | a_test.py", {"a_test.py"}) == ["a_test.py::test_yes", "a_test.py"]
