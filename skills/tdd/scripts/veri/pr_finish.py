@@ -94,8 +94,8 @@ def render(wt, n):
 def tick_full_suite(wt, n):
     """MC1: under `ci`, or after a green last full run (`full_run_green`), with an unchecked ⟦full-suite⟧ line, each
     such line ticked with tick-ledger.sh until it exits 3, each line's issue criterion ticked, and the ledger committed
-    as `plan: the full suite is owed to CI`; nothing otherwise. It runs before
-    readying, so no CI wait has spoken yet and none is read (#4332)."""
+    as `plan: the full suite is owed to CI` (the subject under `local` too, though a green local run proved
+    the ticks); nothing otherwise. It runs before readying, so no CI wait has spoken yet and none is read (#4332)."""
     if fused.checked(WHERE, fused.script("branch-suite.sh"), cwd=wt).strip() != "ci" and not full_run_green(wt):
         return
     lines = [r.text for r in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
