@@ -30,10 +30,7 @@ test the step added, the uncommitted change on top of `HEAD` (`PASSES`).
    the spec has a `## Bug` section, the bug paragraph after these checks (`_verify-red-bug.md`,
    the one verify-red reads) reaches you, and
    coverage means the named tests assert the bug's *Expected*; read it for a pin, whose tests
-   pass, so no failure of theirs is matched against *What happened*. When this pin answers a
-   `missing` reroute, the prompt carries the `MISSING_TEST:` behaviour under *The behaviour
-   under judgement* in place of the step: judge coverage of the named case against that
-   behaviour only, never the step's whole criterion, which the step's own Red case covers.
+   pass, so no failure of theirs is matched against *What happened*.
 3. **Quality of the test** — only for a test the step added (`PASSES`), never for an existing
    one (`HOLDS`), whose style is not this step's product. REJECT if the test is:
    - **missing a named case** — the step's text names a test case the step asks to be
