@@ -14,14 +14,6 @@ USAGE = (b"usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] 
          b"\n       build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>\n")
 
 
-def _sans_missing_test(text):
-    return text.replace(b"[--missing-test 'MISSING_TEST: <behaviour>'] ", b"")
-
-
-def _refusal(code, out, err):
-    return (code, out, _sans_missing_test(err))
-
-
 def scratch(tmp_path, name, drop=(), templates=None):
     scripts = tmp_path / name
     (scripts / "veri").mkdir(parents=True)
@@ -94,7 +86,7 @@ def test_main_refuses_a_missing_argument_an_option_with_no_value_an_unknown_phas
                  ["green", str(spec), "t", "x"],
                  ["--step", "s", "--branch-base", "0123abc", "diff", str(spec), "0123abc"]):
         code = build_verify_prompt.main(argv)
-        results[tuple(argv)] = _refusal(code, *capsysbinary.readouterr())
+        results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
     assert results == {
         (): (2, b"", USAGE),
@@ -118,7 +110,7 @@ def test_main_parses_only_leading_options_in_either_order_the_last_winning_and_r
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def refusal(message):
         return (2, b"", message + b"\n" + USAGE)
@@ -165,7 +157,7 @@ def test_main_admits_every_sha_slot_only_as_a_whole_string_lowercase_hex_match_a
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def refusal(message):
         return (2, b"", message + b"\n" + USAGE)
@@ -240,7 +232,7 @@ def test_main_checks_readability_before_any_output_in_the_order_template_shared_
 
     def run(argv):
         code = module.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def unreadable(path):
         return (2, b"", b"build-verify-prompt: cannot read '" + str(path).encode() + b"'\n")
@@ -525,7 +517,7 @@ def test_main_renders_red_green_refactor_and_pin_prompts_carrying_the_test_path_
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     monkeypatch.delenv("VERI_TEST_CMD", raising=False)
     monkeypatch.delenv("VERI_PREDICTED_FAILURE", raising=False)
@@ -581,7 +573,7 @@ def test_main_carries_and_checks_refactors_base_sha_scopes_every_prompt_to_its_s
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def call(phase, step_args=()):
         fast = ["--fast-cmd", "make unit"] if phase in ("green", "refactor") else []
@@ -639,7 +631,7 @@ def test_main_scopes_refactor_to_the_cycles_files_with_flags_lines_checks_plan_r
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def diff(base, step_base, fast="make unit"):
         return run(["--step", diff_step, "--fast-cmd", fast, "--branch-base", base, "diff", s, step_base])
@@ -720,7 +712,7 @@ def test_main_refuses_diff_without_fast_cmd_reads_the_refactor_plan_replaces_cas
 
     def run(main, argv):
         code = main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def fragment_line(name):
         lines = (SCRIPTS / "prompts" / name).read_bytes().splitlines()
@@ -1008,7 +1000,7 @@ def test_main_refuses_an_expand_or_a_migrate_call_without_fast_cmd_with_exit_2_a
     results = {}
     for phase in ("expand", "migrate"):
         code = build_verify_prompt.main([phase, str(spec), "t", "0123abc"])
-        results[phase] = _refusal(code, *capsysbinary.readouterr())
+        results[phase] = (code, *capsysbinary.readouterr())
 
     assert results == {
         phase: (2, b"", f"build-verify-prompt: {phase} needs --fast-cmd '<fast-tier test command>'\n".encode() + USAGE)
@@ -1024,7 +1016,7 @@ def test_main_admits_an_expand_migrate_contract_a_or_contract_b_base_sha_only_as
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     def bad_sha(phase, value):
         return (2, b"", b"build-verify-prompt: " + phase.encode() + b" needs <base-sha>"
@@ -1372,7 +1364,7 @@ def test_main_exits_2_naming_the_fixture_repair_partial_when_it_is_missing_for_a
 
     code = module.main(["--step", step, "--fast-cmd", "make unit", "green", str(spec), "t.py", "test_x"])
 
-    assert _refusal(code, *capsysbinary.readouterr()) == (
+    assert (code, *capsysbinary.readouterr()) == (
         2, b"", f"build-verify-prompt: cannot read '{scripts / 'prompts' / '_verify-green-fixture-repair.md'}'\n".encode())
 
 
@@ -1415,7 +1407,7 @@ def test_main_renders_a_red_prompt_with_fast_cmd_that_runs_it_once_and_rejects_a
 
     def run(args):
         code = build_verify_prompt.main(args)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     code, out, err = run(["--fast-cmd", "npm run lint && npm test", *argv])
     prompt = " ".join(out.decode("utf-8", "surrogateescape").split())
@@ -1482,7 +1474,7 @@ def test_main_refuses_a_beside_call_without_fast_cmd_or_without_a_base_sha_with_
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     assert run(["beside", s, "t", "0123abc"]) == (
         2, b"", b"build-verify-prompt: beside needs --fast-cmd '<fast-tier test command>'\n" + USAGE)
@@ -1515,7 +1507,7 @@ def test_main_renders_the_pin_prompt_with_no_before_state_probe_and_refuses_a_no
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     pin = ["pin", str(spec), "tests/test_slugify.py", "tests/test_slugify.py::test_slugify_lowercases"]
     filled = run(["--branch-base", base, *pin])
@@ -2127,7 +2119,7 @@ def test_4123_a_lint_repair_diff_prompt_with_no_declared_lint_command_exits_2_pr
 
 def test_4123_build_verify_prompt_keeps_its_usage_line_and_options_and_reads_the_lint_command_from_no_environment(
         tmp_path, monkeypatch, run_cli, build_verify_prompt):
-    assert _sans_missing_test(build_verify_prompt.USAGE.encode()) + b"\n" == USAGE
+    assert build_verify_prompt.USAGE.encode() + b"\n" == USAGE
     _, plain, _ = lint_render(tmp_path, monkeypatch, run_cli, build_verify_prompt, LINT_STEP)
     ambient = {name: "echo injected" for name in ("VERI_LINT", "VERI_LINT_CMD", "LINT", "LINT_CMD", "VERI_LINT_COMMAND")}
     _, with_env, _ = lint_render(tmp_path, monkeypatch, run_cli, build_verify_prompt, LINT_STEP, env=ambient)
@@ -2163,7 +2155,7 @@ def test_4544_refactor_bounds_its_files_by_step_green_and_reviews_from_base_sha_
 
     def run(argv):
         code = build_verify_prompt.main(argv)
-        return _refusal(code, *capsysbinary.readouterr())
+        return (code, *capsysbinary.readouterr())
 
     code, out, _ = run(["--step-green", step_green, "--fast-cmd", "m", "refactor", s, "t", base_sha])
     missing = run(["--fast-cmd", "m", "refactor", s, "t", base_sha])
@@ -2207,7 +2199,7 @@ def test_the_refactor_phase_without_step_green_refuses_with_the_usage_line_it_ha
     code = build_verify_prompt.main(["--fast-cmd", "m", "refactor", str(spec), "t", "0123abc"])
     out, err = capsysbinary.readouterr()
 
-    assert _refusal(code, out, err) == (2, b"", b"build-verify-prompt: refactor needs --step-green <sha>, the step's green tick\n"
+    assert (code, out, err) == (2, b"", b"build-verify-prompt: refactor needs --step-green <sha>, the step's green tick\n"
                                 b"usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>]"
                                 b" [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]"
                                 b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>..."

@@ -26,10 +26,6 @@ USAGE = (b"usage: verify.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-
          b"\n       verify.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")
 
 
-def _sans_missing_test(text):
-    return text.replace(b"[--missing-test 'MISSING_TEST: <behaviour>'] ", b"")
-
-
 def write_inputs(directory):
     directory = pathlib.Path(directory)
     (directory / "tests").mkdir(exist_ok=True)
@@ -73,8 +69,8 @@ def test_main_with_fewer_than_three_positionals_returns_2_with_the_usage_line_al
     code = verify.main(list(argv))
 
     captured = capfdbinary.readouterr()
-    assert len(USAGE) == 414 - len(b"[--missing-test 'MISSING_TEST: <behaviour>'] ")
-    assert (code, captured.out, _sans_missing_test(captured.err), calls) == (2, b"", USAGE + b"\n", [])
+    assert len(USAGE) == 369
+    assert (code, captured.out, captured.err, calls) == (2, b"", USAGE + b"\n", [])
 
 
 @pytest.mark.parametrize("argv, flag", [(["--step"], b"--step"), (["--step", ""], b"--step"),
@@ -88,7 +84,7 @@ def test_main_with_a_flag_missing_its_value_returns_2_naming_the_flag_then_the_u
     code = verify.main(list(argv))
 
     captured = capfdbinary.readouterr()
-    assert (code, captured.out, _sans_missing_test(captured.err), calls) == (
+    assert (code, captured.out, captured.err, calls) == (
         2, b"", b"verify: " + flag + b" needs a value\n" + USAGE + b"\n", [])
 
 
@@ -105,7 +101,7 @@ def test_main_with_branch_base_missing_or_not_hex_returns_2_naming_the_flag_then
     code = verify.main([*flag, phase, "spec.md", "tests/test_x.py"])
 
     captured = capfdbinary.readouterr()
-    assert (code, captured.out, _sans_missing_test(captured.err), calls) == (
+    assert (code, captured.out, captured.err, calls) == (
         2, b"", b"verify: %s needs --branch-base <sha> as 7-40 lowercase hex characters, got '%s'\n" % (
             phase.encode(), got) + USAGE + b"\n", [])
 
