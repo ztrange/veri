@@ -23,9 +23,9 @@ def unlisted(*names):
     return [PROMPTS + n for n in names if "## " + PROMPTS + n not in headings]
 
 
-def test_2675_the_eight_red_develop_prompt_units_are_signed():
+def test_2675_the_seven_red_develop_prompt_units_are_signed():
     assert unsigned(
-        "develop-red.md", "develop-red-missing.md", "develop-red-supersede.md", "develop-red-repair.md",
+        "develop-red.md", "develop-red-supersede.md", "develop-red-repair.md",
         "_develop-red-valid-test.md", "_develop-red-run-and-report.md",
         "_develop-red-spec-and-testability.md", "_affected-suites-working-tree.md") == []
 
