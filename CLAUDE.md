@@ -71,9 +71,7 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   verifier reads `git diff <base-sha>..HEAD`, not commit messages. `--branch-base <sha>`, the conductor's recorded
   branch base every phase takes, `diff` included, and `--step-green <sha>`, the step's own green tick only
   the `refactor` phase takes, and `--frozen-edit <sha>`, the snapshot commit only the `diff` phase takes (#4730),
-  are held to the same pattern. `--missing-test`, the `pin` phase's only, takes one `MISSING_TEST: <behaviour>` line,
-  exit 2 on any other or a second line, so it carries the behaviour a `missing` reroute named, never a developer's
-  `IMPOSSIBLE:` prose. `verify-surround`, which judges a
+  are held to the same pattern. `verify-surround`, which judges a
   legacy step's characterization tests, is blind the same way: it takes the `pin` phase's inputs.
   `VERI_SKIP_VERIFY` (pinned per run, `plan` and `surround` never) skips the named verifiers,
   `branch` among the phases it may name (ADR-0033).
