@@ -1542,6 +1542,22 @@ def test_main_refuses_a_pin_call_whose_branch_base_is_absent_with_exit_2_and_its
         "exit": 2, "names --branch-base": True, "prompt": b""}
 
 
+def test_main_renders_no_later_unchecked_steps_block_in_a_green_prompt_given_a_ledger_with_open_steps_after_the_step_5344(
+        tmp_path, capsysbinary, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat frobs.\n")
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_bytes("- [ ] zorblat frobs ⟦criterion 1⟧\n- [ ] quuxlet nitzes ⟦criterion 2⟧\n".encode())
+
+    code = build_verify_prompt.main(["--step", "zorblat frobs ⟦criterion 1⟧", "--ledger", str(ledger),
+                                     "--fast-cmd", "make unit", "green", str(spec), "tests/py/test_zorblat.py",
+                                     "test_zorblat_frobs"])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"### The ledger's later unchecked steps" in out, "quuxlet nitzes".encode() in out) == (
+        0, False, False)
+
+
 def test_the_green_prompts_first_mutation_probe_runs_the_affected_suites_alone_and_its_survivor_re_probe_the_fast_command_alone_4859_4989_5039(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"

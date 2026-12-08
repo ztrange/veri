@@ -1,6 +1,5 @@
 """build-verify-prompt.sh's argument checks and rendering, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import itertools
 import os
 import re
 import sys
@@ -17,7 +16,6 @@ from ledger import (
     INTERFACE_PHASES,
     carries_mark,
     has_kind,
-    ledger_steps,
     trailing_markers,
 )
 from prompt_template import (
@@ -92,11 +90,6 @@ def refuse(message=None):
         entry.write(sys.stderr, message, before=False, after=False)
     entry.write(sys.stderr, USAGE, before=False, after=False)
     return 2
-
-
-def _later_steps(ledger, step_arg):
-    unchecked = [step.text for step in ledger_steps(_read(ledger).decode()) if step.state == "open"]
-    return list(itertools.dropwhile(lambda text: text != step_arg, unchecked))[1:]
 
 
 def _author_less_block(issue):
@@ -208,10 +201,6 @@ def _step_block(step_arg, phase, ledger):
     block = (b"### The step under judgement\n\n" + step + b"\n\n"
              b"Your verdict is about this criterion only: the spec below is the whole issue, and its other\n"
              b"criteria belong to other steps of the plan.\n\n")
-    later = _later_steps(ledger, step_arg) if phase == "green" and ledger else []
-    if later:
-        block += (b"### The ledger's later unchecked steps\n\n"
-                  + b"\n".join(b"- " + os.fsencode(text) for text in later) + b"\n\n")
     return block
 
 
