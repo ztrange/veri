@@ -218,7 +218,8 @@ def idle_fast(ceiling):
 def forget_lowering():
     """Removes VERI_TEST_LOAD_FILE, the T a load timeout lowered (PRD 036.7 LO6): a fresh measurement is the only thing
     in veri that raises it back. One it cannot remove is one stderr line naming it."""
-    import load_timeouts
+    from leg_budget import load_timeouts_module
+    load_timeouts = load_timeouts_module()
     try:
         os.remove(load_timeouts.load_path())
     except FileNotFoundError:
