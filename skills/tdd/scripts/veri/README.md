@@ -579,7 +579,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `fill(text, pairs)`: `text` with each `{{NAME}}` replaced in order from `(name, value)` pairs; a callable value runs only while its placeholder is still in the text.
 
 ## verify_flags
-- `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`, `--missing-test`).
+- `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`).
 - `takes_a_value(word)`: whether `word` is one of `VALUE_FLAGS`.
 - `usage(script, flags)`: `script`'s usage text, its one-test form taking `flags` before the phase, then its `pin` and `branch` forms.
 

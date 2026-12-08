@@ -345,8 +345,7 @@ def main(argv):
                                             root=event.toplevel() or ".",
                                             ledger=ledger, supersede_base=options["--supersede-base"],
                                             step_green=options["--step-green"],
-                                            frozen_edit=options["--frozen-edit"], test_ids=test_ids,
-                                            missing_test=options["--missing-test"])
+                                            frozen_edit=options["--frozen-edit"], test_ids=test_ids)
     if code:
         return entry.to_contract(code)
     gate = PHASE_GATES.get(words[0])
