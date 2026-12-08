@@ -1,20 +1,65 @@
 """A red report's `COVERING_TESTS:` line, the ids of the existing tests a `HOLDS` report says already cover the step's
 criterion (PRD 044.2, D7, D8)."""
 
+import os
+import re
+
+import case_reader
+
 MOST = 5
 
 
-def ids(line, tracked):
+def ids(line, tracked, root=""):
     """The ids <line> holds, separated by ` | ` (space, pipe, space), each kept whole with its spaces; ValueError,
     naming the line, when it holds none, more than MOST, or one whose path (the part before `::`) is not in
-    <tracked>, the paths `git ls-files` lists."""
+    <tracked>, the paths `git ls-files` lists, or a `<path>::<case>` whose case is not one its file, under <root>,
+    defines."""
     found = [found_id.strip() for found_id in line.split(" | ")] if line.strip() else []
     if not found:
         raise ValueError("COVERING_TESTS: holds no id")
     if len(found) > MOST:
         raise ValueError("COVERING_TESTS: holds %d ids, at most %d" % (len(found), MOST))
     for found_id in found:
-        path = found_id.split("::", 1)[0]
+        path, _, case = found_id.partition("::")
         if path not in tracked:
             raise ValueError("COVERING_TESTS: %s is not tracked" % path)
+        if not defines(os.path.join(root, path), case):
+            raise ValueError("COVERING_TESTS: %s does not define %s" % (path, case))
     return found
+
+
+def case_kind(test_id):
+    """For a `<path>::<case>` <test_id>, whether case_reader reads its path's kind of test file: "py", "go" or "js",
+    or None (a bare path, or a kind it cannot read)."""
+    path, sep, _ = test_id.partition("::")
+    root, name = os.path.split(path)
+    if not sep:
+        return None
+    if case_reader.is_test_file(name):
+        return "py"
+    if case_reader.is_go_test_file(name):
+        return "go"
+    return "js" if case_reader.is_js_test_file(name, root) else None
+
+
+def defines(path, case):
+    """True when the test file at <path> defines <case>, by case_reader.file_defines: a Python `<class>::…::<name>`
+    with its `[param]` cut, a Go `<Test>/<subtest>` by its Test function, a JS `<describe> > … > <title>` by its
+    title, each of its describes a `describe(` title the file opens."""
+    kind = case_kind(path + "::" + case)
+    *outer, name = case.split("::")
+    describes = []
+    if kind == "go":
+        name = name.partition("/")[0]
+    elif kind == "js":
+        *describes, name = case.split(" > ")
+        outer = []
+    try:
+        if not case_reader.file_defines(path, case_reader.strip_param_suffix(name), tuple(outer)):
+            return False
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+    except OSError:
+        return False
+    return all(re.search(r"\bdescribe(?:\.\w+)*\(\s*(['\"`])%s\1" % re.escape(describe), text)
+               for describe in describes)

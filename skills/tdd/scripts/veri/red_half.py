@@ -196,7 +196,7 @@ def red_report(wt):
         try:
             with fused.quiet():
                 tracked = set(fused.checked("2", "git", "ls-files", cwd=wt).splitlines())
-            held = covering_tests.ids(got["COVERING_TESTS"] or "", tracked)
+            held = covering_tests.ids(got["COVERING_TESTS"] or "", tracked, wt)
         except ValueError as error:
             raise fused.Stop("2", str(error), 2) from error
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)

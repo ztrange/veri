@@ -102,7 +102,9 @@ What every module stands on: the one `__main__` path and exit contract, script p
 
 ## covering_tests
 - `MOST`: the most ids one `COVERING_TESTS:` line or one verify-pin launch may name (5).
-- `ids(line, tracked)`: the ids of a `COVERING_TESTS:` value, split on ` | ` (space, pipe, space) into whole ids, a value holding no ` | ` being one id, spaces included; raises ValueError naming the line when it holds none, more than `MOST`, or an id whose path is not in `tracked` (the `git ls-files` paths).
+- `case_kind(test_id)`: for a `<path>::<case>` id, the kind of test file `case_reader` reads at its path, `"py"`, `"go"` or `"js"`, or `None` (a bare path, or a kind it cannot read).
+- `defines(path, case)`: whether the test file at `path` defines `case`, a Python `<class>::…::<name>`, a Go `<Test>/<subtest>` or a JS `<describe> > … > <title>` (bool).
+- `ids(line, tracked, root="")`: the ids of a `COVERING_TESTS:` value, split on ` | ` (space, pipe, space) into whole ids, a value holding no ` | ` being one id, spaces included; raises ValueError naming the line when it holds none, more than `MOST`, an id whose path is not in `tracked` (the `git ls-files` paths), or a `<path>::<case>` whose case its file under `root` does not define (`defines`, where `case_kind` reads the file).
 
 ## detach
 - `start(argv, stdin, stdout, stderr, xfsz=SIG_IGN)`: starts `argv` as leader of a new session and returns its pid without waiting.
