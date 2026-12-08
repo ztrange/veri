@@ -2493,3 +2493,22 @@ def test_done_5236_posts_the_done_events_url_when_a_standing_pr_ready_vish_handb
 
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_B}"]
+
+
+def test_done_5404_posts_the_pr_ready_vish_handback_of_a_run_that_added_a_step_after_its_bail_and_reads_stale(
+        monkeypatch, run_cli, tmp_path):
+    added = {"event": "step-added", "anchor": "first step", "added": "1"}
+
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [BAIL, added, HAND_BACK])
+
+    assert code == 0
+    assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
+
+
+@pytest.mark.parametrize("end", [{"event": "stop", "mode": "pause"}, {"event": "preflight-refused"}],
+                         ids=["stopped", "refused"])
+def test_done_5404_still_exits_2_posting_nothing_when_the_run_before_the_pr_ready_vish_handback_was_stopped_or_refused(
+        monkeypatch, run_cli, tmp_path, end):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [end, HAND_BACK])
+
+    assert (code, posted) == (2, [])
