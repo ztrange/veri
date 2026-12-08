@@ -80,3 +80,16 @@ def test_main_exits_2_printing_nothing_for_a_bare_target_with_no_test_path_5055(
 
     assert (code, out) == (2, ""), err
     assert "TypeError" not in err and "TEST_PATH:" in err, err
+
+
+def test_main_exits_2_with_the_one_report_usage_given_a_second_report_5344(
+        tmp_path, run_cli, pin_target):
+    red = tmp_path / "develop-red.out"
+    red.write_text("TARGET_TEST: t.py::test_x\nAGAINST_UNMODIFIED: PASSES\n")
+    second = tmp_path / "second.out"
+    second.write_text("TARGET_TEST: t.py::test_y\nAGAINST_UNMODIFIED: PASSES\n")
+
+    code, out, err = run_cli(pin_target, [str(red), str(second)], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert "usage: pin-target.sh <step-red-report>\n" == err, err
