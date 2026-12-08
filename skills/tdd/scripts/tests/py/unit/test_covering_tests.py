@@ -6,6 +6,9 @@ import pytest
 from test_red_half import BRANCH_BASE, LEDGER, STEP, Fake
 
 TRACKED = "tests/test_b.py\n"
+COVERED = "".join("def test_%s():\n    pass\n" % case for case in ("two", 1, 2, 3, 4, 5))
+WEB_A = "describe('GET /a', () => {\n  it('answers a page', () => {});\n  it('answers', () => {});\n});\n"
+WEB_B = "describe('POST /b', () => {\n  it('refuses an empty body', () => {});\n});\n"
 HOLDS = ("TEST_PATH:\nTARGET_TEST:\nAGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: tests/test_b.py::test_two\n"
          "WHY: already covered\n")
 
@@ -22,6 +25,8 @@ def red(monkeypatch, run_cli, tmp_path):
                        ("issue-12-preflight", "worktree=%s\nfast_cmd=make unit\n" % wt),
                        ("issue-12.md", LEDGER % STEP), ("issue-12-spec.md", "# spec\n"), ("develop-red.out", "{}\n")):
         (wt / ".tdd" / name).write_text(text)
+    (wt / "tests").mkdir()
+    (wt / "tests" / "test_b.py").write_text(COVERED)
 
     def go(report):
         fake = Fake({("git", "ls-files"): (0, TRACKED)}, report=report)
@@ -57,7 +62,7 @@ def test_red_half_on_a_holds_report_whose_covering_tests_line_holds_6_tracked_id
 
 
 def test_red_half_on_a_holds_report_whose_covering_tests_line_holds_5_tracked_ids_stops_naming_those_5(red):
-    five = " ".join("tests/test_b.py::test_%d" % k for k in range(1, 6))
+    five = " | ".join("tests/test_b.py::test_%d" % k for k in range(1, 6))
     code, out, err, fake = red(HOLDS.replace("tests/test_b.py::test_two", five))
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 COVERING_TESTS: " + five)
@@ -71,15 +76,28 @@ def test_red_half_on_a_holds_report_whose_covering_tests_line_holds_an_untracked
     assert "verdict-red" not in fake.launched()
 
 
-def test_4907_ids_returns_a_line_holding_no_pipe_as_one_whole_id_spaces_and_angle_included():
+def _web(monkeypatch, tmp_path):
+    """Runs the case in <tmp_path>, holding web/a.test.ts and web/b.test.ts, which define the cases it names."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "a.test.ts").write_text(WEB_A)
+    (tmp_path / "web" / "b.test.ts").write_text(WEB_B)
+
+
+def test_4907_ids_returns_a_line_holding_no_pipe_as_one_whole_id_spaces_and_angle_included(monkeypatch, tmp_path):
     covering_tests = importlib.import_module("veri.covering_tests")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "backend" / "src" / "routes").mkdir(parents=True)
+    (tmp_path / "backend" / "src" / "routes" / "admin-externos.test.ts").write_text(
+        "describe('GET /admin/externos', () => {\n  it('?q= answers a full page', () => {});\n});\n")
     spaced = "backend/src/routes/admin-externos.test.ts::GET /admin/externos > ?q= answers a full page"
 
     assert covering_tests.ids(spaced, {"backend/src/routes/admin-externos.test.ts"}) == [spaced]
 
 
-def test_4907_ids_splits_a_line_on_space_pipe_space_into_whole_ids():
+def test_4907_ids_splits_a_line_on_space_pipe_space_into_whole_ids(monkeypatch, tmp_path):
     covering_tests = importlib.import_module("veri.covering_tests")
+    _web(monkeypatch, tmp_path)
     a = "web/a.test.ts::GET /a > answers a page"
     b = "web/b.test.ts::POST /b > refuses an empty body"
 
@@ -87,8 +105,9 @@ def test_4907_ids_splits_a_line_on_space_pipe_space_into_whole_ids():
 
 
 @pytest.mark.parametrize("pipe", ["  | ", "  |  "])
-def test_4907_ids_strips_the_extra_spaces_around_a_pipe_from_each_id(pipe):
+def test_4907_ids_strips_the_extra_spaces_around_a_pipe_from_each_id(pipe, monkeypatch, tmp_path):
     covering_tests = importlib.import_module("veri.covering_tests")
+    _web(monkeypatch, tmp_path)
     a = "web/a.test.ts::GET /a > answers a page"
     b = "web/b.test.ts::POST /b > refuses an empty body"
 
@@ -100,8 +119,9 @@ def test_4907_ids_strips_the_extra_spaces_around_a_pipe_from_each_id(pipe):
     ("web/a.test.ts::GET /a > answers | web/z.test.ts::GET /z > answers", "COVERING_TESTS: web/z.test.ts is not tracked"),
     ("", "COVERING_TESTS: holds no id"),
 ])
-def test_4907_ids_still_refuses_more_than_most_an_untracked_path_or_an_empty_line(line, refusal):
+def test_4907_ids_still_refuses_more_than_most_an_untracked_path_or_an_empty_line(line, refusal, monkeypatch, tmp_path):
     covering_tests = importlib.import_module("veri.covering_tests")
+    _web(monkeypatch, tmp_path)
 
     with pytest.raises(ValueError) as refused:
         covering_tests.ids(line, {"web/a.test.ts"})
