@@ -341,15 +341,17 @@ def test_4033_every_inner_call_in_the_ordered_list_is_a_script_sub_step_2s_secon
     assert [name for name in pr_finish.CALLS if "$S/" + name not in second_block()] == []
 
 
-@pytest.mark.parametrize("module", ["pr_finish", "pr_ready_wait"])
-def test_4033_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(finish, module):
-    calls = importlib.import_module("veri." + module).CALLS
+@pytest.mark.parametrize("module, expected", [
+    ("pr_finish", ["event.sh", "refactor-owed.sh"]),
+    ("pr_ready_wait", ["branch-suite.sh", "tick-ledger.sh", "ledger-steps.sh", "tick-issue-criterion.sh", "event.sh",
+                       "metrics.sh", "push-branch.sh", "pr-ready.sh", "wait-ci.sh"]),
+])
+def test_4033_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(finish, module, expected):
     code, out, err, fake = finish(module=module)
 
     made = [name for name in fake.names() if name not in ("git", "gh")]
-    assert code == 0 and set(made) == set(calls)
-    firsts = [made.index(name) for name in calls]
-    assert firsts == sorted(firsts)
+    assert code == 0
+    assert list(dict.fromkeys(made)) == expected
 
 
 def _pid(finish, text):
