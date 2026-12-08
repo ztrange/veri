@@ -374,6 +374,14 @@ def _red(revise):
     (revise.wt / ".tdd" / "verify-red.reason").write_text(REASON)
 
 
+def _covered(revise):
+    """The worktree's test files defining the cases the HOLDS reports' COVERING_TESTS: lines name."""
+    (revise.wt / "tests").mkdir()
+    (revise.wt / "tests" / "test_b.py").write_text("def test_two():\n    pass\n")
+    (revise.wt / "tests" / "test_c.py").write_text("def test_three():\n    pass\n")
+    (revise.wt / "tests" / "b.test.ts").write_text("describe('GET /b', () => {\n  it('answers two', () => {});\n});\n")
+
+
 def test_red_restores_production_gates_the_prediction_and_on_pass_records_and_resaves_red_halfs_wait(revise):
     """PRD 038.9 criteria 1, 4, 5: REVISE.md sub-steps 3-5 for red, red-half's record not needed. The test checked,
     recorded and saved is RED_REPORT's tests/test_b.py, which develop-red.out and the revise report both name."""
@@ -577,6 +585,7 @@ def test_5042_a_holds_revise_pins_its_covering_ids_whatever_a_missing_reroute_ad
     """The ids a HOLDS revise names are the pin's: a `missing` reroute's added case neither replaces them nor adds a
     --missing-test."""
     _red(revise)
+    _covered(revise)
     _missing_reroute(revise, "FAILS")
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=HOLDS_REPORT),
                                   argv=("12", "red"), missing=("red-half",))
@@ -602,11 +611,12 @@ def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering
     tracked ids its `COVERING_TESTS:` line names, each its own argument with its spaces; no restore-production.sh
     after the revise leaf, and no TEST_PATH: of that report (a revise red report never carries one)."""
     _red(revise)
+    _covered(revise)
     first = revise(fake=Fake({("wait-leaf.sh", "revise-red-1"): (3, "")}, report=RED_REPORT),
                    argv=("12", "red"), missing=("red-half",))[0]
     report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: HOLDS") \
-        + "COVERING_TESTS: tests/test_b.py::GET /b > answers two | tests/test_c.py::test_three\n"
-    tracked = "tests/test_b.py\ntests/test_c.py\nveri/thing.py\n"
+        + "COVERING_TESTS: tests/b.test.ts::GET /b > answers two | tests/test_c.py::test_three\n"
+    tracked = "tests/b.test.ts\ntests/test_c.py\nveri/thing.py\n"
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, tracked),
                                              ("wait-leaf.sh", "verdict-pin"): (3, "")}, report=report),
                                   argv=("12", "red"), missing=("red-half",))
@@ -614,7 +624,7 @@ def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering
     assert (first, fake.launched()) == (3, ["verdict-pin"]), (code, out, err)
     assert "restore-production.sh" not in fake.names()
     words = list(fake.call("detach-leaf.sh")[1])
-    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::GET /b > answers two",
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/b.test.ts::GET /b > answers two",
                                               "tests/test_c.py::test_three"]
 
 
@@ -627,6 +637,7 @@ def test_4770_a_holds_steps_red_revise_after_its_verify_pin_reject_restores_noth
     """PRD 044.2: a step whose own develop-red.out says `AGAINST_UNMODIFIED: HOLDS` names no TEST_PATH:, so its red
     revise restores no production file at any attempt, and a verify-pin REJECT launches attempt 2 on REVISE_BUDGET."""
     _red(revise)
+    _covered(revise)
     (revise.wt / ".tdd" / "verify-pin.reason").write_text("VERDICT: REJECT\nthe covering ids miss the criterion\n")
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
                                              ("wait-leaf.sh", "verdict-pin"): (1, ""),
@@ -641,6 +652,7 @@ def test_4770_a_holds_steps_red_revise_whose_verify_pin_passes_records_the_pass_
     """PRD 044.2: a HOLDS step's red revise wrote no test, so its verify-pin PASS is recorded with no TEST_PATH: the
     verify-revised comment posted and red-half's wait re-saved at verdict-pin, exit 0."""
     _red(revise)
+    _covered(revise)
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=HOLDS_REPORT),
                                   argv=("12", "red"), missing=("red-half",))
 
@@ -657,6 +669,7 @@ def test_4779_a_revised_holds_runs_the_holds_step_gate_on_the_steps_start_before
     """CY425, PRD 044 D9: a revised red answering HOLDS goes through holds-step.sh, the same empty-diff gate a first-try
     HOLDS does, over the step's start and its COVERING_TESTS: ids, before verdict-pin."""
     _red(revise)
+    _covered(revise)
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=HOLDS_REPORT),
                                   argv=("12", "red"), missing=("red-half",))
 
@@ -672,6 +685,7 @@ def test_4779_a_revised_holds_gates_against_the_steps_start_not_the_head_an_earl
     holds-step.sh gates against the step's start (the HEAD its Red leaf launched on), so that test is a diff it refuses,
     never the HEAD this revise leaf launched on."""
     _red(revise)
+    _covered(revise)
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
                                              ("git", "rev-parse"): (0, HEAD_SHA + "\n")}, report=HOLDS_REPORT),
                                   argv=("12", "red"), missing=("red-half",))
@@ -683,6 +697,7 @@ def test_4779_a_revised_holds_whose_worktree_differs_from_its_launch_head_stops_
     """CY425: holds-step.sh exit 2 (the revise leaf edited a file, or a case never ran) bails: no verdict-pin, so a
     production edit is never retired uncommitted on verify-pin's word."""
     _red(revise)
+    _covered(revise)
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
                                              ("holds-step.sh", None): (2, "")}, report=HOLDS_REPORT),
                                   argv=("12", "red"), missing=("red-half",))
@@ -695,6 +710,7 @@ def test_4779_a_revised_holds_whose_covering_case_fails_spends_the_attempt_and_l
     """CY425: holds-step.sh exit 1 (a named case fails) is a REJECT spending the attempt, its reason the failing gate:
     no verdict-pin, attempt 2 launched on REVISE_BUDGET."""
     _red(revise)
+    _covered(revise)
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
                                              ("holds-step.sh", None): (1, ""),
                                              ("wait-leaf.sh", "revise-red-2"): (3, "")}, report=HOLDS_REPORT),
