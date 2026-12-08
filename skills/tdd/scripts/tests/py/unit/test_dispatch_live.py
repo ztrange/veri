@@ -41,3 +41,26 @@ def test_5027_occupants_is_none_when_lsof_gives_no_clean_answer(dispatch_live, t
 ], ids=["only-dispatchs-own-pid", "exit-1-silent", "no-worktree"])
 def test_5027_occupants_is_empty_when_only_dispatch_itself_or_nothing_is_inside(dispatch_live, tmp_path, name, run):
     assert dispatch_live.occupants(str(tmp_path / name), run=run) == []
+
+
+def test_issue_states_retries_a_connection_reset_page_and_returns_the_states_issue_5378(monkeypatch):
+    dispatch = importlib.import_module("veri.dispatch")
+    world = importlib.import_module("veri.dispatch_live").World()
+    pages = [
+        subprocess.CompletedProcess([], 1, "", 'Get "https://api.github.com/repos/o/r/issues?state=all&per_page=100'
+                                              '&page=1": read tcp 192.168.1.2:50000->140.82.112.6:443: '
+                                              'read: connection reset by peer\n'),
+        subprocess.CompletedProcess([], 0, '[{"number": 7, "state": "open"}, {"number": 8, "state": "closed"}]', ""),
+        subprocess.CompletedProcess([], 0, "[]", ""),
+    ]
+    monkeypatch.setenv("VERI_GH_DRIVER", "rest")
+    monkeypatch.setenv("VERI_DISPATCH_RETRY_SLEEP", "0")
+    monkeypatch.setattr(dispatch, "_reads", {})
+    monkeypatch.setattr(dispatch.github, "gh_api", lambda path, stderr=None: pages.pop(0))
+
+    try:
+        states = world.issue_states(["7", "8"])
+    except dispatch.watch_runs.QueueUnreadable as failure:
+        states = str(failure)
+
+    assert states == {"7": "OPEN", "8": "CLOSED"}
