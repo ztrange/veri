@@ -16,14 +16,6 @@ USAGE = b"usage: build-develop-prompt.sh " + WANT_PHASES + b" <issue-spec-file> 
 NAMED_REVISABLE = {"expand", "beside", "migrate", "contract-a", "contract-b", "rebase"}
 
 
-def _sans_missing(text):
-    return text.replace(b"red-missing|", b"") if isinstance(text, bytes) else text.replace("red-missing|", "")
-
-
-def _refusal(code, out, err):
-    return (code, out, _sans_missing(err))
-
-
 def want_revise(module):
     assert NAMED_REVISABLE <= set(module.REVISABLE_PHASES)
     return "|".join(module.REVISABLE_PHASES)
@@ -58,7 +50,7 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
                  ["revise", "diff", s, "s", "c", r]):
         code = build_develop_prompt.main(argv)
-        results[tuple(argv)] = _refusal(code, *capsysbinary.readouterr())
+        results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
     assert results == {
         (): (2, b"", USAGE),
@@ -82,7 +74,7 @@ def test_main_refuses_an_unknown_phase_to_revise_with_exit_2_naming_every_phase_
 
     code = build_develop_prompt.main(["revise", "bogus", str(spec), "s", "c", str(reason)])
 
-    assert _refusal(code, *capsysbinary.readouterr()) == (
+    assert (code, *capsysbinary.readouterr()) == (
         2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' "
         b"(want " + want_revise(build_develop_prompt).encode() + b")\n" + USAGE)
 
@@ -186,7 +178,7 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     results = {}
     for argv in expected:
         code = build_develop_prompt.main(list(argv))
-        results[argv] = _refusal(code, *capsysbinary.readouterr())
+        results[argv] = (code, *capsysbinary.readouterr())
 
     complete = [("red", s, "s", "c"), ("cover", s, "s", "c"), ("transform", s, "s", "c"),
                 ("diff", s, "s", "c", "f"), ("refactor", s, "s", "c", "t", r), ("structural", s, "s", "c", "t"),
@@ -206,7 +198,7 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     assert results == expected
     assert ignored == {argv: (0, True, True) for argv in complete}
     assert type(build_develop_prompt.PHASES) is tuple
-    assert _sans_missing("|".join(build_develop_prompt.PHASES).encode()) == PHASES
+    assert "|".join(build_develop_prompt.PHASES).encode() == PHASES
     assert set(build_develop_prompt.REVISE_PHASES) == {"red", "green", "refactor", "transform", "diff"}
 
 
@@ -237,7 +229,7 @@ def test_main_refuses_a_spent_then_a_budget_that_is_not_a_whole_string_non_negat
     results = {}
     for argv in expected:
         code = no_prompts.main(list(argv))
-        results[argv] = _refusal(code, *capsysbinary.readouterr())
+        results[argv] = (code, *capsysbinary.readouterr())
 
     assert results == expected
 
@@ -1597,7 +1589,7 @@ def test_cli_unknown_phase_with_no_further_arguments_exits_2_names_the_phase_on_
         run_cli, build_develop_prompt):
     code, out, err = run_cli(build_develop_prompt, ["bogus"])
 
-    assert _refusal(code, out, err) == (
+    assert (code, out, err) == (
         2, "", "build-develop-prompt.sh: unknown phase 'bogus' (want " + WANT_PHASES.decode() + ")\n" + USAGE.decode())
 
 
