@@ -58,7 +58,7 @@ def main(argv):
 
 def repair(n, wt):
     base = fused_step.branch_base("1", wt, n)
-    _, log, _ = fused.run_script("git", "log", base + "..HEAD")
+    _, log, _ = fused.run_script("git", "log", "--format=%s", base + "..HEAD", cwd=wt)
     if log.split("\n").count(SUBJECT) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
         fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file",
                    REASON, cwd=wt)
