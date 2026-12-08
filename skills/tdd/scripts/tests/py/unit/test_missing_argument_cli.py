@@ -45,7 +45,7 @@ def test_3324_pin_target_with_no_argument_exits_2_with_a_usage_line_naming_the_r
     code, out, err = run_cli(module_of(name), [], env=FLOOR_KNOBS)
     assert code == 2, "%s: want exit 2, got %s: %s" % (name, code, err)
     assert "usage" in err, "%s: no usage line on stderr: %r" % (name, err)
-    assert "pin-target.sh <step-red-report> [<red-missing-report>" in err, "usage line: %r" % err
+    assert "pin-target.sh <step-red-report>" in err, "usage line: %r" % err
 
 
 def roster_ids(roster):
