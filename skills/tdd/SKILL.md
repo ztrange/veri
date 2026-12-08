@@ -388,7 +388,7 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
 
 **Before the ledger is written, each candidate step is checked against the before-state.** A step planned as a Red/Green behaviour change whose test would already pass there is never written as its own Red/Green step: it is dropped when the behaviour already holds before the run, or folded into the earlier step that makes it hold (below). This does not cover a deliberate already-holding step (below) or a `⟦replaces-case⟧` step, whose new case passes on the before-state by design.
 
-**Each candidate step is checked against the earlier steps' tests too, including the case a missing reroute would add.** A step whose behaviour an earlier step's test already covers is folded into that earlier step, never kept as a separate step.
+**Each candidate step is checked against the earlier steps' tests too.** A step whose behaviour an earlier step's test already covers is folded into that earlier step, never kept as a separate step.
 
 **One step never both renames a pytest, Go or JS case and changes its body.** Work that does both is planned as two steps: the body amended under the old name first, then the rename with the body otherwise unchanged (#2594).
 
