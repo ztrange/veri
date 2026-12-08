@@ -23,9 +23,16 @@ def ids(line, tracked, root=""):
         path, _, case = found_id.partition("::")
         if path not in tracked:
             raise ValueError("COVERING_TESTS: %s is not tracked" % path)
-        if case_kind(found_id) and not defines(os.path.join(root, path), case):
+        if undefined_case(found_id, root):
             raise ValueError("COVERING_TESTS: %s does not define %s" % (path, case))
     return found
+
+
+def undefined_case(test_id, root=""):
+    """True when <test_id> is a `<path>::<case>` whose path case_reader reads (case_kind) and whose file, under
+    <root>, does not define its case."""
+    path, _, case = test_id.partition("::")
+    return bool(case_kind(test_id)) and not defines(os.path.join(root, path), case)
 
 
 def case_kind(test_id):
