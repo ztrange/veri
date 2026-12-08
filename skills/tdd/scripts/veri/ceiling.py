@@ -215,10 +215,17 @@ def idle_fast(ceiling):
     return round(clock() - began)
 
 
+def load_timeouts_module():
+    """The leg's load_timeouts module, which reads the load file; it lives in tests/leg/ (LEG), which this puts on
+    sys.path, as main does."""
+    sys.path.append(LEG)
+    import load_timeouts
+    return load_timeouts
+
+
 def forget_lowering():
     """Removes VERI_TEST_LOAD_FILE, the T a load timeout lowered (PRD 036.7 LO6): a fresh measurement is the only thing
     in veri that raises it back. One it cannot remove is one stderr line naming it."""
-    from leg_budget import load_timeouts_module
     load_timeouts = load_timeouts_module()
     try:
         os.remove(load_timeouts.load_path())

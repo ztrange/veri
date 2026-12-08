@@ -645,7 +645,7 @@ How veri's own suite runs (`make test`, `make unit`, `make profile`): what the p
 - `PINNED_TMPDIR`: the TMPDIR the pytest leg pins before it starts, and a directory run-conductor's free-space check reads.
 
 ## ceiling
-- `LEG`: the path of `skills/tdd/scripts/tests/leg/`, the pytest leg's directory, which `leg_budget` puts on sys.path to load `load_timeouts`.
+- `load_timeouts_module()`: the leg's `load_timeouts` module, `tests/leg/` (the pytest leg's directory) put on sys.path first.
 - `record_path()`: the ceiling record, `~/.veri-test-ceiling` (`VERI_TEST_CEILING_FILE`); the pytest leg reads its line 1 as T.
 - `cap_path()`: the cap file, `~/.veri-test-cap` (`VERI_TEST_CAP_FILE`). `read_cap()`: `(cap, complaint)`, the cap the human set on its line 1, or no cap and a one-line complaint for a file it cannot use; the pytest leg lowers T to it.
 - `read_idle(tier)`: the seconds of the record's `idle <tier> <seconds>` line, the tier's idle duration, or None when there is no such line or the record cannot be read; `timed-test-run.sh` journals a `test-stretch` event past twice it (PRD 036.10).
@@ -660,7 +660,6 @@ How veri's own suite runs (`make test`, `make unit`, `make profile`): what the p
 
 ## leg_budget
 - `budget(say=True)`: `(T, its source)`: `capacity` narrowed to the unexpired lane entries' summed needs, never below 2. `capacity(say=True)`: `(C, its source)`: C0 lowered to the cap file's line 1 and the load file's T, where C0 is the ceiling record's line 1, else the physical cores on macOS and the affinity count elsewhere, never below 2.
-- `load_timeouts_module()`: the leg's `load_timeouts` module, `tests/leg/` put on sys.path first.
 
 # Target suites and tiers
 

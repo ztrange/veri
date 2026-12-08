@@ -10,6 +10,7 @@ import sys
 from datetime import datetime
 
 import budget_entries
+import ceiling
 import event_log
 import full_run_lock
 import github
@@ -262,7 +263,7 @@ class World:
         """(time, old T, new T, cases) of the lowering on record in VERI_TEST_LOAD_FILE (PRD 036.7), read for the
         t-lowered notice and, from T's floor, the N lowering (PRD 036.8); None when the file is absent, unreadable
         or holds less than those four."""
-        load_timeouts = leg_budget.load_timeouts_module()
+        load_timeouts = ceiling.load_timeouts_module()
         try:
             with open(load_timeouts.load_path()) as f:
                 lines = f.read().splitlines()

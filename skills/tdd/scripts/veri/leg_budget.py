@@ -5,16 +5,7 @@ import subprocess
 import sys
 
 import budget_entries
-from ceiling import LEG, cap_path, read_cap, record_path
-
-
-def load_timeouts_module():
-    """The leg's load_timeouts module, which reads the load file; it lives in tests/leg/ (ceiling.LEG), which this puts
-    on sys.path, as ceiling.main does."""
-    if LEG not in sys.path:
-        sys.path.append(LEG)
-    import load_timeouts
-    return load_timeouts
+from ceiling import cap_path, load_timeouts_module, read_cap, record_path
 
 
 def budget(say=True):
