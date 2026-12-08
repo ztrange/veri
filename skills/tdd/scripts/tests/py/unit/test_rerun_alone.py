@@ -427,7 +427,7 @@ def test_a_target_matching_under_two_packages_and_node_modules_is_not_flaked_by_
 
     code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
 
-    assert code in (1, 2)
+    assert code == 1, err
     events = tmp_path / ".tdd" / "events.jsonl"
     assert not events.exists() or "suite-flake" not in events.read_text()
     assert [t for t in targets(fake) if "node_modules" in t] == []
