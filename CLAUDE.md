@@ -95,7 +95,7 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   | `VERI_TEST_QUALITY_FIXES` | cost: the test-quality steps one run may add: a weak test is not a rejected product | 1 |
   | `VERI_QUALITY_REPAIRS` | the `⟦quality-repair⟧` steps a red strengthened test's `POSSIBLE-BUG:` lines may append per run: a possible production bug is not a weak test | 1 |
   | `VERI_SURROUND_MUTANTS` | the mutants a legacy region owes: a missing mutant is not a rejected product | 5 |
-  | `VERI_BRANCH_REPAIRS` | the repair steps `verify-branch` may append per run: a rejected branch is not a stuck leaf or a missing verdict | 1 |
+  | `VERI_BRANCH_REPAIRS` | the `verify-branch` rounds that may append repair steps per run: a rejected branch is not a stuck leaf or a missing verdict | 1 |
   | `VERI_DEVIATION_BUDGET` | deviations: proceeding past a whitelisted rule the adjudicator waived (ADR-0037) | 1 |
   | `VERI_TRANSIENT_RETRIES` | transient `system` bails resumed without spending the resume, per run | 3 |
 
