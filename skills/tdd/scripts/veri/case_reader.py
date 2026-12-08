@@ -189,10 +189,13 @@ def cut_prefix(case):
 def js_title_pattern(case):
     prefix = cut_prefix(case)
     gap = "(?:(?!\\1).)*"
+
+    def literal(part):
+        return re.escape(part).replace("'", r"\\?'")
     if prefix is not None:
         title = "(%s%s)" % (re.escape(prefix), gap)
     else:
-        title = "(%s)" % gap.join(re.escape(part) for part in re.split(r"…|\.\.\.", case))
+        title = "(%s)" % gap.join(literal(part) for part in re.split(r"…|\.\.\.", case))
     return re.compile(CALL + r"(['\"])" + title + r"\1")
 
 

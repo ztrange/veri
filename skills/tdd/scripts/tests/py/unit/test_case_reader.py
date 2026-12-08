@@ -337,3 +337,11 @@ def test_file_defines_5224_still_misses_a_commented_out_js_title_after_a_lone_do
         'const s = "x";\n')
 
     assert case_reader.file_defines(str(tmp_path / "rxdq.spec.ts"), "T") is False
+
+
+def test_live_titles_5381_resolves_a_case_named_unescaped_against_a_single_quoted_title_holding_an_escaped_quote():
+    case_reader = importlib.import_module("veri.case_reader")
+
+    assert case_reader.live_titles(
+        "records one demerit against that transfer's previous owner",
+        "it('records one demerit against that transfer\\'s previous owner', () => {});") != []
