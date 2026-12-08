@@ -820,7 +820,6 @@
 | VP18 | Check 3's REJECT list has a bullet for a test failing on an incidental error: its only observable is that something throws or exits non-zero, with no assertion on which error or on the behaviour, unless that specific error is what the criterion names. | A pin like this survives its mutation check today and is disarmed by any later change to the throw (#2506). |
 | VP21 | Check 2: the named tests together assert the criterion's observable outcome; a test that runs the code without asserting the outcome, or asserts a neighbouring behaviour, does not cover it. (Check 2.) | PRD 044 D1: coverage is the one question. |
 | VP22 | When the spec has `## Bug`, the `_verify-red-bug.md` fragment reaches the pin phase, and coverage means the tests assert the bug's *Expected*. | PRD 044 D14. |
-| VP23 | When the prompt carries a `missing` reroute's `MISSING_TEST:` behaviour, check 2 (coverage) judges the named case against that behaviour, not the step's whole criterion, which the step's own Red case covers. | A case added for one behaviour cannot cover the step's whole criterion, so judging it against the criterion rejects every such case (#5032). |
 
 ## skills/tdd/scripts/prompts/verify-surround.md
 
