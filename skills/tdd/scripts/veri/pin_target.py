@@ -3,7 +3,6 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import sys
 
 USAGE = "usage: pin-target.sh <step-red-report>"
-AGAINST_UNMODIFIED = "AGAINST_UNMODIFIED"
 
 
 def _fields(path):
@@ -15,7 +14,7 @@ def _fields(path):
         text = last
     fields = {}
     for line in text.splitlines():
-        for key, value in report_read(line, ["TEST_PATH", "TARGET_TEST", AGAINST_UNMODIFIED]).items():
+        for key, value in report_read(line, ["TEST_PATH", "TARGET_TEST"]).items():
             fields.setdefault(key, value)
     return fields
 
