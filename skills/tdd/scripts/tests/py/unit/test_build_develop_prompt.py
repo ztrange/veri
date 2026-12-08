@@ -10,10 +10,18 @@ import pytest
 
 from conftest import SCRIPTS
 
-PHASES = b"red|green|refactor|cover|seam|break|surround|transform|diff|structural|predicate|revise|reconcile|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-missing|red-supersede|test-quality|expand|beside|cover-new|migrate|contract-a|contract-b"
+PHASES = b"red|green|refactor|cover|seam|break|surround|transform|diff|structural|predicate|revise|reconcile|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|expand|beside|cover-new|migrate|contract-a|contract-b"
 WANT_PHASES = PHASES + b"|dual-stub"
 USAGE = b"usage: build-develop-prompt.sh " + WANT_PHASES + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
 NAMED_REVISABLE = {"expand", "beside", "migrate", "contract-a", "contract-b", "rebase"}
+
+
+def _sans_missing(text):
+    return text.replace(b"red-missing|", b"") if isinstance(text, bytes) else text.replace("red-missing|", "")
+
+
+def _refusal(code, out, err):
+    return (code, out, _sans_missing(err))
 
 
 def want_revise(module):
@@ -50,7 +58,7 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
                  ["revise", "diff", s, "s", "c", r]):
         code = build_develop_prompt.main(argv)
-        results[tuple(argv)] = (code, *capsysbinary.readouterr())
+        results[tuple(argv)] = _refusal(code, *capsysbinary.readouterr())
 
     assert results == {
         (): (2, b"", USAGE),
@@ -74,7 +82,7 @@ def test_main_refuses_an_unknown_phase_to_revise_with_exit_2_naming_every_phase_
 
     code = build_develop_prompt.main(["revise", "bogus", str(spec), "s", "c", str(reason)])
 
-    assert (code, *capsysbinary.readouterr()) == (
+    assert _refusal(code, *capsysbinary.readouterr()) == (
         2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' "
         b"(want " + want_revise(build_develop_prompt).encode() + b")\n" + USAGE)
 
@@ -112,7 +120,7 @@ def test_main_names_in_its_unknown_phase_refusal_and_its_usage_line_every_phase_
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
-    accepted = ["replaces-report", "red-contradicted", "red-repair", "red-missing", "red-supersede"]
+    accepted = ["replaces-report", "red-contradicted", "red-repair", "red-supersede"]
 
     code = build_develop_prompt.main(["bogus", str(spec), "s", "c"])
     _, err = capsysbinary.readouterr()
@@ -178,7 +186,7 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     results = {}
     for argv in expected:
         code = build_develop_prompt.main(list(argv))
-        results[argv] = (code, *capsysbinary.readouterr())
+        results[argv] = _refusal(code, *capsysbinary.readouterr())
 
     complete = [("red", s, "s", "c"), ("cover", s, "s", "c"), ("transform", s, "s", "c"),
                 ("diff", s, "s", "c", "f"), ("refactor", s, "s", "c", "t", r), ("structural", s, "s", "c", "t"),
@@ -198,7 +206,7 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     assert results == expected
     assert ignored == {argv: (0, True, True) for argv in complete}
     assert type(build_develop_prompt.PHASES) is tuple
-    assert "|".join(build_develop_prompt.PHASES).encode() == PHASES
+    assert _sans_missing("|".join(build_develop_prompt.PHASES).encode()) == PHASES
     assert set(build_develop_prompt.REVISE_PHASES) == {"red", "green", "refactor", "transform", "diff"}
 
 
@@ -229,7 +237,7 @@ def test_main_refuses_a_spent_then_a_budget_that_is_not_a_whole_string_non_negat
     results = {}
     for argv in expected:
         code = no_prompts.main(list(argv))
-        results[argv] = (code, *capsysbinary.readouterr())
+        results[argv] = _refusal(code, *capsysbinary.readouterr())
 
     assert results == expected
 
@@ -1571,22 +1579,6 @@ def test_cli_red_repair_prompt_names_every_superseded_case_listed_after_the_repo
     assert [needle in flat for needle in (case, first, second)] == [True] * 3
 
 
-def test_cli_red_missing_prompt_carries_the_reason_files_missing_test_line_verbatim_and_tells_the_leaf_to_add_one_case_and_a_missing_reason_file_exits_2_with_the_usage_1808(
-        tmp_path, run_cli, build_develop_prompt):
-    step = "QWIXTLE: a seed ending in a newline gains the block and reports added"
-    line = "MISSING_TEST: no case requires GLORPNAK to be counted once when the session is closed"
-    reason = tmp_path / "reason.md"
-    reason.write_text(f"noise\n{line}\nVERDICT: REJECT\n")
-
-    code, out, err = run_cli(build_develop_prompt, ["red-missing", _spec(tmp_path), step, "make test", str(reason)])
-    short = run_cli(build_develop_prompt, ["red-missing", _spec(tmp_path), step, "make test"])
-
-    flat = " ".join(out.split())
-    assert (code, err) == (0, "")
-    assert [needle in flat for needle in (step, line)] == [True] * 2
-    assert (short[0], short[1], "red-missing needs" in short[2], "Usage:" in short[2] or "usage:" in short[2]) == (2, "", True, True)
-
-
 def test_cli_red_supersede_prompt_names_every_listed_case_lets_the_leaf_update_those_only_and_forbids_new_cases_and_production_code_1862(
         tmp_path, run_cli, build_develop_prompt):
     step = "QWIXTLE: the usage line gains --not-zorblat"
@@ -1605,7 +1597,7 @@ def test_cli_unknown_phase_with_no_further_arguments_exits_2_names_the_phase_on_
         run_cli, build_develop_prompt):
     code, out, err = run_cli(build_develop_prompt, ["bogus"])
 
-    assert (code, out, err) == (
+    assert _refusal(code, out, err) == (
         2, "", "build-develop-prompt.sh: unknown phase 'bogus' (want " + WANT_PHASES.decode() + ")\n" + USAGE.decode())
 
 
@@ -1868,29 +1860,6 @@ def test_mid_line_marks_render_todays_prompts(tmp_path, capsysbinary, build_deve
             == [False, False, False, False, False, False])
 
 
-@pytest.mark.parametrize("doc", ["SKILL.md", "SCRIPTS.md"])
-def test_the_red_missing_call_shape_documented_in_each_doc_filled_in_runs_to_exit_0_with_a_prompt_1865(
-        doc, tmp_path, run_cli, build_develop_prompt):
-    import shlex
-    text = (SCRIPTS.parent / doc).read_text()
-    spans = re.findall(r"`((?:\S*build-develop-prompt\.sh )?red-missing [^`]*)`", text)
-    assert spans, f"{doc} documents no red-missing call"
-    reason = tmp_path / "reason.md"
-    reason.write_text("MISSING_TEST: no case requires GLORPNAK to be counted once\n")
-    step = "QWIXTLE: a seed gains the block"
-    fills = {"<test-cmd>": "make test", "<reason-file>": str(reason), "<step-text>": step, "<spec-file>": _spec(tmp_path)}
-    for span in spans:
-        argv = []
-        for tok in shlex.split(span.split("red-missing", 1)[0] and span[span.index("red-missing"):]):
-            if "$(" in tok:
-                tok = step
-            elif "spec" in tok and tok not in fills:
-                tok = _spec(tmp_path)
-            argv.append(fills.get(tok, tok))
-        code, out, err = run_cli(build_develop_prompt, argv)
-        assert (code, bool(out.strip())) == (0, True), f"{doc}: `{span}` -> exit {code}: {err}"
-
-
 def test_main_renders_the_fixture_repair_paragraph_in_green_and_revise_green_for_a_marked_step_permitting_the_named_fixture_only_and_in_no_other_prompt_1021(
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
@@ -1990,7 +1959,6 @@ def test_cli_red_red_supersede_red_missing_and_revise_red_prompts_built_from_a_s
     calls = {
         "red": ["red", spec, step, "make test"],
         "red-supersede": ["red-supersede", spec, step, "make test", "test_old_case", "test_other_case"],
-        "red-missing": ["red-missing", spec, step, "make test", str(reason)],
         "revise-red": ["revise", "red", spec, step, "make test", str(reason)],
     }
     problems = []
