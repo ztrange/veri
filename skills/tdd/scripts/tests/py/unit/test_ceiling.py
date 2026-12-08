@@ -442,3 +442,14 @@ def test_5377_forget_lowering_called_without_main_removes_the_load_file(monkeypa
     ceiling.forget_lowering()
 
     assert not ceiling.os.path.exists(load)
+
+
+def test_5377_forget_lowering_called_without_main_and_no_load_file_is_silent(monkeypatch, capsys):
+    leg = ceiling.os.path.realpath(ceiling.LEG)
+    monkeypatch.setattr(ceiling.sys, "path", [p for p in ceiling.sys.path if ceiling.os.path.realpath(p) != leg])
+    monkeypatch.delitem(ceiling.sys.modules, "load_timeouts", raising=False)
+    assert not ceiling.os.path.exists(ceiling.os.environ["VERI_TEST_LOAD_FILE"])
+
+    ceiling.forget_lowering()
+
+    assert capsys.readouterr() == ("", "")
