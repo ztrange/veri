@@ -695,7 +695,9 @@ def test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_append
 
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+    log = ("test: a pawl clicks (#12)\nfeat: a gear turns (#12)\ntest: a gear turns (#12)\n"
+           "plan: verify-branch repair step\nfeat: a gear meshes (#12)\ntest: a gear meshes (#12)\n")
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, log, "")
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
