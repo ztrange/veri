@@ -1,0 +1,2 @@
+### `case_reader.live_titles` resolves a case named unescaped against a backtick-quoted JS/TS title holding an escaped backtick: `live_titles("uses `x` here", "it(`uses \`x\` here`, () => {});")` returns a non-empty list ⟦added⟧ ⟦criterion 2⟧
+- test-only | each `test_live_titles_5381_*` case repeats `case_reader = importlib.import_module("veri.case_reader")`, a pattern earlier steps set up, and it is under the 3-line Duplicated Code bar
