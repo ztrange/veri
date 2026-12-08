@@ -1200,6 +1200,18 @@ def test_a_rate_limit_marker_wins_over_a_transient_one(github):
     assert github.refusal_kind("HTTP 503 and then: rate limit exceeded") == "rate-limit"
 
 
+def test_a_network_level_failure_mid_read_is_transient_5378(github):
+    url = 'Get "https://api.github.com/repos/o/r/issues?state=all&per_page=100&page=7": '
+    texts = [
+        url + "read tcp 192.168.1.2:50000->140.82.112.6:443: read: connection reset by peer",
+        url + "dial tcp 140.82.112.6:443: i/o timeout",
+        url + "net/http: TLS handshake timeout",
+        url + "unexpected EOF",
+    ]
+
+    assert [github.refusal_kind(text) for text in texts] == ["transient"] * 4
+
+
 @pytest.mark.parametrize("answer, detail, kind", [
     ("", "API rate limit exceeded", "rate-limit"),
     ("API rate limit exceeded", "", "rate-limit"),

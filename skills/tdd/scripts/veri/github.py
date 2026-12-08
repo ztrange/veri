@@ -79,13 +79,21 @@ class NoAnswer(Exception):
 
 _RATE_LIMIT_MARKERS = ("rate limit",)
 _RATE_LIMIT_HEADERS = ("retry-after", "x-ratelimit-remaining: 0")
-_TRANSIENT_MARKERS = ("HTTP 5", "error connecting to api.github.com")
+_TRANSIENT_MARKERS = (
+    "HTTP 5",
+    "error connecting to api.github.com",
+    "connection reset by peer",
+    "i/o timeout",
+    "TLS handshake timeout",
+    "unexpected EOF",
+)
 
 
 def refusal_kind(text):
     """What kind of refusal gh's stderr <text> describes: "rate-limit" (the words `rate limit`, or a
-    Retry-After or exhausted X-RateLimit-Remaining header), "transient" (an HTTP 5xx, or no connection
-    to api.github.com), else "refused". A rate limit outranks a transient marker in the same text."""
+    Retry-After or exhausted X-RateLimit-Remaining header), "transient" (an HTTP 5xx, no connection
+    to api.github.com, or a connection reset, timed out or cut off mid-read), else "refused". A rate
+    limit outranks a transient marker in the same text."""
     lowered = text.lower()
     if any(m in text for m in _RATE_LIMIT_MARKERS) or any(m in lowered for m in _RATE_LIMIT_HEADERS):
         return "rate-limit"
