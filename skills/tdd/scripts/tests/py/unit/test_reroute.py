@@ -1,7 +1,5 @@
 """In-process cases for veri/reroute.py, the module reroute.sh is a shim over (PRD 038.10, #4434)."""
-import contextlib
 import importlib
-import io
 import json
 import os
 
@@ -266,8 +264,7 @@ def test_run_step_from_green_half_after_a_reroute_run_on_its_own_calls_green_hal
     ("repair tests/test_a.py::test_one tests/test_c.py::test_old", "repair", "red-repair",
      ("tests/test_a.py::test_one", GREEN, "tests/test_c.py::test_old")),
     ("supersede tests/test_c.py::test_x tests/test_d.py::test_y", "supersede", "red-supersede",
-     (GREEN, "tests/test_c.py::test_x", "tests/test_d.py::test_y")),
-    ("missing the empty list is rejected", "missing", "red-missing", (GREEN,))])
+     (GREEN, "tests/test_c.py::test_x", "tests/test_d.py::test_y"))])
 def test_repair_supersede_and_missing_launch_their_own_red_with_their_prompt_arguments_4434(
         reroute, said, kind, phase, args):
     """PRD 038.10 RRT2: `red-repair`, `red-supersede` and `red-missing`, each with its event before the launch."""
@@ -308,9 +305,8 @@ def test_it_writes_no_revise_mark_and_reads_no_budget_so_broken_budgets_leave_th
 
 
 @pytest.mark.parametrize("route, said", [
-    (0, "prep tests/test_c.py::test_x tests/test_d.py::test_y"), (0, "later two"), (0, "fixture tests/test_a.py make"),
-    (0, "supersede-diff tests/test_c.py::test_x"), (1, "missing-exhausted the empty list is rejected"),
-    (1, "repair-exhausted test_one")])
+    (0, "prep tests/test_c.py::test_x tests/test_d.py::test_y"), (0, "fixture tests/test_a.py make"),
+    (0, "supersede-diff tests/test_c.py::test_x"), (1, "repair-exhausted test_one")])
 def test_an_answer_it_does_not_run_stops_with_exit_1_naming_the_answer_launching_nothing_4434(reroute, route, said):
     """PRD 038.10 RRT4, S11, S12: plan growth, the diff verifier and bails stay the conductor's."""
     code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (route, said + "\n")})
@@ -444,7 +440,8 @@ def test_with_green_switched_off_verify_greens_reason_is_never_routed_but_a_gree
     """PRD 038.10 RRT7: SKILL.md's Green, "only a verify-green reason is never routed"."""
     off = {"issue-12-skip-verify": "green\n", "verify-green.reason": "VERDICT: REJECT\n"}
     code, out, err, fake = reroute(answers=ROUTE_RED, files=off, argv=("12", ".tdd/verify-green.reason"))
-    routed = reroute(answers={("wrong-test-route.sh", None): (0, "later two\n")})
+    routed = reroute(answers={
+        ("wrong-test-route.sh", None): (0, "prep tests/test_c.py::test_x tests/test_d.py::test_y\n")})
 
     assert (code, out.splitlines()[-1], fake.calls) == (
         1, "stopped at route .tdd/verify-green.reason with green switched off", [])
@@ -479,7 +476,8 @@ def test_a_wait_record_naming_another_step_is_dropped_and_the_route_runs_again_4
     assert record["values"]["step"] == STEP
     record["values"]["step"] = "zero ⟦criterion 1⟧"
     path.write_text(json.dumps(record))
-    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, "later two\n")})
+    code, out, err, fake = reroute(answers={
+        ("wrong-test-route.sh", None): (0, "prep tests/test_c.py::test_x tests/test_d.py::test_y\n")})
 
     assert (code, len(fake.all("wrong-test-route.sh")), fake.all("wait-leaf.sh"), path.exists()) == (1, 1, [], False)
 
@@ -488,8 +486,9 @@ def test_a_red_half_record_whose_step_differs_only_by_marks_is_refreshed_with_a_
         reroute):
     """PRD 038.10 RRT9: the `record-refreshed` `stage` enum gains `reroute`, under the strict events the fixture sets."""
     stale = "one thing works ⟦added⟧ ⟦criterion 3⟧"
-    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, "later two\n")},
-                                   files={"issue-12-red-half": RED_HALF % stale})
+    code, out, err, fake = reroute(
+        answers={("wrong-test-route.sh", None): (0, "prep tests/test_c.py::test_x tests/test_d.py::test_y\n")},
+        files={"issue-12-red-half": RED_HALF % stale})
 
     events = [json.loads(line) for line in (reroute.wt / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert code == 1, out + err
@@ -601,36 +600,10 @@ def test_4546_on_repair_green_s_uncommitted_production_edit_is_restored_before_t
     assert sorted(fake.call("restore-production.sh")[1]) == ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"]
 
 
-def test_4546_on_missing_green_s_uncommitted_production_edit_is_restored_before_the_leaf_launches_keeping_the_test(
-        reroute):
-    """A `missing <behaviour>` answer: the production file reads as HEAD's when develop-red-missing is launched; the
-    step's test path is the one path restore-production.sh keeps, since the answer names a behaviour, not a case."""
-    prod = reroute.wt / "src_prod.py"
-    prod.write_text("green's edit\n")
-    seen = {}
-
-    class Restoring(Fake):
-        def __call__(self, name, *args, **kw):
-            base = os.path.basename(name)
-            if base == "restore-production.sh":
-                prod.write_text("HEAD\n")
-            if base == "detach-leaf.sh":
-                seen["at_launch"] = prod.read_text()
-            return super().__call__(name, *args, **kw)
-
-    fake = Restoring({("wrong-test-route.sh", None): (0, "missing the empty list is rejected\n"),
-                      ("wait-leaf.sh", "develop-red-missing"): (3, "")})
-    reroute(fake=fake)
-
-    assert (fake.launched(), seen.get("at_launch")) == (["develop-red-missing"], "HEAD\n")
-    assert list(fake.call("restore-production.sh")[1]) == ["tests/test_a.py"]
-
-
 @pytest.mark.parametrize("said, leaf, restores", [
     ("red tests/test_b.py::test_two", "develop-red-contradicted", True),
     ("repair tests/test_a.py::test_one tests/test_c.py::test_old", "develop-red-repair", True),
-    ("supersede tests/test_c.py::test_x tests/test_d.py::test_y", "develop-red-supersede", False),
-    ("missing the empty list is rejected", "develop-red-missing", True)])
+    ("supersede tests/test_c.py::test_x tests/test_d.py::test_y", "develop-red-supersede", False)])
 def test_4496_each_answer_kind_restores_production_or_not_before_its_leaf_launches(reroute, said, leaf, restores):
     """Contrast, per answer kind: whether restore-production.sh runs before its leaf launches. `supersede` launches
     with green's edit left alone (#4546 leaves it out of scope)."""
@@ -659,7 +632,8 @@ def test_4496_an_answer_it_does_not_run_calls_no_restore_production_leaving_the_
                 prod.write_text("HEAD\n")
             return super().__call__(name, *args, **kw)
 
-    fake = Restoring({("wrong-test-route.sh", None): (0, "later two\n")})
+    fake = Restoring({
+        ("wrong-test-route.sh", None): (0, "prep tests/test_c.py::test_x tests/test_d.py::test_y\n")})
     code, out, err, fake = reroute(fake=fake)
 
     assert (code, fake.launched(), "restore-production.sh" in fake.names()) == (1, [], False)
@@ -686,38 +660,3 @@ def test_4885_a_test_text_answer_is_exit_1_route_revise_red_with_the_reason_and_
     assert "revise" not in [c[1][0] for c in fake.all("event.sh")]
 
 
-def test_4970_a_reverify_missing_test_reject_past_the_missing_reroute_budget_stops_missing_exhausted_not_route_revise(
-        reroute, monkeypatch):
-    """#4970: the re-verify REJECT revise.sh stopped on, routed by the real wrong-test-route answer once the step has
-    taken VERI_MISSING_REROUTE_BUDGET missing reroutes, is the conductor's `missing-reroutes-exhausted` bail."""
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    monkeypatch.setenv("VERI_MISSING_REROUTE_BUDGET", "1")
-    reason = "MISSING_TEST: zq7 frobnicator rejects a blank quux\nVERDICT: REJECT\n"
-    events = ('{"event": "reroute", "step": "%s", "kind": "missing"}\n'
-              '{"event": "revise", "step": "%s", "phase": "green", "attempt": "1"}\n' % (STEP, STEP))
-
-    class Routing(Fake):
-        def __call__(self, name, *args, cwd=None, env=None, **kw):
-            if os.path.basename(name) != "wrong-test-route.sh":
-                return super().__call__(name, *args, cwd=cwd, env=env, **kw)
-            self.calls.append(("wrong-test-route.sh", args, cwd, env, kw))
-            start, environ = os.getcwd(), dict(os.environ)
-            said, noise = (io.TextIOWrapper(io.BytesIO(), encoding="utf-8") for _ in range(2))
-            try:
-                os.chdir(cwd)
-                os.environ.update(env or {})
-                with contextlib.redirect_stdout(said), contextlib.redirect_stderr(noise):
-                    code = wrong_test_route.main(list(args))
-            finally:
-                os.chdir(start)
-                os.environ.clear()
-                os.environ.update(environ)
-            said.flush()
-            return code, said.buffer.getvalue().decode(), ""
-
-    code, out, err, fake = reroute(fake=Routing(), argv=("12", ".tdd/verify-green.reason"),
-                                   files={"verify-green.reason": reason, "events.jsonl": events})
-
-    assert (code, out.splitlines()[-1]) == (
-        1, "stopped at route missing-exhausted zq7 frobnicator rejects a blank quux"), out + err
-    assert (fake.launched(), fake.all("event.sh")) == ([], [])

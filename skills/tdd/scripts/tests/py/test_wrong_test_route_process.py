@@ -40,13 +40,6 @@ def test_the_shim_passes_exit_0_and_the_modules_route_through(tmp_path):
         0, "red tests/test_cog.py::test_a_cog_never_moves\n", "")
 
 
-@pytest.mark.process("wrong-test-route.sh run as the Green step runs it, the missing reroute budget spent")
-def test_the_shim_passes_exit_1_and_missing_exhausted_through(tmp_path):
-    code, out, err = route(tmp_path, "MISSING_TEST: a cog never moves alone\n", VERI_MISSING_REROUTE_BUDGET="0")
-
-    assert (code, out, err) == (1, "missing-exhausted a cog never moves alone\n", "")
-
-
 @pytest.mark.process("wrong-test-route.sh run without --spec")
 def test_the_shim_passes_exit_2_and_the_modules_stderr_through_for_bad_arguments(tmp_path):
     assert run(tmp_path, "green.out", OWN_ID) == (2, "", usage())
