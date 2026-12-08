@@ -633,3 +633,39 @@ def test_5343_with_veri_branch_repairs_repair_commits_since_the_branch_base_a_re
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
     repairs = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
     assert (code, bails, repairs) == (1, [("12", "branch-rejected")], 0)
+
+
+def test_5343_the_repair_rounds_are_counted_from_the_commit_subjects_of_a_git_log_run_in_the_worktree(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text("MISSING_TEST: a spring recoils\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear meshes ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    calls = []
+    full = ("commit 0123456789abcdef0123456789abcdef01234567\nAuthor: A <a@b>\nDate:   Tue Dec 8 00:00:00 2026\n\n"
+            "    plan: verify-branch repair step\n")
+
+    def call(name, *args, **kw):
+        calls.append((name.rsplit("/", 1)[-1], args))
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    def run_script(name, *args, cwd=None, **kw):
+        if (name, args[:1]) != ("git", ("log",)):
+            return 0, "", ""
+        if "--format=%s" in args and BASE + "..HEAD" in args and cwd is not None and str(cwd) == str(wt):
+            return 0, "plan: verify-branch repair step\n", ""
+        return 0, full, ""
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "run_script", run_script)
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    bails = [args[:2] for name, args in calls if name == "bail.sh"]
+    assert (code, bails) == (1, [("12", "branch-rejected")])
