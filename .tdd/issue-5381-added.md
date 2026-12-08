@@ -1,1 +1,1 @@
-- [ ] `case_reader.live_titles` resolves a case named unescaped against a backtick-quoted JS/TS title holding an escaped backtick: `live_titles("uses `x` here", "it(`uses \`x\` here`, () => {});")` returns a non-empty list ⟦added⟧ ⟦criterion 2⟧
+- [x] `case_reader.live_titles` resolves a case named unescaped against a backtick-quoted JS/TS title holding an escaped backtick: `live_titles("uses `x` here", "it(`uses \`x\` here`, () => {});")` returns a non-empty list ⟦added⟧ ⟦criterion 2⟧
