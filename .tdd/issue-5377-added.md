@@ -1,1 +1,1 @@
-- [ ] fix the CI failure: make test — FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_the_only_import_cycles_are_the_known_ones - AssertionError: assert {frozenset({'...leg_budget'})} == set() (the new ceiling ↔ leg_budget import cycle) ⟦ci-repair⟧ ⟦criterion 2⟧
+- [x] fix the CI failure: make test — FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_the_only_import_cycles_are_the_known_ones - AssertionError: assert {frozenset({'...leg_budget'})} == set() (the new ceiling ↔ leg_budget import cycle) ⟦ci-repair⟧ ⟦criterion 2⟧
