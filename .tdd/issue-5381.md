@@ -1,6 +1,6 @@
 # Plan for #5381 — wrong-test-route: a superseded case with an escaped quote in its JS/TS title resolves to no test
 
 - [x] `case_reader.live_titles` resolves a case named unescaped against a single-quoted JS/TS title holding an escaped quote: `live_titles("records one demerit against that transfer's previous owner", "it('records one demerit against that transfer\\'s previous owner', () => {});")` returns a non-empty list (it returns `[]` before the fix) ⟦criterion 1⟧
-- [x] `case_reader.live_titles` resolves a case named unescaped against a double-quoted JS/TS title holding an escaped `\"`: `live_titles('says "hi" twice', 'it("says \\"hi\\" twice", () => {});')` returns a non-empty list ⟦criterion 1⟧ ⟂ refactor pending
+- [x] `case_reader.live_titles` resolves a case named unescaped against a double-quoted JS/TS title holding an escaped `\"`: `live_titles('says "hi" twice', 'it("says \\"hi\\" twice", () => {});')` returns a non-empty list ⟦criterion 1⟧
 - [ ] `case_reader.live_titles` resolves a backtick-quoted JS/TS title: `live_titles("records one demerit", "it(`records one demerit`, () => {});")` returns a non-empty list (it returns `[]` before the fix) ⟦criterion 2⟧
 - [ ] `wrong_test_route.route` on a green report whose `SUPERSEDED:` line names a case by the unescaped spelling of a JS/TS test file's escaped-quote title (`it('... transfer\'s previous owner ...')`) resolves that case and does not print `no defined test case resolves` ⟦criterion 3⟧
