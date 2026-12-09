@@ -304,3 +304,51 @@ def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(monkeypa
     finally:
         for sig, handler in before.items():
             signal.signal(sig, handler)
+
+
+def launching_in(tmp_path, monkeypatch, title_answer):
+    """A main working tree with a run worktree for #5409, the issue read answering the title with `title_answer`
+    (an exception is raised), and the claude launch running only its in-process child setup."""
+    import github
+    import run_conductor
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "wt" / "5409").mkdir(parents=True)
+    (tmp_path / "SKILL.md").write_text("skill\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+
+    def view(number, field):
+        if field != "title":
+            return ""
+        if isinstance(title_answer, Exception):
+            raise title_answer
+        return title_answer
+
+    def child(args, *rest, **kwargs):
+        kwargs["preexec_fn"]()
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(github, "gh_issue_view", view)
+    monkeypatch.setattr(run_conductor.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
+    monkeypatch.setattr(run_conductor.subprocess, "run", child)
+    monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
+    monkeypatch.setattr(run_conductor, "past_preflight", lambda issue: True)
+    monkeypatch.setattr(run_conductor, "handle_verdict", lambda issue, result: None)
+    return run_conductor
+
+
+def conductor_start_titles(tmp_path):
+    import json
+    rows = [json.loads(row) for row in
+            (tmp_path / ".tdd" / "wt" / "5409" / ".tdd" / "events.jsonl").read_text().splitlines()]
+    return [row.get("title") for row in rows if row["event"] == "conductor-start"]
+
+
+def test_5409_launch_writes_the_issues_title_on_the_conductor_start_line_of_a_first_launch_and_of_a_resume(
+        tmp_path, monkeypatch):
+    run_conductor = launching_in(tmp_path, monkeypatch, "A run's journal carries the issue's title\n")
+
+    codes = [run_conductor.launch(str(tmp_path), "5409", None) for _ in ("first launch", "resume")]
+
+    assert (codes, conductor_start_titles(tmp_path)) == (
+        [0, 0], ["A run's journal carries the issue's title"] * 2)

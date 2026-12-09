@@ -364,6 +364,11 @@ def launch(base, issue, commit, claim=None, **exports):
             sys.stderr.write("run-conductor.sh: Requirement row ID is none of <prefix><digits>, <prefix><next>"
                              " or <prefix><digits><letters><reword>: %s\n" % bad)
             return 2
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            title = github.gh_issue_view(issue, "title").rstrip("\n")
+    except github.NoAnswer:
+        title = ""
     text = prompt(base, issue, commit)
     if text is None:
         return 2
@@ -377,7 +382,7 @@ def launch(base, issue, commit, claim=None, **exports):
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
         exports["VERI_STATE_LABEL_ISSUE"] = issue
-        return conduct(text, issue, dict(os.environ, **exports, TMPDIR=run_tmp), claim)
+        return conduct(text, issue, dict(os.environ, **exports, TMPDIR=run_tmp), claim, title)
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
 
@@ -420,7 +425,7 @@ def install_handlers(collectors, terminated):
         (signal.SIGHUP, lambda *_: None))}
 
 
-def launch_and_relay(text, issue, env, claim, binary, collectors):
+def launch_and_relay(text, issue, env, claim, binary, collectors, title=""):
     read_end, write_end = os.pipe()
     sys.stdout.flush()
     terminal = os.dup(1)
@@ -439,7 +444,8 @@ def launch_and_relay(text, issue, env, claim, binary, collectors):
             recorded = pids.record(pid_file, os.getpid())
             os.write(recorded_write, recorded.encode())
             event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
-                       "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1]])
+                       "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1],
+                                           "title=%s" % title])
         return subprocess.run([binary, "-p", "--output-format", "stream-json",
                                "--verbose"] + context_limits() + [
                                "--permission-mode", "bypassPermissions", "--model",
@@ -484,7 +490,7 @@ def handle_verdict(issue, result):
     return None
 
 
-def conduct(text, issue, env, claim=None):
+def conduct(text, issue, env, claim=None, title=""):
     prepare_environment(env)
     binary = tunables.claude_bin()
     event.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
@@ -493,7 +499,7 @@ def conduct(text, issue, env, claim=None):
     terminated = []
     previous = install_handlers(collectors, terminated)
     try:
-        code = launch_and_relay(text, issue, env, claim, binary, collectors)
+        code = launch_and_relay(text, issue, env, claim, binary, collectors, title)
         result = collectors.results[-1] if collectors.results else None
         record_conductor_usage(issue, collectors.records)
     except FileNotFoundError:
