@@ -63,15 +63,33 @@ def occupants(directory, run=subprocess.run):
     if not os.path.isdir(directory):
         return []
     try:
-        done = run(["lsof", "-t", "+D", directory], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        done = run(["lsof", "-F", "pc", "+D", directory], stdin=subprocess.DEVNULL, capture_output=True, text=True,
                    timeout=LSOF_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired):
         return None
     if done.returncode == 1 and not done.stdout and not done.stderr:
         return []
+    holders = _holders(done.stdout)
+    if done.returncode == 1 and not done.stderr and not holders:
+        return []
     if done.returncode != 0:
         return None
-    return [pid for pid in done.stdout.split() if pid != str(os.getpid())]
+    return holders
+
+
+VM_COMMAND = "com.apple.Virtualization.VirtualMachine"
+
+
+def _holders(fields):
+    """The pids in `lsof -F pc` output other than this process's and the hypervisor's."""
+    found, pid = [], None
+    for line in fields.splitlines():
+        if line.startswith("p"):
+            pid = line[1:]
+            found.append([pid, ""])
+        elif line.startswith("c"):
+            found[-1][1] = line[1:]
+    return [pid for pid, command in found if pid != str(os.getpid()) and command != VM_COMMAND]
 
 
 TAKEN_ELSEWHERE = "another lane's claim"
