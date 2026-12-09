@@ -31,8 +31,8 @@ def importing(stem_, text):
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string
     literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`); an unquoted path
-    after a `/` ending a word outside any quote on its line, which is not a `//` comment line, as a shell command
-    line has it; or, extensionless, after a `/` closing a quoted module path. A name inside a longer string (a message,
+    after a `/` ending a word outside any quote on its line and before any `//` on it, as a shell command line
+    has it; or, extensionless, after a `/` closing a quoted module path. A name inside a longer string (a message,
     `"x.sh: ..."`) or a bare name after `=` or an operator (a `who="x.sh"` label, a `"x.py" in command` test) runs
     nothing."""
     word = re.escape(os.fsencode(stem_))
@@ -41,9 +41,8 @@ def invoking(stem_, ext, text):
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
     if literal.search(text) or re.search(rb"/" + word + rb"['\"]", text):
         return True
-    lines = (line for line in text.splitlines() if not line.startswith(b"//"))
-    return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
-               for line in lines for m in unquoted.finditer(line))
+    return any(not (b"//" in line[:m.start()] or line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
+               for line in text.splitlines() for m in unquoted.finditer(line))
 
 
 def refers(path, other):
