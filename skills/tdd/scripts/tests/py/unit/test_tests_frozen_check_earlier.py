@@ -1038,11 +1038,13 @@ def test_check_earlier_exits_1_naming_a_case_weakened_in_its_still_existing_reco
     assert (code, out) == (1, "test_q_4601 (%s)\n" % earlier)
 
 
-def test_check_earlier_exits_0_printing_nothing_when_a_later_step_only_adds_an_it_case_after_an_earlier_steps_js_case_5426(
-        tmp_path, run_cli, tests_frozen, fed_commits):
+@pytest.mark.parametrize("quoted", ["expect(s).toMatch(/won't/)", "expect(s).toBe('won\\'t')", "expect(')').toBe(')')"])
+def test_check_earlier_exits_0_printing_nothing_when_a_later_step_adds_a_quote_bearing_case_after_an_earlier_steps_case_throwing_a_quote_bearing_regex_5426(
+        tmp_path, run_cli, tests_frozen, fed_commits, quoted):
     spec = "src/View.test.ts"
-    case_a = "  it('#5426 warns on a closed conversation', () => {\n    expect(1).toBe(1);\n  });\n"
-    case_b = "  it('#5426 later step adds this', () => {\n    expect(2).toBe(2);\n  });\n"
+    case_a = ("  it('#5426 warns on a closed conversation', () => {\n"
+              "    expect(() => { throw /it's/; }).toThrow();\n  });\n")
+    case_b = "  it('#5426 later step adds this', () => {\n    const s = 'x';\n    %s;\n  });\n" % quoted
     top, bottom = "describe('View', () => {\n", "});\n"
     (tmp_path / "src").mkdir()
     (tmp_path / ".tdd").mkdir()
