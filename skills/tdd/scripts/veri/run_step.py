@@ -138,6 +138,10 @@ def main(argv):
         sys.stderr.write(USAGE + "\n")
         return 2
     n, start_at, hand = parsed
+    raw_slice = tunables.get("VERI_RUN_STEP_SLICE")
+    if not tunables.parses("VERI_RUN_STEP_SLICE", raw_slice):
+        sys.stderr.write("run-step.sh: VERI_RUN_STEP_SLICE must be a whole number >= 1, got '%s'\n" % raw_slice)
+        return 2
     given = fused_step.inputs(NAME + ".sh", n, LEDGER)
     if given is None:
         return 2
@@ -167,7 +171,7 @@ def main(argv):
         start = 0 if kinds else series_start(wt, n, step, order)
     if not resumes(wt, n, order[start]):
         wait_for_leaf(wt)
-    return run_stages((wt, n, step), order, start, hand)
+    return run_stages((wt, n, step), order, start, hand, int(raw_slice))
 
 
 def resumes(wt, n, stage):
@@ -204,12 +208,12 @@ def series_start(wt, n, step, order):
     return max(order.index("refactor-half" if pending is not None else "red-half"), resumed(wt, n, step, order))
 
 
-def run_stages(at, order, i, hand):
+def run_stages(at, order, i, hand, slice_seconds):
     """The stages of <order> from index <i> for <at>, (wt, n, step), with their revises and reroutes: the exit of the
     first stop, else finished()'s."""
     step = at[2]
     out, action = "", None
-    deadline = time.monotonic() + int(tunables.get("VERI_RUN_STEP_SLICE"))
+    deadline = time.monotonic() + slice_seconds
     while i < len(order):
         stage = order[i]
         if action is None:

@@ -1484,3 +1484,15 @@ def test_5415_a_bare_recall_after_the_slice_exit_3_resumes_at_the_stage_it_named
     assert first_code == 3
     assert stages.names()[0] == named
     assert "red-half.sh" not in stages.names()
+
+
+@pytest.mark.parametrize("raw", ["0", "abc"])
+def test_5415_a_slice_that_is_not_a_whole_number_of_1_or_more_is_exit_2_naming_it_calling_no_stage(
+        step, monkeypatch, raw):
+    monkeypatch.setenv("VERI_RUN_STEP_SLICE", raw)
+
+    code, out, err, stages = step()
+
+    assert code == 2
+    assert "VERI_RUN_STEP_SLICE" in err
+    assert stages.names() == []
