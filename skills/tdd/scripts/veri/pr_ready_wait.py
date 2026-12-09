@@ -46,15 +46,16 @@ def run(n):
 
 def ci_wait(wt, n, owner, url):
     """`wait-ci.sh <pr-url> 540 "" <head>` into .tdd/wait-ci.out and .tdd/wait-ci.err (RC3, MC4): exit 3 raises
-    Waiting, <owner>'s wait record kept; else the record is removed, 1 and 2 stop it, and an exit 0 with a non-empty
-    .tdd/ci-flake.out stops it with exit 1, so the block writes the `ci-flake` event."""
+    Waiting and exit 2 stops it, <owner>'s wait record kept; else the record is removed, 1 stops it, and an exit 0
+    with a non-empty .tdd/ci-flake.out stops it with exit 1, so the block writes the `ci-flake` event."""
     head = pr_finish.answered(WHERE, "git", "rev-parse", "HEAD", cwd=wt).strip()
     waited = (fused.script("wait-ci.sh"), url, "540", "", head)
     files = {"out": ".tdd/wait-ci.out", "err": ".tdd/wait-ci.err"}
     code = fused.call(*waited, cwd=wt, **files)[0]
     if code == 3:
         raise fused.Waiting(WAIT)
-    os.remove(fused.wait_record(wt, n, owner))
+    if code != 2:
+        os.remove(fused.wait_record(wt, n, owner))
     if code != 0:
         raise fused.Stop(WHERE, fused.shown(*waited, **files) + " exit %d" % code, code)
     if said(wt, ".tdd/ci-flake.out").strip():

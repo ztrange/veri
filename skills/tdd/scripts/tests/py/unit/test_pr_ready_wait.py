@@ -270,6 +270,16 @@ def test_4032_called_again_after_an_exit_3_it_only_waits_again_and_never_readies
     assert not (ready.wt / ".tdd" / "issue-12-pr-ready-wait-wait").exists()
 
 
+def test_5411_called_again_after_a_ci_timeout_exit_2_it_pushes_nothing_and_waits_on_the_same_head(ready):
+    _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
+    first = ready(answers={("wait-ci.sh", None): (2, "")})[0]
+    code, out, err, fake = ready()
+
+    assert (first, code) == (2, 0)
+    assert [(c[0], c[1]) for c in fake.calls] == [("git", ("rev-parse", "HEAD")),
+                                                  ("wait-ci.sh", (URL, "540", "", HEAD))]
+
+
 def test_4332_a_resumed_call_with_every_full_suite_line_ticked_still_waits_on_the_head_and_closes_nothing_again(ready):
     _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
     ci = {("branch-suite.sh", None): (0, "ci\n")}
