@@ -189,3 +189,13 @@ def test_4730_the_table_still_refuses_a_rule_no_waivable_rule_names_on_deviated(
     from veri import event_table
 
     assert not event_table.valid("deviated", "rule", "nope")
+
+
+def test_5409_conductor_start_declares_an_optional_title_text_key_its_journal_md_row_lists():
+    from veri import event_table, journal_schema
+
+    page = (SCRIPTS.parent / "JOURNAL.md").read_text(encoding="utf-8")
+
+    assert (event_table.format("conductor-start", "title"), event_table.valid("conductor-start", "title", "Fix it"),
+            event_table.valid("conductor-start", "title", ""), "title" in event_table.required("conductor-start"),
+            "title" in (journal_schema.fields(page, "conductor-start") or ())) == (("text", True), True, True, False, True)
