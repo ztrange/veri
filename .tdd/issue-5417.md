@@ -1,0 +1,5 @@
+# Plan for #5417 — coupling.sh reports a mutual reference when one file only names the other's path in a comment
+
+- [ ] `coupling.invoking("backend-stack", ".ts", b"// what X (infra/lib/backend-stack.ts) invokes the Lambda with.\n")` is `False`: a path named only inside a `//` line comment runs nothing; pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦criterion 1⟧
+- [ ] A real by-path invocation outside a comment (`node infra/lib/x.ts`) still counts: `coupling.invoking("x", ".ts", b"node infra/lib/x.ts\n")` is `True`; pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦criterion 2⟧
+- [ ] `coupling.pairs()` returns no pair for the issue's two-file case: one `.ts` file holding `new URL("./health-handler.ts", import.meta.url)`, the other holding only the comment `// #2251: what X (infra/lib/backend-stack.ts) invokes the Lambda with`; pinned by a small case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦criterion 1⟧
