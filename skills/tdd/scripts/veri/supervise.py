@@ -152,20 +152,19 @@ def descendants(pid):
     return found
 
 
-def kill_ignoring(pid, sig, ignored):
+def signalled(kill, pid, sig, ignored):
     try:
-        os.kill(pid, sig)
+        kill(pid, sig)
     except ignored:
-        pass
+        return False
+    return True
 
 
 def signal_tree(pid, sig):
     for descendant in descendants(pid):
-        kill_ignoring(descendant, sig, ProcessLookupError)
-    try:
-        os.killpg(pid, sig)
-    except OSError:
-        kill_ignoring(pid, sig, OSError)
+        signalled(os.kill, descendant, sig, ProcessLookupError)
+    if not signalled(os.killpg, pid, sig, OSError):
+        signalled(os.kill, pid, sig, OSError)
 
 
 def group_alive(pgid):
