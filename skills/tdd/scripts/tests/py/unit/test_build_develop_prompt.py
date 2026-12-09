@@ -1191,6 +1191,28 @@ def test_main_renders_a_red_prompt_without_the_fixture_repair_fragment_for_a_ste
     assert (code, fragment in re.sub(rb"\s+", b" ", out)) == (0, False)
 
 
+def test_main_renders_green_revise_green_and_revise_red_prompts_for_a_fixture_repair_step_without_the_red_fixture_repair_fragment_5423(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat must frob a nitz.\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"rejected\n")
+    s, r = str(spec), str(reason)
+    step = "Repair the base-URL setting in tests/zorblat_helpers.py ⟦fixture-repair⟧"
+    fragment = _fragment("_develop-red-fixture-repair.md")
+
+    results = {}
+    for name, argv in (
+            ("green", ["green", s, step, "make test", "t.py", "test_x", "make unit"]),
+            ("revise green", ["revise", "green", s, step, "make test", r]),
+            ("revise red", ["revise", "red", s, step, "make test", r])):
+        code = build_develop_prompt.main(argv)
+        out, _ = capsysbinary.readouterr()
+        results[name] = (code, fragment in re.sub(rb"\s+", b" ", out))
+
+    assert results == {"green": (0, False), "revise green": (0, False), "revise red": (0, False)}
+
+
 def test_main_renders_a_red_prompt_for_a_replaces_case_step_asking_one_pytest_replacement_per_named_case_and_a_replaces_report_line_for_each_not_one_criterion_one_case_1521(
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
