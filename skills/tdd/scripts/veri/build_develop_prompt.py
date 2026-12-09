@@ -168,7 +168,7 @@ def fragments(phase, revised_phase, step, has_bug):
         marked["TEST_QUALITY"] = "_develop-diff-test-quality.md"
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
-    if carries_mark(markers, "fixture-repair"):
+    if phase == "red" and carries_mark(markers, "fixture-repair"):
         marked["FIXTURE_REPAIR"] = "_develop-red-fixture-repair.md"
     if "green" in (phase, revised_phase):
         if replaces_case:
