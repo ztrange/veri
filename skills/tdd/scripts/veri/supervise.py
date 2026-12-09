@@ -139,7 +139,25 @@ def mtime_of(path):
         return now()
 
 
+def descendants(pid):
+    rows = [line.split() for line in captured("ps", "-A", "-o", "pid=,ppid=").stdout.splitlines()]
+    children = {}
+    for child, parent in rows:
+        children.setdefault(int(parent), []).append(int(child))
+    found, frontier = [], [pid]
+    while frontier:
+        below = children.get(frontier.pop(), [])
+        found.extend(below)
+        frontier.extend(below)
+    return found
+
+
 def signal_tree(pid, sig):
+    for descendant in descendants(pid):
+        try:
+            os.kill(descendant, sig)
+        except ProcessLookupError:
+            pass
     try:
         os.killpg(pid, sig)
     except OSError:
