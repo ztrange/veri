@@ -280,6 +280,18 @@ def test_5411_called_again_after_a_ci_timeout_exit_2_it_pushes_nothing_and_waits
                                                   ("wait-ci.sh", (URL, "540", "", HEAD))]
 
 
+def test_5411_called_again_after_a_ci_timeout_on_a_head_that_has_since_moved_it_closes_and_readies_afresh(ready):
+    _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
+    moved = "b" * 40
+    first = ready(answers={("wait-ci.sh", None): (2, "")})[0]
+    code, out, err, fake = ready(answers={("git", "rev-parse"): (0, moved + "\n")})
+
+    assert (first, code) == (2, 0)
+    assert [n for n in fake.names() if n in ("metrics.sh", "push-branch.sh", "pr-ready.sh")] == [
+        "metrics.sh", "push-branch.sh", "pr-ready.sh"]
+    assert [c[1] for c in fake.made("wait-ci.sh")] == [(URL, "540", "", moved)]
+
+
 @pytest.mark.parametrize("code, err, kept", [
     (2, "wait-ci.sh: checks of %s still pending past the deadline recorded for %s\n" % (URL, HEAD), True),
     (2, "wait-ci.sh: %s conflicts with its base branch; no workflow will start until it is rebased\n" % URL, False),
@@ -310,7 +322,7 @@ def test_4032_the_wait_record_names_the_conductor_by_the_pid_and_start_time_its_
 
     record = json.loads((ready.wt / ".tdd" / "issue-12-pr-ready-wait-wait").read_text())
     assert (record["conductor"], record["values"]) == ({"pid": "111", "started": "Tue Nov 17 07:00:00 2026"},
-                                                       {"pr_url": URL, "pr_number": "42", "metrics": 0})
+                                                       {"pr_url": URL, "pr_number": "42", "metrics": 0, "head": HEAD})
 
 
 @pytest.mark.parametrize("second", ["222\nTue Nov 17 07:00:00 2026\n", "111\nTue Nov 17 08:00:00 2026\n", None],
