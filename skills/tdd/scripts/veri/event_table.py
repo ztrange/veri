@@ -54,7 +54,7 @@ EVENTS = {
     "comment-queued": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise"
                       "|verify-revised|plan|verify-plan|pin|retire|resuming|done|bailed|stopped) key:text",
     "conductor-restart": "growth:whole knob:whole",
-    "conductor-start": "pid:whole started:text,empty",
+    "conductor-start": "pid:whole started:text,empty title?:text,empty",
     "core-wait": "seconds:whole",
     "criterion-unticked": "matcher:text,empty",
     "deviated": "rule:(graded-edit|tests-frozen) step:whole reason:text",
