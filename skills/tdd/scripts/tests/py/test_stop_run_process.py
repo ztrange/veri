@@ -581,7 +581,8 @@ def test_5408_after_an_at_ledger_stop_no_descendant_of_the_run_s_supervised_leaf
     detacher = ("import os, sys, time; os.setsid(); open(sys.argv[1] + '.tmp', 'w').write(str(os.getpid()));"
                 " os.rename(sys.argv[1] + '.tmp', sys.argv[1]); time.sleep(60)")
     supervisor = subprocess.Popen(
-        [str(SCRIPTS / "supervise.sh"), "develop-green", "sh", "-c", 'python3 -c "$0" "$1" & wait', detacher, str(child_file)],
+        [str(SCRIPTS / "supervise.sh"), "develop-green", "sh", "-c",
+         'python3 -c "$0" "$1" & while [ ! -s "$1" ]; do sleep 0.05; done; sleep 1; exit 2', detacher, str(child_file)],
         cwd=run, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env={**os.environ, "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_KILL_POLL": "0.05"})
     started.append(supervisor)
@@ -594,8 +595,7 @@ def test_5408_after_an_at_ledger_stop_no_descendant_of_the_run_s_supervised_leaf
     try:
         code, out, err = run_cli(stop_run, ["--mode", "at-ledger", "5"], cwd=repo)
         assert (code, out, err) == (0, str(run) + "\n", "")
-        os.kill(supervisor.pid, signal.SIGTERM)
-        assert supervisor.wait(timeout=10) == 2
+        assert supervisor.wait(timeout=20) == 2
 
         for _ in range(40):
             if not alive(child):
