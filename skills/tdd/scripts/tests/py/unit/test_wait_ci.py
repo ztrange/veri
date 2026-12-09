@@ -1003,6 +1003,21 @@ def test_main_keeps_waiting_past_a_540_s_slice_and_exits_0_on_checks_green_at_10
     assert (code, clock[0][-1] - clock[0][0] >= 1080) == (0, True)
 
 
+def test_main_ends_its_call_at_540_s_with_exit_3_on_a_ci_still_running_when_ver_ci_ceiling_is_its_default_600_issue_5411(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "default-slice"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run(name, FULL_SHA, "in_progress") for name in ("test", "e2e", "integration")]],
+                        [], "pending")
+    slow = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    readings = served(fake_processes, bodies, lambda line: (0, slow, "") if line.startswith("gh run list ") else None)
+    code, out, err = run_cli(wait_ci, [PR, "540", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+    assert (code, readings[-1] - readings[0]) == (3, 540)
+
+
 @pytest.mark.parametrize("unreadable", [True, False], ids=["gh fails", "fewer than 5 runs"])
 @pytest.mark.parametrize("ceiling, bound", [("300", 300), ("1800", 540)])
 def test_main_bounds_the_wait_at_the_lesser_of_540_and_ver_ci_ceiling_when_the_ci_runs_cannot_be_read_issue_5290(
