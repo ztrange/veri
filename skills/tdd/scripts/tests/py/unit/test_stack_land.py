@@ -1325,11 +1325,11 @@ def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on
     monkeypatch.setenv("VERI_POLL", "0")
     cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
     rebased = "7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b"
+    (tmp_path / ".tdd").mkdir()  # where wait-ci.sh keeps the deadline its first call records
     (tmp_path / ".github" / "workflows").mkdir(parents=True)
     (tmp_path / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
     commits = "gh api repos/owner/repo/commits/" + rebased
-    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
-                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    runs = "[]"  # fewer than 5 runs: wait-ci.sh's fallback bound, the 540 s cut #5411 reported
     clock, waits = [], []
 
     def during_wait(line, **_):
@@ -1378,5 +1378,5 @@ def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on
 
     code, out, err = run_cli(stack_land, ["--now"])
 
-    assert (code, waits, clock[-1] - clock[0] >= 1080) == (0, [(url, "540", "", rebased)], True), (world.log, err)
+    assert (code, waits, clock[-1] - clock[0] >= 1080) == (0, [(url, "540", "", rebased)] * 2, True), (world.log, err)
     assert world.gh in merge_calls(url, rebased), (world.log, err)

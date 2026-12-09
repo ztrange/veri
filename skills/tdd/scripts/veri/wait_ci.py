@@ -98,7 +98,7 @@ def capped(value, cap, scope):
 
 
 def fall_back(why, ceiling=CEILING):
-    bound = min(SLICE_CAP, ceiling)
+    bound = SLICE_CAP if ceiling == CEILING else ceiling
     warn("%s; bounding the wait at %s s" % (why, bound))
     return str(bound)
 
@@ -338,8 +338,6 @@ def wait(pr, want, slice_arg, total):
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = capped(slice_arg or str(slice_cap), slice_cap, scope)
-    if arith(span, scope) >= SLICE_CAP:
-        span = str(slice_cap)
     if total:
         total = capped(total, ceiling, scope)
     else:
