@@ -432,9 +432,10 @@ class GraphQLAdapter:
     def issue_view(self, number, field):
         if field == "comments":
             return _comments(number)
-        if field not in ("body", "labels"):
+        queries = {"body": ".body", "labels": ".labels[].name", "title": ".title"}
+        if field not in queries:
             raise NoAnswer("")
-        query = ".body" if field == "body" else ".labels[].name"
+        query = queries[field]
         return self._run("issue", "view", number, "--json", field, "-q", query)
 
 
