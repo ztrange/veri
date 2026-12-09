@@ -139,3 +139,8 @@ def test_5407_occupants_is_none_when_lsof_exits_1_naming_a_holder_that_is_not_th
 def test_5407_occupants_is_empty_when_the_only_holder_is_the_virtualization_framework_vm(dispatch_live, tmp_path):
     vm = _lsof(1, stdout="p90286\nccom.apple.Virtualization.VirtualMachine\n")
     assert dispatch_live.occupants(str(tmp_path), run=vm) == []
+
+
+def test_5407_occupants_is_empty_when_lsof_truncates_the_vm_holders_command_name(dispatch_live, tmp_path):
+    vm = _lsof(1, stdout="p90286\nccom.apple.Virtualization.Virtua\n")
+    assert dispatch_live.occupants(str(tmp_path), run=vm) == []

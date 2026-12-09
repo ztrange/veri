@@ -77,7 +77,7 @@ def occupants(directory, run=subprocess.run):
     return holders
 
 
-VM_COMMAND = "com.apple.Virtualization.VirtualMachine"
+VM_COMMANDS = ("com.apple.Virtualization.VirtualMachine", "com.apple.Virtualization.Virtua")
 
 
 def _holders(fields):
@@ -89,7 +89,8 @@ def _holders(fields):
             found.append([pid, ""])
         elif line.startswith("c"):
             found[-1][1] = line[1:]
-    return [f"{pid} {command}".rstrip() for pid, command in found if pid != str(os.getpid()) and command != VM_COMMAND]
+    return [f"{pid} {command}".rstrip() for pid, command in found
+            if pid != str(os.getpid()) and command not in VM_COMMANDS]
 
 
 TAKEN_ELSEWHERE = "another lane's claim"
