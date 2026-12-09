@@ -129,3 +129,8 @@ def test_stalled_prints_stalled_for_a_stale_journal_beside_a_stale_test_run_log_
 
 def test_5407_occupants_is_none_when_lsof_exits_1_naming_a_holder_that_is_not_the_vm(dispatch_live, tmp_path):
     assert dispatch_live.occupants(str(tmp_path), run=_lsof(1, stdout="p4242\ncnode\n")) is None
+
+
+def test_5407_occupants_is_empty_when_the_only_holder_is_the_virtualization_framework_vm(dispatch_live, tmp_path):
+    vm = _lsof(1, stdout="p90286\nccom.apple.Virtualization.VirtualMachine\n")
+    assert dispatch_live.occupants(str(tmp_path), run=vm) == []
