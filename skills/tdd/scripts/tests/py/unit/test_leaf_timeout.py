@@ -247,6 +247,15 @@ def test_cli_with_a_skipped_baseline_and_a_reused_full_tier_sizes_and_pins_1800_
     assert (code, out, pin.read_text() if pin.exists() else "<no record>") == (0, "1800\n", "1800\n")
 
 
+def test_cli_with_a_skipped_baseline_a_reused_full_tier_of_502_and_no_ceiling_record_prints_3012_issue_5414(
+        tmp_path, monkeypatch, run_cli, leaf_timeout):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    code, out, _ = run_cli(leaf_timeout, ["0", "--full", "502", "--reused"],
+                           env={"VERI_TEST_CEILING_FILE": str(tmp_path / "missing-ceiling-record")},
+                           cwd=_worktree(tmp_path / "work"))
+    assert (code, out) == (0, "3012\n")
+
+
 def test_cli_with_a_measured_baseline_keeps_max_900_six_times_full_and_ignores_the_ceiling_record_issue_4835(
         tmp_path, monkeypatch, run_cli, leaf_timeout):
     monkeypatch.delenv("VERI_TIMEOUT", raising=False)
