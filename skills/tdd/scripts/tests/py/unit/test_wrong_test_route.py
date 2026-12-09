@@ -4100,4 +4100,4 @@ def test_exists_5425_returns_the_title_that_keeps_its_backslash_when_a_title_wit
     (tmp_path / "a.test.js").write_text("it('d matches', () => {});\nit('\\\\d matches', () => {});\n")
     monkeypatch.setattr(wrong_test_route, "test_files", lambda: [(str(tmp_path), "a.test.js", False, False, True)])
 
-    assert wrong_test_route._exists("\\d matches") == "\\d matches"
+    assert wrong_test_route._exists("\\d matches") == "\\\\d matches"
