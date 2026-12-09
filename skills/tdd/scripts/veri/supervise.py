@@ -163,7 +163,7 @@ def signalled(kill, pid, sig, ignored):
 
 def signal_tree(pid, sig):
     for descendant in descendants(pid):
-        signalled(os.kill, descendant, sig, ProcessLookupError)
+        signalled(os.kill, descendant, sig, OSError)
     if not signalled(os.killpg, pid, sig, OSError):
         signalled(os.kill, pid, sig, OSError)
 

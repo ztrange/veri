@@ -419,3 +419,19 @@ def test_end_seen_sends_sigkill_to_a_seen_pid_that_outlives_sigterm_and_still_ha
     monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
     supervise.end_seen({41: "Mon Dec  7 10:00:00 2026", 42: "Mon Dec  7 10:00:00 2026"}, 0)
     assert sent == [(41, supervise.signal.SIGTERM), (42, supervise.signal.SIGTERM), (41, supervise.signal.SIGKILL)]
+
+
+def test_signal_tree_keeps_signalling_the_other_descendants_and_the_group_when_one_refuses_the_signal_5408(
+        monkeypatch, supervise):
+    sent = []
+
+    def kill(pid, sig):
+        if pid == 11:
+            raise PermissionError(1, "Operation not permitted")
+        sent.append(("kill", pid, sig))
+
+    monkeypatch.setattr(supervise, "descendants", lambda pid: [11, 12])
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(os, "killpg", lambda pid, sig: sent.append(("killpg", pid, sig)))
+    supervise.signal_tree(10, 15)
+    assert sent == [("kill", 12, 15), ("killpg", 10, 15)]
