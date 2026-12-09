@@ -352,3 +352,13 @@ def test_5409_launch_writes_the_issues_title_on_the_conductor_start_line_of_a_fi
 
     assert (codes, conductor_start_titles(tmp_path)) == (
         [0, 0], ["A run's journal carries the issue's title"] * 2)
+
+
+def test_5409_launch_with_the_issue_title_read_unanswered_writes_an_empty_title_on_conductor_start_and_still_launches(
+        tmp_path, monkeypatch):
+    import github
+    run_conductor = launching_in(tmp_path, monkeypatch, github.NoAnswer(""))
+
+    code = run_conductor.launch(str(tmp_path), "5409", None)
+
+    assert (code, conductor_start_titles(tmp_path)) == (0, [""])
