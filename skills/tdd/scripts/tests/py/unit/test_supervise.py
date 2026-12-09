@@ -396,3 +396,26 @@ def test_a_signal_to_the_supervisor_kills_the_leaf_tree_then_ends_the_descendant
     with pytest.raises(SystemExit):
         handlers[supervise.signal.SIGTERM](supervise.signal.SIGTERM, None)
     assert calls == [("kill_tree", "the-leaf"), ("end_seen", {31: "Mon Dec  7 10:00:00 2026"})]
+
+
+def test_descendants_returns_children_and_grandchildren_by_ancestry_and_never_an_unrelated_pid_5408(
+        monkeypatch, supervise):
+    ps_answering(monkeypatch, supervise, ["  10     1", "  11    10", "  12    11", "  13     1", "  14    13"])
+    assert sorted(supervise.descendants(10)) == [11, 12]
+
+
+def test_end_seen_sends_sigkill_to_a_seen_pid_that_outlives_sigterm_and_still_has_its_start_time_5408(
+        monkeypatch, supervise):
+    sent = []
+    alive = {41: "Mon Dec  7 10:00:00 2026", 42: "Mon Dec  7 10:00:00 2026"}
+
+    def kill(pid, sig):
+        sent.append((pid, sig))
+        if sig == supervise.signal.SIGKILL or pid == 42:
+            alive.pop(pid)
+
+    monkeypatch.setattr(supervise, "same_start", lambda started, pid: alive.get(pid) == started)
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    supervise.end_seen({41: "Mon Dec  7 10:00:00 2026", 42: "Mon Dec  7 10:00:00 2026"}, 0)
+    assert sent == [(41, supervise.signal.SIGTERM), (42, supervise.signal.SIGTERM), (41, supervise.signal.SIGKILL)]
