@@ -1036,3 +1036,31 @@ def test_check_earlier_exits_1_naming_a_case_weakened_in_its_still_existing_reco
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (1, "test_q_4601 (%s)\n" % earlier)
+
+
+def test_check_earlier_exits_0_printing_nothing_when_a_later_step_only_adds_an_it_case_after_an_earlier_steps_js_case_5426(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    spec = "src/View.test.ts"
+    case_a = "  it('#5426 warns on a closed conversation', () => {\n    expect(1).toBe(1);\n  });\n"
+    case_b = "  it('#5426 later step adds this', () => {\n    expect(2).toBe(2);\n  });\n"
+    top, bottom = "describe('View', () => {\n", "});\n"
+    (tmp_path / "src").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / spec).write_text(top + bottom)
+    repo = fed_commits()
+    repo.add("src")
+    repo.commit("base")
+    earlier, current = "step five adds a case", "step eight adds another"
+    (tmp_path / spec).write_text(top + case_a + bottom)
+    run_cli(tests_frozen, ["record", "--step", earlier, spec], cwd=tmp_path)
+    repo.add("src")
+    repo.commit("step five")
+    (tmp_path / spec).write_text(top + case_a + "\n" + case_b + bottom)
+    repo.add("src")
+    repo.commit("step six")
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (0, "")
