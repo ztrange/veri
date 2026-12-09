@@ -282,14 +282,25 @@ def test_5411_called_again_after_a_ci_timeout_exit_2_it_pushes_nothing_and_waits
 
 def test_5411_called_again_after_a_ci_timeout_on_a_head_that_has_since_moved_it_closes_and_readies_afresh(ready):
     _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
-    moved = "b" * 40
+    moved, closed = "b" * 40, "c" * 40
+
+    class Closing(Fake):
+        """HEAD is <moved> until metrics.sh runs, then <closed>: the `metrics:` commit the fresh close makes."""
+
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "git" and args[:1] == ("rev-parse",):
+                self.calls.append(("git", args, kw.get("cwd"), kw.get("env"), kw))
+                return 0, (closed if "metrics.sh" in self.names() else moved) + "\n", ""
+            return super().__call__(name, *args, **kw)
+
     first = ready(answers={("wait-ci.sh", None): (2, "")})[0]
-    code, out, err, fake = ready(answers={("git", "rev-parse"): (0, moved + "\n")})
+    code, out, err, fake = ready(fake=Closing())
 
     assert (first, code) == (2, 0)
     assert [n for n in fake.names() if n in ("metrics.sh", "push-branch.sh", "pr-ready.sh")] == [
         "metrics.sh", "push-branch.sh", "pr-ready.sh"]
-    assert [c[1] for c in fake.made("wait-ci.sh")] == [(URL, "540", "", moved)]
+    assert [c[1] for c in fake.made("pr-ready.sh")] + [c[1] for c in fake.made("wait-ci.sh")] == [
+        ("42", closed), (URL, "540", "", closed)]
 
 
 @pytest.mark.parametrize("code, err, kept", [
