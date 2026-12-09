@@ -116,3 +116,8 @@ def test_two_python_modules_each_importing_the_other_in_any_import_form_are_a_pa
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+def test_a_path_named_only_inside_a_line_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("backend-stack", ".ts",
+                             b"// what X (infra/lib/backend-stack.ts) invokes the Lambda with.\n") is False
