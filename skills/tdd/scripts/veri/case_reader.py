@@ -225,8 +225,12 @@ def live_titles(case, text):
 
     def code(prefix):
         return re.sub(r"\"[^\"]*\"|'[^']*'|`[^`]*`", "", prefix)
-    return [_unescaped(m.group(2)) for m in js_title_pattern(case).finditer(text)
-            if "//" not in code(text[text.rfind("\n", 0, m.start()) + 1:m.start()])]
+    found = {}
+    for spelling in {case, _unescaped(case)}:
+        for m in js_title_pattern(spelling).finditer(text):
+            if "//" not in code(text[text.rfind("\n", 0, m.start()) + 1:m.start()]):
+                found[m.start()] = _unescaped(m.group(2))
+    return [found[start] for start in sorted(found)]
 
 
 def defines_helper(name, text, py_file, go_file):
@@ -270,4 +274,5 @@ def file_defines(path, case, classes=(), any_title=False):
     if classes:
         return py_file and _class_defines(text, classes, case)
     titles = live_titles(case, text) if js_file else []
-    return bool(defined_name(case, text, py_file, go_file) or (titles if any_title else case in titles))
+    named = case in titles or _unescaped(case) in titles
+    return bool(defined_name(case, text, py_file, go_file) or (titles if any_title else named))

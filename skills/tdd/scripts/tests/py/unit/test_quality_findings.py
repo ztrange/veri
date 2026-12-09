@@ -303,3 +303,21 @@ def test_record_accepts_a_finding_naming_a_js_case_whose_title_escapes_a_backsla
 
     assert record(run_cli, test_quality, worktree, report) == (
         0, "", "weak-assertion | x.test.ts::joins a\\b paths on windows | weak\n")
+
+
+def test_record_accepts_a_finding_naming_a_case_as_its_source_spells_an_escaped_apostrophe_5425(
+        run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text("describe('A', () => {\n  it('list\\'s x', () => {});\n});\n")
+    report = "FINDING: weak-assertion | x.test.ts::list\\'s x | weak\n"
+
+    assert record(run_cli, test_quality, worktree, report) == (
+        0, "", "weak-assertion | x.test.ts::list\\'s x | weak\n")
+
+
+def test_record_accepts_a_finding_naming_a_case_as_its_source_spells_an_escaped_backslash_5425(
+        run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text("describe('A', () => {\n  it('a\\\\b', () => {});\n});\n")
+    report = "FINDING: weak-assertion | x.test.ts::a\\\\b | weak\n"
+
+    assert record(run_cli, test_quality, worktree, report) == (
+        0, "", "weak-assertion | x.test.ts::a\\\\b | weak\n")
