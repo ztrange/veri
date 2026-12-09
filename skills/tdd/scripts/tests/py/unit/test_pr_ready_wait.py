@@ -333,3 +333,63 @@ def test_4032_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
             continue
         named = lines[lines.index("OUT<%d>" % i) - 1]
         assert named.startswith(c[0]) and named.endswith(" exit 0") and "ERR<%d>" % i in err
+
+
+def test_5411_with_ver_ci_ceiling_1800_a_ci_that_takes_1080_s_settles_ci_green_not_a_wait_ci_exit_2(
+        ready, fake_processes, monkeypatch):
+    import contextlib
+    import json
+    wait_ci = importlib.import_module("veri.wait_ci")
+    monkeypatch.setenv("VERI_CI_CEILING", "1800")
+    monkeypatch.setenv("VERI_POLL", "0")
+    workflows = ready.wt / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    commits = "gh api repos/o/r/commits/" + HEAD
+    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    clock, pulled = [], []
+
+    def answer(line, **_):
+        if line == "gh api repos/o/r/pulls/42":
+            pulled.append(line)
+            return 0, json.dumps({"number": 42, "state": "open", "draft": False, "head": {"sha": HEAD}}), ""
+        if line == "date +%s":
+            clock.extend([60 * len(clock)] if pulled else [])
+            return 0, "%d\n" % (clock[-1] if pulled else 0), ""
+        if line.startswith("sleep "):
+            return 0, "", ""
+        if line.startswith("gh run list "):
+            return 0, runs, ""
+        if line == commits + "/status":
+            return 0, json.dumps({"state": "pending", "sha": HEAD, "total_count": 0, "statuses": []}), ""
+        if line == commits + "/check-runs?page=1":
+            done = bool(clock) and clock[-1] - clock[0] >= 1080
+            status = ("completed", "success") if done else ("in_progress", None)
+            listed = [{"name": name, "head_sha": HEAD, "status": status[0], "conclusion": status[1]}
+                      for name in ("test", "e2e", "integration")]
+            return 0, json.dumps({"total_count": 3, "check_runs": listed}), ""
+        if line == commits + "/check-runs?page=2":
+            return 0, json.dumps({"total_count": 3, "check_runs": []}), ""
+        return 1, "", "unexpected: %s\n" % line
+
+    fake_processes(answer)
+
+    class Waited(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) != "wait-ci.sh":
+                return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+            self.calls.append(("wait-ci.sh", args, cwd, env, kw))
+            start = os.getcwd()
+            os.chdir(cwd)
+            try:
+                with open(kw["out"], "w") as out, open(kw["err"], "w") as err, \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = wait_ci.main(list(args))
+            finally:
+                os.chdir(start)
+            return code, "", ""
+
+    code, out, err, fake = ready(fake=Waited())
+
+    assert (code, out.splitlines()[-1]) == (0, "ci=green")
