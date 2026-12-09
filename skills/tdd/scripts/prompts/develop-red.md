@@ -9,7 +9,7 @@
 {{STEP}}
 
 Pin it as *observable behaviour*: what the code does when it is called, not how it is
-written inside. {{RED_CASES}}{{CI_REPAIR}}
+written inside. {{RED_CASES}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
 
 {{INCLUDE:_develop-red-valid-test.md}}
 

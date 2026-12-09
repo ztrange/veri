@@ -123,6 +123,7 @@
 | RD15 | The `PREDICTED_FAILURE:` line asks for the missing name when the predicted failure is an error on the name the step introduces rather than an assertion, and otherwise for the assertion that must fail and its values, as predicted before running, with the message shape an optional hint. (Report section, the `PREDICTED_FAILURE:` line.) | A red that fails on an undefined name is predicted by that name, not by an assertion. |
 | RD16 | Step 4 carries the same MATCHED/DIVERGED definition as RP11. | develop-red.md renders its own copy of the step. |
 | RD74 | The report section asks for one `SETUP: <n> \| <what>` line, `<n>` the number of stubs, fakes, spies and fixtures the case needed beyond the code under test (0 when none) and `<what>` naming them, and the `REPORT-FORMAT red` line declares `SETUP:`, as an optional key (`SETUP:?`). | `build-develop-prompt.sh red` renders this file, not `_develop-red-run-and-report.md`, so the Red leaf is asked here (PRD 032, TY1, TY2); optional, so a report without it is never a missing report (TY9, C14). |
+| RD75 | `{{FIXTURE_REPAIR}}` follows `{{CI_REPAIR}}` on the line that ends the paragraph after `{{STEP}}`, so a marked step's extra paragraph lands there. (The line after `{{STEP}}`.) | The fixture-repair fragment reaches Red only through this slot. |
 
 ## skills/tdd/scripts/prompts/develop-red-supersede.md
 
