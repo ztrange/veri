@@ -72,16 +72,10 @@ def record(timeout):
         pass
 
 
-def idle_full_tier():
-    """The full tier's idle seconds the test-ceiling record holds, for a skipped baseline whose full-tier time was
-    reused rather than run (#4835); 0, so the
-    default 900 s, with one stderr line naming that fallback when the record holds none."""
+def idle_full_tier(fallback):
+    """The full tier's idle seconds the test-ceiling record holds, else `fallback`."""
     idle = ceiling.read_idle("all")
-    if idle is None:
-        print(f"leaf-timeout: baseline skipped and {ceiling.record_path()} records no idle full-tier duration,"
-              " so the default 900 s", file=sys.stderr)
-        return 0
-    return idle
+    return fallback if idle is None else idle
 
 
 def main(argv):
@@ -101,7 +95,7 @@ def main(argv):
         if code:
             return code
         reused = argv[3:4] == ["--reused"]
-        baseline = idle_full_tier() if reused and int(baseline) == 0 else full
+        baseline = idle_full_tier(full) if reused and int(baseline) == 0 else full
     derived = max(900, int(baseline) * 6)
     if argv[1:2] == ["refactor"]:
         budget = tunables.get("VERI_REFACTOR_BUDGET", unless_empty=True)
