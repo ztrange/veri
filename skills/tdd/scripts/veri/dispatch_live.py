@@ -72,11 +72,9 @@ def occupants(directory, run=subprocess.run):
     return _holders(done.stdout)
 
 
-VM_COMMANDS = ("com.apple.Virtualization.VirtualMachine", "com.apple.Virtualization.Virtua")
-
-
 def _holders(fields):
     """The `<pid> <command>` holders in `lsof -F pc` output other than this process's and the hypervisor's."""
+    vm_commands = ("com.apple.Virtualization.VirtualMachine", "com.apple.Virtualization.Virtua")
     found, pid = [], None
     for line in fields.splitlines():
         if line.startswith("p"):
@@ -85,7 +83,7 @@ def _holders(fields):
         elif line.startswith("c"):
             found[-1][1] = line[1:]
     return [f"{pid} {command}".rstrip() for pid, command in found
-            if pid != str(os.getpid()) and command not in VM_COMMANDS]
+            if pid != str(os.getpid()) and command not in vm_commands]
 
 
 TAKEN_ELSEWHERE = "another lane's claim"
