@@ -2059,6 +2059,7 @@ def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_an
     import contextlib
     import importlib
     import io
+    import re
     wait_ci = importlib.import_module("veri.wait_ci")
     monkeypatch.setenv("VERI_CI_CEILING", "1800")
     monkeypatch.setenv("VERI_POLL", "0")
@@ -2120,4 +2121,6 @@ def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_an
     code, _, _ = run_cli(queued_merge, ARGV)
 
     waits = [c for c in calls if "wait-ci.sh" in c]
-    assert (code, len(waits), clock[-1] - clock[0] >= 1080, len(merges)) == (0, 1, True, 1)
+    merged = [re.search(r"sha=(\S+)", m).group(1) for m in merges]
+    assert (code, len(waits), clock[-1] - clock[0] >= 1080, merged) == (
+        0, 1, True, ["abc1234000000000000000000000000000000000"])
