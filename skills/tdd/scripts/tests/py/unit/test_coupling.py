@@ -121,3 +121,7 @@ def test_two_python_modules_each_importing_the_other_in_any_import_form_are_a_pa
 def test_a_path_named_only_inside_a_line_comment_runs_nothing_5417(coupling):
     assert coupling.invoking("backend-stack", ".ts",
                              b"// what X (infra/lib/backend-stack.ts) invokes the Lambda with.\n") is False
+
+
+def test_a_path_named_only_inside_a_trailing_line_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("backend-stack", ".ts", b"const a = 1; // (infra/lib/backend-stack.ts)\n") is False
