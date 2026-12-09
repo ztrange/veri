@@ -104,11 +104,15 @@ def _call_end(text, opening):
     return None if closed is False else closed or _plain_call_end(text, opening)
 
 
+_ENDS_NO_OPERAND = re.compile(
+    r"(?<![\w$.])(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)\Z")
+
+
 def _divides(text, opening, slash):
     # A "/" right after an operand (a name, a number, a closing paren or bracket) is a division; else, or right
-    # after the keyword return, a regex opens.
+    # after a keyword no expression can end in (return, throw, typeof, ...), a regex opens.
     before = text[opening:slash].rstrip()
-    return (before[-1:].isalnum() or before[-1:] in "_$)]") and not re.search(r"\breturn\Z", before)
+    return (before[-1:].isalnum() or before[-1:] in "_$)]") and not _ENDS_NO_OPERAND.search(before)
 
 
 def _regex_end(text, slash):
