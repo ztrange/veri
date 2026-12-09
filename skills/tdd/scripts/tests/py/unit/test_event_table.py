@@ -191,11 +191,24 @@ def test_4730_the_table_still_refuses_a_rule_no_waivable_rule_names_on_deviated(
     assert not event_table.valid("deviated", "rule", "nope")
 
 
-def test_5409_conductor_start_declares_an_optional_title_text_key_its_journal_md_row_lists():
+def test_5409_conductor_start_declares_a_title_text_key_its_journal_md_row_lists():
     from veri import event_table, journal_schema
 
     page = (SCRIPTS.parent / "JOURNAL.md").read_text(encoding="utf-8")
 
     assert (event_table.format("conductor-start", "title"), event_table.valid("conductor-start", "title", "Fix it"),
-            event_table.valid("conductor-start", "title", ""), "title" in event_table.required("conductor-start"),
-            "title" in (journal_schema.fields(page, "conductor-start") or ())) == (("text", True), True, True, False, True)
+            event_table.valid("conductor-start", "title", ""),
+            "title" in (journal_schema.fields(page, "conductor-start") or ())) == (("text", True), True, True, True)
+
+
+def test_5409_a_strict_conductor_start_without_title_is_refused_with_exit_2_and_one_with_it_is_written(tmp_path):
+    from veri import event, event_table
+
+    (tmp_path / ".git").mkdir()
+    place = event.RunPlace(str(tmp_path), {"issue": "7"})
+
+    codes = [event.mark_at(place, "conductor-start", fields) for fields in
+             (["pid=1", "started=Wed Dec  9 10:00:00 2026"],
+              ["pid=1", "started=Wed Dec  9 10:00:00 2026", "title=A run's journal = its \"title\""])]
+
+    assert (codes, "title" in event_table.required("conductor-start")) == ([2, 0], True)
