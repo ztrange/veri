@@ -1178,6 +1178,19 @@ def test_main_renders_a_red_prompt_carrying_the_fixture_repair_fragment_only_for
     assert results == {"marked": (0, True), "plain": (0, False)}
 
 
+def test_main_renders_a_red_prompt_without_the_fixture_repair_fragment_for_a_step_naming_the_mark_mid_sentence_5423(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat must frob a nitz.\n")
+    step = "zorblat quotes ⟦fixture-repair⟧ mid-sentence in its prose ⟦criterion 1⟧"
+
+    code = build_develop_prompt.main(["red", str(spec), step, "make test"])
+    out, _ = capsysbinary.readouterr()
+
+    fragment = _fragment("_develop-red-fixture-repair.md")
+    assert (code, fragment in re.sub(rb"\s+", b" ", out)) == (0, False)
+
+
 def test_main_renders_a_red_prompt_for_a_replaces_case_step_asking_one_pytest_replacement_per_named_case_and_a_replaces_report_line_for_each_not_one_criterion_one_case_1521(
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
