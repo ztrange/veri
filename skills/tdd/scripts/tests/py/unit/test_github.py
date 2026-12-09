@@ -321,6 +321,19 @@ def test_gh_issue_view_answers_the_gh_issue_view_title_and_makes_no_gh_api_call_
     assert fake.argvs == [["gh", "issue", "view", "60", "--json", "title", "-q", ".title"]]
 
 
+def test_rest_gh_issue_view_answers_the_rest_title_for_title(fake_processes, monkeypatch, github):
+    monkeypatch.setenv("VERI_GH_DRIVER", "rest")
+    fake = fake_gh(fake_processes, {
+        ("gh", "api", "repos/{owner}/{repo}/issues/60"): (
+            0, '{"number":60,"title":"A run\'s journal names its issue","body":"A thing.","labels":[]}\n', ""),
+    })
+
+    answer = github.gh_issue_view("60", "title")
+
+    assert answer == "A run's journal names its issue\n"
+    assert fake.argvs == [["gh", "api", "repos/{owner}/{repo}/issues/60"]]
+
+
 def test_gh_issue_view_answers_the_gh_issue_view_label_names_and_makes_no_gh_api_call_when_it_succeeds(fake_processes, monkeypatch, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     fake = fake_gh(fake_processes, {
