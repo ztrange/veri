@@ -1714,3 +1714,16 @@ def test_check_function_by_step_names_a_test_file_that_differs_from_head_and_is_
     code = tests_frozen.check(record, step="a step")
 
     assert (code, capfd.readouterr()) == (1, ("b.test.sh\n", ""))
+
+
+@pytest.mark.parametrize("title, case", [
+    ("`cost \\${x} y`", "cost ${x} y"), ("'\\d matches'", "d matches"), ("'a\\-b'", "a-b")])
+def test_record_accepts_a_red_case_named_as_the_runner_reports_a_title_escaping_a_plain_character_5425(
+        tmp_path, run_cli, tests_frozen, title, case):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "a.test.ts").write_text("it(%s, () => {\n  expect(1).toBe(1)\n})\n" % title)
+
+    result = run_cli(tests_frozen, ["record", ".tdd/x.record", "--red-case", "a.test.ts::" + case, "a.test.ts"],
+                     cwd=tmp_path)
+
+    assert (result, (tmp_path / ".tdd" / "x.record").is_file()) == ((0, "", ""), True)

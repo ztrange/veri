@@ -62,6 +62,15 @@ def _def_ends(text):
 
 
 def _unescaped(title):
+    """The title a JS runner reports for a string literal's source spelling: the backslash before any character
+    dropped, as JS does at runtime (`\\d` is `d`). cut_cases names cases by it."""
+    return re.sub(r"\\(.)", r"\1", title)
+
+
+def _quotes_unescaped(title):
+    """A source title with only the backslash before \\, ', " or ` undone: besides the source spelling itself, the
+    one spelling a test-quality finding may name a JS case by (#5425). Narrower than _unescaped, so a finding
+    `\\d matches` never names the case `'d matches'`."""
     return re.sub(r"\\([\\'\"`])", r"\1", title)
 
 
@@ -195,7 +204,7 @@ def js_title_pattern(case):
     gap = "(?:(?!\\1).)*"
 
     def literal(part):
-        return re.sub(r"(['\"`])", r"\\\\?\1", re.escape(part).replace("\\\\", "\\\\{1,2}"))
+        return re.sub(r"(['\"`])", r"\\\\?\1", re.escape(part))
     if prefix is not None:
         title = "(%s%s)" % (re.escape(prefix), gap)
     else:
@@ -225,12 +234,23 @@ def live_titles(case, text):
 
     def code(prefix):
         return re.sub(r"\"[^\"]*\"|'[^']*'|`[^`]*`", "", prefix)
-    found = {}
-    for spelling in {case, _unescaped(case)}:
-        for m in js_title_pattern(spelling).finditer(text):
-            if "//" not in code(text[text.rfind("\n", 0, m.start()) + 1:m.start()]):
-                found[m.start()] = _unescaped(m.group(2))
+
+    def live(matches):
+        return {m.start(): m.group(2) for m in matches
+                if "//" not in code(text[text.rfind("\n", 0, m.start()) + 1:m.start()])}
+    found = live(js_title_pattern(case).finditer(text))
+    found.update((start, title) for start, title in live(_escaped_spellings(case).finditer(text)).items()
+                 if _quotes_unescaped(title) == case)
     return [found[start] for start in sorted(found)]
+
+
+def _escaped_spellings(case):
+    """A title pattern matching, among others, every source spelling whose _quotes_unescaped form is case: each
+    backslash of case one or two in the source, each quote escaped or not. live_titles keeps only the matches
+    whose title unescapes to case exactly."""
+    def spelled(char):
+        return "\\\\{1,2}" if char == "\\" else "\\\\?" + char if char in "'\"`" else re.escape(char)
+    return re.compile(CALL + r"(['\"`])(" + "".join(spelled(char) for char in case) + r")\1")
 
 
 def defines_helper(name, text, py_file, go_file):
@@ -274,5 +294,5 @@ def file_defines(path, case, classes=(), any_title=False):
     if classes:
         return py_file and _class_defines(text, classes, case)
     titles = live_titles(case, text) if js_file else []
-    named = case in titles or _unescaped(case) in titles
+    named = any(case in (title, _quotes_unescaped(title)) for title in titles)
     return bool(defined_name(case, text, py_file, go_file) or (titles if any_title else named))

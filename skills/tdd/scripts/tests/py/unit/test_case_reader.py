@@ -413,7 +413,7 @@ def test_live_titles_5425_returns_only_the_title_that_keeps_its_backslash_when_a
     case_reader = importlib.import_module("veri.case_reader")
 
     assert case_reader.live_titles(
-        "\\d matches", "it('d matches', () => {});\nit('\\\\d matches', () => {});") == ["\\d matches"]
+        "\\d matches", "it('d matches', () => {});\nit('\\\\d matches', () => {});") == ["\\\\d matches"]
 
 
 @pytest.mark.parametrize("source, case", [
@@ -439,3 +439,32 @@ def test_file_defines_5425_finds_a_js_case_named_unescaped_against_a_template_ti
     (tmp_path / "x.test.ts").write_text("it(`uses \\`x\\` here`, () => {});")
 
     assert case_reader.file_defines(str(tmp_path / "x.test.ts"), "uses `x` here") is True
+
+
+@pytest.mark.parametrize("source, case", [
+    ("it(\"list's x\", () => {});", "list\\'s x"),
+    ("it(\"a\\\\\\'s x\", () => {});", "a\\\\'s x")])
+def test_file_defines_5425_refuses_a_js_case_named_by_neither_its_source_spelling_nor_that_spelling_unescaped(
+        tmp_path, source, case):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "x.test.ts").write_text(source)
+
+    assert case_reader.file_defines(str(tmp_path / "x.test.ts"), case) is False
+
+
+def test_live_titles_5425_returns_no_title_whose_source_spelling_unescapes_to_another_name():
+    case_reader = importlib.import_module("veri.case_reader")
+
+    assert case_reader.live_titles(
+        "matches \\d in the list\\'s x", "it('matches \\\\d in the list\\'s x', () => {});") == []
+
+
+@pytest.mark.parametrize("source, case", [
+    ("it('joins a\\\\b and the list\\'s x', () => {});", "joins a\\b and the list's x"),
+    ("it('matches \\d in a\\\\b paths', () => {});", "matches \\d in a\\b paths")])
+def test_file_defines_5425_finds_a_js_case_named_by_its_source_spelling_unescaped_where_it_mixes_escapes(
+        tmp_path, source, case):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "x.test.ts").write_text(source)
+
+    assert case_reader.file_defines(str(tmp_path / "x.test.ts"), case) is True
