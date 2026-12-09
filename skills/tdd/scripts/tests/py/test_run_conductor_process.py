@@ -653,6 +653,8 @@ def issue_body_fetch_answers_empty(request, monkeypatch):
     real = github.gh_issue_view
 
     def view(number, field):
+        if field == "title":
+            return "An issue title\n"
         return "" if field == "body" else real(number, field)
 
     monkeypatch.setattr(github, "gh_issue_view", view)
@@ -6052,7 +6054,7 @@ def test_main_with_a_requirements_row_id_of_bare_next_refuses_in_preflight_namin
     monkeypatch.chdir(cwd)
     body = ("## Requirements\n\n### skills/tdd/SKILL.md\n\n| ID | Requirement | Why |\n| --- | --- | --- |\n"
             "| SK1 | a well-formed row | because |\n| <next> | a bare row | because |\n")
-    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: body if field == "body" else "")
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: body if field == "body" else "An issue title\n" if field == "title" else "")
     launches = fake_claude_launch(monkeypatch)
     answering_the_claims_start_time(monkeypatch)
 
@@ -6082,7 +6084,7 @@ def test_main_with_well_formed_requirements_rows_beside_other_tables_launches_th
             "## Requirements\n\n| ID | Requirement | Why |\n| --- | --- | --- |\n| <next> | above any heading | because |\n\n"
             "### skills/tdd/SKILL.md\n\n| ID | Requirement | Why |\n| --- | --- | --- |\n"
             "| SK1 | a numbered row | because |\n| SK<next> | a next row | because |\n")
-    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: body if field == "body" else "")
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: body if field == "body" else "An issue title\n" if field == "title" else "")
     launches = fake_claude_launch(monkeypatch)
     answering_the_claims_start_time(monkeypatch)
 
@@ -6191,7 +6193,7 @@ def test_main_with_multi_digit_and_prefix_next_requirements_row_ids_passes_the_r
     monkeypatch.chdir(cwd)
     body = ("## Requirements\n\n### scripts/veri/run_conductor.py\n\n| ID | Requirement | Why |\n| --- | --- | --- |\n"
             "| RC12 | a multi-digit row | because |\n| RC<next> | a next row | because |\n")
-    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: body if field == "body" else "")
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: body if field == "body" else "An issue title\n" if field == "title" else "")
     launches = fake_claude_launch(monkeypatch)
     answering_the_claims_start_time(monkeypatch)
 

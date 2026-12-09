@@ -22,6 +22,8 @@ def issue_body_fetch_answers_empty(request, monkeypatch):
     real = github.gh_issue_view
 
     def view(number, field):
+        if field == "title":
+            return "An issue title\n"
         return "" if field == "body" else real(number, field)
 
     monkeypatch.setattr(github, "gh_issue_view", view)
