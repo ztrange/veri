@@ -4982,6 +4982,7 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_gain_no_cp
         assert clock["t"] < 5000, "never killed"
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
@@ -5022,6 +5023,7 @@ def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_60
         assert clock["t"] < 5000, "never killed"
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
@@ -5061,6 +5063,7 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_keep_gaini
             (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
@@ -5107,6 +5110,7 @@ def test_a_heartbeat_only_cpu_idle_leaf_is_not_killed_stuck_for_time_spent_with_
             (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
 
     monkeypatch.setattr(supervise.subprocess, "Popen", popen)
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: "1000")
@@ -5154,6 +5158,7 @@ def test_a_cpu_idle_leaf_whose_log_gains_lines_other_than_tool_progress_heartbea
                 (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
 
         monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+        monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
         monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
         monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
         monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
@@ -5203,6 +5208,7 @@ def tool_idle_attempt(monkeypatch, tmp_path, supervise, cpu, write, finish_at=25
             rcfile.write_text("0\n")
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
@@ -5468,6 +5474,7 @@ def outcome_with_lock_wait_marker(monkeypatch, tmp_path, supervise, marker_text,
             raise ProcessLookupError(pid)
 
     monkeypatch.setattr(supervise.subprocess, "Popen", popen)
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "pause", pause)
