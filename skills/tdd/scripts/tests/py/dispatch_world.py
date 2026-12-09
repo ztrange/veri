@@ -18,7 +18,7 @@ Keys a tick may carry, each with the default an empty world would answer:
     queue         solvable issues, or an exception to raise          []
     pr_paths      {pr url: changed paths}                            {}
     overlaps      {issue: (path, pr url)}                            {}
-    occupants     {issue: pids inside .tdd/wt/<n> other than dispatch's,
+    occupants     {issue: "<pid> <command>" words inside .tdd/wt/<n> other than dispatch's,
                    or None when the check failed}                    []
     no_ledger     issues whose ledger does not exist yet             []
     role_state    the role state file's lines                        the constructor's

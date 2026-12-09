@@ -2082,6 +2082,40 @@ def test_5027_the_real_world_reads_lsof_over_the_issues_run_worktree_and_skips_a
     assert (launches, capsys.readouterr().out) == (["15"], "skip 12 occupied by pid 4242\n")
 
 
+def test_5407_the_real_world_names_each_occupant_as_pid_and_command_in_the_skip_line(
+        monkeypatch, capsys, tmp_path, dispatch):
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["12", "15"], {}, lambda: {})
+    worktree = tmp_path / ".tdd" / "wt" / "12"
+    worktree.mkdir(parents=True)
+    real = importlib.import_module("veri.dispatch_live").occupants
+
+    def lsof(argv, **kwargs):
+        return types.SimpleNamespace(returncode=0, stdout="p4242\nccat\n", stderr="")
+    monkeypatch.setattr(dispatch, "occupants", lambda directory: real(directory, run=lsof))
+
+    with pytest.raises(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == (["15"], "skip 12 occupied by pid 4242 cat\n")
+
+
+def test_5407_the_real_world_skips_an_issue_whose_lsof_field_read_exits_2_saying_the_check_failed_and_launches_the_next(
+        monkeypatch, capsys, tmp_path, dispatch):
+    launches, _ = _overlap_case(monkeypatch, tmp_path, dispatch, lambda: ["12", "15"], {}, lambda: {})
+    worktree = tmp_path / ".tdd" / "wt" / "12"
+    worktree.mkdir(parents=True)
+    real = importlib.import_module("veri.dispatch_live").occupants
+
+    def lsof(argv, **kwargs):
+        return types.SimpleNamespace(returncode=2, stdout="", stderr="lsof: status error\n")
+    monkeypatch.setattr(dispatch, "occupants", lambda directory: real(directory, run=lsof))
+
+    with pytest.raises(_StopWaiting):
+        dispatch.main(["--target", "1"])
+
+    assert (launches, capsys.readouterr().out) == (["15"], "skip 12 occupancy check failed\n")
+
+
 def test_5027_the_real_world_launches_an_issue_whose_run_worktree_only_dispatchs_own_pid_occupies(
         monkeypatch, capsys, tmp_path, dispatch):
     launches = _real_world_occupied_by(monkeypatch, tmp_path, dispatch, f"{os.getpid()}\n")

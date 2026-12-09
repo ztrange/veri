@@ -81,7 +81,7 @@ VM_COMMAND = "com.apple.Virtualization.VirtualMachine"
 
 
 def _holders(fields):
-    """The pids in `lsof -F pc` output other than this process's and the hypervisor's."""
+    """The `<pid> <command>` holders in `lsof -F pc` output other than this process's and the hypervisor's."""
     found, pid = [], None
     for line in fields.splitlines():
         if line.startswith("p"):
@@ -89,7 +89,7 @@ def _holders(fields):
             found.append([pid, ""])
         elif line.startswith("c"):
             found[-1][1] = line[1:]
-    return [pid for pid, command in found if pid != str(os.getpid()) and command != VM_COMMAND]
+    return [f"{pid} {command}".rstrip() for pid, command in found if pid != str(os.getpid()) and command != VM_COMMAND]
 
 
 TAKEN_ELSEWHERE = "another lane's claim"

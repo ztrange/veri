@@ -19,14 +19,16 @@ def test_5027_real_lsof_over_an_empty_directory_reads_as_free(dispatch_live, tmp
 
 
 @pytest.mark.process("lsof started for real over a tmp_path directory a blocked cat holds as its cwd")
-def test_5027_real_lsof_names_a_process_whose_working_directory_is_inside(dispatch_live, tmp_path):
+def test_5027_real_lsof_names_a_process_whose_working_directory_is_inside(dispatch_live, monkeypatch, tmp_path):
+    dispatch = importlib.import_module("veri.dispatch")
     held = tmp_path / "wt"
     held.mkdir()
     child = subprocess.Popen(["cat"], cwd=held, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+    monkeypatch.setattr(dispatch, "run_dir", lambda issue: str(held))
     try:
-        found = dispatch_live.occupants(str(held))
+        found = dispatch_live.World().occupants("12")
     finally:
         child.stdin.close()
         child.wait(timeout=10)
 
-    assert found == [str(child.pid)]
+    assert found == [f"{child.pid} cat"]
