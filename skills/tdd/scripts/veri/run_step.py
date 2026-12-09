@@ -227,7 +227,7 @@ def run_stages(at, order, i, hand):
             action = stage_answer(at, stage, code, out)
             if action is None:
                 i += 1
-                if time.monotonic() >= deadline:
+                if i < len(order) and time.monotonic() >= deadline:
                     return seam(at, order[i], 3, None, line="waiting on " + order[i])
         if isinstance(action, int):
             return action
