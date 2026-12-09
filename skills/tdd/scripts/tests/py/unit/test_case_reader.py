@@ -414,3 +414,28 @@ def test_live_titles_5425_returns_only_the_title_that_keeps_its_backslash_when_a
 
     assert case_reader.live_titles(
         "\\d matches", "it('d matches', () => {});\nit('\\\\d matches', () => {});") == ["\\d matches"]
+
+
+@pytest.mark.parametrize("source, case", [
+    ("it('splits on \\n lines', () => {});", "splits on \\n lines"),
+    ("it('matches \\d digits', () => {});", "matches \\d digits")])
+def test_file_defines_5425_finds_a_js_case_named_as_the_source_spells_a_backslash_before_a_plain_letter(
+        tmp_path, source, case):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "x.test.ts").write_text(source)
+
+    assert case_reader.file_defines(str(tmp_path / "x.test.ts"), case) is True
+
+
+def test_file_defines_5425_finds_a_js_case_named_by_its_title_whose_source_escapes_two_backslashes(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "x.test.ts").write_text("it('joins a\\\\\\\\b paths', () => {});")
+
+    assert case_reader.file_defines(str(tmp_path / "x.test.ts"), "joins a\\\\b paths") is True
+
+
+def test_file_defines_5425_finds_a_js_case_named_unescaped_against_a_template_title_escaping_a_backtick(tmp_path):
+    case_reader = importlib.import_module("veri.case_reader")
+    (tmp_path / "x.test.ts").write_text("it(`uses \\`x\\` here`, () => {});")
+
+    assert case_reader.file_defines(str(tmp_path / "x.test.ts"), "uses `x` here") is True

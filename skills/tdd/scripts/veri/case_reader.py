@@ -195,7 +195,7 @@ def js_title_pattern(case):
     gap = "(?:(?!\\1).)*"
 
     def literal(part):
-        return re.sub(r"(['\"`])", r"\\\\?\1", re.escape(part).replace("\\\\", "\\\\{2}"))
+        return re.sub(r"(['\"`])", r"\\\\?\1", re.escape(part).replace("\\\\", "\\\\{1,2}"))
     if prefix is not None:
         title = "(%s%s)" % (re.escape(prefix), gap)
     else:
