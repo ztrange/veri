@@ -12,7 +12,8 @@
 # queue-blocked <pr-url>... (exit 0), printed once per set of blocking PRs when every solvable issue is skipped, at least
 # one for overlap, and no run is live; it names only overlap PRs, so an all-occupied queue prints none and the watch goes
 # on, as it does for a set .tdd/dispatch-notified already holds.
-# Skips: skip <n> <path> <pr-url> (overlap), skip <n> occupied by pid <pid>... (another process inside .tdd/wt/<n>),
+# Skips: skip <n> <path> <pr-url> (overlap), skip <n> occupied by pid <pid> <command>... (another process
+# inside .tdd/wt/<n>, the Virtualization framework's VM excepted),
 # skip <n> occupancy check failed (lsof gave no clean answer), each once per process.
 # Exit:    2 bad arguments, or no --target and that role state file unreadable or an override line has fewer than 4 fields
 . "$(dirname "$0")/lib/shim-python.sh"
