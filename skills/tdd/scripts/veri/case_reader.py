@@ -225,7 +225,7 @@ def live_titles(case, text):
 
     def code(prefix):
         return re.sub(r"\"[^\"]*\"|'[^']*'|`[^`]*`", "", prefix)
-    return [m.group(2) for m in js_title_pattern(case).finditer(text)
+    return [_unescaped(m.group(2)) for m in js_title_pattern(case).finditer(text)
             if "//" not in code(text[text.rfind("\n", 0, m.start()) + 1:m.start()])]
 
 
