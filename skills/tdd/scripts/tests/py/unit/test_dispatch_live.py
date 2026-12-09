@@ -35,7 +35,7 @@ def test_5027_occupants_is_none_when_lsof_gives_no_clean_answer(dispatch_live, t
 
 
 @pytest.mark.parametrize("name, run", [
-    ("", _lsof(0, stdout="%d\n" % os.getpid())),
+    ("", _lsof(0, stdout="p%d\ncpython3\n" % os.getpid())),
     ("", _lsof(1)),
     ("absent", _lsof(1, stderr="lsof: status error on absent: No such file or directory\n")),
 ], ids=["only-dispatchs-own-pid", "exit-1-silent", "no-worktree"])
@@ -144,3 +144,10 @@ def test_5407_occupants_is_empty_when_the_only_holder_is_the_virtualization_fram
 def test_5407_occupants_is_empty_when_lsof_truncates_the_vm_holders_command_name(dispatch_live, tmp_path):
     vm = _lsof(1, stdout="p90286\nccom.apple.Virtualization.Virtua\n")
     assert dispatch_live.occupants(str(tmp_path), run=vm) == []
+
+
+@pytest.mark.parametrize("command", ["com.apple.WebKit", "com.apple.Virtualization.VirtualMachine.helper"],
+                         ids=["another-com-apple-process", "the-vm-name-with-a-suffix"])
+def test_5407_occupants_is_not_free_when_the_holder_is_named_like_but_not_as_the_vm(dispatch_live, tmp_path, command):
+    near = _lsof(1, stdout="p4242\nc%s\n" % command)
+    assert dispatch_live.occupants(str(tmp_path), run=near) == ["4242 " + command]
