@@ -286,6 +286,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_RESET_GROWTH_CONDUCTOR` | `30000` | a whole number of tokens >= 1 |
 | `VERI_RUN_BUDGET` | `120` | its readers' own words |
 | `VERI_RUN_TIMEOUT` | `14400` | its readers' own words |
+| `VERI_RUN_STEP_SLICE` | `1020` | its readers' own words |
 | `VERI_SELF_UPDATE` | "" | its readers' own words |
 | `VERI_SESSION_TRANSCRIPTS` | "" | its readers' own words |
 | `VERI_SETUP_THRESHOLD` | `3` | its readers' own words |
