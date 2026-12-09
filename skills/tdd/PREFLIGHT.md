@@ -287,8 +287,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    ran still sizes the run; when step 3 reused the full-tier time instead, the call ends in `--reused`
    and the script sizes the run from the full tier's idle duration `make ceiling` records (the
    `idle all <seconds>` line of `VERI_TEST_CEILING_FILE`, default `~/.veri-test-ceiling`); with none
-   recorded it keeps 900 s and names that fallback on stderr (#4835: a 1 s skip pinned 900 s
-   against probes needing more).
+   recorded it sizes from the `--full` seconds it was given (6 × them, floored at 900 s) and writes nothing
+   on stderr (#4835: a 1 s skip pinned 900 s against probes needing more; #5414).
    An export would not survive: every Bash call is a fresh shell. So step 1.2,
    once it has entered the issue's worktree, calls the script again with the issue number,
    which records the settled number once per issue in `.tdd/issue-<n>-timeout` at the run
