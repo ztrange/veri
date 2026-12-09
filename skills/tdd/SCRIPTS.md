@@ -923,7 +923,7 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   commit statuses of the PR's head; given `<head-sha>`, a PR still reporting another head reads
   as pending; a `<head-sha>` that is not a full 40-hex sha exits 2 with one stderr line. `<slice-seconds>` (default and cap 540, or `VERI_CI_CEILING` seconds when that knob is set to a value other than 600) bounds this call; `<total-seconds>` (cap
   600, or `VERI_CI_CEILING` seconds) bounds the whole wait, and when it is not given it is twice the mean of the last 5
-  completed runs of the one workflow triggered on `pull_request`, capped at that ceiling; 540 (at most the ceiling) when fewer than 5 exist or `gh` cannot answer; the
+  completed runs of the one workflow triggered on `pull_request`, capped at that ceiling; 540 (or `VERI_CI_CEILING` seconds when that knob is set to a value other than 600) when fewer than 5 exist or `gh` cannot answer; the
   slice length when reading them fails otherwise. The deadline does not run only while every
   pending check is `queued` (none `in_progress`), or the PR reports another head: it is
   recorded in `.tdd/ci-deadline-<sha>`, which later calls inherit, by the first call where that

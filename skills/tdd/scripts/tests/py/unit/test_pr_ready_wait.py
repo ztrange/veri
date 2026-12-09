@@ -335,7 +335,7 @@ def test_4032_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
         assert named.startswith(c[0]) and named.endswith(" exit 0") and "ERR<%d>" % i in err
 
 
-def test_5411_with_ver_ci_ceiling_1800_a_ci_that_takes_1080_s_settles_ci_green_not_a_wait_ci_exit_2(
+def test_5411_with_ver_ci_ceiling_1800_a_ci_that_takes_1080_s_settles_ci_green_across_calls_not_a_wait_ci_exit_2(
         ready, fake_processes, monkeypatch):
     import contextlib
     import json
@@ -346,8 +346,7 @@ def test_5411_with_ver_ci_ceiling_1800_a_ci_that_takes_1080_s_settles_ci_green_n
     workflows.mkdir(parents=True)
     (workflows / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
     commits = "gh api repos/o/r/commits/" + HEAD
-    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
-                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    runs = "[]"  # fewer than 5 runs: wait-ci.sh's fallback bound, the 540 s cut #5411 reported
     clock, pulled = [], []
 
     def answer(line, **_):
@@ -390,6 +389,10 @@ def test_5411_with_ver_ci_ceiling_1800_a_ci_that_takes_1080_s_settles_ci_green_n
                 os.chdir(start)
             return code, "", ""
 
-    code, out, err, fake = ready(fake=Waited())
+    _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
+    waited, codes = Waited(), []
+    while not codes or codes[-1] == 3 and len(codes) < 5:
+        code, out, err, fake = ready(fake=waited)
+        codes.append(code)
 
-    assert (code, out.splitlines()[-1]) == (0, "ci=green")
+    assert (codes, out.splitlines()[-1], clock[-1] - clock[0] >= 1080) == ([3, 0], "ci=green", True)

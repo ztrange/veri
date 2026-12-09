@@ -2064,11 +2064,11 @@ def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_an
     monkeypatch.setenv("VERI_CI_CEILING", "1800")
     monkeypatch.setenv("VERI_POLL", "0")
     full_head = "abc1234" + "0" * 33
+    (tmp_path / ".tdd").mkdir()  # where wait-ci.sh keeps the deadline its first call records
     (tmp_path / ".github" / "workflows").mkdir(parents=True)
     (tmp_path / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
     commits = "gh api repos/o/r/commits/" + full_head
-    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
-                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    runs = "[]"  # fewer than 5 runs: wait-ci.sh's fallback bound, the 540 s cut #5411 reported
     clock, waiting, merges = [], [], []
 
     def during_wait(line):
@@ -2123,4 +2123,4 @@ def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_an
     waits = [c for c in calls if "wait-ci.sh" in c]
     merged = [re.search(r"sha=(\S+)", m).group(1) for m in merges]
     assert (code, len(waits), clock[-1] - clock[0] >= 1080, merged) == (
-        0, 1, True, ["abc1234000000000000000000000000000000000"])
+        0, 2, True, ["abc1234000000000000000000000000000000000"])
