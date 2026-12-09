@@ -58,8 +58,8 @@ LSOF_TIMEOUT = 30
 
 def occupants(directory, run=subprocess.run):
     """The pids other than this process's with a file or working directory under <directory> (`lsof +D`), [] when
-    <directory> does not exist; None when lsof could not say, so a caller fails closed. lsof exits 1 both when it finds
-    nothing and on some errors: only exit 1 with nothing on stdout or stderr reads as free."""
+    <directory> does not exist; None when lsof could not say, so a caller fails closed. lsof exits 1 when it finds
+    nothing, when a file under <directory> is unopened and on some errors: exit 1 with a silent stderr is an answer."""
     if not os.path.isdir(directory):
         return []
     try:
@@ -67,14 +67,9 @@ def occupants(directory, run=subprocess.run):
                    timeout=LSOF_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    if done.returncode == 1 and not done.stdout and not done.stderr:
-        return []
-    holders = _holders(done.stdout)
-    if done.returncode == 1 and not done.stderr and not holders:
-        return []
-    if done.returncode != 0:
+    if done.returncode not in (0, 1) or (done.returncode == 1 and done.stderr):
         return None
-    return holders
+    return _holders(done.stdout)
 
 
 VM_COMMANDS = ("com.apple.Virtualization.VirtualMachine", "com.apple.Virtualization.Virtua")
