@@ -273,3 +273,13 @@ def test_record_refuses_a_space_joined_name_whose_live_title_is_outside_the_name
 
     assert (code, written) == (2, None)
     assert "does not define tests/test_alpha.py::TestX::foo test_adds" in err
+
+
+def test_record_accepts_a_finding_naming_a_js_case_whose_single_quoted_title_escapes_an_apostrophe_5425(
+        run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text(
+        "describe('A', () => {\n  it('shows x while the list\\'s first load has not answered', () => {});\n});\n")
+    report = "FINDING: weak-assertion | x.test.ts::shows x while the list's first load has not answered | weak\n"
+
+    assert record(run_cli, test_quality, worktree, report) == (
+        0, "", "weak-assertion | x.test.ts::shows x while the list's first load has not answered | weak\n")
