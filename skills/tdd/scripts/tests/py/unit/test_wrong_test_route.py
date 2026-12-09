@@ -4093,3 +4093,11 @@ def test_main_5344_prints_revise_and_exits_3_for_a_missing_test_claim_whatever_l
         results.append((directory, code, stdout))
 
     assert results == [("plain", 3, "revise\n"), ("later-step", 3, "revise\n"), ("exhausted", 3, "revise\n")]
+
+
+def test_exists_5425_returns_the_title_that_keeps_its_backslash_when_a_title_without_it_comes_first(tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    (tmp_path / "a.test.js").write_text("it('d matches', () => {});\nit('\\\\d matches', () => {});\n")
+    monkeypatch.setattr(wrong_test_route, "test_files", lambda: [(str(tmp_path), "a.test.js", False, False, True)])
+
+    assert wrong_test_route._exists("\\d matches") == "\\d matches"

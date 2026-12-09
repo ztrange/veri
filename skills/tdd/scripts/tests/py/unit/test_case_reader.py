@@ -400,3 +400,17 @@ def test_live_titles_5425_resolves_a_case_named_as_the_source_spells_an_escaped_
     case_reader = importlib.import_module("veri.case_reader")
 
     assert case_reader.live_titles("a\\\\b", "it('a\\\\b', () => {});") != []
+
+
+@pytest.mark.parametrize("case, title", [("\\d matches", "d matches"), ("a\\b", "ab"), ("it\\s x", "its x")])
+def test_live_titles_5425_does_not_resolve_a_case_with_a_backslash_before_a_plain_letter_to_the_title_without_it(case, title):
+    case_reader = importlib.import_module("veri.case_reader")
+
+    assert case_reader.live_titles(case, "it('%s', () => {});" % title) == []
+
+
+def test_live_titles_5425_returns_only_the_title_that_keeps_its_backslash_when_a_title_without_it_comes_first():
+    case_reader = importlib.import_module("veri.case_reader")
+
+    assert case_reader.live_titles(
+        "\\d matches", "it('d matches', () => {});\nit('\\\\d matches', () => {});") == ["\\d matches"]
