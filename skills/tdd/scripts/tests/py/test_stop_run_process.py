@@ -569,3 +569,41 @@ def test_5274_no_process_a_live_conductor_case_started_is_alive_once_the_started
     for pid in survivors:
         os.kill(pid, 9)
     assert survivors == []
+
+
+@pytest.mark.process("a real supervise.sh whose leaf starts a child in its own session and process group, ended after an at-ledger stop")
+def test_5408_after_an_at_ledger_stop_no_descendant_of_the_run_s_supervised_leaf_survives_one_that_left_the_leaf_s_process_group_included(
+        tmp_path, run_cli, stop_run, started):
+    repo = new_repo(tmp_path.resolve() / "repo")
+    run = new_repo(repo / ".tdd" / "wt" / "5")
+    live_conductor(run, started)
+    child_file = tmp_path / "child.pid"
+    detacher = ("import os, sys, time; os.setsid(); open(sys.argv[1] + '.tmp', 'w').write(str(os.getpid()));"
+                " os.rename(sys.argv[1] + '.tmp', sys.argv[1]); time.sleep(60)")
+    supervisor = subprocess.Popen(
+        [str(SCRIPTS / "supervise.sh"), "develop-green", "sh", "-c", 'python3 -c "$0" "$1" & wait', detacher, str(child_file)],
+        cwd=run, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        env={**os.environ, "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_KILL_POLL": "0.05"})
+    started.append(supervisor)
+    for _ in range(400):
+        if child_file.is_file() and (run / ".tdd" / "develop-green.pid").is_file():
+            break
+        time.sleep(0.05)
+    child = int(child_file.read_text())
+
+    try:
+        code, out, err = run_cli(stop_run, ["--mode", "at-ledger", "5"], cwd=repo)
+        assert (code, out, err) == (0, str(run) + "\n", "")
+        os.kill(supervisor.pid, signal.SIGTERM)
+        assert supervisor.wait(timeout=10) == 2
+
+        for _ in range(40):
+            if not alive(child):
+                break
+            time.sleep(0.05)
+        assert not alive(child), "the leaf's descendant %d, in its own session and group, outlived the stop" % child
+    finally:
+        try:
+            os.kill(child, 9)
+        except OSError:
+            pass
