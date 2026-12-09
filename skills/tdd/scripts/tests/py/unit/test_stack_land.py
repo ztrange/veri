@@ -1313,3 +1313,70 @@ def test_5211_a_landing_records_merged_with_the_graphql_url_and_names_on_stderr_
 
     assert (code, seen, err.count("\n"), "#102" in err) == (
         0, [("11", "https://github.com/owner/repo/pull/101")], 1, True), err
+
+
+def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on_a_ci_that_takes_1080_s_answers_green_and_merges_that_head(
+        monkeypatch, run_cli, stack_land, fake_processes, tmp_path):
+    import contextlib
+    import io
+    wait_ci, github = importlib.import_module("veri.wait_ci"), importlib.import_module("veri.github")
+    originals = {name: getattr(github, name) for name in ("gh_api", "run_gh")}
+    monkeypatch.setenv("VERI_CI_CEILING", "1800")
+    monkeypatch.setenv("VERI_POLL", "0")
+    cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
+    rebased = "7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b"
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    commits = "gh api repos/owner/repo/commits/" + rebased
+    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    clock, waits = [], []
+
+    def during_wait(line, **_):
+        if line == "gh api repos/owner/repo/pulls/90":
+            return 0, json.dumps({"number": 90, "state": "open", "draft": False, "head": {"sha": rebased}}), ""
+        if line == "date +%s":
+            clock.append(60 * len(clock))
+            return 0, "%d\n" % clock[-1], ""
+        if line.startswith("sleep "):
+            return 0, "", ""
+        if line.startswith("gh run list "):
+            return 0, runs, ""
+        if line == commits + "/status":
+            return 0, json.dumps({"state": "pending", "sha": rebased, "total_count": 0, "statuses": []}), ""
+        if line == commits + "/check-runs?page=1":
+            status = ("completed", "success") if clock and clock[-1] - clock[0] >= 1080 else ("in_progress", None)
+            listed = [{"name": name, "head_sha": rebased, "status": status[0], "conclusion": status[1]}
+                      for name in ("test", "e2e", "integration")]
+            return 0, json.dumps({"total_count": 3, "check_runs": listed}), ""
+        if line == commits + "/check-runs?page=2":
+            return 0, json.dumps({"total_count": 3, "check_runs": []}), ""
+        return 1, "", "unexpected: %s\n" % line
+
+    fake_processes(during_wait)
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
+                  opens=url, ancestor=False, rebased=rebased)
+    stack_fix = importlib.import_module("veri.stack_fix")
+    faked = stack_fix.script
+
+    def script(name, *args, **kwargs):
+        if name != "wait-ci.sh":
+            return faked(name, *args, **kwargs)
+        waits.append(args)
+        world.log.append((name,) + args)
+        out = io.StringIO()
+        with monkeypatch.context() as real:
+            for attr, value in originals.items():
+                real.setattr(github, attr, value)
+                real.setattr(wait_ci, attr, value)
+            real.chdir(tmp_path)
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = wait_ci.main(list(args))
+        return code, out.getvalue()
+
+    monkeypatch.setattr(stack_fix, "script", script)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert (code, waits, clock[-1] - clock[0] >= 1080) == (0, [(url, "540", "", rebased)], True), (world.log, err)
+    assert world.gh in merge_calls(url, rebased), (world.log, err)
