@@ -356,3 +356,43 @@ def test_a_stream_log_holding_json_lines_that_are_not_objects_still_names_the_un
     log = '7\n"x"\n[]\n' + json.dumps(use) + "\n" + '[]\n"x"\n7\n'
 
     assert supervise.in_flight_tool(log) == "Bash: make test (0s)"
+
+
+def test_signal_tree_signals_every_descendant_of_the_pid_before_its_group_5408(monkeypatch, supervise):
+    sent = []
+    monkeypatch.setattr(supervise, "descendants", lambda pid: [11, 12] if pid == 10 else [])
+    monkeypatch.setattr(os, "kill", lambda pid, sig: sent.append(("kill", pid, sig)))
+    monkeypatch.setattr(os, "killpg", lambda pid, sig: sent.append(("killpg", pid, sig)))
+    supervise.signal_tree(10, 15)
+    assert sent == [("kill", 11, 15), ("kill", 12, 15), ("killpg", 10, 15)]
+
+
+def test_end_seen_terminates_a_seen_descendant_still_at_its_start_time_and_never_a_recycled_pid_5408(
+        monkeypatch, supervise):
+    sent = []
+    alive = {21: "Mon Dec  7 10:00:00 2026", 22: "Tue Dec  8 09:00:00 2026"}
+    monkeypatch.setattr(supervise, "same_start", lambda started, pid: alive.get(pid) == started)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: (sent.append((pid, sig)), alive.pop(pid)))
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    seen = {21: "Mon Dec  7 10:00:00 2026", 22: "Mon Dec  7 10:00:00 2026"}
+    supervise.end_seen(seen, 0)
+    assert sent == [(21, supervise.signal.SIGTERM)]
+
+
+def test_a_signal_to_the_supervisor_kills_the_leaf_tree_then_ends_the_descendants_it_saw_5408(
+        monkeypatch, tmp_path, supervise):
+    handlers, calls = {}, []
+    monkeypatch.setattr(supervise.signal, "signal", lambda sig, handler: handlers.__setitem__(sig, handler))
+    monkeypatch.setattr(supervise, "kill_tree", lambda leaf, poll: calls.append(("kill_tree", leaf)))
+    monkeypatch.setattr(supervise, "end_seen", lambda seen, poll: calls.append(("end_seen", dict(seen))))
+
+    def leave(code):
+        raise SystemExit(code)
+
+    monkeypatch.setattr(os, "_exit", leave)
+    holder = supervise.LeafHolder()
+    holder.leaf, holder.seen = "the-leaf", {31: "Mon Dec  7 10:00:00 2026"}
+    supervise.trap(holder, str(tmp_path / "exit"), 0, ())
+    with pytest.raises(SystemExit):
+        handlers[supervise.signal.SIGTERM](supervise.signal.SIGTERM, None)
+    assert calls == [("kill_tree", "the-leaf"), ("end_seen", {31: "Mon Dec  7 10:00:00 2026"})]
