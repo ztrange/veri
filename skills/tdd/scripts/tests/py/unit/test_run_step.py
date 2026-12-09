@@ -1440,3 +1440,25 @@ def test_5415_an_elapsed_slice_after_a_stage_stops_with_3_on_waiting_on_the_next
     assert code == 3, err
     assert out.splitlines()[-1] == "waiting on green-half"
     assert stages.names() == ["red-half.sh"]
+
+
+def test_5415_an_elapsed_slice_when_the_last_stage_finishes_ends_as_an_unelapsed_call_does_on_step_closes_next_line(
+        step, monkeypatch):
+    run_step = importlib.import_module("veri.run_step")
+    now = [1000.0]
+
+    class SlowClose(Stages):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "step-close.sh":
+                now[0] += 5000.0
+            return super().__call__(name, *args, **kw)
+
+    monkeypatch.setattr(run_step.time, "monotonic", lambda: now[0])
+    monkeypatch.setenv("VERI_RUN_STEP_SLICE", "1")
+
+    code, out, err, stages = step(stages=SlowClose())
+
+    assert code == 0, err
+    assert out.splitlines()[-1] == "next=cycle"
+    assert "waiting on" not in out
+    assert stages.names() == list(STAGES)
