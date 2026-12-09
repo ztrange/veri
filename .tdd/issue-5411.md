@@ -1,6 +1,6 @@
 # Plan for #5411 — ci-timeout: the 540 s CI wait can't cover a ~18 min CI, and each retry's metrics commit restarts CI
 
-- [ ] With `VERI_CI_CEILING=1800`, `wait-ci.sh <pr> 540 "" <head>` keeps waiting past 540 s and exits 0 on a CI whose checks all succeed at 1080 s, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` ⟦criterion 1⟧
+- [x] With `VERI_CI_CEILING=1800`, `wait-ci.sh <pr> 540 "" <head>` keeps waiting past 540 s and exits 0 on a CI whose checks all succeed at 1080 s, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] With `VERI_CI_CEILING` at its default 600, `wait-ci.sh <pr> 540 "" <head>` on a CI still running ends its call at 540 s with exit 3, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` ⟦criterion 1⟧
 - [ ] `pr-ready-wait.sh <n>` called again after its `wait-ci.sh` exited 2 (a `ci-timeout`) makes no commit, no push and no readying (no `metrics.sh`, `push-branch.sh` or `pr-ready.sh` call) and calls `wait-ci.sh` on the same head sha, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_pr_ready_wait.py` ⟦criterion 2⟧
 - [ ] `pr-ready-wait.sh <n>` called with no earlier wait of its own still commits the metrics, pushes and readies the PR before calling `wait-ci.sh`, pinned by a case in `skills/tdd/scripts/tests/py/unit/test_pr_ready_wait.py` ⟦criterion 2⟧
