@@ -57,9 +57,10 @@ LSOF_TIMEOUT = 30
 
 
 def occupants(directory, run=subprocess.run):
-    """The pids other than this process's with a file or working directory under <directory> (`lsof +D`), [] when
-    <directory> does not exist; None when lsof could not say, so a caller fails closed. lsof exits 1 when it finds
-    nothing, when a file under <directory> is unopened and on some errors: exit 1 with a silent stderr is an answer."""
+    """The `<pid> <command>` holders with a file or working directory under <directory> (`lsof -F pc +D`), save this
+    process and the Virtualization framework's VM (Docker Desktop's, by its exact command name), [] when <directory>
+    does not exist; None when lsof could not say, so a caller fails closed. lsof exits 1 when it finds nothing, when a
+    file under <directory> is unopened and on some errors: exit 1 with a silent stderr is an answer."""
     if not os.path.isdir(directory):
         return []
     try:
