@@ -2052,3 +2052,72 @@ def test_5145_queued_merge_by_issue_merges_the_first_pull_request_its_head_lists
     fake = fake_processes.answers({HEAD_PULLS: lambda line, **_: gh_query(fake.argvs[-1][-1], json.dumps(listed))})
     code, _, err = run_cli(queued_merge, ["issue#7", "/wt", BY_ISSUE_BRANCH, "-"])
     assert (code, merged, fake.calls[0].startswith(HEAD_PULLS)) == (*expected, True), err
+
+
+def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_answers_green_and_merges_the_pushed_head(
+        fake_processes, run_cli, monkeypatch, tmp_path):
+    import contextlib
+    import importlib
+    import io
+    wait_ci = importlib.import_module("veri.wait_ci")
+    monkeypatch.setenv("VERI_CI_CEILING", "1800")
+    monkeypatch.setenv("VERI_POLL", "0")
+    full_head = "abc1234" + "0" * 33
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    commits = "gh api repos/o/r/commits/" + full_head
+    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+    clock, waiting, merges = [], [], []
+
+    def during_wait(line):
+        if line == "gh api repos/o/r/pulls/7":
+            return 0, json.dumps({"number": 7, "state": "open", "draft": False, "head": {"sha": full_head}}), ""
+        if line == "date +%s":
+            clock.append(60 * len(clock))
+            return 0, "%d\n" % clock[-1], ""
+        if line.startswith("sleep "):
+            return 0, "", ""
+        if line.startswith("gh run list "):
+            return 0, runs, ""
+        if line == commits + "/status":
+            return 0, json.dumps({"state": "pending", "sha": full_head, "total_count": 0, "statuses": []}), ""
+        if line == commits + "/check-runs?page=1":
+            status = ("completed", "success") if clock and clock[-1] - clock[0] >= 1080 else ("in_progress", None)
+            listed = [{"name": name, "head_sha": full_head, "status": status[0], "conclusion": status[1]}
+                      for name in ("test", "e2e", "integration")]
+            return 0, json.dumps({"total_count": 3, "check_runs": listed}), ""
+        if line == commits + "/check-runs?page=2":
+            return 0, json.dumps({"total_count": 3, "check_runs": []}), ""
+        return 1, "", "unexpected: %s\n" % line
+
+    def install(answer):
+        def wrapped(line, **kwargs):
+            if waiting:
+                return during_wait(line)
+            if "wait-ci.sh" in line:
+                waiting.append(line)
+                start = os.getcwd()
+                os.chdir(tmp_path)
+                out, err = io.StringIO(), io.StringIO()
+                try:
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        code = wait_ci.main(line.split("wait-ci.sh ", 1)[1].split(" "))
+                finally:
+                    os.chdir(start)
+                    waiting.clear()
+                return code, out.getvalue(), err.getvalue()
+            code, out, err = answer(line, **kwargs)
+            if "rev-parse --verify HEAD" in line and out.strip() == PUSHED_HEAD:
+                return code, full_head + "\n", err
+            if "pulls/7/merge" in line:
+                merges.append(line)
+            return code, out, err
+        return fake_processes(wrapped)
+
+    calls = scenario(install)
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    waits = [c for c in calls if "wait-ci.sh" in c]
+    assert (code, len(waits), clock[-1] - clock[0] >= 1080, len(merges)) == (0, 1, True, 1)
