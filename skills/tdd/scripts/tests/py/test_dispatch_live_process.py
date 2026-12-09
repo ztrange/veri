@@ -32,3 +32,24 @@ def test_5027_real_lsof_names_a_process_whose_working_directory_is_inside(dispat
         child.wait(timeout=10)
 
     assert found == [f"{child.pid} cat"]
+
+
+@pytest.mark.process("lsof started for real over a tmp_path worktree with an unopened file, a blocked cat as its cwd")
+def test_5407_real_lsof_over_a_worktree_with_an_unopened_file_still_names_the_holder_in_the_skip_line(
+        monkeypatch, tmp_path):
+    dispatch = importlib.import_module("veri.dispatch")
+    held = tmp_path / "wt"
+    held.mkdir()
+    (held / "unopened").write_text("")
+    child = subprocess.Popen(["cat"], cwd=held, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+    monkeypatch.setattr(dispatch, "run_dir", lambda issue: str(held))
+    said = []
+    world = importlib.import_module("veri.dispatch_live").World()
+    monkeypatch.setattr(world, "say", said.append)
+    try:
+        dispatch._unoccupied("12", set(), world)
+    finally:
+        child.stdin.close()
+        child.wait(timeout=10)
+
+    assert said == [f"skip 12 occupied by pid {child.pid} cat\n"]
