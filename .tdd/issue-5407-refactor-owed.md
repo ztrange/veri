@@ -1,0 +1,3 @@
+### fix what verify-branch rejected: MISSING_TEST: the VM exclusion matches the command name as real `lsof -F pc` emits it (truncated to `com.apple.Virtualization.Virtua`), so a worktree held only by the VM reads as free ⟦branch-repair⟧ ⟦criterion 3⟧
+- Leaky Scope: Move Statements into Function — move the module-level `VM_COMMANDS` in `skills/tdd/scripts/veri/dispatch_live.py` into `_holders`, the only function that uses it
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_dispatch_live.py`, the three #5384 cases (`test_last_activity_counts_a_fresh_test_run_log_past_a_stale_journal_issue_5384` and the two `test_stalled_*` cases) repeat the same journal and test-run-log setup, which one helper could build
