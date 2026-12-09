@@ -138,6 +138,7 @@ TUNABLES = {
     "VERI_ISSUE_REFACTOR_BUDGET": Tunable(tokens, "10"),
     "VERI_NO_VERDICT_RETRIES": Tunable(tokens, "1"),
     "VERI_SKILL_EDIT_BUDGET": Tunable(decimal_at_least_one, "3"),
+    "VERI_RUN_STEP_SLICE": Tunable(decimal_at_least_one, "1020"),
     "VERI_ADJUDICATE_BUDGET": Tunable(tokens, "2"),
     "VERI_DEVIATION_BUDGET": Tunable(tokens, "1"),
     "VERI_TRANSIENT_RETRIES": Tunable(tokens, "3"),

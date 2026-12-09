@@ -15,6 +15,7 @@ import replaces_case
 import reroute as reroute_stage
 import revise as revise_stage
 import run_dir
+import tunables
 from next_pending_refactor import refactor_pending
 
 NAME = "run-step"
@@ -208,6 +209,7 @@ def run_stages(at, order, i, hand):
     first stop, else finished()'s."""
     step = at[2]
     out, action = "", None
+    deadline = time.monotonic() + int(tunables.get("VERI_RUN_STEP_SLICE"))
     while i < len(order):
         stage = order[i]
         if action is None:
@@ -225,6 +227,8 @@ def run_stages(at, order, i, hand):
             action = stage_answer(at, stage, code, out)
             if action is None:
                 i += 1
+                if time.monotonic() >= deadline:
+                    return seam(at, order[i], 3, None, line="waiting on " + order[i])
         if isinstance(action, int):
             return action
         if action is RESTART:

@@ -1420,3 +1420,23 @@ def test_5044_a_call_whose_leaf_owner_names_a_dead_pid_starts_at_once_and_says_n
 
     assert "waited for leaf" not in out, out
     assert stages.names() == list(STAGES), err
+
+
+def test_5415_an_elapsed_slice_after_a_stage_stops_with_3_on_waiting_on_the_next_stage_never_calling_it(
+        step, monkeypatch):
+    run_step = importlib.import_module("veri.run_step")
+    now = [1000.0]
+
+    class Slow(Stages):
+        def __call__(self, name, *args, **kw):
+            now[0] += 5000.0
+            return super().__call__(name, *args, **kw)
+
+    monkeypatch.setattr(run_step.time, "monotonic", lambda: now[0])
+    monkeypatch.setenv("VERI_RUN_STEP_SLICE", "1")
+
+    code, out, err, stages = step(stages=Slow())
+
+    assert code == 3, err
+    assert out.splitlines()[-1] == "waiting on green-half"
+    assert stages.names() == ["red-half.sh"]
