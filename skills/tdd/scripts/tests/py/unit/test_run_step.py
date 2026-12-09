@@ -1477,12 +1477,12 @@ def test_5415_a_bare_recall_after_the_slice_exit_3_resumes_at_the_stage_it_named
     monkeypatch.setattr(run_step.time, "monotonic", lambda: now[0])
     monkeypatch.setenv("VERI_RUN_STEP_SLICE", "1")
     first_code, first_out, _, _ = step(stages=Slow())
-    named = first_out.splitlines()[-1].split()[-1] + ".sh"
 
     code, out, err, stages = step(stages=Stages(), argv=("12",))
 
     assert first_code == 3
-    assert stages.names()[0] == named
+    assert first_out.splitlines()[-1] == "waiting on green-half"
+    assert stages.names()[0] == "green-half.sh"
     assert "red-half.sh" not in stages.names()
 
 
