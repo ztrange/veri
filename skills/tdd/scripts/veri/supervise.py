@@ -30,7 +30,7 @@ from leaf_log import result_records
 from leaf_model import leaf_model
 from leaf_role import leaf_role
 from ledger import carries_mark, ledger_steps, step_at, trailing_markers
-from pid_file import number_in, ps_field, record, same_start
+from pid_file import number_in, ps_env, ps_field, record, same_start
 
 HERE = paths.scripts_of(__file__)
 
@@ -58,6 +58,7 @@ class LeafHolder:
         self.leaf = None
         self.launching = False
         self.held = None
+        self.seen = {}
 
 
 def write_line(path, value):
@@ -169,6 +170,39 @@ def signal_tree(pid, sig):
 
 def group_alive(pgid):
     return bool(answered("pgrep", "-g", str(pgid)))
+
+
+def descendant_starts(pid):
+    """The descendants of <pid> outside its process group, each with the start time `ps -o lstart=` prints for it."""
+    try:
+        done = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,pgid=,lstart="], stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True, env=ps_env())
+    except OSError:
+        return {}
+    rows = [fields for fields in (line.split(None, 3) for line in done.stdout.splitlines()) if len(fields) == 4]
+    children = {}
+    for child, parent, group, started in rows:
+        children.setdefault(parent, []).append((child, group, started.strip()))
+    found, frontier = {}, [str(pid)]
+    while frontier:
+        for child, group, started in children.get(frontier.pop(), []):
+            if group != str(pid):
+                found[int(child)] = started
+            frontier.append(child)
+    return found
+
+
+def end_seen(seen, kill_poll):
+    live = [pid for pid, started in seen.items() if same_start(started, pid)]
+    for pid in live:
+        signalled(os.kill, pid, signal.SIGTERM, OSError)
+    for _ in range(5):
+        live = [pid for pid in live if same_start(seen[pid], pid)]
+        if not live:
+            return
+        time.sleep(kill_poll)
+    for pid in live:
+        signalled(os.kill, pid, signal.SIGKILL, OSError)
 
 
 def kill_tree(leaf, kill_poll):
@@ -503,6 +537,7 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
         holder.launching, holder.held = False, None
         raise
     holder.leaf = leaf
+    holder.seen = {}
     holder.launching = False
     held, holder.held = holder.held, None
     if held is not None:
@@ -555,8 +590,10 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
             if tool:
                 reason += f"; in-flight tool call {tool}"
             break
+        holder.seen.update(descendant_starts(leaf.pid))
         pause(poll)
     leaf.wait()
+    end_seen(holder.seen, kill_poll)
     tolerated(name, "remove", waitfile, discard, waitfile)
     if status == "killed-stuck":
         outcome = recover_finished_leaf(name, log, reason)
@@ -574,6 +611,7 @@ def trap(holder, exitfile, kill_poll, ignored, on_exit=lambda: None):
             return
         if holder.leaf is not None:
             kill_tree(holder.leaf, kill_poll)
+            end_seen(holder.seen, kill_poll)
         on_exit()
         write_line(exitfile, 2)
         os._exit(2)
