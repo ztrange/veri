@@ -283,3 +283,13 @@ def test_record_accepts_a_finding_naming_a_js_case_whose_single_quoted_title_esc
 
     assert record(run_cli, test_quality, worktree, report) == (
         0, "", "weak-assertion | x.test.ts::shows x while the list's first load has not answered | weak\n")
+
+
+def test_record_accepts_a_finding_naming_a_js_case_whose_double_quoted_title_escapes_a_double_quote_5425(
+        run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text(
+        'describe("A", () => {\n  it("shows \\"x\\" while the list loads", () => {});\n});\n')
+    report = 'FINDING: weak-assertion | x.test.ts::shows "x" while the list loads | weak\n'
+
+    assert record(run_cli, test_quality, worktree, report) == (
+        0, "", 'weak-assertion | x.test.ts::shows "x" while the list loads | weak\n')
