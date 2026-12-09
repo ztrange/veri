@@ -1462,3 +1462,25 @@ def test_5415_an_elapsed_slice_when_the_last_stage_finishes_ends_as_an_unelapsed
     assert out.splitlines()[-1] == "next=cycle"
     assert "waiting on" not in out
     assert stages.names() == list(STAGES)
+
+
+def test_5415_a_bare_recall_after_the_slice_exit_3_resumes_at_the_stage_it_named_never_at_red_half(
+        step, monkeypatch):
+    run_step = importlib.import_module("veri.run_step")
+    now = [1000.0]
+
+    class Slow(Stages):
+        def __call__(self, name, *args, **kw):
+            now[0] += 5000.0
+            return super().__call__(name, *args, **kw)
+
+    monkeypatch.setattr(run_step.time, "monotonic", lambda: now[0])
+    monkeypatch.setenv("VERI_RUN_STEP_SLICE", "1")
+    first_code, first_out, _, _ = step(stages=Slow())
+    named = first_out.splitlines()[-1].split()[-1] + ".sh"
+
+    code, out, err, stages = step(stages=Stages(), argv=("12",))
+
+    assert first_code == 3
+    assert stages.names()[0] == named
+    assert "red-half.sh" not in stages.names()
