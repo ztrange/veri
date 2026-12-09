@@ -548,6 +548,7 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
     seen_at = int(t0)
     tool_idle = int(watch.tool_idle, 10)
     idle_since, last_cpu, log_offset = a0, None, 0
+    scanned_at = None
     if watched:
         last_m = mtime_of(log)
     while True:
@@ -590,7 +591,9 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
             if tool:
                 reason += f"; in-flight tool call {tool}"
             break
-        holder.seen.update(descendant_starts(leaf.pid))
+        if a != scanned_at:
+            holder.seen.update(descendant_starts(leaf.pid))
+            scanned_at = a
         pause(poll)
     leaf.wait()
     end_seen(holder.seen, kill_poll)
