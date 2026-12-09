@@ -280,6 +280,17 @@ def test_5411_called_again_after_a_ci_timeout_exit_2_it_pushes_nothing_and_waits
                                                   ("wait-ci.sh", (URL, "540", "", HEAD))]
 
 
+@pytest.mark.parametrize("code, err, kept", [
+    (2, "wait-ci.sh: checks of %s still pending past the deadline recorded for %s\n" % (URL, HEAD), True),
+    (2, "wait-ci.sh: %s conflicts with its base branch; no workflow will start until it is rebased\n" % URL, False),
+    (1, "", False)], ids=["ci-timeout", "conflict", "red"])
+def test_5411_only_a_wait_ci_exit_2_naming_no_conflict_keeps_the_wait_record(ready, code, err, kept):
+    _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
+    first = ready(answers={("wait-ci.sh", None): (code, "", {".tdd/wait-ci.err": err})})[0]
+
+    assert (first, (ready.wt / ".tdd" / "issue-12-pr-ready-wait-wait").exists()) == (code, kept)
+
+
 def test_4332_a_resumed_call_with_every_full_suite_line_ticked_still_waits_on_the_head_and_closes_nothing_again(ready):
     _pid(ready, "111\nTue Nov 17 07:00:00 2026\n")
     ci = {("branch-suite.sh", None): (0, "ci\n")}

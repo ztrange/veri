@@ -14,6 +14,7 @@ USAGE = "usage: pr-ready-wait.sh <n>"
 WHERE = "2"
 NO_CHECKS = "has no checks"
 WAIT = "wait-ci.sh"  # the `waiting on` name of the CI wait
+CONFLICT = "conflicts with its base branch"  # what a wait-ci.sh exit 2 that is not a ci-timeout names
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_pr_ready_wait.py fails
 # when one is a script DRAFT-PR.md sub-step 2's first block does not name (FC19).
@@ -46,15 +47,17 @@ def run(n):
 
 def ci_wait(wt, n, owner, url):
     """`wait-ci.sh <pr-url> 540 "" <head>` into .tdd/wait-ci.out and .tdd/wait-ci.err (RC3, MC4): exit 3 raises
-    Waiting and exit 2 stops it, <owner>'s wait record kept; else the record is removed, 1 stops it, and an exit 0
-    with a non-empty .tdd/ci-flake.out stops it with exit 1, so the block writes the `ci-flake` event."""
+    Waiting, <owner>'s wait record kept, as an exit 2 naming no conflict (a ci-timeout, #5411) does, so a call made
+    again after its adjudicated retry waits on the same head and pushes nothing that restarts CI; else the record is
+    removed; 1 and 2 stop it, and an exit 0 with a non-empty .tdd/ci-flake.out stops it with exit 1, so the block
+    writes the `ci-flake` event."""
     head = pr_finish.answered(WHERE, "git", "rev-parse", "HEAD", cwd=wt).strip()
     waited = (fused.script("wait-ci.sh"), url, "540", "", head)
     files = {"out": ".tdd/wait-ci.out", "err": ".tdd/wait-ci.err"}
     code = fused.call(*waited, cwd=wt, **files)[0]
     if code == 3:
         raise fused.Waiting(WAIT)
-    if code != 2:
+    if code != 2 or CONFLICT in said(wt, files["err"]):
         os.remove(fused.wait_record(wt, n, owner))
     if code != 0:
         raise fused.Stop(WHERE, fused.shown(*waited, **files) + " exit %d" % code, code)
