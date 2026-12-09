@@ -306,7 +306,7 @@ def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(monkeypa
             signal.signal(sig, handler)
 
 
-def launching_in(tmp_path, monkeypatch, title_answer):
+def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
     """A main working tree with a run worktree for #5409, the issue read answering the title with `title_answer`
     (an exception is raised), and the claude launch running only its in-process child setup."""
     import github
@@ -324,13 +324,13 @@ def launching_in(tmp_path, monkeypatch, title_answer):
             raise title_answer
         return title_answer
 
-    def child(args, *rest, **kwargs):
+    def child(line, **kwargs):
         kwargs["preexec_fn"]()
-        return subprocess.CompletedProcess(args, 0)
+        return 0, "", ""
 
     monkeypatch.setattr(github, "gh_issue_view", view)
     monkeypatch.setattr(run_conductor.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
-    monkeypatch.setattr(run_conductor.subprocess, "run", child)
+    fake_processes.answers({"fake-claude": child})
     monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
     monkeypatch.setattr(run_conductor, "past_preflight", lambda issue: True)
     monkeypatch.setattr(run_conductor, "handle_verdict", lambda issue, result: None)
@@ -345,8 +345,8 @@ def conductor_start_titles(tmp_path):
 
 
 def test_5409_launch_writes_the_issues_title_on_the_conductor_start_line_of_a_first_launch_and_of_a_resume(
-        tmp_path, monkeypatch):
-    run_conductor = launching_in(tmp_path, monkeypatch, "A run's journal carries the issue's title\n")
+        tmp_path, monkeypatch, fake_processes):
+    run_conductor = launching_in(tmp_path, monkeypatch, fake_processes, "A run's journal carries the issue's title\n")
 
     codes = [run_conductor.launch(str(tmp_path), "5409", None) for _ in ("first launch", "resume")]
 
@@ -355,9 +355,9 @@ def test_5409_launch_writes_the_issues_title_on_the_conductor_start_line_of_a_fi
 
 
 def test_5409_launch_with_the_issue_title_read_unanswered_writes_an_empty_title_on_conductor_start_and_still_launches(
-        tmp_path, monkeypatch):
+        tmp_path, monkeypatch, fake_processes):
     import github
-    run_conductor = launching_in(tmp_path, monkeypatch, github.NoAnswer(""))
+    run_conductor = launching_in(tmp_path, monkeypatch, fake_processes, github.NoAnswer(""))
 
     code = run_conductor.launch(str(tmp_path), "5409", None)
 
