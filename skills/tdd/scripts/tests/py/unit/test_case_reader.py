@@ -111,6 +111,31 @@ def test_cut_cases_reads_each_slash_of_a_line_holding_two_after_an_operand_as_a_
     assert cases == [("n", first), ("o", second)]
 
 
+@pytest.mark.parametrize("keyword", [
+    "return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case", "do", "else", "yield",
+    "await"])
+def test_cut_cases_reads_a_slash_after_a_keyword_no_expression_ends_in_as_a_regex_holding_a_quote_and_a_paren_5426(
+        keyword):
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "it('w', () => {\n  const f = () => { %s /')/; };\n  expect(f).toBeDefined();\n})" % keyword
+    second = "it('x', () => {\n  expect(')').toBe(')');\n})"
+
+    cases = case_reader.cut_cases(first + ";\n" + second + ";\n")
+
+    assert cases == [("w", first), ("x", second)]
+
+
+@pytest.mark.parametrize("operand", ["x.return", "x.throw", "return_", "$throw", "typeof1", "of$", "_in", "awaited"])
+def test_cut_cases_reads_a_slash_after_a_name_spelling_or_holding_a_keyword_as_a_division_5426(operand):
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "it('y', () => {\n  const q = f(%s / 2) / 2;\n  // ) closes nothing\n  expect(q).toBe(q);\n})" % operand
+    second = "it('z', () => {\n  expect(1).toBe(1);\n})"
+
+    cases = case_reader.cut_cases(first + ";\n" + second + ";\n")
+
+    assert cases == [("y", first), ("z", second)]
+
+
 def test_cut_cases_reads_a_division_after_a_returned_operand_as_a_division_4294():
     case_reader = importlib.import_module("veri.case_reader")
     first = ("it('p', () => {\n  const half = (a) => { return f(a / 2) / 2; };\n  // ) closes nothing\n"
