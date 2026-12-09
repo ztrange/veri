@@ -1,0 +1,1 @@
+- [ ] With the slice bound already elapsed when the last stage, `step-close.sh`, finishes, `run_step.main` raises nothing and ends as a call with the bound not elapsed does: `step-close.sh`'s exit, its `next=` line the last stdout line, no `waiting on` line; a small case in `skills/tdd/scripts/tests/py/unit/test_run_step.py` ⟦added⟧ ⟦criterion 1⟧
