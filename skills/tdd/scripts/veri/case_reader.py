@@ -62,7 +62,7 @@ def _def_ends(text):
 
 
 def _unescaped(title):
-    return re.sub(r"\\(.)", r"\1", title)
+    return re.sub(r"\\([\\'\"`])", r"\1", title)
 
 
 def _spans(text):
