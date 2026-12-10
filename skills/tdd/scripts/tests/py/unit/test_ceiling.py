@@ -462,3 +462,13 @@ def test_5377_loading_the_timeouts_module_twice_puts_the_leg_dir_on_sys_path_onc
     ceiling.load_timeouts_module()
 
     assert ceiling.sys.path.count(ceiling.LEG) == 1
+
+
+def test_5387_forget_removes_the_load_file_and_exits_0_running_no_suite(make, run_cli, tmp_path, monkeypatch):
+    load = tmp_path / "load"
+    load.write_text(LOWERED)
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
+
+    code, _, err = run_cli(ceiling, ["--forget"])
+
+    assert (code, load.exists(), make.calls, make.units) == (0, False, [], []), err
