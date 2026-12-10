@@ -1163,6 +1163,20 @@ def test_main_prints_no_stalled_line_on_the_first_poll_of_a_watch_started_after_
     assert (code, "".join(world.said)) == (None, "")
 
 
+def test_main_prints_stalled_for_a_run_silent_before_the_watch_started_only_once_the_stall_window_has_passed_since_the_start_issue_5385(
+        monkeypatch, dispatch):
+    monkeypatch.delenv("VERI_DISPATCH_STALL", raising=False)
+    started = 100000
+    silent = {"live": ["7"], "queue": ["12"], "activity": {"7": started - 3600 - 1}}
+    world = FakeWorld({**silent, "clock": started}, {**silent, "clock": started + 3599},
+                      {**silent, "clock": started + 3600}, {**silent, "clock": started + 3600},
+                      logged=("7",), notified=("logged 0",))
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, "".join(world.said), world.waits) == (0, "stalled 7\n", 2)
+
+
 def test_main_with_a_non_integer_stall_window_prints_the_usage_on_stderr_and_exits_2_before_any_launch(
         monkeypatch, dispatch):
     monkeypatch.setenv("VERI_DISPATCH_STALL", "abc")
