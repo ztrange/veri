@@ -4,3 +4,6 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is over 400 lines; split the repair-step cases into their own file
 ### `parse-verdict.sh` keeps in the reason an `UNPINNED:` line that precedes the `VERDICT: REJECT` line when a reason follows the verdict ⟦criterion 1⟧
 - Mysterious Name: Rename Variable — in `verdict()` in `skills/tdd/scripts/veri/parse_verdict.py`, rename `missing` to `kept`, since it now holds `TEST_TEXT:` and `UNPINNED:` lines as well as `MISSING_TEST:` lines
+### `parse-verdict.sh` keeps in the reason an `UNPINNED:` line that precedes the `VERDICT: REJECT` line when nothing follows the verdict and no `REASON:` line precedes it ⟦criterion 1⟧
+- Mysterious Name: Rename Variable — in `verdict()` in `skills/tdd/scripts/veri/parse_verdict.py`, rename `missing` to `kept`, since it holds `TEST_TEXT:` and `UNPINNED:` lines as well as `MISSING_TEST:` lines
+- test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_parse_verdict.py`, the two #5346 cases write out the `UNPINNED: slugify rejects an empty string` line four times; name the input line once and keep the expected values literal
