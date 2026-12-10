@@ -1,0 +1,5 @@
+# Plan for #5385 — dispatch stalled <n> counts a machine sleep as silence
+
+- [ ] A watch started now (a fresh State built at the faked world clock T), with a seen run whose last activity is T - VERI_DISPATCH_STALL - 1, prints no `stalled <n>` line on its first `dispatch.step` poll; pinned by an in-process case faking the world's clock, no sleep detection (no wall-versus-monotonic comparison, no VERI_SLEEP_GAP read) ⟦criterion 1⟧
+- [ ] That same run, with no new activity, prints `stalled <n>` on the first `dispatch.step` poll at which VERI_DISPATCH_STALL seconds have passed since the watch started, and not on a poll one second earlier; pinned by an in-process case advancing the faked clock ⟦criterion 2⟧
+- [ ] A seen run whose last activity is newer than the watch's start is measured from that activity: `dispatch.step` prints `stalled <n>` once VERI_DISPATCH_STALL seconds have passed since the activity, and not on a poll one second earlier; pinned by an in-process case faking the clock ⟦criterion 3⟧
