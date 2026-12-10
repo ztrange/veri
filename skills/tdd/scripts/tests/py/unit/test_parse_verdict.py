@@ -318,3 +318,10 @@ def test_issue_5346_an_unpinned_line_before_the_reject_verdict_is_kept_with_the_
 
     assert run_cli(parse_verdict, [], stdin=text) == (
         1, "UNPINNED: slugify rejects an empty string\nnothing pins the empty input.\n", "")
+
+
+def test_issue_5346_an_unpinned_line_before_the_reject_verdict_is_the_reason_when_nothing_follows_and_no_reason_line_precedes(run_cli, parse_verdict):
+    text = ("UNPINNED: slugify rejects an empty string\n"
+            "VERDICT: REJECT\n")
+
+    assert run_cli(parse_verdict, [], stdin=text) == (1, "UNPINNED: slugify rejects an empty string\n", "")
