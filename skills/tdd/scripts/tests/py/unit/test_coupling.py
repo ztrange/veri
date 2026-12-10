@@ -245,3 +245,19 @@ def test_a_hash_inside_a_python_string_opens_no_comment_before_a_by_path_invocat
 
 def test_a_path_named_only_inside_a_python_hash_comment_runs_nothing_5417(coupling):
     assert coupling.invoking("x", ".py", b"# see infra/lib/x.py\n") is False
+
+
+def test_a_path_in_a_line_comment_after_a_closed_string_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".ts", b'const s = "a"; // see infra/lib/x.ts\n') is False
+
+
+def test_an_empty_double_quoted_string_does_not_hide_a_line_comment_after_it_5417(coupling):
+    assert coupling.invoking("x", ".ts", b'const s = ""; // see "infra/lib/x.ts"\n') is False
+
+
+def test_an_empty_single_quoted_string_does_not_hide_a_line_comment_after_it_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"const s = ''; // see 'infra/lib/x.ts'\n") is False
+
+
+def test_an_empty_backtick_string_does_not_hide_a_line_comment_after_it_5417(coupling):
+    assert coupling.invoking("x", ".ts", b'const s = ``; // see ` "infra/lib/x.ts"\n') is False
