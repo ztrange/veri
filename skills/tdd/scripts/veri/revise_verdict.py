@@ -81,6 +81,8 @@ def frozen(ctx):
     rerouted = rerouted_red(wt, n, step)
     if rerouted is not None:
         paths = list(dict.fromkeys(rerouted["rerouted"] + paths))
+        if rewrote_rerouted_case(values, rerouted):
+            red_test_id = leaf_report.red_test_id(rerouted["test_path"], rerouted["target_test"])
     code, said, _ = fused.call(fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
                                *paths, cwd=wt)
     if code == 1:
@@ -90,6 +92,12 @@ def frozen(ctx):
     if code != 0:
         raise fused.Stop("5", fused.label("tests-frozen.sh", "record", "--step", step) + " exit %d" % code, code)
     return True
+
+
+def rewrote_rerouted_case(values, rerouted):
+    """True when a rerouted step's red revise rewrote a rerouted case in place: its revised TEST_PATH is one the reroute
+    re-recorded other than the step's own, so the step's own Red case (PRD 038.10) was left where it was."""
+    return values["test_path"] != rerouted["test_path"] and values["test_path"] in rerouted["rerouted"]
 
 
 def rerouted_red(wt, n, step):
@@ -113,7 +121,7 @@ def finish(ctx, at):
     kept = dict(rejected[1] if rejected else {})
     if phase == "diff":
         kept["leaf"] = "revise-diff-%d" % values["k"]  # the leaf that made the step's last commit, for the flip
-    elif phase != "refactor":
+    elif phase != "refactor" and not ("rerouted" in kept and rewrote_rerouted_case(values, kept)):
         kept.update(test_path=values["test_path"], target_test=values["target_test"])
     kept["revised"] = True
     if at == SKIPPED:
