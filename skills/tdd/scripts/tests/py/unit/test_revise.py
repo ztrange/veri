@@ -999,8 +999,8 @@ def test_5140_a_revised_red_pass_on_a_rerouted_step_records_the_rerouted_paths_a
                 "cases": ["tests/test_c.py::test_three"]}
     (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(
         json.dumps({"conductor": None, "at": "verdict-red", "step": STEP, "values": rerouted}))
-    report = RED_REPORT.replace("tests/test_b.py::test_two", "tests/test_a.py::test_one") \
-        .replace("tests/test_b.py", "tests/test_a.py")
+    report = "TEST_PATH: tests/test_a.py\nTARGET_TEST: tests/test_a.py::test_one\nAGAINST_UNMODIFIED: FAILS\n" \
+             "OUTCOME: REWRITTEN\n"
     code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
                                   argv=("12", "red"), missing=("red-half",))
 
