@@ -140,7 +140,9 @@ asked**. A sub-PRD you cannot find in a spec is filed as a draft whose `## Not r
    run, `<lane>` as in `filed-by:<lane>`), adding what this occurrence showed only where it differs
    from the body; and add `priority`, taking `low-risk` off, since a bug that recurs costs on every
    occurrence — save a veri defect the run recovered from, which gets no `priority` (*Veri
-   defects*). Both go on whatever lane holds it, and change nothing else on it.
+   defects*). Both go on whatever lane holds it, and change nothing else on it but the
+   `foreign-repo` label a veri defect from a run in a repo other than veri's gets under
+   `### Veri defects`.
 2. **Check the inputs.** Check that **every input a criterion names exists** (file, script,
    command, label), and that **the criterion's literal rule meets its goal**: read as written,
    passing it must really achieve what the issue is for.
@@ -222,6 +224,14 @@ filed by this procedure and **no other way**; the kinds above never carry one.
 5. **Labels.** `bug` and `candidate`, and **never opted in** (no `ready-for-agent`; grooming
    decides that), plus `filed-by:<lane>` as on any issue. It also gets **`priority` only when the
    defect caused a bail**; a defect the run recovered from cost no run and is not `priority`.
+6. **A run in another repo.** When the run's project repo is not veri's own, these issues on
+   veri's repository also get the label **`foreign-repo`**:
+   - the issue filed for the run;
+   - the open issue a matching defect's evidence comment goes to (step 2);
+   - the open issue a duplicate's `Hit again:` comment goes to (*Before filing*).
+
+   Create it with `gh label create foreign-repo` if veri's repo lacks it. The label names no
+   repo, so step 4 still holds.
 
 ## Parent
 
