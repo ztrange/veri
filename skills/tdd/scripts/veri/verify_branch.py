@@ -15,7 +15,7 @@ USAGE = "usage: verify-branch.sh <n>"
 SUBJECT = "plan: verify-branch repair step"
 # parse_verdict's leniency (leading whitespace, any case; ASCII \s is its SPACE set) plus a list bullet and an
 # opening backtick.
-MISSING_TEST_RE = re.compile(r"^\s*(?:[-*]\s+)?`?missing_test:", re.IGNORECASE | re.ASCII)
+MISSING_TEST_RE = re.compile(r"^\s*(?:[-*]\s+)?`?(?:missing_test|unpinned):", re.IGNORECASE | re.ASCII)
 
 
 def main(argv):
