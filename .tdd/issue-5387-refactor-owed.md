@@ -1,0 +1,3 @@
+### `ceiling.main(["--forget"])` (what `test-ceiling.sh --forget` runs), with `VERI_TEST_LOAD_FILE` naming a load file in `tmp_path`, removes that file and exits 0 running no suite (no `make` call); a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_ceiling.py` is 474 lines, over 400; move the load-file cases into their own test file
+- test-only | Duplicated Code: Extract Function — the three-line "take `VERI_TEST_LOAD_FILE`'s path, open it, write `LOWERED`" setup repeats in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` at lines 288-290, 318-320 and 438-440, all written before this cycle

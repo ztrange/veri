@@ -1,6 +1,6 @@
 # Plan for #5387 — operator command to forget a lowered T
 
-- [x] `ceiling.main(["--forget"])` (what `test-ceiling.sh --forget` runs), with `VERI_TEST_LOAD_FILE` naming a load file in `tmp_path`, removes that file and exits 0 running no suite (no `make` call); a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] `ceiling.main(["--forget"])` (what `test-ceiling.sh --forget` runs), with `VERI_TEST_LOAD_FILE` naming a load file in `tmp_path`, removes that file and exits 0 running no suite (no `make` call); a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 1⟧
 - [ ] `ceiling.main(["--forget"])` with no file at the path `VERI_TEST_LOAD_FILE` names exits 0 with nothing on stdout or stderr and runs no suite; a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 2⟧
 - [ ] `ceiling.main(["--forget"])` on a load file it cannot remove (`VERI_TEST_LOAD_FILE` naming something `os.remove` refuses, such as a directory in `tmp_path`) exits 0 with exactly one stderr line, the `cannot remove the load file <path> (…), so T stays lowered until it is removed` line `forget_lowering()` already writes, and runs no suite; a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 3⟧
 - [ ] `skills/tdd/SCRIPTS.md`'s `test-ceiling.sh` entry takes the synopsis `$S/test-ceiling.sh [--max <n> | --forget]` and states the `--forget` behaviour per row SC603 ⟦skill-edit⟧ ⟦criterion 5⟧
