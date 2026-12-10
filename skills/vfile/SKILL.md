@@ -52,8 +52,13 @@ Headings, in this order, and nothing else at that level: for a bug, `## What hap
 (and the goal); then in both `## Acceptance criteria` and `## Blocked by`. `capture-spec.sh`
 reads the plan out of these headings. A draft's body has its own (*Draft mode*).
 
-- **Acceptance criteria.** For a bug: one checkbox per manifestation, the reproduction failing
-  on the current code and passing after the fix. For a refactor: **structural predicates**,
+- **Acceptance criteria.** For a bug, **before writing its criteria, look for an existing rule**
+  (a `REQUIREMENTS.md` row, a refusal or guard in code, or a sentence of a skill's prose) whose
+  **deletion, or merge into another rule, fixes the bug**. When such a rule exists, write the
+  bug's criteria **for that deletion or merge**, each such criterion naming the rule **by its file
+  and its row ID or line**. When no rule's deletion or merge fixes the bug, the body **says in one
+  line why, under `## Expected`**. In either case: one checkbox per manifestation, the reproduction
+  failing on the current code and passing after the fix. For a refactor: **structural predicates**,
   statements about the code's shape that are true or false of the tree (such as "no module
   outside `billing/` imports `billing/internal`"), each with a runnable check where one exists.
   A refactor with no checkable predicate is not filed; say why. For a feature: **each
