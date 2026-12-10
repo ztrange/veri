@@ -15,7 +15,7 @@ USAGE = "usage: verify-branch.sh <n>"
 SUBJECT = "plan: verify-branch repair step"
 # parse_verdict's leniency (leading whitespace, any case; ASCII \s is its SPACE set) plus a list bullet and an
 # opening backtick.
-MISSING_TEST_RE = re.compile(r"^\s*(?:[-*]\s+)?`?(?:missing_test|unpinned):", re.IGNORECASE | re.ASCII)
+UNPINNED_RE = re.compile(r"^\s*(?:[-*]\s+)?`?unpinned:", re.IGNORECASE | re.ASCII)
 
 
 def main(argv):
@@ -72,8 +72,8 @@ def repair(n, wt):
             reason = f.read()
     except OSError:
         reason = ""
-    missing = [line for line in reason.split("\n") if MISSING_TEST_RE.match(line)]
-    steps = ["fix what verify-branch rejected: %s ⟦branch-repair⟧" % behaviour for behaviour in missing] or [
+    unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
+    steps = ["fix what verify-branch rejected: %s ⟦branch-repair⟧" % behaviour for behaviour in unpinned] or [
         "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
             flat(reason) or "see .tdd/verify-branch.reason")]
     here = fused_step.StageRun("1", wt, n)
