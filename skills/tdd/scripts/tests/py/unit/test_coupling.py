@@ -129,3 +129,7 @@ def test_a_path_named_only_inside_a_trailing_line_comment_runs_nothing_5417(coup
 
 def test_a_path_named_only_inside_a_multi_line_block_comment_runs_nothing_5417(coupling):
     assert coupling.invoking("x", ".ts", b"/**\n * what X (infra/lib/x.ts) does\n */\n") is False
+
+
+def test_a_quoted_path_named_only_inside_a_line_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"// see \"infra/lib/x.ts\"\n") is False
