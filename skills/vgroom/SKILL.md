@@ -80,7 +80,8 @@ blocker it names closed, a PR it names merged), its reason becomes not planned n
 3. **`needs-split`**: file each deliverable as its own issue in that same body, label each as in
    step 4, and close the original with a pointer to them.
 4. **`ready`**: run the checks under `## Before labelling ready`; once they pass, add the opt-in
-   label, plus the kind label for a bug and the label `## Labelling bugs` proposes.
+   label and, in the same step, remove the `candidate` label; add the kind label for a bug and the
+   label `## Labelling bugs` proposes.
 5. **`gone`** and **`duplicate`**: close with the reason.
 6. **`needs-human`**: leave without the opt-in label; show the question in full.
 
@@ -117,7 +118,9 @@ no other author's comment is read as its cause.
   `### ⏸ Parked` comment with no `Blocked by:` line, or one naming no `#N`, has not landed, and a
   `### ⛔ Bailed` comment never reads as landed, whatever it names. A landed one is released with `$S/release-issue.sh <issue>`, never
   by taking a label off by hand: it adds the opt-in label and removes `parked`, `bailed` and this
-  lane's `taken:` claim together. On exit 0 the issue is groomed as one already opted in (above).
+  lane's `taken:` claim together. On exit 0, remove its `candidate` label in the same step
+  (`release-issue.sh` leaves it on), then groom the issue as one already opted in (above). Every
+  already opted-in issue the sweep keeps opted in has `candidate` removed too.
   Exit 2 (another lane's claim, or no answer from gh) is reported in the issue's report line and
   leaves the issue as it was, its reason parked or bailed.
 - **Not released.** Every other `parked` or `bailed` issue is only reported: the sweep never adds
