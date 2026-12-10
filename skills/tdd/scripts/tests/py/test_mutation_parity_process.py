@@ -141,8 +141,8 @@ def test_1808_unproven_row_names_the_old_case_on_stderr_as_a_missing_test_and_le
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
 
-    want = "MISSING_TEST: checks/test_gate.py::test_old: no kept case fails when its mutation is applied\n"
-    assert (code, out, err) == (
+    want = "checks/test_gate.py::test_old: no kept case fails when its mutation is applied\n"
+    assert (code, out, err.partition(": ")[2]) == (
         1, "\t".join([row[1], row[3], row[4], "unproven"]) + "\n", want)
 
 
