@@ -39,7 +39,7 @@ def invoking(stem_, ext, text):
     name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
     literal = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1|[(\[,][ \t]*(['\"])" + name + rb"\2")
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
-    uncommented = re.sub(rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)|//.*|/\*[\s\S]*?\*/", lambda m: m.group(1) or b"", text)
+    uncommented = re.sub(rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)|//.*|#.*|/\*[\s\S]*?\*/", lambda m: m.group(1) or b"", text)
     if literal.search(uncommented) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (b"//" in line[:m.start()] or line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
