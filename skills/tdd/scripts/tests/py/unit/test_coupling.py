@@ -173,3 +173,7 @@ def test_a_by_path_invocation_between_two_closed_block_comments_on_one_line_stil
 
 def test_a_path_named_only_inside_a_hash_line_comment_runs_nothing_5417(coupling):
     assert coupling.invoking("x", ".ts", b"# see infra/lib/x.ts\n") is False
+
+
+def test_a_hash_inside_a_word_opens_no_comment_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"echo ${#a} && node infra/lib/x.ts\n") is True
