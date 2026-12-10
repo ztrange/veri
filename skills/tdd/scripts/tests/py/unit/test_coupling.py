@@ -177,3 +177,7 @@ def test_a_path_named_only_inside_a_hash_line_comment_runs_nothing_5417(coupling
 
 def test_a_hash_inside_a_word_opens_no_comment_5417(coupling):
     assert coupling.invoking("x", ".ts", b"echo ${#a} && node infra/lib/x.ts\n") is True
+
+
+def test_a_url_double_slash_does_not_hide_a_by_path_invocation_later_on_its_line_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"curl http://h && node infra/lib/x.ts\n") is True
