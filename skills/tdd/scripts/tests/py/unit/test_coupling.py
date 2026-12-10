@@ -161,3 +161,7 @@ def test_a_single_quote_left_open_on_one_line_does_not_hide_a_comment_on_the_nex
 
 def test_a_backtick_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
     assert coupling.invoking("x", ".ts", b'x = `a\n// see "infra/lib/x.ts" `\n') is False
+
+
+def test_a_quoted_module_path_named_only_inside_a_block_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"/* from './lib/x' */\n") is False
