@@ -1,0 +1,2 @@
+### A path named only inside a multi-line `/** ... */` block comment runs nothing: `coupling.invoking("x", ".ts", b"/**\n * what X (infra/lib/x.ts) does\n */\n")` is `False`; pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — fold the `invoking(...) is False` comment cases at the end of `skills/tdd/scripts/tests/py/unit/test_coupling.py` into one parametrized case, keeping each input literal
