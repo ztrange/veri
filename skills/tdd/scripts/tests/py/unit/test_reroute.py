@@ -537,7 +537,7 @@ def test_a_revised_rerouted_red_keeps_the_steps_own_case_and_every_test_path_in_
     code = reroute(answers={("wait-leaf.sh", "verdict-red"): (1, "")},
                    files={"develop-red-contradicted.out": REROUTED, "develop-red.out": OWN_RED,
                           "verify-red.reason": "VERDICT: REJECT\nthe rerouted case asserts nothing\n"})[0]
-    (reroute.wt / ".tdd" / "revise-red-1.out").write_text(REROUTED)
+    (reroute.wt / ".tdd" / "revise-red-1.out").write_text(OWN_RED)
     fake = Fake({("red-divergence.sh", None): (3, "")})
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
     revised = run_cli(importlib.import_module("veri.revise"), ["12", "red"], cwd=str(reroute.wt.parents[2]))
