@@ -104,10 +104,10 @@ VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
 
 
 def rerouted_reason(wt):
-    """A re-verify REJECT naming only frozen test text (#4885) or a missing test (#4970): no revise-green attempt may
-    spend REVISE_BUDGET on it, so the loop stops and run-step.sh hands the reason to reroute.sh."""
+    """A re-verify REJECT naming only frozen test text (#4885): no revise-green attempt may spend REVISE_BUDGET on it,
+    so the loop stops and run-step.sh hands the reason to reroute.sh."""
     try:
-        found = re.search(r"^(TEST_TEXT|MISSING_TEST):", revise_verdict.read(wt, VERIFY_GREEN_REASON), re.M)
+        found = re.search(r"^(TEST_TEXT):", revise_verdict.read(wt, VERIFY_GREEN_REASON), re.M)
     except OSError:
         return None
     return found and found.group(1)
@@ -309,7 +309,7 @@ ROUTES = {"red": (("OUTCOME", "IMPOSSIBLE"),),
 
 
 # The revise prompts ask for `OUTCOME: REWRITTEN | IMPOSSIBLE — <why>` (develop-revise.md,
-# develop-revise-diff.md) and, with a MISSING_TEST: line, the bare `OUTCOME: IMPOSSIBLE`: an OUTCOME route
+# develop-revise-diff.md): an OUTCOME route
 # matches its value alone or followed by this.
 WHY = " — "
 

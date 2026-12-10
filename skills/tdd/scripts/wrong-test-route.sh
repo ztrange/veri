@@ -12,6 +12,6 @@
 # in any file outside .git, .tdd, .venv and node_modules, live or not: a .d.ts, config, comment or markdown counts.
 # A SUPERSEDED: name that expands to <red-test-id>'s case also counts. Any other value (zq7marker_old, x.y, a b) is
 # prose, and a line naming no case routes repair.
-# Exit:    0 a route other than `revise` printed; 1 `repair-exhausted <case>` printed; 2 bad arguments (`--spec` is required, and accepted unread), or an unreadable report — nothing on stdout; 3 `revise` printed, a `MISSING_TEST:` claim included
+# Exit:    0 a route other than `revise` printed; 1 `repair-exhausted <case>` printed; 2 bad arguments (`--spec` is required, and accepted unread), or an unreadable report — nothing on stdout; 3 `revise` printed
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/wrong_test_route.py" "$@"
