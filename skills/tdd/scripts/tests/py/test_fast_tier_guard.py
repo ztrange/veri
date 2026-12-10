@@ -754,6 +754,13 @@ def test_4846_the_case_reader_cases_in_the_fast_tier_are_not_reported_as_running
     assert guard._file_offences(path) == []
 
 
+def test_5441_the_revise_cases_in_the_fast_tier_are_not_reported_as_running_a_nested_suite():
+    guard = importlib.import_module("fast_tier_guard")
+    path = SCRIPTS / "tests" / "py" / "unit" / "test_revise.py"
+
+    assert guard._file_offences(path) == []
+
+
 def test_1842_the_retired_filers_gone_suite_lives_under_tests_py_unit_and_not_beside_it():
     tier = SCRIPTS / "tests" / "py"
     name = "test_retired_filers_gone.py"
