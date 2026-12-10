@@ -472,3 +472,10 @@ def test_5387_forget_removes_the_load_file_and_exits_0_running_no_suite(make, ru
     code, _, err = run_cli(ceiling, ["--forget"])
 
     assert (code, load.exists(), make.calls, make.units) == (0, False, [], []), err
+
+
+def test_5387_forget_with_no_load_file_exits_0_silently_running_no_suite(make, run_cli, tmp_path, monkeypatch):
+    load = tmp_path / "load"
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
+
+    assert (run_cli(ceiling, ["--forget"]), make.calls, make.units) == ((0, "", ""), [], [])
