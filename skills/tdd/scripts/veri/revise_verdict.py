@@ -79,8 +79,7 @@ def frozen(ctx):
     red_test_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
     paths = [values["test_path"]]
     rerouted = rerouted_red(wt, n, step)
-    if rerouted is not None:  # a rerouted case's revise: the step's own Red case stays the one checked (PRD 038.10)
-        red_test_id = leaf_report.red_test_id(rerouted["test_path"], rerouted["target_test"])
+    if rerouted is not None:
         paths = list(dict.fromkeys(rerouted["rerouted"] + paths))
     code, said, _ = fused.call(fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
                                *paths, cwd=wt)
