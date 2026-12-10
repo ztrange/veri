@@ -103,7 +103,7 @@ def test_stalled_prints_no_stalled_line_for_a_stale_journal_beside_a_fresh_test_
         def last_activity(self, issue):
             return live.last_activity(issue)
 
-    world = JournalWorld({"live": ["5384"], "clock": now})
+    world = JournalWorld({"live": ["5384"], "clock": now - stall}, {"live": ["5384"], "clock": now})
 
     code = dispatch.main(["--target", "1"], world=world)
 
