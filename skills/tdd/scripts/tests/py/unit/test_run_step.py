@@ -595,6 +595,17 @@ def test_a_revise_green_stop_on_impossible_keeps_the_revise_seam_with_no_reroute
         1, ["red-half.sh", "green-half.sh", "reroute.sh", "revise.sh"], "seam=revise code=1 next=" + REVISE)
 
 
+def test_5346_a_revise_green_stop_on_missing_test_stops_on_the_revise_seam_with_no_second_reroute(step):
+    (step.wt / ".tdd" / "verdict-green.exit").write_text("1\n")
+    stages = Sequenced({"revise.sh": (1, "stopped at 5 MISSING_TEST: .tdd/verify-green.reason\n")},
+                       sequence={"green-half.sh": [(1, REJECTED_GREEN), (0, "green-half settled\n")],
+                                 "reroute.sh": [(1, "route=revise phase=green\n"), (0, "")]})
+    code, out, err, stages = step(stages=stages)
+
+    assert (code, stages.names(), out.splitlines()[-1]) == (
+        1, ["red-half.sh", "green-half.sh", "reroute.sh", "revise.sh"], "seam=revise code=1 next=" + REVISE), err
+
+
 def test_a_reroutes_route_revise_red_goes_back_to_red_half_whose_rejected_record_sends_it_to_revise_red_4434(step):
     """PRD 038.10 RRT5: a verify-red REJECT of a rerouted case is revise.sh <n> red's; its 0 finishes red-half, and
     green-half then starts afresh, the green REJECT the reroute answered cleared."""
