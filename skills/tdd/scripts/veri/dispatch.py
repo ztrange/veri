@@ -191,6 +191,27 @@ def _unoccupied(issue, reported, world):
     return False
 
 
+def _queue_unreadable(failure, state, world, live):
+    """The exit code a failed queue read ends the watch with, None to keep watching: a first rate limit pauses queue
+    reads until its reset, a failure with a message is 2, and a silent one with no run live or pending is
+    queue-empty."""
+    if failure.kind == "rate-limit" and not isinstance(failure, RateLimitPersists):
+        reset = world.rate_limit_reset()
+        if reset is None:
+            pause = int(overlap_poll())
+            world.complain(f"dispatch.sh: the queue read is rate-limited and its reset time could not be read; "
+                           f"reading the queue again in {pause} seconds\n")
+            reset = world.clock() + pause
+        state.resume_at = reset
+    elif str(failure):
+        world.complain(str(failure))
+        return 2
+    elif not live and not state.pending and not _restarting(world, live):
+        world.say("queue-empty\n")
+        return 3
+    return None
+
+
 def _launch_into_a_free_slot(state, world, live):
     """Launch the first launchable issue while fewer than the target runs hold a slot and nothing pauses launching."""
     ledger = state.previous and world.has_ledger(state.previous)
@@ -211,21 +232,7 @@ def _launch_into_a_free_slot(state, world, live):
         world.complain(f"dispatch.sh: malformed override line in {world.role_state_file()}: {why.line}\n")
         return 2
     except watch_runs.QueueUnreadable as failure:
-        if failure.kind == "rate-limit" and not isinstance(failure, RateLimitPersists):
-            reset = world.rate_limit_reset()
-            if reset is None:
-                pause = int(overlap_poll())
-                world.complain(f"dispatch.sh: the queue read is rate-limited and its reset time could not be read; "
-                               f"reading the queue again in {pause} seconds\n")
-                reset = world.clock() + pause
-            state.resume_at = reset
-        elif str(failure):
-            world.complain(str(failure))
-            return 2
-        elif not live and not state.pending and not _restarting(world, live):
-            world.say("queue-empty\n")
-            return 3
-        return None
+        return _queue_unreadable(failure, state, world, live)
     if state.auto:
         state.target = max(1, min(state.target, len(live) + len(free)))
     state.held_at = world.clock() if not free and (queue or live) else None
