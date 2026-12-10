@@ -169,3 +169,7 @@ def test_a_quoted_module_path_named_only_inside_a_block_comment_runs_nothing_541
 
 def test_a_by_path_invocation_between_two_closed_block_comments_on_one_line_still_counts_5417(coupling):
     assert coupling.invoking("x", ".ts", b"/* a */ node infra/lib/x.ts /* b */\n") is True
+
+
+def test_a_path_named_only_inside_a_hash_line_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"# see infra/lib/x.ts\n") is False
