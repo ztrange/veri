@@ -36,16 +36,9 @@ def main(argv):
     marker = os.path.join(wt, ".tdd/issue-%s-branch-verified" % n)
     if os.path.exists(marker) and open(marker).read().strip() == tip:
         return 0
-    try:
-        if fused.load_wait(wt, n, OWNER) is None:
-            launch(n, wt, settled)
-            fused.save_wait(wt, n, OWNER, "1", [])
-        code = fused.wait(wt, n, OWNER, LEAF)
-    except fused.Stop as stop:
-        return fused.stopped(stop)
-    except fused.Waiting as waiting:
-        sys.stdout.write("waiting on %s\n" % waiting.name)
-        return 3
+    code, halted = launch_and_wait(n, wt, settled)
+    if halted is not None:
+        return halted
     if code == 1:
         return repair(n, wt)
     if code != 0:
@@ -54,6 +47,20 @@ def main(argv):
     with open(marker, "w") as f:
         f.write(tip + "\n")
     return 0
+
+
+def launch_and_wait(n, wt, settled):
+    """(the leaf's code, None), or (None, the stage's exit) on a Stop or a Waiting."""
+    try:
+        if fused.load_wait(wt, n, OWNER) is None:
+            launch(n, wt, settled)
+            fused.save_wait(wt, n, OWNER, "1", [])
+        return fused.wait(wt, n, OWNER, LEAF), None
+    except fused.Stop as stop:
+        return None, fused.stopped(stop)
+    except fused.Waiting as waiting:
+        sys.stdout.write("waiting on %s\n" % waiting.name)
+        return None, 3
 
 
 def repairs_spent(wt, base):
