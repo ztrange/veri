@@ -139,16 +139,40 @@ def test_an_extensionless_module_path_named_only_inside_a_line_comment_runs_noth
     assert coupling.invoking("x", ".ts", b"// see \"infra/lib/x\"\n") is False
 
 
-def test_a_quoted_path_after_a_double_quoted_string_holding_a_double_slash_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'run(["a//b", "infra/x.ts"])\n') is True
+def test_a_quoted_path_after_a_double_quoted_string_holding_a_spaced_double_slash_still_counts_5417(coupling):
+    assert coupling.invoking("x", ".ts", b'run(["a //b", "infra/x.ts"])\n') is True
 
 
-def test_a_quoted_path_after_a_single_quoted_string_holding_a_double_slash_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"run(['a//b', 'infra/x.ts'])\n") is True
+def test_a_quoted_path_after_a_single_quoted_string_holding_a_spaced_double_slash_still_counts_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"run(['a //b', 'infra/x.ts'])\n") is True
 
 
-def test_a_quoted_path_after_a_template_string_holding_a_double_slash_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"run([`a//b`, 'infra/x.ts'])\n") is True
+def test_a_quoted_path_after_a_template_string_holding_a_spaced_double_slash_still_counts_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"run([`a //b`, 'infra/x.ts'])\n") is True
+
+
+def test_a_hash_inside_a_single_quoted_shell_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
+    assert coupling.invoking("x", ".sh", b"x='a # b'; bash infra/x.sh\n") is True
+
+
+def test_a_spaced_double_slash_inside_a_template_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"const s = `a // b`; node infra/lib/x.ts\n") is True
+
+
+def test_a_path_named_only_inside_a_javascript_line_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".js", b"// see infra/lib/x.js\n") is False
+
+
+def test_a_path_inside_a_longer_single_quoted_message_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".sh", b"echo 'run infra/x.sh first'\n") is False
+
+
+def test_a_path_on_a_docstring_s_second_line_is_no_quoted_path_5417(coupling):
+    assert coupling.invoking("x", ".py", b'"""Run it.\nsee infra/x.py"""\n') is False
+
+
+def test_a_python_script_run_by_path_from_a_file_of_another_language_counts_5417(coupling):
+    assert coupling.invoking("x", ".sh", b"python3 infra/x.py\n") is True
 
 
 def test_a_quote_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
