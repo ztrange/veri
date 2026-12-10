@@ -1,12 +1,13 @@
 ### 📊 Metrics — issue 5346
 
-Wall time for the issue: 107 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
+Wall time for the issue: 185 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
 Steps done: 12 of 17 planned.
 Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $14.85 over 140 turns, in 11 sessions, on opus.
+Conductor own spending: $16.85 over 164 turns, in 13 sessions, on opus (estimate).
+The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 82061 tokens, largest 140827 tokens
 Conductor context: first turn 141227 tokens, largest 143353 tokens
 Conductor context: first turn 82022 tokens, largest 121138 tokens
@@ -21,6 +22,7 @@ Conductor context: first turn 111170 tokens, largest 116759 tokens
 Conductor context: first turn 82041 tokens, largest 126937 tokens
 Conductor context: first turn 82040 tokens, largest 127769 tokens
 Conductor context: first turn 82039 tokens, largest 124395 tokens
+Conductor context: first turn 82130 tokens, largest 114371 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -212,6 +214,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 183 | $0.03 | 122988 |
 | 184 | $0.04 | 123964 |
 | 185 | $0.04 | 124395 |
+| 186 | $0.51 | 82130 |
+| 187 | $0.02 | 82426 |
+| 188 | $0.08 | 90770 |
+| 189 | $0.10 | 101039 |
+| 190 | $0.03 | 101851 |
+| 191 | $0.04 | 104219 |
+| 192 | $0.03 | 104970 |
+| 193 | $0.03 | 105609 |
+| 194 | $0.03 | 106141 |
+| 195 | $0.03 | 106741 |
+| 196 | $0.08 | 114371 |
 
 #### Conductor comments, by family
 
@@ -236,8 +249,8 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 152 | 12.33 |
-| preflight | 3 | 0.08 |
+| between | 162 | 13.28 |
+| preflight | 4 | 0.10 |
 | plan | 3 | 0.15 |
 | develop-green | 4 | 0.16 |
 | untimed | 3 | 0.00 |
@@ -257,7 +270,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | cover | 1 | 0 | 0 | 0 | 30 | 15 | 7 | 14 | 2031 | 163804 | 22144 | 0.09 |
 | transform | 1 | 0 | 0 | 0 | 35 | 20 | 6 | 12 | 2778 | 144827 | 25221 | 0.11 |
 | pin | 1 | 1 | 0 | 0 | 27 | 13 | 4 | 8 | 1937 | 86504 | 25965 | 0.09 |
-| prose | 15 | 0 | 0 | 0 | 309 | 271 | 23 | 50 | 41186 | 163907 | 187404 | 0.90 |
+| prose | 17 | 0 | 0 | 0 | 457 | 415 | 27 | 60 | 63681 | 191419 | 271698 | 1.34 |
 | skill-edit | 4 | 0 | 0 | 0 | 54 | 37 | 20 | 34 | 5084 | 393244 | 126242 | 0.41 |
 | trace-rows | 4 | 0 | 0 | 0 | 47 | 35 | 24 | 26 | 5190 | 199148 | 109668 | 0.35 |
 
@@ -343,19 +356,19 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 12 | 12 | 0 | 0 | 0 | 0 | 2779 |
-| baseline | 12 | 12 | 0 | 0 | 0 | 0 | 1673 |
+| preflight | 13 | 13 | 0 | 0 | 0 | 0 | 3036 |
+| baseline | 13 | 13 | 0 | 0 | 0 | 0 | 1824 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 8 |
-| push | 34 | 34 | 0 | 0 | 0 | 0 | 82 |
+| push | 36 | 36 | 0 | 0 | 0 | 0 | 89 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 11 | 3 | 0 | 0 | 8 | 0 | 35 |
+| rebase | 12 | 4 | 0 | 0 | 8 | 0 | 47 |
 | refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 902 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 497 | 914 | 229023 | 22310624 | 2768820 | 22.49 |
+| total | 514 | 950 | 255953 | 23471909 | 2942482 | 24.93 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -367,7 +380,7 @@ Green rejects by route: none
 | --- | --- | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 25 | 522869 | 133976 | 50 |
 | developer | claude-sonnet-5-5 | 25 | 548643 | 98000 | 50 |
-| grader | claude-sonnet-5-5 | 15 | 92721 | 97822 | 30 |
+| grader | claude-sonnet-5-5 | 17 | 140549 | 99118 | 34 |
 | author | claude-sonnet-5-5 | 4 | 110664 | 0 | 8 |
 
 Gradings: 3, PASS 1, REJECT 2, cost $0.06, efforts default
