@@ -113,7 +113,7 @@ def finish(ctx, at):
     kept = dict(rejected[1] if rejected else {})
     if phase == "diff":
         kept["leaf"] = "revise-diff-%d" % values["k"]  # the leaf that made the step's last commit, for the flip
-    elif phase != "refactor" and "rerouted" not in kept:  # a rerouted case's revise keeps the step's own Red case
+    elif phase != "refactor":
         kept.update(test_path=values["test_path"], target_test=values["target_test"])
     kept["revised"] = True
     if at == SKIPPED:
