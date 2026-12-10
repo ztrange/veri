@@ -145,3 +145,7 @@ def test_a_quoted_path_after_a_double_quoted_string_holding_a_double_slash_still
 
 def test_a_quoted_path_after_a_single_quoted_string_holding_a_double_slash_still_counts_5417(coupling):
     assert coupling.invoking("x", ".ts", b"run(['a//b', 'infra/x.ts'])\n") is True
+
+
+def test_a_quoted_path_after_a_template_string_holding_a_double_slash_still_counts_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"run([`a//b`, 'infra/x.ts'])\n") is True
