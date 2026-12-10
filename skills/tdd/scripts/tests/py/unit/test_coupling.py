@@ -189,3 +189,23 @@ def test_a_file_naming_the_others_path_only_in_a_comment_makes_no_pair_5417(tmp_
     write(tmp_path, tree)
     monkeypatch.chdir(tmp_path)
     assert coupling.pairs(list(tree), list(tree)) == []
+
+
+def test_a_shell_parameter_expansion_slash_star_opens_no_block_comment_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"dir=${0%/*}\nnode infra/lib/x.ts\nname=${f##*/}\n") is True
+
+
+def test_a_shell_glob_slash_star_opens_no_block_comment_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"for f in lib/*; do :; done\nnode infra/lib/x.ts\nls a/*/b\n") is True
+
+
+def test_a_shell_substitution_double_slash_opens_no_line_comment_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"y=${x//a/b}; node infra/lib/x.ts\n") is True
+
+
+def test_a_python_floor_division_opens_no_line_comment_5417(coupling):
+    assert coupling.invoking("x", ".py", b'n = t // 2; subprocess.run(["node", "infra/lib/x.py"])\n') is True
+
+
+def test_a_file_url_triple_slash_opens_no_line_comment_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"curl file:///tmp/a && node infra/lib/x.ts\n") is True
