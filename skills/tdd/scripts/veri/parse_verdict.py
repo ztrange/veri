@@ -67,7 +67,7 @@ def preceding_reason(before):
         if match:
             kept.append(match.group(1))
             in_block = True
-        elif MISSING_TEST_RE.match(line) or TEST_TEXT_RE.match(line):
+        elif MISSING_TEST_RE.match(line) or TEST_TEXT_RE.match(line) or UNPINNED_RE.match(line):
             kept.append(line)
         elif in_block and not FLAGS_RE.match(line):
             kept.append(line)
