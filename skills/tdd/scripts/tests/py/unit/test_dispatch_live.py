@@ -128,6 +128,7 @@ def test_stalled_prints_stalled_for_a_stale_journal_beside_a_stale_test_run_log_
     monkeypatch.setattr(dispatch, "issue_states", lambda seen: {"5384": "OPEN"}, raising=False)
     state = dispatch.State(1)
     state.seen = ["5384"]
+    state.started_at = now - stall
 
     assert (dispatch._stalled(state, world), capsys.readouterr().out) == (0, "stalled 5384\n")
 

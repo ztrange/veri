@@ -2344,7 +2344,7 @@ def test_a_failing_rest_issues_listing_gives_each_caller_its_no_answer_path_issu
         assert str(raised.value).strip() == "dispatch.sh: reading issue states failed: HTTP 404: Not Found"
         import types
         complaints = []
-        state = types.SimpleNamespace(seen=["7"], holding=set())
+        state = types.SimpleNamespace(seen=["7"], holding=set(), started_at=0)
         world = types.SimpleNamespace(
             last_activity=lambda issue: 0, clock=lambda: 10 ** 9, complain=complaints.append,
             issue_states=lambda issues: dispatch.answered("issue states", dispatch.issue_states, issues), say=lambda text: None)
