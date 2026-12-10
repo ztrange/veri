@@ -407,7 +407,7 @@ def _red_revise_left(reroute):
     record = json.loads((reroute.wt / ".tdd" / "issue-12-red-half-rejected-wait").read_text())
     return (record["step"], record["at"], record["values"]) == (
         STEP, "verdict-red", {"test_path": "tests/test_a.py", "target_test": OWN,
-                              "rerouted": ["tests/test_a.py", "tests/test_b.py"]})
+                              "rerouted": ["tests/test_a.py", "tests/test_b.py"], "cases": ["tests/test_b.py::test_two"]})
 
 
 def test_a_verify_red_reject_of_the_rerouted_case_is_exit_1_route_revise_red_with_red_halfs_rejected_record_4434(

@@ -95,9 +95,10 @@ def frozen(ctx):
 
 
 def rewrote_rerouted_case(values, rerouted):
-    """True when a rerouted step's red revise rewrote a rerouted case in place: its revised TEST_PATH is one the reroute
-    re-recorded other than the step's own, so the step's own Red case (PRD 038.10) was left where it was."""
-    return values["test_path"] != rerouted["test_path"] and values["test_path"] in rerouted["rerouted"]
+    """True when a rerouted step's red revise rewrote a rerouted case in place: its revised TARGET_TEST is a case the
+    route named (the record's `cases`), so the step's own Red case (PRD 038.10) was left where it was. A revised
+    TEST_PATH among the rerouted paths proves nothing: the own case moved into one of them is a new case (#5441)."""
+    return values["target_test"] in rerouted.get("cases", [])
 
 
 def rerouted_red(wt, n, step):
