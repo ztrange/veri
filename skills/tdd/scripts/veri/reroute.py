@@ -208,9 +208,10 @@ def revise_test_text(step_at, report, cited, red):
 def revise_red(step_at, red, values):
     """A verify-red REJECT of the rerouted red (RRT5): its reason left in `.tdd/verify-red.reason`, red-half's rejected
     record naming the step, so run-step.sh sends it to revise.sh <n> red as it does red-half's own REJECT. The record
-    carries `rerouted`, every test path the reroute's re-record covers, so the revised PASS keeps the step's own Red
-    case and records the frozen tests over every path, as a reroute PASS does."""
-    reject(step_at, "red-half", VERDICT_RED, red, rerouted=values["paths"])
+    carries `rerouted`, every test path the reroute's re-record covers, and `cases`, the cases the route named, so a
+    revised PASS that rewrote one of them in place keeps the step's own Red case and records the frozen tests over
+    every path, as a reroute PASS does."""
+    reject(step_at, "red-half", VERDICT_RED, red, rerouted=values["paths"], cases=values["cases"])
     raise Revise("red")
 
 

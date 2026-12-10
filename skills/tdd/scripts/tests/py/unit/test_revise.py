@@ -1058,6 +1058,43 @@ def test_5441_a_revised_red_pass_on_a_rerouted_step_that_renamed_the_own_case_re
         "record", "--step", STEP, "--red-case", "tests/test_a.py::test_renamed", "tests/test_a.py", "tests/test_b.py")
 
 
+def test_5441_a_revised_red_pass_that_moved_the_own_case_into_a_rerouted_file_records_the_moved_case(revise):
+    """A rerouted path is no proof of an in-place rewrite: the own case moved into a file the reroute also edited is
+    not a case the route named, so the moved case is the one recorded and saved."""
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_b.py"],
+                    "cases": ["tests/test_b.py::test_two"]}}))
+    report = "TEST_PATH: tests/test_b.py\nTARGET_TEST: tests/test_b.py::test_moved\nAGAINST_UNMODIFIED: FAILS\n"
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert code == 0, err
+    assert fake.call("tests-frozen.sh", "record")[1] == (
+        "record", "--step", STEP, "--red-case", "tests/test_b.py::test_moved", "tests/test_a.py", "tests/test_b.py")
+    values = json.loads((revise.wt / ".tdd" / "issue-12-red-half-wait").read_text())["values"]
+    assert (values["test_path"], values["target_test"]) == ("tests/test_b.py", "tests/test_b.py::test_moved")
+
+
+def test_5441_a_revised_red_pass_that_rewrote_a_routed_case_in_place_keeps_the_steps_own_case(revise):
+    """PRD 038.10: a revise of the case the route named, left where it was, keeps the step's own Red case."""
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_b.py"],
+                    "cases": ["tests/test_b.py::test_two"]}}))
+    report = "TEST_PATH: tests/test_b.py\nTARGET_TEST: tests/test_b.py::test_two\nAGAINST_UNMODIFIED: FAILS\n"
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert code == 0, err
+    assert fake.call("tests-frozen.sh", "record")[1] == (
+        "record", "--step", STEP, "--red-case", "tests/test_a.py::test_one", "tests/test_a.py", "tests/test_b.py")
+    values = json.loads((revise.wt / ".tdd" / "issue-12-red-half-wait").read_text())["values"]
+    assert (values["test_path"], values["target_test"]) == ("tests/test_a.py", "tests/test_a.py::test_one")
+
+
 def test_4482_red_on_a_plain_step_no_reroute_touched_passes_check_earlier_no_except_before_verdict_red(revise):
     _red(revise)
     code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT),
