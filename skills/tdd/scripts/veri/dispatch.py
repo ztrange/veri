@@ -149,7 +149,7 @@ def _stalled(state, world):
         if issue in state.holding:
             continue
         last = world.last_activity(issue)
-        if last is not None and world.clock() - last >= stall:
+        if last is not None and world.clock() - max(last, state.started_at) >= stall:
             if states is None:
                 try:
                     states = world.issue_states(state.seen)
@@ -364,6 +364,7 @@ def main(argv, world=None):
         world.complain("dispatch.sh: VERI_CONDUCTOR_TEST_WORKERS must be a whole number of at least 1\n")
         return 2
     state = State(target, follows_role_state=not argv)
+    state.started_at = world.clock()
     _reads.clear()
     while True:
         state, code = step(state, world)
