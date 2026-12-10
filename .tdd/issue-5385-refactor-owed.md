@@ -1,0 +1,2 @@
+### A watch started now (a fresh State built at the faked world clock T), with a seen run whose last activity is T - VERI_DISPATCH_STALL - 1, prints no `stalled <n>` line on its first `dispatch.step` poll, the watch's start read from `State.started_at`; pinned by an in-process case faking the world's clock, no sleep detection (no wall-versus-monotonic comparison, no VERI_SLEEP_GAP read) ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_dispatch.py` (over 4500 lines), moving the stall cases into their own file
