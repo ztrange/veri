@@ -1114,15 +1114,17 @@ def test_main_prints_stalled_for_a_conductor_whose_pid_file_and_every_activity_f
     (tdd / "conductor.pid").write_text("123\n")
     os.utime(tdd / "conductor.pid", (1000, 1000))
     waits = []
+    now = [1000]
 
     def wait():
         waits.append(1)
+        now[0] = 2000
         if len(waits) == 3:
             raise _StopWaiting
 
     monkeypatch.setenv("VERI_DISPATCH_STALL", "2")
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(dispatch, "clock", lambda: 2000, raising=False)
+    monkeypatch.setattr(dispatch, "clock", lambda: now[0], raising=False)
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["7"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "solvable_issues", lambda: ["12"], raising=False)
@@ -1141,7 +1143,7 @@ def test_main_with_the_stall_window_unset_reports_a_conductor_silent_for_3600_se
         monkeypatch, dispatch):
     monkeypatch.delenv("VERI_DISPATCH_STALL", raising=False)
     silent = {"live": ["7"], "queue": ["12"], "activity": {"7": 1000}}
-    world = FakeWorld({**silent, "clock": 1000 + 3599}, {**silent, "clock": 1000 + 3599}, {**silent, "clock": 1000 + 3600},
+    world = FakeWorld({**silent, "clock": 1000}, {**silent, "clock": 1000 + 3599}, {**silent, "clock": 1000 + 3600},
                       {**silent, "clock": 1000 + 3600})
 
     code = dispatch.main(["--target", "1"], world=world)
@@ -1815,15 +1817,17 @@ def test_main_prints_stalled_and_exits_0_when_the_events_conductor_log_and_detac
         (tdd / name).write_text("x\n")
         os.utime(tdd / name, (1000, 1000))
     waits = []
+    now = [1000]
 
     def wait():
         waits.append(1)
+        now[0] = 1003
         if len(waits) == 3:
             raise _StopWaiting
 
     monkeypatch.setenv("VERI_DISPATCH_STALL", "2")
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(dispatch, "clock", lambda: 1003, raising=False)
+    monkeypatch.setattr(dispatch, "clock", lambda: now[0], raising=False)
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["7"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "solvable_issues", lambda: ["12"], raising=False)
@@ -1847,15 +1851,17 @@ def test_main_prints_stalled_and_exits_0_when_a_leaf_log_and_every_other_livenes
         (tdd / name).write_text("x\n")
         os.utime(tdd / name, (1000, 1000))
     waits = []
+    now = [1000]
 
     def wait():
         waits.append(1)
+        now[0] = 1003
         if len(waits) == 3:
             raise _StopWaiting
 
     monkeypatch.setenv("VERI_DISPATCH_STALL", "2")
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(dispatch, "clock", lambda: 1003, raising=False)
+    monkeypatch.setattr(dispatch, "clock", lambda: now[0], raising=False)
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["7"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "solvable_issues", lambda: ["12"], raising=False)
@@ -1880,15 +1886,17 @@ def test_main_prints_stalled_and_exits_0_when_the_newest_liveness_source_is_exac
         (tdd / name).write_text("x\n")
         os.utime(tdd / name, (1000, 1000))
     waits = []
+    now = [1000]
 
     def wait():
         waits.append(1)
+        now[0] = 1002
         if len(waits) == 3:
             raise _StopWaiting
 
     monkeypatch.setenv("VERI_DISPATCH_STALL", "2")
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(dispatch, "clock", lambda: 1002, raising=False)
+    monkeypatch.setattr(dispatch, "clock", lambda: now[0], raising=False)
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["7"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "solvable_issues", lambda: ["12"], raising=False)
