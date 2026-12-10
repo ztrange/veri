@@ -59,6 +59,10 @@ def following_reason(rest):
     return "".join(f"{line}\n" for line in rest)
 
 
+def is_finding(line):
+    return any(label.match(line) for label in (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE))
+
+
 def preceding_reason(before):
     kept = []
     in_block = False
@@ -67,7 +71,7 @@ def preceding_reason(before):
         if match:
             kept.append(match.group(1))
             in_block = True
-        elif MISSING_TEST_RE.match(line) or TEST_TEXT_RE.match(line) or UNPINNED_RE.match(line):
+        elif is_finding(line):
             kept.append(line)
         elif in_block and not FLAGS_RE.match(line):
             kept.append(line)
@@ -103,8 +107,7 @@ def verdict(text):
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
     after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
     if after:
-        kept_labels = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE)
-        missing = [line for line in lines[:vidx] if any(label.match(line) for label in kept_labels)]
+        missing = [line for line in lines[:vidx] if is_finding(line)]
         reason = "\n".join([*missing, after])
     else:
         reason = preceding_reason(lines[:vidx])
