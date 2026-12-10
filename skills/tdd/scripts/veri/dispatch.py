@@ -301,6 +301,15 @@ def release_parks_interval():
     return int(tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True))
 
 
+def _budget_and_auto_target(state, world, live):
+    """Write this poll's test budget, then set an `auto` lane's target from T."""
+    d = int(tunables.get("VERI_CONDUCTOR_TEST_WORKERS"))
+    # an auto lane's need is C: a need of N x d would make T = N x d, and N, read back from T, would never grow
+    world.write_test_budget(world.capacity() if state.auto else max(state.target, len(live)) * d)
+    if state.auto:
+        state.target = auto_target(world.test_budget()[0], world.other_workers(), d)
+
+
 def step(state, world):
     """One poll: (state, exit code), the code None while dispatch keeps watching. Each line is printed through
     world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. A poll
@@ -323,12 +332,7 @@ def step(state, world):
     if code is None and state.follows_role_state:
         code = _role_state_target(state, world)
     if code is None:
-        d = int(tunables.get("VERI_CONDUCTOR_TEST_WORKERS"))
-        # an auto lane's need is C: a need of N x d would make T = N x d, and N, read back from T, would never grow
-        world.write_test_budget(world.capacity() if state.auto else max(state.target, len(live)) * d)
-        if state.auto:
-            state.target = auto_target(world.test_budget()[0], world.other_workers(), d)
-    if code is None:
+        _budget_and_auto_target(state, world, live)
         code = _stalled(state, world)
     if code is not None:
         return state, code
