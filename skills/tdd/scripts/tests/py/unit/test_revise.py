@@ -1030,6 +1030,21 @@ def test_5441_a_revised_red_pass_on_a_rerouted_step_that_moved_the_case_records_
         "tests/test_a.py", "tests/test_c.py", "tests/test_b.py")
 
 
+def test_5441_a_revised_red_pass_on_a_rerouted_step_that_moved_the_case_saves_the_revised_case_and_keeps_rerouted(
+        revise):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_c.py"]}}))
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert code == 0, err
+    values = json.loads((revise.wt / ".tdd" / "issue-12-red-half-wait").read_text())["values"]
+    assert (values["test_path"], values["target_test"], values["rerouted"]) == (
+        "tests/test_b.py", "tests/test_b.py::test_two", ["tests/test_a.py", "tests/test_c.py"])
+
+
 def test_4482_red_on_a_plain_step_no_reroute_touched_passes_check_earlier_no_except_before_verdict_red(revise):
     _red(revise)
     code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT),
