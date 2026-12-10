@@ -110,7 +110,7 @@ def check(row):
     if named(old, failed) and (passed > 0 or total == 1):
         if caught:
             return "proven"
-        print(f"MISSING_TEST: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
+        print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
         return "unproven"
     return "owed"
 
