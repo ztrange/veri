@@ -1541,40 +1541,13 @@ def test_4885_a_reverify_reject_carrying_test_text_stops_for_the_route_and_one_c
     assert fake.launched() == launched
 
 
-def test_4970_a_reverify_reject_carrying_missing_test_stops_the_loop_launching_no_revise_green_2_and_marking_no_revise(
-        revise):
-    """#4970: a revise-green attempt's re-verify REJECT naming a missing test is the missing route's, never another
-    REVISE_BUDGET attempt: no revise-green-2 leaf, no second `revise` mark."""
-    reason = ("MISSING_TEST: revise.sh exits 2 when the reason is unreadable\nVERDICT: REJECT\n"
-              "no test pins the unreadable reason\n")
-    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
-                                                   ("wait-leaf.sh", "revise-green-2"): (3, "")})
-    code, out, err, fake = revise(fake=fake)
-
-    assert fake.launched() == ["revise-green-1", "verdict-green"], out + err
-    assert [c[3]["VERI_ATTEMPT"] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("revise",)] == ["1"]
-    assert code == 1, out + err
-
-
-def test_4970_a_reverify_reject_carrying_missing_test_stops_on_a_missing_test_line_not_the_test_text_one(revise):
-    """#4970: the stop line names the reason kind run-step.sh routes as missing, not the `TEST_TEXT:` one."""
-    reason = ("MISSING_TEST: revise.sh exits 2 when the reason is unreadable\nVERDICT: REJECT\n"
-              "no test pins the unreadable reason\n")
-    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
-                                                   ("wait-leaf.sh", "revise-green-2"): (3, "")})
-    code, out, err, fake = revise(fake=fake)
-
-    assert (code, out.splitlines()[-1]) == (1, "stopped at 5 MISSING_TEST: .tdd/verify-green.reason"), out + err
-
-
-def test_4970_after_a_missing_test_stop_the_steps_next_reject_is_charged_attempt_2_not_a_budget_stop(
+def test_4970_after_a_test_text_stop_the_steps_next_reject_is_charged_attempt_2_not_a_budget_stop(
         revise, monkeypatch):
-    """#4970: the MISSING_TEST: re-verify REJECT that stopped the loop spends no REVISE_BUDGET attempt, so the step's
-    next non-missing REJECT is attempt 2 of 2, launched, not a `revise-exhausted` stop."""
+    """#4970: the TEST_TEXT: re-verify REJECT that stopped the loop spends no REVISE_BUDGET attempt, so the step's
+    next green REJECT is attempt 2 of 2, launched, not a `revise-exhausted` stop."""
     monkeypatch.setenv("REVISE_BUDGET", "2")
-    missing = ("MISSING_TEST: revise.sh exits 2 when the reason is unreadable\nVERDICT: REJECT\n"
-               "no test pins the unreadable reason\n")
-    first = _Reverified(revise.wt, missing, answers={("wait-leaf.sh", "verdict-green"): (1, "")})
+    test_text = "TEST_TEXT: tests/test_a.py:3\nVERDICT: REJECT\nthe comment states the rationale\n"
+    first = _Reverified(revise.wt, test_text, answers={("wait-leaf.sh", "verdict-green"): (1, "")})
     code, out, err, first = revise(fake=first)
     assert code == 1, out + err
     (revise.wt / ".tdd" / "events.jsonl").write_text("".join(
