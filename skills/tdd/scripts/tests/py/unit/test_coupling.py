@@ -165,3 +165,7 @@ def test_a_backtick_left_open_on_one_line_does_not_hide_a_comment_on_the_next_54
 
 def test_a_quoted_module_path_named_only_inside_a_block_comment_runs_nothing_5417(coupling):
     assert coupling.invoking("x", ".ts", b"/* from './lib/x' */\n") is False
+
+
+def test_a_by_path_invocation_between_two_closed_block_comments_on_one_line_still_counts_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"/* a */ node infra/lib/x.ts /* b */\n") is True
