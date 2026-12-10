@@ -8,7 +8,7 @@
 #          A half stopped by its verifier's REJECT (.tdd/verdict-<phase>.exit holding 1) is handed to
 #          revise.sh <n> <phase>, the half called again on its 0; its other codes stop on seam=revise (3: call again)
 #          A Green route (a WRONG_TEST:/SUPERSEDED: stop, verify-green's REJECT before any revise, or revise.sh green's
-#          TEST_TEXT:/MISSING_TEST: stop, on .tdd/verify-green.reason) goes to
+#          TEST_TEXT: stop, on .tdd/verify-green.reason) goes to
 #          reroute.sh <n> <report> first; its other codes stop on seam=reroute (3: call again)
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/run_step.py" "$@"
