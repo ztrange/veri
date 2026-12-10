@@ -1000,13 +1000,15 @@ def test_5140_a_revised_red_pass_on_a_rerouted_step_records_the_rerouted_paths_a
                 "cases": ["tests/test_c.py::test_three"]}
     (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(
         json.dumps({"conductor": None, "at": "verdict-red", "step": STEP, "values": rerouted}))
-    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=RED_REPORT),
+    report = RED_REPORT.replace("tests/test_b.py::test_two", "tests/test_a.py::test_one") \
+        .replace("tests/test_b.py", "tests/test_a.py")
+    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
                                   argv=("12", "red"), missing=("red-half",))
 
     assert code == 0, err
     assert fake.call("tests-frozen.sh", "record")[1] == (
         "record", "--step", STEP, "--red-case", "tests/test_a.py::test_one",
-        "tests/test_a.py", "tests/test_c.py", "tests/test_b.py")
+        "tests/test_a.py", "tests/test_c.py")
     record = json.loads((revise.wt / ".tdd" / "issue-12-red-half-wait").read_text())
     assert record["at"] == "verdict-red"
     assert (record["values"]["test_path"], record["values"]["target_test"], record["values"]["rerouted"]) == (
