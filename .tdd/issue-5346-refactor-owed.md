@@ -1,0 +1,4 @@
+### A verify-branch REJECT whose reason holds `UNPINNED: <behaviour>` lines appends one red/green `⟦branch-repair⟧` step per line, with no `⟦diff-checked⟧`, each naming its behaviour (`verify-branch.sh`, in-process unit case) ⟦criterion 1⟧
+- Mysterious Name: Rename Variable — `MISSING_TEST_RE` and `missing` in `skills/tdd/scripts/veri/verify_branch.py` now also match `UNPINNED:` lines; rename them to `UNPINNED_RE` and `unpinned`, once the later step stops matching `MISSING_TEST:`
+- test-only | Duplicated Code: Extract Function — the new #5346 case in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` repeats the worktree, preflight, spec, reason, ledger and fused-fake setup of the earlier verify-branch repair cases; move it into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is over 400 lines; split the repair-step cases into their own file
