@@ -56,10 +56,14 @@ def main(argv):
     return 0
 
 
+def repairs_spent(wt, base):
+    _, log, _ = fused.run_script("git", "log", "--format=%s", base + "..HEAD", cwd=wt)
+    return log.split("\n").count(SUBJECT)
+
+
 def repair(n, wt):
     base = fused_step.branch_base("1", wt, n)
-    _, log, _ = fused.run_script("git", "log", "--format=%s", base + "..HEAD", cwd=wt)
-    if log.split("\n").count(SUBJECT) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
+    if repairs_spent(wt, base) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
         fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file",
                    REASON, cwd=wt)
         return 1
