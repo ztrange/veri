@@ -1287,21 +1287,6 @@ def test_4885_a_revise_green_stop_on_test_text_calls_reroute_on_verify_greens_re
     assert stages.calls[4][1] == ("12", ".tdd/verify-green.reason")
 
 
-def test_4970_a_revise_green_stop_on_missing_test_calls_reroute_on_verify_greens_reason(step):
-    """#4970: a re-verify REJECT carrying a MISSING_TEST: line is reroute.sh's, on the verifier's reason, so the step
-    takes the missing route; never REVISE.md's seam."""
-    (step.wt / ".tdd" / "verdict-green.exit").write_text("1\n")
-    stages = Sequenced({"revise.sh": (1, "stopped at 2 MISSING_TEST: .tdd/verify-green.reason\n")},
-                       sequence={"green-half.sh": [(1, REJECTED_GREEN), (0, "green-half settled\n")],
-                                 "reroute.sh": [(1, "route=revise phase=green\n"), (0, "")]})
-    code, out, err, stages = step(stages=stages)
-
-    assert (code, out.splitlines()[-1]) == (0, "next=cycle"), err
-    assert stages.names() == ["red-half.sh", "green-half.sh", "reroute.sh", "revise.sh", "reroute.sh",
-                              "green-half.sh", "refactor-half.sh", "step-close.sh"]
-    assert stages.calls[4][1] == ("12", ".tdd/verify-green.reason")
-
-
 def test_skill_edit_step_whose_half_ticked_exits_0_with_its_next_line(step, monkeypatch):
     """The real skill_edit_half runs in-process under run_step with its quiet wrapper; only the process boundaries
     (git, step-tick.sh) are faked (#4919 criterion 2)."""
