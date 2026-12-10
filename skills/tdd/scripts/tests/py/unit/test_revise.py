@@ -732,9 +732,8 @@ def test_4692_a_revised_red_reporting_bare_against_unmodified_passes_re_verifies
     code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
                                   argv=("12", "red"), missing=("red-half",))
 
-    assert fake.launched() == ["revise-red-1", "verdict-pin"], (code, err)
+    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), err
     assert "red-divergence.sh" not in fake.names()
-    assert code != 1
 
 
 def test_4692_a_revised_red_reporting_against_unmodified_fails_with_a_why_still_gates_and_re_verifies_as_red(revise):
