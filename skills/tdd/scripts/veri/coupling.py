@@ -43,7 +43,7 @@ def invoking(stem_, ext, text):
     if literal.search(uncommented) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (b"//" in line[:m.start()] or line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
-               for line in re.sub(rb"(?s)/\*.*\*/", b"", text).splitlines() for m in unquoted.finditer(line))
+               for line in uncommented.splitlines() for m in unquoted.finditer(line))
 
 
 def refers(path, other):
