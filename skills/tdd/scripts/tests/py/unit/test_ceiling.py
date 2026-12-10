@@ -479,3 +479,17 @@ def test_5387_forget_with_no_load_file_exits_0_silently_running_no_suite(make, r
     monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
 
     assert (run_cli(ceiling, ["--forget"]), make.calls, make.units) == ((0, "", ""), [], [])
+
+
+def test_5387_forget_on_a_load_file_it_cannot_remove_exits_0_with_the_one_stderr_line_running_no_suite(
+        make, run_cli, tmp_path, monkeypatch):
+    load = tmp_path / "a-directory"
+    load.mkdir()
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
+
+    code, out, err = run_cli(ceiling, ["--forget"])
+
+    lines = err.splitlines()
+    assert (code, out, len(lines), load.is_dir(), make.calls, make.units) == (0, "", 1, True, [], []), err
+    assert lines[0].startswith("cannot remove the load file %s (" % load), err
+    assert lines[0].endswith("), so T stays lowered until it is removed"), err
