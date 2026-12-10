@@ -209,3 +209,15 @@ def test_a_python_floor_division_opens_no_line_comment_5417(coupling):
 
 def test_a_file_url_triple_slash_opens_no_line_comment_5417(coupling):
     assert coupling.invoking("x", ".ts", b"curl file:///tmp/a && node infra/lib/x.ts\n") is True
+
+
+def test_a_hash_inside_a_quoted_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
+    assert coupling.invoking("x", ".sh", b'x="a # b"; bash infra/x.sh\n') is True
+
+
+def test_a_hash_inside_a_python_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
+    assert coupling.invoking("x", ".py", b'print("a # b"); subprocess.run(["node", "infra/lib/x.py"])\n') is True
+
+
+def test_a_path_named_only_inside_a_python_hash_comment_runs_nothing_5417(coupling):
+    assert coupling.invoking("x", ".py", b"# see infra/lib/x.py\n") is False
