@@ -309,3 +309,12 @@ def test_issue_4885_a_test_text_line_before_the_reason_block_is_printed_with_it(
 
     assert (code, err) == (1, "")
     assert out.splitlines() == ["TEST_TEXT: tests/test_slug.py:12", "the comment explains the implementation."]
+
+
+def test_issue_5346_an_unpinned_line_before_the_reject_verdict_is_kept_with_the_reason_after_it(run_cli, parse_verdict):
+    text = ("UNPINNED: slugify rejects an empty string\n"
+            "VERDICT: REJECT\n"
+            "nothing pins the empty input.\n")
+
+    assert run_cli(parse_verdict, [], stdin=text) == (
+        1, "UNPINNED: slugify rejects an empty string\nnothing pins the empty input.\n", "")

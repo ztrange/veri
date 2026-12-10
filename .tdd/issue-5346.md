@@ -1,7 +1,7 @@
 # Plan for #5346 — PRD 050.5: the other producers stop saying MISSING_TEST:
 
 - [x] A verify-branch REJECT whose reason holds `UNPINNED: <behaviour>` lines appends one red/green `⟦branch-repair⟧` step per line, with no `⟦diff-checked⟧`, each naming its behaviour (`verify-branch.sh`, in-process unit case) ⟦criterion 1⟧
-- [ ] `parse-verdict.sh` keeps in the reason an `UNPINNED:` line that precedes the `VERDICT: REJECT` line when a reason follows the verdict ⟦criterion 1⟧
+- [x] `parse-verdict.sh` keeps in the reason an `UNPINNED:` line that precedes the `VERDICT: REJECT` line when a reason follows the verdict ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `parse-verdict.sh` keeps in the reason an `UNPINNED:` line that precedes the `VERDICT: REJECT` line when nothing follows the verdict and no `REASON:` line precedes it ⟦criterion 1⟧
 - [ ] The cases in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` that feed a verify-branch reason `MISSING_TEST:` lines and expect red/green `⟦branch-repair⟧` steps (the #4707 and #5343 cases, the indented and backticked-bullet parametrization included) feed `UNPINNED:` lines instead, asserting the same outcomes; test-only, no production change ⟦diff-checked⟧ ⟦criterion 1⟧
 - [ ] A verify-branch REJECT whose reason holds only a `MISSING_TEST: <behaviour>` line, and no `UNPINNED:` line, appends the one `⟦diff-checked⟧` `⟦branch-repair⟧` step carrying the reason, not a red/green step ⟦criterion 1⟧

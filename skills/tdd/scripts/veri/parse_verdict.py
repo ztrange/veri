@@ -17,6 +17,7 @@ VERDICT_RE = labelled("verdict")
 REASON_RE = labelled("reason")
 MISSING_TEST_RE = labelled("missing_test")
 TEST_TEXT_RE = labelled("test_text")
+UNPINNED_RE = labelled("unpinned")
 FLAGS_RE = labelled("flags")
 FENCE_RE = re.compile(f"^[{SPACE}]*(```|~~~)[{SPACE}]*$")
 UPPER = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
@@ -102,7 +103,8 @@ def verdict(text):
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
     after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
     if after:
-        missing = [line for line in lines[:vidx] if MISSING_TEST_RE.match(line) or TEST_TEXT_RE.match(line)]
+        kept_labels = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE)
+        missing = [line for line in lines[:vidx] if any(label.match(line) for label in kept_labels)]
         reason = "\n".join([*missing, after])
     else:
         reason = preceding_reason(lines[:vidx])
