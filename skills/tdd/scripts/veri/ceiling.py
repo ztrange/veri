@@ -238,6 +238,9 @@ def forget_lowering():
 
 
 def main(argv):
+    if argv == ["--forget"]:
+        forget_lowering()
+        return 0
     top = bound(argv)
     if top is None:
         sys.stderr.write(USAGE)
