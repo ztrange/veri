@@ -181,3 +181,11 @@ def test_a_hash_inside_a_word_opens_no_comment_5417(coupling):
 
 def test_a_url_double_slash_does_not_hide_a_by_path_invocation_later_on_its_line_5417(coupling):
     assert coupling.invoking("x", ".ts", b"curl http://h && node infra/lib/x.ts\n") is True
+
+
+def test_a_file_naming_the_others_path_only_in_a_comment_makes_no_pair_5417(tmp_path, monkeypatch, coupling):
+    tree = {"infra/lib/backend-stack.ts": 'new URL("./health-handler.ts", import.meta.url)\n',
+            "infra/lib/health-handler.ts": "// #2251: what X (infra/lib/backend-stack.ts) invokes the Lambda with\n"}
+    write(tmp_path, tree)
+    monkeypatch.chdir(tmp_path)
+    assert coupling.pairs(list(tree), list(tree)) == []
