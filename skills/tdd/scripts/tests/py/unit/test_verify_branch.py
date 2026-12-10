@@ -703,3 +703,19 @@ def test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_append
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
     repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
     assert (code, bails, len(repairs), "a spring recoils" in repairs[-1]) == (1, [], 3, True)
+
+
+def test_5400_repairs_spent_counts_the_subject_lines_equal_to_the_repair_subject_in_a_git_log_run_in_the_worktree(
+        monkeypatch):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    subjects = ("plan: verify-branch repair step\nfeat: a gear turns (#12)\n"
+                "plan: verify-branch repair step for a pawl\nplan: verify-branch repair step\n")
+
+    def run_script(name, *args, cwd=None, **kw):
+        if (name, args) == ("git", ("log", "--format=%s", BASE + "..HEAD")) and cwd == "/runs/wt/12":
+            return 0, subjects, ""
+        return 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", run_script)
+    assert verify_branch.repairs_spent("/runs/wt/12", BASE) == 2
