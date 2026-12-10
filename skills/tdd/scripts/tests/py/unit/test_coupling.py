@@ -153,3 +153,7 @@ def test_a_quoted_path_after_a_template_string_holding_a_double_slash_still_coun
 
 def test_a_quote_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
     assert coupling.invoking("x", ".ts", b'x = "a\n// see "infra/lib/x.ts"\n') is False
+
+
+def test_a_single_quote_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
+    assert coupling.invoking("x", ".ts", b"x = 'a\n// see 'infra/lib/x.ts'\n") is False
