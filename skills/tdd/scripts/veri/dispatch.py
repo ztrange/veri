@@ -338,30 +338,39 @@ def step(state, world):
     return state, code
 
 
-def main(argv, world=None):
-    """dispatch.sh: watch, decide and launch until a closing line or exit code; None when <world> says stop."""
-    world = World() if world is None else world
+def _validated_target(argv, world):
+    """The target <argv> asks for, 0 with no argument; None, the complaint made, when the role state file, an argument
+    or a tunable is bad."""
     if not argv:
         path = world.unreadable_role_state()
         if path is not None:
             world.complain(f"dispatch.sh: cannot read {path}\n")
-            return 2
+            return None
     target = parse_args(argv) if argv else 0
     if target is None:
         world.complain(USAGE + "\n")
-        return 2
+        return None
     if not tunables.parses("VERI_DISPATCH_RETRY_SLEEP", tunables.get("VERI_DISPATCH_RETRY_SLEEP")):
         world.complain("dispatch.sh: VERI_DISPATCH_RETRY_SLEEP must be a whole number of seconds\n")
-        return 2
+        return None
     if not tunables.parses("VERI_QUEUE_POLLS", tunables.get("VERI_QUEUE_POLLS", unless_empty=True)):
         world.complain("dispatch.sh: VERI_QUEUE_POLLS must be a whole number of at least 2\n")
-        return 2
+        return None
     interval = tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True)
     if not (interval.isascii() and tunables.parses("VERI_RELEASE_PARKS_INTERVAL", interval)):
         world.complain("dispatch.sh: VERI_RELEASE_PARKS_INTERVAL must be a whole number of seconds\n")
-        return 2
+        return None
     if not tunables.parses("VERI_CONDUCTOR_TEST_WORKERS", tunables.get("VERI_CONDUCTOR_TEST_WORKERS")):
         world.complain("dispatch.sh: VERI_CONDUCTOR_TEST_WORKERS must be a whole number of at least 1\n")
+        return None
+    return target
+
+
+def main(argv, world=None):
+    """dispatch.sh: watch, decide and launch until a closing line or exit code; None when <world> says stop."""
+    world = World() if world is None else world
+    target = _validated_target(argv, world)
+    if target is None:
         return 2
     state = State(target, follows_role_state=not argv)
     state.started_at = world.clock()
