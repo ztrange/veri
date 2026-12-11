@@ -31,6 +31,7 @@ def parse(path, cause=None):
     Answers None when no answer exists: the file is missing, holds no such line, or the
     outcome is neither `retry`, `bail`, `deviate` nor `route <listed route>`, a route being listed
     when ADJUDICATE.md's *Eligible causes* lists it for `cause` (for any cause when `cause` is None).
+    `retry <cause>`, naming the adjudicated cause itself, reads as `retry`.
     `deviate` is read for any cause; whether the cause may deviate is `waivable_rule`'s answer,
     which `adjudicate.sh record` asks. Prints nothing.
     """
@@ -43,6 +44,8 @@ def parse(path, cause=None):
         return None
     outcome, _, reason = answer.strip().partition(" — ")
     kind, _, token = outcome.partition(" ")
+    if kind == "retry" and token == cause:
+        outcome = kind
     eligible = [t for c, t in re.findall(r"^- `([^`]+)`:(.*)$", section("Eligible causes"), re.M) if cause in (None, c)]
     listed_route = kind == "route" and any(token in re.findall(r"`([^`]+)`", t) for t in eligible)
     if not listed_route and outcome not in ("retry", "bail", "deviate"):
