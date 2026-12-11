@@ -507,8 +507,10 @@ def test_5439_a_grader_stream_carrying_a_safeguard_stop_notice_and_no_grades_blo
     assert (code, named, "the reply has no BEGIN GRADES block" in err) == (2, True, False), (code, err)
 
 
-def _grade_through_a_stream(tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream, retries=None):
-    """Run grade-prose.sh on a one-row unit whose stub grader leaves `stream` as its log; return (code, err, launches)."""
+def _grade_through_a_stream(tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream, retries=None,
+                            exit_code=0):
+    """Run grade-prose.sh on a one-row unit whose stub grader leaves `stream` as its log and exits `exit_code`;
+    return (code, err, launches)."""
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
     (tmp_path / "skills" / "tdd" / "grader.conf").write_text("model=sonnet-4\n")
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
@@ -520,7 +522,7 @@ def _grade_through_a_stream(tmp_path, monkeypatch, run_cli, grade_prose, fake_pr
     def launch(line, **kwargs):
         launched.append(line)
         (tmp_path / ".tdd" / "grade-prose.log").write_text(stream)
-        return (0, "", "")
+        return (exit_code, "", "")
 
     if retries is None:
         monkeypatch.delenv("VERI_NO_VERDICT_RETRIES", raising=False)
@@ -565,6 +567,28 @@ def test_5439_with_three_retries_a_grader_stream_carrying_a_safeguard_stop_and_n
         tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream, retries="3")
 
     assert (code, len(launched)) == (2, 1), (code, len(launched), err)
+
+
+# The shapes #5387's stopped grader left in .tdd/grade-prose.log, whose supervised leaf exited 1.
+_NOTICE = ('{"type":"system","subtype":"informational","level":"notice","content":'
+           '"Sonnet 5.5\'s safeguards stopped the response above \u00b7 continuing once with that noted"}\n')
+_CLASSIFIER = ('{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Your response above was '
+               'stopped by a safety classifier \u2014 this is not a tool or API error."}]}}\n')
+_REFUSAL = ('{"type":"system","subtype":"model_refusal_no_fallback","original_model":"claude-sonnet-5-5",'
+            '"api_refusal_category":"reasoning_extraction"}\n'
+            '{"type":"result","subtype":"success","is_error":true,"stop_reason":"refusal","total_cost_usd":0.63,'
+            '"result":"API Error: Sonnet 5.5\'s safeguards flagged this message.\\n\\nDetails: `[reasoning_extraction]`"}\n'
+            '\nAPI Error: Sonnet 5.5\'s safeguards flagged this message.\n\nDetails: `[reasoning_extraction]`\n')
+
+
+@pytest.mark.parametrize("stream", [_REFUSAL, _CLASSIFIER, _NOTICE], ids=["reasoning-extraction", "classifier", "notice"])
+def test_5439_a_safeguard_stopped_grader_leaf_that_exits_non_zero_is_launched_once_and_named_a_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream):
+    code, err, launched = _grade_through_a_stream(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream, retries="3", exit_code=1)
+
+    named = any(line.startswith("grade-prose.sh: safeguard stop:") for line in err.splitlines())
+    assert (code, len(launched), named, "exited non-zero" in err) == (2, 1, True, False), (code, len(launched), err)
 
 
 def test_a_non_integer_no_verdict_retries_makes_grade_prose_exit_2_naming_the_variable_and_launch_no_grader_2071(
