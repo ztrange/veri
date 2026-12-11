@@ -213,6 +213,24 @@ def _queue_unreadable(failure, state, world, live):
     return None
 
 
+def _read_queue(state, world, live):
+    """The queue and None; on a failed read, None and the exit code it ends the watch with, itself None while a
+    transient failure is within its bound or the watch keeps going."""
+    try:
+        queue = world.solvable()
+    except watch_runs.QueueUnreadable as failure:
+        if failure.kind == "transient":
+            if state.failing_since is None:
+                state.failing_since = world.clock()
+            if world.clock() - state.failing_since < int(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND")):
+                return None, None
+        else:
+            state.failing_since = None
+        return None, _queue_unreadable(failure, state, world, live)
+    state.failing_since = None
+    return queue, None
+
+
 def _launch_into_a_free_slot(state, world, live):
     """Launch the first launchable issue while fewer than the target runs hold a slot and nothing pauses launching."""
     ledger = state.previous and world.has_ledger(state.previous)
@@ -223,18 +241,9 @@ def _launch_into_a_free_slot(state, world, live):
             and world.clock() >= state.resume_at
             and (state.held_at is None or world.clock() - state.held_at >= int(overlap_poll()))):
         return None
-    try:
-        queue = world.solvable()
-    except watch_runs.QueueUnreadable as failure:
-        if failure.kind == "transient":
-            if state.failing_since is None:
-                state.failing_since = world.clock()
-            if world.clock() - state.failing_since < int(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND")):
-                return None
-        else:
-            state.failing_since = None
-        return _queue_unreadable(failure, state, world, live)
-    state.failing_since = None
+    queue, code = _read_queue(state, world, live)
+    if queue is None:
+        return code
     try:
         changed = world.run_pr_paths()
         free = [issue for issue in queue
