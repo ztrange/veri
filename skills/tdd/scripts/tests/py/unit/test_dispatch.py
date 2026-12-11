@@ -3085,7 +3085,7 @@ def test_main_with_no_target_and_an_override_line_of_fewer_than_4_fields_exits_2
 def test_prioritize_moves_an_issue_two_override_lines_name_to_the_front_once(dispatch):
     lines = ["n=2", "override dev-1 2026-11-07T10:00:00 take #15 first", "override dev-2 2026-11-07T10:01:00 take #12 next",
              "override dev-3 2026-11-07T10:02:00 take #15 again"]
-    assert dispatch.prioritize(["12", "15", "20"], lines) == ["12", "15", "20"]
+    assert dispatch.prioritize(["20", "12", "15"], lines) == ["12", "15", "20"]
 
 
 def test_main_with_no_target_and_a_role_dev_state_file_that_exists_but_is_unreadable_exits_2_naming_the_file_and_launches_nothing(
