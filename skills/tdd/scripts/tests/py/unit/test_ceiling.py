@@ -500,3 +500,32 @@ def test_5387_forget_on_a_load_file_it_cannot_remove_exits_0_with_the_one_stderr
     assert (code, out, len(lines), load.is_dir(), make.calls, make.units) == (0, "", 1, True, [], []), err
     assert lines[0].startswith("cannot remove the load file %s (" % load), err
     assert lines[0].endswith("), so T stays lowered until it is removed"), err
+
+
+@pytest.mark.parametrize("argv", [["--forget", "--max", "4"], ["--max", "4", "--forget"], ["--forget", "--forget"]])
+def test_5387_forget_with_another_argument_is_exit_2_with_the_usage_and_leaves_the_load_file(
+        make, run_cli, tmp_path, monkeypatch, argv):
+    load = tmp_path / "load"
+    load.write_text(LOWERED)
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
+
+    code, out, err = run_cli(ceiling, argv)
+
+    assert (code, out, load.read_text(), make.calls, make.units) == (2, "", LOWERED, [], []), err
+    assert "usage: test-ceiling.sh [--max <n> | --forget]\n" in err
+
+
+def test_5387_forget_removes_only_the_load_file_leaving_the_ceiling_record_and_its_siblings(
+        make, run_cli, tmp_path, monkeypatch):
+    load = tmp_path / "load"
+    load.write_text(LOWERED)
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
+    record = tmp_path / "ceiling-record"
+    record.write_text("6\n")
+    sibling = tmp_path / "sibling"
+    sibling.write_text("kept\n")
+
+    code, _, err = run_cli(ceiling, ["--forget"])
+
+    assert (code, sorted(p.name for p in tmp_path.iterdir()), record.read_text(), sibling.read_text()) == (
+        0, ["ceiling-record", "sibling"], "6\n", "kept\n"), err
