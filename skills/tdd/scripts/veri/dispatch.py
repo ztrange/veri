@@ -372,6 +372,9 @@ def _validated_target(argv, world):
     if not tunables.parses("VERI_QUEUE_POLLS", tunables.get("VERI_QUEUE_POLLS", unless_empty=True)):
         world.complain("dispatch.sh: VERI_QUEUE_POLLS must be a whole number of at least 2\n")
         return None
+    if not tunables.parses("VERI_DISPATCH_TRANSIENT_BOUND", tunables.get("VERI_DISPATCH_TRANSIENT_BOUND")):
+        world.complain("dispatch.sh: VERI_DISPATCH_TRANSIENT_BOUND must be a whole number of seconds\n")
+        return None
     interval = tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True)
     if not (interval.isascii() and tunables.parses("VERI_RELEASE_PARKS_INTERVAL", interval)):
         world.complain("dispatch.sh: VERI_RELEASE_PARKS_INTERVAL must be a whole number of seconds\n")
