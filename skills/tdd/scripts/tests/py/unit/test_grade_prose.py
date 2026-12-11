@@ -507,6 +507,44 @@ def test_5439_a_grader_stream_carrying_a_safeguard_stop_notice_and_no_grades_blo
     assert (code, named, "the reply has no BEGIN GRADES block" in err) == (2, True, False), (code, err)
 
 
+def _grade_through_a_stream(tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream, retries=None):
+    """Run grade-prose.sh on a one-row unit whose stub grader leaves `stream` as its log; return (code, err, launches)."""
+    (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
+    (tmp_path / "skills" / "tdd" / "grader.conf").write_text("model=sonnet-4\n")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n")
+    (tmp_path / ".tdd").mkdir()
+    launched = []
+
+    def launch(line, **kwargs):
+        launched.append(line)
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(stream)
+        return (0, "", "")
+
+    if retries is None:
+        monkeypatch.delenv("VERI_NO_VERDICT_RETRIES", raising=False)
+    else:
+        monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", retries)
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
+    fake_processes.answers({}, default=launch)
+    code, out, err = run_cli(grade_prose, ["REQUIREMENTS.md", "unit.md"], cwd=tmp_path)
+    return code, err, launched
+
+
+def test_5439_a_grader_stream_carrying_a_safety_classifier_stop_and_no_grades_block_makes_grade_prose_exit_2_naming_the_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
+    stream = ('{"type":"system","subtype":"informational","level":"notice","content":'
+              '"This turn was stopped by a safety classifier"}\n'
+              '{"type":"result","subtype":"success","is_error":false,"result":"A1: PASS — blue"}\n')
+
+    code, err, launched = _grade_through_a_stream(tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream)
+
+    named = any(line.startswith("grade-prose.sh: safeguard stop:") for line in err.splitlines())
+    assert (code, named, "the reply has no BEGIN GRADES block" in err) == (2, True, False), (code, err)
+
+
 def test_a_non_integer_no_verdict_retries_makes_grade_prose_exit_2_naming_the_variable_and_launch_no_grader_2071(
         tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
