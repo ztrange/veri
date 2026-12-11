@@ -299,3 +299,12 @@ def test_5212_main_classifies_near_duplicates_failed_as_a_system_failure_and_a_b
 
     assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "near-duplicates-failed")) == (
         (0, "system\n", ""), True)
+
+
+def test_5439_main_classifies_grader_safeguard_stop_as_a_process_failure_and_a_bail_event_accepts_it(capsys, classify_bail):
+    from veri import event_table
+
+    code = classify_bail.main(["grader-safeguard-stop"])
+
+    assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "grader-safeguard-stop")) == (
+        (0, "process\n", ""), True)
