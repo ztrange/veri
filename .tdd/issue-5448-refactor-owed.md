@@ -34,3 +34,8 @@ not-done | coupling | Replace Magic Literal — name the "transient" refusal kin
 - Large Module: Extract Class — `veri/dispatch.py` is 405 lines; move launch-time validation (`_validated_target`, `_tunables_accepted`) into its own module
 - Magic Literal: Replace Magic Literal — "a whole number of seconds" is written 3 times in `_tunables_accepted`'s table in `veri/dispatch.py`
 - test-only | Large Module: Extract Class — split `tests/py/unit/test_dispatch.py`, which is far over 400 lines
+### A dispatch queue read that keeps failing with a `transient` message past `VERI_DISPATCH_TRANSIENT_BOUND` seconds since the first failure of that unbroken run of failures ends the watch with exit 2 and the failure line on stderr, as a refused read does (unit case in `tests/py/unit/test_dispatch_step.py` driving `dispatch.step` with its `FakeWorld` clock, no real sleep) ⟦criterion 2⟧
+- Long Function: Extract Function — move the queue read and its transient-failure handling out of `_launch_into_a_free_slot` in `skills/tdd/scripts/veri/dispatch.py`, whose body is over 30 lines
+- Large Module: Move Function — `skills/tdd/scripts/veri/dispatch.py` is 410 lines (398 on main); move the queueing rule (`QUEUE_LINE`, `QUEUE_NOTIFIED`, `queue_polls`, `_queueing`) into its own module
+- Long Function: Extract Function — `step` in `skills/tdd/scripts/veri/dispatch.py` is just over 30 lines; extract the live-run bookkeeping
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_dispatch_step.py`, the new bound case and `test_5448_a_transient_queue_read_failing_once_is_read_again_after_a_bounded_pause_and_launches` repeat the same step, append, break, wait loop; one helper would hold it
