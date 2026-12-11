@@ -66,9 +66,9 @@ whole sequence.
    block, the boundary reached (`at=<at>`), what step 2 dropped, the branch, the worktree
    path, any `push=rejected sha=<remote-sha>`, and the resume command
    `$S/run-conductor.sh <n>`, both with local paths redacted (the worktree reads `<repo>`).
-   When `.tdd/restart-pending` names a live pid, the comment
-   instead says the conductor is being restarted for context growth: it carries no
-   operator wording and no resume command. The metrics go into the comment and nowhere else: **no
+   When `.tdd/restart-pending` names a live pid (a conductor growth restart in flight),
+   `comment.sh <n> stopped` posts no comment and writes no `comment` event, exiting 0,
+   and step 4's `stop` mark stands. The metrics go into the comment and nowhere else: **no
    metrics file is written or committed**, and this section stages and commits nothing.
    Committing them marks an ending, as *Done* and
    `<base directory>/BAIL.md` do, and a stopped run will be resumed.
