@@ -21,12 +21,17 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
 - `no-verdict` — exit **2** from `verify.sh` / `run-verdict.sh` (a verifier with no verdict:
   an unparseable answer; a verify leaf killed-stuck, or whose mutation probe outlived its cap, bails `verify-timeout` instead),
   `grade-prose.sh` (the Draft PR regrade), the
-  ⟦skill-edit⟧ runner (`skill-edit-step.sh`, a bare exit 2 with no refusal message; one with a
-  refusal message is `skill-edit-refused`), `resume-clean.sh`, `rebase-onto-default.sh`,
+  ⟦skill-edit⟧ runner (`skill-edit-step.sh`, a bare exit 2 with no refusal message and no
+  `safeguard=yes` from `run-step.sh`; one with a refusal message is `skill-edit-refused`, and one
+  with no refusal message but `safeguard=yes` is `grader-safeguard-stop`), `resume-clean.sh`, `rebase-onto-default.sh`,
   `ledger-growth.sh` (the growth check at a ledger commit) or `cover-outcome.sh` → **system** failure.
 - `skill-edit-refused` — the ⟦skill-edit⟧ runner (`skill-edit-step.sh`) exited **2** with a
   refusal message → **process** failure (the runner refused the step deterministically, and
   the plumbing did not break); the bail names the refusal.
+- `grader-safeguard-stop` — the ⟦skill-edit⟧ runner (`skill-edit-step.sh`) exited **2** with no
+  refusal message and `run-step.sh` printed `safeguard=yes`: a model safeguard stopped the grader's
+  reply (`grade-prose.sh: safeguard stop:` on its stderr) → **process** failure. It is not
+  `no-verdict`, so it is not in the transient `system` set: a relaunch is stopped again.
 - `row-untraced` — the ⟦skill-edit⟧ runner (`skill-edit-step.sh`) exited **1** because a
   `trace-rows` leaf answered `UNTRACED` for a row of the issue → **process** failure (the
   methodology spoke: the row is the issue's, and no author edit makes it true).
