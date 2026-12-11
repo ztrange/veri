@@ -142,32 +142,35 @@ def _report_ended_run(started, live, missed):
     return None
 
 
+def _rate_limit_resume(interval, deadline):
+    """Time before which not to read a rate-limited queue again, None to end the watch with exit 2."""
+    resume_at = github.rate_limit_reset(subprocess.run)
+    if resume_at is None:
+        sys.stderr.write("gh rate limit exceeded and no reset time could be obtained\n")
+        return None
+    resume_at = max(resume_at, time.time() + interval)
+    if deadline is not None and resume_at - time.time() > deadline - clock():
+        sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
+        return None
+    return resume_at
+
+
 def _read_queue(failing_since, interval, deadline):
     """(solvable issues, or None to end the watch with exit 2; time before which not to read again;
     when the unbroken run of failed reads began)."""
     try:
         solvable = solvable_issues()
     except QueueUnreadable as failure:
-        resume_at = 0
         if failure.kind == "rate-limit":
-            failing_since = None
-        elif failing_since is None:
+            resume_at = _rate_limit_resume(interval, deadline)
+            return (None if resume_at is None else []), resume_at, None
+        if failing_since is None:
             failing_since = clock()
-        if failure.kind == "rate-limit":
-            resume_at = github.rate_limit_reset(subprocess.run)
-            if resume_at is not None:
-                resume_at = max(resume_at, time.time() + interval)
-            if resume_at is None:
-                sys.stderr.write("gh rate limit exceeded and no reset time could be obtained\n")
-                return None, resume_at, failing_since
-            if deadline is not None and resume_at - time.time() > deadline - clock():
-                sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
-                return None, resume_at, failing_since
-        elif (failure.kind != "transient"
+        if (failure.kind != "transient"
                 or clock() - failing_since >= float(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND"))):
             sys.stderr.write(str(failure))
-            return None, resume_at, failing_since
-        return [], resume_at, failing_since
+            return None, 0, failing_since
+        return [], 0, failing_since
     return solvable, time.time() + interval, None
 
 
