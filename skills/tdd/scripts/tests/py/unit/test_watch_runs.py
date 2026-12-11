@@ -1206,3 +1206,29 @@ def test_5448_main_with_target_reads_the_queue_again_after_a_bounded_pause_when_
 
     assert (code, capsys.readouterr().out, len(reads)) == (0, "slot-free 1/2 next 12\n", 2)
     assert 0 < reads[1] - reads[0] <= 300
+
+
+def test_5448_main_with_target_exits_2_with_the_failure_line_when_the_queue_read_keeps_failing_transiently(
+        monkeypatch, capsys, watch_runs):
+    now = [0]
+    line = "read tcp: read: connection reset by peer\n"
+
+    def advance(seconds):
+        now[0] += seconds
+
+    def solvable():
+        if now[0] < 3600:
+            raise watch_runs.QueueUnreadable(line)
+        return ["12"]
+
+    monkeypatch.setattr(watch_runs, "time", type("T", (), {
+        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
+        "sleep": staticmethod(advance)}))
+    monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
+    monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
+
+    code = watch_runs.main(["--target", "2"])
+
+    captured = capsys.readouterr()
+    assert (code, captured.out, captured.err) == (2, "", line)

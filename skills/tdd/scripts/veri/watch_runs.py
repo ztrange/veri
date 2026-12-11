@@ -16,6 +16,7 @@ import status
 import tunables
 
 USAGE = "usage: watch-runs.sh [--target <N>] [--max-wait <seconds>]  (N, seconds: whole numbers >= 1)"
+TRANSIENT_BOUND_SECONDS = 300
 
 
 def _runs():
@@ -150,6 +151,7 @@ def main(argv):
     deadline = clock() + max_wait if max_wait is not None else None
     missed = set()
     resume_at = 0
+    failing_since = None
     while True:
         wait()
         live = live_conductors()
@@ -161,6 +163,8 @@ def main(argv):
             try:
                 solvable = solvable_issues()
             except QueueUnreadable as failure:
+                if failing_since is None:
+                    failing_since = clock()
                 if failure.kind == "rate-limit":
                     resume_at = github.rate_limit_reset(subprocess.run)
                     if resume_at is not None:
@@ -171,7 +175,7 @@ def main(argv):
                     if deadline is not None and resume_at - time.time() > deadline - clock():
                         sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
                         return 2
-                elif failure.kind != "transient":
+                elif failure.kind != "transient" or clock() - failing_since >= TRANSIENT_BOUND_SECONDS:
                     sys.stderr.write(str(failure))
                     return 2
                 solvable = []
