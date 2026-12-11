@@ -381,3 +381,21 @@ def test_5448_a_rate_limit_pause_does_not_count_toward_a_later_transient_failure
 
     queue_reads = [tick for key, tick in world.reads if key == "queue"]
     assert (codes, world.complained, queue_reads, world.launched) == ([None, None, None], [], [0, 1, 2], ["12"])
+
+
+def test_5448_an_empty_queue_answer_between_two_runs_of_transient_failures_restarts_the_bound(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "150")
+    queue_unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable
+    transient = {"live": ["5"], "queue": queue_unreadable("read: connection reset by peer\n")}
+    empty = {"live": ["5"], "queue": queue_unreadable("")}
+    world = FakeWorld(transient, transient, transient, empty, transient, transient, transient,
+                      {"live": ["5"], "queue": ["12"]})
+    state, codes = dispatch.State(target=2), []
+    for _ in range(8):
+        state, code = dispatch.step(state, world)
+        codes.append(code)
+        if code is not None:
+            break
+        world.wait()
+
+    assert (codes, world.complained, world.launched) == ([None] * 8, [], ["12"])

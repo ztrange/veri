@@ -231,6 +231,8 @@ def _launch_into_a_free_slot(state, world, live):
                 state.failing_since = world.clock()
             if world.clock() - state.failing_since < int(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND")):
                 return None
+        else:
+            state.failing_since = None
         return _queue_unreadable(failure, state, world, live)
     state.failing_since = None
     try:
