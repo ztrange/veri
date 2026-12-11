@@ -235,7 +235,7 @@ def main(argv):
 
 
 def safeguard_stopped(raw):
-    """Whether the grader's stream says a model safeguard stopped it: the same request is stopped again on a relaunch."""
+    """Whether the grader's stream says a model safeguard stopped it; a relaunch is stopped again."""
     return any(marker in raw for marker in SAFEGUARD_MARKERS)
 
 
