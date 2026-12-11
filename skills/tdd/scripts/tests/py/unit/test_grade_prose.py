@@ -591,6 +591,57 @@ def test_5439_a_safeguard_stopped_grader_leaf_that_exits_non_zero_is_launched_on
     assert (code, len(launched), named, "exited non-zero" in err) == (2, 1, True, False), (code, len(launched), err)
 
 
+def _follow_up_through_a_safeguard_stop(tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, first, stream):
+    """Run grade-prose.sh on a two-row unit: the first grader leaves `first`, every later launch leaves `stream` and
+    exits 1; VERI_NO_VERDICT_RETRIES=3. Return (code, err, launches)."""
+    (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
+    (tmp_path / "skills" / "tdd" / "grader.conf").write_text("model=sonnet-4\n")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n| A2 | The widget is round. | because |\n")
+    (tmp_path / ".tdd").mkdir()
+    launched = []
+
+    def launch(line, **kwargs):
+        launched.append(line)
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(first if len(launched) == 1 else stream)
+        return (0, "", "") if len(launched) == 1 else (1, "", "")
+
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "3")
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
+    fake_processes.answers({}, default=launch)
+    code, out, err = run_cli(grade_prose, ["REQUIREMENTS.md", "unit.md"], cwd=tmp_path)
+    return code, err, launched
+
+
+@pytest.mark.parametrize("stream", [_REFUSAL, _CLASSIFIER, _NOTICE], ids=["reasoning-extraction", "classifier", "notice"])
+def test_5439_a_safeguard_stopped_failed_rows_re_grade_is_launched_once_and_named_a_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream):
+    first = ('{"type":"result","subtype":"success","is_error":false,"result":'
+             '"BEGIN GRADES\\nA1: PASS - ok\\nA2: FAIL - not round\\nVERDICT: REJECT\\nEND GRADES"}\n')
+
+    code, err, launched = _follow_up_through_a_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, first, stream)
+
+    named = any(line.startswith("grade-prose.sh: safeguard stop:") for line in err.splitlines())
+    assert (code, len(launched), named, "no verdict obtained" in err) == (2, 2, True, False), (code, len(launched), err)
+
+
+@pytest.mark.parametrize("stream", [_REFUSAL, _CLASSIFIER, _NOTICE], ids=["reasoning-extraction", "classifier", "notice"])
+def test_5439_a_safeguard_stopped_missing_rows_follow_up_is_launched_once_and_named_a_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream):
+    first = ('{"type":"result","subtype":"success","is_error":false,"result":'
+             '"BEGIN GRADES\\nA1: PASS - ok\\nVERDICT: PASS\\nEND GRADES"}\n')
+
+    code, err, launched = _follow_up_through_a_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, first, stream)
+
+    named = any(line.startswith("grade-prose.sh: safeguard stop:") for line in err.splitlines())
+    assert (code, len(launched), named, "no verdict obtained" in err) == (2, 2, True, False), (code, len(launched), err)
+
+
 def test_a_non_integer_no_verdict_retries_makes_grade_prose_exit_2_naming_the_variable_and_launch_no_grader_2071(
         tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)

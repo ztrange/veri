@@ -239,6 +239,26 @@ def safeguard_stopped(raw):
     return any(marker in raw for marker in SAFEGUARD_MARKERS)
 
 
+def stopped_short(raw):
+    """Whether a safeguard stopped the grader before any GRADES block; a follow-up then stops, never relaunched."""
+    return "BEGIN GRADES" not in extract(raw) and safeguard_stopped(raw)
+
+
+def safeguard_stop():
+    import grader_leaf
+    print("grade-prose.sh: safeguard stop: a model safeguard stopped the grader's reply", file=sys.stderr)
+    return grader_leaf.Grading(2)
+
+
+def follow_up_fault(raw):
+    """A follow-up launch's end of grading: no verdict when it exited non-zero (None), a safeguard stop when one
+    stopped it short; None when its reply is to be read."""
+    import grader_leaf
+    if raw is None:
+        return grader_leaf.no_verdict("the grader leaf exited non-zero")
+    return safeguard_stop() if stopped_short(raw) else None
+
+
 def printed(grading):
     sys.stdout.write(grading.out)
     return grading.code
@@ -331,16 +351,15 @@ def grade_unit(path, unit, read=None):
     cost = leaf_log.cost(raw.splitlines())
     if "BEGIN GRADES" not in reply:
         if safeguard_stopped(raw):
-            print("grade-prose.sh: safeguard stop: a model safeguard stopped the grader's reply", file=sys.stderr)
-            return grader_leaf.Grading(2)
+            return safeguard_stop()
         return grader_leaf.no_verdict("the reply has no BEGIN GRADES block")
     reply = "\n".join(grader_leaf.drop_off_list(reply[reply.rindex("BEGIN GRADES"):].split("\n"), wanted))
     seen = grader_leaf.graded_ids(reply)
     missing = [i for i in wanted if i not in seen]
     if missing and "END GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted):
         more = launch_rows(set(missing))
-        if more is None:
-            return grader_leaf.no_verdict("the grader leaf exited non-zero")
+        if (ended := follow_up_fault(more)) is not None:
+            return ended
         follow = extract(more)
         if "BEGIN GRADES" in follow:
             follow = follow[follow.rindex("BEGIN GRADES"):].partition("END GRADES")[0]
@@ -363,8 +382,8 @@ def grade_unit(path, unit, read=None):
         for _ in range(2):
             for _try in range(retries + 1):
                 more = launch_rows(asked)
-                if more is None:
-                    return grader_leaf.no_verdict("the grader leaf exited non-zero")
+                if (ended := follow_up_fault(more)) is not None:
+                    return ended
                 again = extract(more)
                 if "BEGIN GRADES" in again and grader_leaf.keeps_protocol(again, asked):
                     break
