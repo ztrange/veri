@@ -28,3 +28,9 @@ not-done | coupling | Replace Magic Literal — name the "transient" refusal kin
 - Deep Nesting: Replace Nested Conditional with Guard Clauses — the `except QueueUnreadable` branches in `main` of `skills/tdd/scripts/veri/watch_runs.py` sit more than 3 blocks deep; a helper with early returns would flatten them
 - test-only | Duplicated Code: Extract Function — the `test_5448_main_with_target_*` cases in `skills/tdd/scripts/tests/py/unit/test_watch_runs.py` repeat the same fake `time` object and the `wait`, `live_conductors` and `solvable_issues` patches; one shared helper would hold them
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_watch_runs.py` is 1329 lines, over 400; the queue-read cases could move to their own file
+### `dispatch.sh` refuses a malformed `VERI_DISPATCH_TRANSIENT_BOUND` (the tunable already declared in `veri/tunables.py` as `Tunable(text, "300")`, its row already in `veri/README.md`'s `## tunables` table): the step changes only how the value is parsed, a whole number of seconds, and adds the refusal in `dispatch.py`'s own words, exit 2 and one stderr line naming the tunable, before any poll (unit case in `tests/py/unit/test_dispatch.py` driving `dispatch.main` in-process) ⟦criterion 2⟧
+- Long Function: Extract Function — `_launch_into_a_free_slot` in `veri/dispatch.py` is over 30 lines; extract the choice of free issues from the queue
+- Long Function: Extract Function — `step` in `veri/dispatch.py` is just over 30 lines; extract the live-run bookkeeping
+- Large Module: Extract Class — `veri/dispatch.py` is 405 lines; move launch-time validation (`_validated_target`, `_tunables_accepted`) into its own module
+- Magic Literal: Replace Magic Literal — "a whole number of seconds" is written 3 times in `_tunables_accepted`'s table in `veri/dispatch.py`
+- test-only | Large Module: Extract Class — split `tests/py/unit/test_dispatch.py`, which is far over 400 lines
