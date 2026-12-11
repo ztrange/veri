@@ -217,6 +217,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_DISPATCH_OVERLAP_POLL` | `60` | its readers' own words |
 | `VERI_DISPATCH_RETRY_SLEEP` | `5` | its readers' own words |
 | `VERI_DISPATCH_STALL` | `3600` | its readers' own words |
+| `VERI_DISPATCH_TRANSIENT_BOUND` | `300` | its readers' own words |
 | `VERI_RELEASE_PARKS_INTERVAL` | `300` | its readers' own words |
 | `VERI_EFFORT_VERIFIER` | "" | its readers' own words |
 | `VERI_FETCH_RETRIES` | `60` | its readers' own words |
