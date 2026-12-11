@@ -556,6 +556,17 @@ def test_5439_a_grader_stream_carrying_a_reasoning_extraction_error_and_no_grade
     assert (code, named, "the reply has no BEGIN GRADES block" in err) == (2, True, False), (code, err)
 
 
+def test_5439_with_three_retries_a_grader_stream_carrying_a_safeguard_stop_and_no_grades_block_is_launched_once(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
+    stream = ('{"type":"system","subtype":"informational","level":"notice","content":'
+              '"Sonnet 5.5\'s safeguards stopped the response above"}\n')
+
+    code, err, launched = _grade_through_a_stream(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream, retries="3")
+
+    assert (code, len(launched)) == (2, 1), (code, len(launched), err)
+
+
 def test_a_non_integer_no_verdict_retries_makes_grade_prose_exit_2_naming_the_variable_and_launch_no_grader_2071(
         tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
