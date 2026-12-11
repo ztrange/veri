@@ -224,6 +224,11 @@ def _launch_into_a_free_slot(state, world, live):
         return None
     try:
         queue = world.solvable()
+    except watch_runs.QueueUnreadable as failure:
+        if failure.kind == "transient":
+            return None
+        return _queue_unreadable(failure, state, world, live)
+    try:
         changed = world.run_pr_paths()
         free = [issue for issue in queue
                 if launchable(issue, changed, state.reported, world) and _unoccupied(issue, state.reported, world)]

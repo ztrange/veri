@@ -292,3 +292,28 @@ def test_4964_an_empty_queue_with_a_restarting_run_not_yet_seen_prints_no_queue_
     state, code = dispatch.step(state, world)
 
     assert (code, world.said) == expected
+
+
+def test_5448_a_transient_queue_read_failing_once_is_read_again_after_a_bounded_pause_and_launches(dispatch, monkeypatch):
+    failures = [importlib.import_module("veri.watch_runs").QueueUnreadable("read: connection reset by peer\n")]
+    slept, read_at = [], []
+    monkeypatch.setattr(dispatch.time, "sleep", slept.append)
+
+    class FailingOnce(FakeWorld):
+        def solvable(self):
+            read_at.append(self.clock() + sum(slept))
+            if failures:
+                raise failures.pop()
+            return super().solvable()
+
+    world = FailingOnce(*[{"queue": ["12"]} for _ in range(6)])
+    state, codes = dispatch.State(target=1), []
+    while not world.launched and len(codes) < 6:
+        state, code = dispatch.step(state, world)
+        codes.append(code)
+        if code is not None:
+            break
+        world.wait()
+
+    assert (set(codes), world.launched, len(read_at)) == ({None}, ["12"], 2)
+    assert 0 < read_at[1] - read_at[0] <= 300
