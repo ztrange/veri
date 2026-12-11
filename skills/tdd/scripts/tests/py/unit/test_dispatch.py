@@ -2616,6 +2616,18 @@ def test_main_with_a_bad_retry_sleep_names_the_variable_on_stderr_and_exits_2_be
         2, [], True, False, [], [])
 
 
+def test_5448_main_with_a_malformed_transient_bound_names_the_variable_on_one_stderr_line_and_exits_2_before_any_poll(
+        monkeypatch, dispatch):
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "1.5")
+    world = FakeWorld({"queue": ["12"]})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    err = "".join(world.complained)
+    assert (code, world.said, err.count("\n"), "VERI_DISPATCH_TRANSIENT_BOUND" in err, world.reads, world.launched) == (
+        2, [], 1, True, [], [])
+
+
 def _serve_pulls(monkeypatch, dispatch, read):
     """github.open_pulls answering the raw pull requests <read>(fields, **options) returns, as the records the code reads."""
     monkeypatch.setattr(dispatch.github, "open_pulls",

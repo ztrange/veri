@@ -198,7 +198,7 @@ TUNABLES = {
     "VERI_WATCH_QUEUE_INTERVAL": Tunable(text, "60"),
     "VERI_WATCH_POLL": Tunable(text, "2"),
     "VERI_DISPATCH_STALL": Tunable(text, "3600"),
-    "VERI_DISPATCH_TRANSIENT_BOUND": Tunable(text, "300"),
+    "VERI_DISPATCH_TRANSIENT_BOUND": Tunable(tokens, "300"),
     "VERI_DISPATCH_OVERLAP_POLL": Tunable(text, "60"),
     "VERI_STEP_BUDGET": Tunable(text, "12"),
     "VERI_RUN_BUDGET": Tunable(text, "120"),
