@@ -16,7 +16,6 @@ import status
 import tunables
 
 USAGE = "usage: watch-runs.sh [--target <N>] [--max-wait <seconds>]  (N, seconds: whole numbers >= 1)"
-TRANSIENT_BOUND_SECONDS = 300
 
 
 def _runs():
@@ -175,7 +174,8 @@ def main(argv):
                     if deadline is not None and resume_at - time.time() > deadline - clock():
                         sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
                         return 2
-                elif failure.kind != "transient" or clock() - failing_since >= TRANSIENT_BOUND_SECONDS:
+                elif (failure.kind != "transient"
+                        or clock() - failing_since >= float(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND"))):
                     sys.stderr.write(str(failure))
                     return 2
                 solvable = []
