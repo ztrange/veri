@@ -1259,3 +1259,40 @@ def test_5448_main_with_target_exits_2_once_a_transient_failure_outlasts_VERI_DI
 
     captured = capsys.readouterr()
     assert (code, captured.out, captured.err) == (2, "", line)
+
+
+def test_5448_main_with_target_does_not_count_a_rate_limit_pause_toward_the_transient_bound(
+        monkeypatch, capsys, watch_runs):
+    now = [0]
+    reads = []
+
+    def advance(seconds):
+        now[0] += seconds
+
+    def wait():
+        advance(2)
+        if now[0] > 600:
+            raise RuntimeError("never printed slot-free")
+
+    def solvable():
+        reads.append(now[0])
+        if len(reads) == 1:
+            raise watch_runs.QueueUnreadable("gh: API rate limit exceeded (HTTP 403)\n")
+        if len(reads) == 2:
+            raise watch_runs.QueueUnreadable("read tcp: read: connection reset by peer\n")
+        return ["12"]
+
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
+    monkeypatch.setattr(watch_runs, "time", type("T", (), {
+        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
+        "sleep": staticmethod(advance)}))
+    monkeypatch.setattr(watch_runs, "wait", wait)
+    monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
+    monkeypatch.setattr(watch_runs.github, "rate_limit_reset", lambda run: 1_000_100)
+
+    code = watch_runs.main(["--target", "2"])
+
+    assert (code, capsys.readouterr().out, len(reads)) == (0, "slot-free 1/2 next 12\n", 3)
+    assert reads[1] - reads[0] > 30
+    assert 0 < reads[2] - reads[1] <= 300
