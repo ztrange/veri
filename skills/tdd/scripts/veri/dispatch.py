@@ -320,12 +320,8 @@ def _budget_and_auto_target(state, world, live):
         state.target = auto_target(world.test_budget()[0], world.other_workers(), d)
 
 
-def step(state, world):
-    """One poll: (state, exit code), the code None while dispatch keeps watching. Each line is printed through
-    world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. A poll
-    first releases the parks whose blockers have all closed, when its interval is due (_release_ready_parks)."""
-    _release_ready_parks(state, world)
-    live = world.live_runs()
+def _note_live_runs(state, world, live):
+    """Fold the logged runs into the watched ones at the first poll, and keep each live run's conductor identity."""
     if state.logged is None:
         # a run an earlier call already reported is neither watched nor called stalled
         state.logged = [issue for issue in logged_runs(world)
@@ -336,6 +332,24 @@ def step(state, world):
         conductor = world.conductor_identity(issue)
         if conductor is not None:
             state.conductors[issue] = conductor
+
+
+def _regroup_watched_runs(state, live):
+    """Take the live runs out of the missing, absent and pending ones, and watch all three groups."""
+    for issue in live:
+        state.missing.pop(issue, None)
+    state.absent = [issue for issue in state.absent if issue not in live]
+    state.pending = [issue for issue in state.pending if issue not in live and issue not in state.absent]
+    state.seen = live + state.absent + state.pending
+
+
+def step(state, world):
+    """One poll: (state, exit code), the code None while dispatch keeps watching. Each line is printed through
+    world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. A poll
+    first releases the parks whose blockers have all closed, when its interval is due (_release_ready_parks)."""
+    _release_ready_parks(state, world)
+    live = world.live_runs()
+    _note_live_runs(state, world, live)
     code = _merge_failed(state, world)
     if code is None:
         code = exits(state, world, live)
@@ -346,11 +360,7 @@ def step(state, world):
         code = _stalled(state, world)
     if code is not None:
         return state, code
-    for issue in live:
-        state.missing.pop(issue, None)
-    state.absent = [issue for issue in state.absent if issue not in live]
-    state.pending = [issue for issue in state.pending if issue not in live and issue not in state.absent]
-    state.seen = live + state.absent + state.pending
+    _regroup_watched_runs(state, live)
     code = _launch_into_a_free_slot(state, world, live)
     if code is None:
         _queueing(state, world)
