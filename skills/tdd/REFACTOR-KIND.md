@@ -41,7 +41,7 @@
    Refactor, unless it is `⟦diff-checked⟧`, which runs develop-diff then verify-diff and never
    Cover or Transform, or `⟦ci-repair⟧`, which takes `SKILL.md`'s `⟦ci-repair⟧` path — Red →
    Green judged on the CI log, then the post-push `wait-ci.sh` wait — and never Cover or
-   Transform, or a `⟦branch-repair⟧` step not marked `⟦diff-checked⟧`, the one a `MISSING_TEST:`
+   Transform, or a `⟦branch-repair⟧` step not marked `⟦diff-checked⟧`, the one an `UNPINNED:`
    reason appends (`<base directory>/DRAFT-PR.md`), which runs Red → Green → Refactor, since the
    test it owes would trip the transform's test freeze, and never Cover or Transform. After Cover, a transform leaf, launched as below, applies the step's one named refactoring and
    commits it:
