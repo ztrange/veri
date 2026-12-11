@@ -442,3 +442,19 @@ def test_deviation_left_exits_2_when_the_event_log_cannot_be_read(run_cli, adjud
     (tmp_path / ".tdd" / "events.jsonl").mkdir(parents=True)
     code, out, err = run_cli(adjudicate, ["deviation-left", "7"], cwd=tmp_path)
     assert (code, out) == (2, "")
+
+
+def test_record_on_a_retry_answer_naming_another_cause_than_the_adjudicated_one_records_unparsed_and_exits_2(
+    run_cli, adjudicate, tmp_path
+):
+    import json
+
+    (tmp_path / ".tdd").mkdir()
+    leaf = tmp_path / "leaf.out"
+    leaf.write_text("ADJUDICATION: retry ci-conflict — integration is still running\n")
+    code, out, err = run_cli(adjudicate, ["record", "7", "ci-timeout", str(leaf)], cwd=tmp_path)
+    assert (code, out) == (2, "unparsed\n")
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e.get("cause"), e.get("outcome")) for e in events if e.get("event") == "adjudicated"] == [
+        ("ci-timeout", "unparsed")
+    ]
