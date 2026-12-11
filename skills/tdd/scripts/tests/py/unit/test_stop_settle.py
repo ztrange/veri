@@ -204,6 +204,36 @@ def test_4388_a_dead_restart_pending_pid_still_posts_the_stopped_comment_with_th
     assert not {"run-conductor.sh", "restart-conductor.sh", "detach-leaf.sh", "supervise.sh"} & set(fake.names())
 
 
+def test_5399_a_live_restart_pending_pid_posts_no_stopped_comment_and_no_comment_event_yet_the_stop_event_stands(
+        stop, monkeypatch):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/12#issuecomment-9")
+    monkeypatch.setattr(importlib.import_module("metrics"), "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
+    (stop.wt / ".git").mkdir()
+    (stop.wt / ".git" / "HEAD").write_text("ref: refs/heads/tdd/12-x\n")
+    (stop.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid())
+    real = Fake.__call__
+
+    def answer(self, name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "event.sh":
+            with open(os.path.join(cwd, ".tdd", "events.jsonl"), "a") as f:
+                f.write(json.dumps({"event": args[0], **dict(a.split("=", 1) for a in args[1:])}) + "\n")
+        if base == "comment.sh":
+            monkeypatch.chdir(cwd)
+            self.calls.append((base, args, cwd, env, kw))
+            return comment.main(list(args)), "", ""
+        return real(self, name, *args, cwd=cwd, env=env, **kw)
+    monkeypatch.setattr(Fake, "__call__", answer)
+    code, out, err, fake = stop(fake=Fake(), argv=("12", "at-ledger"))
+
+    events = [json.loads(line)["event"] for line in (stop.wt / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert (code, posted, events) == (0, [], ["stop"])
+    assert fake.names()[-1] == "stop-requested.sh"
+
+
 @pytest.mark.parametrize("pushed, said, sha", [
     (1, "push rejected (non-fast-forward): origin/tdd/12-x is at abc1234def\n", "abc1234def"),
     (2, "push-branch.sh: push failed after 4 attempts; the branch is not on the remote\n", "unknown")])
