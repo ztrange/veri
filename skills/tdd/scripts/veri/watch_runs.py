@@ -119,6 +119,29 @@ def _whole_number(text):
     return entry.whole_number(text) is not None
 
 
+def _report_ended_run(started, live, missed):
+    for issue in started:
+        if issue not in live:
+            if _restart_pending(issue):
+                continue
+            state = state_word(issue)
+            if state == "running":
+                continue
+            if not state and pid_file.recorded_started(
+                    run_dir.worktree(run_dir.main_tree(missing=""), issue)):
+                continue
+            if not state:
+                if issue in pid_file.conductor_processes():
+                    continue
+                if issue not in missed:
+                    missed.add(issue)
+                    continue
+                print("vanished %s" % issue)
+                return 2
+            return _report_exit(issue, state)
+    return None
+
+
 def main(argv):
     given = {}
     for i in range(0, len(argv), 2):
@@ -186,25 +209,9 @@ def main(argv):
                 print("slot-free %d/%d next %s" % (len(live), target, solvable[0]))
                 return 0
         missed &= set(started) - set(live)
-        for issue in started:
-            if issue not in live:
-                if _restart_pending(issue):
-                    continue
-                state = state_word(issue)
-                if state == "running":
-                    continue
-                if not state and pid_file.recorded_started(
-                        run_dir.worktree(run_dir.main_tree(missing=""), issue)):
-                    continue
-                if not state:
-                    if issue in pid_file.conductor_processes():
-                        continue
-                    if issue not in missed:
-                        missed.add(issue)
-                        continue
-                    print("vanished %s" % issue)
-                    return 2
-                return _report_exit(issue, state)
+        code = _report_ended_run(started, live, missed)
+        if code is not None:
+            return code
         if deadline is not None and clock() >= deadline:
             print("timeout")
             return 3
