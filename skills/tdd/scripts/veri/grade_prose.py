@@ -293,11 +293,15 @@ def grade_unit(path, unit, read=None):
         launches[retry] = launches.get(retry, 0) + 1
         retry += "" if launches[retry] == 1 else ".%d" % launches[retry]
         ran = leaf.launch("grade-prose", path, *effort_args, env=env)
-        if ran.returncode:
-            return None
         live = os.path.join(".tdd", "grade-prose.log")
-        with open(live, encoding="utf-8") as log:
-            text = log.read()
+        try:
+            with open(live, encoding="utf-8") as log:
+                text = log.read()
+        except FileNotFoundError:
+            text = ""
+        # A safeguard-stopped grader exits non-zero (#5387's did); its stream, not its exit, names the stop.
+        if ran.returncode and not safeguard_stopped(text):
+            return None
         shutil.copyfile(live, os.path.join(
             ".tdd", "grade-prose-" + re.sub(r"[^A-Za-z0-9._-]", "_", unit) + retry + ".log"))
         return text
