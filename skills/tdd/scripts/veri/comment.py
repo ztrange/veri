@@ -319,17 +319,16 @@ def post_stopped(issue, note_file=None):
     if stop is None:
         print("comment.sh: no stop event in .tdd/events.jsonl", file=sys.stderr)
         return 2
+    if restart_pending():
+        return 0
     code, rendered = render_metrics(issue)
     metrics = rendered if code == 0 else f"metrics could not be rendered: metrics.sh exited {code}\n"
     body = f"### ⏹️ Stopped — {stop['mode']}\n\n{metrics}\nat={stop['at']}\n"
     before = event_before_last("stop")
     if before is not None and before.get("event") == "push-rejected":
         body += f"push=rejected sha={before['remote_sha']}\n"
-    if restart_pending():
-        body += "The conductor is being restarted for context growth.\n"
-    else:
-        scripts = paths.resolved_scripts_of(__file__)
-        body += f"branch={current_branch()}\nworktree={os.getcwd()}\n{scripts}/run-conductor.sh {issue}\n"
+    scripts = paths.resolved_scripts_of(__file__)
+    body += f"branch={current_branch()}\nworktree={os.getcwd()}\n{scripts}/run-conductor.sh {issue}\n"
     return post_and_record(issue, "stopped", with_note(body, note_file))
 
 
