@@ -93,6 +93,7 @@ class State:
         self.pending = []  # gone but not yet reportable: in preflight, restarting, or a silent exit under 30 s
         self.merges = []  # the PR urls of the queued merges running at the last poll
         self.resume_at = 0  # no queue read before this clock() time: a rate limit's reset
+        self.failing_since = None
         self.reported = set()  # the (issue, path, PR url) skips already printed
         self.missing = {}  # issue: the clock() time its silent exit was first seen
         self.holding = []  # the runs this poll holds for a silent-exit decision: never called stalled meanwhile
@@ -226,7 +227,10 @@ def _launch_into_a_free_slot(state, world, live):
         queue = world.solvable()
     except watch_runs.QueueUnreadable as failure:
         if failure.kind == "transient":
-            return None
+            if state.failing_since is None:
+                state.failing_since = world.clock()
+            if world.clock() - state.failing_since < int(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND")):
+                return None
         return _queue_unreadable(failure, state, world, live)
     try:
         changed = world.run_pr_paths()
