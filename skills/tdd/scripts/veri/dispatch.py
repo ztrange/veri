@@ -366,23 +366,22 @@ def _validated_target(argv, world):
     if target is None:
         world.complain(USAGE + "\n")
         return None
-    if not tunables.parses("VERI_DISPATCH_RETRY_SLEEP", tunables.get("VERI_DISPATCH_RETRY_SLEEP")):
-        world.complain("dispatch.sh: VERI_DISPATCH_RETRY_SLEEP must be a whole number of seconds\n")
-        return None
-    if not tunables.parses("VERI_QUEUE_POLLS", tunables.get("VERI_QUEUE_POLLS", unless_empty=True)):
-        world.complain("dispatch.sh: VERI_QUEUE_POLLS must be a whole number of at least 2\n")
-        return None
-    if not tunables.parses("VERI_DISPATCH_TRANSIENT_BOUND", tunables.get("VERI_DISPATCH_TRANSIENT_BOUND")):
-        world.complain("dispatch.sh: VERI_DISPATCH_TRANSIENT_BOUND must be a whole number of seconds\n")
-        return None
-    interval = tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True)
-    if not (interval.isascii() and tunables.parses("VERI_RELEASE_PARKS_INTERVAL", interval)):
-        world.complain("dispatch.sh: VERI_RELEASE_PARKS_INTERVAL must be a whole number of seconds\n")
-        return None
-    if not tunables.parses("VERI_CONDUCTOR_TEST_WORKERS", tunables.get("VERI_CONDUCTOR_TEST_WORKERS")):
-        world.complain("dispatch.sh: VERI_CONDUCTOR_TEST_WORKERS must be a whole number of at least 1\n")
-        return None
-    return target
+    return target if _tunables_accepted(world) else None
+
+
+def _tunables_accepted(world):
+    """Whether each tunable dispatch refuses at launch holds a good value; the first bad one is complained of."""
+    for name, unless_empty, ascii_only, must_be in (
+            ("VERI_DISPATCH_RETRY_SLEEP", False, False, "a whole number of seconds"),
+            ("VERI_QUEUE_POLLS", True, False, "a whole number of at least 2"),
+            ("VERI_DISPATCH_TRANSIENT_BOUND", False, False, "a whole number of seconds"),
+            ("VERI_RELEASE_PARKS_INTERVAL", True, True, "a whole number of seconds"),
+            ("VERI_CONDUCTOR_TEST_WORKERS", False, False, "a whole number of at least 1")):
+        value = tunables.get(name, unless_empty=unless_empty)
+        if not ((value.isascii() or not ascii_only) and tunables.parses(name, value)):
+            world.complain(f"dispatch.sh: {name} must be {must_be}\n")
+            return False
+    return True
 
 
 def main(argv, world=None):
