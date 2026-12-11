@@ -161,17 +161,18 @@ def main(argv):
             try:
                 solvable = solvable_issues()
             except QueueUnreadable as failure:
-                if failure.kind != "rate-limit":
+                if failure.kind == "rate-limit":
+                    resume_at = github.rate_limit_reset(subprocess.run)
+                    if resume_at is not None:
+                        resume_at = max(resume_at, time.time() + interval)
+                    if resume_at is None:
+                        sys.stderr.write("gh rate limit exceeded and no reset time could be obtained\n")
+                        return 2
+                    if deadline is not None and resume_at - time.time() > deadline - clock():
+                        sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
+                        return 2
+                elif failure.kind != "transient":
                     sys.stderr.write(str(failure))
-                    return 2
-                resume_at = github.rate_limit_reset(subprocess.run)
-                if resume_at is not None:
-                    resume_at = max(resume_at, time.time() + interval)
-                if resume_at is None:
-                    sys.stderr.write("gh rate limit exceeded and no reset time could be obtained\n")
-                    return 2
-                if deadline is not None and resume_at - time.time() > deadline - clock():
-                    sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
                     return 2
                 solvable = []
             else:

@@ -1174,3 +1174,35 @@ def test_3448_live_conductors_names_no_run_for_a_process_that_only_mentions_run_
     monkeypatch.setattr(watch_runs, "_starting", lambda: watch_runs.pid_file.starting_runs(str(tmp_path)))
 
     assert watch_runs.live_conductors() == []
+
+
+def test_5448_main_with_target_reads_the_queue_again_after_a_bounded_pause_when_one_read_fails_transiently(
+        monkeypatch, capsys, watch_runs):
+    now = [0]
+    reads = []
+
+    def advance(seconds):
+        now[0] += seconds
+
+    def wait():
+        advance(2)
+        if now[0] > 600:
+            raise RuntimeError("never printed slot-free")
+
+    def solvable():
+        reads.append(now[0])
+        if len(reads) == 1:
+            raise watch_runs.QueueUnreadable("read tcp: read: connection reset by peer\n")
+        return ["12"]
+
+    monkeypatch.setattr(watch_runs, "time", type("T", (), {
+        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
+        "sleep": staticmethod(advance)}))
+    monkeypatch.setattr(watch_runs, "wait", wait)
+    monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
+
+    code = watch_runs.main(["--target", "2"])
+
+    assert (code, capsys.readouterr().out, len(reads)) == (0, "slot-free 1/2 next 12\n", 2)
+    assert 0 < reads[1] - reads[0] <= 300
