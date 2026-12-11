@@ -344,3 +344,22 @@ def test_5448_a_transient_queue_read_failing_past_VERI_DISPATCH_TRANSIENT_BOUND_
         world.wait()
 
     assert (codes, world.complained, world.launched) == ([None, None, None, 2], [line], [])
+
+
+def test_5448_a_transient_failure_that_recovered_does_not_count_toward_a_later_transient_failures_bound(
+        dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "150")
+    unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable("read: connection reset by peer\n")
+    world = FakeWorld({"queue": unreadable, "clock": 0},
+                      {"queue": [], "clock": 60},
+                      {"queue": unreadable, "clock": 600},
+                      {"queue": ["12"], "clock": 660})
+    state, codes = dispatch.State(target=1), []
+    for _ in range(4):
+        state, code = dispatch.step(state, world)
+        codes.append(code)
+        if code is not None:
+            break
+        world.wait()
+
+    assert (codes, world.complained, world.launched) == ([None, None, None, None], [], ["12"])
