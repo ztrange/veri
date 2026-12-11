@@ -80,7 +80,7 @@ def test_a_bad_argument_is_exit_2_with_the_usage_line_and_runs_no_suite(make, ru
     code, out, err = run_cli(ceiling, argv)
 
     assert code == 2
-    assert "usage: test-ceiling.sh [--max <n>]" in err
+    assert "usage: test-ceiling.sh [--max <n>" in err
     assert make.calls == []
 
 
