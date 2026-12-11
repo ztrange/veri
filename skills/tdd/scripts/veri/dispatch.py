@@ -215,7 +215,7 @@ def _queue_unreadable(failure, state, world, live):
 
 def _read_queue(state, world, live):
     """The queue and None; on a failed read, None and the exit code it ends the watch with, itself None while a
-    transient failure is within its bound or the watch keeps going."""
+    transient failure is within its bound or the watch keeps going. The bound times consecutive polls whose read failed: a poll that reads no queue restarts it."""
     try:
         queue = world.solvable()
     except watch_runs.QueueUnreadable as failure:
@@ -255,6 +255,7 @@ def _launch_into_a_free_slot(state, world, live):
     if not (held < state.target and (state.previous is None or ledger)
             and world.clock() >= state.resume_at
             and (state.held_at is None or world.clock() - state.held_at >= int(overlap_poll()))):
+        state.failing_since = None
         return None
     queue, code = _read_queue(state, world, live)
     if queue is None:

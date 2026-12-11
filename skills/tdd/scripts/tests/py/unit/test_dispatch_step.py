@@ -399,3 +399,23 @@ def test_5448_an_empty_queue_answer_between_two_runs_of_transient_failures_resta
         world.wait()
 
     assert (codes, world.complained, world.launched) == ([None] * 8, [], ["12"])
+
+
+def test_5448_a_transient_failure_after_a_stretch_of_polls_that_read_no_queue_longer_than_the_bound_is_read_again(
+        dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "150")
+    unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable("read: connection reset by peer\n")
+    free = {"live": ["5"], "queue": unreadable, "clock": 0}
+    full = {"live": ["5", "6"], "clock": 400}
+    world = FakeWorld(free, full, {"live": ["5", "6"], "queue": unreadable, "clock": 410},
+                      {"live": ["5", "6"], "queue": ["12"], "clock": 420})
+    state, codes = dispatch.State(target=2), []
+    for poll in range(4):
+        state.target = 2 if poll < 2 else 3
+        state, code = dispatch.step(state, world)
+        codes.append(code)
+        if code is not None:
+            break
+        world.wait()
+
+    assert (codes, world.complained, world.launched) == ([None] * 4, [], ["12"])
