@@ -107,8 +107,8 @@ def verdict(text):
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
     after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
     if after:
-        missing = [line for line in lines[:vidx] if is_finding(line)]
-        reason = "\n".join([*missing, after])
+        kept = [line for line in lines[:vidx] if is_finding(line)]
+        reason = "\n".join([*kept, after])
     else:
         reason = preceding_reason(lines[:vidx])
     return CODES[word], drop_closing_fence(reason.strip(SPACE)), ""
