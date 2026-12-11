@@ -839,6 +839,14 @@ def test_4450_a_skill_edit_half_exit_1_ends_on_its_seam_exiting_1_and_calling_no
         1, ["skill-edit-half.sh"], "seam=skill-edit-half code=1 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
+def out_line_then_seam(out, refusal):
+    """(whether the line before the last starts `out=.tdd/skill-edit-12.out refusal=<refusal>` and ends there or goes
+    on after a space, the last line): a further field may follow `refusal=`."""
+    *_, line, seam = out.splitlines()
+    head = "out=.tdd/skill-edit-12.out refusal=" + refusal
+    return line == head or line.startswith(head + " "), seam
+
+
 def test_4450_a_skill_edit_half_exit_2_names_its_out_file_with_refusal_yes_on_the_line_before_its_seam(step):
     (step.wt / ".tdd" / "skill-edit-12.out").write_text(
         "Requirements heading names no existing unit: skills/tdd/NOPE.md\n")
@@ -846,18 +854,16 @@ def test_4450_a_skill_edit_half_exit_2_names_its_out_file_with_refusal_yes_on_th
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=yes",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "yes")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 def test_4450_a_skill_edit_half_exit_2_with_no_out_file_prints_refusal_no_on_the_line_before_its_seam(step):
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=no",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "no")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_no_refusal_line_prints_refusal_no(step):
@@ -866,9 +872,8 @@ def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_no_refusal_line_
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=no",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "no")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_another_requirements_refusal_prints_refusal_yes(step):
@@ -877,9 +882,8 @@ def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_another_requirem
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=yes",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "yes")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 @pytest.mark.parametrize("refusal", [
@@ -893,9 +897,8 @@ def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_a_remaining_requ
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=yes",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "yes")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 @pytest.mark.parametrize("refusal", [
@@ -909,9 +912,8 @@ def test_4752_a_skill_edit_half_exit_2_with_an_out_file_holding_a_requirement_ro
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=yes",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "yes")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 @pytest.mark.parametrize("refusal", [
@@ -928,9 +930,8 @@ def test_4839_a_skill_edit_half_exit_2_with_an_out_file_holding_a_prefixed_skill
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=yes",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "yes")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 @pytest.mark.parametrize("held, refusal", [
@@ -945,7 +946,7 @@ def test_4839_a_skill_edit_half_exit_2_reads_refusal_yes_only_for_the_prefixed_s
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2]) == (2, "out=.tdd/skill-edit-12.out refusal=" + refusal), err
+    assert (code, out_line_then_seam(out, refusal)[0]) == (2, True), err
 
 
 def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_a_guard_refusal_line_prints_refusal_yes(step):
@@ -954,9 +955,8 @@ def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_a_guard_refusal_
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
 
-    assert (code, out.splitlines()[-2:]) == (
-        2, ["out=.tdd/skill-edit-12.out refusal=yes",
-            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+    assert (code, *out_line_then_seam(out, "yes")) == (
+        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 def test_4450_another_stages_exit_2_prints_no_skill_edit_out_line_before_its_seam(step):
