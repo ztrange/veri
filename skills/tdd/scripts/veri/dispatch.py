@@ -53,7 +53,9 @@ USAGE = ("usage: dispatch.sh [--target <N>]  (N a whole number >= 0; --target 0 
          "overridden by an unexpired timed-n line, and each override line pulls the issue it names to the front; "
          "exit 2 if that file is unreadable, has no n= line, or has a malformed n=, timed-n or override line; "
          "at its first poll, then at most once per VERI_RELEASE_PARKS_INTERVAL seconds (default 300), it releases, as "
-         "release-issue.sh does, each parked issue whose Blocked by: issues have all closed)")
+         "release-issue.sh does, each parked issue whose Blocked by: issues have all closed; a transient queue-read "
+         "failure is retried until VERI_DISPATCH_TRANSIENT_BOUND seconds (default 300) of consecutive failed reads, "
+         "any other failed queue read, save a rate limit, exits 2)")
 
 
 solvable_issues = watch_runs.solvable_issues
@@ -215,7 +217,8 @@ def _queue_unreadable(failure, state, world, live):
 
 def _read_queue(state, world, live):
     """The queue and None; on a failed read, None and the exit code it ends the watch with, itself None while a
-    transient failure is within its bound or the watch keeps going. The bound times consecutive polls whose read failed: a poll that reads no queue restarts it."""
+    transient failure is within its bound or the watch keeps going. The bound times consecutive polls whose read
+    failed: a poll that reads no queue restarts it."""
     try:
         queue = world.solvable()
     except watch_runs.QueueUnreadable as failure:
