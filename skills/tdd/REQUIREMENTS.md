@@ -1747,6 +1747,7 @@
 | ID | Requirement | Why |
 |---|---|---|
 | JO1 | `JOURNAL.md` states the identity file's path, its two keys and when it is written. | The page that states the journal's path states what sits beside it. |
+| JO2 | The `bail` row's `cause` list names `grader-safeguard-stop`, the same values `veri/event_table.py`'s `bail` line declares. (The event table, `bail` row.) | An event the table accepts but the page omits leaves a journal reader unable to name why a run stopped; the page and the table are held equal by `tests/py/unit/test_event_table.py`. |
 
 ## skills/tdd/PLAN-MARKS.md
 
