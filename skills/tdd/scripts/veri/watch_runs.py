@@ -149,7 +149,9 @@ def _read_queue(failing_since, interval, deadline):
         solvable = solvable_issues()
     except QueueUnreadable as failure:
         resume_at = 0
-        if failing_since is None and failure.kind != "rate-limit":
+        if failure.kind == "rate-limit":
+            failing_since = None
+        elif failing_since is None:
             failing_since = clock()
         if failure.kind == "rate-limit":
             resume_at = github.rate_limit_reset(subprocess.run)
