@@ -225,8 +225,9 @@ def load_timeouts_module():
 
 
 def forget_lowering():
-    """Removes VERI_TEST_LOAD_FILE, the T a load timeout lowered (PRD 036.7 LO6): a fresh measurement is the only thing
-    in veri that raises it back. One it cannot remove is one stderr line naming it."""
+    """Removes VERI_TEST_LOAD_FILE, the T a load timeout lowered (PRD 036.7 LO6), so T is the ceiling again:
+    called after a fresh measurement and by --forget (#5387), the two things in veri that raise it back. One it cannot
+    remove is one stderr line naming it."""
     load_timeouts = load_timeouts_module()
     try:
         os.remove(load_timeouts.load_path())
