@@ -142,6 +142,33 @@ def _report_ended_run(started, live, missed):
     return None
 
 
+def _read_queue(failing_since, interval, deadline):
+    """(solvable issues, or None to end the watch with exit 2; time before which not to read again;
+    when the unbroken run of failed reads began)."""
+    try:
+        solvable = solvable_issues()
+    except QueueUnreadable as failure:
+        resume_at = 0
+        if failing_since is None and failure.kind != "rate-limit":
+            failing_since = clock()
+        if failure.kind == "rate-limit":
+            resume_at = github.rate_limit_reset(subprocess.run)
+            if resume_at is not None:
+                resume_at = max(resume_at, time.time() + interval)
+            if resume_at is None:
+                sys.stderr.write("gh rate limit exceeded and no reset time could be obtained\n")
+                return None, resume_at, failing_since
+            if deadline is not None and resume_at - time.time() > deadline - clock():
+                sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
+                return None, resume_at, failing_since
+        elif (failure.kind != "transient"
+                or clock() - failing_since >= float(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND"))):
+            sys.stderr.write(str(failure))
+            return None, resume_at, failing_since
+        return [], resume_at, failing_since
+    return solvable, time.time() + interval, None
+
+
 def main(argv):
     given = {}
     for i in range(0, len(argv), 2):
@@ -182,29 +209,9 @@ def main(argv):
             started += arrived
             _remember(started)
         if target is not None and len(live) < target and time.time() >= resume_at:
-            try:
-                solvable = solvable_issues()
-            except QueueUnreadable as failure:
-                if failing_since is None and failure.kind != "rate-limit":
-                    failing_since = clock()
-                if failure.kind == "rate-limit":
-                    resume_at = github.rate_limit_reset(subprocess.run)
-                    if resume_at is not None:
-                        resume_at = max(resume_at, time.time() + interval)
-                    if resume_at is None:
-                        sys.stderr.write("gh rate limit exceeded and no reset time could be obtained\n")
-                        return 2
-                    if deadline is not None and resume_at - time.time() > deadline - clock():
-                        sys.stderr.write("gh rate limit exceeded; resets at %d, beyond --max-wait\n" % resume_at)
-                        return 2
-                elif (failure.kind != "transient"
-                        or clock() - failing_since >= float(tunables.get("VERI_DISPATCH_TRANSIENT_BOUND"))):
-                    sys.stderr.write(str(failure))
-                    return 2
-                solvable = []
-            else:
-                resume_at = time.time() + interval
-                failing_since = None
+            solvable, resume_at, failing_since = _read_queue(failing_since, interval, deadline)
+            if solvable is None:
+                return 2
             if solvable:
                 print("slot-free %d/%d next %s" % (len(live), target, solvable[0]))
                 return 0
