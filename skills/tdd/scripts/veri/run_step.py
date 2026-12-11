@@ -97,6 +97,9 @@ REFUSAL = re.compile(
     r"|skill-edit-guard.sh: ")
 
 
+SAFEGUARD_STOP = "grade-prose.sh: safeguard stop:"
+
+
 def refactor_kind(wt, n):
     """Whether the run's spec carries the `## Refactor` section capture-spec.sh writes for the `refactor` label."""
     try:
@@ -111,6 +114,15 @@ def refused(wt, n):
     try:
         with open(os.path.join(wt, ".tdd", "skill-edit-%s.out" % n)) as f:
             return any(REFUSAL.match(line) for line in f)
+    except FileNotFoundError:
+        return False
+
+
+def safeguard_stopped(wt, n):
+    """Whether .tdd/skill-edit-<n>.out holds a line starting with grade-prose.sh's safeguard-stop prefix."""
+    try:
+        with open(os.path.join(wt, ".tdd", "skill-edit-%s.out" % n)) as f:
+            return any(line.startswith(SAFEGUARD_STOP) for line in f)
     except FileNotFoundError:
         return False
 
@@ -278,7 +290,8 @@ def stage_answer(at, stage, code, out):
     if code == 1 and said:
         return seam(at, stage, code, None, line=said[-1])
     if code == 2 and stage == "skill-edit-half":
-        sys.stdout.write("out=.tdd/skill-edit-%s.out refusal=%s\n" % (n, "yes" if refused(wt, n) else "no"))
+        sys.stdout.write("out=.tdd/skill-edit-%s.out refusal=%s%s\n" % (
+            n, "yes" if refused(wt, n) else "no", " safeguard=yes" if safeguard_stopped(wt, n) else ""))
     return seam(at, stage, code, NEXT_SCRIPTS[0] + " " + n if code == 3 else STAGES[stage][0])
 
 
