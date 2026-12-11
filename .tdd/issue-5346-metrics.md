@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5346
 
-Wall time for the issue: 185 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
+Wall time for the issue: 105264 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 2 s, excluded from it.
 Steps done: 12 of 17 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Outcome: the run bailed — rebase-unresolved, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $16.85 over 164 turns, in 13 sessions, on opus (estimate).
+Conductor own spending: $17.61 over 170 turns, in 14 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 82061 tokens, largest 140827 tokens
 Conductor context: first turn 141227 tokens, largest 143353 tokens
@@ -22,7 +22,8 @@ Conductor context: first turn 111170 tokens, largest 116759 tokens
 Conductor context: first turn 82041 tokens, largest 126937 tokens
 Conductor context: first turn 82040 tokens, largest 127769 tokens
 Conductor context: first turn 82039 tokens, largest 124395 tokens
-Conductor context: first turn 82130 tokens, largest 114371 tokens
+Conductor context: first turn 82130 tokens, largest 115564 tokens
+Conductor context: first turn 82254 tokens, largest 89385 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -214,17 +215,23 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 183 | $0.03 | 122988 |
 | 184 | $0.04 | 123964 |
 | 185 | $0.04 | 124395 |
-| 186 | $0.51 | 82130 |
+| 186 | $0.52 | 82130 |
 | 187 | $0.02 | 82426 |
-| 188 | $0.08 | 90770 |
-| 189 | $0.10 | 101039 |
+| 188 | $0.09 | 90770 |
+| 189 | $0.11 | 101039 |
 | 190 | $0.03 | 101851 |
-| 191 | $0.04 | 104219 |
+| 191 | $0.05 | 104219 |
 | 192 | $0.03 | 104970 |
 | 193 | $0.03 | 105609 |
-| 194 | $0.03 | 106141 |
+| 194 | $0.04 | 106141 |
 | 195 | $0.03 | 106741 |
-| 196 | $0.08 | 114371 |
+| 196 | $0.09 | 114371 |
+| 197 | $0.03 | 115257 |
+| 198 | $0.04 | 115564 |
+| 199 | $0.51 | 82254 |
+| 200 | $0.02 | 82532 |
+| 201 | $0.02 | 83184 |
+| 202 | $0.07 | 89385 |
 
 #### Conductor comments, by family
 
@@ -249,8 +256,8 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 162 | 13.28 |
-| preflight | 4 | 0.10 |
+| between | 168 | 14.03 |
+| preflight | 4 | 0.11 |
 | plan | 3 | 0.15 |
 | develop-green | 4 | 0.16 |
 | untimed | 3 | 0.00 |
@@ -273,6 +280,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 17 | 0 | 0 | 0 | 457 | 415 | 27 | 60 | 63681 | 191419 | 271698 | 1.34 |
 | skill-edit | 4 | 0 | 0 | 0 | 54 | 37 | 20 | 34 | 5084 | 393244 | 126242 | 0.41 |
 | trace-rows | 4 | 0 | 0 | 0 | 47 | 35 | 24 | 26 | 5190 | 199148 | 109668 | 0.35 |
+| rebase | 1 | 0 | 0 | 0 | 165 | 28 | 10 | 20 | 4049 | 348156 | 49978 | 0.20 |
 
 #### REJECT outcomes
 
@@ -285,7 +293,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 25 | 20 | 1 | 0 | 2651 | 499 | 162 | 254 | 72336 | 3530680 | 872723 | 3.26 |
-| developer | claude-sonnet-5-5 | 25 | 0 | 0 | 0 | 3050 | 435 | 152 | 286 | 63566 | 3888456 | 823384 | 3.08 |
+| developer | claude-sonnet-5-5 | 26 | 0 | 0 | 0 | 3215 | 463 | 162 | 306 | 67615 | 4236612 | 873362 | 3.28 |
 
 #### Rework and waste, by phase
 
@@ -302,6 +310,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| rebase | 0 | 0.00 | 165 | 0.20 |
 
 #### By step
 
@@ -318,6 +327,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A green re-verify REJECT whose `.tdd/verify-green.reason` holds only a `MISSING_TEST:` line, and no `TEST_TEXT:` line, does not stop `revise.sh <n> green`: it spends attempt k and launches attempt k+1 ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 91 | 30 | 54 | 13337 | 734041 | 180256 | 0.66 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | `run-step.sh` hands a `revise.sh <n> green` exit-1 stop to reroute.sh only when its last line is `stopped at <k> TEST_TEXT: …`; a last line `stopped at <k> MISSING_TEST: …` stops on `seam=revise` as revise.sh's other exit-1 stops do ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 10 | 20 | 6640 | 270484 | 64143 | 0.25 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | The comments that still name a `MISSING_TEST:` verify-green route or revise stop (`skills/tdd/scripts/veri/revise.py`'s `rerouted_reason` docstring and its `WHY` comment, `skills/tdd/scripts/veri/run_step.py`'s `REVISE_ROUTED` comment, the header of `skills/tdd/scripts/run-step.sh` and the `Exit:` header line of `skills/tdd/scripts/wrong-test-route.sh`) name it no more; comments only, no behaviour change ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 15 | 22 | 5307 | 268247 | 65011 | 0.24 | unknown | n/a | n/a | n/a |  |  | full |
+| ⟦skill-edit⟧ regrade `skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)`: the `test-text` entry no longer excludes a `MISSING_TEST:` line (CY428) ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 28 | 10 | 20 | 4049 | 348156 | 49978 | 0.20 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -351,24 +361,25 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | changed | 89 | 129 | 14 | 15 | 0 | 14 | 14 | 137 | 17 | 17 | 0 | 104 | 10 | 19 | 18 | 0 | 11 | 11 | 15 | 15 | 13 | 14 | 14 | 13 | 0 | 10 | 11 | 14 | 21 | 25 | 13 | 20 | 27 | 27 | 0 | 14 | 29 | 14 | 14 | 24 | 21 | 24 | 0 | 13 | 14 | 23 | 34 |
 | fast | 123 | 119 | 0 | 120 | 122 | 120 | 0 | 123 | 119 | 0 | 248 | 206 | 124 | 120 | 117 | 0 | 117 | 116 | 118 | 118 | 116 | 0 | 117 | 118 | 118 | 119 | 118 | 0 | 116 | 117 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | target | 6 | 6 | 6 | 5 | 5 | 5 | 5 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 121 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 13 | 13 | 0 | 0 | 0 | 0 | 3036 |
-| baseline | 13 | 13 | 0 | 0 | 0 | 0 | 1824 |
+| preflight | 14 | 14 | 0 | 0 | 0 | 0 | 3288 |
+| baseline | 14 | 14 | 0 | 0 | 0 | 0 | 1965 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 8 |
-| push | 36 | 36 | 0 | 0 | 0 | 0 | 89 |
+| push | 37 | 37 | 0 | 0 | 0 | 0 | 93 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 12 | 4 | 0 | 0 | 8 | 0 | 47 |
+| rebase | 13 | 4 | 1 | 0 | 8 | 0 | 53 |
 | refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 902 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 514 | 950 | 255953 | 23471909 | 2942482 | 24.93 (estimate) |
+| total | 537 | 996 | 264264 | 25054300 | 3089287 | 25.89 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -379,7 +390,7 @@ Green rejects by route: none
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 25 | 522869 | 133976 | 50 |
-| developer | claude-sonnet-5-5 | 25 | 548643 | 98000 | 50 |
+| developer | claude-sonnet-5-5 | 26 | 573184 | 98000 | 52 |
 | grader | claude-sonnet-5-5 | 17 | 140549 | 99118 | 34 |
 | author | claude-sonnet-5-5 | 4 | 110664 | 0 | 8 |
 
