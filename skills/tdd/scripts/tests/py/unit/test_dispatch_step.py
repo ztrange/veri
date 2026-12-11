@@ -363,3 +363,21 @@ def test_5448_a_transient_failure_that_recovered_does_not_count_toward_a_later_t
         world.wait()
 
     assert (codes, world.complained, world.launched) == ([None, None, None, None], [], ["12"])
+
+
+def test_5448_a_rate_limit_pause_does_not_count_toward_a_later_transient_failures_bound(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "150")
+    queue_unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable
+    world = FakeWorld({"queue": queue_unreadable("gh: API rate limit exceeded for user\n"), "reset": 600, "clock": 0},
+                      {"queue": queue_unreadable("read: connection reset by peer\n"), "clock": 600},
+                      {"queue": ["12"], "clock": 660})
+    state, codes = dispatch.State(target=1), []
+    for _ in range(3):
+        state, code = dispatch.step(state, world)
+        codes.append(code)
+        if code is not None:
+            break
+        world.wait()
+
+    queue_reads = [tick for key, tick in world.reads if key == "queue"]
+    assert (codes, world.complained, queue_reads, world.launched) == ([None, None, None], [], [0, 1, 2], ["12"])
