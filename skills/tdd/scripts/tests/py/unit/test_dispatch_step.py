@@ -327,3 +327,20 @@ def test_5448_a_refused_queue_read_ends_the_watch_with_exit_2_at_once(dispatch):
 
     queue_reads = [key for key, _ in world.reads if key == "queue"]
     assert (code, world.complained, len(queue_reads), world.launched) == (2, ["HTTP 404: Not Found\n"], 1, [])
+
+
+def test_5448_a_transient_queue_read_failing_past_VERI_DISPATCH_TRANSIENT_BOUND_ends_the_watch_with_exit_2(
+        dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "150")
+    line = "read: connection reset by peer\n"
+    unreadable = importlib.import_module("veri.watch_runs").QueueUnreadable(line)
+    world = FakeWorld(*[{"queue": unreadable} for _ in range(10)])
+    state, codes = dispatch.State(target=1), []
+    for _ in range(10):
+        state, code = dispatch.step(state, world)
+        codes.append(code)
+        if code is not None:
+            break
+        world.wait()
+
+    assert (codes, world.complained, world.launched) == ([None, None, None, 2], [line], [])
