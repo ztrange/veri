@@ -317,3 +317,13 @@ def test_5448_a_transient_queue_read_failing_once_is_read_again_after_a_bounded_
 
     assert (set(codes), world.launched, len(read_at)) == ({None}, ["12"], 2)
     assert 0 < read_at[1] - read_at[0] <= 300
+
+
+def test_5448_a_refused_queue_read_ends_the_watch_with_exit_2_at_once(dispatch):
+    refused = importlib.import_module("veri.watch_runs").QueueUnreadable("HTTP 404: Not Found\n")
+    world = FakeWorld({"queue": refused})
+
+    state, code = dispatch.step(dispatch.State(target=1), world)
+
+    queue_reads = [key for key, _ in world.reads if key == "queue"]
+    assert (code, world.complained, len(queue_reads), world.launched) == (2, ["HTTP 404: Not Found\n"], 1, [])
