@@ -174,21 +174,29 @@ def _read_queue(failing_since, interval, deadline):
     return solvable, time.time() + interval, None
 
 
-def main(argv):
+def _parse_arguments(argv):
+    """({flag: value}, queue interval), or None after saying on stderr what is wrong."""
     given = {}
     for i in range(0, len(argv), 2):
         flag, value = argv[i], argv[i + 1:i + 2]
         if flag not in ("--target", "--max-wait") or flag in given or not (value and _whole_number(value[0])):
             print(USAGE, file=sys.stderr)
-            return 2
+            return None
         given[flag] = int(value[0])
-    target = given.get("--target")
-    max_wait = given.get("--max-wait")
     interval = tunables.get("VERI_WATCH_QUEUE_INTERVAL")
     if not _whole_number(interval):
         print("VERI_WATCH_QUEUE_INTERVAL must be a whole number >= 1, got %r" % interval, file=sys.stderr)
+        return None
+    return given, int(interval)
+
+
+def main(argv):
+    parsed = _parse_arguments(argv)
+    if parsed is None:
         return 2
-    interval = int(interval)
+    given, interval = parsed
+    target = given.get("--target")
+    max_wait = given.get("--max-wait")
     started = live_conductors()
     seen = _seen()
     for issue in seen:
