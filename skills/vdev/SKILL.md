@@ -234,7 +234,8 @@ Those are the closing lines: each ends the watch. Four more lines are advice, pr
 - `stretched <n> <tier> <seconds>s, idle <idle>s`: a run's `fast` or `all` test run took more than
   twice its idle duration, once per run and tier
 - `t-lowered <old> <new> <cases>`: a load timeout lowered T from `<old>` to `<new>`, the timed-out
-  `<cases>` named; dispatch reports it once
+  `<cases>` named; dispatch reports it once; the human lifts T back with
+  `skills/tdd/scripts/test-ceiling.sh --forget`
 - `n-lowered <old> <new> <cases>`: a load timeout came with T already at its floor of 2, so dispatch lowered this
   lane's N from `<old>` to `<new>`; the human raises N again with `$S/role-state.sh dev set n <k>`
 

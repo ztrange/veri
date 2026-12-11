@@ -12,8 +12,11 @@
 #          A case failing a step by its per-case timeout is re-run alone with one worker: passing alone, the timeout was
 #          load and the ramp stops. Each step registers its workers under ~/.veri-pytest-legs and first waits while any
 #          other live leg is registered. Exit 0 replaces ~/.veri-test-ceiling (VERI_TEST_CEILING_FILE) whole: the ceiling,
-#          the date, the commit, the load average at start, one `<workers> <seconds> <timeouts>` line per step.
-# Exit:    0 the ceiling, the top step with no case timeout, printed and recorded
+#          the date, the commit, the load average at start, one `<workers> <seconds> <timeouts>` line per step, and
+#          removes ~/.veri-test-load (VERI_TEST_LOAD_FILE), the T a load timeout lowered.
+#          --forget, alone, removes only that load file and runs no suite (#5387): T is the ceiling again.
+# Exit:    0 the ceiling, the top step with no case timeout, printed and recorded; with --forget, the load file
+#            removed or already absent (one it cannot remove is one stderr line, still exit 0)
 #          1 a load timeout at 2 workers: "no ceiling of at least 2"
 #          2 a bad argument, a case hung (timing out alone too) or failing other than by its timeout, named, or a suite
 #            run exiting non-zero with no failed case recorded; 1 and 2 leave an earlier record unchanged

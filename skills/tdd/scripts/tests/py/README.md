@@ -175,7 +175,8 @@ the leg says so in one stderr line naming the file and `make ceiling` (PRD 036.4
   machine's legs, as each leg that claimed its workers appends them to `~/.veri-test-timeouts` (`VERI_TEST_TIMEOUTS_FILE`),
   lowers T by 2, never below 2, at most once per window, through `~/.veri-test-load` (`VERI_TEST_LOAD_FILE`): while it holds
   a whole number of at least 2, every leg's T is the lesser of that and its T without it, and nothing in veri raises it back
-  but `make ceiling`'s exit 0, which removes the file, or the human removing it (PRD 036.7).
+  but `make ceiling`'s exit 0 or `skills/tdd/scripts/test-ceiling.sh --forget`, each removing the file, or the human
+  removing it (PRD 036.7, #5387).
 - **The lanes' needs.** While any lane's budget entry is unexpired, T is min(the ceiling or core fallback, lowered by the
   cap and a load timeout, the sum of the live lanes' needs), never below 2, each need max(N, live conductors) ×
   `VERI_CONDUCTOR_TEST_WORKERS` (default 2), written by `dispatch.sh` at each poll and by `role-state.sh dev set n`, and kept
