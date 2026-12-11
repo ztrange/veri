@@ -181,6 +181,7 @@ def main(argv):
                 solvable = []
             else:
                 resume_at = time.time() + interval
+                failing_since = None
             if solvable:
                 print("slot-free %d/%d next %s" % (len(live), target, solvable[0]))
                 return 0
