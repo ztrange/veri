@@ -109,22 +109,23 @@ def refactor_kind(wt, n):
         return False
 
 
-def refused(wt, n):
-    """Whether .tdd/skill-edit-<n>.out holds a line starting with one of skill-edit-step.sh's refusals."""
+def out_holds(wt, n, wanted):
+    """Whether a line of .tdd/skill-edit-<n>.out satisfies `wanted`; False when there is no such file."""
     try:
         with open(os.path.join(wt, ".tdd", "skill-edit-%s.out" % n)) as f:
-            return any(REFUSAL.match(line) for line in f)
+            return any(wanted(line) for line in f)
     except FileNotFoundError:
         return False
+
+
+def refused(wt, n):
+    """Whether .tdd/skill-edit-<n>.out holds a line starting with one of skill-edit-step.sh's refusals."""
+    return out_holds(wt, n, REFUSAL.match)
 
 
 def safeguard_stopped(wt, n):
     """Whether .tdd/skill-edit-<n>.out holds a line starting with grade-prose.sh's safeguard-stop prefix."""
-    try:
-        with open(os.path.join(wt, ".tdd", "skill-edit-%s.out" % n)) as f:
-            return any(line.startswith(SAFEGUARD_STOP) for line in f)
-    except FileNotFoundError:
-        return False
+    return out_holds(wt, n, lambda line: line.startswith(SAFEGUARD_STOP))
 
 
 def parse(argv):
