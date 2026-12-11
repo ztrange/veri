@@ -158,7 +158,7 @@ def _rate_limit_resume(interval, deadline):
 
 def _read_queue(failing_since, interval, deadline):
     """(solvable issues, or None to end the watch with exit 2; time before which not to read again;
-    when the unbroken run of failed reads began)."""
+    when the unbroken run of failed reads began; a poll that reads no queue breaks the run)."""
     try:
         solvable = solvable_issues()
     except QueueUnreadable as failure:
@@ -229,6 +229,8 @@ def main(argv):
             if solvable:
                 print("slot-free %d/%d next %s" % (len(live), target, solvable[0]))
                 return 0
+        else:
+            failing_since = None
         missed &= set(started) - set(live)
         code = _report_ended_run(started, live, missed)
         if code is not None:
