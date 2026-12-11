@@ -52,7 +52,7 @@ PHASES = {"red-half": "red", GREEN_HALF: "green", "refactor-half": "refactor", "
 # their seam), and the green report reroute.sh is then handed (PRD 038.10 RRT8).
 ROUTED = re.compile(r"stopped at \d+ (WRONG_TEST|SUPERSEDED): ")
 # revise.sh green's stop on a re-verify REJECT of frozen test text: reroute.sh routes its reason.
-REVISE_ROUTED = re.compile(r"stopped at \d+ (TEST_TEXT): ")
+REVISE_ROUTED = re.compile(r"stopped at \d+ TEST_TEXT: ")
 GREEN_REPORT = ".tdd/develop-green.out"
 # The reason a verify-green REJECT leaves, which reroute.sh routes before any revise (PRD 038.9 RVS9).
 VERIFY_GREEN_REASON = ".tdd/verify-green.reason"

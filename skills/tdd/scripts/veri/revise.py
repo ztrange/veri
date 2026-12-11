@@ -94,23 +94,17 @@ def reverified(ctx, at):
         return True
     if code == 1 and at == "verdict-pin":
         carry_pin_reason(wt)
-    kind = code == 1 and values["phase"] == "green" and rerouted_reason(wt)
-    if kind:
-        raise fused.Stop("5", kind + ": " + VERIFY_GREEN_REASON, 1)
+    if code == 1 and values["phase"] == "green":
+        try:
+            reason = revise_verdict.read(wt, VERIFY_GREEN_REASON)
+        except OSError:
+            reason = ""
+        if re.search(r"^TEST_TEXT:", reason, re.M):
+            raise fused.Stop("5", "TEST_TEXT: " + VERIFY_GREEN_REASON, 1)
     return False
 
 
 VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
-
-
-def rerouted_reason(wt):
-    """A re-verify REJECT naming only frozen test text (#4885): no revise-green attempt may spend REVISE_BUDGET on it,
-    so the loop stops and run-step.sh hands the reason to reroute.sh."""
-    try:
-        found = re.search(r"^(TEST_TEXT):", revise_verdict.read(wt, VERIFY_GREEN_REASON), re.M)
-    except OSError:
-        return None
-    return found and found.group(1)
 
 
 def carry_pin_reason(wt):
