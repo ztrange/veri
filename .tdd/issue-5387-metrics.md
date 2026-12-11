@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5387
 
-Wall time for the issue: 518 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1451 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 3 of 7 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Steps done: 5 of 7 planned.
+Outcome: the run bailed — rebase-unresolved, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $7.09 over 81 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $9.01 over 99 turns, in 8 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 82074 tokens, largest 120776 tokens
 Conductor context: first turn 82132 tokens, largest 92384 tokens
@@ -14,7 +14,9 @@ Conductor context: first turn 82131 tokens, largest 115247 tokens
 Conductor context: first turn 82132 tokens, largest 108782 tokens
 Conductor context: first turn 109192 tokens, largest 115352 tokens
 Conductor context: first turn 82133 tokens, largest 123447 tokens
-Conductor context: first turn 82132 tokens, largest 111730 tokens
+Conductor context: first turn 82132 tokens, largest 112521 tokens
+Conductor context: first turn 82222 tokens, largest 115092 tokens
+Conductor context: first turn 82163 tokens, largest 95959 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -103,24 +105,42 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 80 | $0.03 | 120168 |
 | 81 | $0.05 | 122704 |
 | 82 | $0.04 | 123447 |
-| 83 | $0.51 | 82132 |
+| 83 | $0.52 | 82132 |
 | 84 | $0.03 | 83634 |
-| 85 | $0.02 | 84242 |
+| 85 | $0.03 | 84242 |
 | 86 | $0.09 | 92867 |
-| 87 | $0.03 | 94182 |
+| 87 | $0.04 | 94182 |
 | 88 | $0.03 | 95413 |
-| 89 | $0.06 | 100082 |
+| 89 | $0.07 | 100082 |
 | 90 | $0.03 | 100802 |
-| 91 | $0.02 | 101221 |
+| 91 | $0.03 | 101221 |
 | 92 | $0.03 | 101992 |
-| 93 | $0.03 | 103619 |
-| 94 | $0.03 | 104332 |
+| 93 | $0.04 | 103619 |
+| 94 | $0.04 | 104332 |
 | 95 | $0.03 | 105492 |
-| 96 | $0.03 | 106203 |
+| 96 | $0.04 | 106203 |
 | 97 | $0.03 | 107241 |
-| 98 | $0.04 | 110156 |
-| 99 | $0.03 | 110878 |
+| 98 | $0.05 | 110156 |
+| 99 | $0.04 | 110878 |
 | 100 | $0.03 | 111730 |
+| 101 | $0.04 | 112521 |
+| 102 | $0.52 | 82222 |
+| 103 | $0.02 | 82480 |
+| 104 | $0.06 | 87049 |
+| 105 | $0.09 | 95431 |
+| 106 | $0.04 | 96593 |
+| 107 | $0.03 | 98044 |
+| 108 | $0.05 | 99849 |
+| 109 | $0.03 | 100398 |
+| 110 | $0.05 | 103980 |
+| 111 | $0.07 | 109364 |
+| 112 | $0.05 | 111397 |
+| 113 | $0.05 | 114251 |
+| 114 | $0.03 | 115092 |
+| 115 | $0.51 | 82163 |
+| 116 | $0.03 | 83687 |
+| 117 | $0.05 | 88298 |
+| 118 | $0.08 | 95959 |
 
 #### Conductor comments, by family
 
@@ -145,13 +165,14 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 84 | 6.31 |
+| between | 100 | 8.16 |
 | plan | 8 | 0.50 |
-| preflight | 2 | 0.07 |
+| preflight | 3 | 0.10 |
 | develop-reconcile | 1 | 0.04 |
 | verify-green | 3 | 0.11 |
 | refactor-loop | 1 | 0.03 |
 | push | 1 | 0.04 |
+| grade-prose | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -166,16 +187,18 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | green | 2 | 1 | 0 | 0 | 430 | 36 | 12 | 24 | 5195 | 296276 | 55920 | 0.22 |
 | refactor | 1 | 0 | 0 | 0 | 18 | 15 | 5 | 8 | 2042 | 79369 | 33643 | 0.11 |
 | pin | 2 | 2 | 0 | 0 | 31 | 15 | 6 | 12 | 2121 | 101303 | 37978 | 0.13 |
-| prose | 4 | 0 | 0 | 0 | 222 | 211 | 5 | 10 | 34009 | 249055 | 797967 | 2.36 |
-| skill-edit | 1 | 0 | 0 | 0 | 20 | 16 | 8 | 10 | 2333 | 1059654 | 270630 | 0.81 |
-| trace-rows | 1 | 0 | 0 | 0 | 22 | 19 | 9 | 12 | 2716 | 130585 | 24599 | 0.10 |
+| prose | 8 | 0 | 0 | 0 | 667 | 645 | 9 | 18 | 106967 | 407709 | 1442696 | 4.72 |
+| skill-edit | 2 | 0 | 0 | 0 | 152 | 25 | 11 | 16 | 3660 | 1579333 | 533207 | 1.53 |
+| trace-rows | 2 | 0 | 0 | 0 | 40 | 34 | 14 | 20 | 4803 | 197274 | 48645 | 0.19 |
+| diff | 2 | 1 | 0 | 0 | 265 | 11 | 7 | 12 | 1496 | 87062 | 36045 | 0.11 |
+| rebase | 1 | 0 | 0 | 0 | 141 | 13 | 8 | 16 | 1465 | 158727 | 24723 | 0.09 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-5 | 6 | 0 | 0 | 0 | 312 | 83 | 33 | 60 | 11774 | 670715 | 172813 | 0.62 |
-| verifier | claude-sonnet-5-5 | 6 | 5 | 0 | 0 | 519 | 123 | 36 | 62 | 17691 | 837845 | 185797 | 0.73 |
+| developer | claude-sonnet-5-5 | 8 | 0 | 0 | 0 | 587 | 102 | 45 | 82 | 14237 | 868699 | 218061 | 0.77 |
+| verifier | claude-sonnet-5-5 | 8 | 6 | 0 | 0 | 668 | 143 | 44 | 76 | 20276 | 952339 | 225363 | 0.86 |
 
 #### Rework and waste, by phase
 
@@ -191,6 +214,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 265 | 0.11 |
+| rebase | 0 | 0.00 | 141 | 0.09 |
 
 #### By step
 
@@ -199,6 +224,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `ceiling.main(["--forget"])` (what `test-ceiling.sh --forget` runs), with `VERI_TEST_LOAD_FILE` naming a load file in `tmp_path`, removes that file and exits 0 running no suite (no `make` call); a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 1⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 89 | 33 | 60 | 12706 | 693458 | 170791 | 0.62 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | `ceiling.main(["--forget"])` with no file at the path `VERI_TEST_LOAD_FILE` names exits 0 with nothing on stdout or stderr and runs no suite; a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 10 | 18 | 3379 | 183981 | 44130 | 0.16 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `ceiling.main(["--forget"])` on a load file it cannot remove (`VERI_TEST_LOAD_FILE` naming something `os.remove` refuses, such as a directory in `tmp_path`) exits 0 with exactly one stderr line, the `cannot remove the load file <path> (…), so T stays lowered until it is removed` line `forget_lowering()` already writes, and runs no suite; a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 26 | 10 | 20 | 3721 | 217959 | 51521 | 0.19 | unknown | unknown | unknown | unknown |  |  | pin |
+| test-only, no production change: the bad-argument case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` asserts the usage line by its prefix `usage: test-ceiling.sh [--max <n>` in place of the whole `usage: test-ceiling.sh [--max <n>]`, so it holds before and after the usage names `--forget` ⟦diff-checked⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 11 | 7 | 12 | 1496 | 87062 | 36045 | 0.11 | unknown | n/a | n/a | n/a |  |  | full |
+| a refused argument to `ceiling.main` (e.g. `["--fast"]`) prints `usage: test-ceiling.sh [--max <n> | --forget]` on stderr and exits 2, the shim `skills/tdd/scripts/test-ceiling.sh`'s `# usage:` header naming the same `[--max <n> | --forget]` invocation so `test_shim_usage_matches_module.py` and `test_skill_reference_usage.py` stay green; a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ceiling.py` ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 13 | 8 | 16 | 1465 | 158727 | 24723 | 0.09 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -217,21 +244,22 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 14 | 14 | 33 | 32 | 0 | 14 | 13 |
-| fast | 122 | 118 | 0 |  |  |  |  |
-| target | 5 | 5 | 4 |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 14 | 14 | 33 | 32 | 0 | 14 | 13 | 5 |
+| fast | 122 | 118 | 0 | 118 |  |  |  |  |
+| target | 5 | 5 | 4 |  |  |  |  |  |
+| all | 119 |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 5 | 0 | 1 | 0 | 0 | 1069 |
-| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 543 |
+| preflight | 8 | 7 | 0 | 1 | 0 | 0 | 1577 |
+| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 833 |
 | plan | 2 | 1 | 1 | 0 | 0 | 0 | 37 |
-| push | 11 | 10 | 1 | 0 | 0 | 0 | 23 |
-| rebase | 5 | 1 | 0 | 0 | 4 | 0 | 12 |
+| push | 16 | 15 | 1 | 0 | 0 | 0 | 36 |
+| rebase | 7 | 2 | 1 | 0 | 4 | 0 | 26 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 50 |
 
@@ -239,7 +267,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 146 | 276 | 93543 | 8992092 | 1903526 | 11.85 (estimate) |
+| total | 205 | 390 | 183284 | 12997629 | 3085745 | 17.14 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -249,9 +277,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 5 | 647007 | 248069 | 10 |
-| developer | claude-sonnet-5-5 | 6 | 117138 | 16004 | 12 |
-| verifier | claude-sonnet-5-5 | 6 | 113440 | 29997 | 12 |
-| author | claude-sonnet-5-5 | 1 | 258151 | 0 | 2 |
+| grader | claude-sonnet-5-5 | 9 | 1291736 | 406723 | 18 |
+| developer | claude-sonnet-5-5 | 8 | 157677 | 16004 | 16 |
+| verifier | claude-sonnet-5-5 | 8 | 140596 | 40993 | 16 |
+| author | claude-sonnet-5-5 | 2 | 516864 | 0 | 4 |
 
-Gradings: 1, PASS 0, REJECT 1, cost $0.93, efforts default
+Gradings: 3, PASS 1, REJECT 2, cost $2.87, efforts default
