@@ -317,6 +317,9 @@ def grade_unit(path, unit, read=None):
         os.unlink(f.name)
     cost = leaf_log.cost(raw.splitlines())
     if "BEGIN GRADES" not in reply:
+        if "safeguards stopped the response above" in raw:
+            print("grade-prose.sh: safeguard stop: a model safeguard stopped the grader's reply", file=sys.stderr)
+            return grader_leaf.Grading(2)
         return grader_leaf.no_verdict("the reply has no BEGIN GRADES block")
     reply = "\n".join(grader_leaf.drop_off_list(reply[reply.rindex("BEGIN GRADES"):].split("\n"), wanted))
     seen = grader_leaf.graded_ids(reply)
