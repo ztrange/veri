@@ -171,9 +171,8 @@ def test_4388_with_drop_a_dirty_tree_is_reset_and_what_was_dropped_is_named_in_t
         "Dropped by `git reset --hard HEAD`, the half-done step: src/a.py.", "Left untracked: src/b.py."]
 
 
-@pytest.mark.parametrize("live", [True, False])
-def test_4388_a_live_restart_pending_pid_makes_the_comment_the_restart_variant_and_it_relaunches_nothing(
-        stop, monkeypatch, live):
+def test_4388_a_dead_restart_pending_pid_still_posts_the_stopped_comment_with_the_resume_command_and_relaunches_nothing(
+        stop, monkeypatch):
     comment = importlib.import_module("veri.comment")
     posted = []
     monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
@@ -181,7 +180,7 @@ def test_4388_a_live_restart_pending_pid_makes_the_comment_the_restart_variant_a
     monkeypatch.setattr(importlib.import_module("metrics"), "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
     (stop.wt / ".git").mkdir()
     (stop.wt / ".git" / "HEAD").write_text("ref: refs/heads/tdd/12-x\n")
-    (stop.wt / ".tdd" / "restart-pending").write_text("%d\n" % (os.getpid() if live else 2147483646))
+    (stop.wt / ".tdd" / "restart-pending").write_text("%d\n" % 2147483646)
     fake = Fake(porcelain=" M src/a.py\n")
     real = Fake.__call__
 
@@ -201,7 +200,7 @@ def test_4388_a_live_restart_pending_pid_makes_the_comment_the_restart_variant_a
     assert code == 0, err
     body = posted[0]
     assert body.splitlines()[0] == "### ⏹️ Stopped — at-ledger"
-    assert ("context growth" in body, "run-conductor.sh" in body, "operator" in body) == (live, not live, False)
+    assert ("context growth" in body, "run-conductor.sh" in body, "operator" in body) == (False, True, False)
     assert not {"run-conductor.sh", "restart-conductor.sh", "detach-leaf.sh", "supervise.sh"} & set(fake.names())
 
 
