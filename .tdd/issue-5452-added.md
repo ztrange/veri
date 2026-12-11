@@ -1,0 +1,1 @@
+- [ ] fix what verify-branch rejected: Both criteria are met in the prose, but the branch leaves `test_build_verify_prompt.py` red (1 failed; passes at base) because the `#671 byte-identity` checksum pin at line 807 was not updated from `287481702 13432` / `3933669679 13156` to the new rendering `636130471 13675` / `2386986278 13399`. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
