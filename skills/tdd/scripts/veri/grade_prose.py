@@ -234,6 +234,11 @@ def main(argv):
     return printed(grade_unit(path, unit))
 
 
+def safeguard_stopped(raw):
+    """Whether the grader's stream says a model safeguard stopped it: the same request is stopped again on a relaunch."""
+    return any(marker in raw for marker in SAFEGUARD_MARKERS)
+
+
 def printed(grading):
     sys.stdout.write(grading.out)
     return grading.code
@@ -315,11 +320,13 @@ def grade_unit(path, unit, read=None):
             reply = extract(raw)
             if "BEGIN GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted):
                 break
+            if "BEGIN GRADES" not in reply and safeguard_stopped(raw):
+                break
     finally:
         os.unlink(f.name)
     cost = leaf_log.cost(raw.splitlines())
     if "BEGIN GRADES" not in reply:
-        if any(marker in raw for marker in SAFEGUARD_MARKERS):
+        if safeguard_stopped(raw):
             print("grade-prose.sh: safeguard stop: a model safeguard stopped the grader's reply", file=sys.stderr)
             return grader_leaf.Grading(2)
         return grader_leaf.no_verdict("the reply has no BEGIN GRADES block")
