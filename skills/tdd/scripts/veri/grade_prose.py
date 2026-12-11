@@ -22,7 +22,8 @@ from extract_result import extract
 from paths import SCRIPTS
 
 USAGE = "usage: grade-prose.sh <requirements-file> <unit> | --signed <base>"
-SAFEGUARD_MARKERS = ("safeguards stopped the response above", "stopped by a safety classifier")
+SAFEGUARD_MARKERS = ("safeguards stopped the response above", "stopped by a safety classifier",
+                     "reasoning_extraction")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 

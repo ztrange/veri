@@ -545,6 +545,17 @@ def test_5439_a_grader_stream_carrying_a_safety_classifier_stop_and_no_grades_bl
     assert (code, named, "the reply has no BEGIN GRADES block" in err) == (2, True, False), (code, err)
 
 
+def test_5439_a_grader_stream_carrying_a_reasoning_extraction_error_and_no_grades_block_makes_grade_prose_exit_2_naming_the_safeguard_stop(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
+    stream = ('{"type":"result","subtype":"error_during_execution","is_error":true,"result":'
+              '"API Error: 400 Sonnet 5.5\'s safeguards flagged this message [reasoning_extraction]"}\n')
+
+    code, err, launched = _grade_through_a_stream(tmp_path, monkeypatch, run_cli, grade_prose, fake_processes, stream)
+
+    named = any(line.startswith("grade-prose.sh: safeguard stop:") for line in err.splitlines())
+    assert (code, named, "the reply has no BEGIN GRADES block" in err) == (2, True, False), (code, err)
+
+
 def test_a_non_integer_no_verdict_retries_makes_grade_prose_exit_2_naming_the_variable_and_launch_no_grader_2071(
         tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
