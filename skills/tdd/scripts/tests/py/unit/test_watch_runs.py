@@ -1296,3 +1296,34 @@ def test_5448_main_with_target_does_not_count_a_rate_limit_pause_toward_the_tran
     assert (code, capsys.readouterr().out, len(reads)) == (0, "slot-free 1/2 next 12\n", 3)
     assert reads[1] - reads[0] > 30
     assert 0 < reads[2] - reads[1] <= 300
+
+
+def test_5448_main_with_target_restarts_the_transient_bound_after_a_successful_queue_read(
+        monkeypatch, capsys, watch_runs):
+    now = [0]
+    reads = []
+
+    def advance(seconds):
+        now[0] += seconds
+
+    def solvable():
+        reads.append(now[0])
+        if len(reads) == 11:
+            return []
+        if len(reads) == 22:
+            return ["12"]
+        raise watch_runs.QueueUnreadable("read tcp: read: connection reset by peer\n")
+
+    monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
+    monkeypatch.setenv("VERI_WATCH_QUEUE_INTERVAL", "1")
+    monkeypatch.setattr(watch_runs, "time", type("T", (), {
+        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
+        "sleep": staticmethod(advance)}))
+    monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
+    monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
+
+    code = watch_runs.main(["--target", "2"])
+
+    assert (code, capsys.readouterr().out, len(reads)) == (0, "slot-free 1/2 next 12\n", 22)
+    assert reads[9] - reads[0] < 30 and reads[20] - reads[11] < 30 < reads[20] - reads[0]
