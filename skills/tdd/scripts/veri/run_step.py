@@ -291,8 +291,8 @@ def stage_answer(at, stage, code, out):
     if code == 1 and said:
         return seam(at, stage, code, None, line=said[-1])
     if code == 2 and stage == "skill-edit-half":
-        sys.stdout.write("out=.tdd/skill-edit-%s.out refusal=%s%s\n" % (
-            n, "yes" if refused(wt, n) else "no", " safeguard=yes" if safeguard_stopped(wt, n) else ""))
+        sys.stdout.write("out=.tdd/skill-edit-%s.out refusal=%s safeguard=%s\n" % (
+            n, "yes" if refused(wt, n) else "no", "yes" if safeguard_stopped(wt, n) else "no"))
     return seam(at, stage, code, NEXT_SCRIPTS[0] + " " + n if code == 3 else STAGES[stage][0])
 
 
