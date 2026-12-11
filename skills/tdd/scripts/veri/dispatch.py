@@ -231,6 +231,21 @@ def _read_queue(state, world, live):
     return queue, None
 
 
+def _free_issues(queue, state, world, live):
+    """The open run PRs' paths with <queue>'s free issues in launch order, and None; on a failed read, None and the exit
+    code it ends the watch with, itself None while the watch keeps going."""
+    try:
+        changed = world.run_pr_paths()
+        free = [issue for issue in queue
+                if launchable(issue, changed, state.reported, world) and _unoccupied(issue, state.reported, world)]
+        return (changed, prioritize(free, world.role_state())), None
+    except role_state.Malformed as why:
+        world.complain(f"dispatch.sh: malformed override line in {world.role_state_file()}: {why.line}\n")
+        return None, 2
+    except watch_runs.QueueUnreadable as failure:
+        return None, _queue_unreadable(failure, state, world, live)
+
+
 def _launch_into_a_free_slot(state, world, live):
     """Launch the first launchable issue while fewer than the target runs hold a slot and nothing pauses launching."""
     ledger = state.previous and world.has_ledger(state.previous)
@@ -244,16 +259,10 @@ def _launch_into_a_free_slot(state, world, live):
     queue, code = _read_queue(state, world, live)
     if queue is None:
         return code
-    try:
-        changed = world.run_pr_paths()
-        free = [issue for issue in queue
-                if launchable(issue, changed, state.reported, world) and _unoccupied(issue, state.reported, world)]
-        free = prioritize(free, world.role_state())
-    except role_state.Malformed as why:
-        world.complain(f"dispatch.sh: malformed override line in {world.role_state_file()}: {why.line}\n")
-        return 2
-    except watch_runs.QueueUnreadable as failure:
-        return _queue_unreadable(failure, state, world, live)
+    chosen, code = _free_issues(queue, state, world, live)
+    if chosen is None:
+        return code
+    changed, free = chosen
     if state.auto:
         state.target = max(1, min(state.target, len(live) + len(free)))
     state.held_at = world.clock() if not free and (queue or live) else None
