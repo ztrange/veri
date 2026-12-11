@@ -1800,6 +1800,26 @@ def test_stopped_exits_2_naming_the_missing_stop_event_and_posts_nothing_when_th
     assert (tmp_path / ".tdd" / "events.jsonl").read_text() == journal
 
 
+def test_stopped_5399_exits_2_naming_the_missing_stop_event_and_posts_nothing_even_when_restart_pending_names_a_live_pid(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append((str(number), body)) or "https://x/1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    journal = json.dumps({"event": "start"}) + "\n"
+    (tmp_path / ".tdd" / "events.jsonl").write_text(journal)
+    (tmp_path / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid())
+
+    code, out, err = run_cli(comment, ["7", "stopped"], cwd=tmp_path)
+
+    assert code == 2
+    assert "no stop event" in err
+    assert posted == []
+    assert (tmp_path / ".tdd" / "events.jsonl").read_text() == journal
+
+
 def test_stopped_carries_the_branch_the_worktree_path_and_the_resume_command(monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
     posted = _done_setup(monkeypatch, tmp_path, [{"event": "stop", "mode": "graceful", "at": "step-1"}])
