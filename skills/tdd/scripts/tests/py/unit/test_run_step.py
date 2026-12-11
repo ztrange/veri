@@ -858,6 +858,18 @@ def test_4450_a_skill_edit_half_exit_2_names_its_out_file_with_refusal_yes_on_th
         2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
+def test_5439_a_skill_edit_half_exit_2_with_an_out_file_holding_a_safeguard_stop_line_prints_safeguard_yes(step):
+    (step.wt / ".tdd" / "skill-edit-12.out").write_text(
+        "grade-prose.sh: safeguard stop: a model safeguard stopped the grader's reply\n")
+
+    code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
+                                  answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
+
+    assert (code, out.splitlines()[-2:]) == (
+        2, ["out=.tdd/skill-edit-12.out refusal=no safeguard=yes",
+            "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
+
+
 def test_4450_a_skill_edit_half_exit_2_with_no_out_file_prints_refusal_no_on_the_line_before_its_seam(step):
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
