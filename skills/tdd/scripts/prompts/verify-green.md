@@ -34,10 +34,12 @@ A developer agent has written the implementation intended to make the target tes
    gives no answer (it times out, is killed or cannot run), end without a verdict rather
    than rerunning it another way.
 
-3. **The pass is genuine.** The behavior the spec asks for is actually present — the test
-   was not made to pass by weakening the assertion, deleting cases, skipping/xfailing the
-   test, or hard-coding the exact expected value in a way that doesn't implement the
-   behavior. Any of these is a REJECT.{{REPLACES_CASE}}{{SUITE_REPAIR}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
+3. **The pass is genuine.** The behavior the spec asks for is actually present as far as the
+   step's tests exercise it — the test was not made to pass by weakening the assertion,
+   deleting cases, skipping/xfailing the test, or hard-coding the exact expected value in a
+   way that doesn't implement the behavior. Any of these is a REJECT. A guard or behaviour
+   that check 4 asks removed, or whose removal a survivor leaves absent, is never a REJECT of
+   this check.{{REPLACES_CASE}}{{SUITE_REPAIR}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
 4. **Only code a test requires.** REJECT production code that no test requires — a
    branch, option, flag, parameter or guard whose removal leaves every test green — and name
    that code in REASON:, since a verdict that only says something is unneeded costs the
@@ -99,4 +101,4 @@ On a REJECT, put one `CHECK: <n>` line before the `VERDICT:` line, `<n>` the num
 lowest-numbered of the checks above that failed.
 
 PASS only if the target test, the fast command and those test files are green and the pass genuinely reflects
-the behavior the spec requires.
+the behavior the step's tests pin; code that check 4 asked removed, absent from the tree, never fails it.
