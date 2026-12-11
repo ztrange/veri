@@ -75,6 +75,23 @@ def test_record_on_a_retry_answer_writes_one_adjudicated_event_prints_retry_and_
     }
 
 
+def test_record_on_a_retry_answer_naming_the_adjudicated_cause_records_retry_prints_retry_and_exits_0(
+    run_cli, adjudicate, tmp_path
+):
+    import json
+
+    (tmp_path / ".tdd").mkdir()
+    leaf = tmp_path / "leaf.out"
+    leaf.write_text("ADJUDICATION: retry ci-timeout — integration is still running\n")
+    code, out, err = run_cli(adjudicate, ["record", "7", "ci-timeout", str(leaf)], cwd=tmp_path)
+    assert (code, out) == (0, "retry\n")
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    adjudicated = [e for e in events if e.get("event") == "adjudicated"]
+    assert [{k: e.get(k) for k in ("cause", "outcome", "reason")} for e in adjudicated] == [
+        {"cause": "ci-timeout", "outcome": "retry", "reason": "integration is still running"}
+    ]
+
+
 def test_left_exits_3_when_the_adjudications_since_the_last_conductor_start_reach_the_budget(
     run_cli, adjudicate, monkeypatch, tmp_path
 ):
