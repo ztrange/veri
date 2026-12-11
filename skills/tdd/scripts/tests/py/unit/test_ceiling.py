@@ -84,6 +84,13 @@ def test_a_bad_argument_is_exit_2_with_the_usage_line_and_runs_no_suite(make, ru
     assert make.calls == []
 
 
+def test_a_refused_argument_prints_the_usage_naming_forget_and_exits_2(make, run_cli):
+    code, out, err = run_cli(ceiling, ["--fast"])
+
+    assert code == 2
+    assert "usage: test-ceiling.sh [--max <n> | --forget]\n" in err
+
+
 SLOW = "skills/tdd/scripts/tests/py/test_x.py::test_slow"
 
 

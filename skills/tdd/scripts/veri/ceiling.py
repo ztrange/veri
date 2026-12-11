@@ -15,7 +15,7 @@ from full_run_lock import legs_dir
 
 LEG = os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir, "tests", "leg")
 
-USAGE = "usage: test-ceiling.sh [--max <n>]\n"
+USAGE = "usage: test-ceiling.sh [--max <n> | --forget]\n"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))))
 
 
