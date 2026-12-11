@@ -6,3 +6,9 @@
 - Long Function: Extract Function — move the `for issue in started` exit-detection loop out of `watch_runs.main`, whose body is well over 30 lines
 - test-only | Duplicated Code: Extract Function — give `skills/tdd/scripts/tests/py/unit/test_watch_runs.py` one helper that installs the fake `time` object, `wait` and `live_conductors`; the new #5448 case repeats that block from the earlier rate-limit and queue-interval cases
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_watch_runs.py`, which is over 400 lines
+### In the `watch_runs.py` wait loop (`dispatch.sh --target`), a `transient` queue read that keeps failing, with no successful read between, past a bounded time ends the watch with exit 2 and the failure line on stderr, as a refused read does (unit case in `tests/py/unit/test_watch_runs.py`, no real sleep) ⟦added⟧ ⟦criterion 2⟧
+- Deep Nesting: Extract Function — move the `QueueUnreadable` handling in `skills/tdd/scripts/veri/watch_runs.py` `main` (rate-limit pause, transient continue, refused exit) into its own function; its statements sit more than 3 blocks deep
+- Long Function: Extract Function — move the `for issue in started` exit-detection loop out of `watch_runs.main`, whose body is well over 30 lines
+- Leaky Scope: Move Statements into Function — `TRANSIENT_BOUND_SECONDS` in `skills/tdd/scripts/veri/watch_runs.py` is a module-level name that only `main` uses
+- test-only | Duplicated Code: Extract Function — give `skills/tdd/scripts/tests/py/unit/test_watch_runs.py` one helper that installs the fake `time` object, `wait` and `live_conductors`; the two #5448 cases repeat that block from each other and from the earlier rate-limit and queue-interval cases
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_watch_runs.py`, which is 1234 lines
