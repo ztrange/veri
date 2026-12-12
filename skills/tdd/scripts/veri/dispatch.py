@@ -16,7 +16,7 @@ import role_state
 import run_dir as layout
 import tunables
 import watch_runs
-from dispatch_advice import LOWERED_LINE, lowered, stretched  # noqa: F401
+from dispatch_advice import LOWERED_LINE, advise  # noqa: F401
 from dispatch_exits import exits, logged_runs, reported
 from dispatch_live import World, lane, launch, now, occupants, release_ready_parks, restart_pending, run_dir, state_file
 from dispatch_reads import (
@@ -284,38 +284,6 @@ def _launch_into_a_free_slot(state, world, live):
     return None
 
 
-# The .tdd/dispatch-notified lines this rule owns: the live waiter entries counted at the last polls, oldest first, and
-# the mark that the queueing line was printed for the queue those counts track. Every other line is another notice's.
-QUEUE_LINE = "queue "
-QUEUE_NOTIFIED = "queue-notified"
-
-
-def queue_polls():
-    """VERI_QUEUE_POLLS: how many polls' waiter counts the queueing rule reads;
-    main refuses a bad one before any poll."""
-    return int(tunables.get("VERI_QUEUE_POLLS", unless_empty=True))
-
-
-def _queueing(state, world):
-    """queueing <k> waiting for T=<t>, <w> workers in use: ... when the last polls' waiter counts are each above 0 and
-    the newest exceeds the oldest (PRD 036.9), once per queue: not again until a poll counts no waiter. Advice only:
-    it runs after the poll's launch decision and changes nothing that decision used."""
-    waiting = world.waiting()
-    polls = queue_polls()
-    lines = world.notified()
-    kept = next((line for line in lines if line.startswith(QUEUE_LINE)), "")
-    counts = ([int(word) for word in kept.split()[1:] if word.isdigit()] + [waiting])[-polls:]
-    notified = QUEUE_NOTIFIED in lines and waiting > 0
-    growing = len(counts) == polls and min(counts) > 0 and counts[-1] > counts[0]
-    others = [line for line in lines if not line.startswith(QUEUE_LINE) and line != QUEUE_NOTIFIED]
-    queue = [QUEUE_LINE + " ".join(str(count) for count in counts)]
-    world.record_notified(others + queue + ([QUEUE_NOTIFIED] if notified or growing else []))
-    if growing and not notified:
-        total, in_use = world.test_budget()
-        world.say(f"queueing {waiting} waiting for T={total}, {in_use} workers in use: "
-                  "a lower N would shorten the wait\n")
-
-
 def _release_ready_parks(state, world):
     """Releases the parks whose blockers have all closed, so none waits on an agent step: at the first poll, then at
     most once per VERI_RELEASE_PARKS_INTERVAL seconds, since each release costs gh calls (1 + 3 per park) and dispatch
@@ -387,9 +355,7 @@ def step(state, world):
     _regroup_watched_runs(state, live)
     code = _launch_into_a_free_slot(state, world, live)
     if code is None:
-        _queueing(state, world)
-        stretched(state, world, live)
-        lowered(state, world)
+        advise(state, world, live)
     return state, code
 
 
