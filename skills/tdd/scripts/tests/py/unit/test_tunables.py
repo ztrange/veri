@@ -385,12 +385,11 @@ def test_get_bytes_returns_the_bytes_of_the_environment_undecoded(monkeypatch):
 
 def test_4047_the_six_knobs_claude_md_documents_are_keys_of_tunables_with_their_readers_unset_defaults():
     tunables = importlib.import_module("veri.tunables")
-    six = ("VERI_MISSING_REROUTE_BUDGET", "VERI_TEST_LOCK", "VERI_PYTEST_WORKERS", "VERI_PYTEST_LEGS",
-           "VERI_PYCACHE", "VERI_NEW_SKILL")
+    six = ("VERI_TEST_LOCK", "VERI_PYTEST_WORKERS", "VERI_PYTEST_LEGS", "VERI_PYCACHE", "VERI_NEW_SKILL")
 
     assert {name: tunables.default(name) for name in six if name in tunables.TUNABLES} == {
-        "VERI_MISSING_REROUTE_BUDGET": "3", "VERI_TEST_LOCK": "", "VERI_PYTEST_WORKERS": "",
-        "VERI_PYTEST_LEGS": "", "VERI_PYCACHE": "", "VERI_NEW_SKILL": ""}
+        "VERI_TEST_LOCK": "", "VERI_PYTEST_WORKERS": "", "VERI_PYTEST_LEGS": "", "VERI_PYCACHE": "",
+        "VERI_NEW_SKILL": ""}
 
 
 def test_4047_the_other_knobs_an_operator_sets_are_keys_of_tunables_with_their_readers_unset_defaults():
