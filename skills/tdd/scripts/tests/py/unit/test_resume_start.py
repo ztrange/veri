@@ -461,6 +461,15 @@ def test_5336_a_resolved_rebase_re_records_the_branch_base_onto_the_default_bran
                        ("detach-leaf.sh", (fake.call("detach-leaf.sh")[1][0], "verdict-rebase"))]
 
 
+def test_5455_a_develop_rebase_report_with_a_note_after_the_verdict_still_resolves_the_rebase(resume):
+    _carry(resume)
+    note = "REBASE: RESOLVED \u2014 skills/tdd/GRADED conflicted; kept both rows, make unit green\n"
+    code, out, err, fake = resume(fake=Rebase({("extract-result.sh", None): (0, note)}))
+
+    assert ("rebase-onto-default.sh", ("--resolved", ONTO)) in [(c[0], c[1][:2]) for c in fake.calls]
+    assert fake.bails() == [] and fake.launched()[:2] == ["develop-rebase", "verdict-rebase"]
+
+
 def test_5336_verify_rebase_is_launched_blind_through_supervise_before_the_next_unchecked_step_is_picked(resume):
     _carry(resume)
     code, out, err, fake = resume(fake=Rebase())

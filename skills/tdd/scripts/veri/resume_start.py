@@ -123,7 +123,8 @@ def carried_rebase(n, wt, settled, preflight, text):
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
         if leaf == "develop-rebase":
-            resolved = code == 0 and fused.report("4", wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] == "RESOLVED"
+            verdict = fused.report("4", wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
+            resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
             if not resolved:
                 return _unresolved(n, wt, preflight, state, "rebase-unresolved")
             replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
