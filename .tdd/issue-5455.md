@@ -1,5 +1,5 @@
 # Plan for #5455 — veri defects from run #5439: develop-rebase report "RESOLVED — note" read as unresolved
 
 - [x] A unit case in tests/py/unit/test_resume_start.py gives the carried resume rebase a develop-rebase report `REBASE: RESOLVED — <note>` (the develop-rebase prompt's exact format) and the rebase continues to `rebase-onto-default.sh --resolved` and verify-rebase, with no `rebase-unresolved` bail; resume_start reads only the word before ` — ` as the verdict ⟦criterion 1⟧
-- [ ] A unit case in tests/py/unit/test_resume_start.py gives the carried resume rebase a develop-rebase report `REBASE: FAILED — <note>` and it resets to the pre-rebase tip and bails `rebase-unresolved` (no production change) ⟦criterion 2⟧
+- [x] A unit case in tests/py/unit/test_resume_start.py gives the carried resume rebase a develop-rebase report `REBASE: FAILED — <note>` and it resets to the pre-rebase tip and bails `rebase-unresolved` (no production change) ⟦criterion 2⟧
 - [ ] A unit case in tests/py/unit/test_resume_start.py gives the carried resume rebase a bare develop-rebase report `REBASE: RESOLVED` and the rebase continues to `rebase-onto-default.sh --resolved` and verify-rebase with no `rebase-unresolved` bail (no production change) ⟦criterion 2⟧
