@@ -481,6 +481,18 @@ def test_5455_a_develop_rebase_failed_report_with_a_note_resets_and_bails_rebase
     assert (fake.bails(), fake.launched(), code) == ([("12", "rebase-unresolved", "rebase")], ["develop-rebase"], 1)
 
 
+@pytest.mark.parametrize("verdict", [
+    "REBASE: UNRESOLVED — a/one.py still conflicts\n",
+    "REBASE: RESOLVEDX\n",
+    "REBASE: FAILED — could not get RESOLVED\n"])
+def test_5455_a_verdict_word_that_only_contains_resolved_resets_and_bails_rebase_unresolved(resume, verdict):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase({("extract-result.sh", None): (0, verdict)}))
+
+    assert ("git", ("reset", "--hard", PRE)) in [(c[0], c[1]) for c in fake.calls]
+    assert (fake.bails(), fake.launched(), code) == ([("12", "rebase-unresolved", "rebase")], ["develop-rebase"], 1)
+
+
 def test_5336_verify_rebase_is_launched_blind_through_supervise_before_the_next_unchecked_step_is_picked(resume):
     _carry(resume)
     code, out, err, fake = resume(fake=Rebase())
