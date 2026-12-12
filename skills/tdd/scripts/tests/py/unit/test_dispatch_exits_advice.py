@@ -83,3 +83,22 @@ def test_the_n_lowered_message_reads_in_full_naming_both_ns_the_cases_and_the_fl
     message = [line for line in world.role_state_written[-1] if line.startswith("message ")]
     assert len(message) == 1 and message[0].endswith(
         "veri (load) lowered N from 3 to 2 after tests/a.py::test_x,tests/b.py::test_y timed out with T at its floor of 2")
+
+
+def test_5463_queueing_is_printed_once_per_queue_not_again_when_it_grows_after_a_flat_spell(dispatch):
+    world = FakeWorld({"waiters": 1}, {"waiters": 2}, {"waiters": 3}, {"waiters": 3}, {"waiters": 3}, {"waiters": 3},
+                      {"waiters": 4}, {"waiters": 5})
+
+    dispatch.main(["--target", "2"], world=world)
+
+    assert "".join(world.said).count("queueing") == 1
+
+
+def test_5463_a_notified_queue_line_holding_a_non_number_word_ignores_that_word(dispatch):
+    world = FakeWorld({"waiters": 3}, notified=["queue x 1 2"])
+
+    code = dispatch.main(["--target", "2"], world=world)
+
+    assert (code, "".join(world.said), world.notified_lines) == (
+        None, "queueing 3 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n",
+        ["logged 0", "queue 1 2 3", "queue-notified"])

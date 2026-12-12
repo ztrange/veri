@@ -3963,6 +3963,15 @@ def test_5463_an_empty_veri_queue_polls_falls_back_to_its_default_of_3_polls(dis
         None, [], 4, "queueing 3 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n")
 
 
+def test_5463_an_empty_release_parks_interval_falls_back_to_its_default_of_300_seconds(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_RELEASE_PARKS_INTERVAL", "")
+    world = FakeWorld({"clock": 1000}, {"clock": 1299}, {"clock": 1300})
+
+    code = dispatch.main(["--target", "0"], world=world)
+
+    assert (code, world.complained, len(world.parks_released)) == (None, [], 2)
+
+
 def test_5463_a_release_parks_interval_of_non_ascii_digits_exits_2_naming_it_before_any_poll(dispatch, monkeypatch):
     monkeypatch.setenv("VERI_RELEASE_PARKS_INTERVAL", "\u0663\u0660\u0660")
     world = FakeWorld({"queue": ["12"]})
