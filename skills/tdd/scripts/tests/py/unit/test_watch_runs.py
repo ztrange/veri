@@ -300,10 +300,11 @@ def test_main_keeps_watching_a_conductor_live_at_start_that_vanished_from_the_ru
     (tmp_path / ".tdd" / "wt" / "5" / ".tdd").mkdir(parents=True)
     (tmp_path / ".tdd" / "wt" / "5" / ".tdd" / "conductor.pid").write_text("%d\n" % os.getpid())
     listings = iter([["5", "7"]])
-    ticks = iter([0])
+    ticks = iter([0, 1])
     monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: next(listings, ["7"]))
     monkeypatch.setattr(watch_runs, "run_state", lambda issue: "")
+    monkeypatch.setattr(watch_runs.pid_file, "conductor_processes", lambda: [])
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
     monkeypatch.setattr(watch_runs, "clock", lambda: next(ticks, 10))
 
