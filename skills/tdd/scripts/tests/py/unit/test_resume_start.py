@@ -484,7 +484,9 @@ def test_5455_a_develop_rebase_failed_report_with_a_note_resets_and_bails_rebase
 @pytest.mark.parametrize("verdict", [
     "REBASE: UNRESOLVED — a/one.py still conflicts\n",
     "REBASE: RESOLVEDX\n",
-    "REBASE: FAILED — could not get RESOLVED\n"])
+    "REBASE: FAILED — could not get RESOLVED\n",
+    "REBASE: RESOLVED kept both rows\n",
+    "REBASE: RESOLVED  — x\n"])
 def test_5455_a_verdict_word_that_only_contains_resolved_resets_and_bails_rebase_unresolved(resume, verdict):
     _carry(resume)
     code, out, err, fake = resume(fake=Rebase({("extract-result.sh", None): (0, verdict)}))
