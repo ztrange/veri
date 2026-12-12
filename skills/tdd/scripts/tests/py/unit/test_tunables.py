@@ -1,6 +1,7 @@
 """Cases for veri/tunables.py, the one reader of VERI_* tunables."""
 import importlib
 import os
+from pathlib import Path
 
 import pytest
 
@@ -417,3 +418,13 @@ def test_4760_quality_repairs_unset_reads_1_and_its_entry_states_no_refusal_so_p
 
     assert (tunables.get("VERI_QUALITY_REPAIRS"), tunables.TUNABLES["VERI_QUALITY_REPAIRS"].refusal,
             "VERI_QUALITY_REPAIRS" in tunables.TABLE) == ("1", None, False)
+
+
+def test_5345_the_retired_missing_reroute_budget_is_no_tunable_and_no_row_of_the_readme_table():
+    """PRD 050 D3: a missing test spends REVISE_BUDGET, so VERI_MISSING_REROUTE_BUDGET is retired."""
+    tunables = importlib.import_module("veri.tunables")
+    readme = (Path(tunables.__file__).parent / "README.md").read_text()
+    table = readme.split("\n## tunables\n", 1)[1].split("\n## ", 1)[0]
+
+    assert "VERI_MISSING_REROUTE_BUDGET" not in tunables.TUNABLES
+    assert "| `VERI_MISSING_REROUTE_BUDGET` |" not in table
