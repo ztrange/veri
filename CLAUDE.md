@@ -68,17 +68,31 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   developer's rationale, so it cannot leak; every input is checked against that, and none may be
   added that could. The `refactor` phase takes `<base-sha>` instead of the test id (#151),
   exit 2 unless it matches `^[0-9a-f]{7,40}$`, so it can carry only a hex commit name; the
-  verifier reads `git diff <base-sha>..HEAD`, not commit messages. `--branch-base <sha>`, the conductor's recorded
-  branch base every phase takes, `diff` included, and `--step-green <sha>`, the step's own green tick only
-  the `refactor` phase takes, and `--frozen-edit <sha>`, the snapshot commit only the `diff` phase takes (#4730),
-  are held to the same pattern. `verify-surround`, which judges a
-  legacy step's characterization tests, is blind the same way: it takes the `pin` phase's inputs.
-  `VERI_SKIP_VERIFY` (pinned per run, `plan` and `surround` never) skips the named verifiers,
-  `branch` among the phases it may name (ADR-0033).
+  verifier reads `git diff <base-sha>..HEAD`, not commit messages. The inputs and their checks:
+  - `<phase>`: a known phase name, else exit 2.
+  - `<issue-spec-file>`: the conductor's on-disk spec, never its narration.
+  - `--step`: the ledger's own line, the conductor's words. `--fast-cmd`: the command the conductor
+    detected, never anything the developer leaf wrote.
+  - `--branch-base <sha>` (the conductor's recorded branch base), `--step-green <sha>` (`refactor` only: the
+    step's own green tick), `--frozen-edit <sha>` (`diff` only: the snapshot commit, #4730) and
+    `--supersede-base <sha>`: held to the same pattern, as are `diff`'s step base, `rebase`'s two commits
+    and every `<base-sha>`.
+  - `pin`'s test ids: at most five, one line each, each naming a file of the worktree and, where the file can
+    be read for cases, a case it defines.
+  - `plan`'s proposed ledger: a readable file.
+  - Any other `<test-path>` and `<target-test-id>`: names the conductor passes on (in red and green, from the
+    red leaf's report), whose form the script does not check.
+  - `--ledger`: parsed and dropped.
+  - From the environment, `VERI_PLAN_TOUCHING_CASES` must be a whole number in `plan`, and `VERI_ISSUE` only
+    picks which of the run's recorded units `diff` lists as already written.
+
+  `verify-surround`, which judges a legacy step's characterization tests, is blind the same way: it takes
+  the `pin` phase's inputs. `VERI_SKIP_VERIFY` (pinned per run, `plan` and `surround` never) skips the named
+  verifiers, `branch` among the phases it may name (ADR-0033).
 - **The committed ledger is the source of truth** for done steps; the issue only mirrors it.
   A step's green tick appends `⟂ refactor pending`, removed only by its verify-refactor PASS,
   so a resumed run can tell green from finished.
-- **Fourteen budgets on fourteen axes, never merged**, one row each:
+- **Thirteen budgets on thirteen axes, never merged**, one row each:
 
   | Knob | Axis | Default |
   |---|---|---|
@@ -87,7 +101,6 @@ Never collapse 1 and 2: a process failure (the methodology spoke) is not a syste
   | `REVISE_BUDGET` | verdict: rejected | 2 |
   | `VERI_REFACTOR_BUDGET` | cost: the transforms one refactor leaf may apply for the whole step (ADR-0017) | 5 |
   | `VERI_SKILL_EDIT_BUDGET` | the attempts one `⟦skill-edit⟧` step's author may make | 3 |
-  | `VERI_MISSING_REROUTE_BUDGET` | repeat missing reroutes per step: a missing test is not a rejected product, so `REVISE_BUDGET` would bail correct code | 3 |
   | `VERI_ADJUDICATE_BUDGET` | exit-2 judgments per run; 0 keeps today's behaviour | 2 |
   | `VERI_CI_FLAKE_RERUNS` | CI re-runs of a red head per run: a flaky CI job is not a defect; 0 keeps today's behaviour | 1 |
   | `VERI_TEST_QUALITY_FIXES` | cost: the test-quality steps one run may add: a weak test is not a rejected product | 1 |
