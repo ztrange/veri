@@ -102,3 +102,38 @@ def test_5463_a_notified_queue_line_holding_a_non_number_word_ignores_that_word(
     assert (code, "".join(world.said), world.notified_lines) == (
         None, "queueing 3 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n",
         ["logged 0", "queue 1 2 3", "queue-notified"])
+
+
+def test_5463_queueing_compares_the_newest_count_with_the_oldest_not_with_the_one_before(dispatch):
+    world = FakeWorld({"waiters": 1}, {"waiters": 3}, {"waiters": 2})
+
+    dispatch.main(["--target", "2"], world=world)
+
+    assert world.said == ["queueing 2 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n"]
+
+
+def test_5463_one_waiter_keeps_the_notified_mark_so_a_restarted_dispatch_does_not_print_queueing_again(dispatch):
+    first = FakeWorld({"waiters": 1}, {"waiters": 2}, {"waiters": 3})
+    dispatch.main(["--target", "2"], world=first)
+    restarted = FakeWorld({"waiters": 1}, {"waiters": 2}, {"waiters": 3}, notified=first.notified_lines)
+
+    dispatch.main(["--target", "2"], world=restarted)
+
+    assert (len(first.said), restarted.said) == (1, [])
+
+
+def test_5463_queueing_reads_only_the_last_veri_queue_polls_counts(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_QUEUE_POLLS", "2")
+    world = FakeWorld({"waiters": 3}, {"waiters": 1}, {"waiters": 2})
+
+    dispatch.main(["--target", "2"], world=world)
+
+    assert world.said == ["queueing 2 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n"]
+
+
+def test_5463_the_queue_counts_are_read_from_the_queue_line_even_after_the_queue_notified_mark(dispatch):
+    world = FakeWorld({"waiters": 3}, notified=["queue-notified", "queue 1 2"])
+
+    dispatch.main(["--target", "2"], world=world)
+
+    assert (world.said, world.notified_lines) == ([], ["logged 0", "queue 1 2 3", "queue-notified"])

@@ -3963,6 +3963,47 @@ def test_5463_an_empty_veri_queue_polls_falls_back_to_its_default_of_3_polls(dis
         None, [], 4, "queueing 3 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n")
 
 
+@pytest.mark.parametrize("name", ["VERI_DISPATCH_RETRY_SLEEP", "VERI_DISPATCH_TRANSIENT_BOUND"])
+def test_5463_a_set_but_empty_retry_sleep_or_transient_bound_exits_2_naming_it_before_any_poll(dispatch, monkeypatch, name):
+    monkeypatch.setenv(name, "")
+    world = FakeWorld({"queue": ["12"]})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, world.said, world.complained, world.reads, world.launched) == (
+        2, [], [f"dispatch.sh: {name} must be a whole number of seconds\n"], [], [])
+
+
+@pytest.mark.parametrize("name, value, must_be", [
+    ("VERI_QUEUE_POLLS", "1", "a whole number of at least 2"),
+    ("VERI_CONDUCTOR_TEST_WORKERS", "0", "a whole number of at least 1")])
+def test_5463_a_refused_queue_polls_or_test_workers_names_what_it_must_be(dispatch, monkeypatch, name, value, must_be):
+    monkeypatch.setenv(name, value)
+    world = FakeWorld({"queue": ["12"]})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, world.complained, world.launched) == (2, [f"dispatch.sh: {name} must be {must_be}\n"], [])
+
+
+def test_5463_a_retry_sleep_of_non_ascii_digits_is_accepted_and_the_target_is_used(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_DISPATCH_RETRY_SLEEP", "\u0663")
+    world = FakeWorld({"queue": ["12"]})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, world.complained, world.launched) == (None, [], ["12"])
+
+
+def test_5463_an_unreadable_role_state_stops_dispatch_at_once_on_its_one_stderr_line(dispatch):
+    world = FakeWorld({"queue": ["12"]}, unreadable=True)
+
+    code = dispatch.main([], world=world)
+
+    assert (code, world.said, world.complained, world.reads, world.waits, world.launched) == (
+        2, [], ["dispatch.sh: cannot read /main/.tdd/role-dev.state\n"], [], 0, [])
+
+
 def test_5463_an_empty_release_parks_interval_falls_back_to_its_default_of_300_seconds(dispatch, monkeypatch):
     monkeypatch.setenv("VERI_RELEASE_PARKS_INTERVAL", "")
     world = FakeWorld({"clock": 1000}, {"clock": 1299}, {"clock": 1300})
