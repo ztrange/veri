@@ -121,9 +121,10 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   repair rounds already in `<branch-base>..HEAD` (each round a `plan: verify-branch repair step`
   commit there, however many steps the ledger holds) → **process** failure (the methodology spoke: the
   branch was judged and the repairs did not satisfy the verifier).
-- `missing-reroutes-exhausted` — a step's repeat `missing` reroutes spent
-  `VERI_MISSING_REROUTE_BUDGET` and verify-green still names a behaviour no test pins →
-  **process** failure (the methodology spoke: the tests still do not pin the criterion).
+- `missing-reroutes-exhausted` — historical, no longer produced: a run pinned to an older skill
+  snapshot may still record it, for a step whose repeat `missing` reroutes ran out while verify-green
+  still named a behaviour no test pins → **process** failure (the methodology spoke: the tests still
+  did not pin the criterion).
 - `repair-reroutes-exhausted` — a step's `WRONG_TEST` naming no case took its `repair` once
   more after the free reroute, and the next such report still names no case → **process**
   failure (the methodology spoke: the verifier still cannot say which test is wrong).
