@@ -27,8 +27,8 @@ Each such bail costs a human resume or a re-plan, and the work lands a day later
   to match. NOT OK goes to the human as an issue comment, and nothing merges. There is no
   `deviation-reviewed` event: `events.jsonl` lives in the run's worktree, which may be gone by
   merge time.
-- **D4: a budget of its own.** `VERI_DEVIATION_BUDGET`, default 1 per run, is the thirteenth
-  budget (ADR-0020): a deviation is not a no-answer, a rejection or a missing verdict. The
+- **D4: a budget of its own.** `VERI_DEVIATION_BUDGET`, default 1 per run, is one of the thirteen
+  budgets (ADR-0020, ADR-0043): a deviation is not a no-answer, a rejection or a missing verdict. The
   adjudication that grants it still spends `VERI_ADJUDICATE_BUDGET`. Either one spent means a
   plain bail, and every `deviated` event of the issue counts, so a resume does not refresh it.
 - **D5: a whitelist, read by a script.** `ADJUDICATE.md`'s *Waivable rules* lists, in 043.1,
