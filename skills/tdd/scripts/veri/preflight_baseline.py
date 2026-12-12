@@ -125,9 +125,8 @@ def checked_models(wt):
     effort = tunables.get("VERI_EFFORT_VERIFIER")
     if effort and not tunables.parses("VERI_EFFORT_VERIFIER", effort):
         return stopped(5, "VERI_EFFORT_VERIFIER", 2)
-    for name in ("VERI_MISSING_REROUTE_BUDGET", "VERI_QUALITY_REPAIRS"):
-        if not tunables.get(name).isdigit():
-            return stopped(5, name, 2)
+    if not tunables.get("VERI_QUALITY_REPAIRS").isdigit():
+        return stopped(5, "VERI_QUALITY_REPAIRS", 2)
     checked(5, script("step-budget.sh"), cwd=wt)
     checked(5, script("adjudicate.sh"), "--check-budget", cwd=wt)
     return [checked(6, script("leaf-model.sh"), leaf, cwd=wt).strip()
