@@ -287,9 +287,11 @@ def test_4389_every_inner_call_prints_one_line_with_its_exit_and_never_the_leafs
     (resume.wt / ".tdd" / "verify-plan.reason").write_text("LEAF-REPORT\n")
     code, out, err, fake = resume(verify_plan="owed")
 
-    lines = out.splitlines()
-    for base, _args, *_ in fake.calls:
-        assert [line for line in lines if line.startswith(base + " ") and " exit " in line], base
+    printed = [(line.split(" ")[0], line.rsplit(" exit ", 1)[1]) for line in out.splitlines() if " exit " in line]
+    assert printed == [
+        ("next-pending-refactor.sh", "3"), ("git", "0"), ("ledger-growth.sh", "0"), ("git", "0"),
+        ("next-unchecked.sh", "0"), ("ledger-steps.sh", "0"), ("event.sh", "0"), ("comment.sh", "0"), ("git", "0"),
+        ("gh", "0"), ("stop-requested.sh", "3"), ("detach-leaf.sh", "0"), ("wait-leaf.sh", "0"), ("comment.sh", "0")]
     assert "LEAF-REPORT" not in out
 
 
