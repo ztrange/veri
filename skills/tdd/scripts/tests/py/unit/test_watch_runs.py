@@ -23,6 +23,23 @@ def real_conductor_processes(monkeypatch, watch_runs):
     return real
 
 
+@pytest.fixture
+def fake_time(monkeypatch, watch_runs):
+    """Installs a fake `time` over watch_runs and returns its clock and the function moving it."""
+    def install(epoch=1_000_000, sleep_advances=False):
+        now = [0]
+
+        def advance(seconds):
+            now[0] += seconds
+
+        monkeypatch.setattr(watch_runs, "time", type("T", (), {
+            "time": staticmethod(lambda: epoch + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
+            "sleep": staticmethod(advance if sleep_advances else lambda s: None)}))
+        return now, advance
+
+    return install
+
+
 def test_main_prints_exited_with_the_first_word_of_the_state_when_a_conductor_live_at_start_exits(
         monkeypatch, capsys, watch_runs):
     listings = iter([["5", "7"], ["5", "7"], ["7"]])
@@ -826,10 +843,10 @@ def test_2832_main_keeps_watching_a_started_run_whose_run_conductor_process_work
 
 
 def test_main_with_target_waits_for_the_rate_limit_reset_without_a_gh_call_then_resumes_reading_the_queue_2958(
-        monkeypatch, capsys, watch_runs, fake_processes):
+        monkeypatch, capsys, watch_runs, fake_processes, fake_time):
     epoch = 1_000_000
     reset = epoch + 32
-    now = [0]
+    now, _ = fake_time(epoch)
     reads = []
     gh_calls = []
     ticks = []
@@ -858,9 +875,6 @@ def test_main_with_target_waits_for_the_rate_limit_reset_without_a_gh_call_then_
         ticks.append(now[0])
         return ["5"]
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: epoch + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(lambda s: None)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", live)
 
@@ -873,10 +887,10 @@ def test_main_with_target_waits_for_the_rate_limit_reset_without_a_gh_call_then_
 
 
 def test_main_with_target_waits_for_the_rate_limit_reset_after_an_http_429_refusal_as_after_a_403_2958(
-        monkeypatch, capsys, watch_runs, fake_processes):
+        monkeypatch, capsys, watch_runs, fake_processes, fake_time):
     epoch = 1_000_000
     reset = epoch + 32
-    now = [0]
+    now, _ = fake_time(epoch)
     reads = []
 
     def read(line, **kwargs):
@@ -892,9 +906,6 @@ def test_main_with_target_waits_for_the_rate_limit_reset_after_an_http_429_refus
         if now[0] > 200:
             raise RuntimeError("never printed slot-free")
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: epoch + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(lambda s: None)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
 
@@ -920,10 +931,10 @@ def test_main_with_target_exits_2_naming_the_rate_limit_and_the_missing_reset_wh
 
 
 def test_main_with_target_and_max_wait_exits_2_at_once_naming_the_rate_limit_and_reset_when_the_reset_lies_beyond_the_deadline_2958(
-        monkeypatch, capsys, watch_runs, fake_processes):
+        monkeypatch, capsys, watch_runs, fake_processes, fake_time):
     epoch = 1_000_000
     reset = epoch + 300
-    now = [0]
+    now, _ = fake_time(epoch)
 
     fake_processes.answers({"gh ": (0, str(reset) + "\n", "")},
                            default=(2, "", "gh: API rate limit exceeded for user ID 1 (HTTP 403)\n"))
@@ -933,9 +944,6 @@ def test_main_with_target_and_max_wait_exits_2_at_once_naming_the_rate_limit_and
         if now[0] > 200:
             raise RuntimeError("never exited")
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: epoch + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(lambda s: None)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
 
@@ -948,8 +956,8 @@ def test_main_with_target_and_max_wait_exits_2_at_once_naming_the_rate_limit_and
 
 
 def test_main_with_target_below_it_and_nothing_solvable_reads_the_queue_at_most_once_a_minute_while_checking_processes_every_2_seconds_2958(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, _ = fake_time()
     reads = []
     checks = []
 
@@ -964,9 +972,6 @@ def test_main_with_target_below_it_and_nothing_solvable_reads_the_queue_at_most_
         reads.append(now[0])
         return []
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(lambda s: None)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", live)
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -979,9 +984,9 @@ def test_main_with_target_below_it_and_nothing_solvable_reads_the_queue_at_most_
 
 
 def test_main_with_target_reads_the_queue_at_most_once_per_the_interval_VERI_WATCH_QUEUE_INTERVAL_sets_2958(
-        monkeypatch, capsys, watch_runs):
+        monkeypatch, capsys, watch_runs, fake_time):
     monkeypatch.setenv("VERI_WATCH_QUEUE_INTERVAL", "120")
-    now = [0]
+    now, _ = fake_time()
     reads = []
 
     def wait():
@@ -991,9 +996,6 @@ def test_main_with_target_reads_the_queue_at_most_once_per_the_interval_VERI_WAT
         reads.append(now[0])
         return []
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(lambda s: None)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1034,9 +1036,9 @@ def test_main_exits_2_naming_VERI_WATCH_QUEUE_INTERVAL_before_any_listing_or_que
 
 
 def test_main_with_target_waits_the_interval_before_the_next_queue_read_when_the_reported_reset_is_already_past_2958(
-        monkeypatch, capsys, watch_runs):
+        monkeypatch, capsys, watch_runs, fake_time):
     epoch = 1_000_000
-    now = [0]
+    now, _ = fake_time(epoch)
     reads = []
 
     def wait():
@@ -1049,9 +1051,6 @@ def test_main_with_target_waits_the_interval_before_the_next_queue_read_when_the
         raise watch_runs.QueueUnreadable("gh: API rate limit exceeded (HTTP 403)\n")
 
     monkeypatch.setattr(watch_runs.github, "rate_limit_reset", lambda run: epoch - 100)
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: epoch + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(lambda s: None)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1177,12 +1176,9 @@ def test_3448_live_conductors_names_no_run_for_a_process_that_only_mentions_run_
 
 
 def test_5448_main_with_target_reads_the_queue_again_after_a_bounded_pause_when_one_read_fails_transiently(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     reads = []
-
-    def advance(seconds):
-        now[0] += seconds
 
     def wait():
         advance(2)
@@ -1195,9 +1191,6 @@ def test_5448_main_with_target_reads_the_queue_again_after_a_bounded_pause_when_
             raise watch_runs.QueueUnreadable("read tcp: read: connection reset by peer\n")
         return ["12"]
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1209,21 +1202,15 @@ def test_5448_main_with_target_reads_the_queue_again_after_a_bounded_pause_when_
 
 
 def test_5448_main_with_target_exits_2_with_the_failure_line_when_the_queue_read_keeps_failing_transiently(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     line = "read tcp: read: connection reset by peer\n"
-
-    def advance(seconds):
-        now[0] += seconds
 
     def solvable():
         if now[0] < 3600:
             raise watch_runs.QueueUnreadable(line)
         return ["12"]
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1235,12 +1222,9 @@ def test_5448_main_with_target_exits_2_with_the_failure_line_when_the_queue_read
 
 
 def test_5448_main_with_target_exits_2_once_a_transient_failure_outlasts_VERI_DISPATCH_TRANSIENT_BOUND(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     line = "read tcp: read: connection reset by peer\n"
-
-    def advance(seconds):
-        now[0] += seconds
 
     def solvable():
         if now[0] < 200:
@@ -1248,9 +1232,6 @@ def test_5448_main_with_target_exits_2_once_a_transient_failure_outlasts_VERI_DI
         return ["12"]
 
     monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1262,12 +1243,9 @@ def test_5448_main_with_target_exits_2_once_a_transient_failure_outlasts_VERI_DI
 
 
 def test_5448_main_with_target_does_not_count_a_rate_limit_pause_toward_the_transient_bound(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     reads = []
-
-    def advance(seconds):
-        now[0] += seconds
 
     def wait():
         advance(2)
@@ -1283,9 +1261,6 @@ def test_5448_main_with_target_does_not_count_a_rate_limit_pause_toward_the_tran
         return ["12"]
 
     monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1299,12 +1274,9 @@ def test_5448_main_with_target_does_not_count_a_rate_limit_pause_toward_the_tran
 
 
 def test_5448_main_with_target_keeps_watching_on_a_transient_failure_after_a_rate_limit_pause_that_follows_one(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     reads = []
-
-    def advance(seconds):
-        now[0] += seconds
 
     def wait():
         advance(2)
@@ -1320,9 +1292,6 @@ def test_5448_main_with_target_keeps_watching_on_a_transient_failure_after_a_rat
         return ["12"]
 
     monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1335,12 +1304,9 @@ def test_5448_main_with_target_keeps_watching_on_a_transient_failure_after_a_rat
 
 
 def test_5448_main_with_target_restarts_the_transient_bound_after_a_successful_queue_read(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     reads = []
-
-    def advance(seconds):
-        now[0] += seconds
 
     def solvable():
         reads.append(now[0])
@@ -1352,9 +1318,6 @@ def test_5448_main_with_target_restarts_the_transient_bound_after_a_successful_q
 
     monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
     monkeypatch.setenv("VERI_WATCH_QUEUE_INTERVAL", "1")
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1366,13 +1329,10 @@ def test_5448_main_with_target_restarts_the_transient_bound_after_a_successful_q
 
 
 def test_5448_main_with_target_exits_2_at_once_without_a_second_queue_read_when_the_read_is_refused(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     reads = []
     line = "gh: HTTP 404: Not Found (https://api.github.com/repos/o/r/pulls)\n"
-
-    def advance(seconds):
-        now[0] += seconds
 
     def solvable():
         reads.append(now[0])
@@ -1380,9 +1340,6 @@ def test_5448_main_with_target_exits_2_at_once_without_a_second_queue_read_when_
             raise watch_runs.QueueUnreadable(line)
         return ["12"]
 
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
@@ -1394,12 +1351,9 @@ def test_5448_main_with_target_exits_2_at_once_without_a_second_queue_read_when_
 
 
 def test_5448_main_with_target_reads_the_queue_again_after_a_transient_failure_that_follows_a_no_read_stretch_longer_than_the_bound(
-        monkeypatch, capsys, watch_runs):
-    now = [0]
+        monkeypatch, capsys, watch_runs, fake_time):
+    now, advance = fake_time(sleep_advances=True)
     reads = []
-
-    def advance(seconds):
-        now[0] += seconds
 
     def live():
         return ["5", "6"] if 3 <= now[0] < 500 else ["5"]
@@ -1412,9 +1366,6 @@ def test_5448_main_with_target_reads_the_queue_again_after_a_transient_failure_t
 
     monkeypatch.setenv("VERI_DISPATCH_TRANSIENT_BOUND", "30")
     monkeypatch.setenv("VERI_WATCH_QUEUE_INTERVAL", "1")
-    monkeypatch.setattr(watch_runs, "time", type("T", (), {
-        "time": staticmethod(lambda: 1_000_000 + now[0]), "monotonic": staticmethod(lambda: float(now[0])),
-        "sleep": staticmethod(advance)}))
     monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
     monkeypatch.setattr(watch_runs, "live_conductors", live)
     monkeypatch.setattr(watch_runs, "_report_ended_run", lambda *_: None)
