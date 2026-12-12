@@ -214,15 +214,6 @@ by the steps below. Steps 1 to 7 stay stated here.
    Then run `$S/refactor-budget.sh --issue 0` once, which reads `VERI_ISSUE_REFACTOR_BUDGET`,
    the structural pass's budget, the same way: exit 0 and exit 3 both mean it parses.
 
-   Then the missing-reroute budget, which `wrong-test-route.sh` reads: it must be unset, or a
-   whole number ≥ 0 (unset means 3):
-   ```
-   [[ "${VERI_MISSING_REROUTE_BUDGET:-3}" =~ ^[0-9]+$ ]]
-   ```
-   It is a budget axis of its own, never folded into `REVISE_BUDGET`,
-   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET` or
-   `VERI_SKILL_EDIT_BUDGET`.
-
    Then `VERI_QUALITY_REPAIRS`, the `⟦quality-repair⟧` steps one ledger may hold (default 1): it must be unset,
    or a whole number ≥ 0:
    ```
@@ -257,8 +248,9 @@ by the steps below. Steps 1 to 7 stay stated here.
    `${VERI_ADJUDICATE_BUDGET:-2}`, a non-negative whole number. Exit 0 means it parses; exit 2, its
    stderr naming `VERI_ADJUDICATE_BUDGET`, is a refusal before the baseline, like a bad
    `VERI_REFACTOR_BUDGET`. It is a budget axis of its own, never folded into `REVISE_BUDGET`,
-   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET`,
-   `VERI_SKILL_EDIT_BUDGET` or `VERI_MISSING_REROUTE_BUDGET`.
+   `VERI_STUCK_RETRIES`, `VERI_NO_VERDICT_RETRIES`, `VERI_REFACTOR_BUDGET` or
+   `VERI_SKILL_EDIT_BUDGET`. A retired budget knob left in the environment is not read or checked here:
+   it is ignored silently, with no warning.
 6. **Leaf models parse.** Run `$S/leaf-model.sh develop-red`,
    `$S/leaf-model.sh revise-green` and `$S/leaf-model.sh verify-green` once each. All three,
    because the four variables do not all reach every name: `VERI_MODEL_DEVELOPER` is only
