@@ -470,6 +470,15 @@ def test_5455_a_develop_rebase_report_with_a_note_after_the_verdict_still_resolv
     assert fake.bails() == [] and fake.launched()[:2] == ["develop-rebase", "verdict-rebase"]
 
 
+def test_5455_a_develop_rebase_failed_report_with_a_note_resets_and_bails_rebase_unresolved(resume):
+    _carry(resume)
+    note = "REBASE: FAILED — a/one.py conflicted and could not be reconciled\n"
+    code, out, err, fake = resume(fake=Rebase({("extract-result.sh", None): (0, note)}))
+
+    assert ("git", ("reset", "--hard", PRE)) in [(c[0], c[1]) for c in fake.calls]
+    assert (fake.bails(), fake.launched(), code) == ([("12", "rebase-unresolved", "rebase")], ["develop-rebase"], 1)
+
+
 def test_5336_verify_rebase_is_launched_blind_through_supervise_before_the_next_unchecked_step_is_picked(resume):
     _carry(resume)
     code, out, err, fake = resume(fake=Rebase())
