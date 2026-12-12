@@ -60,6 +60,38 @@ def stop(monkeypatch, run_cli, tmp_path):
     return go
 
 
+@pytest.fixture
+def real_comment(stop, monkeypatch):
+    """real_comment(pid) writes <pid> to restart-pending and sends stop-settle's comment.sh to the real comment.main,
+    gh and metrics stubbed; returns the list of bodies it posts."""
+    comment = importlib.import_module("veri.comment")
+
+    def go(pid):
+        posted = []
+        monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                            lambda number, body: posted.append(body) or "https://github.com/o/r/issues/12#issuecomment-9")
+        monkeypatch.setattr(importlib.import_module("metrics"), "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
+        (stop.wt / ".git").mkdir()
+        (stop.wt / ".git" / "HEAD").write_text("ref: refs/heads/tdd/12-x\n")
+        (stop.wt / ".tdd" / "restart-pending").write_text("%d\n" % pid)
+        real = Fake.__call__
+
+        def answer(self, name, *args, cwd=None, env=None, **kw):
+            base = os.path.basename(name)
+            if base == "event.sh":
+                with open(os.path.join(cwd, ".tdd", "events.jsonl"), "a") as f:
+                    f.write(json.dumps({"event": args[0], **dict(a.split("=", 1) for a in args[1:])}) + "\n")
+            if base == "comment.sh":
+                monkeypatch.chdir(cwd)
+                self.calls.append((base, args, cwd, env, kw))
+                return comment.main(list(args)), "", ""
+            return real(self, name, *args, cwd=cwd, env=env, **kw)
+        monkeypatch.setattr(Fake, "__call__", answer)
+        return posted
+
+    return go
+
+
 @pytest.mark.parametrize("argv", [(), ("12",), ("x", "now"), ("12", "later"), ("12", "now", "--force"),
                                   ("12", "now", "--drop", "--drop")])
 def test_4388_bad_arguments_print_the_usage_and_exit_2_with_no_call(stop, argv):
@@ -172,29 +204,9 @@ def test_4388_with_drop_a_dirty_tree_is_reset_and_what_was_dropped_is_named_in_t
 
 
 def test_4388_a_dead_restart_pending_pid_still_posts_the_stopped_comment_with_the_resume_command_and_relaunches_nothing(
-        stop, monkeypatch):
-    comment = importlib.import_module("veri.comment")
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/12#issuecomment-9")
-    monkeypatch.setattr(importlib.import_module("metrics"), "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
-    (stop.wt / ".git").mkdir()
-    (stop.wt / ".git" / "HEAD").write_text("ref: refs/heads/tdd/12-x\n")
-    (stop.wt / ".tdd" / "restart-pending").write_text("%d\n" % 2147483646)
+        stop, real_comment):
+    posted = real_comment(2147483646)
     fake = Fake(porcelain=" M src/a.py\n")
-    real = Fake.__call__
-
-    def answer(self, name, *args, cwd=None, env=None, **kw):
-        base = os.path.basename(name)
-        if base == "event.sh":
-            with open(os.path.join(cwd, ".tdd", "events.jsonl"), "a") as f:
-                f.write(json.dumps({"event": args[0], **dict(a.split("=", 1) for a in args[1:])}) + "\n")
-        if base == "comment.sh":
-            monkeypatch.chdir(cwd)
-            self.calls.append((base, args, cwd, env, kw))
-            return comment.main(list(args)), "", ""
-        return real(self, name, *args, cwd=cwd, env=env, **kw)
-    monkeypatch.setattr(Fake, "__call__", answer)
     code, out, err, fake = stop(fake=fake, argv=("12", "at-ledger", "--drop"))
 
     assert code == 0, err
@@ -205,28 +217,8 @@ def test_4388_a_dead_restart_pending_pid_still_posts_the_stopped_comment_with_th
 
 
 def test_5399_a_live_restart_pending_pid_posts_no_stopped_comment_and_no_comment_event_yet_the_stop_event_stands(
-        stop, monkeypatch):
-    comment = importlib.import_module("veri.comment")
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/12#issuecomment-9")
-    monkeypatch.setattr(importlib.import_module("metrics"), "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
-    (stop.wt / ".git").mkdir()
-    (stop.wt / ".git" / "HEAD").write_text("ref: refs/heads/tdd/12-x\n")
-    (stop.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid())
-    real = Fake.__call__
-
-    def answer(self, name, *args, cwd=None, env=None, **kw):
-        base = os.path.basename(name)
-        if base == "event.sh":
-            with open(os.path.join(cwd, ".tdd", "events.jsonl"), "a") as f:
-                f.write(json.dumps({"event": args[0], **dict(a.split("=", 1) for a in args[1:])}) + "\n")
-        if base == "comment.sh":
-            monkeypatch.chdir(cwd)
-            self.calls.append((base, args, cwd, env, kw))
-            return comment.main(list(args)), "", ""
-        return real(self, name, *args, cwd=cwd, env=env, **kw)
-    monkeypatch.setattr(Fake, "__call__", answer)
+        stop, real_comment):
+    posted = real_comment(os.getpid())
     code, out, err, fake = stop(fake=Fake(), argv=("12", "at-ledger"))
 
     events = [json.loads(line)["event"] for line in (stop.wt / ".tdd" / "events.jsonl").read_text().splitlines()]
