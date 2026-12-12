@@ -3953,6 +3953,26 @@ def test_4455_a_veri_queue_polls_not_a_whole_number_of_at_least_2_exits_2_naming
     assert (code, world.launched, world.reads, "VERI_QUEUE_POLLS" in "".join(world.complained)) == (2, [], [], True)
 
 
+def test_5463_an_empty_veri_queue_polls_falls_back_to_its_default_of_3_polls(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_QUEUE_POLLS", "")
+    world = FakeWorld({"waiters": 1}, {"waiters": 2}, {"waiters": 3}, {})
+
+    code = dispatch.main(["--target", "2"], world=world)
+
+    assert (code, world.complained, world.waits, "".join(world.said)) == (
+        None, [], 4, "queueing 3 waiting for T=8, 0 workers in use: a lower N would shorten the wait\n")
+
+
+def test_5463_a_release_parks_interval_of_non_ascii_digits_exits_2_naming_it_before_any_poll(dispatch, monkeypatch):
+    monkeypatch.setenv("VERI_RELEASE_PARKS_INTERVAL", "\u0663\u0660\u0660")
+    world = FakeWorld({"queue": ["12"]})
+
+    code = dispatch.main(["--target", "1"], world=world)
+
+    assert (code, world.said, world.complained, world.reads, world.launched) == (
+        2, [], ["dispatch.sh: VERI_RELEASE_PARKS_INTERVAL must be a whole number of seconds\n"], [], [])
+
+
 def test_4455_a_restarted_dispatch_continues_the_waiter_counts_dispatch_notified_holds_and_keeps_its_other_lines(dispatch):
     quiet = FakeWorld({"waiters": 1}, {"waiters": 1}, notified=["t-lowered 1700000000", "logged 0"])
     dispatch.main(["--target", "2"], world=quiet)
