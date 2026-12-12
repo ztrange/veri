@@ -1,5 +1,7 @@
 # The ledger grows mid-run, under a fifth budget: plan growth
 
+**2026-12-12:** superseded in part by [ADR-0043](0043-a-missing-test-spends-the-verdict-budget.md): `VERI_MISSING_REROUTE_BUDGET` is retired and a missing test spends `REVISE_BUDGET`, so the paragraph below that keeps it off the verdict axis no longer holds.
+
 **2026-12-02:** superseded in part by [ADR-0042](0042-a-plan-grows-as-far-as-it-needs.md): nothing bounds plan growth any more, so the cap, `## Owed steps` filing and `step-too-big` below are gone. The rest of this record stands.
 
 **2026-11-16:** the budget is now `VERI_STEP_GROWTH_PERCENT`, relative to the verified plan: ⌈percent × P ÷ 100⌉ `⟦added⟧` steps, P the steps at the newest plan commit (PRD 013.9); the absolute `VERI_STEP_GROWTH` below is retired.
@@ -50,6 +52,7 @@ PRD #354 settled all three onto one mechanism.
   | `VERI_STEP_GROWTH` | **how much larger than scoped a plan may get** |
   | `VERI_MISSING_REROUTE_BUDGET` | repeat missing reroutes per step |
 
+  *Superseded by [ADR-0043](0043-a-missing-test-spends-the-verdict-budget.md):*
   `VERI_MISSING_REROUTE_BUDGET` is not folded into the verdict axis: a missing test is not a
   rejected product, and charging it to `REVISE_BUDGET` would bail correct code.
 
