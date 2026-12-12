@@ -18,6 +18,7 @@ import tunables
 import watch_runs
 from dispatch_advice import LOWERED_LINE, advise  # noqa: F401
 from dispatch_exits import exits, logged_runs, reported
+from dispatch_launch import validated_target
 from dispatch_live import World, lane, launch, now, occupants, release_ready_parks, restart_pending, run_dir, state_file
 from dispatch_reads import (
     PR_URL,
@@ -35,7 +36,6 @@ from dispatch_reads import (
     overlap_poll,
     owner_repo,
     parked_issues,
-    parse_args,
     pr_state,
     prioritize,
     queued_merges,
@@ -359,41 +359,10 @@ def step(state, world):
     return state, code
 
 
-def _validated_target(argv, world):
-    """The target <argv> asks for, 0 with no argument; None, the complaint made, when the role state file, an argument
-    or a tunable is bad."""
-    if not argv:
-        path = world.unreadable_role_state()
-        if path is not None:
-            world.complain(f"dispatch.sh: cannot read {path}\n")
-            return None
-    target = parse_args(argv) if argv else 0
-    if target is None:
-        world.complain(USAGE + "\n")
-        return None
-    return target if _tunables_accepted(world) else None
-
-
-def _tunables_accepted(world):
-    """Whether each tunable dispatch refuses at launch holds a good value; the first bad one is complained of."""
-    whole_seconds = "a whole number of seconds"
-    for name, unless_empty, ascii_only, must_be in (
-            ("VERI_DISPATCH_RETRY_SLEEP", False, False, whole_seconds),
-            ("VERI_QUEUE_POLLS", True, False, "a whole number of at least 2"),
-            ("VERI_DISPATCH_TRANSIENT_BOUND", False, False, whole_seconds),
-            ("VERI_RELEASE_PARKS_INTERVAL", True, True, whole_seconds),
-            ("VERI_CONDUCTOR_TEST_WORKERS", False, False, "a whole number of at least 1")):
-        value = tunables.get(name, unless_empty=unless_empty)
-        if not ((value.isascii() or not ascii_only) and tunables.parses(name, value)):
-            world.complain(f"dispatch.sh: {name} must be {must_be}\n")
-            return False
-    return True
-
-
 def main(argv, world=None):
     """dispatch.sh: watch, decide and launch until a closing line or exit code; None when <world> says stop."""
     world = World() if world is None else world
-    target = _validated_target(argv, world)
+    target = validated_target(argv, world, USAGE)
     if target is None:
         return 2
     state = State(target, follows_role_state=not argv)
