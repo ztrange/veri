@@ -258,6 +258,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_MUTATION_PROBE_TIMEOUT` | `600` | its readers' own words |
 | `VERI_NEW_SKILL` | "" | its readers' own words |
 | `VERI_NO_VERDICT_RETRIES` | `1` | its readers' own words |
+| `VERI_OAUTH_TOKEN` | "" | its readers' own words |
 | `VERI_PAGE_RETRIES` | `3` | its readers' own words |
 | `VERI_PAGE_RETRY_SLEEP` | `2` | its readers' own words |
 | `VERI_PARALLEL` | `1` | its readers' own words |

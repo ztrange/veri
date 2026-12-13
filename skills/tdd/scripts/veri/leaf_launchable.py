@@ -55,8 +55,9 @@ def signed_in(leaf_bin):
     said = (done.stdout + done.stderr).decode("utf-8", "replace")
     sys.stderr.write("leaf-launchable: `%s auth status` (exit %d) does not report \"loggedIn\": true, so every leaf of"
                      " this run would start signed out. It said:\n%s" % (leaf_bin, done.returncode, said))
-    if os.environ.get("CLAUDE_CODE_REMOTE") == "true" and not any(
-            os.environ.get(name) for name in ("VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")):
+    cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+    if cloud and not (os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")
+                      or tunables.get("VERI_OAUTH_TOKEN")):
         sys.stderr.write("This is a cloud session, whose host strips CLAUDE_CODE_OAUTH_TOKEN from every tool shell, and"
                          " none of VERI_OAUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY is set. Make a"
                          " token with `claude setup-token` on a signed-in machine and store it in this environment"
