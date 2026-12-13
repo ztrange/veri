@@ -20,6 +20,7 @@ import pid_file as pids
 import pinned_scripts
 import requirements
 import run_dir
+import run_leaf
 import run_pins
 import run_records as run_records
 import skill_pin
@@ -415,6 +416,9 @@ def prepare_environment(env):
     env.pop("FORCE_PROMPT_CACHING_5M", None)
     env.pop("VERI_EVENT_STRICT", None)
     env["SHELL"] = env["CLAUDE_CODE_SHELL"] = shutil.which("bash")
+    token = run_leaf.cloud_oauth_token(env)
+    if token is not None:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
 
 
 def install_handlers(collectors, terminated):
