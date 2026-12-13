@@ -362,3 +362,12 @@ def test_5409_launch_with_the_issue_title_read_unanswered_writes_an_empty_title_
     code = run_conductor.launch(str(tmp_path), "5409", None)
 
     assert (code, conductor_start_titles(tmp_path)) == (0, [""])
+
+
+def test_in_a_cloud_session_prepare_environment_sets_claude_code_oauth_token_from_veri_oauth_token():
+    import run_conductor
+    env = {"PATH": os.environ["PATH"], "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"}
+
+    run_conductor.prepare_environment(env)
+
+    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"
