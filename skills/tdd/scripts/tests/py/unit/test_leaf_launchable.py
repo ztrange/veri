@@ -237,3 +237,12 @@ def test_run_cli_refusing_a_binary_that_cannot_launch_starts_nothing_but_the_pro
     assert "    Error: cannot be launched here.\n" in err and 'claude -p "/tdd <issue-number>"' in err
     assert sorted(p.name for p in tmp_path.iterdir()) == ["work"]
     assert list(work.iterdir()) == []
+
+
+def test_main_returns_2_naming_the_sign_in_when_auth_status_exits_non_zero_whatever_it_prints(
+        capsys, leaf_launchable, fake_processes):
+    fake_processes.answers({"stub-claude --version": (0, "", ""),
+                            "stub-claude auth status": (1, '{"loggedIn": true}\n', "")}, exact=True)
+    code = leaf_launchable.main([])
+    captured = capsys.readouterr()
+    assert (code, captured.out, "auth status` (exit 1)" in captured.err) == (2, "", True)
