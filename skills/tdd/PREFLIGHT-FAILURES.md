@@ -22,9 +22,9 @@ tells the user to commit or stash.
 
 ### Step 2 — authentication and launch
 
-- A failing `gh api user` (the REST route), or a `claude auth status` that is not `"loggedIn": true`, is
-  a preflight failure: report it and stop.
-- An exit 2 from `leaf-launchable.sh` stops the run, and its stderr diagnostic is reported verbatim. It
+- A failing `gh api user` (the REST route) is a preflight failure: report it and stop.
+- An exit 2 from `leaf-launchable.sh`, a binary that does not start or a `claude auth status` that is not
+  `"loggedIn": true` in a leaf's environment, stops the run, and its stderr diagnostic is reported verbatim. It
   is the case the README's *Launching the conductor* section describes (#187). veri never unsets
   `CLAUDECODE` or any other launch guard itself.
 - A stop at `2 ready-check.sh` (a failing refusing row, exit 1, or no answer, exit 2) is a preflight
