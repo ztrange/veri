@@ -272,3 +272,9 @@ def test_3976_one_stderr_line_names_each_veri_leaf_env_item_that_is_not_a_variab
 def test_in_a_cloud_session_a_leaf_gets_claude_code_oauth_token_from_veri_oauth_token(run_leaf):
     _, env = spec(run_leaf, {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"})
     assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"
+
+
+def test_a_non_empty_claude_code_oauth_token_already_in_the_environment_is_kept_over_veri_oauth_token(run_leaf):
+    _, env = spec(run_leaf, {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok",
+                             "CLAUDE_CODE_OAUTH_TOKEN": "own"})
+    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "own"
