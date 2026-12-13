@@ -132,6 +132,16 @@ def leaf_argv(binary, model, extra, excludes=()):
     return argv + extra
 
 
+def cloud_oauth_token(environ):
+    """The `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: `VERI_OAUTH_TOKEN`'s value in a
+    cloud session (`CLAUDE_CODE_REMOTE=true`), whose host strips `CLAUDE_CODE_OAUTH_TOKEN` from every tool shell but
+    passes `VERI_*` names, when it is non-empty and `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`."""
+    if (environ.get("CLAUDE_CODE_REMOTE") == "true" and environ.get("VERI_OAUTH_TOKEN")
+            and not environ.get("CLAUDE_CODE_OAUTH_TOKEN")):
+        return environ["VERI_OAUTH_TOKEN"]
+    return None
+
+
 def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
                 own_dir=None):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
@@ -147,9 +157,9 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     added = environ.get("VERI_LEAF_ENV", tunables.default("VERI_LEAF_ENV")).split()
     env = {name: value for name, value in environ.items() if leaf_passes(name, added)}
     strip_session_env(env)
-    if (environ.get("CLAUDE_CODE_REMOTE") == "true" and environ.get("VERI_OAUTH_TOKEN")
-            and not environ.get("CLAUDE_CODE_OAUTH_TOKEN")):
-        env["CLAUDE_CODE_OAUTH_TOKEN"] = environ["VERI_OAUTH_TOKEN"]
+    token = cloud_oauth_token(environ)
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     env["GIT_CONFIG_GLOBAL"] = git_path
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["FORCE_PROMPT_CACHING_5M"] = "1"
