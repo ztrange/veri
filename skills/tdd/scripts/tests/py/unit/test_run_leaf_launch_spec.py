@@ -267,3 +267,8 @@ def test_3976_one_stderr_line_names_each_veri_leaf_env_item_that_is_not_a_variab
     named = [line for line in err.splitlines() if "VERI_LEAF_ENV" in line]
     assert (len(named), [item in named[0] for item in ("A=B", "JAVA_*", "9LIVES")] if named else None,
             "UNSET_BUT_VALID" in err, len(launched.seen)) == (1, [True, True, True], False, 1)
+
+
+def test_in_a_cloud_session_a_leaf_gets_claude_code_oauth_token_from_veri_oauth_token(run_leaf):
+    _, env = spec(run_leaf, {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"})
+    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"

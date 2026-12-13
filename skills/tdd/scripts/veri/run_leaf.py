@@ -147,6 +147,8 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     added = environ.get("VERI_LEAF_ENV", tunables.default("VERI_LEAF_ENV")).split()
     env = {name: value for name, value in environ.items() if leaf_passes(name, added)}
     strip_session_env(env)
+    if environ.get("VERI_OAUTH_TOKEN"):
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = environ["VERI_OAUTH_TOKEN"]
     env["GIT_CONFIG_GLOBAL"] = git_path
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["FORCE_PROMPT_CACHING_5M"] = "1"
