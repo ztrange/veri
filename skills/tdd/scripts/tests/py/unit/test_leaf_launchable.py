@@ -208,6 +208,19 @@ def test_in_a_cloud_session_auth_status_sees_claude_code_oauth_token_set_from_ve
     assert (code, capsys.readouterr().err) == (0, "")
 
 
+def test_in_a_cloud_session_with_no_token_and_no_api_key_the_sign_in_refusal_names_veri_oauth_token_and_claude_setup_token(
+        capsys, monkeypatch, leaf_launchable, fake_processes):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    for name in ("VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    fake_processes.answers({"stub-claude --version": (0, "", ""),
+                            "stub-claude auth status": (0, '{"loggedIn": false}\n', "")}, exact=True)
+    code = leaf_launchable.main([])
+    captured = capsys.readouterr()
+    assert (code, captured.out, "VERI_OAUTH_TOKEN" in captured.err, "claude setup-token" in captured.err) == (
+        2, "", True, True)
+
+
 def test_run_cli_refusing_a_binary_that_cannot_launch_starts_nothing_but_the_probe_and_leaves_no_file(
         monkeypatch, tmp_path, run_cli, leaf_launchable, fake_processes):
     work = tmp_path / "work"
