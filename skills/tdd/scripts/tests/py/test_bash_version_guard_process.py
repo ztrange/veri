@@ -22,7 +22,8 @@ def run(argv, cwd, **env):
 
 def claude_stub(tmp_path):
     stub = tmp_path / "claude"
-    stub.write_text('#!/bin/sh\n: > "$LAUNCHED"\necho "2.1.0 (Claude Code)"\n')
+    stub.write_text('#!/bin/sh\n: > "$LAUNCHED"\n'
+                    'if [ "$1" = auth ]; then echo \'{"loggedIn": true}\'; exit 0; fi\necho "2.1.0 (Claude Code)"\n')
     stub.chmod(0o755)
     return stub
 

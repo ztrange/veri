@@ -17,8 +17,10 @@ def leaf_launchable(monkeypatch, tmp_path):
 
 
 def fake_probe(fake_processes, returncode):
-    """subprocess answering the leaf probe with <returncode>; any other command fails the case."""
-    return fake_processes.answers({"stub-claude --version": (returncode, "", "")}, exact=True)
+    """subprocess answering the leaf probe with <returncode> and the sign-in check signed in; any other command fails
+    the case."""
+    return fake_processes.answers({"stub-claude --version": (returncode, "", ""),
+                                   "stub-claude auth status": (0, '{"loggedIn": true}\n', "")}, exact=True)
 
 
 def test_main_returns_0_silently_for_a_launching_probe_and_2_with_no_stdout_for_a_failing_one(
@@ -89,7 +91,7 @@ def test_main_probes_claude_bin_else_claude_once_with_stdin_inherited_stdout_dis
     def spy(line, **kwargs):
         if raised:
             raise raised[0]
-        return 0, "", ""
+        return (0, '{"loggedIn": true}\n', "") if line.endswith(" auth status") else (0, "", "")
 
     fake = fake_processes.answers({}, default=spy)
     answers = []
@@ -110,6 +112,8 @@ def test_main_probes_claude_bin_else_claude_once_with_stdin_inherited_stdout_dis
     probe = (None, True, True)
     calls = []
     for argv, kwargs in fake.seen:
+        if list(argv)[1:] != ["--version"]:
+            continue
         stderr = kwargs.get("stderr")
         calls.append((list(argv), kwargs.get("stdin"), kwargs.get("stdout") == subprocess.DEVNULL,
                       stderr not in (None, subprocess.PIPE, subprocess.DEVNULL, subprocess.STDOUT)))
@@ -175,6 +179,18 @@ def test_main_prints_the_full_failed_probe_diagnostic_naming_the_binary_as_given
         (2, b"", header + b"    [Errno 2] No such file or directory: 'missing/stub claude'\n" + closing),
         (2, b"", header + b"    [Errno 13] Permission denied: 'missing/stub claude'\n" + closing),
     ]
+
+
+def test_main_returns_2_naming_the_sign_in_when_auth_status_after_a_launching_probe_does_not_report_logged_in_true(
+        capsys, leaf_launchable, fake_processes):
+    answers = []
+    for said in ('{"loggedIn": false, "authMethod": "none"}\n', "not json\n"):
+        fake_processes.answers({"stub-claude --version": (0, "", ""),
+                                "stub-claude auth status": (0, said, "")}, exact=True)
+        code = leaf_launchable.main([])
+        captured = capsys.readouterr()
+        answers.append((code, captured.out, "auth status" in captured.err))
+    assert answers == [(2, "", True), (2, "", True)]
 
 
 def test_run_cli_refusing_a_binary_that_cannot_launch_starts_nothing_but_the_probe_and_leaves_no_file(

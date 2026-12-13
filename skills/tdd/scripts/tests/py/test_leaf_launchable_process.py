@@ -13,7 +13,8 @@ def test_run_through_a_symlink_to_the_skill_directory_from_another_working_direc
     os.symlink(skill, str(tmp_path / "skill"))
     (tmp_path / "elsewhere").mkdir()
     stubs = {
-        "launching": "#!/bin/sh\nprintf '%s\\n' '1.2.3 (Claude Code)'\nprintf '%s\\n' 'chatter' >&2\nexit 0\n",
+        "launching": "#!/bin/sh\nif [ \"$1\" = auth ]; then printf '%s\\n' '{\"loggedIn\": true}'; exit 0; fi\n"
+                     "printf '%s\\n' '1.2.3 (Claude Code)'\nprintf '%s\\n' 'chatter' >&2\nexit 0\n",
         "failing": "#!/bin/sh\nprintf '%s\\n' 'Error: cannot be launched here.' >&2\nexit 1\n",
     }
     answers = {}

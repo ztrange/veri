@@ -16,8 +16,13 @@
 # spelled as "is CLAUDECODE set" would today refuse a working configuration, and would still
 # miss the next guard of the same kind. Launching is the only question that survives both.
 #
+# Once the probe launches, it asks the same binary `claude auth status` and refuses unless the
+# JSON it prints reports "loggedIn": true: a leaf that launches signed out dies at its first turn
+# just as surely as one that cannot launch.
+#
 # Usage:   leaf-launchable.sh
-# Exit 2, with a diagnostic on stderr, when the probe launch failed — "no answer could be
+# Exit 2, with a diagnostic on stderr, when the probe launch failed or the sign-in check did not
+# report "loggedIn": true — "no answer could be
 # obtained", the plumbing speaking, not a clean negative a caller could act on. Nothing is
 # printed on stdout, so a conductor reading this in a command substitution captures nothing.
 . "$(dirname "$0")/lib/shim-python.sh"

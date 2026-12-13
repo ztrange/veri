@@ -1,6 +1,7 @@
-"""leaf-launchable.sh's launch probe, run in-process."""
+"""leaf-launchable.sh's launch probe and sign-in check, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 # hazard: runs on the python3 it may refuse, so nothing here may need more than Python 3.9.
+import json
 import os
 import subprocess
 import sys
@@ -27,12 +28,27 @@ def main(argv):
             said = os.fsencode("%s\n" % error)
         else:
             if status == 0:
-                return 0
+                return signed_in(leaf_bin)
             probe_err.seek(0)
             said = probe_err.read()
     sys.stderr.flush()
     sys.stderr.buffer.write(diagnostic(leaf_bin, said))
     sys.stderr.buffer.flush()
+    return 2
+
+
+def signed_in(leaf_bin):
+    """0 when `<leaf_bin> auth status` exits 0 and its JSON reports `loggedIn` true, else 2 saying so on stderr."""
+    done = subprocess.run([leaf_bin, "auth", "status"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        logged_in = json.loads(done.stdout).get("loggedIn") is True
+    except (ValueError, AttributeError):
+        logged_in = False
+    if done.returncode == 0 and logged_in:
+        return 0
+    said = (done.stdout + done.stderr).decode("utf-8", "replace")
+    sys.stderr.write("leaf-launchable: `%s auth status` (exit %d) does not report \"loggedIn\": true, so every leaf of"
+                     " this run would start signed out. It said:\n%s" % (leaf_bin, done.returncode, said))
     return 2
 
 
