@@ -263,3 +263,18 @@ def test_outside_a_cloud_session_the_sign_in_refusal_does_not_name_claude_setup_
     captured = capsys.readouterr()
     assert (code, captured.out, "auth status" in captured.err, "claude setup-token" in captured.err) == (
         2, "", True, False)
+
+
+@pytest.mark.parametrize("name", ["VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"])
+def test_in_a_cloud_session_with_any_one_token_or_api_key_set_the_sign_in_refusal_does_not_name_claude_setup_token(
+        capsys, monkeypatch, leaf_launchable, fake_processes, name):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    for other in ("VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(other, raising=False)
+    monkeypatch.setenv(name, "fake-credential")
+    fake_processes.answers({"stub-claude --version": (0, "", ""),
+                            "stub-claude auth status": (0, '{"loggedIn": false}\n', "")}, exact=True)
+    code = leaf_launchable.main([])
+    captured = capsys.readouterr()
+    assert (code, captured.out, "auth status" in captured.err, "claude setup-token" in captured.err) == (
+        2, "", True, False)
