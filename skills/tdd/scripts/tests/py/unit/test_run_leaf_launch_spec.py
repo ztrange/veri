@@ -278,3 +278,9 @@ def test_a_non_empty_claude_code_oauth_token_already_in_the_environment_is_kept_
     _, env = spec(run_leaf, {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok",
                              "CLAUDE_CODE_OAUTH_TOKEN": "own"})
     assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "own"
+
+
+@pytest.mark.parametrize("remote", [{}, {"CLAUDE_CODE_REMOTE": "false"}, {"CLAUDE_CODE_REMOTE": ""}])
+def test_outside_a_cloud_session_veri_oauth_token_sets_no_claude_code_oauth_token(run_leaf, remote):
+    _, env = spec(run_leaf, {"PATH": "/p", "VERI_OAUTH_TOKEN": "tok", **remote})
+    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") is None
