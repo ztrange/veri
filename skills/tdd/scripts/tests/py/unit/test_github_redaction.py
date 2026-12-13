@@ -74,6 +74,14 @@ def test_a_set_but_empty_veri_redact_vars_reads_as_the_default_list_issue_3960(g
     assert github.redact("t=fake-gh-token-value") == "t=[redacted]"
 
 
+def test_veri_oauth_tokens_value_is_redacted_like_claude_code_oauth_tokens_with_veri_redact_vars_unset(
+        github, monkeypatch):
+    monkeypatch.delenv("VERI_REDACT_VARS", raising=False)
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "fake-veri-oauth-value")
+
+    assert github.redact("t=fake-veri-oauth-value") == "t=[redacted]"
+
+
 def posted(fake_processes, answer=(0, "https://github.com/o/r/issues/7#issuecomment-1\n", "")):
     """fake_processes answering every gh call with <answer>; the returned fake's argvs are what gh was handed."""
     return fake_processes.answers({"gh": answer})
