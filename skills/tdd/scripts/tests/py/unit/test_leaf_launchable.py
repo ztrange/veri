@@ -246,3 +246,20 @@ def test_main_returns_2_naming_the_sign_in_when_auth_status_exits_non_zero_whate
     code = leaf_launchable.main([])
     captured = capsys.readouterr()
     assert (code, captured.out, "auth status` (exit 1)" in captured.err) == (2, "", True)
+
+
+@pytest.mark.parametrize("remote", [None, "false"])
+def test_outside_a_cloud_session_the_sign_in_refusal_does_not_name_claude_setup_token(
+        capsys, monkeypatch, leaf_launchable, fake_processes, remote):
+    if remote is None:
+        monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    else:
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    for name in ("VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    fake_processes.answers({"stub-claude --version": (0, "", ""),
+                            "stub-claude auth status": (0, '{"loggedIn": false}\n', "")}, exact=True)
+    code = leaf_launchable.main([])
+    captured = capsys.readouterr()
+    assert (code, captured.out, "auth status" in captured.err, "claude setup-token" in captured.err) == (
+        2, "", True, False)
