@@ -193,6 +193,21 @@ def test_main_returns_2_naming_the_sign_in_when_auth_status_after_a_launching_pr
     assert answers == [(2, "", True), (2, "", True)]
 
 
+def test_in_a_cloud_session_auth_status_sees_claude_code_oauth_token_set_from_veri_oauth_token_and_main_returns_0(
+        capsys, monkeypatch, leaf_launchable, fake_processes):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "fake-cloud-token")
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+
+    def auth_status(line, **kwargs):
+        seen = (kwargs.get("env") or os.environ).get("CLAUDE_CODE_OAUTH_TOKEN")
+        return 0, '{"loggedIn": %s}\n' % ("true" if seen == "fake-cloud-token" else "false"), ""
+
+    fake_processes.answers({"stub-claude --version": (0, "", ""), "stub-claude auth status": auth_status}, exact=True)
+    code = leaf_launchable.main([])
+    assert (code, capsys.readouterr().err) == (0, "")
+
+
 def test_run_cli_refusing_a_binary_that_cannot_launch_starts_nothing_but_the_probe_and_leaves_no_file(
         monkeypatch, tmp_path, run_cli, leaf_launchable, fake_processes):
     work = tmp_path / "work"
