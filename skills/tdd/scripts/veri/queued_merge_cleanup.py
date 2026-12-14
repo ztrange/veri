@@ -8,6 +8,7 @@ import time
 
 import event
 import git
+import github
 import queued_merge_common as common
 import run_dir
 import run_records
@@ -121,6 +122,7 @@ def cleanup(pid, pr, pull, worktree, branch, message):
             common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
             failed.append("run records delete")
         common.network_git(worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
+        github.gh_comment_post(run_issue, "veri-owed: delete refs/heads/veri-runs/%s" % run_issue)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
     common.step(failed, "local branch delete", clone, "branch", "-D", branch)
     if common.release(pid, scripts, clone):
