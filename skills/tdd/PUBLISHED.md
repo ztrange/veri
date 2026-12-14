@@ -1,14 +1,16 @@
 # Published files
 
-What a program outside veri may read, and what it may rely on when it does. Veri publishes three
-files; everything else it writes is private (see the end of this page). All three stay on the machine
-that ran veri: veri commits and pushes none of them.
+What a program outside veri may read, and what it may rely on when it does. Veri publishes four
+records; everything else it writes is private (see the end of this page). The first three stay on the
+machine that ran veri: veri commits and pushes none of them. The fourth, the run record, is a ref on
+origin.
 
 | File | Path | Written by | When |
 |---|---|---|---|
 | The journal | `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` | `event.sh` (`veri/event.py`) | As an event is written whose line carries an issue: one line per such event (see which events never do, below) |
 | The metrics file | `$VERI_HOME/runs/<owner>-<repo>/<issue>.metrics.json`, beside the issue's journal | `event.sh` (`veri/event.py`) | After an `exit`, `step-done`, `bail`, `done` or `stage-end` event of that issue reaches the journal: the whole file rewritten |
 | `report-owed.json` (**optional**) | `.tdd/report-owed.json` in the main working tree, whichever directory `/vreport` runs in | `report.sh --store-owed` (`veri/prd_report.py`) | When `/vreport` stores a PRD's owed answer |
+| The run record | origin's `refs/veri/runs/<n>`, `<n>` the issue number | `push-branch.sh` (through `veri/run_records.py`) | Replaced after each `push-branch.sh` push that exits 0; deleted when the run's branch is merged (see the run record, below) |
 
 ## The journal
 
@@ -223,6 +225,22 @@ missing file means no answer is stored yet. An entry is current only while its `
 PRD issue's `updatedAt` on GitHub; otherwise it is stale: the PRD changed after its answer was
 computed.
 
+## The run record
+
+Its path is origin's ref `refs/veri/runs/<n>`, `<n>` the issue number. It is a commit on no branch,
+replaced whole by a force push, and never on the run's branch (rebase-merge would carry it into the
+default branch's history). Its tree holds these files:
+
+- `.tdd/events.jsonl`: the issue's lines and those naming no issue, redacted, in the journal's line shape;
+- `.tdd/issue-<n>-skill-commit`, `.tdd/issue-<n>-timeout` and `.tdd/issue-<n>-branch-base`, where the
+  run has them;
+- `.tdd/metrics.json`: the metrics file's object.
+
+It is replaced after each `push-branch.sh` push that exits 0, and deleted when the run's branch is
+merged. A default clone or fetch does not fetch it, so a reader on another machine fetches it with the
+refspec `+refs/veri/runs/*:refs/veri/runs/*`. Its files are only ever added, never renamed or removed:
+this is veri's promise to a reader, as the append-only rule below is.
+
 ## Rules
 
 - **Append-only.** Events and keys are only ever added; none is ever removed or renamed. A key whose
@@ -241,4 +259,5 @@ Everything else veri writes is private and may change, move or vanish without no
 - `.tdd/status-last`;
 - `conductor.pid`;
 - the run worktree's own copy of the events, `.tdd/events.jsonl`, and its path;
-- every other file under `.tdd/`.
+- every other file under `.tdd/`;
+- every other ref under `refs/veri/`: only `refs/veri/runs/<n>` is published.
