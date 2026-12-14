@@ -35,3 +35,19 @@ def test_owed_ops_workflow_runs_on_issue_comment_created_and_workflow_dispatch_o
     triggers = declared_triggers(OWED_OPS_YML.read_text())
     assert set(triggers) == {"issue_comment", "workflow_dispatch"}
     assert triggers["issue_comment"] == ["created"]
+
+
+def job_condition(text):
+    """The one-line `if:` of the workflow's job, or None."""
+    found = re.search(r"^    if:\s*(.+?)\s*$", text, re.M)
+    return found.group(1) if found else None
+
+
+def test_owed_ops_job_runs_on_dispatch_or_a_veri_owed_comment_by_an_owner_or_collaborator():
+    assert job_condition(OWED_OPS_YML.read_text()) == (
+        "github.event_name == 'workflow_dispatch' || "
+        "(github.event_name == 'issue_comment' "
+        "&& startsWith(github.event.comment.body, 'veri-owed:') "
+        "&& (github.event.comment.author_association == 'OWNER' "
+        "|| github.event.comment.author_association == 'COLLABORATOR'))"
+    )
