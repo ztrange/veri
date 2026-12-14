@@ -57,7 +57,11 @@ Invoked as `/vdev [<lane>] [N] [--auto] [--resume <file>]`.
   record the answer with `$S/update-veri.sh --consent yes|no`. Ask only when no record exists;
   never edit the user's instructions.
 - **Merging is always granted** for the runs this session finishes, in the project repo only.
-  A run is merged after its review is OK; never one in another repo.
+  A run is merged after its review is OK; never one in another repo. An auto-mode classifier does
+  not read a skill as the human's approval (ADR-0044), so the grant must stand in the project repo's
+  root `CLAUDE.md`, in its `## Merging` section. In a repo lacking that section, a merge auto mode
+  blocks is reported to the human once, naming the `## Merging` section to add, never asked again
+  per run.
 - **`--resume <file>`** is read in every session. It reads a handoff for state only (live
   conductors, PRs awaiting merge, N and any timed change; overrides and permissions are in the
   role state file); the rules are this skill's. Re-read that state live before the first slot
