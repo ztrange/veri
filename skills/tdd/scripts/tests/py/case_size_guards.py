@@ -164,7 +164,9 @@ def in_repository_outside(resolved, scratch):
 @pytest.fixture(autouse=True)
 def unmarked_case_lists_no_repository_directory(request, monkeypatch, tmp_path):
     # Python 3.13's pathlib globs through glob._StringGlobber, whose scandir is os.scandir taken at import (#5487).
-    listers = [(os, "scandir"), (os, "listdir")] + [(cls, "scandir") for cls in (getattr(glob, "_StringGlobber", None),) if cls]
+    listers = [(os, "scandir"), (os, "listdir")]
+    if hasattr(glob, "_StringGlobber"):
+        listers.append((glob._StringGlobber, "scandir"))
     if request.node.get_closest_marker("tree_audit") is not None:
         for owner, name in listers:
             monkeypatch.setattr(owner, name, getattr(getattr(owner, name), "real", getattr(owner, name)))
