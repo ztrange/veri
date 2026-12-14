@@ -122,7 +122,8 @@ def cleanup(pid, pr, pull, worktree, branch, message):
             common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
             failed.append("run records delete")
         owed = "refs/heads/veri-runs/%s" % run_issue
-        if common.network_git(worktree, "push", "origin", "--delete", owed).returncode:
+        refused = common.network_git(worktree, "push", "origin", "--delete", owed).returncode
+        if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
             github.gh_comment_post(run_issue, "veri-owed: delete refs/heads/veri-runs/%s" % run_issue)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
     common.step(failed, "local branch delete", clone, "branch", "-D", branch)
