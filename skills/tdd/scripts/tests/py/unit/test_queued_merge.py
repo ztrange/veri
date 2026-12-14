@@ -911,6 +911,33 @@ def test_5494_queued_merge_cleanup_after_a_confirmed_merge_deletes_origins_branc
     assert any(line.endswith("push origin --delete refs/heads/veri-runs/5494") for line in calls)
 
 
+def test_5494_queued_merge_cleanup_in_a_cloud_session_records_a_refused_delete_of_branch_veri_runs_n_owed_on_issue_n(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    import github
+    branch = "tdd/5494-cloud-records"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    writes = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+
+    def refusing(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("push origin --delete refs/heads/veri-runs/5494"):
+                return 1, "", "remote: Write access not permitted through this proxy\n"
+            return answer(line.replace(branch, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(refusing, merged=json.dumps({"merged": True, "merge_commit_sha": "fedcba9"}))
+
+    run_cli(queued_merge, [PR, str(worktree), branch, "the capability"],
+            env={"VERI_MERGE_SETTLE_READS": "2", "VERI_MERGE_SETTLE_SLEEP": "0"})
+
+    assert ("comment", "5494", "veri-owed: delete refs/heads/veri-runs/5494") in writes
+
+
 def test_2886_queued_merge_on_a_pr_with_no_checks_whose_rebase_leaves_head_unchanged_merges_without_running_the_full_test_command(
         fake_processes, run_cli):
     def unmoved(answer):
