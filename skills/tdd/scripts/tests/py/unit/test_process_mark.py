@@ -163,6 +163,27 @@ def test_an_unmarked_case_listing_a_repository_directory_through_rglob_iterdir_o
             if "test_plant.py::test_%s_the_scripts_directory lists the repository directory %s" % (case, scripts) not in output] == [], output
 
 
+def test_an_unmarked_case_calling_os_listdir_or_os_scandir_on_a_repository_directory_fails_naming_the_case_and_the_directory(pytester):
+    scripts = pathlib.Path(__file__).resolve().parents[6] / "skills" / "tdd" / "scripts"
+    pytester.makepyfile(test_plant="""
+        import os
+
+        def test_listdirs_the_scripts_directory():
+            assert os.listdir(%r)
+
+        def test_scandirs_the_scripts_directory():
+            with os.scandir(%r) as entries:
+                assert next(entries)
+    """ % (str(scripts), str(scripts)))
+
+    result = pytester.runpytest_inprocess(plugins=[importlib.import_module("conftest")])
+    output = result.stdout.str() + result.stderr.str()
+
+    assert result.parseoutcomes() == {"failed": 2}, output
+    assert [case for case in ("listdirs", "scandirs")
+            if "test_plant.py::test_%s_the_scripts_directory lists the repository directory %s" % (case, scripts) not in output] == [], output
+
+
 def test_an_unmarked_case_that_drives_a_module_which_lists_a_repository_directory_fails_naming_the_case_and_the_directory_while_the_marked_case_passes(pytester):
     root = pathlib.Path(__file__).resolve().parents[6]
     pytester.makepyfile(sweeper="""
