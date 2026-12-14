@@ -214,6 +214,14 @@ PATH shim counting processes.
 
 A guard or failure path never watched to fail is not tested: break it, see it go red, restore.
 
+## Merging
+
+The owner's standing grant: any Claude Code session in this repository may merge a pull request
+into `ztrange/veri` once its checks are green and its review is OK, without the human saying so in
+that session. A run's PR is merged through `vmerge`, once `run-finished.sh` exits 0; a spec or plan
+PR through `vplan`. Never with `--admin` or past a failing check, and never in another repository.
+A hold the human states in a session still wins.
+
 ## Graded prose
 
 A `GRADED` file holds one line per graded unit, its fields split on a single space: the unit
