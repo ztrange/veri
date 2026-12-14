@@ -127,6 +127,42 @@ def test_an_unmarked_case_that_lists_a_repository_directory_fails_naming_the_cas
     assert [name for name in ("test_globs_the_scripts_directory", "skills/tdd/scripts") if name not in output] == [], output
 
 
+def test_an_unmarked_case_listing_a_repository_directory_through_rglob_iterdir_os_walk_or_glob_glob_fails_naming_the_case_and_the_directory_while_one_listing_its_tmp_path_passes(pytester):
+    scripts = pathlib.Path(__file__).resolve().parents[6] / "skills" / "tdd" / "scripts"
+    pytester.makepyfile(test_plant="""
+        import glob
+        import os
+        import pathlib
+
+        SCRIPTS = pathlib.Path(%r)
+
+        def test_rglobs_the_scripts_directory():
+            assert next(SCRIPTS.rglob("*.sh"))
+
+        def test_iterates_the_scripts_directory():
+            assert next(SCRIPTS.iterdir())
+
+        def test_walks_the_scripts_directory():
+            assert next(os.walk(SCRIPTS))
+
+        def test_glob_globs_the_scripts_directory():
+            assert glob.glob(str(SCRIPTS / "*.sh"))
+
+        def test_lists_its_own_tmp_path(tmp_path):
+            (tmp_path / "one.sh").write_text("")
+            assert next(tmp_path.rglob("*.sh")) and next(tmp_path.iterdir()) and next(os.walk(tmp_path))
+            assert glob.glob(str(tmp_path / "*.sh"))
+    """ % str(scripts))
+
+    result = pytester.runpytest_inprocess(plugins=[importlib.import_module("conftest")])
+    output = result.stdout.str() + result.stderr.str()
+
+    assert result.parseoutcomes() == {"passed": 1, "failed": 4}, output
+    listing = ("rglobs", "iterates", "walks", "glob_globs")
+    assert [case for case in listing
+            if "test_plant.py::test_%s_the_scripts_directory lists the repository directory %s" % (case, scripts) not in output] == [], output
+
+
 def test_an_unmarked_case_that_drives_a_module_which_lists_a_repository_directory_fails_naming_the_case_and_the_directory_while_the_marked_case_passes(pytester):
     root = pathlib.Path(__file__).resolve().parents[6]
     pytester.makepyfile(sweeper="""

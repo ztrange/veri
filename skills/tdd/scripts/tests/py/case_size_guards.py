@@ -4,6 +4,7 @@ and the hook that refuses a mark it does not know.
 conftest.py imports every name below, so a name keeps working as `conftest.<name>` and as `from conftest import <name>`,
 and each autouse fixture stays registered through conftest.py (its place in the autouse order is unchanged)."""
 import builtins
+import glob
 import io
 import os
 import pathlib
@@ -162,9 +163,11 @@ def in_repository_outside(resolved, scratch):
 
 @pytest.fixture(autouse=True)
 def unmarked_case_lists_no_repository_directory(request, monkeypatch, tmp_path):
+    # Python 3.13's pathlib globs through glob._StringGlobber, whose scandir is os.scandir taken at import (#5487).
+    listers = [(os, "scandir"), (os, "listdir")] + [(cls, "scandir") for cls in (getattr(glob, "_StringGlobber", None),) if cls]
     if request.node.get_closest_marker("tree_audit") is not None:
-        for name in ("scandir", "listdir"):
-            monkeypatch.setattr(os, name, getattr(getattr(os, name), "real", getattr(os, name)))
+        for owner, name in listers:
+            monkeypatch.setattr(owner, name, getattr(getattr(owner, name), "real", getattr(owner, name)))
         return
     scratch = tmp_path.resolve()
 
@@ -184,8 +187,9 @@ def unmarked_case_lists_no_repository_directory(request, monkeypatch, tmp_path):
         if in_repository_outside(listed, scratch) and listed.is_dir():
             raise AssertionError("%s lists the repository directory %s: mark it tree_audit" % (request.node.nodeid, listed))
 
-    for name in ("scandir", "listdir"):
-        monkeypatch.setattr(os, name, checked(getattr(os, name)))
+    for owner, name in listers:
+        lister = checked(getattr(owner, name))
+        monkeypatch.setattr(owner, name, staticmethod(lister) if isinstance(owner, type) else lister)
 
 
 @pytest.fixture(autouse=True)
