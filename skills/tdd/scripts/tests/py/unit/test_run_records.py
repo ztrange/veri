@@ -533,3 +533,24 @@ def test_in_a_cloud_session_a_second_landed_push_of_the_run_records_no_second_mo
 
     owed = [w for w in writes_made if w[0] == "comment"]
     assert owed == [("comment", "7", "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7")]
+
+
+def test_in_a_cloud_session_a_refused_push_of_the_records_commit_is_one_stderr_line_naming_the_veri_runs_branch(
+        tmp_path, monkeypatch, capsys, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (1, "", "remote: denied\n"),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+    })
+
+    run_records.after_push()
+
+    err = capsys.readouterr().err.splitlines()
+    assert (len(err), "refs/heads/veri-runs/7" in "".join(err)) == (1, True)

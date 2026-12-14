@@ -312,10 +312,14 @@ def commit(run, issue):
                 env={**IDENTITY, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
 
 
+def _target(issue):
+    return "refs/heads/veri-runs/%s" % issue if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else ref(issue)
+
+
 def push(run, issue):
     """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records; GitFailed on a git error, a push
     ended at VERI_GIT_NETWORK_TIMEOUT included."""
-    target = "refs/heads/veri-runs/%s" % issue if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else ref(issue)
+    target = _target(issue)
     args = ("push", "-q", "--force", "origin", "%s:%s" % (commit(run, issue), target))
     done = git.network(*args, cwd=run)
     if done.returncode != 0:
@@ -367,5 +371,5 @@ def after_push():
                 open(marker, "w").close()
     except git.GitFailed as failed:
         print("push-branch.sh: %s not pushed: %s"
-              % (ref(issue or "<n>"), " ".join((failed.stderr or str(failed)).split())),
+              % (_target(issue or "<n>"), " ".join((failed.stderr or str(failed)).split())),
               file=sys.stderr)
