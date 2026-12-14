@@ -10,7 +10,7 @@ origin.
 | The journal | `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` | `event.sh` (`veri/event.py`) | As an event is written whose line carries an issue: one line per such event (see which events never do, below) |
 | The metrics file | `$VERI_HOME/runs/<owner>-<repo>/<issue>.metrics.json`, beside the issue's journal | `event.sh` (`veri/event.py`) | After an `exit`, `step-done`, `bail`, `done` or `stage-end` event of that issue reaches the journal: the whole file rewritten |
 | `report-owed.json` (**optional**) | `.tdd/report-owed.json` in the main working tree, whichever directory `/vreport` runs in | `report.sh --store-owed` (`veri/prd_report.py`) | When `/vreport` stores a PRD's owed answer |
-| The run record | origin's `refs/veri/runs/<n>`, `<n>` the issue number | `push-branch.sh` (through `veri/run_records.py`) | Replaced after each `push-branch.sh` push that exits 0; deleted when the run's branch is merged (see the run record, below) |
+| The run record | origin's `refs/veri/runs/<n>`, `<n>` the issue number | `push-branch.sh` (through `veri/run_records.py`) | Replaced after each `push-branch.sh` push that exits 0, and after a metrics-rewriting event at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60), a `done` or `bail` always; deleted when the run's branch is merged (see the run record, below) |
 
 ## The journal
 
@@ -236,8 +236,10 @@ default branch's history). Its tree holds these files:
   run has them;
 - `.tdd/metrics.json`: the metrics file's object.
 
-It is replaced after each `push-branch.sh` push that exits 0, and deleted when the run's branch is
-merged. A default clone or fetch does not fetch it, so a reader on another machine fetches it with the
+It is replaced after each `push-branch.sh` push that exits 0, and after an event that rewrites the
+metrics file, at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60); a `done` or `bail`
+always replaces it. It may therefore be up to that long behind the journal. It is deleted when the
+run's branch is merged. A default clone or fetch does not fetch it, so a reader on another machine fetches it with the
 refspec `+refs/veri/runs/*:refs/veri/runs/*`. Its files are only ever added, never renamed or removed:
 this is veri's promise to a reader, as the append-only rule below is.
 
