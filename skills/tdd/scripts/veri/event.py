@@ -293,7 +293,7 @@ def branch_name(top):
 def replace_run_record(top, issue, ts, event=b""):
     """Replace origin's run record on a `tdd/<issue>-<slug>` branch, recording the time in the worktree."""
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
-    if not branch_name(top).startswith("tdd/%s-" % issue):
+    if not branch_name(top).startswith("tdd/%s-" % issue) or tunables.read("VERI_RUN_RECORDS_INTERVAL", "60") == "0":
         return
     try:
         if event in (b"bail", b"done"):
