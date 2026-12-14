@@ -109,6 +109,16 @@ def test_a_write_other_than_contents_or_issues_in_owed_ops_yml_is_refused_naming
     assert permission_problems(fixture) == ["owed-ops.yml:8: grants write (pull-requests: write)"]
 
 
+def test_a_write_in_owed_ops_yml_top_level_permissions_block_is_refused_naming_the_file_and_line(tmp_path):
+    fixture = tmp_path / "owed-ops.yml"
+    fixture.write_text(
+        "permissions:\n  contents: write\njobs:\n  drain:\n    runs-on: ubuntu-latest\n"
+        "    permissions:\n      contents: write\n"
+    )
+
+    assert permission_problems(fixture) == ["owed-ops.yml:2: grants write (contents: write)"]
+
+
 @pytest.mark.tree_audit("the workflow files under .github/workflows")
 def test_every_workflow_file_declares_a_top_level_permissions_block_and_grants_no_write():
     files = sorted(p for pattern in ("*.yml", "*.yaml") for p in WORKFLOWS.glob(pattern) if p.is_file())
