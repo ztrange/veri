@@ -7,7 +7,8 @@ from conftest import ROOT
 # Raised to 1,500 B by #5042: CLAUDE.md sat 1 B under the cap, and CM320's clause (the blind verifier's new
 # `--missing-test` input) is an invariant that must be stated where the other inputs are.
 # Raised to 2,500 B by #5507: CLAUDE.md sat 3 B under the cap, and the `## Merging` section must fit.
-CAP = 19215 + 2500
+# Raised to 3,500 B by #5521: CLAUDE.md sat about 550 B under the cap, and the `## Force-pushing working branches` section must fit.
+CAP = 19215 + 3500
 
 # The entry for the text above the first `##` heading.
 PREAMBLE = "(above the first ##)"
