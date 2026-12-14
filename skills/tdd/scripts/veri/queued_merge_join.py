@@ -193,7 +193,7 @@ def _join_cleanup(worktree, branch, released):
             common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
             failed.append("run records delete")
         refused = git.network("-C", worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
-        if refused.returncode:
+        if refused.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
             github.gh_comment_post(run_issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % run_issue))
             github.gh_issue_add_label(run_issue, "veri-owed")
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)

@@ -664,3 +664,20 @@ def test_5494_a_cloud_joins_cleanup_records_a_refused_delete_of_branch_veri_runs
     join(run_cli, world)
 
     assert writes == [("comment", "7", "veri-owed: delete refs/heads/veri-runs/7"), ("label", "7", "veri-owed")]
+
+
+def test_5494_outside_a_cloud_session_a_refused_delete_of_branch_veri_runs_7_records_no_owed_comment_and_no_label(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    import github
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    writes = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    refused = (1, "", "remote: Write access not permitted through this proxy\n")
+    world = World(tmp_path, extra={"git -C <wt> push origin --delete refs/heads/veri-runs/7": refused}).install(
+        fake_processes, monkeypatch)
+
+    join(run_cli, world)
+
+    assert writes == []
