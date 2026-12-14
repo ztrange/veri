@@ -55,6 +55,7 @@ def test_a_released_run_has_origins_refs_veri_runs_n_deleted_and_a_delete_that_f
     fake = fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push origin --delete refs/veri/runs/3284": (1, "", "fatal: unable to access origin\n"),
+        "git push origin --delete refs/heads/veri-runs/3284": (0, "", ""),
     })
 
     code, out, err = run_cli(module, ["3284"])
@@ -79,6 +80,7 @@ def test_a_cloud_sessions_refused_records_delete_is_recorded_owed_on_the_issue_n
     fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push origin --delete refs/veri/runs/3284": (1, "", "remote: Write access not permitted through this proxy\n"),
+        "git push origin --delete refs/heads/veri-runs/3284": (0, "", ""),
     })
 
     code, out, err = run_cli(module, ["3284"])
@@ -106,6 +108,7 @@ def test_outside_a_cloud_session_a_refused_records_delete_posts_no_owed_comment_
     fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push origin --delete refs/veri/runs/3284": (1, "", "remote: Write access not permitted through this proxy\n"),
+        "git push origin --delete refs/heads/veri-runs/3284": (0, "", ""),
     })
 
     code, out, err = run_cli(module, ["3284"])
@@ -133,6 +136,7 @@ def test_in_a_cloud_session_a_records_delete_that_succeeds_or_finds_the_ref_abse
     fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push origin --delete refs/veri/runs/3284": push_answer,
+        "git push origin --delete refs/heads/veri-runs/3284": (0, "", ""),
     })
 
     code, out, err = run_cli(module, ["3284"])
