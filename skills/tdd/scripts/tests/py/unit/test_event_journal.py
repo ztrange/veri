@@ -1036,3 +1036,29 @@ def test_5502_a_run_record_push_that_returns_leaves_stderr_empty_and_the_exit_co
                            ["pr=https://x/pull/1"], ts=1700000000)
 
     assert (code, pushed, capsys.readouterr().err) == (0, [(str(clone), "42")], "")
+
+
+def test_5502_a_run_records_interval_that_is_not_a_whole_number_of_at_least_0_is_named_in_one_stderr_line_for_a_stage_end(
+        tmp_path, monkeypatch, capsys):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(run_records, "push", lambda run, issue: None)
+    seen = []
+    for position, bad in enumerate(["abc", "-1", "1.5"]):
+        monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", bad)
+        clone = tmp_path / ("clone%d" % position)
+        (clone / ".git").mkdir(parents=True)
+        (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+        (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+        capsys.readouterr()
+
+        code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "stage-end",
+                               ["stage=push", "status=0", "secs=3"], ts=1700000000)
+
+        err_lines = capsys.readouterr().err.splitlines()
+        seen.append((bad, code, len(err_lines), "VERI_RUN_RECORDS_INTERVAL" in "".join(err_lines)))
+
+    assert seen == [("abc", 0, 1, True), ("-1", 0, 1, True), ("1.5", 0, 1, True)]
