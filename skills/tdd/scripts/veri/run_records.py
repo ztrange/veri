@@ -9,6 +9,7 @@ import platform
 import plistlib
 import re
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -19,12 +20,15 @@ import event_log
 import git
 import redaction
 import run_dir
+from paths import SCRIPTS
 
 IDENTITY = {"GIT_AUTHOR_NAME": "veri", "GIT_AUTHOR_EMAIL": "veri@localhost",
             "GIT_COMMITTER_NAME": "veri", "GIT_COMMITTER_EMAIL": "veri@localhost"}
 EVENTS = ".tdd/events.jsonl"
 # What a first launch restores: run-conductor.sh the skill and timeout pins, preflight the branch base.
 PINS = ("-skill-commit", "-timeout", "-branch-base")
+# Seconds metrics.sh may take to fold the carried events before the run record goes without .tdd/metrics.json.
+METRICS_TIMEOUT = 120
 
 
 def ref(issue):
@@ -257,13 +261,25 @@ def records(run, issue):
 
 
 def _metrics_json(found, run, issue):
-    """The `metrics.sh <issue> --json` object of the events in <found>, as bytes."""
-    import metrics
+    """The `metrics.sh <issue> --json` object of the events in <found>, as bytes: `metrics.sh` run, as its own process
+    since the operator's metrics are no module this one may import, in a directory whose `.tdd/` holds those events and
+    the run's ledger. Raises when it does not answer exit 0 with a JSON object."""
     with tempfile.TemporaryDirectory() as elsewhere:
-        journal = os.path.join(elsewhere, "events.jsonl")
-        event_log.append_bytes(journal, found.get("events.jsonl", b""))
-        ledger = run_dir.ledger(run, issue)
-        figures = metrics.as_json(metrics.fold(issue, journal, ledger, run=None))
+        os.mkdir(os.path.join(elsewhere, ".tdd"))
+        event_log.append_bytes(os.path.join(elsewhere, EVENTS), found.get("events.jsonl", b""))
+        try:
+            with open(run_dir.ledger(run, issue), "rb") as f:
+                event_log.append_bytes(run_dir.ledger(elsewhere, issue), f.read())
+        except FileNotFoundError:
+            pass
+        done = subprocess.run([os.path.join(SCRIPTS, "metrics.sh"), str(issue), "--json"], cwd=elsewhere,
+                              capture_output=True, timeout=METRICS_TIMEOUT)
+    if done.returncode != 0:
+        said = " ".join(os.fsdecode(done.stderr or b"").split())
+        raise RuntimeError("metrics.sh %s --json exited %d%s" % (issue, done.returncode, ": " + said if said else ""))
+    figures = json.loads(done.stdout)
+    if not isinstance(figures, dict):
+        raise ValueError("metrics.sh %s --json printed no JSON object" % issue)
     return json.dumps(figures).encode()
 
 

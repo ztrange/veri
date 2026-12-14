@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import re
+from pathlib import Path
 
 import pytest
 
@@ -333,6 +334,7 @@ def test_a_records_push_and_fetch_that_never_answer_end_after_veri_git_network_t
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push": HANGS,
         "git fetch": HANGS,
+        "metrics.sh 7 --json": (0, "{}\n", ""),
     })
     _kill_reaches(monkeypatch, fake)
 
@@ -347,14 +349,23 @@ def test_a_records_push_and_fetch_that_never_answer_end_after_veri_git_network_t
 
 def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as_metrics_json_rr1(tmp_path, fake_processes,
                                                                                                   run_records):
-    import metrics
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    (tmp_path / ".tdd" / "issue-7.md").write_text("- [ ] a step\n")
+    figures = {"run": {"issue": "7"}, "total": {"dollars": 1.5}}
+    folded = []
+
+    def metrics_sh(line, cwd=None, **kwargs):
+        folded.append((cwd, (Path(cwd) / ".tdd" / "events.jsonl").read_bytes(),
+                       (Path(cwd) / ".tdd" / "issue-7.md").read_text()))
+        return (0, json.dumps(figures) + "\n", "")
+
     fake = fake_processes.answers({
         "git hash-object": (0, "b" * 40 + "\n", ""),
         "git mktree": (0, "c" * 40 + "\n", ""),
         "git commit-tree": (0, "d" * 40 + "\n", ""),
-    })
+        "metrics.sh 7 --json": metrics_sh,
+    }, exact=False)
 
     run_records.commit(str(tmp_path), "7")
 
@@ -362,19 +373,15 @@ def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as
                   if argv[1:2] == ["mktree"] and b"events.jsonl" in (kwargs.get("input") or b""))
     blobs = [kwargs["input"] for argv, kwargs in fake.seen if argv[1:2] == ["hash-object"]]
     carried = next(b for b in blobs if b'"event": "start"' in b)
-    journal = tmp_path / "carried.jsonl"
-    journal.write_bytes(carried)
-    expected = metrics.as_json(metrics.fold("7", str(journal), str(tmp_path / ".tdd" / "issue-7.md"), run=None))
-    held = [json.loads(b) for b in blobs if b.lstrip().startswith(b"{") and b'"total"' in b]
-    assert ("metrics.json" in listed, held, expected["run"]["issue"]) == (True, [expected], "7")
+    held = [json.loads(b) for b in blobs if b'"total"' in b]
+    assert ("metrics.json" in listed, held, [(journal, ledger) for _, journal, ledger in folded]) == (
+        True, [figures], [(carried, "- [ ] a step\n")])
 
 
 def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_the_object_cannot_be_built_rr1(
         tmp_path, monkeypatch, capsys, fake_processes, run_records):
-    import metrics
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
-    monkeypatch.setattr(metrics, "fold", lambda *a, **k: (_ for _ in ()).throw(ValueError("no figures")))
     monkeypatch.chdir(tmp_path)
     fake = fake_processes.answers({
         "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
@@ -382,6 +389,7 @@ def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the
         "git mktree": (0, "c" * 40 + "\n", ""),
         "git commit-tree": (0, "d" * 40 + "\n", ""),
         "git push": (0, "", ""),
+        "metrics.sh 7 --json": (2, "", "no figures\n"),
     })
 
     run_records.after_push()
