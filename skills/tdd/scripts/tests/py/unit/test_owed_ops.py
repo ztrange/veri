@@ -170,6 +170,21 @@ def test_drain_never_replays_an_owed_delete_github_actions_bot_commented(run_cli
         0, [], [("unlabel", 77, "veri-owed")])
 
 
+def test_drain_does_not_replay_an_earlier_owed_delete_github_actions_bot_answered_with_a_done_comment(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        "veri-owed: delete refs/veri/runs/76\n",
+        {"body": "veri-owed-done: delete refs/veri/runs/76\n", "user": {"login": "github-actions[bot]"},
+         "author_association": "NONE"},
+        "veri-owed: delete refs/veri/runs/77\n"])
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
+        0, ["git push origin --delete refs/veri/runs/77"],
+        [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])
+
+
 def test_drain_replays_an_owed_delete_whose_done_comment_an_untrusted_non_bot_author_posted(
         run_cli, monkeypatch, fake_processes, tmp_path):
     module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
