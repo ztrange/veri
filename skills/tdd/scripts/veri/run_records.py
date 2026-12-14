@@ -357,10 +357,14 @@ def delete(issue, cwd):
 
 
 def move(issue, cwd):
-    """Push the branch `veri-runs/<issue>` to origin's `refs/veri/runs/<issue>` and delete the branch on origin."""
+    """Push the branch `veri-runs/<issue>` to origin's `refs/veri/runs/<issue>` and delete the branch on origin;
+    None when moved or the branch is gone, else the push's stderr."""
     branch = "refs/heads/veri-runs/%s" % issue
-    git.network("push", "origin", "%s:%s" % (branch, ref(issue)), cwd=cwd)
+    pushed = git.network("push", "origin", "%s:%s" % (branch, ref(issue)), cwd=cwd)
+    if pushed.returncode != 0 and "does not match any" not in (pushed.stderr or ""):
+        return pushed.stderr
     git.network("push", "origin", "--delete", branch, cwd=cwd)
+    return None
 
 
 def after_push():
