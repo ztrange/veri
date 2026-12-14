@@ -1,0 +1,2 @@
+- [ ] `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>`
+- [ ] `owed-ops.sh drain` counts an owed `delete refs/heads/<branch>` whose branch origin no longer has as done: it answers it with `veri-owed-done: delete refs/heads/<branch>` and exits 0
