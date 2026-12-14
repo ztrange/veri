@@ -297,7 +297,7 @@ def replace_run_record(top, issue, ts):
         return
     try:
         with open(recorded) as handle:
-            if ts - int(handle.read().strip()) < 60:
+            if ts - int(handle.read().strip()) < int(tunables.read("VERI_RUN_RECORDS_INTERVAL", "60")):
                 return
     except (OSError, ValueError):
         pass
