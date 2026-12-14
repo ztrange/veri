@@ -3996,7 +3996,8 @@ def skill_clone(tmp_path, monkeypatch, module_name, files, directory="skill", co
     scratch_tmpdir(tmp_path, monkeypatch)
     skill = tmp_path / directory
     (skill / "scripts" / "veri").mkdir(parents=True)
-    (skill / "scripts" / "veri" / "run_conductor.py").symlink_to(SCRIPTS / "veri" / "run_conductor.py")
+    # A copy, not a link: a link out of the repository is unpacked by some tars as a plain file holding its target (#5488).
+    shutil.copyfile(SCRIPTS / "veri" / "run_conductor.py", skill / "scripts" / "veri" / "run_conductor.py")
     for relative, text in files.items():
         (skill / relative).parent.mkdir(parents=True, exist_ok=True)
         (skill / relative).write_text(text)
@@ -4092,6 +4093,24 @@ def claude_records_its_base_trees_and_environments(monkeypatch):
     """Fake the launched claude; the returned list gains (base tree, environment) per launch."""
     return claude_records_per_launch(
         monkeypatch, lambda base, kwargs: (tree_contents(base), dict(kwargs.get("env") or os.environ)))
+
+
+@pytest.mark.process("real git committing the skill_clone fixture and listing its commit's tree")
+def test_the_skill_clone_fixtures_commit_holds_no_symlink_whose_target_leaves_its_repository(tmp_path, monkeypatch):
+    skill, _ = skill_clone(tmp_path, monkeypatch, "run_conductor_no_outward_link", {"SKILL.md": "# the procedure\n"})
+    listed = subprocess.run(["git", "-C", str(skill), "ls-tree", "-r", "HEAD"], capture_output=True, text=True,
+                            check=True).stdout.splitlines()
+    outward = []
+    for line in listed:
+        mode, _, blob, path = line.split(None, 3)
+        if mode != "120000":
+            continue
+        target = subprocess.run(["git", "-C", str(skill), "cat-file", "blob", blob], capture_output=True, text=True,
+                                check=True).stdout
+        resolved = os.path.normpath(os.path.join(os.path.dirname(path), target))
+        if os.path.isabs(target) or resolved == ".." or resolved.startswith("../"):
+            outward.append((path, target))
+    assert outward == []
 
 
 @pytest.mark.process("real git archive and tar materialising a scratch skill clone's commit into the snapshot")
