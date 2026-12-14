@@ -565,3 +565,20 @@ def test_a_read_with_no_veri_ref_on_origin_returns_the_file_of_origins_veri_runs
     })
 
     assert run_records.read("7", "issue-7-skill-commit", str(tmp_path)) == "abc123\n"
+
+
+def test_a_read_with_both_the_veri_ref_and_the_veri_runs_branch_on_origin_returns_the_file_the_veri_ref_holds(
+        tmp_path, fake_processes, run_records):
+    held = {"text": None}
+
+    def fetch(line, **kw):
+        held["text"] = "from-branch\n" if "refs/heads/veri-runs/7" in line else "from-ref\n"
+        return (0, "", "")
+
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git fetch": fetch,
+        "git show": lambda line, **kw: (0, held["text"], ""),
+    })
+
+    assert run_records.read("7", "issue-7-skill-commit", str(tmp_path)) == "from-ref\n"
