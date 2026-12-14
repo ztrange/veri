@@ -140,3 +140,19 @@ def test_drain_does_not_replay_a_trusted_owed_line_whose_run_is_not_all_digits(
 
     assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
         0, [], [("unlabel", 77, "veri-owed")])
+
+
+def test_drain_replays_an_owners_owed_delete_when_gh_refuses_the_authenticated_login_read(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/veri/runs/77\n"])
+
+    def refused():
+        raise module.github.NoAnswer("", "HTTP 403: Resource not accessible by integration")
+
+    monkeypatch.setattr(module.github, "authenticated_login", refused)
+    monkeypatch.setattr(module.github, "_TRUSTING_LOGIN", {})
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, "git push origin --delete refs/veri/runs/77" in seen["git"].calls, seen["writes"]) == (
+        0, True, [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])
