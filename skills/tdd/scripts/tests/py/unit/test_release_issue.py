@@ -115,6 +115,32 @@ def test_outside_a_cloud_session_a_refused_records_delete_posts_no_owed_comment_
         0, [], 1, True)
 
 
+@pytest.mark.parametrize("push_answer", [(0, "", ""), (1, "", "error: unable to delete 'refs/veri/runs/3284': remote ref does not exist\n")],
+                         ids=["deleted", "absent"])
+def test_in_a_cloud_session_a_records_delete_that_succeeds_or_finds_the_ref_absent_records_nothing_owed(
+        run_cli, monkeypatch, fake_processes, tmp_path, push_answer):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    module = importlib.import_module("veri.release_issue")
+    github = module.github
+    writes_made = []
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: "" if field == "comments" else "taken:main\nparked")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda *args: None)
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body)))
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/veri/runs/3284": push_answer,
+    })
+
+    code, out, err = run_cli(module, ["3284"])
+
+    owed = [w for w in writes_made if w[0] == "comment" or "veri-owed" in w]
+    assert (code, owed, err) == (0, [], "")
+
+
 def test_a_bailed_issue_is_released_the_same_way(release, run_cli):
     release_issue, calls, labels = release
     labels[:] = ["bug", "taken:main", "bailed"]
