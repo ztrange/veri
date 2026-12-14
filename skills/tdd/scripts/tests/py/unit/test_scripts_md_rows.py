@@ -38,6 +38,7 @@ UNCATALOGUED = frozenset(
     "leaf-timeout.sh",
     "ledger-steps.sh",
     "no-product-caller.sh",
+    "owed-ops.sh",
     "parallel-conductors.sh",
     "preserve-attempt.sh",
     "production-frozen.sh",
