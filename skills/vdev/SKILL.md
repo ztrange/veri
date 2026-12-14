@@ -286,9 +286,11 @@ page, never `gh issue view` and never the whole comment thread), the committed l
   **Every finding is blocking or a PR-body line.** Each finding your review of a ✅ Done run
   makes is one of two things. **Blocking**, fixed on the PR's branch before merge: a criterion
   with no test that goes red when its behaviour is removed; a behaviour failure or regression;
-  a surviving mutant in a guard, an exit-code path, or data-deleting or data-overwriting code;
+  a surviving mutant in a guard, an exit-code path, or data-deleting or data-overwriting code
+  that the PR wrote;
   a doc miss (next paragraph). **Otherwise**, a line appended to the PR's existing body (read the body, add the line, write it back), never a replacement of the body: the `Closes #<n>` line survives. A review finding is never
   filed as an issue.
+  A surviving mutant in code the PR moved or carried unchanged is not a finding.
 
   **Doc miss.** When the run's PR adds or renames a phase, subcommand, flag or event, the
   review searches for the name in the script's usage string, `SCRIPTS.md`, `REVISE.md`, the
