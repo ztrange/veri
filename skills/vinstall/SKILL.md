@@ -130,5 +130,16 @@ repository for now: on any other repository `cloud-install.sh` exits 2 saying so
    repository; a hold the human states in a session still wins. Say why: a cloud session runs in auto
    mode, whose classifier reads `CLAUDE.md` and the human's messages, not skills (ADR-0044), so a
    grant only a skill states leaves every merge waiting on the human.
+
+   Beside the `## Merging` section, print the `## Force-pushing working branches` section the operator
+   commits to the repository's root `CLAUDE.md`, stating the owner's standing grant: any Claude Code
+   session in this repository may force-push a working branch it or veri created for its own work (a
+   run's `tdd/<n>-<slug>` branch, the session's own development branch) when the work needs it, without
+   the human saying so in that session; only with `--force-with-lease=<branch>:<sha>`, pinned to a sha
+   it read and naming the destination ref; never a bare `--force` or bare `--force-with-lease`, never
+   `main` or another default branch, never a branch it did not create, never in another repository; a
+   hold the human states in a session still wins. Say why: a cloud session runs in auto mode, whose
+   classifier reads `CLAUDE.md` and the human's messages, not skills, so a grant only a skill states
+   leaves every force-push waiting on the human.
 3. Then run `/vready`'s readiness check through a subagent, briefed as `## Checking readiness` says,
    whatever `cloud-install.sh` changed, and report its answer.
