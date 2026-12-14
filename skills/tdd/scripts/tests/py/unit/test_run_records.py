@@ -554,3 +554,14 @@ def test_in_a_cloud_session_a_refused_push_of_the_records_commit_is_one_stderr_l
 
     err = capsys.readouterr().err.splitlines()
     assert (len(err), "refs/heads/veri-runs/7" in "".join(err)) == (1, True)
+
+
+def test_a_read_with_no_veri_ref_on_origin_returns_the_file_of_origins_veri_runs_branch(
+        tmp_path, fake_processes, run_records):
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git fetch": lambda line, **kw: (0, "", "") if "veri-runs/7" in line else (128, "", "fatal: couldn't find remote ref\n"),
+        "git show": (0, "abc123\n", ""),
+    })
+
+    assert run_records.read("7", "issue-7-skill-commit", str(tmp_path)) == "abc123\n"
