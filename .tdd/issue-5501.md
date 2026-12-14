@@ -1,6 +1,6 @@
 # Plan for #5501 — PRD 054.1: the run record, published
 
-- [ ] The commit `run_records.commit` builds for issue `<n>` holds `.tdd/metrics.json`, the object `metrics.sh <n> --json` builds from the events that commit carries (RR1) ⟦criterion 2⟧
+- [x] The commit `run_records.commit` builds for issue `<n>` holds `.tdd/metrics.json`, the object `metrics.sh <n> --json` builds from the events that commit carries (RR1) ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] When the metrics object cannot be built from the carried events, the commit `run_records.commit` builds leaves `.tdd/metrics.json` out, one stderr line names why, and the push of `refs/veri/runs/<n>` goes on (RR1) ⟦criterion 2⟧
 - [ ] A `tree_audit` test reads every file under `.github/workflows/` and is named `test_no_workflow_runs_on_a_push_to_a_veri_ref` and fails when a workflow's `on` holds `push` with neither a `branches` nor a `tags` filter, or with a `branches` or `tags` pattern matching a name starting `veri/`; the current workflows already pass it, no production change (RR2) ⟦criterion 3⟧
 - [ ] The workflow push-filter test is watched to fail on a `push:` with no filter, probe `.github/workflows/ci.yml` `branches: [main]` → `{}` on `test_no_workflow_runs_on_a_push_to_a_veri_ref` ⟦go-red⟧ ⟦criterion 3⟧

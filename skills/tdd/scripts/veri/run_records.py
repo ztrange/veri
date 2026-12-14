@@ -260,6 +260,18 @@ def records(run, issue):
     return found
 
 
+def _metrics_json(found, run, issue):
+    """The `metrics.sh <issue> --json` object of the events in <found>, as bytes."""
+    import metrics
+    with tempfile.TemporaryDirectory() as elsewhere:
+        journal = os.path.join(elsewhere, "events.jsonl")
+        with open(journal, "wb") as f:
+            f.write(found.get("events.jsonl", b""))
+        ledger = run_dir.ledger(run, issue)
+        figures = metrics.as_json(metrics.fold(issue, journal, ledger, run=None))
+    return json.dumps(figures).encode()
+
+
 def _out(*args, cwd, data=None, env=None):
     done = git.git(*args, cwd=cwd, input=data, capture_output=True,
                    env=None if env is None else {**os.environ, **env})
@@ -272,7 +284,9 @@ def commit(run, issue):
     """The commit (no parent, on no branch) holding <run>'s records for <issue> under `.tdd/`; GitFailed on a git
     error."""
     entries = []
-    for name, content in sorted(records(run, issue).items()):
+    found = records(run, issue)
+    found["metrics.json"] = _metrics_json(found, run, issue)
+    for name, content in sorted(found.items()):
         blob = _out("hash-object", "-w", "--stdin", cwd=run, data=content)
         entries.append("100644 blob %s\t%s\n" % (blob, name))
     inner = _out("mktree", cwd=run, data="".join(entries).encode())

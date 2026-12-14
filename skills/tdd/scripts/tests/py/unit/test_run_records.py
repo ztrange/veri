@@ -343,3 +343,22 @@ def test_a_records_push_and_fetch_that_never_answer_end_after_veri_git_network_t
 
     assert (len(pushed), "VERI_GIT_NETWORK_TIMEOUT" in "".join(pushed), read, len(fetched),
             "VERI_GIT_NETWORK_TIMEOUT" in "".join(fetched)) == (1, True, None, 1, True)
+
+
+def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as_metrics_json_rr1(tmp_path, fake_processes,
+                                                                                                  run_records):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    fake = fake_processes.answers({
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+    })
+
+    run_records.commit(str(tmp_path), "7")
+
+    listed = next(kwargs["input"].decode() for argv, kwargs in fake.seen
+                  if argv[1:2] == ["mktree"] and b"events.jsonl" in (kwargs.get("input") or b""))
+    blobs = [kwargs["input"] for argv, kwargs in fake.seen if argv[1:2] == ["hash-object"]]
+    metrics = [json.loads(b) for b in blobs if b.lstrip().startswith(b"{") and b'"total"' in b]
+    assert ("metrics.json" in listed, len(metrics)) == (True, 1)
