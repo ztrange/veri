@@ -350,10 +350,14 @@ def delete(issue, cwd):
     after VERI_GIT_NETWORK_TIMEOUT seconds; None when deleted, absent on origin, or there is no origin;
     else the reason, one line; a refused branch delete is recorded owed on the issue. Never raises."""
     failed = delete_ref(issue, cwd)
-    if delete_branch(issue, cwd):
+    refused = delete_branch(issue, cwd)
+    if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         import github
         github.gh_comment_post(issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % issue))
         github.gh_issue_add_label(issue, "veri-owed")
+    elif refused:
+        import sys
+        sys.stderr.write("run_records: refs/heads/veri-runs/%s not deleted on origin: %s\n" % (issue, refused))
     return failed
 
 
