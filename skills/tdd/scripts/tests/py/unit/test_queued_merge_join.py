@@ -647,3 +647,20 @@ def test_a_joins_cleanup_deletes_origins_run_records_branch_veri_runs_7_along_wi
 
     deleted = [c for c in world.calls if "--delete" in c and "veri-runs/" in c]
     assert (code, deleted) == (0, ["git -C %s push origin --delete refs/heads/veri-runs/7" % world.wt]), err
+
+
+def test_5494_a_cloud_joins_cleanup_records_a_refused_delete_of_branch_veri_runs_7_owed_on_issue_7_with_the_label(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    import github
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    writes = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    refused = (1, "", "remote: Write access not permitted through this proxy\n")
+    world = World(tmp_path, extra={"git -C <wt> push origin --delete refs/heads/veri-runs/7": refused}).install(
+        fake_processes, monkeypatch)
+
+    join(run_cli, world)
+
+    assert writes == [("comment", "7", "veri-owed: delete refs/heads/veri-runs/7"), ("label", "7", "veri-owed")]
