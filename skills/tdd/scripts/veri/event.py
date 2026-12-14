@@ -295,6 +295,12 @@ def replace_run_record(top, issue, ts):
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
     if not branch_name(top).startswith("tdd/%s-" % issue):
         return
+    try:
+        with open(recorded) as handle:
+            if ts - int(handle.read().strip()) < 60:
+                return
+    except (OSError, ValueError):
+        pass
     import run_records
     run_records.push(top, issue)
     with open(recorded, "w") as handle:
