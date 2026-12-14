@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5501
 
-Wall time for the issue: 648 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 123 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 6 of 7 planned.
-Outcome: the run bailed — ci-red, a process failure.
+Steps done: 7 of 7 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5513.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.29 over 132 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $9.58 over 135 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 84883 tokens, largest 108612 tokens
 Conductor context: first turn 84883 tokens, largest 133798 tokens
@@ -14,7 +14,7 @@ Conductor context: first turn 134233 tokens, largest 162079 tokens
 Conductor context: first turn 84883 tokens, largest 119470 tokens
 Conductor context: first turn 84884 tokens, largest 124683 tokens
 Conductor context: first turn 84884 tokens, largest 150339 tokens
-Conductor context: first turn 84883 tokens, largest 123979 tokens
+Conductor context: first turn 84883 tokens, largest 125398 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -145,34 +145,36 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 122 | $0.03 | 149655 |
 | 123 | $0.03 | 149990 |
 | 124 | $0.03 | 150339 |
-| 125 | $0.50 | 84883 |
-| 126 | $0.03 | 86274 |
+| 125 | $0.51 | 84883 |
+| 126 | $0.04 | 86274 |
 | 127 | $0.05 | 90117 |
-| 128 | $0.09 | 98791 |
+| 128 | $0.10 | 98791 |
 | 129 | $0.03 | 99942 |
-| 130 | $0.02 | 100507 |
+| 130 | $0.04 | 100507 |
 | 131 | $0.04 | 103035 |
-| 132 | $0.03 | 104391 |
-| 133 | $0.03 | 104916 |
+| 132 | $0.04 | 104391 |
+| 133 | $0.04 | 104916 |
 | 134 | $0.03 | 105569 |
 | 135 | $0.03 | 106164 |
-| 136 | $0.02 | 106343 |
-| 137 | $0.03 | 106968 |
+| 136 | $0.03 | 106343 |
+| 137 | $0.04 | 106968 |
 | 138 | $0.03 | 107548 |
-| 139 | $0.03 | 108090 |
+| 139 | $0.04 | 108090 |
 | 140 | $0.03 | 108567 |
 | 141 | $0.03 | 109244 |
-| 142 | $0.02 | 109599 |
+| 142 | $0.04 | 109599 |
 | 143 | $0.03 | 110491 |
-| 144 | $0.05 | 113368 |
+| 144 | $0.06 | 113368 |
 | 145 | $0.03 | 113719 |
 | 146 | $0.03 | 114025 |
-| 147 | $0.03 | 115082 |
-| 148 | $0.05 | 118071 |
+| 147 | $0.04 | 115082 |
+| 148 | $0.06 | 118071 |
 | 149 | $0.03 | 118694 |
-| 150 | $0.05 | 121833 |
+| 150 | $0.06 | 121833 |
 | 151 | $0.03 | 122275 |
-| 152 | $0.04 | 123979 |
+| 152 | $0.05 | 123979 |
+| 153 | $0.04 | 125146 |
+| 154 | $0.04 | 125398 |
 
 #### Conductor comments, by family
 
@@ -197,7 +199,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 137 | 8.64 |
+| between | 139 | 8.92 |
 | preflight | 2 | 0.07 |
 | plan | 2 | 0.08 |
 | push | 2 | 0.09 |
@@ -206,6 +208,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | verify-pin | 1 | 0.03 |
 | rebase | 2 | 0.08 |
 | develop-green | 1 | 0.03 |
+| untimed | 1 | 0.00 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -213,19 +216,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 6 | 0 | 0 | 0 | 62 | 51 | 6 | 12 | 6959 | 6609 | 28050 | 0.14 |
+| contradiction | 7 | 0 | 0 | 0 | 68 | 56 | 7 | 14 | 7616 | 7258 | 33279 | 0.16 |
 | plan | 1 | 1 | 0 | 0 | 16 | 15 | 4 | 8 | 1827 | 106633 | 38294 | 0.12 |
 | red | 7 | 3 | 0 | 0 | 276 | 102 | 42 | 82 | 13717 | 868280 | 152580 | 0.61 |
 | green | 15 | 3 | 4 | 0 | 835 | 176 | 85 | 168 | 23655 | 1926385 | 244684 | 1.33 |
 | exhausted | 1 | 0 | 0 | 0 | 9 | 7 | 3 | 6 | 801 | 48086 | 17174 | 0.11 |
-| refactor | 2 | 0 | 0 | 0 | 9 | 4 | 4 | 8 | 403 | 58225 | 37028 | 0.10 |
+| refactor | 3 | 0 | 0 | 0 | 13 | 6 | 6 | 12 | 666 | 81375 | 61130 | 0.17 |
 | pin | 1 | 1 | 0 | 0 | 11 | 8 | 4 | 6 | 991 | 48717 | 16874 | 0.06 |
 | prose | 4 | 0 | 0 | 0 | 39 | 31 | 4 | 8 | 4876 | 15823 | 34291 | 0.14 |
 | skill-edit | 2 | 0 | 0 | 0 | 42 | 31 | 10 | 20 | 4402 | 240552 | 59162 | 0.22 |
 | trace-rows | 2 | 0 | 0 | 0 | 43 | 39 | 16 | 30 | 4726 | 296968 | 40128 | 0.18 |
 | test-quality | 1 | 0 | 0 | 0 | 15 | 12 | 4 | 6 | 1485 | 42906 | 24866 | 0.08 |
 | diff | 2 | 1 | 0 | 0 | 103 | 23 | 10 | 18 | 2981 | 170478 | 36521 | 0.14 |
-| branch | 1 | 1 | 0 | 0 | 50 | 11 | 5 | 8 | 1206 | 70430 | 19805 | 0.07 |
+| branch | 2 | 2 | 0 | 0 | 127 | 24 | 10 | 18 | 2637 | 167146 | 41451 | 0.15 |
 
 #### REJECT outcomes
 
@@ -237,8 +240,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 16 | 10 | 4 | 0 | 713 | 197 | 89 | 172 | 24286 | 1821223 | 273707 | 1.11 |
-| developer | claude-sonnet-5-5 | 10 | 0 | 0 | 0 | 282 | 116 | 50 | 92 | 16512 | 955519 | 200961 | 0.76 |
+| verifier | claude-sonnet-5-5 | 17 | 11 | 4 | 0 | 790 | 210 | 94 | 182 | 25717 | 1917939 | 295353 | 1.19 |
+| developer | claude-sonnet-5-5 | 11 | 0 | 0 | 0 | 286 | 118 | 52 | 96 | 16775 | 978669 | 225063 | 0.83 |
 | developer | claude-opus-5-5 | 7 | 0 | 0 | 0 | 372 | 84 | 38 | 76 | 10994 | 860366 | 153286 | 0.92 |
 
 #### Revise-green, by model
@@ -253,8 +256,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | contradiction | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 108 | 0.25 |
-| green | 1344 | 2.09 | 159 | 0.16 |
+| red | 0 | 0.00 | 29 | 0.10 |
+| green | 1344 | 2.09 | 0 | 0.00 |
 | exhausted | 0 | 0.00 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 11 | 0.06 |
@@ -274,7 +277,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A `tree_audit` test reads every file under `.github/workflows/` and is named `test_no_workflow_runs_on_a_push_to_a_veri_ref` and fails when a workflow's `on` holds `push` with neither a `branches` nor a `tags` filter, or with a `branches` or `tags` pattern matching a name starting `veri/`; the current workflows already pass it, no production change (RR2) ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 11 | 20 | 3846 | 201853 | 37963 | 0.15 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | ⟦skill-edit⟧ `skills/tdd/PUBLISHED.md` lists the run record, origin's `refs/veri/runs/<n>`, as a fourth published record (its tree's files, `.tdd/metrics.json` among them, when it is replaced and deleted, how a reader fetches it, files only ever added) and names every other `refs/veri/` ref private, graded by the issue's `## Requirements` rows; pin file `skills/tdd/scripts/tests/py/unit/test_published_md.py` ⟦criterion 1⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 12 | 4 | 6 | 1485 | 42906 | 24866 | 0.08 | 137 | unknown | unknown | unknown |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_run_records.py::test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as_metrics_json_rr1: it only checks that one blob with a "total" key exists, not that its contents are the object `metrics.sh 7 --json` builds, so a commit with the wrong issue's or empty figures would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 23 | 10 | 18 | 2981 | 170478 | 36521 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
-| fix the CI failure: make test — FAILED test_veri_interface_index.py::test_the_only_import_cycles_are_the_known_ones (new metrics<->run_records cycle), test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (run_records -> metrics), test_events_jsonl_openers.py::test_no_module_but_event_and_event_log_opens_events_jsonl (run_records.py opens events.jsonl), test_fast_tier_guard.py two cases (test_workflow_push_filters_tree_audit.py guard-clean, outside the tier) ⟦ci-repair⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 45 | 24 | 46 | 5975 | 465617 | 83018 | 0.31 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the CI failure: make test — FAILED test_veri_interface_index.py::test_the_only_import_cycles_are_the_known_ones (new metrics<->run_records cycle), test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (run_records -> metrics), test_events_jsonl_openers.py::test_no_module_but_event_and_event_log_opens_events_jsonl (run_records.py opens events.jsonl), test_fast_tier_guard.py two cases (test_workflow_push_filters_tree_audit.py guard-clean, outside the tier) ⟦ci-repair⟧ ⟦criterion 1⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 47 | 26 | 50 | 6238 | 488767 | 107120 | 0.38 | -3495 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -284,6 +287,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | The commit `run_records.commit` builds for issue `<n>` holds `.tdd/metrics.json`, the object `metrics.sh <n> --json` builds from the events that commit carries (RR1) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.05 |
 | When the metrics object cannot be built from the carried events, the commit `run_records.commit` builds leaves `.tdd/metrics.json` out, one stderr line names why, and the push of `refs/veri/runs/<n>` goes on (RR1) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.05 |
+| fix the CI failure: make test — FAILED test_veri_interface_index.py::test_the_only_import_cycles_are_the_known_ones (new metrics<->run_records cycle), test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (run_records -> metrics), test_events_jsonl_openers.py::test_no_module_but_event_and_event_log_opens_events_jsonl (run_records.py opens events.jsonl), test_fast_tier_guard.py two cases (test_workflow_push_filters_tree_audit.py guard-clean, outside the tier) ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.07 |
 
 #### Structural pass
 
@@ -295,7 +299,8 @@ Stopped: nothing-structural
 | --- | ---: | ---: | ---: | --- |
 | The commit `run_records.commit` builds for issue `<n>` holds `.tdd/metrics.json`, the object `metrics.sh <n> --json` builds from the events that commit carries (RR1) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | When the metrics object cannot be built from the carried events, the commit `run_records.commit` builds leaves `.tdd/metrics.json` out, one stderr line names why, and the push of `refs/veri/runs/<n>` goes on (RR1) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
+| fix the CI failure: make test — FAILED test_veri_interface_index.py::test_the_only_import_cycles_are_the_known_ones (new metrics<->run_records cycle), test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (run_records -> metrics), test_events_jsonl_openers.py::test_no_module_but_event_and_event_log_opens_events_jsonl (run_records.py opens events.jsonl), test_fast_tier_guard.py two cases (test_workflow_push_filters_tree_audit.py guard-clean, outside the tier) ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 4 | ? | ? | nothing-left 3, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
@@ -309,13 +314,13 @@ Stopped: nothing-structural
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 5 | 1 | 0 | 0 | 0 | 479 |
-| baseline | 6 | 5 | 1 | 0 | 0 | 0 | 309 |
-| rebase | 8 | 1 | 0 | 0 | 7 | 0 | 2 |
-| push | 16 | 16 | 0 | 0 | 0 | 0 | 29 |
+| preflight | 7 | 6 | 1 | 0 | 0 | 0 | 572 |
+| baseline | 7 | 6 | 1 | 0 | 0 | 0 | 377 |
+| rebase | 11 | 1 | 0 | 0 | 10 | 0 | 3 |
+| push | 18 | 18 | 0 | 0 | 0 | 0 | 35 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 10 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 39 |
+| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 83 |
 | ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | ci-wait | 2 | 0 | 2 | 0 | 0 | 0 | 681 |
 
@@ -323,7 +328,7 @@ Stopped: nothing-structural
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 270 | 532 | 93123 | 12223685 | 1062754 | 12.58 (estimate) |
+| total | 309 | 608 | 107107 | 15504354 | 1216546 | 13.03 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -343,9 +348,9 @@ Green rejects by check: 4 4, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 10 | 62341 | 22432 | 20 |
-| verifier | claude-sonnet-5-5 | 16 | 194212 | 153979 | 32 |
-| developer | claude-sonnet-5-5 | 11 | 185571 | 53730 | 22 |
+| grader | claude-sonnet-5-5 | 11 | 67570 | 23081 | 22 |
+| verifier | claude-sonnet-5-5 | 17 | 207584 | 159949 | 34 |
+| developer | claude-sonnet-5-5 | 12 | 208721 | 53730 | 24 |
 | developer | claude-opus-5-5 | 5 | 88278 | 17763 | 10 |
 | author | claude-sonnet-5-5 | 2 | 47448 | 5967 | 4 |
 
