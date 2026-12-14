@@ -213,3 +213,21 @@ def test_drain_replays_an_unanswered_owed_move_by_pushing_the_branch_to_the_run_
             any("--delete" in call and "veri-runs/77" in call for call in pushes),
             seen["writes"]) == (
         0, True, True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_counts_a_replayed_move_of_a_branch_origin_no_longer_has_as_done(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
+    seen["git"] = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin refs/heads/veri-runs/77:refs/veri/runs/77":
+            (1, "", "error: src refspec refs/heads/veri-runs/77 does not match any\n"),
+        "git push origin --delete refs/heads/veri-runs/77":
+            (1, "", "error: unable to delete 'veri-runs/77': remote ref does not exist\n"),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"]) == (
+        0, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
