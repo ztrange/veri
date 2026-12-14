@@ -1,5 +1,6 @@
 """In-process cases for owed-ops.sh: replays the operations a cloud session recorded owed."""
 import importlib
+import json
 
 
 def test_no_verb_or_a_verb_other_than_drain_prints_the_usage_line_exits_2_and_calls_neither_gh_nor_git(
@@ -11,3 +12,38 @@ def test_no_verb_or_a_verb_other_than_drain_prints_the_usage_line_exits_2_and_ca
 
     assert ([(code, out, "usage: owed-ops.sh drain" in err) for code, out, err in results], fake.calls) == (
         [(2, "", True), (2, "", True)], [])
+
+
+def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", "")):
+    """veri.owed_ops with gh faked: issue 77, closed and labelled veri-owed, holds <comments>; origin answers <push>."""
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, seen = module.github, {"listed": [], "writes": []}
+
+    def listed(*args):
+        seen["listed"].append(args)
+        return json.dumps([{"number": 77, "state": "CLOSED"}])
+
+    monkeypatch.setattr(github, "gh_issue_list", listed)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [{"body": body} for body in comments])
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen["writes"].append(("comment", number, body)))
+    monkeypatch.setattr(github, "gh_issue_remove_label",
+                        lambda number, label: seen["writes"].append(("unlabel", number, label)))
+    seen["git"] = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/veri/runs/77": push,
+    })
+    return module, seen
+
+
+def test_drain_replays_an_unanswered_owed_delete_on_a_closed_issue_answers_it_and_removes_the_label(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["### ⛔ Bailed — green", "veri-owed: delete refs/veri/runs/77\n"])
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert code == 0
+    assert all("--label" in args and "veri-owed" in args and "--state" in args and "all" in args
+               for args in seen["listed"]) and seen["listed"]
+    assert "git push origin --delete refs/veri/runs/77" in seen["git"].calls
+    assert seen["writes"] == [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")]
