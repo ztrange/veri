@@ -1,0 +1,4 @@
+# Plan for #5477 — PRD 052.2: a refactor-kind Move runs without Cover
+
+- [ ] `skills/tdd/REFACTOR-KIND.md` takes the issue's reworded PL24 and PL27 rows and its new PL285 row up to its `Otherwise` sentence: a step whose named refactoring is Move runs its transform first and, when `git diff --color-moved` over the transform's diff shows every changed production line as a moved line, save import lines and references to the moved name at its call sites, runs Transform → Verify with no cover leaf; regraded ⟦skill-edit⟧ ⟦criterion 1⟧
+- [ ] `skills/tdd/REFACTOR-KIND.md` takes the rest of the issue's PL285 row: when that check fails, the transform is reset with `git reset --hard <base-sha>` and the step runs Cover → Transform → Verify as every other refactoring step does; regraded ⟦skill-edit⟧ ⟦criterion 2⟧
