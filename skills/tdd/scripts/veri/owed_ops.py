@@ -16,6 +16,15 @@ DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
 
+def _replay(number, operation, replay, issue):
+    refused = replay(issue, ".")
+    if refused:
+        sys.stderr.write("owed-ops.sh: #%s %s not replayed: %s\n" % (number, operation, refused))
+        return False
+    github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
+    return True
+
+
 def _drain(number):
     pending, moves = [], []
     for comment in github.issue_comments(number):
@@ -28,22 +37,9 @@ def _drain(number):
             pending.append(owed.group(1))
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [issue for issue in pending if issue != answered.group(1)]
-    failed = False
-    for issue in pending:
-        operation = "delete %s" % run_records.ref(issue)
-        refused = run_records.delete(issue, ".")
-        if refused:
-            sys.stderr.write("owed-ops.sh: #%s %s not replayed: %s\n" % (number, operation, refused))
-            failed = True
-        else:
-            github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
-    for operation, issue in moves:
-        refused = run_records.move(issue, ".")
-        if refused:
-            sys.stderr.write("owed-ops.sh: #%s %s not replayed: %s\n" % (number, operation, refused))
-            failed = True
-        else:
-            github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
+    results = [_replay(number, "delete %s" % run_records.ref(issue), run_records.delete, issue) for issue in pending]
+    results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
+    failed = not all(results)
     if not failed:
         github.gh_issue_remove_label(number, LABEL)
     return failed
