@@ -301,6 +301,22 @@ def test_once_every_joined_pull_request_reads_merged_deletes_each_runs_origin_br
     assert (code, removed) == (0, ["refs/heads/veri-runs/11", "refs/heads/veri-runs/12"]), err
 
 
+def test_5494_a_cloud_cleanups_refused_delete_of_branch_veri_runs_n_records_it_owed_on_issue_n_with_the_label(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    writes = []
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    refused = (1, "remote: Write access not permitted through this proxy\n")
+    joined_world(monkeypatch, tmp_path, pushes={"refs/heads/veri-runs/11": refused})
+
+    run_cli(stack_recover, [])
+
+    assert writes == [("comment", "11", "veri-owed: delete refs/heads/veri-runs/11"), ("label", "11", "veri-owed")]
+
+
 @pytest.mark.parametrize("exit", [2, 3])
 def test_stack_pr_sh_exiting_2_or_3_exits_2_naming_it_printing_nothing_the_pushes_and_deletes_kept(
         monkeypatch, tmp_path, run_cli, stack_recover, exit):

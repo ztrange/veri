@@ -157,6 +157,9 @@ def _cleaned(tip, joins):
         refs += [(run_records.ref(run_issue), []), ("refs/heads/veri-runs/%s" % run_issue, [])] if run_issue else []
         for ref, lease in refs:
             run = git.network("push", *lease, "origin", "--delete", ref, cwd=".")
+            if run.returncode and ref == "refs/heads/veri-runs/%s" % run_issue:
+                github.gh_comment_post(run_issue, github.published("veri-owed: delete %s" % ref))
+                github.gh_issue_add_label(run_issue, "veri-owed")
             if run.returncode and "remote ref does not exist" not in (run.stderr or ""):
                 failed.append("the delete of origin's %s failed (exit %d): %s" % (
                     ref, run.returncode, " ".join((run.stderr or "").split())))
