@@ -814,6 +814,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `issue_thread`: what the conductor reads of an issue's thread and its run's journal after the run: `closed(issue)`, whether the run has a standing end mark; `verdict_posted(issue)`, whether a trusted `### ✅ Done` or `### ⏸ Parked` comment was posted since `last_resume(issue)`, the `ts` of the run's latest `resume` event, each comment dated by `posted_at(comment)`; `run_worktree(issue)`, the run's directory.
 - `invisible-work.sh`: sweep for work not visible on its issue. A local branch not on origin is skipped only when its tip equals the head sha of a MERGED or CLOSED PR that used its name; otherwise it is reported under invariant 1, a reused name included.
 - `issue-decisions.sh`: the decisions on an issue, oldest first, each marked `owner:` or `judge:`; a stranger's comment and veri's own are never one.
+- `owed-ops.sh`: replay, from a machine with full push rights, the operations a cloud session recorded owed on their issues (`drain`); only trusted comments count.
 - `park-decision.sh`: the owner's answer to a park: the trusted comments after an issue's newest parked comment.
 - `park-issue.sh`: park an issue with its cause and unblock.
 - `parked-issues.sh`: list the parked issues, each with its blockers' state and whether its park's question is still unanswered.
