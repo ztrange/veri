@@ -890,6 +890,27 @@ def test_4079_queued_merge_deletes_refs_veri_runs_n_on_origin_once_the_pr_reads_
     assert any(line.endswith("push origin --delete refs/veri/runs/4079") for line in calls) is deleted
 
 
+def test_5494_queued_merge_cleanup_after_a_confirmed_merge_deletes_origins_branch_veri_runs_n_along_with_refs_veri_runs_n(
+        fake_processes, run_cli, tmp_path):
+    branch = "tdd/5494-cloud-records"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    calls = []
+
+    def spied(answer):
+        def wrapped(line, **kwargs):
+            calls.append(line)
+            return answer(line.replace(branch, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(spied, merged=json.dumps({"merged": True, "merge_commit_sha": "fedcba9"}))
+
+    run_cli(queued_merge, [PR, str(worktree), branch, "the capability"],
+            env={"VERI_MERGE_SETTLE_READS": "2", "VERI_MERGE_SETTLE_SLEEP": "0"})
+
+    assert any(line.endswith("push origin --delete refs/heads/veri-runs/5494") for line in calls)
+
+
 def test_2886_queued_merge_on_a_pr_with_no_checks_whose_rebase_leaves_head_unchanged_merges_without_running_the_full_test_command(
         fake_processes, run_cli):
     def unmoved(answer):

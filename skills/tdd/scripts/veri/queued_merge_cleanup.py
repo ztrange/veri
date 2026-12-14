@@ -120,6 +120,7 @@ def cleanup(pid, pr, pull, worktree, branch, message):
         if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
             common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
             failed.append("run records delete")
+        common.network_git(worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
     common.step(failed, "local branch delete", clone, "branch", "-D", branch)
     if common.release(pid, scripts, clone):
