@@ -12,6 +12,7 @@ USAGE = "usage: owed-ops.sh drain\n"
 LABEL = "veri-owed"
 BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete refs/veri/runs/(\d+)$")
+WELL_FORMED = re.compile(r"(tag \S+ \S+|delete refs/veri/runs/\d+)$")
 DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
@@ -53,6 +54,9 @@ def _drain(number):
 
 
 def _record(issue, operation, message=""):
+    if not WELL_FORMED.match(operation):
+        sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
+        return 2
     github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
     github.gh_label_ensure(LABEL)
     github.gh_issue_add_label(issue, LABEL)

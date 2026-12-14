@@ -338,3 +338,20 @@ def test_record_with_a_message_file_posts_its_text_on_the_lines_after_the_owed_l
 
     assert (code, [(n, b.split("\n", 1)[0], b.split("\n", 1)[1:]) for n, b in posted]) == (
         0, [(77, "veri-owed: " + operation, ["Release v1.2\n\nfixes the thing\n"])])
+
+
+def test_record_with_a_malformed_operation_exits_2_naming_it_on_stderr_and_makes_no_gh_call(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, calls = module.github, []
+    for name in ("gh_comment_post", "gh_label_ensure", "gh_issue_add_label"):
+        monkeypatch.setattr(github, name, lambda *args, _name=name: calls.append(_name))
+    sha = "a" * 40
+    malformed = ["rename v1.2 " + sha, "tag v1.2", "tag v1.2 %s extra" % sha, "delete refs/veri/runs/77x",
+                 "delete refs/heads/main extra", "delete"]
+
+    results = [run_cli(module, ["record", "77", operation]) for operation in malformed]
+
+    assert ([(code, out, operation in err) for (code, out, err), operation in zip(results, malformed, strict=True)], calls) == (
+        [(2, "", True)] * len(malformed), [])

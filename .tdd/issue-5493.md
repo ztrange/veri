@@ -2,7 +2,7 @@
 
 - [x] `owed-ops.sh record <issue> <operation>` with a well-formed operation (`tag <name> <sha>`, `delete refs/heads/<branch>` or `delete refs/veri/runs/<n>`) posts a comment on `<issue>` whose first line is `veri-owed: <operation>`, ensures the `veri-owed` label exists and adds it to `<issue>`, and exits 0 ⟦criterion 3⟧
 - [x] `owed-ops.sh record <issue> <operation> <message-file>` posts the comment with the message file's text on the lines after its `veri-owed: <operation>` first line, so `drain` reads it as that operation's message ⟦criterion 3⟧
-- [ ] `owed-ops.sh record` with a malformed operation (an unknown verb, a missing or extra field, a `refs/veri/runs/` run that is not all digits) exits 2 naming it on stderr and makes no `gh` call ⟦criterion 3⟧
+- [x] `owed-ops.sh record` with a malformed operation (an unknown verb, a missing or extra field, a `refs/veri/runs/` run that is not all digits) exits 2 naming it on stderr and makes no `gh` call ⟦criterion 3⟧ ⟂ refactor pending
 - [ ] `owed-ops.sh record` on a well-formed operation exits 2 with one stderr line when `gh` gives no answer to the comment post or the label write ⟦criterion 3⟧
 - [ ] `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧
 - [ ] `owed-ops.sh drain` counts an owed `tag <name> <sha>` that origin already holds on the same `<sha>` as done: it pushes nothing and answers it with `veri-owed-done: tag <name> <sha>` ⟦criterion 1⟧
