@@ -1,6 +1,7 @@
 """owed-ops.sh's work, run in-process: replays the operations a cloud session recorded owed."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
+import os
 import re
 import sys
 
@@ -39,6 +40,9 @@ def _drain(number):
 def main(argv):
     if argv != ["drain"]:
         sys.stderr.write(USAGE)
+        return 2
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        sys.stderr.write("owed-ops.sh: refused in a cloud session: its GitHub proxy would refuse every replay\n")
         return 2
     failed = [_drain(issue["number"])
               for issue in json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number"))]

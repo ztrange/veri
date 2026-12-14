@@ -106,3 +106,12 @@ def test_drain_exits_2_replaying_nothing_when_gh_does_not_answer_the_listing_or_
         results.append(run_cli(module, ["drain"])[0])
 
     assert (results, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == ([2, 2], [], [])
+
+
+def test_drain_in_a_cloud_session_refuses_with_one_line_exit_2_and_calls_neither_gh_nor_git(run_cli, fake_processes):
+    fake = fake_processes.answers({})
+    module = importlib.import_module("veri.owed_ops")
+
+    code, out, err = run_cli(module, ["drain"], env={"CLAUDE_CODE_REMOTE": "true"})
+
+    assert (code, len(err.splitlines()), "proxy" in err, fake.calls) == (2, 1, True, [])
