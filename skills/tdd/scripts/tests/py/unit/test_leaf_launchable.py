@@ -278,3 +278,12 @@ def test_in_a_cloud_session_with_any_one_token_or_api_key_set_the_sign_in_refusa
     captured = capsys.readouterr()
     assert (code, captured.out, "auth status" in captured.err, "claude setup-token" in captured.err) == (
         2, "", True, False)
+
+
+def test_main_returns_2_naming_the_sign_in_check_when_auth_status_does_not_answer_within_its_limit(
+        capsys, leaf_launchable, fake_processes):
+    from process_fakes import HANGS
+    fake_processes.answers({"stub-claude --version": (0, "", ""), "stub-claude auth status": HANGS}, exact=True)
+    code = leaf_launchable.main([])
+    captured = capsys.readouterr()
+    assert (code, captured.out, "auth status" in captured.err) == (2, "", True)

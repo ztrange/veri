@@ -13,6 +13,7 @@ import run_leaf
 import tunables
 
 USAGE = "usage: leaf-launchable.sh"
+AUTH_STATUS_TIMEOUT = 60  # seconds; `claude auth status` answers in well under one
 
 
 def main(argv):
@@ -40,12 +41,19 @@ def main(argv):
 
 def signed_in(leaf_bin):
     """0 when `<leaf_bin> auth status`, run with this environment plus the `CLAUDE_CODE_OAUTH_TOKEN` a leaf would be
-    given (`run_leaf.cloud_oauth_token`), exits 0 and its JSON reports `loggedIn` true, else 2 saying so on stderr."""
+    given (`run_leaf.cloud_oauth_token`), exits 0 and its JSON reports `loggedIn` true within AUTH_STATUS_TIMEOUT
+    seconds, else 2 saying so on stderr."""
     env = dict(os.environ)
     token = run_leaf.cloud_oauth_token(os.environ)
     if token is not None:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
-    done = subprocess.run([leaf_bin, "auth", "status"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    try:
+        done = subprocess.run([leaf_bin, "auth", "status"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                              timeout=AUTH_STATUS_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        sys.stderr.write("leaf-launchable: `%s auth status` gave no answer within %d s, so whether a leaf of this run"
+                         " would start signed in is unknown.\n" % (leaf_bin, AUTH_STATUS_TIMEOUT))
+        return 2
     try:
         logged_in = json.loads(done.stdout).get("loggedIn") is True
     except (ValueError, AttributeError):
