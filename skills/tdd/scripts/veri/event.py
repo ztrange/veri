@@ -296,7 +296,7 @@ def replace_run_record(top, issue, ts, event=b""):
     if not branch_name(top).startswith("tdd/%s-" % issue):
         return
     try:
-        if event in (b"bail",):
+        if event in (b"bail", b"done"):
             raise ValueError
         with open(recorded) as handle:
             if ts - int(handle.read().strip()) < int(tunables.read("VERI_RUN_RECORDS_INTERVAL", "60")):
