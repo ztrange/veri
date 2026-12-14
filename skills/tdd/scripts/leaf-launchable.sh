@@ -1,8 +1,8 @@
 #!/bin/sh
 # leaf-launchable.sh — preflight's check that a leaf can actually be LAUNCHED: a shim over veri/leaf_launchable.py.
 #
-# It sits beside the `claude auth status` check SKILL.md preflight 0.2 already makes, and is
-# there for the same reason that one gives: every leaf is a `claude -p` subprocess, so a fault
+# It holds preflight step 2's `claude auth status` check (PREFLIGHT.md), and its launch probe is
+# there for the same reason: every leaf is a `claude -p` subprocess, so a fault
 # that makes the binary refuse to start kills each of them at launch — `supervise.sh` exit 1
 # before any work — which is neither a verdict nor a hang and therefore has no bail
 # classification. A conductor cannot tell it from a leaf that failed on its own merits, so it
@@ -19,7 +19,7 @@
 # Once the probe launches, it asks the same binary `claude auth status` and refuses unless the
 # JSON it prints reports "loggedIn": true: a leaf that launches signed out dies at its first turn
 # just as surely as one that cannot launch. It runs with the CLAUDE_CODE_OAUTH_TOKEN a leaf would
-# be given (in a cloud session, VERI_OAUTH_TOKEN's value), and a cloud session holding none of
+# be given (VERI_OAUTH_TOKEN's value when no CLAUDE_CODE_OAUTH_TOKEN is set), and a cloud session holding none of
 # VERI_OAUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY is told to store a
 # `claude setup-token` token as VERI_OAUTH_TOKEN.
 #

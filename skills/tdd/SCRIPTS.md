@@ -94,7 +94,10 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   `PYTEST_LEG_LOCK_WAIT_MARKER` (which `supervise.sh` sets for the leaf) and `SSH_AUTH_SOCK` (the
   reconcile leaf pushes, and over an ssh remote its key is held by an agent; it names a socket, not
   a secret); any other name, `GH_TOKEN`, `GITHUB_TOKEN`, `GIT_SSH_COMMAND` and cloud keys included,
-  is dropped. Tunable: `VERI_LEAF_ENV` (default empty) — space-separated names added to the
+  is dropped. A non-empty `VERI_OAUTH_TOKEN` with no non-empty `CLAUDE_CODE_OAUTH_TOKEN` beside it sets
+  the leaf's `CLAUDE_CODE_OAUTH_TOKEN` to its value, since Claude Code strips that name from every tool
+  shell, the conductor's included, while `VERI_*` names pass; `run-conductor.sh` sets the conductor's the
+  same way (PRD 053). Tunable: `VERI_LEAF_ENV` (default empty) — space-separated names added to the
   allow-list, for a test command that needs one, or a push that needs one of the dropped names,
   which would show as the reconcile leaf's push failing. An item of `VERI_LEAF_ENV` that is not a
   variable name (`A=B`, a glob) adds nothing, and `run-leaf.sh` names it on one stderr line. A name it adds that
