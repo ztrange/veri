@@ -15,6 +15,8 @@ OWED = re.compile(r"veri-owed: delete refs/veri/runs/(\d+)$")
 DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
+DELETE_BRANCH = re.compile(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$")
+
 
 def _replay(number, operation, replay, issue):
     refused = replay(issue, ".")
@@ -26,12 +28,15 @@ def _replay(number, operation, replay, issue):
 
 
 def _drain(number):
-    pending, moves = [], []
+    pending, moves, deletes = [], [], []
     for comment in github.issue_comments(number):
         line = (comment.get("body") or "").split("\n")[0]
         owed, answered, move = OWED.match(line), DONE.match(line), MOVE.match(line)
+        branch = DELETE_BRANCH.match(line)
         bot = (comment.get("user") or {}).get("login") == BOT
-        if move and not bot and github.trusted_comment(comment):
+        if branch and not bot and github.trusted_comment(comment):
+            deletes.append((branch.group(1), branch.group(2)))
+        elif move and not bot and github.trusted_comment(comment):
             moves.append((move.group(1), move.group(2)))
         elif owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
@@ -39,6 +44,7 @@ def _drain(number):
             pending = [issue for issue in pending if issue != answered.group(1)]
     results = [_replay(number, "delete %s" % run_records.ref(issue), run_records.delete, issue) for issue in pending]
     results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
+    results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     failed = not all(results)
     if not failed:
         github.gh_issue_remove_label(number, LABEL)

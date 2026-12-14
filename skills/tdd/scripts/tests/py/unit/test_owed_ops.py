@@ -245,3 +245,16 @@ def test_drain_whose_move_replay_is_refused_posts_no_answer_keeps_the_label_name
     code, out, err = run_cli(module, ["drain"])
 
     assert (code, seen["writes"], "#77" in err, operation in err) == (1, [], True, True)
+
+
+def test_drain_replays_an_unanswered_owed_delete_of_a_run_branch_by_deleting_it_on_origin_and_answering(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "delete refs/heads/veri-runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
+    seen["git"] = fake_processes.answers({"git remote get-url origin": (0, "https://example.invalid/r.git\n", "")},
+                                         default=(0, "", ""))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, "git push origin --delete refs/heads/veri-runs/77" in seen["git"].calls, seen["writes"]) == (
+        0, True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
