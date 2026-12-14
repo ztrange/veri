@@ -10,7 +10,7 @@ origin.
 | The journal | `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` | `event.sh` (`veri/event.py`) | As an event is written whose line carries an issue: one line per such event (see which events never do, below) |
 | The metrics file | `$VERI_HOME/runs/<owner>-<repo>/<issue>.metrics.json`, beside the issue's journal | `event.sh` (`veri/event.py`) | After an `exit`, `step-done`, `bail`, `done` or `stage-end` event of that issue reaches the journal: the whole file rewritten |
 | `report-owed.json` (**optional**) | `.tdd/report-owed.json` in the main working tree, whichever directory `/vreport` runs in | `report.sh --store-owed` (`veri/prd_report.py`) | When `/vreport` stores a PRD's owed answer |
-| The run record | origin's `refs/veri/runs/<n>`, `<n>` the issue number | `push-branch.sh` (through `veri/run_records.py`) | Replaced after each `push-branch.sh` push that exits 0, and after a metrics-rewriting event at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60), a `done` or `bail` always; deleted when the run's branch is merged (see the run record, below) |
+| The run record | origin's `refs/veri/runs/<n>`, `<n>` the issue number | `push-branch.sh` and `event.sh` (through `veri/run_records.py`) | Replaced after each `push-branch.sh` push that exits 0, and after a metrics-rewriting event at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60), a `done` or `bail` always; deleted when the run's branch is merged (see the run record, below) |
 
 ## The journal
 

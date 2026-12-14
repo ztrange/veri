@@ -992,6 +992,35 @@ def test_5502_a_done_while_the_outage_file_names_git_operations_makes_no_push(tm
     assert (code, pushed) == (0, [])
 
 
+def test_5502_a_done_in_a_linked_run_worktree_while_the_main_trees_outage_file_names_git_operations_makes_no_push(
+        tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "42"
+    gitdir.mkdir(parents=True)
+    (main / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+    (main / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (gitdir / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (gitdir / "commondir").write_text("../..\n")
+    (main / ".tdd").mkdir()
+    (main / ".tdd" / "github-outage").write_text("Git down\tGit Operations\t2026-11-16 05:30\t30\n")
+    worktree = main / ".tdd" / "wt" / "42"
+    worktree.mkdir(parents=True)
+    (worktree / ".git").write_text("gitdir: %s\n" % gitdir)
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+
+    code = event.append_at(event.RunPlace(str(worktree), {"issue": "42"}), "done",
+                           ["pr=https://x/pull/1"], ts=1700000000)
+
+    assert (code, pushed) == (0, [])
+
+
 def test_5502_a_done_while_the_outage_file_names_only_pull_requests_replaces_origins_run_record(
         tmp_path, monkeypatch):
     import importlib
