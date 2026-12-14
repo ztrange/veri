@@ -1,8 +1,8 @@
 ### 📊 Metrics — issue 5502
 
-Wall time for the issue: 5527 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 6858 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 18 of 18 planned.
+Steps done: 19 of 19 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5516.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
@@ -171,15 +171,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | contradiction | 6 | 0 | 0 | 0 | 45 | 34 | 6 | 12 | 4760 | 4799 | 31426 | 0.13 |
 | plan | 3 | 1 | 2 | 0 | 62 | 56 | 7 | 14 | 6574 | 196744 | 129009 | 0.41 |
 | diff | 2 | 1 | 0 | 0 | 179 | 33 | 12 | 20 | 2975 | 183208 | 33763 | 0.13 |
-| red | 30 | 10 | 1 | 0 | 1701 | 623 | 201 | 378 | 62554 | 4330300 | 698955 | 2.98 |
-| green | 30 | 10 | 5 | 0 | 3238 | 494 | 182 | 360 | 48702 | 3993369 | 565265 | 2.74 |
-| refactor | 10 | 0 | 0 | 0 | 79 | 59 | 25 | 50 | 3462 | 419662 | 191112 | 0.55 |
+| red | 32 | 11 | 1 | 0 | 1738 | 639 | 207 | 390 | 64949 | 4425451 | 739931 | 3.11 |
+| green | 32 | 11 | 5 | 0 | 3442 | 533 | 200 | 392 | 54010 | 4436713 | 618503 | 2.97 |
+| refactor | 11 | 0 | 0 | 0 | 84 | 62 | 27 | 54 | 3762 | 443302 | 215998 | 0.62 |
 | pin | 8 | 8 | 0 | 0 | 102 | 57 | 19 | 34 | 5682 | 237184 | 130593 | 0.41 |
 | prose | 4 | 0 | 0 | 0 | 46 | 38 | 4 | 8 | 5947 | 15509 | 36676 | 0.15 |
 | skill-edit | 1 | 0 | 0 | 0 | 9 | 7 | 5 | 8 | 1071 | 82733 | 28548 | 0.09 |
 | trace-rows | 1 | 0 | 0 | 0 | 13 | 11 | 6 | 10 | 1355 | 90677 | 21178 | 0.08 |
 | test-quality | 1 | 0 | 0 | 0 | 29 | 27 | 3 | 6 | 1681 | 52275 | 31487 | 0.10 |
-| branch | 1 | 1 | 0 | 0 | 112 | 35 | 6 | 12 | 1478 | 118750 | 20028 | 0.08 |
+| branch | 2 | 2 | 0 | 0 | 195 | 58 | 15 | 30 | 3853 | 326614 | 43387 | 0.18 |
 
 #### REJECT outcomes
 
@@ -193,8 +193,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 40 | 31 | 8 | 0 | 2907 | 568 | 184 | 358 | 53353 | 3683242 | 746260 | 2.77 |
-| developer | claude-sonnet-5-5 | 39 | 0 | 0 | 0 | 1862 | 649 | 221 | 418 | 60695 | 4572511 | 884105 | 3.45 |
+| verifier | claude-sonnet-5-5 | 43 | 34 | 8 | 0 | 3098 | 609 | 201 | 392 | 58033 | 4043605 | 806183 | 3.00 |
+| developer | claude-sonnet-5-5 | 42 | 0 | 0 | 0 | 2000 | 689 | 239 | 450 | 66393 | 4982147 | 966641 | 3.75 |
 | developer | claude-opus-5-5 | 7 | 0 | 0 | 0 | 746 | 178 | 56 | 108 | 20415 | 1366416 | 191025 | 1.25 |
 
 #### Revise-green, by model
@@ -243,6 +243,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A `VERI_RUN_RECORDS_INTERVAL` that is not a whole number of at least 0 (`abc`) has the default 60 used as the interval: a `stage-end` line of issue `<n>` on a `tdd/<n>-<slug>` branch 60 s after the worktree's recorded last replacement, by the injected clock, calls the stubbed `run_records.push` (RR5) ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 68 | 8 | 16 | 2410 | 159294 | 39118 | 0.14 | unknown | unknown | unknown | unknown |  |  | pin |
 | A `VERI_RUN_RECORDS_INTERVAL` that is not a whole number of at least 0 (`abc`) makes no call to the stubbed `run_records.push` for a `stage-end` line of issue `<n>` on a `tdd/<n>-<slug>` branch 59 s after the worktree's recorded last replacement, by the injected clock, as the default 60 decides (RR5) ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 8 | 14 | 2742 | 132231 | 39172 | 0.14 | unknown | unknown | unknown | unknown |  |  | pin |
 | `skills/tdd/PUBLISHED.md` states that the run record, origin's `refs/veri/runs/<n>`, is also replaced after an event that rewrites the metrics file, at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60), a `done` or `bail` always, so it may be up to that long behind the journal, graded by the issue's PB row ⟦skill-edit⟧ ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 27 | 3 | 6 | 1681 | 52275 | 31487 | 0.10 | 83 | unknown | unknown | unknown |  |  | full |
+| fix the CI failure: make test (gates) — FAILED skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py::test_no_module_writes_a_literal_default_for_any_veri_name ({(event.py, VERI_RUN_RECORDS_INTERVAL): [298]}); FAILED skills/tdd/scripts/tests/py/unit/test_tunable_knobs.py::test_4047_every_name_veri_reads_through_read_read_bytes_or_pop_is_a_knob_or_says_why_not (event.py:298 VERI_RUN_RECORDS_INTERVAL); FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (event -> github_outage) ⟦ci-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 58 | 26 | 48 | 8003 | 562135 | 119100 | 0.43 | 762 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -258,6 +259,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | A `done` line of issue `<n>` on a `tdd/<n>-<slug>` branch while `.tdd/github-outage` in the main working tree names Git Operations makes no call to the stubbed `run_records.push` (RR4) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.06 |
 | A stubbed `run_records.push` that raises `git.GitFailed`, as it does on a git error and on a push ended at `VERI_GIT_NETWORK_TIMEOUT`, makes `event.sh` print exactly one stderr line naming `refs/veri/runs/<n>`, with its exit code unchanged (0) and the line it wrote to `.tdd/events.jsonl` and the journal unchanged (RR4) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.06 |
 | A `VERI_RUN_RECORDS_INTERVAL` that is not a whole number of at least 0 (`abc`, `-1`, `1.5`) is named in exactly one stderr line when `event.sh` writes a `stage-end` line of issue `<n>` on a `tdd/<n>-<slug>` branch, `event.sh`'s exit code unchanged (0) (RR5) ⟦criterion 3⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 20 | 0.11 |
+| fix the CI failure: make test (gates) — FAILED skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py::test_no_module_writes_a_literal_default_for_any_veri_name ({(event.py, VERI_RUN_RECORDS_INTERVAL): [298]}); FAILED skills/tdd/scripts/tests/py/unit/test_tunable_knobs.py::test_4047_every_name_veri_reads_through_read_read_bytes_or_pop_is_a_knob_or_says_why_not (event.py:298 VERI_RUN_RECORDS_INTERVAL); FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (event -> github_outage) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.07 |
 
 #### Structural pass
 
@@ -275,15 +277,16 @@ Stopped: nothing-structural
 | A `done` line of issue `<n>` on a `tdd/<n>-<slug>` branch while `.tdd/github-outage` in the main working tree names Git Operations makes no call to the stubbed `run_records.push` (RR4) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A stubbed `run_records.push` that raises `git.GitFailed`, as it does on a git error and on a push ended at `VERI_GIT_NETWORK_TIMEOUT`, makes `event.sh` print exactly one stderr line naming `refs/veri/runs/<n>`, with its exit code unchanged (0) and the line it wrote to `.tdd/events.jsonl` and the journal unchanged (RR4) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A `VERI_RUN_RECORDS_INTERVAL` that is not a whole number of at least 0 (`abc`, `-1`, `1.5`) is named in exactly one stderr line when `event.sh` writes a `stage-end` line of issue `<n>` on a `tdd/<n>-<slug>` branch, `event.sh`'s exit code unchanged (0) (RR5) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 9 | ? | ? | nothing-left 8, nothing-structural 1 |
+| fix the CI failure: make test (gates) — FAILED skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py::test_no_module_writes_a_literal_default_for_any_veri_name ({(event.py, VERI_RUN_RECORDS_INTERVAL): [298]}); FAILED skills/tdd/scripts/tests/py/unit/test_tunable_knobs.py::test_4047_every_name_veri_reads_through_read_read_bytes_or_pop_is_a_knob_or_says_why_not (event.py:298 VERI_RUN_RECORDS_INTERVAL); FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states (event -> github_outage) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 10 | ? | ? | nothing-left 9, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 68 | 51 | 52 | 48 | 48 | 0 | 44 | 48 | 0 | 47 | 49 | 50 | 48 | 0 | 49 | 47 | 0 | 71 | 69 | 0 | 68 | 74 | 0 | 61 | 59 | 63 | 66 | 0 | 69 | 76 | 0 | 65 | 73 | 0 | 68 | 73 | 0 | 48 | 47 | 0 | 44 | 50 | 0 | 43 | 50 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 11 | 5 | 7 | 8 | 8 | 9 | 8 | 21 | 25 | 20 | 23 | 22 | 22 | 23 | 20 | 10 | 23 | 22 | 22 | 10 | 10 | 10 | 10 | 10 | 23 | 22 | 21 | 10 | 34 | 33 | 34 | 33 | 34 | 9 | 31 | 32 | 32 | 8 | 10 | 31 | 31 | 0 | 9 | 9 | 33 | 34 | 8 | 9 | 9 | 33 | 32 | 33 | 33 | 34 | 23 | 21 | 10 | 9 | 22 | 23 | 21 | 25 | 21 | 21 | 9 | 21 | 22 | 10 | 11 | 11 |
-| target | 3 | 3 | 3 | 3 | 5 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 68 | 51 | 52 | 48 | 48 | 0 | 44 | 48 | 0 | 47 | 49 | 50 | 48 | 0 | 49 | 47 | 0 | 71 | 69 | 0 | 68 | 74 | 0 | 61 | 59 | 63 | 66 | 0 | 69 | 76 | 0 | 65 | 73 | 0 | 68 | 73 | 0 | 48 | 47 | 0 | 44 | 50 | 0 | 43 | 50 | 49 | 50 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 11 | 5 | 7 | 8 | 8 | 9 | 8 | 21 | 25 | 20 | 23 | 22 | 22 | 23 | 20 | 10 | 23 | 22 | 22 | 10 | 10 | 10 | 10 | 10 | 23 | 22 | 21 | 10 | 34 | 33 | 34 | 33 | 34 | 9 | 31 | 32 | 32 | 8 | 10 | 31 | 31 | 0 | 9 | 9 | 33 | 34 | 8 | 9 | 9 | 33 | 32 | 33 | 33 | 34 | 23 | 21 | 10 | 9 | 22 | 23 | 21 | 25 | 21 | 21 | 9 | 21 | 22 | 10 | 11 | 11 | 24 | 27 |
+| target | 3 | 3 | 3 | 3 | 5 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -292,16 +295,18 @@ Stopped: nothing-structural
 | preflight | 7 | 6 | 0 | 1 | 0 | 0 | 588 |
 | baseline | 6 | 6 | 0 | 0 | 0 | 0 | 406 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 64 |
-| push | 32 | 32 | 0 | 0 | 0 | 0 | 67 |
+| push | 35 | 35 | 0 | 0 | 0 | 0 | 75 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 9 | 0 | 0 | 0 | 9 | 0 | 1 |
-| refactor-loop | 8 | 8 | 0 | 0 | 0 | 0 | 1043 |
+| rebase | 10 | 0 | 0 | 0 | 10 | 0 | 1 |
+| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 1062 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 840 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 577 | 1118 | 194027 | 20596561 | 2462004 | 16.21 |
+| total | 612 | 1184 | 204405 | 21366560 | 2604463 | 16.75 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -323,8 +328,8 @@ Green rejects by check: 4 5, unnamed 0
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
 | grader | claude-sonnet-5-5 | 10 | 68102 | 20308 | 20 |
-| verifier | claude-sonnet-5-5 | 40 | 618629 | 315698 | 80 |
-| developer | claude-sonnet-5-5 | 40 | 667755 | 232830 | 80 |
+| verifier | claude-sonnet-5-5 | 43 | 664506 | 333608 | 86 |
+| developer | claude-sonnet-5-5 | 43 | 729849 | 238800 | 86 |
 | developer | claude-opus-5-5 | 6 | 126775 | 5921 | 12 |
 | author | claude-sonnet-5-5 | 1 | 27285 | 0 | 2 |
 
