@@ -5,6 +5,7 @@ import os
 import re
 import sys
 
+import git
 import github
 import run_records
 
@@ -19,6 +20,14 @@ MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\
 DELETE_BRANCH = re.compile(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$")
 
 
+OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
+
+
+def _replay_tag(name, sha, message):
+    git.git("tag", "-m", message, name, sha)
+    git.network("push", "origin", name)
+
+
 def _replay(number, operation, replay, issue):
     refused = replay(issue, ".")
     if refused:
@@ -29,13 +38,16 @@ def _replay(number, operation, replay, issue):
 
 
 def _drain(number):
-    pending, moves, deletes = [], [], []
+    pending, moves, deletes, tags = [], [], [], []
     for comment in github.issue_comments(number):
-        line = (comment.get("body") or "").split("\n")[0]
+        body = comment.get("body") or ""
+        line = body.split("\n")[0]
         owed, answered, move = OWED.match(line), DONE.match(line), MOVE.match(line)
-        branch = DELETE_BRANCH.match(line)
+        branch, tag = DELETE_BRANCH.match(line), OWED_TAG.match(line)
         bot = (comment.get("user") or {}).get("login") == BOT
-        if branch and not bot and github.trusted_comment(comment):
+        if tag and not bot and github.trusted_comment(comment):
+            tags.append((tag.group(1), tag.group(2), body.split("\n", 1)[1]))
+        elif branch and not bot and github.trusted_comment(comment):
             deletes.append((branch.group(1), branch.group(2)))
         elif move and not bot and github.trusted_comment(comment):
             moves.append((move.group(1), move.group(2)))
@@ -47,6 +59,9 @@ def _drain(number):
                for issue in pending]
     results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
+    for name, sha, message in tags:
+        _replay_tag(name, sha, message)
+        github.gh_comment_post(number, github.published("veri-owed-done: tag %s %s" % (name, sha)))
     failed = not all(results)
     if not failed:
         github.gh_issue_remove_label(number, LABEL)

@@ -376,3 +376,35 @@ def test_record_exits_2_with_one_stderr_line_when_gh_gives_no_answer_to_the_comm
             results.append((code, out, len(err.strip().splitlines())))
 
     assert results == [(2, "", 1), (2, "", 1)]
+
+
+def test_drain_replays_an_unanswered_owed_tag_as_an_annotated_tag_with_the_comments_message_pushes_it_answers_it_and_removes_the_label(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v1.2 %s\nRelease v1.2\n\nfixes the thing\n" % sha])
+    tagged = []
+
+    def tag(line, **kwargs):
+        argv = fake.argvs[-1]
+        if "-m" in argv:
+            message = argv[argv.index("-m") + 1]
+        elif "-F" in argv and argv[argv.index("-F") + 1] != "-":
+            message = open(argv[argv.index("-F") + 1]).read()
+        else:
+            message = kwargs.get("input") or ""
+        tagged.append((argv[argv.index("tag") + 1:], message.strip()))
+        return (0, "", "")
+
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git tag": tag,
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, [(args[-2:], message) for args, message in tagged],
+            [call.endswith(" v1.2") for call in pushes], seen["writes"]) == (
+        0, [(["v1.2", sha], "Release v1.2\n\nfixes the thing")], [True],
+        [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
