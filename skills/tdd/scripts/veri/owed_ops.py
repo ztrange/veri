@@ -10,16 +10,18 @@ import run_records
 
 USAGE = "usage: owed-ops.sh drain\n"
 LABEL = "veri-owed"
+BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete refs/veri/runs/(\d+)$")
 DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 
 
 def _drain(number):
     pending = []
-    for comment in [comment for comment in github.issue_comments(number) if github.trusted_comment(comment)]:
+    for comment in github.issue_comments(number):
         line = (comment.get("body") or "").split("\n")[0]
         owed, answered = OWED.match(line), DONE.match(line)
-        if owed:
+        bot = (comment.get("user") or {}).get("login") == BOT
+        if owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
         elif answered:
             pending = [issue for issue in pending if issue != answered.group(1)]
