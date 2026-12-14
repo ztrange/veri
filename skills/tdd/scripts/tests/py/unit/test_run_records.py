@@ -347,6 +347,7 @@ def test_a_records_push_and_fetch_that_never_answer_end_after_veri_git_network_t
 
 def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as_metrics_json_rr1(tmp_path, fake_processes,
                                                                                                   run_records):
+    import metrics
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
     fake = fake_processes.answers({
@@ -360,8 +361,12 @@ def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as
     listed = next(kwargs["input"].decode() for argv, kwargs in fake.seen
                   if argv[1:2] == ["mktree"] and b"events.jsonl" in (kwargs.get("input") or b""))
     blobs = [kwargs["input"] for argv, kwargs in fake.seen if argv[1:2] == ["hash-object"]]
-    metrics = [json.loads(b) for b in blobs if b.lstrip().startswith(b"{") and b'"total"' in b]
-    assert ("metrics.json" in listed, len(metrics)) == (True, 1)
+    carried = next(b for b in blobs if b'"event": "start"' in b)
+    journal = tmp_path / "carried.jsonl"
+    journal.write_bytes(carried)
+    expected = metrics.as_json(metrics.fold("7", str(journal), str(tmp_path / ".tdd" / "issue-7.md"), run=None))
+    held = [json.loads(b) for b in blobs if b.lstrip().startswith(b"{") and b'"total"' in b]
+    assert ("metrics.json" in listed, held, expected["run"]["issue"]) == (True, [expected], "7")
 
 
 def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_the_object_cannot_be_built_rr1(
