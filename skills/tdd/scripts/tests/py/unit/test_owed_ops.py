@@ -71,3 +71,13 @@ def test_drain_replays_an_owed_delete_whose_only_done_comment_comes_before_it(
     assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
         0, ["git push origin --delete refs/veri/runs/77"],
         [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_counts_a_replayed_delete_of_a_ref_origin_no_longer_has_as_done(run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/veri/runs/77\n"],
+                         push=(1, "", "error: unable to delete 'refs/veri/runs/77': remote ref does not exist\n"))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"]) == (
+        0, [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])
