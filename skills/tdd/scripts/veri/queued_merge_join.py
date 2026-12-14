@@ -191,6 +191,7 @@ def _join_cleanup(worktree, branch, released):
         if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
             common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
             failed.append("run records delete")
+        git.network("-C", worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
     common.step(failed, "local branch delete", clone, "branch", "-D", branch)
     if failed:

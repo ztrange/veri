@@ -637,3 +637,13 @@ def test_a_base_sha_file_that_holds_no_one_sha_is_exit_2_naming_it_nothing_rebas
 
     rebases = [c for c in world.calls if c.startswith("git -C %s rebase " % world.wt)]
     assert (code, "issue-7-base-sha" in err, rebases, pushed(world), len(released(world))) == (2, True, [], [], 1), err
+
+
+def test_a_joins_cleanup_deletes_origins_run_records_branch_veri_runs_7_along_with_its_ref(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = World(tmp_path).install(fake_processes, monkeypatch)
+
+    code, _, err = join(run_cli, world)
+
+    deleted = [c for c in world.calls if "--delete" in c and "veri-runs/" in c]
+    assert (code, deleted) == (0, ["git -C %s push origin --delete refs/heads/veri-runs/7" % world.wt]), err
