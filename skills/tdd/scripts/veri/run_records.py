@@ -358,6 +358,11 @@ def after_push():
         issue = run_dir.branch_issue(git.out("rev-parse", "--abbrev-ref", "HEAD"))
         if issue:
             push(".", issue)
+            if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+                import github
+                github.gh_comment_post(
+                    issue, "veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue)))
+                github.gh_issue_add_label(issue, "veri-owed")
     except git.GitFailed as failed:
         print("push-branch.sh: %s not pushed: %s"
               % (ref(issue or "<n>"), " ".join((failed.stderr or str(failed)).split())),
