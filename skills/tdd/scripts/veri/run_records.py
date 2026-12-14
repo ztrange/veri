@@ -356,7 +356,6 @@ def delete(issue, cwd):
         github.gh_comment_post(issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % issue))
         github.gh_issue_add_label(issue, "veri-owed")
     elif refused:
-        import sys
         sys.stderr.write("run_records: refs/heads/veri-runs/%s not deleted on origin: %s\n" % (issue, refused))
     return failed
 
