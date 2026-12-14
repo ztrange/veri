@@ -51,3 +51,23 @@ def test_owed_ops_job_runs_on_dispatch_or_a_veri_owed_comment_by_an_owner_or_col
         "&& (github.event.comment.author_association == 'OWNER' "
         "|| github.event.comment.author_association == 'COLLABORATOR'))"
     )
+
+
+def test_owed_ops_job_grants_write_checks_out_history_and_drains_with_the_job_token():
+    text = OWED_OPS_YML.read_text()
+    job = text.split("\njobs:\n", 1)[1]
+    perms = re.search(r"^    permissions:\n((?:      .+\n)+)", job, re.M)
+    assert perms and set(perms.group(1).split("\n")) - {""} == {
+        "      contents: write",
+        "      issues: write",
+    }
+    assert re.search(r"fetch-depth:\s*0\b", job)
+    assert re.search(r"fetch-tags:\s*true\b", job)
+    assert re.search(r"git config (user\.name|user\.email)", job)
+    assert re.search(r"python-version:\s*['\"]?3\.12['\"]?\s*$", job, re.M)
+    step = re.search(
+        r"- (?:name:.*\n\s+)?(?:env:\n\s+GH_TOKEN: (?P<a>.+)\n\s+)?run: (?P<run>.*skills/tdd/scripts/owed-ops\.sh drain.*)\n(?:\s+env:\n\s+GH_TOKEN: (?P<b>.+)\n)?",
+        job,
+    )
+    assert step and step.group("run").strip() == "skills/tdd/scripts/owed-ops.sh drain"
+    assert (step.group("a") or step.group("b")).strip() == "${{ github.token }}"
