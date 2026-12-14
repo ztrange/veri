@@ -941,3 +941,25 @@ def test_5502_with_the_knob_0_neither_a_done_a_bail_nor_a_stage_end_with_no_repl
         codes.append(event.append_at(event.RunPlace(str(clone), {"issue": "42"}), name, fields, ts=1700000000))
 
     assert (codes, pushed) == ([0, 0, 0], [])
+
+
+def test_5502_a_done_while_the_outage_file_names_git_operations_makes_no_push(tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "github-outage").write_text("Git down\tGit Operations\t2026-11-16 05:30\t30\n")
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done",
+                           ["pr=https://x/pull/1"], ts=1700000000)
+
+    assert (code, pushed) == (0, [])

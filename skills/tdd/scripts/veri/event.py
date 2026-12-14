@@ -295,6 +295,10 @@ def replace_run_record(top, issue, ts, event=b""):
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
     if not branch_name(top).startswith("tdd/%s-" % issue) or tunables.read("VERI_RUN_RECORDS_INTERVAL", "60") == "0":
         return
+    import github_outage
+    import run_dir
+    if github_outage.git_operations_down(run_dir.main_tree_from_files(top)):
+        return
     try:
         if event in (b"bail", b"done"):
             raise ValueError
