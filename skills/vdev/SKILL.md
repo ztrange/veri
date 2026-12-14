@@ -62,6 +62,14 @@ Invoked as `/vdev [<lane>] [N] [--auto] [--resume <file>]`.
   root `CLAUDE.md`, in its `## Merging` section. In a repo lacking that section, a merge auto mode
   blocks is reported to the human once, naming the `## Merging` section to add, never asked again
   per run.
+- **Force-pushing a run branch is granted** for the working branches this session's own runs
+  created (a run's `tdd/<n>-<slug>` branch), only with `--force-with-lease=<branch>:<sha>` pinned
+  to a sha it read and naming the destination ref; never the default branch, never a bare `--force`
+  or bare `--force-with-lease`, never a branch it did not create. An auto-mode classifier does not
+  read a skill as the human's approval, so the grant must stand in the project repo's root
+  `CLAUDE.md`, in its `## Force-pushing working branches` section. In a repo lacking that section, a
+  force push auto mode blocks is reported to the human once, naming the
+  `## Force-pushing working branches` section to add, never asked again per run.
 - **`--resume <file>`** is read in every session. It reads a handoff for state only (live
   conductors, PRs awaiting merge, N and any timed change; overrides and permissions are in the
   role state file); the rules are this skill's. Re-read that state live before the first slot
