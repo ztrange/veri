@@ -282,8 +282,9 @@ did not exist yet; these prove the finished code is pinned.
   unpinnable.
 - **Mutate each guard, exit-code and delete path the change added**: a condition inverted, an exit
   code swapped, a deletion skipped, one mutant at a time, the covering suites run after each, the
-  code restored after each. **Every mutant that survives**, the suites still green, gets a test that
-  fails on it, through a Red of its own.
+  code restored after each. **Every mutant that survives**, the suites still green, is fixed by
+  removing the code it mutated or, when an acceptance criterion needs that code, by a test-first
+  repair step whose test is watched failing first; never by a test written after the code it pins.
 - **The PR body lists, per acceptance criterion, the test that pins it** (`file::case`) **and that
   it was watched red** by the break above, alongside the deviations and the full-suite counts.
 
