@@ -26,9 +26,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    neither a verdict nor a hang and so has no bail classification — catch it here.
    `leaf-launchable.sh` asks both halves of the question: whether the binary starts at all, and
    whether `claude auth status` reports `"loggedIn": true` in the environment a leaf gets. Never run
-   `claude auth status` yourself in place of it: in a Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`)
-   your own shell lacks `CLAUDE_CODE_OAUTH_TOKEN`, which the host strips, while every leaf is handed it
-   from `VERI_OAUTH_TOKEN`. It runs **here**, before step 3, because the baseline is the
+   `claude auth status` yourself in place of it: your own shell lacks `CLAUDE_CODE_OAUTH_TOKEN`, which
+   Claude Code strips from every tool shell, while every leaf is handed it from `VERI_OAUTH_TOKEN`. It runs **here**, before step 3, because the baseline is the
    expensive half of preflight and is wasted either way when no leaf can launch; a run that
    discovers this later has already paid for the suite, the worktree, the spec and a public
    `### ▶️ Resuming` comment on the issue thread.

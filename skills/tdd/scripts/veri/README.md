@@ -542,7 +542,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `is_revise(name)`: True for `revise-*` and `develop-exhausted`.
 
 ## run_leaf
-- `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: `VERI_OAUTH_TOKEN`'s value in a cloud session (`CLAUDE_CODE_REMOTE=true`) whose `environ` holds no `CLAUDE_CODE_OAUTH_TOKEN`; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
+- `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
 
 ## supervise
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule `supervise.sh` refuses a second launch by; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).
