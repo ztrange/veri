@@ -398,4 +398,29 @@ def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the
                   if argv[1:2] == ["mktree"] and b"events.jsonl" in (kwargs.get("input") or b""))
     pushed = [argv for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
     err = capsys.readouterr().err.splitlines()
-    assert ("metrics.json" in listed, len(pushed), len(err), "metrics" in "".join(err)) == (False, 1, 1, True)
+    assert ("metrics.json" in listed, len(pushed), len(err), "metrics.sh 7 --json exited 2: no figures" in "".join(err)) == (
+        False, 1, 1, True)
+
+
+def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_metrics_prints_no_json_object_rr1(
+        tmp_path, monkeypatch, capsys, fake_processes, run_records):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(tmp_path)
+    fake = fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "[]\n", ""),
+    })
+
+    run_records.after_push()
+
+    listed = next(kwargs["input"].decode() for argv, kwargs in fake.seen
+                  if argv[1:2] == ["mktree"] and b"events.jsonl" in (kwargs.get("input") or b""))
+    pushed = [argv for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
+    err = capsys.readouterr().err.splitlines()
+    assert ("metrics.json" in listed, len(pushed), len(err), "printed no JSON object" in "".join(err)) == (
+        False, 1, 1, True)
