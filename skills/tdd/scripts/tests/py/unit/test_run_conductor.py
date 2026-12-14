@@ -371,3 +371,17 @@ def test_in_a_cloud_session_prepare_environment_sets_claude_code_oauth_token_fro
     run_conductor.prepare_environment(env)
 
     assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"
+
+
+
+@pytest.mark.parametrize("given", [
+    {"CLAUDE_CODE_OAUTH_TOKEN": "own", "VERI_OAUTH_TOKEN": "tok"}, {"CLAUDE_CODE_OAUTH_TOKEN": "own", "VERI_OAUTH_TOKEN": ""},
+    {"CLAUDE_CODE_OAUTH_TOKEN": "own"}, {"VERI_OAUTH_TOKEN": ""}, {}])
+def test_prepare_environment_sets_claude_code_oauth_token_only_from_a_non_empty_veri_oauth_token_with_none_of_its_own(
+        given):
+    import run_conductor
+    env = {"PATH": os.environ["PATH"], **given}
+
+    run_conductor.prepare_environment(env)
+
+    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == given.get("CLAUDE_CODE_OAUTH_TOKEN")
