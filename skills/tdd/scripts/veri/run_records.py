@@ -1,7 +1,8 @@
 """A run's local records carried on origin's `refs/veri/runs/<n>`: a commit on no branch holding the issue's lines of
 `.tdd/events.jsonl` (and those naming no issue), its `.tdd/issue-<n>-skill-commit`, its `.tdd/issue-<n>-timeout` and
-its `.tdd/issue-<n>-branch-base`, so another machine's metrics and resume read them; nothing else travels, since
-nothing else is read back. Never committed on the run's branch: rebase-merge would carry them into main's history."""
+its `.tdd/issue-<n>-branch-base`, so another machine's metrics and resume read them, and `.tdd/metrics.json`, the
+`metrics.sh <n> --json` object of those events (left out, with one stderr line, when it cannot be built); nothing else
+travels. Never committed on the run's branch: rebase-merge would carry them into main's history."""
 import getpass
 import json
 import os
