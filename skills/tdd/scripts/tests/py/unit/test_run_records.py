@@ -426,3 +426,24 @@ def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the
     err = capsys.readouterr().err.splitlines()
     assert ("metrics.json" in listed, len(pushed), len(err), "printed no JSON object" in "".join(err)) == (
         False, 1, 1, True)
+
+
+def test_in_a_cloud_session_the_records_commit_is_pushed_to_the_veri_runs_branch_and_not_to_the_veri_ref(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(tmp_path)
+    fake = fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+    })
+
+    run_records.after_push()
+
+    targets = [argv[-1] for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
+    assert targets == ["+" + "d" * 40 + ":refs/heads/veri-runs/7"] or targets == ["d" * 40 + ":refs/heads/veri-runs/7"]

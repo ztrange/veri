@@ -315,7 +315,8 @@ def commit(run, issue):
 def push(run, issue):
     """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records; GitFailed on a git error, a push
     ended at VERI_GIT_NETWORK_TIMEOUT included."""
-    args = ("push", "-q", "--force", "origin", "%s:%s" % (commit(run, issue), ref(issue)))
+    target = "refs/heads/veri-runs/%s" % issue if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else ref(issue)
+    args = ("push", "-q", "--force", "origin", "%s:%s" % (commit(run, issue), target))
     done = git.network(*args, cwd=run)
     if done.returncode != 0:
         raise git.GitFailed(args, done.returncode, done.stderr or "")
