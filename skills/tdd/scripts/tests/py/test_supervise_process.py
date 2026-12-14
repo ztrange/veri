@@ -733,11 +733,13 @@ def alive(pid):
 
 
 def group_alive(pgid):
+    """A group that answers signal 0 is gone when ps finds every member a zombie a late PID 1 has yet to reap (#5489)."""
     try:
         os.killpg(pgid, 0)
     except ProcessLookupError:
         return False
-    return True
+    listed = subprocess.run(["ps", "-A", "-o", "pgid=,stat="], capture_output=True, text=True).stdout.splitlines()
+    return any(group == str(pgid) and not state.startswith("Z") for group, state in (line.split() for line in listed))
 
 
 @pytest.mark.process("a real sleep killed and left unreaped beside a real running sleep, both asked about by ps")
@@ -748,6 +750,20 @@ def test_real_kill_teardown_counts_a_killed_but_unreaped_pid_as_gone_and_a_runni
         killed.kill()
         os.waitid(os.P_PID, killed.pid, os.WEXITED | os.WNOWAIT)
         assert (alive(running.pid), alive(killed.pid)) == (True, False)
+    finally:
+        running.kill()
+        running.wait()
+        killed.wait()
+
+
+@pytest.mark.process("a real sleep leading its own group, killed and left unreaped, beside a running one leading another")
+def test_real_kill_teardown_counts_a_group_whose_only_member_is_unreaped_as_gone_and_one_with_a_running_member_as_alive_5489():
+    running = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    killed = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    try:
+        killed.kill()
+        os.waitid(os.P_PID, killed.pid, os.WEXITED | os.WNOWAIT)
+        assert (group_alive(running.pid), group_alive(killed.pid)) == (True, False)
     finally:
         running.kill()
         running.wait()
