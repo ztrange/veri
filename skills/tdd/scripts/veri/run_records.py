@@ -15,6 +15,7 @@ import time
 import unicodedata
 import urllib.parse
 
+import event_log
 import git
 import redaction
 import run_dir
@@ -217,16 +218,11 @@ def _redact(value, redactions):
 
 def _issue_lines(path, issue, redactions):
     try:
-        with open(path, "rb") as f:
-            raw = f.read().splitlines(keepends=True)
+        records = event_log.read_events(path, skip_unreadable=True)
     except OSError:
         return b""
     kept = []
-    for line in raw:
-        try:
-            record = json.loads(line)
-        except ValueError:
-            continue
+    for record in records:
         # A line naming no issue was written without run context and is this run's own, as metrics counts it.
         if isinstance(record, dict) and str(record.get("issue") or issue) == str(issue):
             kept.append(json.dumps(_redact(record, redactions), ensure_ascii=False).encode() + b"\n")
@@ -265,8 +261,7 @@ def _metrics_json(found, run, issue):
     import metrics
     with tempfile.TemporaryDirectory() as elsewhere:
         journal = os.path.join(elsewhere, "events.jsonl")
-        with open(journal, "wb") as f:
-            f.write(found.get("events.jsonl", b""))
+        event_log.append_bytes(journal, found.get("events.jsonl", b""))
         ledger = run_dir.ledger(run, issue)
         figures = metrics.as_json(metrics.fold(issue, journal, ledger, run=None))
     return json.dumps(figures).encode()
