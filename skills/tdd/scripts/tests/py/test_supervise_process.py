@@ -729,7 +729,7 @@ def alive(pid):
     except ProcessLookupError:
         return False
     state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
-    return not state.startswith("Z")
+    return state != "" and not state.startswith("Z")
 
 
 def group_alive(pgid):
