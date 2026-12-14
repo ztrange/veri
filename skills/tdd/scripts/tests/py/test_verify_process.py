@@ -852,8 +852,24 @@ def git_state(repo):
         "%s %s" % (f, git("hash-object", "--", f).strip()) for f in files]
 
 
+def git_without_root_read_override(tmp_path, monkeypatch):
+    """As uid 0, puts first on PATH a `git` that runs the real one without CAP_DAC_OVERRIDE and CAP_DAC_READ_SEARCH,
+    so a mode-000 file the leaf leaves is as unreadable to the git verify.py runs as it is to any other user (#5490);
+    as any other user, PATH is left as it is."""
+    if os.getuid() != 0:
+        return
+    bin_dir = tmp_path / "git-without-root-read-override"
+    bin_dir.mkdir()
+    caps = "-dac_override,-dac_read_search"
+    (bin_dir / "git").write_text('#!/bin/sh\nexec setpriv --inh-caps=%s --bounding-set=%s -- %s "$@"\n'
+                                 % (caps, caps, shutil.which("git")))
+    (bin_dir / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", "%s%s%s" % (bin_dir, os.pathsep, os.environ["PATH"]))
+
+
 def tamper_scratch(tmp_path, monkeypatch, gitignore, tracked, origin=True):
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    git_without_root_read_override(tmp_path, monkeypatch)
     repo = tmp_path / "repo"
     new_repo(repo)
     for key, value in (("user.name", "veri"), ("user.email", "veri@example.test")):
