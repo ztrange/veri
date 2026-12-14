@@ -8,7 +8,15 @@
    `⟦diff-checked⟧` or pin steps for its test-only criteria. In a
    refactor-kind plan, fold a deletion into the step that makes the code dead: never leave a
    no-op in place for a later step to delete, whose Cover would run on code nothing reaches.
-   Each refactoring step opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
+   A step whose named refactoring is Move runs its transform first, launched as Transform below,
+   with no cover leaf before it. After `transform-touches-tests.sh` and before the transform
+   verifier, the conductor runs
+   `git -c color.diff.oldMoved=blue -c color.diff.newMoved=blue diff --color=always --color-moved=plain --color-moved-ws=allow-indentation-change <base-sha>..HEAD`,
+   git's own move detection over the transform's diff: the step counts as a Move only when every
+   changed line of a production file it prints is a moved line, coloured blue, save import lines
+   and references to the moved name at its call sites. A Move then runs Transform → Verify and
+   never Cover.
+   Each refactoring step but a Move opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
    expects red, restores and reports `COVERED:` and `CAUGHT_BY:`:
 
    ```
@@ -43,7 +51,8 @@
    Green judged on the CI log, then the post-push `wait-ci.sh` wait — and never Cover or
    Transform, or a `⟦branch-repair⟧` step not marked `⟦diff-checked⟧`, the one an `UNPINNED:`
    reason appends (`<base directory>/DRAFT-PR.md`), which runs Red → Green → Refactor, since the
-   test it owes would trip the transform's test freeze, and never Cover or Transform. After Cover, a transform leaf, launched as below, applies the step's one named refactoring and
+   test it owes would trip the transform's test freeze, and never Cover or Transform, or a Move,
+   which runs Transform → Verify, as above, and never Cover. After Cover, or first for a Move, a transform leaf, launched as below, applies the step's one named refactoring and
    commits it:
 
    ```
