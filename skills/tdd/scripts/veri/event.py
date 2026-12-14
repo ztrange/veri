@@ -295,7 +295,7 @@ def replace_run_record(top, issue, ts, event=b""):
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
     if not branch_name(top).startswith("tdd/%s-" % issue):
         return
-    interval = tunables.read("VERI_RUN_RECORDS_INTERVAL", "60")
+    interval = tunables.get("VERI_RUN_RECORDS_INTERVAL")
     if not interval.isdigit():
         print("event: VERI_RUN_RECORDS_INTERVAL=%s is not a whole number of at least 0; using 60" % interval,
               file=sys.stderr)
