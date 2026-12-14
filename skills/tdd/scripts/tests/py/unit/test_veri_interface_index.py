@@ -128,6 +128,8 @@ EXEMPT_DIRECTION_BREAKS = {
     # published metrics file (PRD 035.2): the fold is the one definition of every figure, and it lives with the
     # operator's report.
     "event -> metrics",
+    # event.sh imports github_outage to skip the run record's push while the outage file names Git Operations.
+    "event -> github_outage",
 }
 
 # Import cycles the tree has: none. A ratchet like the list above; an entry is a frozenset of the modules in a cycle.

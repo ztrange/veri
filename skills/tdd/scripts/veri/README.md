@@ -232,6 +232,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_GITHUB_STATUS_TIMEOUT` | `15` | its readers' own words |
 | `VERI_GITHUB_STATUS_URL` | `https://www.githubstatus.com` | its readers' own words |
 | `VERI_GIT_NETWORK_TIMEOUT` | `600` | its readers' own words |
+| `VERI_RUN_RECORDS_INTERVAL` | `60` | its readers' own words |
 | `VERI_HEARTBEAT` | `180` | its readers' own words |
 | `VERI_ISSUE_REFACTOR_BUDGET` | `10` | its readers' own words |
 | `VERI_KILL_POLL` | `0.1` | a non-negative number |
