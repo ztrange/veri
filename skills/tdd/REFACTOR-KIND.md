@@ -15,7 +15,8 @@
    git's own move detection over the transform's diff: the step counts as a Move only when every
    changed line of a production file it prints is a moved line, coloured blue, save import lines
    and references to the moved name at its call sites. A Move then runs Transform → Verify and
-   never Cover.
+   never Cover. Otherwise the conductor resets the transform with `git reset --hard <base-sha>`
+   and the step runs Cover → Transform → Verify as every other refactoring step does.
    Each refactoring step but a Move opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
    expects red, restores and reports `COVERED:` and `CAUGHT_BY:`:
 
