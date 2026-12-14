@@ -295,6 +295,7 @@ def replace_run_record(top, issue, ts, event=b""):
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
     if not branch_name(top).startswith("tdd/%s-" % issue) or tunables.read("VERI_RUN_RECORDS_INTERVAL", "60") == "0":
         return
+    import git
     import github_outage
     import run_dir
     if github_outage.git_operations_down(run_dir.main_tree_from_files(top)):
@@ -308,7 +309,10 @@ def replace_run_record(top, issue, ts, event=b""):
     except (OSError, ValueError):
         pass
     import run_records
-    run_records.push(top, issue)
+    try:
+        run_records.push(top, issue)
+    except git.GitFailed:
+        print("event: replacing refs/veri/runs/%s failed" % issue, file=sys.stderr)
     with open(recorded, "w") as handle:
         handle.write("%d\n" % ts)
 
