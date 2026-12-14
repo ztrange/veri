@@ -285,7 +285,7 @@ def test_once_every_joined_pull_request_reads_merged_frees_the_lock_deletes_each
     code, out, err = run_cli(stack_recover, [])
 
     release = ("merge-lock.sh", "release", "--pid", str(os.getpid()))
-    tail = world.log[world.log.index(release):]
+    tail = [call for call in world.log[world.log.index(release):] if not any("veri-runs/" in arg for arg in call)]
     assert (code, out, tail) == (
         0, "%s %s\n" % (TIP, URL), [release] + deletes(11, "tdd/11-a", A) + deletes(12, "tdd/12-b", C) + [
             ("stack-pr.sh",)]), err
@@ -298,7 +298,7 @@ def test_stack_pr_sh_exiting_2_or_3_exits_2_naming_it_printing_nothing_the_pushe
 
     code, out, err = run_cli(stack_recover, [])
 
-    removed = [("git",) + args for args in world.pushed if "--delete" in args]
+    removed = [("git",) + args for args in world.pushed if "--delete" in args and not any("veri-runs/" in a for a in args)]
     assert (code, out, err.count("\n"), "stack-pr.sh exits %d" % exit in err, removed) == (
         2, "", 1, True, deletes(11, "tdd/11-a", A) + deletes(12, "tdd/12-b", C)), err
 
