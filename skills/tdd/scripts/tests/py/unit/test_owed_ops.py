@@ -81,3 +81,13 @@ def test_drain_counts_a_replayed_delete_of_a_ref_origin_no_longer_has_as_done(ru
 
     assert (code, seen["writes"]) == (
         0, [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_whose_replay_fails_posts_no_answer_keeps_the_label_names_issue_and_operation_and_exits_1(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/veri/runs/77\n"],
+                         push=(1, "", "remote: Permission to r.git denied\n"))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], "#77" in err, "delete refs/veri/runs/77" in err) == (1, [], True, True)

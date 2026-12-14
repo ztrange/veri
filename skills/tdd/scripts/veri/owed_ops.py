@@ -22,19 +22,27 @@ def _drain(number):
             pending.append(owed.group(1))
         elif answered:
             pending = [issue for issue in pending if issue != answered.group(1)]
+    failed = False
     for issue in pending:
-        run_records.delete(issue, ".")
-        github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % run_records.ref(issue)))
-    github.gh_issue_remove_label(number, LABEL)
+        operation = "delete %s" % run_records.ref(issue)
+        refused = run_records.delete(issue, ".")
+        if refused:
+            sys.stderr.write("owed-ops.sh: #%s %s not replayed: %s\n" % (number, operation, refused))
+            failed = True
+        else:
+            github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
+    if not failed:
+        github.gh_issue_remove_label(number, LABEL)
+    return failed
 
 
 def main(argv):
     if argv != ["drain"]:
         sys.stderr.write(USAGE)
         return 2
-    for issue in json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number")):
-        _drain(issue["number"])
-    return 0
+    failed = [_drain(issue["number"])
+              for issue in json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number"))]
+    return 1 if any(failed) else 0
 
 
 if __name__ == "__main__":
