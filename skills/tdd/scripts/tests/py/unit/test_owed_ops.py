@@ -320,3 +320,21 @@ def test_record_posts_the_owed_line_ensures_the_label_exists_adds_it_to_the_issu
     assert (code, [(c[1], c[2].split("\n")[0]) for c in comments],
             [entry for entry in seen if entry[0] != "comment"]) == (
         0, [(77, "veri-owed: tag v1.2 " + "a" * 40)], [("ensure", "veri-owed"), ("label", 77, "veri-owed")])
+
+
+def test_record_with_a_message_file_posts_its_text_on_the_lines_after_the_owed_line(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, posted = module.github, []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    message = tmp_path / "message.txt"
+    message.write_text("Release v1.2\n\nfixes the thing\n")
+    operation = "tag v1.2 " + "a" * 40
+
+    code, out, err = run_cli(module, ["record", "77", operation, str(message)])
+
+    assert (code, [(n, b.split("\n", 1)[0], b.split("\n", 1)[1:]) for n, b in posted]) == (
+        0, [(77, "veri-owed: " + operation, ["Release v1.2\n\nfixes the thing\n"])])
