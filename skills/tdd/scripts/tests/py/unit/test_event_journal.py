@@ -740,3 +740,27 @@ def test_event_whose_identity_json_write_fails_still_writes_the_journal_and_metr
     stderr = capfd.readouterr().err
     assert (code, journal.exists() and journal.read_bytes().count(b"\n"), (directory / "42.metrics.json").exists(),
             "cannot write journal" in stderr) == (0, 1, True, False)
+
+
+def test_5502_a_stage_end_in_a_run_worktree_with_no_replacement_recorded_replaces_origins_run_record(
+        tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    monkeypatch.setattr(event.time, "time", lambda: 1700000000.25)
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "stage-end",
+                           ["stage=push", "status=0", "secs=3"])
+
+    recorded = clone / ".tdd" / "issue-42-run-record-replaced"
+    assert (code, pushed, recorded.exists() and recorded.read_text().strip()) == (
+        0, [(str(clone), "42")], "1700000000")
