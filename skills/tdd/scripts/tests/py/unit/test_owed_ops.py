@@ -355,3 +355,24 @@ def test_record_with_a_malformed_operation_exits_2_naming_it_on_stderr_and_makes
 
     assert ([(code, out, operation in err) for (code, out, err), operation in zip(results, malformed, strict=True)], calls) == (
         [(2, "", True)] * len(malformed), [])
+
+
+def test_record_exits_2_with_one_stderr_line_when_gh_gives_no_answer_to_the_comment_post_or_the_label_write(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, results = module.github, []
+
+    def no_answer(*args):
+        raise github.NoAnswer("", "HTTP 502")
+
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: None)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    for faked in ("gh_comment_post", "gh_issue_add_label"):
+        with monkeypatch.context() as patch:
+            patch.setattr(github, faked, no_answer)
+            code, out, err = run_cli(module, ["record", "77", "tag v1.2 " + "a" * 40])
+            results.append((code, out, len(err.strip().splitlines())))
+
+    assert results == [(2, "", 1), (2, "", 1)]
