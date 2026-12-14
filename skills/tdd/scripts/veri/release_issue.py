@@ -57,7 +57,7 @@ def released(number):
 
 
 def _owe_delete(number):
-    github.gh_comment_post(number, "veri-owed: delete %s" % run_records.ref(number))
+    github.gh_comment_post(number, github.published("veri-owed: delete %s" % run_records.ref(number)))
     github.gh_label_ensure("veri-owed")
     github.gh_issue_add_label(number, "veri-owed")
 
