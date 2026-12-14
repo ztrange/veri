@@ -291,6 +291,16 @@ def test_once_every_joined_pull_request_reads_merged_frees_the_lock_deletes_each
             ("stack-pr.sh",)]), err
 
 
+def test_once_every_joined_pull_request_reads_merged_deletes_each_runs_origin_branch_veri_runs_n_too(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    world = joined_world(monkeypatch, tmp_path)
+
+    code, out, err = run_cli(stack_recover, [])
+
+    removed = sorted(args[-1] for args in world.pushed if "--delete" in args and "veri-runs/" in args[-1])
+    assert (code, removed) == (0, ["refs/heads/veri-runs/11", "refs/heads/veri-runs/12"]), err
+
+
 @pytest.mark.parametrize("exit", [2, 3])
 def test_stack_pr_sh_exiting_2_or_3_exits_2_naming_it_printing_nothing_the_pushes_and_deletes_kept(
         monkeypatch, tmp_path, run_cli, stack_recover, exit):
