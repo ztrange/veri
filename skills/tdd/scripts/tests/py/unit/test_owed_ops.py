@@ -129,3 +129,14 @@ def test_drain_does_not_replay_an_owed_delete_a_stranger_commented(run_cli, monk
 
     assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
         0, [], [("unlabel", 77, "veri-owed")])
+
+
+def test_drain_does_not_replay_a_trusted_owed_line_whose_run_is_not_all_digits(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        "veri-owed: delete refs/veri/runs/77x\n", "veri-owed: delete refs/veri/runs/../../heads/main\n"])
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
+        0, [], [("unlabel", 77, "veri-owed")])
