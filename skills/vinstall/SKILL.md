@@ -122,5 +122,13 @@ repository for now: on any other repository `cloud-install.sh` exits 2 saying so
 
    Say that no CLI or API sets them: `claude` offers no command to create or configure a cloud
    environment, so they live only in the web UI.
+
+   Beside them, print the `## Merging` section the operator commits to the repository's root
+   `CLAUDE.md`, stating the owner's standing grant: any Claude Code session in this repository may
+   merge a pull request into it once its checks are green and its review is OK, without the human
+   saying so in that session; never with `--admin` or past a failing check, never in another
+   repository; a hold the human states in a session still wins. Say why: a cloud session runs in auto
+   mode, whose classifier reads `CLAUDE.md` and the human's messages, not skills (ADR-0044), so a
+   grant only a skill states leaves every merge waiting on the human.
 3. Then run `/vready`'s readiness check through a subagent, briefed as `## Checking readiness` says,
    whatever `cloud-install.sh` changed, and report its answer.
