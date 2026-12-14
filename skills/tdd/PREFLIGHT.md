@@ -185,8 +185,11 @@ by the steps below. Steps 1 to 7 stay stated here.
    (`.tdd/full-tier-time-at.json`) is not reused. A green full-tier run records its elapsed
    whole seconds and their time through `$S/full-tier-time.sh`, so a later run can reuse it.
 
-   **A baseline already proven green is skipped.** Just before the fast tier would start, two sources are
-   asked, and the baseline (the fast tier, and the full tier with it) is skipped when either says green:
+   **A baseline already proven green skips its fast tier, and only that.** Just before the fast tier would start,
+   two sources are asked, and the fast tier is skipped when either says green, counting as green with `baseline`
+   0 seconds. The full tier is never skipped with it: `full` still comes from `baseline-full-tier.sh <n>
+   <full-tier-command>`, as for any baseline, so the full tier runs, or reuses its recorded time, as that script
+   decides, and a full tier with no reusable time is still run once to time it (#4835). The two sources:
    (1) a record on this machine: `$S/baseline-full-tier.sh --green <n> <tree> <fast-cmd> <full-cmd>` prints `skip`
    when `.tdd/baseline-green.json` in the main checkout holds a green baseline keyed by the tree under test
    (`git rev-parse HEAD^{tree}`), both commands, the run's skill commit pin `.tdd/issue-<n>-skill-commit` and a sha256 of
@@ -194,14 +197,12 @@ by the steps below. Steps 1 to 7 stay stated here.
    is a `push` run, `completed` with conclusion `success` on exactly the commit being baselined (`git rev-parse HEAD`, a fresh launch's
    `origin/<default>` tip). A `pull_request` run never counts: it reports the PR head's sha but tests the merge commit
    with its base, so a resumed PR whose base moved would skip on a tree CI never ran. The record is asked first, so a resume whose branch tip CI never ran is covered by it.
-   With `.tdd/github-outage` naming Actions, CI's runs are not read at all (no `gh run list` call): only the local record can skip, and without it the baseline runs locally.
+   With `.tdd/github-outage` naming Actions, CI's runs are not read at all (no `gh run list` call): only the local record can skip, and without it the fast tier runs locally.
    Fail closed: a CI run that is red, pending, absent or not a `push` run, a `gh` call that fails or prints what cannot be read, a run on
    any other sha (local commits on top, or a rebase), and a record that is absent, corrupt, not green or keyed differently
-   each leave the baseline to run. Only a baseline that ran green writes a record, through
+   each leave the fast tier to run. Only a baseline that ran green writes a record, through
    `$S/baseline-full-tier.sh --record-green` with the same arguments; a red one, or one skipped on either source's word, never does, even
    when a later call waits its full tier to green: the record needs a fast tier this preflight ran green.
-   A skipped baseline counts as green with `baseline` 0 seconds; `full` still comes from `baseline-full-tier.sh <n>
-   <full-tier-command>`, so a full tier with no reusable time is still run once to time it.
    **The trade-off, accepted by the owner:** CI runs on Linux and this machine is a Mac, so a test that fails only
    locally can slip past the CI source. It is bounded to the exact sha CI ran; a tip CI never ran gets the local record,
    which only this machine's own green run writes, or a real baseline.
