@@ -89,6 +89,16 @@ def test_a_workflow_granting_any_write_at_the_top_or_in_a_job_is_refused_naming_
     assert permission_problems(all_grant) == ["all-grant.yaml:1: grants write (permissions: write-all)"]
 
 
+def test_owed_ops_yml_job_level_contents_and_issues_write_is_admitted(tmp_path):
+    fixture = tmp_path / "owed-ops.yml"
+    fixture.write_text(
+        "permissions:\n  contents: read\njobs:\n  drain:\n    runs-on: ubuntu-latest\n"
+        "    permissions:\n      contents: write\n      issues: write\n"
+    )
+
+    assert permission_problems(fixture) == []
+
+
 @pytest.mark.tree_audit("the workflow files under .github/workflows")
 def test_every_workflow_file_declares_a_top_level_permissions_block_and_grants_no_write():
     files = sorted(p for pattern in ("*.yml", "*.yaml") for p in WORKFLOWS.glob(pattern) if p.is_file())
