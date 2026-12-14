@@ -409,8 +409,9 @@ The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's w
 A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holding `.tdd/events.jsonl` (the issue's lines and those naming no issue), `.tdd/issue-<n>-skill-commit`, `.tdd/issue-<n>-timeout` and `.tdd/issue-<n>-branch-base`, each read from the run, else from the main tree it sits under, every string first passed through `redaction`'s redaction of token shapes and listed values (`[redacted]`), then redacted in two layers (the named spellings of the paths, the account name and the host names readably; then any string whose decoded, case-folded copy still holds one, whole, as `<redacted>`): only what a reader restores travels. git errors raise `git.GitFailed`.
 - `ref(issue)`: the ref's name, `refs/veri/runs/<issue>`.
 - `move(issue, cwd)`: pushes the branch `veri-runs/<issue>` to origin's `refs/veri/runs/<issue>` and deletes the branch on origin.
-- `delete_branch(issue, cwd)`: `delete` for the branch `refs/heads/veri-runs/<issue>`.
-- `delete(issue, cwd, target=None)`: deletes the ref (or `target`) on origin, bounded by `VERI_GIT_NETWORK_TIMEOUT`; `None` when deleted, absent or with no origin, else the reason in one line. Never raises.
+- `delete_branch(issue, cwd)`: deletes the branch `refs/heads/veri-runs/<issue>`.
+- `delete_ref(issue, cwd)`: deletes origin's `refs/veri/runs/<issue>`, bounded by `VERI_GIT_NETWORK_TIMEOUT`; `None` when deleted, absent or with no origin, else the reason in one line. Never raises.
+- `delete(issue, cwd)`: `delete_ref`, then `delete_branch`; the `delete_ref` answer.
 - `push(run, issue)`: replaces origin's ref with the run's records; `event` calls it after an event that rewrites the metrics file.
 - `after_push()`: pushes the records of the issue the current branch `tdd/<n>-<slug>` names, replacing the ref; nothing on another branch; a failure is one stderr line, never raised.
 - `read(issue, name, cwd, fetch=True)`: the text of `.tdd/<name>` in origin's ref, fetched into the clone at `cwd` under the same ref; `None` when origin, the ref or the file is missing. With `fetch` false the clone's ref is read as it stands, unfetched.

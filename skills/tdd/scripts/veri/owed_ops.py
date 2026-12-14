@@ -42,7 +42,8 @@ def _drain(number):
             pending.append(owed.group(1))
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [issue for issue in pending if issue != answered.group(1)]
-    results = [_replay(number, "delete %s" % run_records.ref(issue), run_records.delete, issue) for issue in pending]
+    results = [_replay(number, "delete %s" % run_records.ref(issue), run_records.delete_ref, issue)
+               for issue in pending]
     results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     failed = not all(results)

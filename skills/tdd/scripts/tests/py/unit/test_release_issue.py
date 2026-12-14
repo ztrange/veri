@@ -515,3 +515,23 @@ def test_a_release_run_from_inside_the_runs_own_worktree_accepts_its_pending_unw
     labels[:] = ["taken:main", "bailed"]
     code = run_cli(release_issue, ["7"], cwd=worktree)[0]
     assert (code, pending.exists(), accepted.read_text() if accepted.exists() else None) == (0, False, "pkg/helper.go\n")
+
+
+def test_a_released_run_has_origins_veri_runs_n_branch_deleted_along_with_its_records_ref(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.release_issue")
+    github = module.github
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: "" if field == "comments" else "taken:main\nparked")
+    for name in ("gh_label_ensure", "gh_issue_add_label", "gh_issue_remove_label"):
+        monkeypatch.setattr(github, name, lambda *args: None)
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/veri/runs/3284": (0, "", ""),
+        "git push origin --delete refs/heads/veri-runs/3284": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["3284"])
+
+    assert (code, "git push origin --delete refs/heads/veri-runs/3284" in fake.calls) == (0, True)
