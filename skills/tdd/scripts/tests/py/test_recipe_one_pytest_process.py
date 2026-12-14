@@ -1,5 +1,6 @@
 """Medium case for the Makefile's test and unit targets: make started for real over a planted tests tree."""
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -397,12 +398,26 @@ def test_3966_a_prefix_that_is_a_symlink_makes_make_unit_and_make_test_exit_2_na
     assert refusals_of_unit_and_test(tmp_path, cache) == [refusal(cache, "it is a symlink")] * 2
 
 
+def closed_directory_another_user_owns(tmp_path):
+    """A closed directory not this user's: as uid 0, one under <tmp_path> chowned to nobody's uid (#5490), since root
+    owns /dev; as any other user, who cannot give a directory away, /dev, which root owns."""
+    if os.getuid() == 0:
+        other = tmp_path / "another-users"
+        other.mkdir(mode=0o700)
+        os.chown(other, 65534, 65534)
+    else:
+        other = pathlib.Path("/dev")
+    found = os.lstat(other)
+    assert (found.st_uid != os.getuid(), found.st_mode & 0o022) == (True, 0), "the case needs %s closed and not this user's" % other
+    return str(other)
+
+
 @pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming /dev, a closed directory root owns")
+@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming a closed directory another"
+                     " user owns: as root one chowned to nobody's uid, else /dev")
 def test_3966_a_prefix_owned_by_another_user_makes_make_unit_and_make_test_exit_2_naming_it_and_the_fix_before_any_suite(tmp_path):
-    other = os.lstat("/dev")
-    assert (other.st_uid != os.getuid(), other.st_mode & 0o022) == (True, 0), "the case needs /dev closed and not this user's"
-    assert refusals_of_unit_and_test(tmp_path, "/dev") == [refusal("/dev", "it is owned by another user")] * 2
+    other = closed_directory_another_user_owns(tmp_path)
+    assert refusals_of_unit_and_test(tmp_path, other) == [refusal(other, "it is owned by another user")] * 2
 
 
 @pytest.mark.timeout(120)
