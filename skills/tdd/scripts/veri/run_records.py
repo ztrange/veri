@@ -345,15 +345,21 @@ def read(issue, name, cwd, fetch=True):
     return os.fsdecode(shown.stdout) if shown.returncode == 0 else None
 
 
-def delete(issue, cwd):
-    """Delete origin's `refs/veri/runs/<issue>` from the clone at <cwd>, ended after VERI_GIT_NETWORK_TIMEOUT seconds;
-    None when deleted, absent on origin, or there is no origin; else the reason, one line. Never raises."""
+def delete(issue, cwd, target=None):
+    """Delete origin's `refs/veri/runs/<issue>` (or <target>) from the clone at <cwd>, ended after
+    VERI_GIT_NETWORK_TIMEOUT seconds; None when deleted, absent on origin, or there is no origin;
+    else the reason, one line. Never raises."""
     if not git.ok("remote", "get-url", "origin", cwd=cwd):
         return None
-    done = git.network("push", "origin", "--delete", ref(issue), cwd=cwd)
+    done = git.network("push", "origin", "--delete", target or ref(issue), cwd=cwd)
     if done.returncode == 0 or "remote ref does not exist" in (done.stderr or ""):
         return None
     return " ".join((done.stderr or "exit %d" % done.returncode).split())
+
+
+def delete_branch(issue, cwd):
+    """delete, for the branch `refs/heads/veri-runs/<issue>`."""
+    return delete(issue, cwd, "refs/heads/veri-runs/%s" % issue)
 
 
 def move(issue, cwd):
