@@ -52,8 +52,8 @@ def _drain(number):
     return failed
 
 
-def _record(issue, operation):
-    github.gh_comment_post(issue, github.published("veri-owed: %s" % operation))
+def _record(issue, operation, message=""):
+    github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
     github.gh_label_ensure(LABEL)
     github.gh_issue_add_label(issue, LABEL)
     return 0
@@ -62,6 +62,9 @@ def _record(issue, operation):
 def main(argv):
     if len(argv) == 3 and argv[0] == "record":
         return _record(int(argv[1]), argv[2])
+    if len(argv) == 4 and argv[0] == "record":
+        with open(argv[3]) as handle:
+            return _record(int(argv[1]), argv[2], handle.read())
     if argv != ["drain"]:
         sys.stderr.write(USAGE)
         return 2
