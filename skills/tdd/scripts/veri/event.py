@@ -283,8 +283,14 @@ def append_at(place, event, fields=(), ts=None):
 
 
 def branch_name(top):
+    """The branch checked out at <top>, read from its HEAD file; a linked worktree's `.git` is a file
+    naming its gitdir. "" when unreadable."""
+    dot_git = os.path.join(top, ".git")
     try:
-        with open(os.path.join(top, ".git", "HEAD")) as handle:
+        if os.path.isfile(dot_git):
+            with open(dot_git) as handle:
+                dot_git = os.path.join(top, handle.read().strip().removeprefix("gitdir:").strip())
+        with open(os.path.join(dot_git, "HEAD")) as handle:
             return handle.read().strip().removeprefix("ref: refs/heads/")
     except OSError:
         return ""

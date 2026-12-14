@@ -350,6 +350,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   with the same `pr`, it writes nothing and exits **0**.
   After an `exit`, `step-done`, `bail`, `done` or `stage-end` line reaches an issue's journal it also rewrites that issue's metrics
   file beside it (`PUBLISHED.md`); a failure there is one stderr line and never changes its exit code.
+  On a `tdd/<n>-<slug>` branch, the main tree's or a linked worktree's, such a line also replaces origin's run record
+  `refs/veri/runs/<n>` through `run_records.push`, at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60; `0`
+  never; a value that is not a whole number is named in one stderr line and read as 60), a `done` or `bail` always, and
+  none while a GitHub outage holds git operations; the replacement's time is kept in the worktree's
+  `.tdd/issue-<n>-run-record-replaced`, and a failed push is one stderr line and never changes its exit code.
   Each line written to a journal in `$VERI_HOME/runs/<owner>-<repo>/` also leaves `identity.json` there (`JOURNAL.md`),
   holding `repo` (`<owner>/<repo>`, the `origin` remote's slug) and `clones` (the absolute main-working-tree paths of the
   clones that wrote there, each added once), replaced whole by renaming a temporary file. When the file names a different
