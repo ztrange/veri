@@ -938,6 +938,33 @@ def test_5494_queued_merge_cleanup_in_a_cloud_session_records_a_refused_delete_o
     assert ("comment", "5494", "veri-owed: delete refs/heads/veri-runs/5494") in writes
 
 
+def test_5494_queued_merge_cleanup_in_a_cloud_session_records_nothing_owed_when_origin_accepts_the_delete_of_branch_veri_runs_n(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    import github
+    branch = "tdd/5494-cloud-records"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    writes = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+
+    def accepting(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("push origin --delete refs/heads/veri-runs/5494"):
+                return 0, "", ""
+            return answer(line.replace(branch, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(accepting, merged=json.dumps({"merged": True, "merge_commit_sha": "fedcba9"}))
+
+    run_cli(queued_merge, [PR, str(worktree), branch, "the capability"],
+            env={"VERI_MERGE_SETTLE_READS": "2", "VERI_MERGE_SETTLE_SLEEP": "0"})
+
+    assert [w for w in writes if "veri-owed" in w[2]] == []
+
+
 def test_2886_queued_merge_on_a_pr_with_no_checks_whose_rebase_leaves_head_unchanged_merges_without_running_the_full_test_command(
         fake_processes, run_cli):
     def unmoved(answer):
