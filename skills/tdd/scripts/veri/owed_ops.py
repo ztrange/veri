@@ -10,12 +10,14 @@ import run_records
 USAGE = "usage: owed-ops.sh drain\n"
 LABEL = "veri-owed"
 OWED = re.compile(r"veri-owed: delete refs/veri/runs/(\d+)$")
+DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 
 
 def _drain(number):
-    for comment in github.issue_comments(number):
-        owed = OWED.match((comment.get("body") or "").split("\n")[0])
-        if owed:
+    lines = [(comment.get("body") or "").split("\n")[0] for comment in github.issue_comments(number)]
+    done = {answered.group(1) for answered in map(DONE.match, lines) if answered}
+    for owed in map(OWED.match, lines):
+        if owed and owed.group(1) not in done:
             ref = run_records.ref(owed.group(1))
             run_records.delete(owed.group(1), ".")
             github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % ref))
