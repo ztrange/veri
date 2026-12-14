@@ -222,6 +222,15 @@ that session. A run's PR is merged through `vmerge`, once `run-finished.sh` exit
 PR through `vplan`. Never with `--admin` or past a failing check, and never in another repository.
 A hold the human states in a session still wins.
 
+## Force-pushing working branches
+
+The owner's standing grant: any Claude Code session in this repository may force-push a working
+branch it or veri created for its own work (a run's `tdd/<n>-<slug>` branch, the session's own
+development branch) when the work needs it, without the human saying so in that session. Only with
+`--force-with-lease=<branch>:<sha>`, pinned to a sha it read and naming the destination ref; never a bare
+`--force` or bare `--force-with-lease`, never `main` or another default branch, never a branch it did
+not create, never in another repository. A hold the human states in a session still wins.
+
 ## Graded prose
 
 A `GRADED` file holds one line per graded unit, its fields split on a single space: the unit
