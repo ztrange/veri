@@ -1,9 +1,9 @@
 ### 📊 Metrics — issue 5501
 
-Wall time for the issue: 123 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
+Wall time for the issue: 570 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
 Steps done: 7 of 7 planned.
-Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5513.
+Outcome: the run bailed — ci-red, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
 Conductor own spending: $9.58 over 135 turns, in 6 sessions, on opus (estimate).
@@ -317,12 +317,12 @@ Stopped: nothing-structural
 | preflight | 7 | 6 | 1 | 0 | 0 | 0 | 572 |
 | baseline | 7 | 6 | 1 | 0 | 0 | 0 | 377 |
 | rebase | 11 | 1 | 0 | 0 | 10 | 0 | 3 |
-| push | 18 | 18 | 0 | 0 | 0 | 0 | 35 |
+| push | 19 | 19 | 0 | 0 | 0 | 0 | 37 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 10 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 83 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| ci-wait | 2 | 0 | 2 | 0 | 0 | 0 | 681 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 4 |
+| ci-wait | 3 | 0 | 3 | 0 | 0 | 0 | 1073 |
 
 #### Total
 
