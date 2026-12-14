@@ -293,7 +293,13 @@ def branch_name(top):
 def replace_run_record(top, issue, ts, event=b""):
     """Replace origin's run record on a `tdd/<issue>-<slug>` branch, recording the time in the worktree."""
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
-    if not branch_name(top).startswith("tdd/%s-" % issue) or tunables.read("VERI_RUN_RECORDS_INTERVAL", "60") == "0":
+    if not branch_name(top).startswith("tdd/%s-" % issue):
+        return
+    interval = tunables.read("VERI_RUN_RECORDS_INTERVAL", "60")
+    if not interval.isdigit():
+        print("event: VERI_RUN_RECORDS_INTERVAL=%s is not a whole number of at least 0; using 60" % interval,
+              file=sys.stderr)
+    if interval == "0":
         return
     import git
     import github_outage
@@ -304,7 +310,7 @@ def replace_run_record(top, issue, ts, event=b""):
         if event in (b"bail", b"done"):
             raise ValueError
         with open(recorded) as handle:
-            if ts - int(handle.read().strip()) < int(tunables.read("VERI_RUN_RECORDS_INTERVAL", "60")):
+            if ts - int(handle.read().strip()) < int(interval):
                 return
     except (OSError, ValueError):
         pass
