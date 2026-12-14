@@ -303,3 +303,20 @@ def test_drain_counts_a_replayed_delete_of_a_run_branch_origin_no_longer_has_as_
 
     assert (code, seen["writes"]) == (
         0, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
+
+
+def test_record_posts_the_owed_line_ensures_the_label_exists_adds_it_to_the_issue_and_exits_0(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, seen = module.github, []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: seen.append(("label", number, label)))
+
+    code, out, err = run_cli(module, ["record", "77", "tag v1.2 " + "a" * 40])
+
+    comments = [entry for entry in seen if entry[0] == "comment"]
+    assert (code, [(c[1], c[2].split("\n")[0]) for c in comments],
+            [entry for entry in seen if entry[0] != "comment"]) == (
+        0, [(77, "veri-owed: tag v1.2 " + "a" * 40)], [("ensure", "veri-owed"), ("label", 77, "veri-owed")])
