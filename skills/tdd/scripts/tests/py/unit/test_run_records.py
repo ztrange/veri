@@ -380,6 +380,7 @@ def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as
 
 def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_the_object_cannot_be_built_rr1(
         tmp_path, monkeypatch, capsys, fake_processes, run_records):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
     monkeypatch.chdir(tmp_path)
@@ -400,6 +401,7 @@ def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the
     err = capsys.readouterr().err.splitlines()
     assert ("metrics.json" in listed, len(pushed), len(err), "metrics.sh 7 --json exited 2: no figures" in "".join(err)) == (
         False, 1, 1, True)
+    assert pushed[0][-1] == "d" * 40 + ":refs/veri/runs/7"
 
 
 def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_metrics_prints_no_json_object_rr1(
