@@ -277,8 +277,28 @@ def append_at(place, event, fields=(), ts=None):
     journal = write_journal(top, context, text)
     if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
         write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
+        replace_run_record(top, os.fsdecode(context[b"issue"]), ts)
     state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0
+
+
+def branch_name(top):
+    try:
+        with open(os.path.join(top, ".git", "HEAD")) as handle:
+            return handle.read().strip().removeprefix("ref: refs/heads/")
+    except OSError:
+        return ""
+
+
+def replace_run_record(top, issue, ts):
+    """Replace origin's run record on a `tdd/<issue>-<slug>` branch, recording the time in the worktree."""
+    recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
+    if not branch_name(top).startswith("tdd/%s-" % issue):
+        return
+    import run_records
+    run_records.push(top, issue)
+    with open(recorded, "w") as handle:
+        handle.write("%d\n" % ts)
 
 
 def state_labels(event, issue):
