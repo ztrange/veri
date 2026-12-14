@@ -38,8 +38,12 @@ def _drain(number):
         else:
             github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
     for operation, issue in moves:
-        run_records.move(issue, ".")
-        github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
+        refused = run_records.move(issue, ".")
+        if refused:
+            sys.stderr.write("owed-ops.sh: #%s %s not replayed: %s\n" % (number, operation, refused))
+            failed = True
+        else:
+            github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
     if not failed:
         github.gh_issue_remove_label(number, LABEL)
     return failed
