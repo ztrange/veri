@@ -291,6 +291,9 @@ page, never `gh issue view` and never the whole comment thread), the committed l
   a doc miss (next paragraph). **Otherwise**, a line appended to the PR's existing body (read the body, add the line, write it back), never a replacement of the body: the `Closes #<n>` line survives. A review finding is never
   filed as an issue.
   A surviving mutant in code the PR moved or carried unchanged is not a finding.
+  One in code the PR wrote is fixed by removing that code or, when an acceptance criterion
+  needs it, by a test-first repair step whose test is watched failing first; never by a test
+  written after the code it pins.
 
   **Doc miss.** When the run's PR adds or renames a phase, subcommand, flag or event, the
   review searches for the name in the script's usage string, `SCRIPTS.md`, `REVISE.md`, the
