@@ -56,6 +56,12 @@ def released(number):
                        event.context(tunables.with_values(VERI_ISSUE=number)), journal_only_on_main=True)
 
 
+def _owe_delete(number):
+    github.gh_comment_post(number, "veri-owed: delete %s" % run_records.ref(number))
+    github.gh_label_ensure("veri-owed")
+    github.gh_issue_add_label(number, "veri-owed")
+
+
 def release(number):
     opt_in = tunables.get("VERI_LABEL")
     taken = tunables.taken_label(opt_in)
@@ -97,7 +103,10 @@ def release(number):
     accept_unwired(run_dir.worktree(run_dir.main_tree_from_files(), number), number)
     # A released run's carried pin must not be honoured on another machine: its records go with the claim.
     failed = run_records.delete(number, event.toplevel() or ".")
-    if failed:
+    if failed and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        _owe_delete(number)
+        sys.stderr.write("release-issue.sh: %s owed, recorded on #%s: %s\n" % (run_records.ref(number), number, failed))
+    elif failed:
         sys.stderr.write("release-issue.sh: %s not deleted on origin: %s\n" % (run_records.ref(number), failed))
     return 0
 
