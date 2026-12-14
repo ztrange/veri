@@ -58,3 +58,16 @@ def test_drain_does_not_replay_an_owed_delete_a_later_done_comment_answers_and_r
 
     assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
         0, [], [("unlabel", 77, "veri-owed")])
+
+
+def test_drain_replays_an_owed_delete_whose_only_done_comment_comes_before_it(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        "veri-owed: delete refs/veri/runs/77\n", "veri-owed-done: delete refs/veri/runs/77\n",
+        "veri-owed: delete refs/veri/runs/77\n"])
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
+        0, ["git push origin --delete refs/veri/runs/77"],
+        [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])

@@ -14,13 +14,17 @@ DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 
 
 def _drain(number):
-    lines = [(comment.get("body") or "").split("\n")[0] for comment in github.issue_comments(number)]
-    done = {answered.group(1) for answered in map(DONE.match, lines) if answered}
-    for owed in map(OWED.match, lines):
-        if owed and owed.group(1) not in done:
-            ref = run_records.ref(owed.group(1))
-            run_records.delete(owed.group(1), ".")
-            github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % ref))
+    pending = []
+    for comment in github.issue_comments(number):
+        line = (comment.get("body") or "").split("\n")[0]
+        owed, answered = OWED.match(line), DONE.match(line)
+        if owed:
+            pending.append(owed.group(1))
+        elif answered:
+            pending = [issue for issue in pending if issue != answered.group(1)]
+    for issue in pending:
+        run_records.delete(issue, ".")
+        github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % run_records.ref(issue)))
     github.gh_issue_remove_label(number, LABEL)
 
 
