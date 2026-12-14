@@ -1,5 +1,6 @@
 # Plan for #5494 — In a cloud session a run's records are carried on branch veri-runs/<n>, so a resume in another container finds them
 
+- [ ] Test-only, no production code edited: in `skills/tdd/scripts/tests/py/unit/test_run_records.py`, the case `skills/tdd/scripts/tests/py/unit/test_run_records.py::test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_the_object_cannot_be_built_rr1` is updated to also assert that, with `CLAUDE_CODE_REMOTE` unset, the records commit is pushed to `refs/veri/runs/<n>`, so it holds both before and after the stuck step change ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] With `CLAUDE_CODE_REMOTE=true`, after a branch push that lands on a `tdd/<n>-<slug>` branch, `push-branch.sh` force-pushes the run records commit to origin's `refs/heads/veri-runs/<n>` and not to `refs/veri/runs/<n>` ⟦criterion 1⟧
 - [ ] With `CLAUDE_CODE_REMOTE=true`, a landed push on a `tdd/<n>-<slug>` branch records the owed operation `veri-owed: move refs/heads/veri-runs/<n> refs/veri/runs/<n>` on issue `<n>`, as a comment whose first line is that text, and adds the `veri-owed` label to the issue ⟦criterion 1⟧
 - [ ] Without `CLAUDE_CODE_REMOTE=true`, a landed push on a `tdd/<n>-<slug>` branch records no `veri-owed:` comment and adds no `veri-owed` label ⟦criterion 1⟧
