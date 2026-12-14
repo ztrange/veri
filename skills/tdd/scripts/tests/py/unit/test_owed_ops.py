@@ -15,7 +15,8 @@ def test_no_verb_or_a_verb_other_than_drain_prints_the_usage_line_exits_2_and_ca
 
 
 def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", "")):
-    """veri.owed_ops with gh faked: issue 77, closed and labelled veri-owed, holds <comments>; origin answers <push>."""
+    """veri.owed_ops with gh faked: issue 77, closed and labelled veri-owed, holds <comments> (a text is the owner's
+    comment); origin answers <push>."""
     monkeypatch.chdir(tmp_path)
     module = importlib.import_module("veri.owed_ops")
     github, seen = module.github, {"listed": [], "writes": []}
@@ -25,7 +26,10 @@ def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", "")):
         return json.dumps([{"number": 77, "state": "CLOSED"}])
 
     monkeypatch.setattr(github, "gh_issue_list", listed)
-    monkeypatch.setattr(github, "issue_comments", lambda number: [{"body": body} for body in comments])
+    monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
+    monkeypatch.setattr(github, "issue_comments", lambda number: [
+        body if isinstance(body, dict) else {"body": body, "user": {"login": "owner"}, "author_association": "OWNER"}
+        for body in comments])
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen["writes"].append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_issue_remove_label",
                         lambda number, label: seen["writes"].append(("unlabel", number, label)))
@@ -115,3 +119,13 @@ def test_drain_in_a_cloud_session_refuses_with_one_line_exit_2_and_calls_neither
     code, out, err = run_cli(module, ["drain"], env={"CLAUDE_CODE_REMOTE": "true"})
 
     assert (code, len(err.splitlines()), "proxy" in err, fake.calls) == (2, 1, True, [])
+
+
+def test_drain_does_not_replay_an_owed_delete_a_stranger_commented(run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        {"body": "veri-owed: delete refs/veri/runs/77\n", "user": {"login": "stranger"}, "author_association": "NONE"}])
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
+        0, [], [("unlabel", 77, "veri-owed")])

@@ -16,7 +16,7 @@ DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
 
 def _drain(number):
     pending = []
-    for comment in github.issue_comments(number):
+    for comment in [comment for comment in github.issue_comments(number) if github.trusted_comment(comment)]:
         line = (comment.get("body") or "").split("\n")[0]
         owed, answered = OWED.match(line), DONE.match(line)
         if owed:
