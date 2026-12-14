@@ -150,7 +150,6 @@ def test_drain_replays_an_owners_owed_delete_when_gh_refuses_the_authenticated_l
         raise module.github.NoAnswer("", "HTTP 403: Resource not accessible by integration")
 
     monkeypatch.setattr(module.github, "authenticated_login", refused)
-    monkeypatch.setattr(module.github, "_TRUSTING_LOGIN", {})
 
     code, out, err = run_cli(module, ["drain"])
 
