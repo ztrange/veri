@@ -790,7 +790,9 @@ def test_real_kill_teardown_counts_a_group_whose_only_member_is_unreaped_as_gone
     try:
         killed.kill()
         os.waitid(os.P_PID, killed.pid, os.WEXITED | os.WNOWAIT)
-        assert (group_alive(running.pid), group_alive(killed.pid)) == (True, False)
+        rows = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,stat=,comm="], capture_output=True, text=True).stdout
+        assert (group_alive(running.pid), group_alive(killed.pid)) == (True, False), [
+            row for row in rows.splitlines() if row.split()[1:2] in ([str(running.pid)], [str(killed.pid)])]
     finally:
         running.kill()
         running.wait()
