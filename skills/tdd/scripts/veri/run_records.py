@@ -356,6 +356,13 @@ def delete(issue, cwd):
     return " ".join((done.stderr or "exit %d" % done.returncode).split())
 
 
+def move(issue, cwd):
+    """Push the branch `veri-runs/<issue>` to origin's `refs/veri/runs/<issue>` and delete the branch on origin."""
+    branch = "refs/heads/veri-runs/%s" % issue
+    git.network("push", "origin", "%s:%s" % (branch, ref(issue)), cwd=cwd)
+    git.network("push", "origin", "--delete", branch, cwd=cwd)
+
+
 def after_push():
     """push, for the issue the current branch `tdd/<n>-<slug>` names, from the working directory; nothing on another
     branch. A git failure is one stderr line and never an exit code: the records mirror the run."""

@@ -13,15 +13,18 @@ LABEL = "veri-owed"
 BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete refs/veri/runs/(\d+)$")
 DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
+MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
 
 def _drain(number):
-    pending = []
+    pending, moves = [], []
     for comment in github.issue_comments(number):
         line = (comment.get("body") or "").split("\n")[0]
-        owed, answered = OWED.match(line), DONE.match(line)
+        owed, answered, move = OWED.match(line), DONE.match(line), MOVE.match(line)
         bot = (comment.get("user") or {}).get("login") == BOT
-        if owed and not bot and github.trusted_comment(comment):
+        if move and not bot and github.trusted_comment(comment):
+            moves.append((move.group(1), move.group(2)))
+        elif owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [issue for issue in pending if issue != answered.group(1)]
@@ -34,6 +37,9 @@ def _drain(number):
             failed = True
         else:
             github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
+    for operation, issue in moves:
+        run_records.move(issue, ".")
+        github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
     if not failed:
         github.gh_issue_remove_label(number, LABEL)
     return failed
