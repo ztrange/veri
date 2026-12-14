@@ -367,29 +367,49 @@ cat >%(inputs)s/input-$n
 printf '%%s\\n' "$@" >%(argvs)s/argv-$n
 if [ "$n" -lt %(hangs)s ]; then
   cat %(stream)s
+  echo $$ >%(hung)s/hung-$n
   exec sleep 60
 fi
+sleep %(settle)s
 exit 0
 """
 
 
-def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None):
+HUNG_ONLY_CLOCK = """#!/bin/sh
+touch %(ticks)s
+for pidfile in %(hung)s/hung-*; do
+  [ -f "$pidfile" ] || continue
+  case "$(ps -o stat= -p "$(cat "$pidfile")" | tr -d ' ')" in
+    ''|Z*) ;;
+    *) grep -q tool_use %(log)s 2>/dev/null && printf x >>%(ticks)s ;;
+  esac
+done
+printf '%%d\\n' "$(wc -c <%(ticks)s)"
+"""
+
+
+def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None, settle=0):
     """supervise.sh over run-leaf.sh with a trailing claude argument, its CLAUDE_BIN stub streaming a `make test`
     call and hanging on its first `hangs` attempts: `(ran, work, inputs, argvs)`, one input and argv per attempt."""
     work = tmp_path / "work"
     work.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     before(work)
-    inputs, argvs = tmp_path / "inputs", tmp_path / "argvs"
+    inputs, argvs, hung = tmp_path / "inputs", tmp_path / "argvs", tmp_path / "hung"
     inputs.mkdir()
     argvs.mkdir()
+    hung.mkdir()
     stream = tmp_path / "stream.jsonl"
     stream.write_text(
         '{"type":"system","subtype":"init","session_id":"s"}\n'
         '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
         '"input":{"command":"make test"}}]},"session_id":"s"}\n')
     stub = tmp_path / "claude"
-    stub.write_text(RETRY_STUB % {"inputs": inputs, "argvs": argvs, "stream": stream, "hangs": hangs})
+    stub.write_text(RETRY_STUB % {"inputs": inputs, "argvs": argvs, "stream": stream, "hangs": hangs, "settle": settle,
+                                  "hung": hung})
+    clock = tmp_path / "awake-clock"
+    clock.write_text(HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "log": work / ".tdd" / "develop-red.log"})
+    clock.chmod(0o755)
     stub.chmod(0o755)
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("write the failing test")
@@ -400,7 +420,8 @@ def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None):
                               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
                               "VERI_STUCK_RETRIES": str(retries), "VERI_POLL": "0.05", "VERI_TOOL_IDLE": "1",
                               "VERI_TIMEOUT": "600", "VERI_HEARTBEAT": "600", "CLAUDE_BIN": str(stub),
-                              "VERI_ISSUE": "5355", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+                              "VERI_ISSUE": "5355", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1",
+                              "VERI_AWAKE_CLOCK": str(clock)})
     attempts = range(len(list(inputs.iterdir())))
     return (ran, work, [(inputs / f"input-{n}").read_text() for n in attempts],
             [(argvs / f"argv-{n}").read_text().splitlines() for n in attempts])
@@ -435,6 +456,14 @@ def test_5355_a_retry_prompt_that_cannot_be_written_retries_the_original_command
 
     assert (ran.returncode, inputs, len(warned), (work / ".tdd" / "develop-red.exit").read_text().strip()) == (
         0, ["write the failing test"] * 2, 1, "0"), ran.stderr
+
+
+@pytest.mark.process("supervise.sh runs run-leaf.sh over a stub that hangs once, then takes two seconds to exit 0")
+@pytest.mark.timeout(60)
+def test_5505_a_retry_still_running_when_a_whole_second_clock_ticks_past_the_idle_window_is_not_killed_stuck(tmp_path):
+    ran, work, inputs, _ = run_hanging_leaf(tmp_path, retries=1, hangs=1, settle=2)
+
+    assert (ran.returncode, len(inputs), (work / ".tdd" / "develop-red.exit").read_text().strip()) == (0, 2, "0"), ran.stderr
 
 
 VERDICT_RETRY_STUB = """#!/bin/sh
