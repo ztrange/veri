@@ -3,6 +3,7 @@ import os
 import subprocess
 
 import git
+import github
 import merge_common
 import queued_merge_checks as checks
 import queued_merge_common as common
@@ -191,7 +192,10 @@ def _join_cleanup(worktree, branch, released):
         if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
             common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
             failed.append("run records delete")
-        git.network("-C", worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
+        refused = git.network("-C", worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
+        if refused.returncode:
+            github.gh_comment_post(run_issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % run_issue))
+            github.gh_issue_add_label(run_issue, "veri-owed")
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
     common.step(failed, "local branch delete", clone, "branch", "-D", branch)
     if failed:
