@@ -723,11 +723,13 @@ LIVE_LEAF_WINDOW = {"VERI_STUCK_RETRIES": "0", "VERI_HEARTBEAT": "30", "VERI_TIM
 
 
 def alive(pid):
+    """A pid that answers signal 0 but ps reports as a zombie was killed, only not yet reaped by a late PID 1 (#5489)."""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    return True
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return not state.startswith("Z")
 
 
 def group_alive(pgid):
@@ -736,6 +738,20 @@ def group_alive(pgid):
     except ProcessLookupError:
         return False
     return True
+
+
+@pytest.mark.process("a real sleep killed and left unreaped beside a real running sleep, both asked about by ps")
+def test_real_kill_teardown_counts_a_killed_but_unreaped_pid_as_gone_and_a_running_one_as_alive_5489():
+    running = subprocess.Popen(["sleep", "30"])
+    killed = subprocess.Popen(["sleep", "30"])
+    try:
+        killed.kill()
+        os.waitid(os.P_PID, killed.pid, os.WEXITED | os.WNOWAIT)
+        assert (alive(running.pid), alive(killed.pid)) == (True, False)
+    finally:
+        running.kill()
+        running.wait()
+        killed.wait()
 
 
 def skill_head():
