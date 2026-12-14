@@ -506,3 +506,30 @@ def test_outside_a_cloud_session_a_landed_push_records_no_veri_owed_comment_and_
 
     pushed = [argv[-1] for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
     assert (len(pushed), writes_made) == (1, [])
+
+
+def test_in_a_cloud_session_a_second_landed_push_of_the_run_records_no_second_move_owed_comment(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(tmp_path)
+    github = importlib.import_module("veri.github")
+    writes_made = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
+    fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+    })
+
+    run_records.after_push()
+    run_records.after_push()
+
+    owed = [w for w in writes_made if w[0] == "comment"]
+    assert owed == [("comment", "7", "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7")]
