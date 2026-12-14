@@ -299,6 +299,7 @@ def replace_run_record(top, issue, ts, event=b""):
     if not interval.isdigit():
         print("event: VERI_RUN_RECORDS_INTERVAL=%s is not a whole number of at least 0; using 60" % interval,
               file=sys.stderr)
+        interval = "60"
     if interval == "0":
         return
     import git
