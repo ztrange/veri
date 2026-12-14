@@ -986,3 +986,32 @@ def test_5502_a_done_while_the_outage_file_names_only_pull_requests_replaces_ori
                            ["pr=https://x/pull/1"], ts=1700000000)
 
     assert (code, pushed) == (0, [(str(clone), "42")])
+
+
+def test_5502_a_failed_run_record_push_prints_one_stderr_line_and_leaves_the_exit_code_and_lines_unchanged(
+        tmp_path, monkeypatch, capsys):
+    import importlib
+    event = importlib.import_module("veri.event")
+    git = importlib.import_module("veri.git")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+    def failing_push(run, issue):
+        raise git.GitFailed(["push", "origin"], 124, "timed out")
+
+    monkeypatch.setattr(run_records, "push", failing_push)
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done",
+                           ["pr=https://x/pull/1"], ts=1700000000)
+
+    err_lines = capsys.readouterr().err.splitlines()
+    per_run = (clone / ".tdd" / "events.jsonl").read_bytes()
+    journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
+    assert (code, len(err_lines), "refs/veri/runs/42" in "".join(err_lines)) == (0, 1, True)
+    assert (per_run.count(b"\n"), journal.read_bytes()) == (1, per_run)
