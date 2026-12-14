@@ -41,12 +41,11 @@ def test_3771_b_fresh_run_makes_front_calls_in_order_with_the_worktree_as_cwd(mo
 
     run_cli(preflight, ["12", "my-slug"])
 
-    front = [(n, a) for n, a, _ in calls[:10]]
+    front = [(n, a) for n, a, _ in calls[:9]]
     assert front == [
         ("git", ("rev-parse", "--is-inside-work-tree")),
         ("git", ("status", "--porcelain")),
         ("gh", ("api", "user")),
-        ("claude", ("auth", "status")),
         ("leaf-launchable.sh", ()),
         ("git", ("worktree", "list", "--porcelain")),
         ("ready-check.sh", ("--no-suites",)),
@@ -54,7 +53,7 @@ def test_3771_b_fresh_run_makes_front_calls_in_order_with_the_worktree_as_cwd(mo
         ("stop-requested.sh", ("--clear",)),
         ("unlabel-issue.sh", ("12",)),
     ]
-    assert [str(c) for _, _, c in calls[8:10]] == [str(wt), str(wt)]
+    assert [str(c) for _, _, c in calls[7:9]] == [str(wt), str(wt)]
     assert not (wt / ".tdd" / "ci-conflict-rebased").exists()
     assert [n for n, _ in preflight.STEPS] == [1, 2, 3, 4, 5, 6, 7]
     assert all(isinstance(t, str) and t for _, t in preflight.STEPS)
@@ -126,24 +125,22 @@ def test_3771_e_dirty_status_porcelain_stops_with_no_later_call_exit_1_and_a_sto
     assert out.splitlines()[-1] == "stopped at 1 git status --porcelain"
 
 
-def test_3771_f_claude_auth_status_logged_out_stops_with_no_later_call_exit_1_and_a_stopped_at_last_line(monkeypatch, run_cli):
+def test_step_2_signs_in_only_through_leaf_launchable_never_a_bare_claude_auth_status_in_the_conductors_environment(
+        monkeypatch, run_cli):
     preflight = importlib.import_module("veri.preflight")
     calls = []
 
     def run_script(name, *args, **kwargs):
-        calls.append((os.path.basename(name), args))
-        if os.path.basename(name) == "claude" and args == ("auth", "status"):
+        calls.append(os.path.basename(name))
+        if os.path.basename(name) == "claude":
             return 0, '{"loggedIn": false}\n', ""
         return 0, "", ""
 
     monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
-    code, out, err = run_cli(preflight, ["12", "my-slug"])
+    run_cli(preflight, ["12", "my-slug"])
 
-    assert code == 1
-    assert calls[-1] == ("claude", ("auth", "status"))
-    assert "leaf-launchable.sh" not in [n for n, _ in calls]
-    assert out.splitlines()[-1] == "stopped at 2 claude auth status"
+    assert ("claude" in calls, "leaf-launchable.sh" in calls) == (False, True)
 
 
 def test_3771_h_after_the_claim_step_3_runs_setup_body_detect_fast_baseline_full_tier_and_records_the_time(monkeypatch, run_cli, tmp_path):
@@ -989,7 +986,7 @@ def test_issue_4092_preflight_runs_ready_check_no_suites_after_step_2s_checks_an
     assert "ready-check.sh --no-suites exit 0" in out.splitlines(), out
 
 
-@pytest.mark.parametrize("failing", ["leaf-launchable.sh", "gh", "claude"])
+@pytest.mark.parametrize("failing", ["leaf-launchable.sh", "gh"])
 def test_issue_4092_a_failing_step_2_check_stops_preflight_before_ready_check_runs(monkeypatch, run_cli, tmp_path, failing):
     calls, code, out = _front(monkeypatch, run_cli, tmp_path, {failing: (1, "", "")})
 

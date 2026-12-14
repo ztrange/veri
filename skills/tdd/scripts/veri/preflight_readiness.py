@@ -18,14 +18,11 @@ def check_environment(answered=None):
     """Steps 1 and 2's checks before ready-check.sh; the gh call's stdout lands in <answered>["user"], "" when it
     failed."""
     for step, *cmd in ((1, "git", "rev-parse", "--is-inside-work-tree"), (1, "git", "status", "--porcelain"),
-                       (2, "gh", "api", "user"), (2, "claude", "auth", "status"),
-                       (2, script("leaf-launchable.sh"))):
+                       (2, "gh", "api", "user"), (2, script("leaf-launchable.sh"))):
         code, out, _ = call(*cmd)
         if answered is not None and cmd[0] == "gh":
             answered["user"] = out if code == 0 else ""
         if cmd[1:] == ["status", "--porcelain"] and code == 0 and out.strip() and not only_registered_worktrees(out):
-            code = 1
-        if cmd[1:] == ["auth", "status"] and '"loggedIn": false' in out:
             code = 1
         if code != 0:
             return stopped(step, label(*cmd), code)
