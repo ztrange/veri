@@ -806,3 +806,25 @@ def test_5502_a_step_start_in_a_run_worktree_with_no_replacement_recorded_makes_
     code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "step-start", [], ts=1700000000)
 
     assert (code, pushed) == (0, [])
+
+
+def test_5502_a_stage_end_in_a_worktree_on_another_issues_branch_or_main_with_no_replacement_makes_no_push(
+        tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+    codes = []
+    for branch in ("tdd/7-another-slug", "main"):
+        clone = tmp_path / branch.replace("/", "-")
+        (clone / ".git").mkdir(parents=True)
+        (clone / ".git" / "HEAD").write_text("ref: refs/heads/%s\n" % branch)
+        (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+        codes.append(event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "stage-end",
+                                     ["stage=push", "status=0", "secs=3"], ts=1700000000))
+
+    assert (codes, pushed) == ([0, 0], [])
