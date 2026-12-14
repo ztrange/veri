@@ -348,9 +348,12 @@ def read(issue, name, cwd, fetch=True):
 def delete(issue, cwd):
     """Delete origin's `refs/veri/runs/<issue>` and branch `veri-runs/<issue>` from the clone at <cwd>, ended
     after VERI_GIT_NETWORK_TIMEOUT seconds; None when deleted, absent on origin, or there is no origin;
-    else the reason, one line. Never raises."""
+    else the reason, one line; a refused branch delete is recorded owed on the issue. Never raises."""
     failed = delete_ref(issue, cwd)
-    delete_branch(issue, cwd)
+    if delete_branch(issue, cwd):
+        import github
+        github.gh_comment_post(issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % issue))
+        github.gh_issue_add_label(issue, "veri-owed")
     return failed
 
 
