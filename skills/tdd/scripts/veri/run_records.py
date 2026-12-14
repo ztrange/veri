@@ -338,6 +338,8 @@ def read(issue, name, cwd, fetch=True):
         if isinstance(fetched, git.TimedOut):
             sys.stderr.write("%s not read: %s\n" % (ref(issue), " ".join((fetched.stderr or "").split())))
         if fetched.returncode:
+            fetched = git.network("fetch", "-q", "origin", "+refs/heads/veri-runs/%s:%s" % (issue, ref(issue)), cwd=cwd)
+        if fetched.returncode:
             return None
     shown = git.git("show", "%s:.tdd/%s" % (ref(issue), name), cwd=cwd, capture_output=True)
     return os.fsdecode(shown.stdout) if shown.returncode == 0 else None
