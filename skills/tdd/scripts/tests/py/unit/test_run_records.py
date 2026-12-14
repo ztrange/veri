@@ -362,3 +362,27 @@ def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as
     blobs = [kwargs["input"] for argv, kwargs in fake.seen if argv[1:2] == ["hash-object"]]
     metrics = [json.loads(b) for b in blobs if b.lstrip().startswith(b"{") and b'"total"' in b]
     assert ("metrics.json" in listed, len(metrics)) == (True, 1)
+
+
+def test_the_records_commit_leaves_metrics_json_out_with_one_stderr_line_and_the_push_goes_on_when_the_object_cannot_be_built_rr1(
+        tmp_path, monkeypatch, capsys, fake_processes, run_records):
+    import metrics
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.setattr(metrics, "fold", lambda *a, **k: (_ for _ in ()).throw(ValueError("no figures")))
+    monkeypatch.chdir(tmp_path)
+    fake = fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+    })
+
+    run_records.after_push()
+
+    listed = next(kwargs["input"].decode() for argv, kwargs in fake.seen
+                  if argv[1:2] == ["mktree"] and b"events.jsonl" in (kwargs.get("input") or b""))
+    pushed = [argv for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
+    err = capsys.readouterr().err.splitlines()
+    assert ("metrics.json" in listed, len(pushed), len(err), "metrics" in "".join(err)) == (False, 1, 1, True)

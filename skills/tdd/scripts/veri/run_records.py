@@ -285,7 +285,10 @@ def commit(run, issue):
     error."""
     entries = []
     found = records(run, issue)
-    found["metrics.json"] = _metrics_json(found, run, issue)
+    try:
+        found["metrics.json"] = _metrics_json(found, run, issue)
+    except Exception as e:
+        sys.stderr.write("metrics.json left out of the run record of #%s: %s\n" % (issue, str(e)))
     for name, content in sorted(found.items()):
         blob = _out("hash-object", "-w", "--stdin", cwd=run, data=content)
         entries.append("100644 blob %s\t%s\n" % (blob, name))
