@@ -1128,3 +1128,26 @@ def test_5502_with_the_knob_abc_a_stage_end_60_seconds_after_the_recorded_replac
                            ["stage=push", "status=0", "secs=3"], ts=1700000060)
 
     assert (code, pushed) == (0, [(str(clone), "42")])
+
+
+def test_5502_with_the_knob_abc_a_stage_end_59_seconds_after_the_recorded_replacement_makes_no_push(
+        tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "abc")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "issue-42-run-record-replaced").write_text("1700000000\n")
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "stage-end",
+                           ["stage=push", "status=0", "secs=3"], ts=1700000059)
+
+    assert (code, pushed) == (0, [])
