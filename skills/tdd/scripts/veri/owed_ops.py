@@ -23,7 +23,7 @@ def _drain(number):
         bot = (comment.get("user") or {}).get("login") == BOT
         if owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
-        elif answered:
+        elif answered and github.trusted_comment(comment):
             pending = [issue for issue in pending if issue != answered.group(1)]
     failed = False
     for issue in pending:
