@@ -535,3 +535,29 @@ def test_a_released_run_has_origins_veri_runs_n_branch_deleted_along_with_its_re
     code, out, err = run_cli(module, ["3284"])
 
     assert (code, "git push origin --delete refs/heads/veri-runs/3284" in fake.calls) == (0, True)
+
+
+def test_a_cloud_sessions_refused_branch_delete_is_recorded_owed_on_the_issue_and_the_release_still_exits_0(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    module = importlib.import_module("veri.release_issue")
+    github = module.github
+    writes_made = []
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: "" if field == "comments" else "taken:main\nparked")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda *args: None)
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/veri/runs/3284": (0, "", ""),
+        "git push origin --delete refs/heads/veri-runs/3284": (1, "", "remote: Write access not permitted through this proxy\n"),
+    })
+
+    code, out, err = run_cli(module, ["3284"])
+
+    assert code == 0
+    assert ("comment", "3284", "veri-owed: delete refs/heads/veri-runs/3284") in writes_made
+    assert ("label", "3284", "veri-owed") in writes_made
