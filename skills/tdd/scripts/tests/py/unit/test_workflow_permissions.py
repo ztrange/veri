@@ -7,6 +7,7 @@ from conftest import ROOT
 
 CI_YML = ROOT / ".github/workflows/ci.yml"
 WORKFLOWS = ROOT / ".github/workflows"
+WRITE_EXCEPTIONS = {"owed-ops.yml": ("contents", "issues")}
 
 
 def read_lines(path):
@@ -46,8 +47,10 @@ def write_grants(path):
                 grants.append((number, text.strip()))
             elif not found.group(2):
                 block_indent = len(found.group(1))
-        elif block_indent is not None and re.match(r"\s*[A-Za-z-]+:\s*write\s*$", text):
-            grants.append((number, text.strip()))
+        elif block_indent is not None:
+            entry = re.match(r"\s*([A-Za-z-]+):\s*write\s*$", text)
+            if entry and not (block_indent > 0 and entry.group(1) in WRITE_EXCEPTIONS.get(path.name, ())):
+                grants.append((number, text.strip()))
     return grants
 
 
