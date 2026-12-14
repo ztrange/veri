@@ -378,11 +378,9 @@ exit 0
 HUNG_ONLY_CLOCK = """#!/bin/sh
 touch %(ticks)s
 for pidfile in %(hung)s/hung-*; do
-  [ -f "$pidfile" ] || continue
-  case "$(ps -o stat= -p "$(cat "$pidfile")" | tr -d ' ')" in
-    ''|Z*) ;;
-    *) grep -q tool_use %(log)s 2>/dev/null && printf x >>%(ticks)s ;;
-  esac
+  if [ -f "$pidfile" ] && ps -p "$(cat "$pidfile")" >/dev/null && grep -q tool_use %(log)s 2>/dev/null; then
+    printf x >>%(ticks)s
+  fi
 done
 printf '%%d\\n' "$(wc -c <%(ticks)s)"
 """
