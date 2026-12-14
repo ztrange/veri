@@ -154,7 +154,7 @@ def _cleaned(tip, joins):
     for sha, _, branch in joins:
         run_issue = run_dir.branch_issue(branch)
         refs = [(branch, ["--force-with-lease=%s:%s" % (branch, sha)])]
-        refs += [(run_records.ref(run_issue), [])] if run_issue else []
+        refs += [(run_records.ref(run_issue), []), ("refs/heads/veri-runs/%s" % run_issue, [])] if run_issue else []
         for ref, lease in refs:
             run = git.network("push", *lease, "origin", "--delete", ref, cwd=".")
             if run.returncode and "remote ref does not exist" not in (run.stderr or ""):
