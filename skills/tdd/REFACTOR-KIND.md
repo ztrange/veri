@@ -11,7 +11,7 @@
    A step whose named refactoring is Move runs its transform first, launched as Transform below,
    with no cover leaf before it. After `transform-touches-tests.sh` and before the transform
    verifier, the conductor runs
-   `git -c color.diff.oldMoved=blue -c color.diff.newMoved=blue diff --color=always --color-moved=plain --color-moved-ws=allow-indentation-change <base-sha>..HEAD`,
+   `git -c color.diff.old=red -c color.diff.new=green -c color.diff.oldMoved=blue -c color.diff.newMoved=blue -c color.diff.oldMovedAlternative=blue -c color.diff.newMovedAlternative=blue diff --color=always --color-moved <base-sha>..HEAD`,
    git's own move detection over the transform's diff: the step counts as a Move only when every
    changed line of a production file it prints is a moved line, coloured blue, save import lines
    and references to the moved name at its call sites. A Move then runs Transform → Verify and
