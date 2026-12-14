@@ -196,3 +196,20 @@ def test_drain_replays_an_owed_delete_whose_done_comment_an_untrusted_non_bot_au
     assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
         0, ["git push origin --delete refs/veri/runs/77"],
         [("comment", 77, "veri-owed-done: delete refs/veri/runs/77"), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_replays_an_unanswered_owed_move_by_pushing_the_branch_to_the_run_ref_deleting_the_branch_and_answering(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
+    seen["git"] = fake_processes.answers({"git remote get-url origin": (0, "https://example.invalid/r.git\n", "")},
+                                         default=(0, "", ""))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in seen["git"].calls if call.startswith("git push")]
+    assert (code,
+            any("refs/veri/runs/77" in call and "--delete" not in call for call in pushes),
+            any("--delete" in call and "veri-runs/77" in call for call in pushes),
+            seen["writes"]) == (
+        0, True, True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
