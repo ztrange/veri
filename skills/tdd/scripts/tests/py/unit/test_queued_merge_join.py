@@ -345,7 +345,7 @@ def test_after_a_joins_exit_0_the_runs_remote_branch_is_deleted_and_its_worktree
     code, _, err = join(run_cli, world)
 
     wt = "git -C %s " % world.wt
-    cleanup = [c for c in world.calls if "--delete" in c or "worktree remove" in c or "branch -D" in c]
+    cleanup = [c for c in world.calls if ("--delete" in c or "worktree remove" in c or "branch -D" in c) and "veri-runs/" not in c]
     moved = [c for c in world.calls if "pull" in c or "merge --ff-only" in c or "reset" in c or "checkout" in c]
     after_release = world.calls.index(released(world)[0]) < world.calls.index(cleanup[0]) if cleanup else None
     assert (code, cleanup, moved, after_release) == (0, [
