@@ -450,8 +450,9 @@ def test_in_a_cloud_session_the_records_commit_is_pushed_to_the_veri_runs_branch
 
     run_records.after_push()
 
-    targets = [argv[-1] for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
-    assert targets == ["+" + "d" * 40 + ":refs/heads/veri-runs/7"] or targets == ["d" * 40 + ":refs/heads/veri-runs/7"]
+    pushes = [argv for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
+    assert [argv[-1] for argv in pushes] == ["d" * 40 + ":refs/heads/veri-runs/7"]
+    assert all("--force" in argv for argv in pushes)
     assert ("comment", "7", "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7") in writes_made
     assert ("label", "7", "veri-owed") in writes_made
 
