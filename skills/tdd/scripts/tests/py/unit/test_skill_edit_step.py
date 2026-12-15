@@ -3226,3 +3226,21 @@ def test_an_author_attempt_changing_a_line_of_the_file_outside_the_heading_units
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)
+
+
+def test_an_author_attempt_changing_only_lines_inside_the_heading_units_own_text_without_scope_goes_on_to_the_grade_and_exits_0_5466(tmp_path, skill_edit, run_cli):
+    original = "# Title\n\nIntro.\n\n## Part A\n\nThe widget is painted a deep blue.\n\n## Part B\n\nOther.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original.replace("deep blue", "bright red"))
+        return 0
+
+    listing = "## unit.md#Part A\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    case = skill_edit(unit=original, listing=listing, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "make the widget red", str(tmp_path / "issue.md"), "unit.md#Part A"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert code == 0 and case.graded and committed, (code, case.graded, committed)
