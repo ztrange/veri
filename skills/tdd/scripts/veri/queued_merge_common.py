@@ -155,26 +155,48 @@ def delete_branch(failed, worktree, branch, runner):
 
 
 def delete_run_records(failed, worktree, branch, runner):
-    """Delete origin's refs/veri/runs/<n> for the run behind <branch>, if any. A ref origin does not hold counts as
-    deleted; a refused delete is recorded owed in a cloud session, else appends 'run records delete'."""
+    """Delete origin's refs/veri/runs/<n> for the run behind <branch>, if any, and its branch veri-runs/<n>. A ref
+    origin does not hold counts as deleted; a refused delete is recorded owed in a cloud session and returned in the
+    owed list, else appends 'run records delete'."""
+    owed = []
     run_issue = run_dir.branch_issue(branch)
     if not run_issue:
-        return
+        return owed
     records = runner(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
-    owed = []
     cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     if not records.returncode or "remote ref does not exist" in (records.stderr or ""):
         pass
     elif cloud_session:
-        owed.append("delete " + run_records.ref(run_issue))
-        owed_ops.record(int(run_issue), owed[0])
+        operation = "delete " + run_records.ref(run_issue)
+        try:
+            if owed_ops.record(int(run_issue), operation):
+                say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
+                failed.append("run records delete")
+            else:
+                owed.append(operation)
+        except github.NoAnswer as error:
+            say("run records delete failed (exit %d) and could not be recorded owed on #%s: GitHub gave no answer: %s"
+                % (records.returncode, run_issue, (error.detail or str(error.answer) or "").strip()))
+            failed.append("run records delete")
     else:
         say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
         failed.append("run records delete")
     cloud = runner(worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
     if cloud.returncode and cloud_session:
-        github.gh_comment_post(run_issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % run_issue))
-        github.gh_issue_add_label(run_issue, "veri-owed")
+        operation = "delete refs/heads/veri-runs/%s" % run_issue
+        try:
+            code = owed_ops.record(int(run_issue), operation)
+        except github.NoAnswer as error:
+            say("run records delete failed (exit %d) and could not be recorded owed on #%s: GitHub gave no answer: %s"
+                % (cloud.returncode, run_issue, (error.detail or str(error.answer) or "").strip()))
+            failed.append("run records delete")
+            return owed
+        if code:
+            say("run records delete failed (exit %d) on #%s: owed-ops record exited %d (see its line above)"
+                % (cloud.returncode, run_issue, code))
+            failed.append("run records delete")
+        else:
+            owed.append(operation)
     return owed
 
 
