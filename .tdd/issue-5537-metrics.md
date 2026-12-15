@@ -1,9 +1,9 @@
 ### 📊 Metrics — issue 5537
 
-Wall time for the issue: 2634 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 88 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 12 of 12 planned.
-Outcome: the run bailed — branch-rejected, a process failure.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5561.
 Lane: ready-for-agent
 Suite flakes: skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py.
 Cost is every leaf of the run, and the conductor own closing accounting with them, which this log carries.
@@ -13,7 +13,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 3 | 0 | 0 | 0 | 22 | 16 | 3 | 6 | 2025 | 96175 | 188476 | 0.50 |
+| contradiction | 4 | 0 | 0 | 0 | 27 | 19 | 4 | 8 | 2280 | 96824 | 282887 | 0.74 |
 | plan | 1 | 1 | 0 | 0 | 16 | 14 | 3 | 6 | 1849 | 85474 | 44947 | 0.14 |
 | red | 23 | 11 | 0 | 0 | 1138 | 286 | 129 | 246 | 39663 | 2706248 | 507614 | 2.05 |
 | green | 34 | 11 | 6 | 0 | 2114 | 378 | 185 | 360 | 49507 | 3891508 | 633350 | 2.98 |
@@ -22,7 +22,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | skill-edit | 2 | 0 | 0 | 0 | 48 | 44 | 13 | 20 | 5078 | 2121351 | 526507 | 1.58 |
 | trace-rows | 2 | 0 | 0 | 0 | 21 | 17 | 8 | 16 | 2070 | 130081 | 33082 | 0.12 |
 | test-quality | 1 | 0 | 0 | 0 | 12 | 9 | 3 | 4 | 1309 | 21236 | 42242 | 0.12 |
-| branch | 2 | 0 | 2 | 0 | 165 | 22 | 10 | 18 | 2632 | 172258 | 45987 | 0.16 |
+| branch | 3 | 1 | 2 | 0 | 222 | 31 | 14 | 26 | 3656 | 234160 | 69585 | 0.23 |
 | rebase | 2 | 1 | 0 | 0 | 453 | 28 | 14 | 28 | 3540 | 271804 | 60526 | 0.21 |
 
 #### REJECT outcomes
@@ -30,13 +30,13 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | green | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
-| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| branch | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 34 | 24 | 8 | 0 | 2312 | 363 | 173 | 336 | 46376 | 3529022 | 632865 | 2.40 |
+| verifier | claude-sonnet-5-5 | 35 | 25 | 8 | 0 | 2369 | 372 | 177 | 344 | 47400 | 3590924 | 656463 | 2.47 |
 | developer | claude-sonnet-5-5 | 30 | 0 | 0 | 0 | 878 | 270 | 146 | 276 | 37502 | 2956783 | 674801 | 2.36 |
 | developer | claude-opus-5-5 | 12 | 0 | 0 | 0 | 787 | 156 | 60 | 120 | 20171 | 1248017 | 286126 | 1.67 |
 
@@ -131,19 +131,19 @@ Stopped: nothing-structural
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 2 | 1 | 0 | 0 | 0 | 197 |
-| baseline | 3 | 2 | 1 | 0 | 0 | 0 | 108 |
+| preflight | 4 | 3 | 1 | 0 | 0 | 0 | 297 |
+| baseline | 4 | 3 | 1 | 0 | 0 | 0 | 172 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 92 |
-| push | 28 | 28 | 0 | 0 | 0 | 0 | 59 |
+| push | 29 | 29 | 0 | 0 | 0 | 0 | 61 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 11 | 10 | 0 | 0 | 0 | 1 | 193 |
-| rebase | 9 | 2 | 2 | 1 | 4 | 0 | 17 |
+| rebase | 11 | 2 | 2 | 1 | 6 | 0 | 20 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 445 | 858 | 178923 | 15145597 | 3650077 | 14.46 |
+| total | 531 | 1034 | 203202 | 27587599 | 3951576 | 19.18 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -165,8 +165,8 @@ Green rejects by check: 4 6, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 10 | 1404591 | 262014 | 20 |
-| verifier | claude-sonnet-5-5 | 34 | 477560 | 299685 | 68 |
+| grader | claude-sonnet-5-5 | 11 | 1499002 | 262663 | 22 |
+| verifier | claude-sonnet-5-5 | 35 | 497403 | 299685 | 70 |
 | developer | claude-sonnet-5-5 | 35 | 608438 | 202436 | 70 |
 | developer | claude-opus-5-5 | 7 | 147450 | 11810 | 14 |
 | author | claude-sonnet-5-5 | 2 | 518847 | 5951 | 4 |
