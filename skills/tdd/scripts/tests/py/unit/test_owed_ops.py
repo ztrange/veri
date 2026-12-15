@@ -14,6 +14,16 @@ def test_no_verb_or_a_verb_other_than_drain_prints_the_usage_line_exits_2_and_ca
         [(2, "", True), (2, "", True)], [])
 
 
+def test_no_verb_or_an_unknown_verb_prints_the_usage_line_naming_drain_and_prune_on_stderr_exits_2_and_calls_neither_gh_nor_git(
+        run_cli, fake_processes):
+    fake = fake_processes.answers({})
+    module = importlib.import_module("veri.owed_ops")
+
+    results = [run_cli(module, argv) for argv in ([], ["replay"])]
+
+    assert (results, fake.calls) == ([(2, "", "usage: owed-ops.sh drain | prune\n")] * 2, [])
+
+
 def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", "")):
     """veri.owed_ops with gh faked: issue 77, closed and labelled veri-owed, holds <comments> (a text is the owner's
     comment); origin answers <push>."""
