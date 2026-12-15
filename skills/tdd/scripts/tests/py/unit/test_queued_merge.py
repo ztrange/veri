@@ -935,7 +935,8 @@ def test_5494_queued_merge_cleanup_in_a_cloud_session_records_a_refused_delete_o
     run_cli(queued_merge, [PR, str(worktree), branch, "the capability"],
             env={"VERI_MERGE_SETTLE_READS": "2", "VERI_MERGE_SETTLE_SLEEP": "0"})
 
-    assert ("comment", "5494", "veri-owed: delete refs/heads/veri-runs/5494") in writes
+    assert (("comment", "5494", "veri-owed: delete refs/heads/veri-runs/5494") in writes,
+            ("label", "5494", "veri-owed") in writes) == (True, True)
 
 
 def test_5494_queued_merge_cleanup_in_a_cloud_session_records_nothing_owed_when_origin_accepts_the_delete_of_branch_veri_runs_n(
