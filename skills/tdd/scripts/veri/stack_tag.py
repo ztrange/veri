@@ -10,6 +10,7 @@ import sys
 import entry
 import git
 import github
+import owed_ops
 import stack_fix
 import stack_green
 
@@ -159,6 +160,9 @@ def _tag(merge, subjects, owed, titles):
                                 prefix="stack-tag: ")
         git.out("tag", "-a", name, "-m", titles[issue], commit[issue], cwd=".")
         pushed = git.network("push", "origin", "refs/tags/" + name, cwd=".")
+        if pushed.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+            owed_ops._record(int(issue), "tag %s %s" % (name, commit[issue]), titles[issue])
+            continue
         if pushed.returncode:
             git.out("tag", "-d", name, cwd=".")
             return entry.refuse("the push of tag %s for #%s failed (exit %d): %s; that local tag deleted, the tags"
