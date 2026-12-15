@@ -302,3 +302,27 @@ def test_in_a_cloud_session_a_refused_tag_push_is_recorded_owed_with_its_message
 
     assert (code, posted, world.pushed, world.deleted) == (
         0, [(8, "veri-owed: tag v0.3 c1\nEight")], ["v0.2", "v0.3", "v0.4"], []), err
+
+
+def test_the_next_name_is_past_every_undrained_owed_tag_and_not_past_a_drained_one(monkeypatch, run_cli, stack_tag):
+    world = World(monkeypatch, commits=["feat: a (#7)"], titles={"7": "Seven"})
+    github = importlib.import_module("veri.github")
+    served = github.gh_api
+    comments = {
+        5: [{"body": "veri-owed: tag v0.2 abc\nFive", "user": {"login": "someone"}}],
+        6: [{"body": "veri-owed: tag v0.5 def\nSix", "user": {"login": "someone"}},
+            {"body": "veri-owed-done: tag v0.5 def", "user": {"login": "someone"}}],
+    }
+
+    def gh_api(path, stderr=None):
+        if path == "repos/owner/repo/issues?labels=veri-owed&state=all&per_page=100&page=1":
+            return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps([{"number": 5}, {"number": 6}]), "")
+        return served(path, stderr=stderr)
+
+    monkeypatch.setattr(github, "gh_api", gh_api)
+    monkeypatch.setattr(github, "issue_comments", lambda number: comments[number])
+    monkeypatch.setattr(github, "trusted_comment", lambda comment: True)
+
+    code, out, err = run_cli(stack_tag, [PR])
+
+    assert (code, world.cut) == (0, [("v0.3", "c0", "Seven")]), err
