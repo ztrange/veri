@@ -98,7 +98,7 @@ def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None
     if verdict.split()[:1] == ["reuse"]:
         reused = int(verdict.split()[1])
     else:
-        code = detached("preflight-full-" + n, full, wt, env)
+        code = detached("preflight-full-" + n, full, wt, env, alone)
     return baseline, full, alone, began, reused, code
 
 
