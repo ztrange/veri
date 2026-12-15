@@ -88,6 +88,11 @@ def rerecord_earlier(ledger, step):
         write(sys.stderr, "tests-frozen.sh: no commit touches the ledger %s, so the step base is unknown" % ledger)
         return 2
     after = {}
+    seen = {}
+
+    def nth(text, case, k):
+        found = case_identity.bodies_of(text, case)
+        return found[k] if k < len(found) else None
 
     def recorded_base(name, case, digest):
         revs = case_history.revisions(name, since=base)
@@ -109,7 +114,12 @@ def rerecord_earlier(ledger, step):
                 old_text = case_history.text_at(recorded_base(name, old, digest), name, quiet=True)
                 case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))
             now = after[name].get(case)
-        if now is not None and now != before.get(case):
+        k = seen[(name, case)] = seen.get((name, case), -1) + 1
+        before_now = before.get(case)
+        if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
+            now = nth(head_text, case, k)
+            before_now = nth(case_history.text_at(recorded_base(name, case, digest), name, quiet=True), case, k)
+        if now is not None and now != before_now:
             body = "\n".join(case_identity.bodies_of(head_text, case))
             if not case_identity.helpers_in(head_text, body):
                 return body_line(name, case, now)
