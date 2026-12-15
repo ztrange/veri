@@ -483,3 +483,14 @@ def test_4337_a_resume_whose_tree_commands_pin_and_lock_match_a_recorded_green_s
     assert asked == [("--green", "12", TREE_4337, "make unit", "make test")]
     assert bool(starts) is runs
     assert code == 0
+
+
+def test_5515_a_resumed_fast_wait_passes_the_alone_command_the_first_call_saved_without_detecting_it_again(drive):
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    drive(ledger=True, answers={("detach-command.sh", "wait"): (3, "")})
+    code, out, fake = drive()
+
+    wait = next(i for i, c in enumerate(fake.calls) if c[0] == "detach-command.sh" and c[1][:1] == ("wait",))
+    detected_alone = [c for c in fake.calls[:wait] if c[0] == "detect-test-command.sh" and "one test file" in c[1]]
+    assert (code, fake.calls[wait][1], detected_alone) == (
+        0, ("wait", "preflight-fast-12", "--alone", "make test TESTS=$1"), [])

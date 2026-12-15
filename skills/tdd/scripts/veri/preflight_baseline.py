@@ -73,7 +73,7 @@ def start_fast(n, wt, fast, body_file, detect, env):
     fast_began = time.monotonic()
     code = detached("preflight-fast-" + n, fast, wt, env, alone)
     if code == 3:
-        save_pending(wt, n, "fast", fast)
+        save_pending(wt, n, "fast", fast, alone)
     return fast_began, code, alone
 
 
@@ -184,7 +184,8 @@ def resumed_tiers(n, wt, saved, detect, env):
         return baseline, full, fast, alone, began, None, wait_on("preflight-full-" + n, wt, env)
     fast = saved[1]
     fast_began = time.monotonic()
-    code = wait_on("preflight-fast-" + n, wt, env)
+    alone = saved[2]
+    code = wait_on("preflight-fast-" + n, wt, env, alone)
     CARRIED["fast_ran"] = code == 0
     return full_after(n, wt, fast, None, fast_began, code, detect, env)
 
