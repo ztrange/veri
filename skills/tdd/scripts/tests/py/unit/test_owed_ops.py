@@ -397,6 +397,7 @@ def test_drain_replays_an_unanswered_owed_tag_as_an_annotated_tag_with_the_comme
 
     fake = fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "", ""),
         "git tag": tag,
         "git push origin": (0, "", ""),
     })
