@@ -170,7 +170,7 @@ def _superseded_case(body):
     quoted = re.match(r'(?:`[^`]+`\s+)?(?:"([^"]+)"|“([^”]+)”)', body)
     if quoted:
         return quoted.group(1) or quoted.group(2)
-    separated = re.match(r'\S+\s+›\s+(?:"([^"]+)"$|(\S.*)$)', body)
+    separated = re.match(r'\S.*\s+›\s+(?:"([^"]+)"$|(\S.*)$)', body)
     if separated:
         return (separated.group(1) or separated.group(2)).strip()
     if _exists(body.strip()):

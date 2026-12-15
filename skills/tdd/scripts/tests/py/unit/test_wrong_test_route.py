@@ -4101,3 +4101,27 @@ def test_exists_5425_returns_the_title_that_keeps_its_backslash_when_a_title_wit
     monkeypatch.setattr(wrong_test_route, "test_files", lambda: [(str(tmp_path), "a.test.js", False, False, True)])
 
     assert wrong_test_route._exists("\\d matches") == "\\\\d matches"
+
+
+def test_main_5471_prints_supersede_for_two_describe_then_separator_then_title_lines_whose_describe_has_several_words(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    (tmp_path / "store.test.ts").write_text(
+        "describe('store reader', () => {\n"
+        "  it('reads every item', () => {});\n"
+        "  it('reads one item', () => {});\n"
+        "  it('own new case', () => {});\n"
+        "});\n")
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_STEP", "store reads by query, several-word describes superseded")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        "SUPERSEDED: store reader › reads every item\n"
+        "SUPERSEDED: store reader › reads one item\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
+
+    assert (code, stdout) == (
+        0, "supersede store.test.ts::reads every item store.test.ts::reads one item\n")
