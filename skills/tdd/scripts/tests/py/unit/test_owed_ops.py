@@ -917,3 +917,17 @@ def test_record_5553_with_a_non_numeric_issue_prints_the_usage_line_exits_2_with
 
     assert (code, out, err.splitlines()[:1] and err.splitlines()[0].startswith("usage: owed-ops.sh"),
             "Traceback" in err, calls) == (2, "", True, False, [])
+
+
+def test_record_5553_with_a_message_file_that_does_not_exist_prints_the_usage_line_exits_2_with_no_traceback_and_no_gh_call(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, calls = module.github, []
+    for name in ("gh_comment_post", "gh_label_ensure", "gh_issue_add_label"):
+        monkeypatch.setattr(github, name, lambda *args, _name=name: calls.append(_name))
+
+    code, out, err = run_cli(module, ["record", "77", "delete refs/heads/x", str(tmp_path / "missing.txt")])
+
+    assert (code, out, err.splitlines()[:1] and err.splitlines()[0].startswith("usage: owed-ops.sh"),
+            "Traceback" in err, calls) == (2, "", True, False, [])
