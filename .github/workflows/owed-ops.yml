@@ -16,6 +16,9 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, 'veri-owed:') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'COLLABORATOR'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The CP2 exception list (WRITE_EXCEPTIONS in
+    # skills/tdd/scripts/tests/py/unit/test_workflow_permissions.py) is unchanged:
+    # this job's write permissions are the same with the prune step added.
     permissions:
       contents: write
       issues: write
@@ -33,6 +36,9 @@ jobs:
       - run: skills/tdd/scripts/owed-ops.sh drain
         env:
           GH_TOKEN: ${{ github.token }}
+      # prune runs only on a schedule or workflow_dispatch event, never on issue_comment.
+      # The fast-tier test skills/tdd/scripts/tests/py/unit/test_owed_ops_workflow.py reads
+      # this file and fails without the daily schedule trigger or this step's `if:`.
       - run: skills/tdd/scripts/owed-ops.sh prune
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
