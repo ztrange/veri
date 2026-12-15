@@ -76,3 +76,13 @@ def test_owed_ops_job_grants_write_checks_out_history_and_drains_with_the_job_to
     )
     assert step and step.group("run").strip() == "skills/tdd/scripts/owed-ops.sh drain"
     assert (step.group("a") or step.group("b")).strip() == "${{ github.token }}"
+
+
+def test_owed_ops_workflow_schedules_exactly_one_daily_cron():
+    triggers = declared_triggers(OWED_OPS_YML.read_text())
+    assert "schedule" in triggers
+    crons = [re.fullmatch(r"cron:\s*['\"]?([^'\"]+?)['\"]?", entry) for entry in triggers["schedule"]]
+    assert len(crons) == 1 and crons[0]
+    minute, hour, day, month, weekday = crons[0].group(1).split()
+    assert minute.isdigit() and hour.isdigit()
+    assert (day, month, weekday) == ("*", "*", "*")
