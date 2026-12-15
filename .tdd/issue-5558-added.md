@@ -1,3 +1,3 @@
 - [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_owed_ops_workflow.py ⟦suite-repair⟧ ⟦criterion 1⟧
-- [ ] `.github/workflows/owed-ops.yml` is regraded over the concurrency group (one per repository, cancel-in-progress false) the suite-repair step added to it ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] `.github/workflows/owed-ops.yml` is regraded over the concurrency group (one per repository, cancel-in-progress false) the suite-repair step added to it ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] deviated from graded-edit at step 7: added a ⟦skill-edit⟧ step — the concurrency group in owed-ops.yml is criterion 1s change; prose-owed.sh blocks the run until the pending skill-edit steps grade it ⟦human-owed⟧ ⟦deviation graded-edit⟧ ⟦added⟧ ⟦criterion 1⟧
