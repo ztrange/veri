@@ -428,9 +428,8 @@ def test_rerecord_earlier_re_records_same_titled_twins_by_order_when_the_step_ed
     repo.add("tests")
     repo.commit("edit the second twin")
     record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
-    frozen = importlib.import_module("frozen_record")
-    first = frozen.body_digest(tests_frozen._bodies_of(TWINS % ("2 + 2", "4"), "dup")[0])
-    second = frozen.body_digest(tests_frozen._bodies_of(TWINS % ("3 + 3", "6"), "dup")[1])
+    first = "9b73fea6b5c0e799a1fb2f43a2327db424f17c007efe3c6c439f40e942d4ae41"
+    second = "b33d7cafb1d8c323774bce86268d301010de1b2b3c0bd0cc6c753e55644e0539"
 
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     held = [line.split("\t")[-1] for line in record.read_text().splitlines()
