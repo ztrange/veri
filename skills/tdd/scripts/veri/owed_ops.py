@@ -24,6 +24,9 @@ OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 
 
 def _replay_tag(name, sha, message):
+    listed = git.network("ls-remote", "origin", "refs/tags/%s" % name)
+    if sha in (line.split("\t")[0] for line in listed.stdout.splitlines()):
+        return
     git.git("tag", "-m", message, name, sha)
     git.network("push", "origin", name)
 

@@ -409,3 +409,21 @@ def test_drain_replays_an_unanswered_owed_tag_as_an_annotated_tag_with_the_comme
             [call.endswith(" v1.2") for call in pushes], seen["writes"]) == (
         0, [(["v1.2", sha], "Release v1.2\n\nfixes the thing")], [True],
         [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_counts_an_owed_tag_origin_already_holds_on_the_same_sha_as_done_pushing_nothing(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v1.2 %s\nRelease v1.2\n" % sha])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "%s\trefs/tags/v1.2\n%s\trefs/tags/v1.2^{}\n" % ("b" * 40, sha), ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, pushes, seen["writes"]) == (
+        0, [], [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
