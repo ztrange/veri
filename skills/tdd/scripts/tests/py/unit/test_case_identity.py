@@ -409,3 +409,15 @@ def test_helper_digest_of_a_python_method_ignores_a_sibling_method_added_below_i
     before, after, changed = (case_identity.helper_digest(text, body)
                               for text in (CLASS_HELPER + CLASS_CASES, CLASS_HELPER + CLASS_CASES + CLASS_SIBLING, edited))
     assert (before == after, before == changed) == (True, False)
+
+
+INDENTED_HELPER = "  function check(r) {\n    expect(r).toBe(1);\n  }\n"
+INDENTED_CASES = ('describe("d", () => {\n' + INDENTED_HELPER + '  it("x", () => {\n    check(1);\n  });\n'
+                  '  it("y", () => {\n    expect(2).toBe(2);\n  });\n});\n')
+
+
+def test_helpers_in_ends_at_the_closing_brace_of_a_function_helper_indented_inside_a_describe_callback_5464(
+        case_identity):
+    body = case_identity.bodies_of(INDENTED_CASES, "x")[0]
+
+    assert case_identity.helpers_in(INDENTED_CASES, body).rstrip() == INDENTED_HELPER.rstrip()
