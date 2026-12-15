@@ -1689,3 +1689,19 @@ def test_4953_main_inserts_the_same_steps_with_exit_0_when_the_retired_growth_kn
         outcomes.append((code, ledger.read_bytes().decode()))
 
     assert outcomes[1:] == [outcomes[0]] * 3 and outcomes[0][0] == 0
+
+
+def test_5472_instead_of_with_the_same_text_leaves_the_inserted_step_a_fresh_green_revise_budget(tmp_path, add_ledger_step):
+    revise = importlib.import_module("veri.revise")
+    (tmp_path / ".tdd").mkdir()
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.write_bytes(LEDGER)
+    step = "b two ⟦criterion 2⟧"
+    mark = {"event": "revise", "actor": "conductor", "step": step, "phase": "green", "attempt": "1", "budget": "2"}
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"))))
+
+    code = add_ledger_step.add(str(ledger), "instead-of", "b two", ["b two", "other"])
+
+    assert code == 0
+    assert revise.spent(str(tmp_path), "b two ⟦added⟧ ⟦criterion 2⟧", "green") == 0
