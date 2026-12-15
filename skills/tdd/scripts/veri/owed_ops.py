@@ -25,10 +25,14 @@ OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 
 def _replay_tag(name, sha, message):
     listed = git.network("ls-remote", "origin", "refs/tags/%s" % name)
-    if sha in (line.split("\t")[0] for line in listed.stdout.splitlines()):
-        return
+    held = [line.split("\t")[0] for line in listed.stdout.splitlines()]
+    if sha in held:
+        return True
+    if held:
+        return False
     git.git("tag", "-m", message, name, sha)
     git.network("push", "origin", name)
+    return True
 
 
 def _replay(number, operation, replay, issue):
@@ -63,8 +67,12 @@ def _drain(number):
     results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
-        _replay_tag(name, sha, message)
-        github.gh_comment_post(number, github.published("veri-owed-done: tag %s %s" % (name, sha)))
+        if _replay_tag(name, sha, message):
+            github.gh_comment_post(number, github.published("veri-owed-done: tag %s %s" % (name, sha)))
+        else:
+            sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: origin holds it elsewhere\n"
+                             % (number, name, sha))
+            results.append(False)
     failed = not all(results)
     if not failed:
         github.gh_issue_remove_label(number, LABEL)

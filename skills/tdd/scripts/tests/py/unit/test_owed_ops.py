@@ -427,3 +427,20 @@ def test_drain_counts_an_owed_tag_origin_already_holds_on_the_same_sha_as_done_p
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, pushes, seen["writes"]) == (
         0, [], [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_treats_an_owed_tag_origin_holds_on_another_sha_as_a_failed_replay_naming_issue_and_operation(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v1.2 %s\nRelease v1.2\n" % sha])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "%s\trefs/tags/v1.2\n%s\trefs/tags/v1.2^{}\n" % ("c" * 40, "b" * 40), ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, pushes, seen["writes"], "#77" in err, "tag v1.2 %s" % sha in err) == (1, [], [], True, True)
