@@ -406,7 +406,7 @@ def test_drain_replays_an_unanswered_owed_tag_as_an_annotated_tag_with_the_comme
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, [(args[-2:], message) for args, message in tagged],
-            [call.endswith(" v1.2") for call in pushes], seen["writes"]) == (
+            [call.endswith(" refs/tags/v1.2") for call in pushes], seen["writes"]) == (
         0, [(["v1.2", sha], "Release v1.2\n\nfixes the thing")], [True],
         [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
 
@@ -444,6 +444,63 @@ def test_drain_treats_an_owed_tag_origin_holds_on_another_sha_as_a_failed_replay
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, pushes, seen["writes"], "#77" in err, "tag v1.2 %s" % sha in err) == (1, [], [], True, True)
+
+
+def _owed_tag(monkeypatch, fake_processes, tmp_path, answers):
+    """_owed over one owed tag v1.2 on a...a, with git answering <answers> over a remote that holds no such tag."""
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v1.2 %s\nRelease v1.2\n" % ("a" * 40)])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "", ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+        **answers,
+    })
+    return module, seen, fake
+
+
+def test_drain_whose_tag_push_origin_refuses_posts_no_answer_keeps_the_label_and_exits_1(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen, fake = _owed_tag(monkeypatch, fake_processes, tmp_path, {
+        "git push origin": (1, "", "remote: Permission to r.git denied\n")})
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], "#77" in err, "tag v1.2 " + "a" * 40 in err) == (1, [], True, True)
+
+
+def test_drain_whose_tag_ls_remote_fails_tags_and_pushes_nothing_posts_no_answer_and_exits_1(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen, fake = _owed_tag(monkeypatch, fake_processes, tmp_path, {
+        "git ls-remote": (128, "", "fatal: unable to access: Could not resolve host\n")})
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], [c for c in fake.calls if c.startswith(("git tag", "git push"))]) == (1, [], [])
+
+
+def test_drain_never_pushes_a_local_tag_of_the_owed_name_on_another_commit_and_leaves_it_owed(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen, fake = _owed_tag(monkeypatch, fake_processes, tmp_path, {
+        "git tag": (128, "", "fatal: tag 'v1.2' already exists\n"),
+        "git rev-parse": (0, "b" * 40 + "\n", "")})
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], [c for c in fake.calls if c.startswith("git push")]) == (1, [], [])
+
+
+def test_drain_pushes_a_local_tag_of_the_owed_name_already_on_the_owed_commit_and_answers_it(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen, fake = _owed_tag(monkeypatch, fake_processes, tmp_path, {
+        "git tag": (128, "", "fatal: tag 'v1.2' already exists\n"),
+        "git rev-parse": (0, "a" * 40 + "\n", "")})
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in fake.calls if c.startswith("git push")], seen["writes"]) == (
+        0, ["git push origin refs/tags/v1.2"],
+        [("comment", 77, "veri-owed-done: tag v1.2 %s" % ("a" * 40)), ("unlabel", 77, "veri-owed")])
 
 
 def test_drain_replays_an_unanswered_owed_branch_delete_by_deleting_it_on_origin_and_answers_it(

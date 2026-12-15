@@ -24,15 +24,21 @@ OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 
 
 def _replay_tag(name, sha, message):
+    """True once origin holds tag <name> on <sha>: held there already, or tagged here and pushed. False (left owed)
+    when origin holds it elsewhere, ls-remote or the push fails, or a local <name> points at another commit."""
     listed = git.network("ls-remote", "origin", "refs/tags/%s" % name)
+    if listed.returncode:
+        return False
     held = [line.split("\t")[0] for line in listed.stdout.splitlines()]
     if sha in held:
         return True
     if held:
         return False
-    git.git("tag", "-m", message, name, sha)
-    git.network("push", "origin", name)
-    return True
+    if git.git("tag", "-m", message, name, sha, capture_output=True, text=True).returncode:
+        local = git.git("rev-parse", "--verify", "-q", "refs/tags/%s^{commit}" % name, capture_output=True, text=True)
+        if local.returncode or local.stdout.strip() != sha:
+            return False
+    return not git.network("push", "origin", "refs/tags/%s" % name).returncode
 
 
 def _replay(number, operation, replay, issue):
@@ -77,8 +83,8 @@ def _drain(number):
         if _replay_tag(name, sha, message):
             github.gh_comment_post(number, github.published("veri-owed-done: tag %s %s" % (name, sha)))
         else:
-            sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: origin holds it elsewhere\n"
-                             % (number, name, sha))
+            sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: origin holds it elsewhere, refused it or "
+                             "gave no answer, or a local tag of that name is on another commit\n" % (number, name, sha))
             results.append(False)
     failed = not all(results)
     if not failed:
