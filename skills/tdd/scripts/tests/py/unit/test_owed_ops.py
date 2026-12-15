@@ -900,8 +900,8 @@ def test_drain_5553_replays_an_owed_tag_line_with_no_message_lines_with_an_empty
     code, out, err = run_cli(module, ["drain"])
 
     tagged = [argv for argv in fake.argvs if "tag" in argv[:2]]
-    assert (code, "Traceback" in err, len(tagged), tagged[0][-2:] if tagged else None, seen["writes"]) == (
-        0, False, 1, ["v1.2", sha],
+    assert (code, "Traceback" in err, len(tagged), tagged[0][-4:] if tagged else None, seen["writes"]) == (
+        0, False, 1, ["-m", "", "v1.2", sha],
         [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
 
 
