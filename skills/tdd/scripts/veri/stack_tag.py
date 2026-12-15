@@ -117,7 +117,7 @@ def main(argv):
     if code:
         return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix="stack-tag: ")
     try:
-        return _tag(pull["merge_commit_sha"], subjects, owed, titles)
+        return _tag(pull["merge_commit_sha"], subjects, owed, titles, _undrained_tags(repo))
     finally:
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 
@@ -131,7 +131,34 @@ def _next(tags):
     return None
 
 
-def _tag(merge, subjects, owed, titles):
+def _undrained_tags(repo):
+    """The names of the tags recorded owed on issues labelled veri-owed that no later `veri-owed-done:` comment
+    answers."""
+    names, page = [], 1
+    while True:
+        listed = _json("repos/%s/issues?labels=%s&state=all&per_page=100&page=%d" % (repo, owed_ops.LABEL, page),
+                       "reading the issues labelled " + owed_ops.LABEL)
+        if not listed:
+            return names
+        for issue in listed:
+            pending = []
+            for comment in github.issue_comments(issue["number"]):
+                line = (comment.get("body") or "").split("\n")[0]
+                tag = owed_ops.OWED_TAG.match(line)
+                if tag:
+                    pending.append((tag[1], tag[2]))
+                elif line.startswith("veri-owed-done: tag "):
+                    pending = [pair for pair in pending if "tag %s %s" % pair != line[len("veri-owed-done: "):]]
+            names += [name for name, _ in pending]
+        page += 1
+
+
+def _version(tag):
+    found = VERSION.fullmatch(tag)
+    return (int(found[1]), int(found[2])) if found else (-1, -1)
+
+
+def _tag(merge, subjects, owed, titles, owed_names):
     """Under the merge lock: fetch tags, then cut and push one tag per issue in <owed>, in order, on its last commit
     of the landed range ending at <merge>."""
     fetched = git.network("fetch", "--tags", "origin", cwd=".")
@@ -154,7 +181,8 @@ def _tag(merge, subjects, owed, titles):
         print("stack-tag: every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
     for issue in untagged:
-        name = _next(git.out("tag", "--sort=-v:refname", cwd=".").split())
+        name = _next(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names, reverse=True,
+                            key=_version))
         if name is None:
             return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
                                 prefix="stack-tag: ")
