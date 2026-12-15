@@ -91,3 +91,26 @@ def test_owed_ops_workflow_schedules_exactly_one_daily_cron():
 def test_owed_ops_job_condition_admits_a_schedule_event_as_a_top_level_alternative():
     condition = job_condition(OWED_OPS_YML.read_text())
     assert condition.startswith("github.event_name == 'schedule' || ")
+
+
+def job_steps(text):
+    """The job's steps, each the list of its lines."""
+    body = text.split("\n    steps:\n", 1)[1]
+    steps = []
+    for line in body.split("\n"):
+        if line.startswith("      - "):
+            steps.append([line])
+        elif steps and line.strip():
+            steps[-1].append(line)
+    return steps
+
+
+def test_owed_ops_prune_step_follows_drain_with_the_job_token_and_never_runs_on_issue_comment():
+    steps = ["\n".join(step) for step in job_steps(OWED_OPS_YML.read_text())]
+    drains = [i for i, s in enumerate(steps) if re.search(r"run: skills/tdd/scripts/owed-ops\.sh drain\s*$", s, re.M)]
+    prunes = [i for i, s in enumerate(steps) if re.search(r"run: skills/tdd/scripts/owed-ops\.sh prune\s*$", s, re.M)]
+    assert len(drains) == 1 and len(prunes) == 1
+    assert prunes[0] > drains[0]
+    prune = steps[prunes[0]]
+    assert re.search(r"^\s+GH_TOKEN: \$\{\{ github\.token \}\}\s*$", prune, re.M)
+    assert re.search(r"^\s+if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\s*$", prune, re.M)
