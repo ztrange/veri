@@ -317,6 +317,22 @@ def test_5494_a_cloud_cleanups_refused_delete_of_branch_veri_runs_n_records_it_o
     assert writes == [("comment", "11", "veri-owed: delete refs/heads/veri-runs/11"), ("label", "11", "veri-owed")]
 
 
+def test_5494_outside_a_cloud_session_a_refused_delete_of_branch_veri_runs_n_records_no_veri_owed_comment_or_label(
+        monkeypatch, tmp_path, run_cli, stack_recover):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    writes = []
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    refused = (1, "remote: Write access not permitted through this proxy\n")
+    joined_world(monkeypatch, tmp_path, pushes={"refs/heads/veri-runs/11": refused})
+
+    run_cli(stack_recover, [])
+
+    assert writes == []
+
+
 @pytest.mark.parametrize("exit", [2, 3])
 def test_stack_pr_sh_exiting_2_or_3_exits_2_naming_it_printing_nothing_the_pushes_and_deletes_kept(
         monkeypatch, tmp_path, run_cli, stack_recover, exit):
