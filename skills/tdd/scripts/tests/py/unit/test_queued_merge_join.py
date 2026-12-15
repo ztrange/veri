@@ -681,3 +681,25 @@ def test_5494_outside_a_cloud_session_a_refused_delete_of_branch_veri_runs_7_rec
     join(run_cli, world)
 
     assert writes == []
+
+
+@pytest.mark.parametrize("remote, code, owed", [
+    ("true", 0, ["veri-owed: delete refs/heads/tdd/7-slug"]),
+    ("", 2, []),
+])
+def test_5493_a_join_in_a_cloud_session_records_a_refused_branch_delete_owed_and_does_not_fail_the_join(
+        tmp_path, fake_processes, monkeypatch, run_cli, remote, code, owed):
+    import importlib
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    github, posted = importlib.import_module("veri.github"), []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    world = World(tmp_path, extra={"git -C <wt> push origin --delete tdd/7-slug": (1, "", " ! [rejected] (stale info)\n"),
+                                   "git -C <wt> ls-remote --heads origin refs/heads/tdd/7-slug":
+                                       (0, "9999999\trefs/heads/tdd/7-slug\n", "")}).install(
+        fake_processes, monkeypatch)
+
+    got, _, err = join(run_cli, world)
+
+    assert (got, [body for _, body in posted], [n for n, _ in posted]) == (code, owed, [7] * len(owed)), err
