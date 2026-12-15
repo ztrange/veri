@@ -888,6 +888,10 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 - `queue_comment(top, issue, kind, body, k=None)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
 - `replay(top, out=None)`: post the entries in file order, each landed one removed; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept.
 
+## owed_ops
+- `LABEL`: the label an issue holding an undrained owed operation carries, `veri-owed`; `stack_tag` reads the issues it labels.
+- `OWED_TAG`: the pattern of a `veri-owed: tag <name> <sha>` line, its groups the name and the sha; `stack_tag` names its next tag past them.
+
 ## pointer_comment
 - `mirror(issue, pushed_at=None)`: post or edit issue `issue`'s one `### 📍 Run state` comment from the current directory's branch, ledger and journal; `pushed_at` is the push just made, else the comment keeps its last one. Never changes its caller's exit code.
 - `after_push()`: `mirror` for the issue the current branch `tdd/<n>-<slug>` names, stamped with the time now; nothing on another branch.

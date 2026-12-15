@@ -13,7 +13,7 @@ USAGE = "usage: owed-ops.sh drain\n"
 LABEL = "veri-owed"
 BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
-WELL_FORMED = re.compile(r"(tag \S+ \S+|delete refs/veri/runs/\d+)$")
+WELL_FORMED = re.compile(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$")
 DONE = re.compile(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
 MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
