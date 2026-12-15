@@ -86,3 +86,8 @@ def test_owed_ops_workflow_schedules_exactly_one_daily_cron():
     minute, hour, day, month, weekday = crons[0].group(1).split()
     assert minute.isdigit() and hour.isdigit()
     assert (day, month, weekday) == ("*", "*", "*")
+
+
+def test_owed_ops_job_condition_admits_a_schedule_event_as_a_top_level_alternative():
+    condition = job_condition(OWED_OPS_YML.read_text())
+    assert condition.startswith("github.event_name == 'schedule' || ")
