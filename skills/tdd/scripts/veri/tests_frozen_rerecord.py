@@ -10,6 +10,7 @@ import case_identity
 import event
 import frozen_record
 import ledger
+import renamed_case
 import replaces_case
 import tunables
 from case_reader import cut_cases, old_cut_cases_all
@@ -102,7 +103,11 @@ def rerecord_earlier(ledger, step):
         now = after[name].get(case)
         head_text = case_history.text_at("HEAD", name, quiet=True)
         if now is None:
-            case = case_identity.renamed_to(name, case, digest, head_text, set())
+            old = case
+            case = case_identity.renamed_to(name, old, digest, head_text, set())
+            if case is None:
+                old_text = case_history.text_at(recorded_base(name, old, digest), name, quiet=True)
+                case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))
             now = after[name].get(case)
         if now is not None and now != before.get(case):
             body = "\n".join(case_identity.bodies_of(head_text, case))

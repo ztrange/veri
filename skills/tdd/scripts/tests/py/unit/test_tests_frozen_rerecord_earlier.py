@@ -377,3 +377,25 @@ def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_che
     held = record.read_text()
 
     assert (code, "test_renamed_5534" in held, "test_pinned_2199" in held) == (0, True, False)
+
+
+def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_checked_step_renamed_the_case_and_edited_its_body_so_check_earlier_exits_0_5534(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / SUITE).write_text((PINNED % "2 == 2").replace("test_pinned_2199", "test_renamed_5534"))
+    repo.add("tests")
+    repo.commit("rename and edit")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, code, out) == (0, 0, "")
