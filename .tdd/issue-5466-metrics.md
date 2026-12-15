@@ -1,18 +1,19 @@
 ### 📊 Metrics — issue 5466
 
-Wall time for the issue: 8296 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 594 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 14 of 16 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Steps done: 16 of 16 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5552.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $8.14 over 117 turns, in 2 sessions, on opus (estimate).
+Conductor own spending: $10.61 over 164 turns, in 3 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 85724 tokens, largest 172380 tokens
 Conductor context: first turn 172943 tokens, largest 177367 tokens
 Conductor context: first turn 177851 tokens, largest 184746 tokens
 Conductor context: first turn 185171 tokens, largest 197477 tokens
-Conductor context: first turn 85723 tokens, largest 226964 tokens
+Conductor context: first turn 85723 tokens, largest 227919 tokens
+Conductor context: first turn 85723 tokens, largest 130938 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -51,118 +52,147 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 30 | $0.12 | 196294 |
 | 31 | $0.06 | 197188 |
 | 32 | $0.05 | 197477 |
-| 33 | $0.51 | 85723 |
-| 34 | $0.05 | 90147 |
-| 35 | $0.02 | 90743 |
-| 36 | $0.09 | 99422 |
+| 33 | $0.52 | 85723 |
+| 34 | $0.06 | 90147 |
+| 35 | $0.03 | 90743 |
+| 36 | $0.10 | 99422 |
 | 37 | $0.05 | 102721 |
-| 38 | $0.03 | 104297 |
-| 39 | $0.05 | 107568 |
-| 40 | $0.03 | 108829 |
-| 41 | $0.02 | 109208 |
-| 42 | $0.04 | 111903 |
-| 43 | $0.02 | 112167 |
+| 38 | $0.04 | 104297 |
+| 39 | $0.06 | 107568 |
+| 40 | $0.04 | 108829 |
+| 41 | $0.03 | 109208 |
+| 42 | $0.06 | 111903 |
+| 43 | $0.03 | 112167 |
 | 44 | $0.03 | 112624 |
-| 45 | $0.03 | 113031 |
-| 46 | $0.03 | 114574 |
-| 47 | $0.03 | 115162 |
+| 45 | $0.04 | 113031 |
+| 46 | $0.04 | 114574 |
+| 47 | $0.04 | 115162 |
 | 48 | $0.05 | 118309 |
-| 49 | $0.03 | 118793 |
-| 50 | $0.02 | 118882 |
-| 51 | $0.04 | 120662 |
-| 52 | $0.03 | 121195 |
+| 49 | $0.04 | 118793 |
+| 50 | $0.03 | 118882 |
+| 51 | $0.05 | 120662 |
+| 52 | $0.04 | 121195 |
 | 53 | $0.04 | 122590 |
-| 54 | $0.03 | 123713 |
-| 55 | $0.05 | 126456 |
+| 54 | $0.04 | 123713 |
+| 55 | $0.06 | 126456 |
 | 56 | $0.05 | 129192 |
-| 57 | $0.04 | 131145 |
-| 58 | $0.07 | 136274 |
-| 59 | $0.03 | 136856 |
-| 60 | $0.03 | 137645 |
-| 61 | $0.04 | 138672 |
-| 62 | $0.03 | 139034 |
-| 63 | $0.03 | 139788 |
-| 64 | $0.03 | 140439 |
-| 65 | $0.04 | 142209 |
-| 66 | $0.05 | 144836 |
-| 67 | $0.06 | 149120 |
-| 68 | $0.03 | 149761 |
+| 57 | $0.05 | 131145 |
+| 58 | $0.08 | 136274 |
+| 59 | $0.04 | 136856 |
+| 60 | $0.04 | 137645 |
+| 61 | $0.05 | 138672 |
+| 62 | $0.04 | 139034 |
+| 63 | $0.04 | 139788 |
+| 64 | $0.04 | 140439 |
+| 65 | $0.05 | 142209 |
+| 66 | $0.06 | 144836 |
+| 67 | $0.07 | 149120 |
+| 68 | $0.05 | 149761 |
 | 69 | $0.04 | 150615 |
 | 70 | $0.04 | 151309 |
-| 71 | $0.07 | 155731 |
-| 72 | $0.04 | 156529 |
+| 71 | $0.08 | 155731 |
+| 72 | $0.05 | 156529 |
 | 73 | $0.04 | 157229 |
-| 74 | $0.04 | 157942 |
-| 75 | $0.05 | 160704 |
-| 76 | $0.04 | 161820 |
-| 77 | $0.03 | 162114 |
-| 78 | $0.04 | 162441 |
-| 79 | $0.04 | 163870 |
+| 74 | $0.05 | 157942 |
+| 75 | $0.06 | 160704 |
+| 76 | $0.05 | 161820 |
+| 77 | $0.04 | 162114 |
+| 78 | $0.05 | 162441 |
+| 79 | $0.05 | 163870 |
 | 80 | $0.04 | 164501 |
-| 81 | $0.04 | 165357 |
-| 82 | $0.04 | 166626 |
-| 83 | $0.04 | 167431 |
-| 84 | $0.04 | 168591 |
-| 85 | $0.04 | 169137 |
-| 86 | $0.04 | 170082 |
-| 87 | $0.06 | 172984 |
-| 88 | $0.04 | 174032 |
-| 89 | $0.04 | 174963 |
-| 90 | $0.05 | 176961 |
+| 81 | $0.05 | 165357 |
+| 82 | $0.05 | 166626 |
+| 83 | $0.05 | 167431 |
+| 84 | $0.05 | 168591 |
+| 85 | $0.05 | 169137 |
+| 86 | $0.05 | 170082 |
+| 87 | $0.07 | 172984 |
+| 88 | $0.05 | 174032 |
+| 89 | $0.05 | 174963 |
+| 90 | $0.06 | 176961 |
 | 91 | $0.04 | 177178 |
-| 92 | $0.04 | 177855 |
-| 93 | $0.05 | 179174 |
-| 94 | $0.04 | 180123 |
-| 95 | $0.04 | 180679 |
-| 96 | $0.04 | 181453 |
-| 97 | $0.05 | 182864 |
+| 92 | $0.05 | 177855 |
+| 93 | $0.06 | 179174 |
+| 94 | $0.05 | 180123 |
+| 95 | $0.05 | 180679 |
+| 96 | $0.05 | 181453 |
+| 97 | $0.06 | 182864 |
 | 98 | $0.05 | 184221 |
-| 99 | $0.05 | 185780 |
-| 100 | $0.04 | 186187 |
-| 101 | $0.04 | 187088 |
-| 102 | $0.04 | 187962 |
-| 103 | $0.05 | 189556 |
+| 99 | $0.06 | 185780 |
+| 100 | $0.05 | 186187 |
+| 101 | $0.05 | 187088 |
+| 102 | $0.06 | 187962 |
+| 103 | $0.06 | 189556 |
 | 104 | $0.05 | 190571 |
-| 105 | $0.04 | 191152 |
-| 106 | $0.04 | 191474 |
+| 105 | $0.05 | 191152 |
+| 106 | $0.05 | 191474 |
 | 107 | $0.05 | 192368 |
-| 108 | $0.04 | 192943 |
-| 109 | $0.04 | 193292 |
+| 108 | $0.06 | 192943 |
+| 109 | $0.05 | 193292 |
 | 110 | $0.05 | 194192 |
-| 111 | $0.04 | 194787 |
-| 112 | $0.05 | 195688 |
-| 113 | $0.04 | 196046 |
+| 111 | $0.05 | 194787 |
+| 112 | $0.06 | 195688 |
+| 113 | $0.05 | 196046 |
 | 114 | $0.05 | 196772 |
-| 115 | $0.04 | 197457 |
+| 115 | $0.06 | 197457 |
 | 116 | $0.05 | 198223 |
-| 117 | $0.04 | 198556 |
-| 118 | $0.05 | 199455 |
-| 119 | $0.04 | 200046 |
-| 120 | $0.04 | 200393 |
-| 121 | $0.04 | 200995 |
-| 122 | $0.04 | 201592 |
+| 117 | $0.05 | 198556 |
+| 118 | $0.06 | 199455 |
+| 119 | $0.05 | 200046 |
+| 120 | $0.05 | 200393 |
+| 121 | $0.05 | 200995 |
+| 122 | $0.06 | 201592 |
 | 123 | $0.05 | 202329 |
-| 124 | $0.04 | 202858 |
+| 124 | $0.06 | 202858 |
 | 125 | $0.06 | 204841 |
-| 126 | $0.05 | 206042 |
-| 127 | $0.05 | 207283 |
-| 128 | $0.04 | 207489 |
-| 129 | $0.05 | 208948 |
-| 130 | $0.05 | 209715 |
-| 131 | $0.05 | 210932 |
-| 132 | $0.05 | 211681 |
+| 126 | $0.06 | 206042 |
+| 127 | $0.06 | 207283 |
+| 128 | $0.05 | 207489 |
+| 129 | $0.06 | 208948 |
+| 130 | $0.06 | 209715 |
+| 131 | $0.06 | 210932 |
+| 132 | $0.06 | 211681 |
 | 133 | $0.05 | 212447 |
-| 134 | $0.05 | 213081 |
-| 135 | $0.05 | 213818 |
-| 136 | $0.05 | 214879 |
-| 137 | $0.05 | 215658 |
+| 134 | $0.06 | 213081 |
+| 135 | $0.06 | 213818 |
+| 136 | $0.06 | 214879 |
+| 137 | $0.06 | 215658 |
 | 138 | $0.05 | 215992 |
-| 139 | $0.05 | 216686 |
-| 140 | $0.05 | 217433 |
-| 141 | $0.05 | 218440 |
+| 139 | $0.06 | 216686 |
+| 140 | $0.06 | 217433 |
+| 141 | $0.06 | 218440 |
 | 142 | $0.06 | 220096 |
-| 143 | $0.07 | 223040 |
+| 143 | $0.08 | 223040 |
 | 144 | $0.08 | 226964 |
+| 145 | $0.06 | 227919 |
+| 146 | $0.51 | 85723 |
+| 147 | $0.02 | 85981 |
+| 148 | $0.02 | 86467 |
+| 149 | $0.02 | 87075 |
+| 150 | $0.07 | 93223 |
+| 151 | $0.07 | 99479 |
+| 152 | $0.02 | 99907 |
+| 153 | $0.02 | 100349 |
+| 154 | $0.04 | 103430 |
+| 155 | $0.02 | 103827 |
+| 156 | $0.04 | 106601 |
+| 157 | $0.04 | 108373 |
+| 158 | $0.03 | 109850 |
+| 159 | $0.04 | 112590 |
+| 160 | $0.03 | 113543 |
+| 161 | $0.03 | 114423 |
+| 162 | $0.03 | 115822 |
+| 163 | $0.03 | 116358 |
+| 164 | $0.04 | 118639 |
+| 165 | $0.05 | 122172 |
+| 166 | $0.03 | 122723 |
+| 167 | $0.03 | 123277 |
+| 168 | $0.03 | 123902 |
+| 169 | $0.04 | 125588 |
+| 170 | $0.03 | 126024 |
+| 171 | $0.03 | 126825 |
+| 172 | $0.03 | 127110 |
+| 173 | $0.06 | 130938 |
 
 #### Conductor comments, by family
 
@@ -187,11 +217,13 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 99 | 5.48 |
+| between | 126 | 7.71 |
 | plan | 11 | 0.97 |
-| verify-green | 17 | 0.85 |
-| untimed | 2 | 0.00 |
-| refactor-loop | 17 | 0.83 |
+| verify-green | 17 | 0.91 |
+| untimed | 20 | 0.00 |
+| refactor-loop | 17 | 0.97 |
+| preflight | 1 | 0.02 |
+| rebase | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -199,7 +231,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 2 | 0 | 0 | 0 | 23 | 20 | 2 | 4 | 2394 | 1298 | 187800 | 0.49 |
+| contradiction | 3 | 0 | 0 | 0 | 36 | 30 | 3 | 6 | 3626 | 1947 | 282192 | 0.74 |
 | plan | 2 | 2 | 0 | 0 | 32 | 27 | 4 | 8 | 3361 | 92844 | 94818 | 0.28 |
 | red | 28 | 10 | 0 | 0 | 1587 | 480 | 197 | 374 | 65447 | 5141658 | 759481 | 3.51 |
 | green | 35 | 8 | 9 | 0 | 4513 | 559 | 229 | 420 | 74402 | 5488171 | 734295 | 3.96 |
@@ -208,9 +240,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | refactor | 8 | 0 | 0 | 0 | 44 | 29 | 18 | 36 | 2526 | 319204 | 184660 | 0.52 |
 | pin | 6 | 6 | 0 | 0 | 162 | 34 | 13 | 24 | 4536 | 183371 | 118431 | 0.36 |
 | diff | 2 | 1 | 0 | 0 | 155 | 17 | 9 | 18 | 2432 | 194249 | 44777 | 0.16 |
-| prose | 3 | 0 | 0 | 0 | 21 | 16 | 3 | 6 | 2621 | 7649 | 10298 | 0.05 |
-| skill-edit | 1 | 0 | 0 | 0 | 6 | 4 | 3 | 6 | 575 | 41438 | 21379 | 0.06 |
-| trace-rows | 1 | 0 | 0 | 0 | 5 | 3 | 2 | 4 | 371 | 23822 | 12535 | 0.04 |
+| prose | 12 | 0 | 0 | 0 | 252 | 231 | 12 | 24 | 39490 | 180552 | 833922 | 2.50 |
+| skill-edit | 3 | 0 | 0 | 0 | 29 | 23 | 10 | 20 | 2874 | 876910 | 300593 | 0.87 |
+| trace-rows | 3 | 0 | 0 | 0 | 19 | 13 | 8 | 16 | 1511 | 113251 | 42164 | 0.13 |
+| rebase | 2 | 1 | 0 | 0 | 567 | 14 | 9 | 18 | 1841 | 173419 | 66948 | 0.20 |
+| test-quality | 1 | 0 | 0 | 0 | 10 | 7 | 3 | 6 | 826 | 55740 | 27262 | 0.08 |
+| branch | 1 | 1 | 0 | 0 | 184 | 14 | 6 | 10 | 1724 | 104563 | 24390 | 0.09 |
 
 #### REJECT outcomes
 
@@ -222,8 +257,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 37 | 27 | 9 | 0 | 3315 | 413 | 174 | 344 | 52723 | 4104585 | 702566 | 2.69 |
-| developer | claude-sonnet-5-5 | 27 | 0 | 0 | 0 | 1469 | 332 | 156 | 294 | 45492 | 3916643 | 729644 | 2.81 |
+| verifier | claude-sonnet-5-5 | 41 | 29 | 9 | 0 | 3971 | 441 | 189 | 372 | 56120 | 4329007 | 799500 | 2.99 |
+| developer | claude-sonnet-5-5 | 29 | 0 | 0 | 0 | 1588 | 349 | 165 | 312 | 47626 | 4115372 | 780939 | 2.98 |
 | developer | claude-opus-5-5 | 20 | 0 | 0 | 0 | 1759 | 431 | 150 | 262 | 58207 | 3594745 | 570527 | 3.59 |
 
 #### Revise-green, by model
@@ -249,6 +284,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| rebase | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -269,6 +307,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | With a heading unit `<file>#<heading>` and a `--scope "<span>"` whose span only a block of `<file>` outside that heading's own text holds, an author attempt changing that outside block is still restored and, with `VERI_SKILL_EDIT_BUDGET=1`, the step exits 1 committing nothing: a heading unit's scope never reaches past its own text; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 19 | 30 | 7110 | 434012 | 52014 | 0.24 | unknown | unknown | unknown | unknown |  |  | pin |
 | In skills/tdd/scripts/tests/py/unit/test_skill_edit_half.py, the four cases `test_4450_it_passes_the_tracked_test_file_spans_after_the_unit_in_the_steps_order_and_no_other`, `test_4450_with_every_file_tracked_it_passes_only_the_test_file_spans_after_the_unit`, `test_4450_it_passes_no_tracked_path_span_after_the_unit_that_is_not_a_test_file` and `test_4450_it_passes_no_test_file_span_after_the_unit_that_git_does_not_track` compare skill-edit-step.sh's arguments from the body file `.tdd/issue-12-body` on, so the `--scope` arguments a later step puts before it are outside what they pin, each keeping its assertion on the body file, the unit and the pin files; test-only, no production change ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 17 | 9 | 18 | 2432 | 194249 | 44777 | 0.16 | 189 | n/a | n/a | n/a |  |  | full |
 | `skill_edit_half.run()` passes skill-edit-step.sh one `--scope <span>` for each backticked span of the open step's text after its unit that `pins()` does not return, in the step's order, after `--added` and `--change` and before the body file: on #5345's step, `--scope VERI_MISSING_REROUTE_BUDGET --scope REVISE_BUDGET --scope BUDGETS`; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_half.py beside `test_4450_given_change_it_passes_change_after_added_and_before_the_body_file` ⟦criterion 3⟧ | 13 | 4 | 1 | 0 | 0 | 0 | 203 | 75 | 142 | 26741 | 1794078 | 314741 | 1.53 | 1417 | green 1/2, red 1/2 | 0/5 | nothing-left |  |  | full |
+| Update `skills/tdd/SKILL-EDIT.md`: the paragraph running `$S/skill-edit-step.sh` says the conductor passes one `--scope "<span>"` per backticked span the step's text names after its unit, pin files excepted, before the issue body (SE2) ⟦skill-edit⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 14 | 9 | 18 | 1841 | 173419 | 66948 | 0.20 | 1930 | unknown | unknown | unknown |  |  | full |
+| Update `skills/tdd/SCRIPTS.md`: the `skill-edit-step.sh` entry names `--scope "<span>"`, says what the scope is (blocks holding a span, the whole unit otherwise, never past a heading unit's own text) and that an attempt changing text outside it is restored and spends one attempt of `VERI_SKILL_EDIT_BUDGET`, and the `skill-edit-half.sh` entry says it passes one `--scope` per non-pin span (SC row) ⟦skill-edit⟧ ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 7 | 3 | 6 | 826 | 55740 | 27262 | 0.08 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -284,6 +324,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | With a heading unit `<file>#<heading>` and no `--scope`, an author attempt that changes a line of `<file>` outside that heading's own text (as `grade_prose.unit_text` reads it) is restored and, with `VERI_SKILL_EDIT_BUDGET=1`, the step exits 1 committing nothing; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
 | `skill_edit_half.run()` passes skill-edit-step.sh one `--scope <span>` for each backticked span of the open step's text after its unit that `pins()` does not return, in the step's order, after `--added` and `--change` and before the body file: on #5345's step, `--scope VERI_MISSING_REROUTE_BUDGET --scope REVISE_BUDGET --scope BUDGETS`; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_half.py beside `test_4450_given_change_it_passes_change_after_added_and_before_the_body_file` ⟦criterion 3⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 15 | 0.14 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -295,7 +339,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | Given `--scope "<span>"` whose spans no block of a whole-file unit's file holds at the step's start, the scope is the whole unit: an author attempt rewriting any paragraph goes on to the grade and the step exits 0; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py on the `skill_edit` fixture | 1 | 0 | 1 | nothing-left 1 |
 | With a heading unit `<file>#<heading>` and no `--scope`, an author attempt that changes a line of `<file>` outside that heading's own text (as `grade_prose.unit_text` reads it) is restored and, with `VERI_SKILL_EDIT_BUDGET=1`, the step exits 1 committing nothing; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `skill_edit_half.run()` passes skill-edit-step.sh one `--scope <span>` for each backticked span of the open step's text after its unit that `pins()` does not return, in the step's order, after `--added` and `--change` and before the body file: on #5345's step, `--scope VERI_MISSING_REROUTE_BUDGET --scope REVISE_BUDGET --scope BUDGETS`; small in-process case in skills/tdd/scripts/tests/py/unit/test_skill_edit_half.py beside `test_4450_given_change_it_passes_change_after_added_and_before_the_body_file` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 7 | 0 | 7 | nothing-left 7 |
+| issue | 8 | ? | ? | nothing-left 7, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
@@ -304,24 +348,25 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | changed | 11 | 12 | 19 | 21 | 85 | 0 | 55 | 55 | 0 | 58 | 19 | 11 | 13 | 23 | 23 | 0 | 18 | 18 | 20 | 19 | 24 | 64 | 68 | 11 | 11 | 14 | 11 | 18 | 19 | 22 | 22 | 23 | 12 | 19 | 22 | 62 | 12 | 28 | 25 | 11 | 20 | 31 | 28 | 22 | 11 | 11 | 20 | 20 | 21 | 21 | 24 | 21 | 0 | 16 | 28 | 0 | 11 | 3 | 11 | 11 | 75 | 12 | 0 | 11 | 13 | 0 | 15 | 17 | 17 | 67 |
 | fast | 42 | 43 | 43 | 46 | 0 | 42 | 44 | 0 | 43 | 43 | 0 | 53 | 51 | 0 | 44 | 41 | 0 | 96 | 81 | 62 | 48 | 42 | 76 | 0 | 45 | 52 | 0 | 42 | 51 | 0 | 101 | 85 | 0 | 86 | 48 | 0 | 47 | 48 | 46 | 0 | 52 | 51 | 0 | 79 | 56 | 49 | 0 | 53 | 47 | 0 | 68 | 81 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | target | 3 | 7 | 3 | 4 | 3 | 3 | 4 | 43 | 4 | 3 | 3 | 0 | 37 | 19 | 4 | 41 | 5 | 3 | 3 | 5 | 3 | 4 | 47 | 56 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 95 | 408 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 190 |
-| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 121 |
+| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 307 |
+| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 194 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 106 |
-| push | 24 | 24 | 0 | 0 | 0 | 0 | 47 |
+| push | 28 | 28 | 0 | 0 | 0 | 0 | 56 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| rebase | 6 | 0 | 1 | 1 | 4 | 0 | 6 |
 | refactor-loop | 7 | 7 | 0 | 0 | 0 | 0 | 867 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 493 | 928 | 164261 | 12616349 | 2234945 | 17.84 (estimate) |
+| total | 665 | 1236 | 258858 | 32832310 | 3785742 | 24.28 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -346,10 +391,10 @@ Green rejects by check: 4 9, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 5 | 198098 | 8947 | 10 |
-| verifier | claude-sonnet-5-5 | 37 | 584200 | 385597 | 74 |
-| developer | claude-sonnet-5-5 | 35 | 682719 | 225712 | 70 |
+| grader | claude-sonnet-5-5 | 15 | 1116114 | 182499 | 30 |
+| verifier | claude-sonnet-5-5 | 41 | 643459 | 409407 | 82 |
+| developer | claude-sonnet-5-5 | 37 | 718777 | 237620 | 74 |
 | developer | claude-opus-5-5 | 12 | 275191 | 28544 | 24 |
-| author | claude-sonnet-5-5 | 1 | 20396 | 0 | 2 |
+| author | claude-sonnet-5-5 | 3 | 297298 | 5951 | 6 |
 
-Gradings: 1, PASS 0, REJECT 1, cost $0.03, efforts default
+Gradings: 5, PASS 2, REJECT 3, cost $1.64, efforts default
