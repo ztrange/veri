@@ -71,7 +71,7 @@ def _drain(number, closed=False):
         branch, tag = DELETE_BRANCH.match(line), OWED_TAG.match(line)
         bot = (comment.get("user") or {}).get("login") == BOT
         if tag and not bot and github.trusted_comment(comment):
-            tags.append((tag.group(1), tag.group(2), body.split("\n", 1)[1]))
+            tags.append((tag.group(1), tag.group(2), body.partition("\n")[2]))
         elif branch and not bot and github.trusted_comment(comment):
             deletes.append((branch.group(1), branch.group(2)))
         elif move and not bot and github.trusted_comment(comment):
