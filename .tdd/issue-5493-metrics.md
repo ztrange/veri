@@ -1,8 +1,8 @@
 ### 📊 Metrics — issue 5493
 
-Wall time for the issue: 8135 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 9644 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 20 of 20 planned.
+Steps done: 21 of 21 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5522.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
@@ -165,40 +165,41 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | contradiction | 12 | 0 | 0 | 0 | 120 | 95 | 12 | 24 | 11906 | 13218 | 597719 | 1.61 |
 | plan | 2 | 1 | 1 | 0 | 32 | 28 | 3 | 6 | 3357 | 51050 | 85510 | 0.25 |
-| red | 31 | 14 | 0 | 0 | 1751 | 442 | 200 | 376 | 63164 | 4502033 | 728119 | 2.90 |
-| green | 50 | 13 | 11 | 0 | 4116 | 749 | 318 | 632 | 99361 | 7420830 | 991799 | 5.36 |
-| refactor | 14 | 1 | 0 | 0 | 185 | 79 | 51 | 94 | 10385 | 997947 | 298393 | 0.95 |
+| red | 33 | 15 | 0 | 0 | 1833 | 467 | 211 | 398 | 66645 | 4748197 | 770599 | 3.07 |
+| green | 54 | 14 | 12 | 0 | 4395 | 797 | 343 | 680 | 105590 | 7953167 | 1067572 | 5.75 |
+| refactor | 15 | 1 | 0 | 0 | 188 | 81 | 53 | 98 | 10556 | 1028061 | 317521 | 1.00 |
 | pin | 3 | 3 | 0 | 0 | 28 | 12 | 6 | 12 | 1810 | 83077 | 50627 | 0.15 |
 | exhausted | 1 | 0 | 0 | 0 | 9 | 7 | 2 | 4 | 692 | 26518 | 15926 | 0.10 |
 | red-contradicted | 1 | 0 | 0 | 0 | 27 | 13 | 4 | 8 | 1648 | 80201 | 20432 | 0.08 |
 | rebase | 6 | 3 | 0 | 0 | 1323 | 140 | 72 | 140 | 18297 | 2173113 | 206852 | 0.92 |
 | diff | 4 | 2 | 0 | 0 | 306 | 28 | 19 | 34 | 3708 | 309105 | 70029 | 0.24 |
-| prose | 12 | 0 | 0 | 0 | 442 | 421 | 12 | 24 | 70485 | 182598 | 1491814 | 4.45 |
+| prose | 15 | 0 | 0 | 0 | 724 | 696 | 15 | 30 | 119762 | 432221 | 1987057 | 6.21 |
 | skill-edit | 2 | 0 | 0 | 0 | 25 | 21 | 7 | 14 | 2454 | 857086 | 285418 | 0.82 |
 | trace-rows | 2 | 0 | 0 | 0 | 19 | 15 | 9 | 16 | 1757 | 136287 | 36984 | 0.12 |
 | test-quality | 1 | 0 | 0 | 0 | 14 | 12 | 3 | 6 | 1660 | 49445 | 24932 | 0.08 |
-| branch | 2 | 2 | 0 | 0 | 160 | 23 | 10 | 20 | 2703 | 187309 | 37137 | 0.14 |
+| branch | 4 | 3 | 1 | 0 | 327 | 50 | 22 | 42 | 5955 | 405282 | 88219 | 0.32 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| green | 11 | 11 | 0 | 0 | 0 | 0 | 0 |
+| green | 12 | 12 | 0 | 0 | 0 | 0 | 0 |
+| branch | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 53 | 39 | 12 | 0 | 4327 | 592 | 262 | 518 | 77366 | 5499293 | 979996 | 3.77 |
-| developer | claude-sonnet-5-5 | 42 | 0 | 0 | 0 | 1802 | 608 | 296 | 552 | 86624 | 7276444 | 1043175 | 4.20 |
-| developer | claude-opus-5-5 | 22 | 0 | 0 | 0 | 1841 | 348 | 139 | 278 | 44552 | 3241178 | 543569 | 3.32 |
+| verifier | claude-sonnet-5-5 | 58 | 42 | 14 | 0 | 4683 | 652 | 291 | 574 | 84875 | 6098484 | 1078680 | 4.16 |
+| developer | claude-sonnet-5-5 | 44 | 0 | 0 | 0 | 1833 | 626 | 305 | 570 | 89138 | 7478112 | 1086825 | 4.36 |
+| developer | claude-opus-5-5 | 24 | 0 | 0 | 0 | 1985 | 372 | 151 | 300 | 47662 | 3466907 | 589698 | 3.58 |
 
 #### Revise-green, by model
 
 | model | leaves | PASS | REJECT |
 | --- | ---: | ---: | ---: |
-| claude-opus-5-5 | 12 | 8 | 4 |
+| claude-opus-5-5 | 13 | 9 | 4 |
 
 #### Rework and waste, by phase
 
@@ -207,7 +208,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | contradiction | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
 | red | 0 | 0.00 | 23 | 0.09 |
-| green | 5138 | 5.44 | 0 | 0.00 |
+| green | 5417 | 5.83 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 9 | 0.05 |
 | exhausted | 0 | 0.00 | 0 | 0.00 |
@@ -243,6 +244,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the join's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 89 | 45 | 82 | 13378 | 1005866 | 139356 | 0.58 | unknown | unknown | 1/5 | nothing-structural |  |  | full |
 | `skills/vmerge/SKILL.md`: steps 6 (*Tag*) and 8 (*Clean up*) say that with `CLAUDE_CODE_REMOTE=true` a refused tag push or branch delete is recorded with `$S/owed-ops.sh record <issue> <operation>` (a tag with its message) and reported with the merge as owed, drained by `owed-ops.sh drain` on a machine with full push rights, never as a merge that failed ⟦skill-edit⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 127 | 60 | 118 | 17094 | 1925017 | 184135 | 0.82 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the CI failure: make test (gates) — FAILED unit/test_comment_readers_trust.py::test_every_module_reading_comments_decides_trust_through_github_trusted_comment (`stack_tag` reads issue or PR comments without `github.trusted_comment`), FAILED unit/test_issue_author_readers_trust.py::test_every_module_listing_issues_decides_their_author_through_github_trusted_author (`stack_tag` lists issues without `github.trusted_author`), FAILED unit/test_veri_interface_index.py::test_no_module_reaches_into_the_private_names_of_a_sibling (`queued_merge_common: owed_ops._record`, `stack_tag: owed_ops._…` read a sibling's underscore name) ⟦ci-repair⟧ ⟦criterion 4⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 84 | 34 | 68 | 10733 | 768272 | 147850 | 0.68 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: the `$S/owed-ops.sh record …` command lines exactly as `skills/vmerge/SKILL.md` steps 6 and 8 give them (unquoted operation words) run and record the operation. ⟦branch-repair⟧ ⟦criterion 4⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 75 | 38 | 74 | 9881 | 808615 | 137381 | 0.61 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -263,6 +265,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the merge's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.07 |
 | With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the join's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 128 | 0.25 |
 | fix the CI failure: make test (gates) — FAILED unit/test_comment_readers_trust.py::test_every_module_reading_comments_decides_trust_through_github_trusted_comment (`stack_tag` reads issue or PR comments without `github.trusted_comment`), FAILED unit/test_issue_author_readers_trust.py::test_every_module_listing_issues_decides_their_author_through_github_trusted_author (`stack_tag` lists issues without `github.trusted_author`), FAILED unit/test_veri_interface_index.py::test_no_module_reaches_into_the_private_names_of_a_sibling (`queued_merge_common: owed_ops._record`, `stack_tag: owed_ops._…` read a sibling's underscore name) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
+| fix what verify-branch rejected: UNPINNED: the `$S/owed-ops.sh record …` command lines exactly as `skills/vmerge/SKILL.md` steps 6 and 8 give them (unquoted operation words) run and record the operation. ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 3 | 0.05 |
 
 #### Structural pass
 
@@ -285,16 +288,17 @@ Stopped: nothing-structural
 | With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the merge's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the join's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 1 | 0 | nothing-structural 1 |
 | fix the CI failure: make test (gates) — FAILED unit/test_comment_readers_trust.py::test_every_module_reading_comments_decides_trust_through_github_trusted_comment (`stack_tag` reads issue or PR comments without `github.trusted_comment`), FAILED unit/test_issue_author_readers_trust.py::test_every_module_listing_issues_decides_their_author_through_github_trusted_author (`stack_tag` lists issues without `github.trusted_author`), FAILED unit/test_veri_interface_index.py::test_no_module_reaches_into_the_private_names_of_a_sibling (`queued_merge_common: owed_ops._record`, `stack_tag: owed_ops._…` read a sibling's underscore name) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 14 | ? | ? | nothing-left 12, nothing-structural 2 |
+| fix what verify-branch rejected: UNPINNED: the `$S/owed-ops.sh record …` command lines exactly as `skills/vmerge/SKILL.md` steps 6 and 8 give them (unquoted operation words) run and record the operation. ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 15 | ? | ? | nothing-left 13, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 10 | 9 | 13 | 9 | 9 | 9 | 10 | 9 | 9 | 0 | 10 | 9 | 0 | 10 | 10 | 9 | 10 | 10 | 10 | 10 | 9 | 0 | 10 | 9 | 0 | 9 | 10 | 10 | 9 | 10 | 0 | 10 | 10 | 0 | 10 | 10 | 11 | 10 | 11 | 10 | 11 | 8 | 53 | 9 | 9 | 57 | 9 | 9 | 0 | 9 | 7 | 8 | 7 | 0 | 9 | 10 | 10 | 10 | 9 | 9 | 9 | 9 | 9 | 278 | 8 | 8 | 9 | 9 | 8 | 3 | 2 | 8 | 9 | 9 | 9 | 0 | 8 | 9 | 0 | 9 | 15 | 19 | 13 | 11 | 15 | 0 | 9 | 10 | 10 | 16 | 9 | 10 | 10 | 15 | 16 | 15 | 13 | 11 | 10 | 8 | 13 | 11 | 12 | 14 | 13 | 13 |
-| fast | 78 | 75 | 0 | 61 | 65 | 0 | 70 | 85 | 0 | 67 | 72 | 0 | 68 | 67 | 0 | 65 | 69 | 0 | 64 | 75 | 0 | 66 | 78 | 0 | 68 | 44 | 0 | 46 | 46 | 49 | 43 | 85 | 39 | 47 | 0 | 46 | 48 | 0 | 40 | 40 | 42 | 0 | 43 | 41 | 0 | 43 | 46 | 0 | 40 | 41 | 0 | 42 | 43 | 0 | 36 | 38 | 38 | 38 | 0 | 38 | 42 | 0 | 39 | 42 | 0 | 41 | 42 | 0 | 39 | 42 | 0 | 42 | 51 | 0 | 47 | 44 | 43 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 4 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 2 | 3 | 2 | 4 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 41 | 299 | 43 | 314 | 44 | 317 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 10 | 9 | 13 | 9 | 9 | 9 | 10 | 9 | 9 | 0 | 10 | 9 | 0 | 10 | 10 | 9 | 10 | 10 | 10 | 10 | 9 | 0 | 10 | 9 | 0 | 9 | 10 | 10 | 9 | 10 | 0 | 10 | 10 | 0 | 10 | 10 | 11 | 10 | 11 | 10 | 11 | 8 | 53 | 9 | 9 | 57 | 9 | 9 | 0 | 9 | 7 | 8 | 7 | 0 | 9 | 10 | 10 | 10 | 9 | 9 | 9 | 9 | 9 | 278 | 8 | 8 | 9 | 9 | 8 | 3 | 2 | 8 | 9 | 9 | 9 | 0 | 8 | 9 | 0 | 9 | 15 | 19 | 13 | 11 | 15 | 0 | 9 | 10 | 10 | 16 | 9 | 10 | 10 | 15 | 16 | 15 | 13 | 11 | 10 | 8 | 13 | 11 | 12 | 14 | 13 | 13 | 9 | 10 | 9 | 9 | 9 | 12 | 0 |
+| fast | 78 | 75 | 0 | 61 | 65 | 0 | 70 | 85 | 0 | 67 | 72 | 0 | 68 | 67 | 0 | 65 | 69 | 0 | 64 | 75 | 0 | 66 | 78 | 0 | 68 | 44 | 0 | 46 | 46 | 49 | 43 | 85 | 39 | 47 | 0 | 46 | 48 | 0 | 40 | 40 | 42 | 0 | 43 | 41 | 0 | 43 | 46 | 0 | 40 | 41 | 0 | 42 | 43 | 0 | 36 | 38 | 38 | 38 | 0 | 38 | 42 | 0 | 39 | 42 | 0 | 41 | 42 | 0 | 39 | 42 | 0 | 42 | 51 | 0 | 47 | 44 | 43 | 0 | 45 | 46 | 0 | 50 | 60 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 4 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 2 | 3 | 2 | 4 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 41 | 299 | 43 | 314 | 44 | 317 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -303,18 +307,18 @@ Stopped: nothing-structural
 | preflight | 6 | 6 | 0 | 0 | 0 | 0 | 734 |
 | baseline | 6 | 6 | 0 | 0 | 0 | 0 | 471 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 79 |
-| push | 46 | 46 | 0 | 0 | 0 | 0 | 96 |
+| push | 53 | 53 | 0 | 0 | 0 | 0 | 112 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 16 | 0 | 5 | 3 | 8 | 0 | 9 |
-| refactor-loop | 13 | 13 | 0 | 0 | 0 | 0 | 369 |
-| ready | 2 | 2 | 0 | 0 | 0 | 0 | 4 |
-| ci-wait | 3 | 1 | 1 | 1 | 0 | 0 | 736 |
+| rebase | 20 | 3 | 6 | 3 | 8 | 0 | 20 |
+| refactor-loop | 14 | 14 | 0 | 0 | 0 | 0 | 388 |
+| ready | 3 | 3 | 0 | 0 | 0 | 0 | 6 |
+| ci-wait | 5 | 2 | 1 | 2 | 0 | 0 | 1098 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 822 | 1602 | 335235 | 27546570 | 5408304 | 25.82 |
+| total | 875 | 1704 | 397645 | 28822781 | 6092010 | 28.37 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -333,18 +337,19 @@ Not counted: the CI wait after readying and `pr-finish.sh`, which run after this
 | `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>` | 1 | revise | 4 | The target test, `make unit` (11622 passed) and the changed tier (44 passed) are all green. `discarded-exit.sh` exited 0 and the diff adds no comments. One survivor: the `\|refs/heads/\S+` alternative in the `DONE` regex in `skills/tdd/scripts/veri/owed_ops.py`. Narrowing it to `veri-owed-done: delete (refs/veri/runs/\d+)$` stayed green under both `mutation-probe.sh` runs, the changed tier and `make unit`. Remove that alternative from `DONE`. |
 | `stack-tag.sh` names its next `vN.M` past every tag recorded owed on an issue labelled `veri-owed` (read through `gh api` on `repos/<repo>/issues?labels=veri-owed&state=all&per_page=100&page=<k>` and each listed issue's comments) whose owed `tag <name> <sha>` no later `veri-owed-done:` comment answers, as well as past origin's tags, so no name is used twice ⟦criterion 1⟧ | 1 | revise | 4 | Production code that no test requires, ask for its removal: |
 | With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of the merged branch on origin (origin still listing it) is recorded owed as `veri-owed: delete refs/heads/<branch>` on the run's issue and is not counted among the merge's failures; outside a cloud session it is still the `branch delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | revise | 2 | The `changed` run is red: 219 passed and 1 failed, in `unit/test_index_names_match_use.py`, which flags `owed_ops.LABEL` and `owed_ops.OWED_TAG` as unlisted in `veri/README.md`. It fails alone too, and I couldn't tie it to this diff or rule it out. The `issue and` guard in `queued_merge_common.delete_branch` looks unrequired, since removing it left a run showing 198 passed, but the fast re-probe wasn't run. Target test and `make unit` were green. |
+| fix what verify-branch rejected: UNPINNED: the `$S/owed-ops.sh record …` command lines exactly as `skills/vmerge/SKILL.md` steps 6 and 8 give them (unquoted operation words) run and record the operation. ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | revise | 4 | The `if len(rest) > 1: sys.stderr.write(USAGE); return 2` guard in `owed_ops.main` is unrequired. Removing it leaves both the `changed` run and `make unit` green, so remove it. |
 
-Green rejects by route: revise 11
-Green rejects by check: 2 1, 4 10, unnamed 0
+Green rejects by route: revise 12
+Green rejects by check: 2 1, 4 11, unnamed 0
 
 #### Launch cost, by role
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 24 | 2089533 | 195816 | 48 |
-| verifier | claude-sonnet-5-5 | 53 | 753586 | 483296 | 106 |
-| developer | claude-sonnet-5-5 | 51 | 897465 | 285143 | 102 |
-| developer | claude-opus-5-5 | 13 | 266165 | 29589 | 26 |
+| grader | claude-sonnet-5-5 | 27 | 2584776 | 445439 | 54 |
+| verifier | claude-sonnet-5-5 | 58 | 821916 | 524440 | 116 |
+| developer | claude-sonnet-5-5 | 54 | 949604 | 303005 | 108 |
+| developer | claude-opus-5-5 | 14 | 288950 | 29589 | 28 |
 | author | claude-sonnet-5-5 | 2 | 278469 | 11902 | 4 |
 
-Gradings: 6, PASS 4, REJECT 2, cost $3.21, efforts default
+Gradings: 8, PASS 6, REJECT 2, cost $4.16, efforts default
