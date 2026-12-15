@@ -97,11 +97,13 @@ def record(issue, operation, message=""):
 
 
 def main(argv):
-    if len(argv) == 3 and argv[0] == "record":
-        return record(int(argv[1]), argv[2])
-    if len(argv) == 4 and argv[0] == "record":
-        with open(argv[3]) as handle:
-            return record(int(argv[1]), argv[2], handle.read())
+    if len(argv) >= 3 and argv[0] == "record":
+        words = {"tag": 3, "delete": 2}.get(argv[2], 1)
+        operation, rest = " ".join(argv[2:2 + words]), argv[2 + words:]
+        if rest:
+            with open(rest[0]) as handle:
+                return record(int(argv[1]), operation, handle.read())
+        return record(int(argv[1]), operation)
     if argv != ["drain"]:
         sys.stderr.write(USAGE)
         return 2

@@ -475,3 +475,24 @@ def test_drain_counts_an_owed_branch_delete_of_a_branch_origin_no_longer_has_as_
 
     assert (code, seen["writes"]) == (
         0, [("comment", 77, "veri-owed-done: delete refs/heads/tdd/77-x"), ("unlabel", 77, "veri-owed")])
+
+
+def test_record_given_the_operation_as_separate_unquoted_words_records_it_as_one_operation(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, posted = module.github, []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    message = tmp_path / "message.txt"
+    message.write_text("Release v1.2\n")
+    sha = "a" * 40
+
+    results = [run_cli(module, argv) for argv in (
+        ["record", "77", "delete", "refs/heads/feature-x"],
+        ["record", "77", "tag", "v1.2", sha, str(message)])]
+
+    assert ([code for code, out, err in results], [(n, b) for n, b in posted]) == (
+        [0, 0], [(77, "veri-owed: delete refs/heads/feature-x\n"),
+                 (77, "veri-owed: tag v1.2 %s\nRelease v1.2\n" % sha)])
