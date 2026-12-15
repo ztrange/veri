@@ -3191,3 +3191,20 @@ def test_an_author_attempt_inserting_a_new_paragraph_leaving_every_block_outside
 
     committed = [c for c in case.commands if "commit" in c]
     assert code == 0 and case.graded and committed, (code, case.graded, committed)
+
+
+def test_a_scope_span_held_by_no_block_of_the_whole_file_unit_makes_the_scope_the_whole_unit_so_a_rewritten_paragraph_goes_to_the_grade_and_exits_0_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original.replace("pale green", "bright red"))
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "repaint the gadget", "--scope", "sprocket", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert code == 0 and case.graded and committed, (code, case.graded, committed)
