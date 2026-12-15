@@ -224,7 +224,13 @@ def _regrade(job, snapshot):
 
 
 def _blocks(text):
-    return text.splitlines(True)
+    blocks = []
+    for line in text.splitlines(True):
+        if blocks and blocks[-1].splitlines()[-1].strip() != "":
+            blocks[-1] += line
+        else:
+            blocks.append(line)
+    return blocks
 
 
 def _outside_scope(job, old, new):
