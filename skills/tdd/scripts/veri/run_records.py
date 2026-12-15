@@ -386,7 +386,7 @@ def move(issue, cwd):
     branch = "refs/heads/veri-runs/%s" % issue
     fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (branch, ref(issue)), cwd=cwd)
     if fetched.returncode != 0:
-        if not isinstance(fetched, git.TimedOut) and "couldn't find remote ref" in (fetched.stderr or ""):
+        if "couldn't find remote ref" in (fetched.stderr or ""):
             return None
         return " ".join((fetched.stderr or "fetch exit %d" % fetched.returncode).split())
     pushed = git.network("push", "origin", "%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
