@@ -82,6 +82,7 @@ def _drain(number, closed=False):
             tags = [t for t in tags if t[:2] != done_tag.groups()]
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
+            deletes = [d for d in deletes if d[0] != "delete " + answered.group(1)]
     results = [_replay_ref(number, ref) for ref in pending]
     move = lambda i, cwd: run_records.move(i, cwd, closed)  # noqa: E731
     results += [_replay(number, operation, move, issue) for operation, issue in moves]
