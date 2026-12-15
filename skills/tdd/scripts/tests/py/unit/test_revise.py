@@ -1448,6 +1448,17 @@ def test_4732_two_revise_marks_with_no_step_split_after_them_still_count_two_tow
     assert module.spent(str(tmp_path), STEP, "green") == 2
 
 
+def test_5472_revise_marks_recorded_before_an_add_ledger_step_insertion_of_the_same_step_do_not_count_toward_spent(tmp_path):
+    module = importlib.import_module("veri.revise")
+    (tmp_path / ".tdd").mkdir()
+    mark = {"event": "revise", "actor": "conductor", "step": STEP, "phase": "green", "attempt": "1", "budget": "2"}
+    added = {"event": "step-added", "actor": "add-ledger-step", "step": "- [ ] one thing works ⟦added⟧ ⟦criterion 1⟧"}
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), dict(mark, attempt="3"), added)))
+
+    assert module.spent(str(tmp_path), STEP, "green") == 0
+
+
 class Compares(Fake):
     """A Fake whose same-reject.sh compares its two reason files' text as they stand at the call: 0 same, 1 not."""
 
