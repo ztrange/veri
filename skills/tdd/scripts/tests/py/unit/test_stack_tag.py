@@ -283,3 +283,19 @@ def test_a_commit_naming_no_issue_is_no_issues_and_its_type_is_not_read(monkeypa
     code, out, err = run_cli(stack_tag, [PR])
 
     assert (code, world.cut) == (0, [("v0.2", "c1", "Seven")]), err
+
+
+def test_in_a_cloud_session_a_refused_tag_push_is_recorded_owed_with_its_message_and_the_cut_goes_on_exiting_0(
+        monkeypatch, run_cli, stack_tag):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    world = World(monkeypatch, commits=["feat: a (#7)", "fix: b (#8)", "feat: c (#9)"],
+                  titles={"7": "Seven", "8": "Eight", "9": "Nine"}, push_fails={"v0.3"})
+    github, posted = importlib.import_module("veri.github"), []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+
+    code, out, err = run_cli(stack_tag, [PR])
+
+    assert (code, posted, world.pushed, world.deleted) == (
+        0, [(8, "veri-owed: tag v0.3 c1\nEight")], ["v0.2", "v0.3", "v0.4"], []), err
