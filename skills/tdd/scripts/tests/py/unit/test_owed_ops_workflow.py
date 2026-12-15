@@ -135,5 +135,8 @@ def top_level_block(text, key):
 def test_owed_ops_workflow_queues_runs_in_one_repository_wide_concurrency_group_and_never_cancels_one():
     block = top_level_block(OWED_OPS_YML.read_text(), "concurrency")
     group = [line for line in block if re.match(r"\s+group:\s*\S", line)]
-    assert len(group) == 1 and "github.event" not in group[0]
+    assert len(group) == 1
+    value = group[0].split(":", 1)[1].split("#", 1)[0].strip()
+    expressions = re.findall(r"\$\{\{(.*?)\}\}", value)
+    assert all(expression.strip() == "github.repository" for expression in expressions)
     assert [line.split(":", 1)[1].strip() for line in block if re.match(r"\s+cancel-in-progress:", line)] == ["false"]
