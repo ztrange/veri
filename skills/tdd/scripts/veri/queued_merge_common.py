@@ -141,9 +141,15 @@ def delete_branch(failed, worktree, branch, runner):
     if not listed.returncode and not (listed.stdout or "").strip():
         return
     issue = run_dir.branch_issue(branch)
-    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        owed_ops.record(int(issue), "delete refs/heads/" + branch)
-        return
+    if issue and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        try:
+            if not owed_ops.record(int(issue), "delete refs/heads/" + branch):
+                return
+        except github.NoAnswer as error:
+            say("branch delete failed (exit %d) and could not be recorded owed on #%s: GitHub gave no answer: %s"
+                % (run.returncode, issue, (error.detail or str(error.answer) or "").strip()))
+            failed.append("branch delete")
+            return
     say("branch delete failed (exit %d): %s" % (run.returncode, (run.stderr or "").strip()))
     failed.append("branch delete")
 

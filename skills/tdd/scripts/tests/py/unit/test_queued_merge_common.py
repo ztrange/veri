@@ -1,0 +1,60 @@
+"""veri/queued_merge_common.py in-process: the merge cleanup's branch delete, git and gh faked."""
+import subprocess
+
+from veri import queued_merge_common as common
+
+
+def _refused(fake_processes, monkeypatch, record):
+    """origin refuses the delete of the branch and still lists it; a cloud session; owed_ops.record answered by
+    <record>. Returns the stderr lines `say` wrote."""
+    fake_processes.answers({"git -C /wt rev-parse --verify HEAD": (0, "abc1234\n", "")})
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(common.owed_ops, "record", record)
+    said = []
+    monkeypatch.setattr(common, "say", said.append)
+    return said
+
+
+def _runner(branch):
+    def run(worktree, *args):
+        if args[:3] == ("push", "origin", "--delete"):
+            return subprocess.CompletedProcess(args, 1, "", "remote: Write access not permitted\n")
+        return subprocess.CompletedProcess(args, 0, "9999999\trefs/heads/%s\n" % branch, "")
+    return run
+
+
+def test_a_cloud_cleanups_refused_delete_of_a_branch_naming_no_run_records_nothing_and_fails_with_one_line(
+        fake_processes, monkeypatch):
+    recorded = []
+    said = _refused(fake_processes, monkeypatch, lambda *args: recorded.append(args) or 0)
+    failed = []
+
+    common.delete_branch(failed, "/wt", "feature-x", _runner("feature-x"))
+
+    assert (failed, recorded, len(said), "branch delete failed (exit 1)" in said[0]) == (
+        ["branch delete"], [], 1, True)
+
+
+def test_a_cloud_cleanups_refused_branch_delete_github_does_not_answer_recording_fails_with_one_named_line(
+        fake_processes, monkeypatch):
+    def no_answer(*args):
+        raise common.github.NoAnswer("", "HTTP 502")
+
+    said = _refused(fake_processes, monkeypatch, no_answer)
+    failed = []
+
+    common.delete_branch(failed, "/wt", "tdd/7-slug", _runner("tdd/7-slug"))
+
+    assert (failed, len(said), "#7" in said[0], "HTTP 502" in said[0], "owed" in said[0]) == (
+        ["branch delete"], 1, True, True, True)
+
+
+def test_a_cloud_cleanups_refused_delete_of_a_run_branch_is_recorded_owed_on_its_issue_and_fails_nothing(
+        fake_processes, monkeypatch):
+    recorded = []
+    said = _refused(fake_processes, monkeypatch, lambda *args: recorded.append(args) or 0)
+    failed = []
+
+    common.delete_branch(failed, "/wt", "tdd/7-slug", _runner("tdd/7-slug"))
+
+    assert (failed, recorded, said) == ([], [(7, "delete refs/heads/tdd/7-slug")], [])
