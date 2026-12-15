@@ -241,8 +241,16 @@ def _outside_scope(job, old, new):
     if not any(span in b for b in blocks for span in job.scope):
         return None
     outside = [b for b in blocks if not any(span in b for span in job.scope)]
-    kept = _blocks(new)
-    return next((b.splitlines()[0] for b in outside if b not in kept), None)
+    kept = [_trimmed(b) for b in _blocks(new)]
+    return next((b.splitlines()[0] for b in outside if _trimmed(b) not in kept), None)
+
+
+def _trimmed(block):
+    """`block` without its trailing blank lines."""
+    lines = block.splitlines()
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines)
 
 
 def _outside_heading(unit, file, old, new):

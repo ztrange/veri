@@ -3280,3 +3280,20 @@ def test_rewording_a_list_item_whose_indented_table_after_a_blank_line_holds_the
 
     committed = [c for c in case.commands if "commit" in c]
     assert code == 0 and case.graded and committed, (code, case.graded, committed)
+
+
+def test_appending_a_new_paragraph_after_the_files_last_block_is_not_refused_and_exits_0_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original + "\nA sprocket is painted grey.\n")
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "add a sprocket", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert code == 0 and case.graded and committed, (code, case.graded, committed)
