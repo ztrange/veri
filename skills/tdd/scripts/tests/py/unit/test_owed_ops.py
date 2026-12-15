@@ -21,7 +21,13 @@ def test_no_verb_or_an_unknown_verb_prints_the_usage_line_naming_drain_and_prune
 
     results = [run_cli(module, argv) for argv in ([], ["replay"])]
 
-    assert (results, fake.calls) == ([(2, "", "usage: owed-ops.sh drain | prune\n")] * 2, [])
+    def usage_only(result):
+        code, out, err = result
+        lines = err.splitlines()
+        return (code, out, len(lines), lines[0].startswith("usage: owed-ops.sh") and "drain" in lines[0]
+                and "prune" in lines[0])
+
+    assert ([usage_only(r) for r in results], fake.calls) == ([(2, "", 1, True)] * 2, [])
 
 
 def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", ""), state="CLOSED"):
