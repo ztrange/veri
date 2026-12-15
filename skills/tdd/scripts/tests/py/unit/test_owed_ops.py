@@ -867,3 +867,22 @@ def test_drain_5553_replays_nothing_for_an_owed_tag_a_trusted_done_answer_follow
 
     replayed = [call for call in fake.calls if call.startswith(("git ls-remote", "git tag", "git push"))]
     assert (code, replayed, seen["writes"]) == (0, [], [("unlabel", 77, "veri-owed")])
+
+
+def test_drain_5553_replays_an_owed_tag_line_with_no_message_lines_with_an_empty_message_and_answers_it(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v1.2 %s" % sha])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "", ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    tagged = [argv for argv in fake.argvs if "tag" in argv[:2]]
+    assert (code, "Traceback" in err, len(tagged), tagged[0][-2:] if tagged else None, seen["writes"]) == (
+        0, False, 1, ["v1.2", sha],
+        [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
