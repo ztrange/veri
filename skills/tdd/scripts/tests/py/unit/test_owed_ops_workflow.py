@@ -119,3 +119,21 @@ def test_owed_ops_prune_step_treats_nothing_to_prune_as_success_and_any_other_fa
     command = re.search(r"run: (.+?)\s*$", prune, re.M).group(1)
 
     assert command == "skills/tdd/scripts/owed-ops.sh prune || [ $? -eq 3 ]"
+
+
+def top_level_block(text, key):
+    """The lines of the top-level `<key>:` block, its own line first; [] when the file has none."""
+    block = []
+    for line in text.split("\n"):
+        if block and re.match(r"[^\s#]", line):
+            break
+        if block or re.match(r"%s:" % re.escape(key), line):
+            block.append(line.split("#", 1)[0].rstrip())
+    return block
+
+
+def test_owed_ops_workflow_queues_runs_in_one_repository_wide_concurrency_group_and_never_cancels_one():
+    block = top_level_block(OWED_OPS_YML.read_text(), "concurrency")
+    group = [line for line in block if re.match(r"\s+group:\s*\S", line)]
+    assert len(group) == 1 and "github.event" not in group[0]
+    assert [line.split(":", 1)[1].strip() for line in block if re.match(r"\s+cancel-in-progress:", line)] == ["false"]
