@@ -91,6 +91,18 @@ def _untag(worktree, name, oid):
     return "removed"
 
 
+def _delete_run_records(worktree, run_issue, failed):
+    """Delete origin's run records for <run_issue>, the cloud branch too; a refused delete is named or owed."""
+    records = common.network_git(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
+    if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
+        common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
+        failed.append("run records delete")
+    owed = "refs/heads/veri-runs/%s" % run_issue
+    refused = common.network_git(worktree, "push", "origin", "--delete", owed).returncode
+    if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        github.gh_comment_post(run_issue, "veri-owed: delete refs/heads/veri-runs/%s" % run_issue)
+
+
 def cleanup(pid, pr, pull, worktree, branch, message):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
     failed = []
@@ -117,14 +129,7 @@ def cleanup(pid, pr, pull, worktree, branch, message):
     common.delete_branch(failed, worktree, branch, common.network_git)
     run_issue = run_dir.branch_issue(branch)
     if run_issue:
-        records = common.network_git(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
-        if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
-            common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
-            failed.append("run records delete")
-        owed = "refs/heads/veri-runs/%s" % run_issue
-        refused = common.network_git(worktree, "push", "origin", "--delete", owed).returncode
-        if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-            github.gh_comment_post(run_issue, "veri-owed: delete refs/heads/veri-runs/%s" % run_issue)
+        _delete_run_records(worktree, run_issue, failed)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
     common.step(failed, "local branch delete", clone, "branch", "-D", branch)
     if common.release(pid, scripts, clone):
