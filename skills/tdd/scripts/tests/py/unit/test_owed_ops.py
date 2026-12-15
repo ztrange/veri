@@ -1063,3 +1063,17 @@ def test_drain_5558_replays_an_owed_move_whose_done_answer_an_untrusted_non_bot_
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, any("refs/veri/runs/77" in c and "--delete" not in c for c in pushes), seen["writes"]) == (
         0, True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_5558_replays_nothing_for_an_owed_move_an_owner_answered_and_removes_the_label(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        "veri-owed: %s\n" % operation, "veri-owed-done: %s" % operation], state="OPEN")
+    fake = fake_processes.answers({"git remote get-url origin": (0, "https://example.invalid/r.git\n", "")},
+                                  default=(0, "", ""))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, pushes, seen["writes"]) == (0, [], [("unlabel", 77, "veri-owed")])
