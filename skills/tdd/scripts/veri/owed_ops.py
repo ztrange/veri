@@ -108,7 +108,9 @@ def record(issue, operation, message=""):
 def _prune():
     listed = git.network("ls-remote", "origin")
     refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
-    refs = [ref for ref in refs if github.gh_issue_view(ref.split("/")[3], "state") == "CLOSED"]
+    closed = {number: github.gh_issue_view(number, "state") == "CLOSED"
+              for number in {ref.split("/")[3] for ref in refs}}
+    refs = [ref for ref in refs if closed[ref.split("/")[3]]]
     if not refs:
         return 3
     git.network("push", "origin", "--delete", *refs)
