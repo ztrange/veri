@@ -2,12 +2,16 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
+import queued_merge_common
+
 USAGE = "usage: delete-run-records.sh <worktree> <branch>"
 
 
 def main(argv):
-    print(USAGE, file=sys.stderr)
-    return 2
+    worktree, branch = argv
+    for owed in queued_merge_common.delete_run_records([], worktree, branch, queued_merge_common.git):
+        print("owed: " + owed)
+    return 0
 
 
 if __name__ == "__main__":

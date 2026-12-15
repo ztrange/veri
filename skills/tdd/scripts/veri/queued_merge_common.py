@@ -161,11 +161,13 @@ def delete_run_records(failed, worktree, branch, runner):
     if not run_issue:
         return
     records = runner(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
+    owed = []
     cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     if not records.returncode or "remote ref does not exist" in (records.stderr or ""):
         pass
     elif cloud_session:
-        owed_ops.record(int(run_issue), "delete " + run_records.ref(run_issue))
+        owed.append("delete " + run_records.ref(run_issue))
+        owed_ops.record(int(run_issue), owed[0])
     else:
         say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
         failed.append("run records delete")
@@ -173,6 +175,7 @@ def delete_run_records(failed, worktree, branch, runner):
     if cloud.returncode and cloud_session:
         github.gh_comment_post(run_issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % run_issue))
         github.gh_issue_add_label(run_issue, "veri-owed")
+    return owed
 
 
 def rebasing(worktree):
