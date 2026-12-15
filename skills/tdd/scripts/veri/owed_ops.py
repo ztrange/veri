@@ -124,7 +124,7 @@ def _prune():
             sys.stderr.write("owed-ops.sh: state of #%s unreadable: its refs are kept\n" % number)
     refs = [ref for ref in refs if states.get(ref.split("/")[3])]
     if not refs:
-        return 3
+        return 2 if unread else 3
     if git.network("push", "origin", "--delete", *refs).returncode:
         sys.stderr.write("owed-ops.sh: delete of %d refs failed: origin refused or gave no answer\n" % len(refs))
         return 2
