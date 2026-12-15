@@ -116,10 +116,12 @@ Run it in order, at the site where the eligible exit 2 came back.
      ```
      VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh deviated rule=<id> step=<k> reason="<reason>"
      ```
-     then append to the committed ledger, and commit it, the line
-     `- [ ] deviated from <id> at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation <id>⟧ ⟦criterion k⟧`,
-     `<action>` the resume action in a few words (`added a ⟦skill-edit⟧ step` for
-     `graded-edit`). `/vmerge` reviews that line before the merge.
+     then insert into the committed ledger, through `add-ledger-step.sh` after step `<k>`, the line
+     `deviated from <id> at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation <id>⟧`,
+     with no `⟦criterion k⟧`: it inherits the step's criterion and gains `⟦added⟧`.
+     `<action>` is the resume action in a few words (`added a ⟦skill-edit⟧ step` for
+     `graded-edit`). Once the ledger-growth check passes, commit the ledger together with
+     `.tdd/issue-<n>-added.md`. `/vmerge` reviews that line before the merge.
 
    **The `tests-frozen-refused` exception.** That cause comes from a freeze refusal, a clean
    negative, so in step 4 none of the outcomes above bails: exit `0`, `1` and `2`, a
