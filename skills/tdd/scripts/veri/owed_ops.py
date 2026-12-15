@@ -26,14 +26,13 @@ OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 def _replay_tag(name, sha, message):
     """True once origin holds tag <name> on <sha>: held there already, or tagged here and pushed. False (left owed)
     when origin holds it elsewhere, ls-remote or the push fails, or a local <name> points at another commit."""
-    listed = git.network("ls-remote", "origin", "refs/tags/%s" % name)
+    listed = git.network("ls-remote", "origin", "refs/tags/%s" % name, "refs/tags/%s^{}" % name)
     if listed.returncode:
         return False
-    held = [line.split("\t")[0] for line in listed.stdout.splitlines()]
-    if sha in held:
-        return True
+    refs = dict(reversed(line.split("\t", 1)) for line in listed.stdout.splitlines() if "\t" in line)
+    held = refs.get("refs/tags/%s^{}" % name) or refs.get("refs/tags/%s" % name)
     if held:
-        return False
+        return held == sha
     if git.git("tag", "-m", message, name, sha, capture_output=True, text=True).returncode:
         local = git.git("rev-parse", "--verify", "-q", "refs/tags/%s^{commit}" % name, capture_output=True, text=True)
         if local.returncode or local.stdout.strip() != sha:
