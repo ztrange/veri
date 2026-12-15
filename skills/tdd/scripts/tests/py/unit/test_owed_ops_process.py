@@ -60,3 +60,27 @@ def test_5567_move_replaces_an_older_run_ref_on_origin_with_the_branch_commit_an
 
     assert (result, git(origin, "for-each-ref", "--format=%(refname) %(objectname)")) == (
         None, "refs/veri/runs/77 %s" % sha)
+
+
+@pytest.mark.process("owed-ops.sh drain's move: real git fetch and push against a local origin, issue closed")
+def test_5567_the_drain_deletes_the_branch_of_a_closed_issue_whose_run_ref_is_gone_and_answers_done_pushing_no_run_ref(
+        tmp_path, run_cli, monkeypatch):
+    _allow_file_protocol(monkeypatch)
+    origin, sha = _origin_holding_only_the_records_branch(tmp_path)
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    module = importlib.import_module("veri.owed_ops")
+    github, writes = module.github, []
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
+    monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
+    monkeypatch.setattr(github, "issue_comments", lambda number: [
+        {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}])
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", number, body)))
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda number, label: writes.append(("unlabel", number, label)))
+
+    code, out, err = run_cli(module, ["drain"], cwd=str(clone))
+
+    assert (code, git(origin, "for-each-ref", "--format=%(refname) %(objectname)"), writes) == (
+        0, "",
+        [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")]), err
