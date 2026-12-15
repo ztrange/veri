@@ -58,3 +58,24 @@ def test_a_cloud_cleanups_refused_delete_of_a_run_branch_is_recorded_owed_on_its
     common.delete_branch(failed, "/wt", "tdd/7-slug", _runner("tdd/7-slug"))
 
     assert (failed, recorded, said) == ([], [(7, "delete refs/heads/tdd/7-slug")], [])
+
+
+def test_issue_5553_a_cloud_cleanups_refused_run_records_delete_github_does_not_answer_recording_fails_with_one_named_line(
+        monkeypatch):
+    def no_answer(*args):
+        raise common.github.NoAnswer("", "HTTP 502")
+
+    def run(worktree, *args):
+        refused = args[3] == "refs/veri/runs/7"
+        return subprocess.CompletedProcess(args, 1 if refused else 0, "", "remote: Write access not permitted\n")
+
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(common.owed_ops, "record", no_answer)
+    said = []
+    monkeypatch.setattr(common, "say", said.append)
+    failed = []
+
+    common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (failed, len(said), "#7" in said[0], "HTTP 502" in said[0], "owed" in said[0]) == (
+        ["run records delete"], 1, True, True, True)
