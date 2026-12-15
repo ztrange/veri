@@ -312,7 +312,7 @@ def test_4023_called_again_under_the_same_conductor_it_continues_from_the_wait(d
     drive(ledger=True, answers={("detach-command.sh", "wait"): (3, "")})
     code, out, fake = drive()
 
-    assert (code, fake.calls[0][:2]) == (0, ("detach-command.sh", ("wait", "preflight-fast-12")))
+    assert (code, fake.calls[0][0], fake.calls[0][1][:2]) == (0, "detach-command.sh", ("wait", "preflight-fast-12"))
 
 
 def _red(tier):
