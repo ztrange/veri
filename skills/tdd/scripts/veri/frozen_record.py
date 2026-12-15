@@ -99,6 +99,9 @@ def rewrite_records(earlier, rewrite, opener=open):
                         out.pop()
                     replaced = True
                     continue
+                renamed = body_record(record)[1]
+                if renamed != parsed[1] and out and out[-1] == "case: %s\n" % parsed[1]:
+                    out[-1] = "case: %s\n" % renamed
                 replaced = "\nhelpers: " in record
             elif replaced and record.startswith("helpers: "):
                 continue
