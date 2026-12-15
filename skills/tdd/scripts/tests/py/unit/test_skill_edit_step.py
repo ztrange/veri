@@ -3297,3 +3297,22 @@ def test_appending_a_new_paragraph_after_the_files_last_block_is_not_refused_and
 
     committed = [c for c in case.commands if "commit" in c]
     assert code == 0 and case.graded and committed, (code, case.graded, committed)
+
+
+def test_a_scope_span_held_only_outside_the_heading_units_own_text_makes_the_scope_the_whole_unit_so_an_in_section_edit_exits_0_5466(tmp_path, skill_edit, run_cli):
+    original = ("# Title\n\nIntro.\n\n## Part A\n\nThe widget is painted a deep blue.\n\nThe gadget is painted pale green.\n\n"
+                "## Part B\n\nThe sprocket is round.\n")
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original.replace("pale green", "bright red"))
+        return 0
+
+    listing = "## unit.md#Part A\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    case = skill_edit(unit=original, listing=listing, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "repaint the gadget", "--scope", "sprocket", str(tmp_path / "issue.md"), "unit.md#Part A"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert code == 0 and case.graded and committed, (code, case.graded, committed)
