@@ -439,19 +439,31 @@ def test_4953_no_arguments_prints_a_usage_line_naming_every_form_but_no_split(ru
             "split" in err) == (2, "", 1, [True] * 4, False), err
 
 
+def next_unchecked(text):
+    """What next-unchecked.sh prints for the ledger `text`: the first handed-out step's text."""
+    ledger = importlib.import_module("veri.ledger")
+    return next(r.text for r in ledger.ledger_steps(text) if ledger.handed_out(r))
+
+
 def test_5528_a_deviation_line_inserted_by_add_ledger_step_passes_growth_is_skipped_by_next_unchecked_and_names_its_rule(
-        tmp_path, run_cli, ledger_growth):
+        tmp_path, run_cli, ledger_growth, fake_processes):
+    fake_processes.answers({})
     plan = tmp_path / "plan.md"
-    ledger = tmp_path / "issue-42.md"
-    deviation = ("- [ ] deviated from tests-frozen at step 1: x — y "
-                 "⟦human-owed⟧ ⟦deviation tests-frozen⟧ ⟦added⟧ ⟦criterion 1⟧")
-    plan.write_text("# Plan for #42\n\n- [ ] step one ⟦criterion 1⟧\n- [ ] step two ⟦criterion 2⟧\n")
-    text = ("# Plan for #42\n\n- [x] step one ⟦criterion 1⟧ ⟂ refactor pending\n"
-            + deviation + "\n- [ ] step two ⟦criterion 2⟧\n")
-    ledger.write_text(text)
-    (tmp_path / "issue-42-added.md").write_text(deviation + "\n")
-    growth = run_cli(ledger_growth, [str(plan), str(ledger)])
-    ledger_module = importlib.import_module("veri.ledger")
-    handed = [r.text for r in ledger_module.ledger_steps(text) if ledger_module.handed_out(r)]
-    rule = ledger_module.deviation_rule(deviation)
-    assert (growth, handed[0], rule) == ((0, "", ""), "step two ⟦criterion 2⟧", "tests-frozen")
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    planned = "# Plan for #42\n\n- [ ] step one ⟦criterion 1⟧\n- [ ] step two ⟦criterion 2⟧\n"
+    plan.write_text(planned)
+    ledger.write_text(planned)
+    deviation = "deviated from tests-frozen at step 1: x — y ⟦human-owed⟧ ⟦deviation tests-frozen⟧"
+
+    code, _, err = run_cli(importlib.import_module("veri.add_ledger_step"),
+                           [str(ledger), "after", next_unchecked(planned), deviation])
+
+    grown = ledger.read_text()
+    line = next((line for line in grown.splitlines() if deviation in line), "")
+    ledger.write_text(grown.replace("- [ ] step one ⟦criterion 1⟧\n", "- [x] step one ⟦criterion 1⟧ ⟂ refactor pending\n"))
+    record = tmp_path / ".tdd" / "issue-42-added.md"
+    added = record.read_text().splitlines() if record.exists() else []
+    assert (code, line, line in added, run_cli(ledger_growth, [str(plan), str(ledger)]), next_unchecked(ledger.read_text()),
+            importlib.import_module("veri.ledger").deviation_rule(line)) == (
+        0, "- [ ] " + deviation + " ⟦added⟧ ⟦criterion 1⟧", True, (0, "", ""), "step two ⟦criterion 2⟧", "tests-frozen"), err + grown
