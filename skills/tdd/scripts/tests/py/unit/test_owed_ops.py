@@ -670,3 +670,31 @@ def test_prune_reads_the_state_of_an_issue_named_by_several_refs_exactly_once(
     code, out, err = run_cli(module, ["prune"])
 
     assert (code, reads) == (0, ["12"])
+
+
+def test_prune_keeps_the_refs_of_an_issue_whose_state_gh_does_not_answer_names_it_prunes_the_rest_and_exits_2(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    closed = ["refs/veri/attempts/12/a", "refs/veri/runs/12"]
+    unread = ["refs/veri/attempts/13/a", "refs/veri/runs/13"]
+    listing = "".join("%040d\t%s\n" % (n, ref) for n, ref in enumerate(closed + unread))
+
+    def view(number, field):
+        if str(number) == "13":
+            raise module.github.NoAnswer("", "HTTP 502")
+        return "CLOSED"
+
+    monkeypatch.setattr(module.github, "gh_issue_view", view)
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, sorted(out.splitlines()), len(pushes), sorted(pushes[0].split()[4:]) if pushes else None,
+            len(err.strip().splitlines()), "13" in err) == (
+        2, sorted("pruned " + ref for ref in closed), 1, sorted(closed), 1, True)
