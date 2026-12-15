@@ -79,3 +79,21 @@ def test_issue_5553_a_cloud_cleanups_refused_run_records_delete_github_does_not_
 
     assert (failed, len(said), "#7" in said[0], "HTTP 502" in said[0], "owed" in said[0]) == (
         ["run records delete"], 1, True, True, True)
+
+
+def test_issue_5553_a_cloud_cleanups_refused_run_records_delete_whose_record_exits_nonzero_fails_with_one_named_line(
+        monkeypatch):
+    def run(worktree, *args):
+        refused = args[3] == "refs/veri/runs/7"
+        return subprocess.CompletedProcess(args, 1 if refused else 0, "", "remote: Write access not permitted\n")
+
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(common.owed_ops, "record", lambda *args: 3)
+    said = []
+    monkeypatch.setattr(common, "say", said.append)
+    failed = []
+
+    common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (failed, len(said), "run records delete failed (exit 1)" in said[0]) == (
+        ["run records delete"], 1, True)
