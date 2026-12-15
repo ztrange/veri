@@ -444,3 +444,19 @@ def test_drain_treats_an_owed_tag_origin_holds_on_another_sha_as_a_failed_replay
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, pushes, seen["writes"], "#77" in err, "tag v1.2 %s" % sha in err) == (1, [], [], True, True)
+
+
+def test_drain_replays_an_unanswered_owed_branch_delete_by_deleting_it_on_origin_and_answers_it(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/heads/tdd/77-x\n"])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/heads/tdd/77-x": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, pushes, seen["writes"]) == (
+        0, ["git push origin --delete refs/heads/tdd/77-x"],
+        [("comment", 77, "veri-owed-done: delete refs/heads/tdd/77-x"), ("unlabel", 77, "veri-owed")])

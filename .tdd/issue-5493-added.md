@@ -1,3 +1,3 @@
-- [ ] `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>`
+- [x] `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>`
 - [ ] `owed-ops.sh drain` counts an owed `delete refs/heads/<branch>` whose branch origin no longer has as done: it answers it with `veri-owed-done: delete refs/heads/<branch>` and exits 0
 - [x] Update the existing case `skills/tdd/scripts/tests/py/unit/test_owed_ops.py::test_drain_replays_an_unanswered_owed_tag_as_an_annotated_tag_with_the_comments_message_pushes_it_answers_it_and_removes_the_label` to give the empty `"git ls-remote": (0, "", "")` fake answer, so it holds both before and after the next step's change; every assertion kept, no production code edited ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧

@@ -12,9 +12,9 @@ import run_records
 USAGE = "usage: owed-ops.sh drain\n"
 LABEL = "veri-owed"
 BOT = "github-actions[bot]"
-OWED = re.compile(r"veri-owed: delete refs/veri/runs/(\d+)$")
+OWED = re.compile(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
 WELL_FORMED = re.compile(r"(tag \S+ \S+|delete refs/veri/runs/\d+)$")
-DONE = re.compile(r"veri-owed-done: delete refs/veri/runs/(\d+)$")
+DONE = re.compile(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
 MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
 DELETE_BRANCH = re.compile(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$")
@@ -44,6 +44,14 @@ def _replay(number, operation, replay, issue):
     return True
 
 
+def _replay_ref(number, ref):
+    if ref.startswith("refs/heads/"):
+        git.network("push", "origin", "--delete", ref)
+        github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % ref))
+        return True
+    return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
+
+
 def _drain(number):
     pending, moves, deletes, tags = [], [], [], []
     for comment in github.issue_comments(number):
@@ -61,9 +69,8 @@ def _drain(number):
         elif owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
         elif answered and (bot or github.trusted_comment(comment)):
-            pending = [issue for issue in pending if issue != answered.group(1)]
-    results = [_replay(number, "delete %s" % run_records.ref(issue), run_records.delete_ref, issue)
-               for issue in pending]
+            pending = [ref for ref in pending if ref != answered.group(1)]
+    results = [_replay_ref(number, ref) for ref in pending]
     results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
