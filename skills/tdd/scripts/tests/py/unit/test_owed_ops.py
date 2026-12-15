@@ -931,3 +931,23 @@ def test_record_5553_with_a_message_file_that_does_not_exist_prints_the_usage_li
 
     assert (code, out, err.splitlines()[:1] and err.splitlines()[0].startswith("usage: owed-ops.sh"),
             "Traceback" in err, calls) == (2, "", True, False, [])
+
+
+def test_record_5553_whose_owed_comment_posts_but_whose_label_call_gets_no_answer_says_recorded_unlabelled_on_one_line_and_exits_2(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, posted = module.github, []
+
+    def no_answer(*args):
+        raise github.NoAnswer("", "HTTP 502")
+
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append(number))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", no_answer)
+
+    code, out, err = run_cli(module, ["record", "77", "delete refs/heads/x"])
+
+    lines = err.strip().splitlines()
+    assert (code, out, posted, len(lines), "Traceback" in err,
+            "#77" in err and "recorded" in err and "unlabelled" in err) == (2, "", [77], 1, False, True)

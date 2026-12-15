@@ -104,8 +104,12 @@ def record(issue, operation, message=""):
         sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
         return 2
     github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
-    github.gh_label_ensure(LABEL)
-    github.gh_issue_add_label(issue, LABEL)
+    try:
+        github.gh_label_ensure(LABEL)
+        github.gh_issue_add_label(issue, LABEL)
+    except github.NoAnswer:
+        sys.stderr.write("owed-ops.sh: the operation on #%s is recorded, unlabelled: no answer from GitHub\n" % issue)
+        return 2
     return 0
 
 
