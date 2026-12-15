@@ -221,16 +221,14 @@ def test_drain_counts_a_replayed_move_of_a_branch_origin_no_longer_has_as_done(
     module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
     seen["git"] = fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
-        "git push origin refs/heads/veri-runs/77:refs/veri/runs/77":
-            (1, "", "error: src refspec refs/heads/veri-runs/77 does not match any\n"),
-        "git push origin --delete refs/heads/veri-runs/77":
-            (1, "", "error: unable to delete 'veri-runs/77': remote ref does not exist\n"),
+        "git fetch -q origin +refs/heads/veri-runs/77:refs/veri/runs/77":
+            (128, "", "fatal: couldn't find remote ref refs/heads/veri-runs/77\n"),
     })
 
     code, out, err = run_cli(module, ["drain"])
 
-    assert (code, seen["writes"]) == (
-        0, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
+    assert (code, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == (
+        0, [], [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
 
 
 def test_drain_whose_move_replay_is_refused_posts_no_answer_keeps_the_label_names_issue_and_operation_and_exits_1(
@@ -239,12 +237,43 @@ def test_drain_whose_move_replay_is_refused_posts_no_answer_keeps_the_label_name
     module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
     seen["git"] = fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
-        "git push origin refs/heads/veri-runs/77:refs/veri/runs/77": (1, "", "remote: Permission to r.git denied\n"),
+        "git push origin refs/veri/runs/77:refs/veri/runs/77": (1, "", "remote: Permission to r.git denied\n"),
     }, default=(0, "", ""))
 
     code, out, err = run_cli(module, ["drain"])
 
-    assert (code, seen["writes"], "#77" in err, operation in err) == (1, [], True, True)
+    assert (code, seen["writes"], "#77" in err, operation in err,
+            any("--delete" in call for call in seen["git"].calls)) == (1, [], True, True, False)
+
+
+def test_5494_drain_whose_move_fetch_fails_otherwise_than_a_missing_branch_pushes_nothing_and_leaves_it_owed(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
+    seen["git"] = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git fetch -q origin +refs/heads/veri-runs/77:refs/veri/runs/77":
+            (128, "", "fatal: unable to access 'https://example.invalid/r.git/': Could not resolve host\n"),
+    }, default=(0, "", ""))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], [c for c in seen["git"].calls if c.startswith("git push")]) == (1, [], [])
+
+
+def test_5494_drain_whose_move_branch_delete_is_refused_after_the_push_leaves_it_owed(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation])
+    seen["git"] = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/heads/veri-runs/77": (1, "", "remote: Permission to r.git denied\n"),
+    }, default=(0, "", ""))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], "git push origin refs/veri/runs/77:refs/veri/runs/77" in seen["git"].calls,
+            operation in err) == (1, [], True, True)
 
 
 def test_drain_replays_an_unanswered_owed_delete_of_a_run_branch_by_deleting_it_on_origin_and_answering(
