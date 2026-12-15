@@ -18,7 +18,8 @@ USAGE = 'usage: skill-edit-half.sh <n> [--change "<change>"]'
 
 def pins(step, wt):
     unit = ledger.unit_of(step)
-    spans = re.findall(r"`([^`]+)`", step[step.index("`" + unit) + len(unit) + 2:])
+    after = step[step.index("`" + unit) + len(unit) + 2:]
+    spans = re.findall(r"`([^`]+)`", after) + [t.rstrip(".,;:") for t in after.split()]
     return [s for s in spans if case_reader.is_test_path(s) and os.path.isfile(os.path.join(wt, s))
             and fused.call("git", "ls-files", "--error-unmatch", "--", s, cwd=wt)[0] == 0]
 

@@ -934,3 +934,22 @@ def test_5322_pins_leaves_out_a_tracked_directory_and_keeps_a_tracked_test_file_
             "`skills/tdd/scripts/tests/py/unit/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧")
 
     assert skill_edit_half.pins(step, str(tmp_path)) == ["skills/tdd/scripts/tests/py/unit/test_a.py"]
+
+
+def test_5535_pins_returns_a_tracked_test_file_named_bare_also_before_a_comma_or_full_stop_and_leaves_out_a_bare_directory_and_prose(
+        monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+    tests_dir = tmp_path / "skills" / "tdd" / "scripts" / "tests" / "py"
+    (tests_dir / "unit").mkdir(parents=True)
+    (tests_dir / "unit" / "test_a.py").write_text("")
+    (tests_dir / "unit" / "test_b.py").write_text("")
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+    monkeypatch.setattr(fused, "call", lambda *args, **kw: (0, "", ""))
+    step = ("reword `skills/tdd/SKILL.md`, pinned by skills/tdd/scripts/tests/py/unit/test_a.py, "
+            "skills/tdd/scripts/tests/py/ and README.md beside skills/tdd/scripts/tests/py/unit/test_b.py. "
+            "⟦skill-edit⟧ ⟦criterion 1⟧")
+
+    assert skill_edit_half.pins(step, str(tmp_path)) == [
+        "skills/tdd/scripts/tests/py/unit/test_a.py", "skills/tdd/scripts/tests/py/unit/test_b.py"]
