@@ -698,3 +698,21 @@ def test_prune_keeps_the_refs_of_an_issue_whose_state_gh_does_not_answer_names_i
     assert (code, sorted(out.splitlines()), len(pushes), sorted(pushes[0].split()[4:]) if pushes else None,
             len(err.strip().splitlines()), "13" in err) == (
         2, sorted("pruned " + ref for ref in closed), 1, sorted(closed), 1, True)
+
+
+def test_prune_whose_one_delete_push_origin_refuses_writes_one_stderr_line_prints_no_pruned_line_and_exits_2(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    refs = ["refs/veri/attempts/12/a", "refs/veri/runs/12"]
+    listing = "".join("%040d\t%s\n" % (n, ref) for n, ref in enumerate(refs))
+    monkeypatch.setattr(module.github, "gh_issue_view", lambda number, field: "CLOSED")
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git push origin --delete": (1, "", "remote: Permission to r.git denied\n"),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    assert (code, out, len(err.strip().splitlines()), "delete" in err) == (2, "", 1, True)
