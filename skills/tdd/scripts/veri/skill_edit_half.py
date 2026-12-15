@@ -16,6 +16,11 @@ TICK = fused.script("step-tick.sh")
 USAGE = 'usage: skill-edit-half.sh <n> [--change "<change>"]'
 
 
+def spans_after_unit(step):
+    unit = ledger.unit_of(step)
+    return re.findall(r"`([^`]+)`", step[step.index("`" + unit) + len(unit) + 2:])
+
+
 def pins(step, wt):
     unit = ledger.unit_of(step)
     after = step[step.index("`" + unit) + len(unit) + 2:]
@@ -66,6 +71,7 @@ def run(argv):
         body_file = os.path.join(".tdd", "issue-%s-body" % n)
         added = ["--added", step.rstrip("\n")] if ledger.is_added(step.rstrip("\n")) else []
         change = ["--change", argv[2]] if argv[1:2] == ["--change"] else []
+        change += [a for s in spans_after_unit(step) for a in ("--scope", s)]
         fused.call(DETACH, "start", "skill-edit-" + n, STEP, *added, *change, body_file, ledger.unit_of(step),
                    *pins(step, wt), cwd=wt)
         fused.save_wait(wt, n, "skill-edit-half", "skill-edit-" + n, {})

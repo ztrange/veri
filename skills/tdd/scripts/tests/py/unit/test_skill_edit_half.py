@@ -959,3 +959,34 @@ def test_5535_pins_returns_a_tracked_test_file_named_bare_also_before_a_comma_or
 
     assert skill_edit_half.pins(step, str(tmp_path)) == [
         "skills/tdd/scripts/tests/py/unit/test_a.py", "skills/tdd/scripts/tests/py/unit/test_b.py"]
+
+
+def test_5466_it_passes_one_scope_per_non_pin_span_after_the_unit_after_change_and_before_the_body_file(
+        monkeypatch, run_cli, tmp_path):
+    """Criterion 3: each backticked span after the unit that is not a pin becomes a --scope, in the step's order."""
+    fused = importlib.import_module("veri.fused")
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] update `CLAUDE.md`: no `VERI_X_BUDGET` row, `REVISE_BUDGET` and `BUDGETS`; "
+        "pin file tests/test_b.py ⟦skill-edit⟧ ⟦added⟧\n")
+    (wt / "tests").mkdir()
+    (wt / "tests/test_b.py").write_text("")
+    calls = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        calls.append((base, args))
+        return 0, BODY if base == "gh" else "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    run_cli(skill_edit_half, ["12", "--change", "tighten"], cwd=str(tmp_path))
+
+    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
+    assert len(start) == 1, calls
+    passed = start[0][3:]
+    assert passed[passed.index("--change"):passed.index(".tdd/issue-12-body")] == (
+        "--change", "tighten", "--scope", "VERI_X_BUDGET", "--scope", "REVISE_BUDGET", "--scope", "BUDGETS"), start
