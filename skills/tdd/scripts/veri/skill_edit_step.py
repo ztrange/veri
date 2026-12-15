@@ -236,9 +236,10 @@ def _blocks(text):
 
 def _outside_scope(job, old, new):
     """The first line of a block outside the scope that `new` changes or removes, else None."""
-    if not job.scope:
+    blocks = _blocks(old)
+    if not any(span in b for b in blocks for span in job.scope):
         return None
-    outside = [b for b in _blocks(old) if not any(span in b for span in job.scope)]
+    outside = [b for b in blocks if not any(span in b for span in job.scope)]
     kept = _blocks(new)
     return next((b.splitlines()[0] for b in outside if b not in kept), None)
 
