@@ -5,7 +5,7 @@ skill-edit-half by hand ends `$S/step-tick.sh <n>`
 
 Read the issue body into `.tdd/issue-<n>-body` first, with `gh api repos/{owner}/{repo}/issues/<n> -q .body > .tdd/issue-<n>-body`.
 
-Then run `$S/skill-edit-step.sh` on the issue body, `.tdd/issue-<n>-body`, the step's unit, and then every pin file the step names.
+Then run `$S/skill-edit-step.sh` with one `--scope "<span>"` for each backticked span of the step's text after its unit that is not a pin file, then on the issue body, `.tdd/issue-<n>-body`, the step's unit, and then every pin file the step names, in that order.
 
 On exit 0 or 3, tick the step and commit the ticked ledger, with the subject `chore: skill-edit — <step summary> (#<n>)`.
 
