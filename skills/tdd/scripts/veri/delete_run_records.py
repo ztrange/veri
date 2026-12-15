@@ -9,9 +9,10 @@ USAGE = "usage: delete-run-records.sh <worktree> <branch>"
 
 def main(argv):
     worktree, branch = argv
-    for owed in queued_merge_common.delete_run_records([], worktree, branch, queued_merge_common.git):
+    failed = []
+    for owed in queued_merge_common.delete_run_records(failed, worktree, branch, queued_merge_common.git):
         print("owed: " + owed)
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
