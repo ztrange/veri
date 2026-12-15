@@ -3625,6 +3625,19 @@ def test_3037_criterion_1_a_name_defined_only_in_an_untouched_test_file_routes_n
     assert not out.startswith("fixture"), err
 
 
+def test_5531_a_wrong_test_naming_only_a_conftest_fixture_outside_the_own_test_file_repairs_the_own_case(
+        run_cli, tmp_path):
+    repo = a_repo_with_an_older_frozen_case(tmp_path)
+    (repo / "tests" / "test_cog.py").write_text(
+        "import pytest\n\n\n@pytest.fixture\ndef fake_processes():\n    return 1\n")
+    (repo / ".tdd" / "develop-green.out").write_text(
+        "WRONG_TEST: `fake_processes` is a function with no `.calls`, so the Red case raises AttributeError\n")
+
+    code, out, err = route(run_cli, repo, ".tdd/develop-green.out")
+
+    assert (code, out) == (0, "repair %s\n" % OWN_ID), err
+
+
 def test_main_3917_exits_2_naming_the_case_and_both_files_for_a_contradicted_case_defined_in_two_test_files_once_the_step_log_holds_a_reroute_event(
         run_cli, tmp_path, monkeypatch):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
