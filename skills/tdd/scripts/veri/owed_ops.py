@@ -118,7 +118,9 @@ def _prune():
     refs = [ref for ref in refs if states.get(ref.split("/")[3])]
     if not refs:
         return 3
-    git.network("push", "origin", "--delete", *refs)
+    if git.network("push", "origin", "--delete", *refs).returncode:
+        sys.stderr.write("owed-ops.sh: delete of %d refs failed: origin refused or gave no answer\n" % len(refs))
+        return 2
     for ref in refs:
         sys.stdout.write("pruned %s\n" % ref)
     return 2 if unread else 0
