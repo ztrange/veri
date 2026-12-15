@@ -100,8 +100,11 @@ def rerecord_earlier(ledger, step):
             after[name] = case_history.cases_at("HEAD", name)
         before = case_history.cases_at(recorded_base(name, case, digest), name)
         now = after[name].get(case)
+        head_text = case_history.text_at("HEAD", name, quiet=True)
+        if now is None:
+            case = case_identity.renamed_to(name, case, digest, head_text, set())
+            now = after[name].get(case)
         if now is not None and now != before.get(case):
-            head_text = case_history.text_at("HEAD", name, quiet=True)
             body = "\n".join(case_identity.bodies_of(head_text, case))
             if not case_identity.helpers_in(head_text, body):
                 return body_line(name, case, now)

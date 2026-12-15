@@ -354,3 +354,26 @@ def test_rerecord_earlier_leaves_no_helpers_line_for_a_case_that_calls_no_helper
     held = [line for line in record.read_text().splitlines() if line.startswith("helpers: ")]
 
     assert (rerecorded, held) == (0, [])
+
+
+def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_checked_step_renamed_the_case_with_its_body_unchanged_5534(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, _ = STEPS
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / SUITE).write_text((PINNED % "1 == 2").replace("test_pinned_2199", "test_renamed_5534"))
+    repo.add("tests")
+    repo.commit("rename")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+
+    code = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    held = record.read_text()
+
+    assert (code, "test_renamed_5534" in held, "test_pinned_2199" in held) == (0, True, False)
