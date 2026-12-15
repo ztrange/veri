@@ -534,6 +534,19 @@ def test_drain_counts_an_owed_branch_delete_of_a_branch_origin_no_longer_has_as_
         0, [("comment", 77, "veri-owed-done: delete refs/heads/tdd/77-x"), ("unlabel", 77, "veri-owed")])
 
 
+def test_drain_whose_owed_branch_delete_origin_refuses_posts_no_answer_keeps_the_label_and_exits_1(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/heads/tdd/77-x\n"])
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/heads/tdd/77-x": (1, "", "remote: Permission to r.git denied\n"),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"], "#77" in err, "delete refs/heads/tdd/77-x" in err) == (1, [], True, True)
+
+
 def test_record_given_the_operation_as_separate_unquoted_words_records_it_as_one_operation(
         run_cli, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
