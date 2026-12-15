@@ -38,7 +38,7 @@ cause that names it, backticked, then its purpose and its resume action.
 - `graded-edit`: `graded-edit-outside-skill-edit` — Purpose: only a `⟦skill-edit⟧` step signs a
   graded unit, so no graded prose lands without a grade. Resume action: keep the step's commit
   and append, through `add-ledger-step.sh`, one `⟦added⟧` `⟦skill-edit⟧` step naming each unit
-  `graded-changed.sh` printed, a step that counts against no budget, then go on from
+  `graded-changed.sh` printed, a step that counts toward no growth budget, then go on from
   the refusing step's next sub-step. An `add-ledger-step.sh` refusal bails with the original
   cause.
 - `tests-frozen`: `tests-frozen-refused` — Purpose: green cannot pass by editing the test
@@ -118,7 +118,12 @@ Run it in order, at the site where the eligible exit 2 came back.
      ```
      then insert into the committed ledger, through `add-ledger-step.sh` after step `<k>`, the line
      `deviated from <id> at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation <id>⟧`,
-     with no `⟦criterion k⟧`: it inherits the step's criterion and gains `⟦added⟧`.
+     with no `⟦criterion k⟧`: it inherits the step's criterion and gains `⟦added⟧`. Mark it first,
+     as `SKILL.md`'s insertion sites do,
+     `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="<step k>" $S/event.sh step-added anchor="<step k>" added=1`,
+     and send the call's stderr to `.tdd/add-ledger-step.err`. Its exit 1 bails with cause
+     `step-add-declined`; its exit 2 bails with cause `step-add-refused`, through this *Procedure*
+     first when `$S/adjudicate.sh left <n>` exits 0, as at every `step-add-refused` site.
      `<action>` is the resume action in a few words (`added a ⟦skill-edit⟧ step` for
      `graded-edit`). Once the ledger-growth check passes, commit the ledger together with
      `.tdd/issue-<n>-added.md`. `/vmerge` reviews that line before the merge.
