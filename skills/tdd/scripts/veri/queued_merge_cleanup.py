@@ -9,6 +9,7 @@ import time
 import event
 import git
 import github
+import owed_ops
 import queued_merge_common as common
 import run_dir
 import run_records
@@ -95,8 +96,12 @@ def _delete_run_records(worktree, run_issue, failed):
     """Delete origin's run records for <run_issue>, the cloud branch too; a refused delete is named or owed."""
     records = common.network_git(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
     if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
-        common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
-        failed.append("run records delete")
+        if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+            owed_ops._record(int(run_issue), "delete " + run_records.ref(run_issue))
+        else:
+            common.say("run records delete failed (exit %d): %s" % (
+                records.returncode, (records.stderr or "").strip()))
+            failed.append("run records delete")
     owed = "refs/heads/veri-runs/%s" % run_issue
     refused = common.network_git(worktree, "push", "origin", "--delete", owed).returncode
     if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
