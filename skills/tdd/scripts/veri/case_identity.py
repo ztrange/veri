@@ -141,11 +141,12 @@ def _scoped(definition):
 
 
 def _own_lines(definition):
-    """`definition` cut at its first column-0 line that is neither blank nor a closing bracket: a Python def ends at
-    its dedent, though _named_helpers' definition runs on to the next column-0 def, past any class between."""
+    """`definition` cut at its first non-blank line indented no deeper than its head: a Python def ends at its
+    dedent, though _named_helpers' definition runs on to the next column-0 def, past any class between."""
     lines = definition.split("\n")
+    head = len(lines[0]) - len(lines[0].lstrip())
     for k, line in enumerate(lines[1:], 1):
-        if line and not line[0].isspace() and line[0] not in "})]":
+        if line and len(line) - len(line.lstrip()) <= head:
             return "\n".join(lines[:k])
     return definition
 
