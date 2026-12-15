@@ -996,6 +996,27 @@ def test_main_records_twice_the_mean_of_the_last_five_runs_even_above_600_s_when
     assert (code, recorded) == (3, expected)
 
 
+@pytest.mark.parametrize(("ceiling", "expected"), [("600", 600), ("1800", 1800)])
+def test_main_caps_its_computed_deadline_at_the_ver_ci_ceiling_set_600_included_issue_5470(
+        tmp_path, wait_ci, fake_processes, run_cli, ceiling, expected):
+    work = tmp_path / "set-ceiling"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
+    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:16:40Z"} for n in range(5)])
+
+    def run_list(line):
+        return (0, runs, "") if line.startswith("gh run list ") else None
+
+    readings = served(fake_processes, bodies, run_list)
+    code, out, err = run_cli(wait_ci, [PR, "60", "", FULL_SHA],
+                             env={"VERI_POLL": "0", "VERI_CI_CEILING": ceiling}, cwd=work)
+    recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
+    assert (code, recorded) == (3, expected)
+
+
 @pytest.mark.parametrize("unreadable", [True, False], ids=["gh fails", "fewer than 5 runs"])
 def test_main_called_again_on_each_exit_3_answers_0_on_checks_green_at_1080_s_when_ver_ci_ceiling_is_1800_and_the_ci_runs_cannot_be_read_issue_5411(
         tmp_path, wait_ci, fake_processes, run_cli, unreadable):
