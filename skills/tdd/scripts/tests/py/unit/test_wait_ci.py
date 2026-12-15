@@ -435,7 +435,7 @@ def test_main_bounds_an_omitted_or_empty_total_by_the_mean_of_the_last_five_ci_r
     cases = [
         ([PR, "30"], mixed, (3, "", "", {mark: "1251\n"}, [success, failure] + tick)),
         ([PR, "30", "", SHA], mixed, (3, "", "", {mark: "1251\n"}, [success, failure] + tick)),
-        ([PR, "30", "", SHA], long, (3, "", "", {mark: "1600\n"}, [success, failure] + tick)),
+        ([PR, "30", "", SHA], long, (3, "", "", {mark: "1800\n"}, [success, failure] + tick)),
         ([PR, "30", "", SHA], instant, (3, "", "", {mark: "1000\n"}, [success, failure, "date +%s"])),
         ([PR, "30", "", SHA], few, (3, "", fewer, {mark: "1540\n"}, [success, failure] + tick)),
         ([PR, "30", "", SHA], {success: None}, (3, "", silent, {mark: "1540\n"}, [success] + tick)),
@@ -911,7 +911,7 @@ def test_main_records_a_deadline_from_the_ci_workflows_recent_runs_or_its_capped
         "empty total, 2 × mean of 5": waited("computed-empty", ["60", "", FULL_SHA], mixed),
         "25 skipped runs first": waited("computed-deep", ["60"], [done("skipped", 3000)] * 25 + five(100, 120, 80, 110, 90)),
         "60 skipped runs first": waited("computed-deeper", ["60"], [done("skipped", 3000)] * 60 + five(150, 130, 170, 140, 160)),
-        "slow runs, capped at 600": waited("computed-slow", ["60"], five(400, 420, 380, 450, 350)),
+        "slow runs, not capped at 600": waited("computed-slow", ["60"], five(400, 420, 380, 450, 350)),
         "fewer than 5 runs": waited("computed-few", ["60"], few),
         "gh run list fails": waited("computed-gh-fail", ["60"], mixed, fails=True),
         "slice 900, total 600": waited("slice-cap", ["900", "600", FULL_SHA], mixed),
@@ -924,7 +924,7 @@ def test_main_records_a_deadline_from_the_ci_workflows_recent_runs_or_its_capped
         "empty total, 2 × mean of 5": (3, "", "", 400, 60, True),
         "25 skipped runs first": (3, "", "", 200, 60, True),
         "60 skipped runs first": (3, "", "", 300, 60, True),
-        "slow runs, capped at 600": (3, "", "", 600, 60, True),
+        "slow runs, not capped at 600": (3, "", "", 800, 60, True),
         "fewer than 5 runs": (3, "", fewer, 540, 60, True),
         "gh run list fails": (3, "", silent, 540, 60, True),
         "slice 900, total 600": (3, "", "", 600, 540, False),
@@ -974,6 +974,26 @@ def test_main_caps_its_computed_deadline_at_1800_s_not_600_when_ver_ci_ceiling_i
                              env={"VERI_POLL": "0", "VERI_CI_CEILING": "1800"}, cwd=work)
     recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
     assert (code, recorded) == (3, 1800)
+
+
+@pytest.mark.parametrize(("seconds", "expected"), [(1620, 3240), (400, 800)])
+def test_main_records_twice_the_mean_of_the_last_five_runs_even_above_600_s_when_ver_ci_ceiling_is_unset_issue_5470(
+        tmp_path, wait_ci, fake_processes, run_cli, seconds, expected):
+    work = tmp_path / "unset-ceiling"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "in_progress")]], [], "pending")
+    runs = json.dumps([{"databaseId": 1000 - n, "conclusion": "success", "startedAt": "2026-09-28T10:00:00Z",
+                        "updatedAt": "2026-09-28T10:%02d:%02dZ" % divmod(seconds, 60)} for n in range(5)])
+
+    def run_list(line):
+        return (0, runs, "") if line.startswith("gh run list ") else None
+
+    readings = served(fake_processes, bodies, run_list)
+    code, out, err = run_cli(wait_ci, [PR, "60", "", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
+    recorded = int((work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text()) - readings[0]
+    assert (code, recorded) == (3, expected)
 
 
 @pytest.mark.parametrize("unreadable", [True, False], ids=["gh fails", "fewer than 5 runs"])

@@ -118,7 +118,7 @@ def pull_request_workflow_name():
     return named[0][1]
 
 
-def ci_bound(repo, ceiling=CEILING, n=5):
+def ci_bound(repo, ceiling=CEILING, n=5, derived=False):
     if not triggers_on_pull_request():
         return fall_back("no workflow is triggered on pull_request", ceiling)
     workflow = pull_request_workflow_name()
@@ -138,7 +138,8 @@ def ci_bound(repo, ceiling=CEILING, n=5):
                   key=lambda r: r["databaseId"], reverse=True)[:n]
     if len(runs) < n:
         return fall_back("fewer than %d success or failure runs of workflow %s found" % (n, workflow), ceiling)
-    return str(min(ceiling, round(2 * sum(at(r["updatedAt"]) - at(r["startedAt"]) for r in runs) / len(runs))))
+    twice_mean = round(2 * sum(at(r["updatedAt"]) - at(r["startedAt"]) for r in runs) / len(runs))
+    return str(twice_mean if derived else min(ceiling, twice_mean))
 
 
 def pr_head(repo, pr, on_limit=None):
@@ -342,7 +343,7 @@ def wait(pr, want, slice_arg, total):
         total = capped(total, ceiling, scope)
     else:
         try:
-            total = ci_bound(repo, ceiling)
+            total = ci_bound(repo, ceiling, derived=not tunables.read("VERI_CI_CEILING"))
         except WorkflowNotFound as lookup:
             warn("%s: %s" % (WORKFLOW_LOOKUP_REFUSAL, lookup))
             return 2
