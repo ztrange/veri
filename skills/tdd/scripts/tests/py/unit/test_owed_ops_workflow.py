@@ -52,10 +52,7 @@ def test_owed_ops_job_runs_on_dispatch_or_a_veri_owed_comment_by_an_owner_or_col
         "&& (github.event.comment.author_association == 'OWNER' "
         "|| github.event.comment.author_association == 'COLLABORATOR'))"
     )
-    assert job_condition(OWED_OPS_YML.read_text()) in {
-        condition,
-        "github.event_name == 'schedule' || " + condition,
-    }
+    assert job_condition(OWED_OPS_YML.read_text()) == "github.event_name == 'schedule' || " + condition
 
 
 def test_owed_ops_job_grants_write_checks_out_history_and_drains_with_the_job_token():
