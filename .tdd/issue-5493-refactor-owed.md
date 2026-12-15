@@ -1,0 +1,1 @@
+not-done | testability | `owed-ops.sh record <issue> <operation> <message-file>` posts the comment with the message file's text on the lines after its `veri-owed: <operation>` first line, so `drain` reads it as that operation's message ⟦criterion 3⟧: 4 stubs and setup (`gh_comment_post` spy, `gh_label_ensure` stub, `gh_issue_add_label` stub, message file in `tmp_path`)
