@@ -1,16 +1,17 @@
 ### 📊 Metrics — issue 5528
 
-Wall time for the issue: 1209 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
+Wall time for the issue: 3211 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 3 of 4 planned.
-Outcome: the run bailed — revise-impossible, a process failure.
+Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $3.37 over 52 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $5.39 over 60 turns, in 3 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 85239 tokens, largest 119417 tokens
 Conductor context: first turn 85237 tokens, largest 142825 tokens
-Conductor context: first turn 143250 tokens, largest 154483 tokens
+Conductor context: first turn 143250 tokens, largest 155822 tokens
+Conductor context: first turn 85239 tokens, largest 155467 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -63,12 +64,46 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 44 | $0.04 | 139254 |
 | 45 | $0.06 | 142451 |
 | 46 | $0.04 | 142825 |
-| 47 | $0.03 | 143250 |
-| 48 | $0.06 | 146737 |
+| 47 | $0.04 | 143250 |
+| 48 | $0.07 | 146737 |
 | 49 | $0.05 | 149163 |
-| 50 | $0.05 | 152084 |
+| 50 | $0.07 | 152084 |
 | 51 | $0.04 | 152815 |
-| 52 | $0.04 | 154483 |
+| 52 | $0.06 | 154483 |
+| 53 | $0.05 | 155822 |
+| 54 | $0.51 | 85239 |
+| 55 | $0.05 | 89308 |
+| 56 | $0.07 | 95465 |
+| 57 | $0.03 | 96223 |
+| 58 | $0.04 | 99167 |
+| 59 | $0.03 | 100610 |
+| 60 | $0.11 | 111222 |
+| 61 | $0.04 | 113519 |
+| 62 | $0.06 | 117691 |
+| 63 | $0.07 | 123936 |
+| 64 | $0.05 | 126466 |
+| 65 | $0.03 | 127020 |
+| 66 | $0.03 | 127542 |
+| 67 | $0.04 | 129877 |
+| 68 | $0.05 | 133229 |
+| 69 | $0.03 | 133957 |
+| 70 | $0.04 | 136127 |
+| 71 | $0.04 | 137534 |
+| 72 | $0.08 | 144062 |
+| 73 | $0.04 | 144989 |
+| 74 | $0.03 | 145259 |
+| 75 | $0.04 | 146613 |
+| 76 | $0.03 | 146928 |
+| 77 | $0.04 | 147926 |
+| 78 | $0.04 | 148658 |
+| 79 | $0.04 | 149467 |
+| 80 | $0.04 | 150191 |
+| 81 | $0.04 | 151232 |
+| 82 | $0.04 | 152586 |
+| 83 | $0.04 | 153333 |
+| 84 | $0.04 | 154505 |
+| 85 | $0.03 | 154820 |
+| 86 | $0.04 | 155467 |
 
 #### Conductor comments, by family
 
@@ -93,9 +128,11 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 47 | 3.16 |
+| between | 76 | 4.98 |
 | plan | 2 | 0.08 |
 | verify-green | 3 | 0.14 |
+| develop-rebase | 1 | 0.03 |
+| verify-rebase | 4 | 0.16 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -110,20 +147,22 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | skill-edit | 2 | 0 | 0 | 0 | 22 | 18 | 9 | 14 | 2763 | 177544 | 53822 | 0.18 |
 | trace-rows | 2 | 0 | 0 | 0 | 14 | 12 | 6 | 12 | 1573 | 90777 | 30116 | 0.10 |
 | green | 3 | 0 | 1 | 0 | 570 | 85 | 30 | 54 | 10291 | 761659 | 91203 | 0.62 |
+| rebase | 5 | 0 | 2 | 0 | 1357 | 93 | 36 | 72 | 10951 | 840102 | 126349 | 0.65 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | green | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| rebase | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 6 | 3 | 1 | 0 | 427 | 46 | 19 | 36 | 5974 | 319491 | 126999 | 0.41 |
+| verifier | claude-sonnet-5-5 | 8 | 3 | 3 | 0 | 1537 | 85 | 33 | 64 | 11059 | 638128 | 180939 | 0.63 |
 | developer | claude-sonnet-5-5 | 2 | 0 | 0 | 0 | 156 | 38 | 14 | 28 | 5731 | 389097 | 52382 | 0.23 |
-| developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 216 | 76 | 24 | 44 | 9038 | 649386 | 68058 | 0.54 |
+| developer | claude-opus-5-5 | 5 | 0 | 0 | 0 | 463 | 130 | 46 | 88 | 14904 | 1170851 | 140467 | 0.97 |
 
 #### Revise-green, by model
 
@@ -142,40 +181,42 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
 | green | 0 | 0.00 | 570 | 0.62 |
+| rebase | 0 | 0.00 | 1357 | 0.65 |
 
 #### By step
 
 | step | attempts | PASS | REJECT | kills | retries | no-verdict | API s | turns | input | output | cache read | cache creation | $ | wall s | revise | refactor | stopped | crossed at | split | kind |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
 | A ledger holding a deviation line inserted by `add-ledger-step.sh` after the deviating step (`⟦human-owed⟧ ⟦deviation tests-frozen⟧` in its text, no `⟦criterion k⟧`) passes `ledger-growth.sh <plan-ledger> <ledger>` (exit 0), `next-unchecked.sh` skips it, and `ledger.deviation_rule` returns `tests-frozen` for it — a small in-process case in `skills/tdd/scripts/tests/py/unit/test_ledger_growth.py`, no production change ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 14 | 28 | 5191 | 386156 | 50562 | 0.22 | unknown | unknown | unknown | unknown |  |  | pin |
-| fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_event_marks.py; skills/tdd/scripts/tests/py/unit/test_skill_green_split.py ⟦suite-repair⟧ ⟦criterion 2⟧ | 5 | 1 | 1 | 0 | 0 | 0 | 107 | 36 | 66 | 13072 | 875087 | 133845 | 0.76 | unknown | 1/2 | unknown | unknown |  |  | full |
+| fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_event_marks.py; skills/tdd/scripts/tests/py/unit/test_skill_green_split.py ⟦suite-repair⟧ ⟦criterion 2⟧ | 10 | 1 | 3 | 0 | 0 | 0 | 200 | 72 | 138 | 24023 | 1715189 | 260194 | 1.42 | unknown | 1/2 | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| changed | 14 | 49 | 10 | 7 | 7 |
-| target | 23 | 3 |  |  |  |
-| fast | 46 | 89 | 0 |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 14 | 49 | 10 | 7 | 7 | 8 |
+| target | 23 | 3 |  |  |  |  |
+| fast | 46 | 89 | 0 | 45 |  |  |
+| all | 57 | 321 | 41 | 308 |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 2 | 1 | 1 | 0 | 0 | 0 | 161 |
-| baseline | 2 | 1 | 1 | 0 | 0 | 0 | 122 |
+| preflight | 3 | 1 | 2 | 0 | 0 | 0 | 276 |
+| baseline | 3 | 1 | 2 | 0 | 0 | 0 | 213 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 29 |
-| push | 5 | 5 | 0 | 0 | 0 | 0 | 8 |
+| push | 6 | 6 | 0 | 0 | 0 | 0 | 10 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 3 | 0 | 0 | 2 | 1 | 0 | 0 |
+| rebase | 6 | 0 | 1 | 4 | 1 | 0 | 1 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 95 | 180 | 53721 | 3558204 | 492075 | 5.18 (estimate) |
+| total | 138 | 268 | 67857 | 5439647 | 631421 | 7.85 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -192,10 +233,10 @@ Green rejects by check: 3 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 6 | 112550 | 35718 | 12 |
-| developer | claude-sonnet-5-5 | 3 | 57384 | 17862 | 6 |
+| verifier | claude-sonnet-5-5 | 8 | 129819 | 64895 | 16 |
+| developer | claude-sonnet-5-5 | 5 | 92222 | 29770 | 10 |
 | grader | claude-sonnet-5-5 | 9 | 93978 | 31922 | 18 |
 | author | claude-sonnet-5-5 | 2 | 49020 | 11902 | 4 |
-| developer | claude-opus-5-5 | 1 | 24527 | 0 | 2 |
+| developer | claude-opus-5-5 | 2 | 48630 | 0 | 4 |
 
 Gradings: 4, PASS 2, REJECT 2, cost $0.32, efforts default
