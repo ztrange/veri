@@ -5,6 +5,7 @@ import subprocess
 import git
 import github
 import merge_common
+import owed_ops
 import queued_merge_checks as checks
 import queued_merge_common as common
 import run_dir
@@ -190,8 +191,12 @@ def _join_cleanup(worktree, branch, released):
     if run_issue:
         records = git.network("-C", worktree, "push", "origin", "--delete", run_records.ref(run_issue))
         if records.returncode and "remote ref does not exist" not in (records.stderr or ""):
-            common.say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
-            failed.append("run records delete")
+            if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+                owed_ops._record(int(run_issue), "delete " + run_records.ref(run_issue))
+            else:
+                common.say("run records delete failed (exit %d): %s" % (
+                    records.returncode, (records.stderr or "").strip()))
+                failed.append("run records delete")
         refused = git.network("-C", worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
         if refused.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
             github.gh_comment_post(run_issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % run_issue))
