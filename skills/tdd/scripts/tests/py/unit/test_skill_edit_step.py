@@ -3052,3 +3052,20 @@ def test_an_asked_claim_given_one_well_formed_and_one_malformed_line_is_named_an
     assert (code, "gave claim S1 more than one line" in added) == (2, True), (code, err, added)
     assert line == ("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim;"
                     " answered more than once: S1"), (code, err)
+
+
+def test_an_author_attempt_rewriting_a_paragraph_holding_none_of_the_scope_spans_is_restored_and_the_step_exits_1_committing_nothing_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text("The widget is painted a deep blue.\n\nThe gadget is painted bright red.\n")
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "make the widget deep blue", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)

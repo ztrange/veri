@@ -25,7 +25,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TDD_DIR = ".tdd"
-ADDED_FLAG, CHANGE_FLAG = "--added", "--change"
+ADDED_FLAG, CHANGE_FLAG, SCOPE_FLAG = "--added", "--change", "--scope"
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
 
 
@@ -223,6 +223,19 @@ def _regrade(job, snapshot):
     return None, _grade(requirements.list_path(job.unit), job.unit)
 
 
+def _blocks(text):
+    return text.splitlines(True)
+
+
+def _outside_scope(job, old, new):
+    """The first line of a block outside the scope that `new` changes or removes, else None."""
+    if not job.scope:
+        return None
+    outside = [b for b in _blocks(old) if not any(span in b for span in job.scope)]
+    kept = _blocks(new)
+    return next((b.splitlines()[0] for b in outside if b not in kept), None)
+
+
 def _author_attempts(job, verdict, snapshot):
     """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
     ends the step early."""
@@ -240,6 +253,10 @@ def _author_attempts(job, verdict, snapshot):
         graded, said = job.guard()
         if graded == 1:
             _restore_stray(tree, present, said)
+        stray = _outside_scope(job, before.get(file, b"").decode("utf-8", "surrogateescape"),
+                               _read_existing([file]).get(file, b"").decode("utf-8", "surrogateescape"))
+        if stray is not None:
+            graded, said = 1, "FAIL: the edit changed text outside the step's scope: %s\n" % stray
         if not graded:
             stop, regraded = _regrade(job, snapshot)
             if stop:
@@ -360,8 +377,13 @@ def _commit_phase(job, applied):
 
 def main(argv):
     flags = {ADDED_FLAG: None, CHANGE_FLAG: None}
-    while len(argv) >= 4 and argv[0] in flags:
-        flags[argv[0]], argv = argv[1], argv[2:]
+    scope = []
+    while len(argv) >= 4 and (argv[0] in flags or argv[0] == SCOPE_FLAG):
+        if argv[0] == SCOPE_FLAG:
+            scope.append(argv[1])
+        else:
+            flags[argv[0]] = argv[1]
+        argv = argv[2:]
     complaints = _complaints(argv)
     for complaint in complaints:
         print(complaint, file=sys.stderr)
@@ -385,7 +407,8 @@ def main(argv):
     def guard():
         return _guard(unit, base, issue, pins, [graded_target])
 
-    job = types.SimpleNamespace(unit=unit, pins=pins, change=flags[CHANGE_FLAG], rows=rows, guard=guard)
+    job = types.SimpleNamespace(unit=unit, pins=pins, change=flags[CHANGE_FLAG], rows=rows, guard=guard,
+                               scope=scope)
     stop = _author_phase(job, (graded, said), snapshot, undo)
     if stop:
         return stop
