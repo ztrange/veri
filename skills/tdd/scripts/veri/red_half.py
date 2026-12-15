@@ -167,7 +167,7 @@ def develop(n, wt, settled, step):
     with open(os.path.join(wt, STEP_START % n), "w") as f:
         f.write("step=%s\nsha=%s\n" % (step, head))
     values = {"refresh": refreshed}
-    fused.save_wait(wt, n, NAME, "develop-red", values)
+    fused.save_wait(wt, n, NAME, "develop-red", values, step)
     return values
 
 
