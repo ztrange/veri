@@ -574,3 +574,27 @@ def test_check_earlier_exits_0_when_a_rebase_only_adds_a_sibling_case_below_the_
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (0, "")
+
+
+IND_HEAD = "describe(\"d\", () => {\n  function check(r) {\n"
+IND_EXPECT = "    expect(r).toBe(1);\n"
+IND_REST = "  }\n\n  it(\"x\", () => {\n    check(1);\n  });\n});\n"
+
+
+def test_check_earlier_exits_1_naming_the_case_when_an_expect_line_is_deleted_from_the_indented_function_helper_a_frozen_ts_case_calls_5464(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds case x", "step two adds nothing"
+    suite = tmp_path / TS_SUITE
+    suite.write_text(IND_HEAD + IND_EXPECT + "    expect(r).toBeDefined();\n" + IND_REST)
+    run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    with record.open("a") as handle:
+        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, tests_frozen._helper_digest(
+            suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "x")[0])))
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    suite.write_text(IND_HEAD + IND_EXPECT + IND_REST)
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, "x" in out) == (1, True)
