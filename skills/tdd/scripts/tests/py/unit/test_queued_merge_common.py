@@ -145,5 +145,22 @@ def test_issue_5571_a_cloud_cleanups_refused_veri_runs_branch_delete_whose_recor
 
     common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
 
-    assert (failed, len(said), "#7" in said[0], "exit 2" in said[0], "owed" in said[0]) == (
-        ["run records delete"], 1, True, True, True)
+    assert (failed, len(said), "#7" in said[0], "owed-ops record exited 2" in said[0],
+            "could not be recorded" in said[0]) == (["run records delete"], 1, True, True, False)
+
+
+def test_issue_5553_a_cloud_cleanups_veri_runs_record_posted_but_unlabelled_says_recorded_unlabelled_not_unrecorded(
+        monkeypatch, capsys):
+    def no_answer(*args):
+        raise common.github.NoAnswer("", "HTTP 502")
+
+    posted = []
+    monkeypatch.setattr(common.owed_ops.github, "gh_comment_post", lambda *args: posted.append(args))
+    monkeypatch.setattr(common.owed_ops.github, "gh_label_ensure", no_answer)
+    said, run = _veri_runs_refused(monkeypatch, common.owed_ops.record)
+    failed = []
+
+    common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (failed, len(posted), "recorded, unlabelled" in capsys.readouterr().err,
+            any("could not be recorded" in line for line in said)) == (["run records delete"], 1, True, False)
