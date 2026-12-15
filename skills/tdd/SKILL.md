@@ -851,8 +851,11 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
    whose verifier passes only an edit that keeps or strengthens what verify-red judged, as for
    `supersede-diff` (`verdict-diff`; with `diff` in `.tdd/issue-<n>-skip-verify`, take the PASS branch, recording `verify-diff-skipped` as that route does). A `snapshot` exit 2 is a **bail** as a system failure (`Read` `<base directory>/BAIL.md`). On PASS, re-record the frozen tests with the command above
    (`tests-frozen.sh record --step … --red-case '<red-test-id>' <test-path>…`, a non-zero exit stopping as there), emit
-   `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh deviated rule=tests-frozen step=<k> reason="<reason>"`, append the
-   `- [ ] deviated from tests-frozen at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation tests-frozen⟧ ⟦criterion k⟧` ledger line, commit it, and launch verify-green.
+   `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh deviated rule=tests-frozen step=<k> reason="<reason>"`, insert the
+   `deviated from tests-frozen at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation tests-frozen⟧` ledger line through
+   `$S/add-ledger-step.sh .tdd/issue-<n>.md after "<the step's line>" '<that text>'`, with no `⟦criterion k⟧` in the text (the line inherits the step's criterion and gains `⟦added⟧`),
+   commit the ledger with `.tdd/issue-<n>-added.md` (`git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md`) once the ledger-growth check passes, and launch verify-green.
+   `add-ledger-step.sh` exit 1 or 2 is a **bail** (`Read` `<base directory>/BAIL.md`).
    A `diff` REJECT is a verify-green REJECT spending `REVISE_BUDGET`; no deviation is recorded or spent.
    Otherwise, or on any answer but `deviate`, write a reason naming the changed file to
    `.tdd/verify-green.reason`: a verify-green REJECT spending REVISE_BUDGET, with no verifier launched
