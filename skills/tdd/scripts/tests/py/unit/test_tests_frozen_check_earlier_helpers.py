@@ -598,3 +598,24 @@ def test_check_earlier_exits_1_naming_the_case_when_an_expect_line_is_deleted_fr
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, "x" in out) == (1, True)
+
+
+IND_LEGACY_DIGEST = "abce8f683307af375ca47030648d11d7b27d19ec81b2db770359d4e8188c968f"
+IND_SIBLING = "\n  it(\"y\", () => {\n    expect(2).toBe(2);\n  });\n"
+
+
+def test_check_earlier_exits_0_for_a_record_whose_helpers_digest_was_written_by_the_formula_before_5464_over_an_indented_function_helper_5464(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds case x", "step two adds nothing"
+    suite = tmp_path / TS_SUITE
+    suite.write_text(IND_HEAD + IND_EXPECT + IND_REST[:-len("});\n")] + IND_SIBLING + "});\n")
+    run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    with record.open("a") as handle:
+        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, IND_LEGACY_DIGEST))
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (0, "")
