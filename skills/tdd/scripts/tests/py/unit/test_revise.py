@@ -1481,6 +1481,17 @@ def test_5472_a_conductor_step_added_anchor_mark_for_the_same_step_leaves_the_sp
     assert module.spent(str(tmp_path), STEP, "green") == 3
 
 
+def test_5472_conductor_green_revise_marks_after_an_add_ledger_step_insertion_of_the_same_step_count_again_toward_spent(tmp_path):
+    module = importlib.import_module("veri.revise")
+    (tmp_path / ".tdd").mkdir()
+    mark = {"event": "revise", "actor": "conductor", "step": STEP, "phase": "green", "attempt": "1", "budget": "2"}
+    added = {"event": "step-added", "actor": "add-ledger-step", "step": "- [ ] one thing works ⟦added⟧ ⟦criterion 1⟧"}
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), added, mark, dict(mark, attempt="2"))))
+
+    assert module.spent(str(tmp_path), STEP, "green") == 2
+
+
 class Compares(Fake):
     """A Fake whose same-reject.sh compares its two reason files' text as they stand at the call: 0 same, 1 not."""
 
