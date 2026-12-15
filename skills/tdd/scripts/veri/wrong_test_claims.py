@@ -25,18 +25,25 @@ def test_files():
             yield root, name, py, go, js
 
 
-def fixture(report, own_id):
+def helper_file(name, own_id):
     own_file = os.path.normpath(own_id.partition("::")[0]) if "::" in own_id else None
+    for root, file, py_file, go_file, _js_file in test_files():
+        path = os.path.join(root, file)
+        if own_file is not None and os.path.normpath(path) != own_file:
+            continue
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            if defines_helper(name, handle.read(), py_file, go_file):
+                return os.path.normpath(path)
+    return None
+
+
+def fixture(report, own_id):
     for name in named_cases(report):
         if name.startswith(("test_", "Test")) or cited_as_pattern(report, name):
             continue
-        for root, file, py_file, go_file, _js_file in test_files():
-            path = os.path.join(root, file)
-            if own_file is not None and os.path.normpath(path) != own_file:
-                continue
-            with open(path, encoding="utf-8", errors="replace") as handle:
-                if defines_helper(name, handle.read(), py_file, go_file):
-                    return os.path.normpath(path), name
+        path = helper_file(name, own_id)
+        if path is not None:
+            return path, name
     return None
 
 

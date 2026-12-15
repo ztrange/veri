@@ -12,7 +12,6 @@ from case_reader import (
     _js_title_pattern,
     cut_prefix,
     defined_name,
-    defines_helper,
     file_defines,
     live_titles,
     strip_param_suffix,
@@ -23,6 +22,7 @@ from wrong_test_claims import (
     contradicted,
     files,
     fixture,
+    helper_file,
     is_none,
     named_cases,
     prose_claim,
@@ -69,17 +69,6 @@ def _exists(case):
     return titles.pop() if len(titles) == 1 else None
 
 
-def _defined_in_a_test_file(name, own_id):
-    own_file = os.path.normpath(own_id.partition("::")[0]) if "::" in own_id else None
-    for root, file, py, go, _js in test_files():
-        if own_file is not None and os.path.normpath(os.path.join(root, file)) != own_file:
-            continue
-        with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
-            if defines_helper(name, handle.read(), py, go):
-                return True
-    return False
-
-
 def _resolves(name):
     return any(file_defines(os.path.join(root, file), name, any_title=True) for root, file, *_ in test_files())
 
@@ -103,7 +92,7 @@ def _names_a_case(name, own_id):
     (an it(…)/test(…) title or inside emit(…)) anywhere in the searched files; any other backticked or quoted
     value is prose (#3543)."""
     return (re.fullmatch(r"test_\w+|Test[A-Z]\w*", name) or _is_own(name, own_id) or _resolves(name)
-            or _defined_in_a_test_file(name, own_id) or _seen_as_title(name))
+            or helper_file(name, own_id) is not None or _seen_as_title(name))
 
 
 def _supersedes_own(report, own_id):
