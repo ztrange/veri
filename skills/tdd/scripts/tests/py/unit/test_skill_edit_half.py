@@ -990,3 +990,38 @@ def test_5466_it_passes_one_scope_per_non_pin_span_after_the_unit_after_change_a
     passed = start[0][3:]
     assert passed[passed.index("--change"):passed.index(".tdd/issue-12-body")] == (
         "--change", "tighten", "--scope", "VERI_X_BUDGET", "--scope", "REVISE_BUDGET", "--scope", "BUDGETS"), start
+
+
+def test_5466_a_tracked_test_file_span_is_passed_as_a_pin_file_and_never_as_scope_beside_the_other_spans(
+        monkeypatch, run_cli, tmp_path):
+    """Criterion 3 triangulated: a backticked pin file after the unit is a pin, not a --scope; other spans stay --scope."""
+    fused = importlib.import_module("veri.fused")
+    skill_edit_half = importlib.import_module("veri.skill_edit_half")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] update `CLAUDE.md`: no `VERI_X_BUDGET` row, `REVISE_BUDGET`; "
+        "pin file `tests/test_b.py` and its `BUDGETS` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    (wt / "tests").mkdir()
+    (wt / "tests/test_b.py").write_text("")
+    tracked = ["tests/test_b.py"]
+    calls = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        calls.append((base, args))
+        if base == "git":
+            return (0, "\n".join(tracked) + "\n", "") if "ls-files" in args and args[-1] not in tracked and \
+                "--error-unmatch" not in args else ((0, "", "") if args[-1] in tracked else (1, "", ""))
+        return 0, BODY if base == "gh" else "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
+
+    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
+    assert len(start) == 1, calls
+    passed = start[0][3:]
+    assert passed == ("--scope", "VERI_X_BUDGET", "--scope", "REVISE_BUDGET", "--scope", "BUDGETS",
+                      ".tdd/issue-12-body", "CLAUDE.md", "tests/test_b.py"), start
