@@ -716,3 +716,16 @@ def test_prune_whose_one_delete_push_origin_refuses_writes_one_stderr_line_print
     code, out, err = run_cli(module, ["prune"])
 
     assert (code, out, len(err.strip().splitlines()), "delete" in err) == (2, "", 1, True)
+
+
+def test_prune_in_a_cloud_session_calls_neither_git_nor_gh_deletes_nothing_names_the_workflow_and_exits_2(
+        run_cli, monkeypatch, fake_processes):
+    module = importlib.import_module("veri.owed_ops")
+    reads = []
+    monkeypatch.setattr(module.github, "gh_issue_view", lambda number, field: reads.append(number) or "CLOSED")
+    fake = fake_processes.answers({})
+
+    code, out, err = run_cli(module, ["prune"], env={"CLAUDE_CODE_REMOTE": "true"})
+
+    assert (code, out, len(err.strip().splitlines()), ".github/workflows/owed-ops.yml" in err, fake.calls, reads) \
+        == (2, "", 1, True, [], [])

@@ -106,6 +106,9 @@ def record(issue, operation, message=""):
 
 
 def _prune():
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        sys.stderr.write("owed-ops.sh: prune refused in a cloud session: .github/workflows/owed-ops.yml deletes refs\n")
+        return 2
     listed = git.network("ls-remote", "origin")
     refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
     states, unread = {}, set()
