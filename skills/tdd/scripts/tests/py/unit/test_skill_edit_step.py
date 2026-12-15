@@ -3316,3 +3316,50 @@ def test_a_scope_span_held_only_outside_the_heading_units_own_text_makes_the_sco
 
     committed = [c for c in case.commands if "commit" in c]
     assert code == 0 and case.graded and committed, (code, case.graded, committed)
+
+
+def test_a_guard_refusal_after_an_out_of_scope_attempt_exits_2_with_the_guards_reason_not_the_scope_fail_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted pale green.\n"
+    unit = tmp_path / "unit.md"
+    calls = []
+
+    def author(*a):
+        unit.write_text(original.replace("pale green", "bright red"))
+        return 0
+
+    def guard(*a):
+        calls.append(a)
+        if len(calls) > 1:
+            raise skill_edit_guard.Refusal("skill-edit-guard: the base cannot be read")
+        return []
+
+    skill_edit_guard = importlib.import_module("veri.skill_edit_guard")
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=guard)
+
+    code, _, err = run_cli(case.step, ["--change", "repaint the widget", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+                           env={"VERI_SKILL_EDIT_BUDGET": "2"})
+
+    assert (code, "the base cannot be read" in err, len(case.launched)) == (2, True, 1), (code, err, case.launched)
+
+
+def test_a_stray_path_after_an_out_of_scope_attempt_sends_the_next_author_the_stray_path_not_the_scope_fail_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted pale green.\n"
+    unit = tmp_path / "unit.md"
+    reasons, calls = [], []
+
+    def author(name, path, said):
+        reasons.append(said)
+        if len(reasons) == 1:
+            unit.write_text(original.replace("pale green", "bright red"))
+        return 0
+
+    def guard(*a):
+        calls.append(a)
+        return ["stray.txt"] if len(calls) == 2 else []
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=guard)
+
+    run_cli(case.step, ["--change", "repaint the widget", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+            env={"VERI_SKILL_EDIT_BUDGET": "2"})
+
+    assert len(reasons) == 2 and reasons[1] == "stray.txt\n", reasons

@@ -262,6 +262,18 @@ def _outside_heading(unit, file, old, new):
     return next((a for a, b in zip(rest[0] + [""], rest[1] + [""], strict=False) if a != b), None)
 
 
+def _scope_verdict(job, file, before):
+    """(1, the FAIL reason) when the attempt changed text outside the step's scope, else (0, "")."""
+    snapshots = ({file: before.get(file, b"")}, _read_existing([file]))
+    old, new = (s.get(file, b"").decode("utf-8", "surrogateescape") for s in snapshots)
+    stray = _outside_scope(job, *(_unit_text_in(s, job.unit) for s in snapshots))
+    if stray is None:
+        stray = _outside_heading(job.unit, file, old, new)
+    if stray is None:
+        return 0, ""
+    return 1, "FAIL: the edit changed text outside the step's scope: %s\n" % stray
+
+
 def _author_attempts(job, verdict, snapshot):
     """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
     ends the step early."""
@@ -279,13 +291,8 @@ def _author_attempts(job, verdict, snapshot):
         graded, said = job.guard()
         if graded == 1:
             _restore_stray(tree, present, said)
-        snapshots = ({file: before.get(file, b"")}, _read_existing([file]))
-        old, new = (s.get(file, b"").decode("utf-8", "surrogateescape") for s in snapshots)
-        stray = _outside_scope(job, *(_unit_text_in(s, job.unit) for s in snapshots))
-        if stray is None:
-            stray = _outside_heading(job.unit, file, old, new)
-        if stray is not None:
-            graded, said = 1, "FAIL: the edit changed text outside the step's scope: %s\n" % stray
+        if not graded:
+            graded, said = _scope_verdict(job, file, before)
         if not graded:
             stop, regraded = _regrade(job, snapshot)
             if stop:
