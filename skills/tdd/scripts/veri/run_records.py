@@ -380,14 +380,19 @@ def delete_branch(issue, cwd):
 
 
 def move(issue, cwd):
-    """Push the branch `veri-runs/<issue>` to origin's `refs/veri/runs/<issue>` and delete the branch on origin;
-    None when moved or the branch is gone, else the push's stderr."""
+    """Fetch origin's branch `veri-runs/<issue>` into the clone's `refs/veri/runs/<issue>`, push that to origin's
+    `refs/veri/runs/<issue>`, then delete the branch on origin; None when moved or origin no longer has the branch,
+    else the failing step's stderr, one line. The branch is deleted only after the push landed."""
     branch = "refs/heads/veri-runs/%s" % issue
-    pushed = git.network("push", "origin", "%s:%s" % (branch, ref(issue)), cwd=cwd)
-    if pushed.returncode != 0 and "does not match any" not in (pushed.stderr or ""):
-        return pushed.stderr
-    git.network("push", "origin", "--delete", branch, cwd=cwd)
-    return None
+    fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (branch, ref(issue)), cwd=cwd)
+    if fetched.returncode != 0:
+        if not isinstance(fetched, git.TimedOut) and "couldn't find remote ref" in (fetched.stderr or ""):
+            return None
+        return " ".join((fetched.stderr or "fetch exit %d" % fetched.returncode).split())
+    pushed = git.network("push", "origin", "%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
+    if pushed.returncode != 0:
+        return " ".join((pushed.stderr or "push exit %d" % pushed.returncode).split())
+    return delete_branch(issue, cwd)
 
 
 def after_push():
