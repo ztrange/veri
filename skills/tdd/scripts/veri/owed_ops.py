@@ -9,7 +9,7 @@ import git
 import github
 import run_records
 
-USAGE = "usage: owed-ops.sh drain | prune\n"
+USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message-file>]\n"
 LABEL = "veri-owed"
 BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
