@@ -42,3 +42,24 @@ def test_a_cloud_sessions_run_records_delete_the_proxy_refuses_is_recorded_owed_
     assert (code, [(n, b.split("\n")[0]) for n, b in posted], labelled,
             "refs/veri/runs/5470" in out and "owed" in out, "deleted refs/veri/runs/5470" in out) == (
         0, [("5470", "veri-owed: delete refs/veri/runs/5470")], [("5470", "veri-owed")], True, False)
+
+
+def test_outside_a_cloud_session_a_refused_run_records_delete_records_nothing_owed_and_exits_1_issue_5559(
+        run_cli, fake_processes, monkeypatch):
+    def git(line, **kwargs):
+        if line.endswith("push origin --delete refs/veri/runs/5470"):
+            return (1, "", PROXY_REFUSAL)
+        return (0, "", "")
+
+    fake_processes.answers({"git": git})
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    posted, labelled = [], []
+    github = importlib.import_module("github")
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    module = importlib.import_module("veri.delete_run_records")
+
+    code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
+
+    assert (code, posted, labelled, "run records delete" in err) == (1, [], [], True)
