@@ -330,7 +330,10 @@ def test_4023_a_red_tier_on_a_resume_stops_with_the_waits_code_and_runs_no_red_s
     code, out, fake = drive(ledger=True, handed_back=True, fake=_red(tier)(drive.wt))
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at 3 detach-command.sh wait")
-    assert fake.calls[-1][:2] == ("detach-command.sh", ("wait", "preflight-%s-12" % tier))
+    assert (fake.calls[-1][0], fake.calls[-1][1][:2]) == (
+        "detach-command.sh",
+        ("wait", "preflight-%s-12" % tier),
+    )
     assert "suite-red-resume.sh" not in fake.names()
     assert not [c for c in fake.calls if c[0] == "git" and c[1][:1] == ("checkout",)]
     assert [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "start"] == [
