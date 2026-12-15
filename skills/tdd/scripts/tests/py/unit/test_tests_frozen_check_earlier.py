@@ -64,6 +64,26 @@ def test_check_earlier_exits_0_printing_nothing_for_an_earlier_steps_case_rename
     assert (code, out) == (0, "")
 
 
+def test_check_earlier_exits_0_printing_nothing_for_an_earlier_steps_jest_case_renamed_whose_double_quoted_title_holds_an_apostrophe_5533(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds a jest case", "step two renames it"
+    jest = "tests/suite.test.js"
+    body = "  expect(1).toBe(1);\n});\n"
+    (tmp_path / jest).write_text('it("grants a, in the role\'s policies", () => {\n' + body)
+    run_cli(tests_frozen, ["record", "--step", earlier, jest], cwd=tmp_path)
+    based.add("tests")
+    based.commit("step one")
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    (tmp_path / jest).write_text('it("grants b, in the role\'s policies", () => {\n' + body)
+    based.add("tests")
+    based.commit("step two")
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (0, "")
+
+
 def test_check_earlier_exits_1_naming_the_old_case_and_its_step_when_an_earlier_steps_case_is_renamed_and_its_body_changed_2329(
         tmp_path, run_cli, tests_frozen, based):
     earlier, current = "step one adds a case", "step two renames and weakens it"
