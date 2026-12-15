@@ -143,6 +143,8 @@ def _undrained_tags(repo):
         for issue in listed:
             pending = []
             for comment in github.issue_comments(issue["number"]):
+                if not github.trusted_comment(comment):
+                    continue
                 line = (comment.get("body") or "").split("\n")[0]
                 tag = owed_ops.OWED_TAG.match(line)
                 if tag:
@@ -189,7 +191,7 @@ def _tag(merge, subjects, owed, titles, owed_names):
         git.out("tag", "-a", name, "-m", titles[issue], commit[issue], cwd=".")
         pushed = git.network("push", "origin", "refs/tags/" + name, cwd=".")
         if pushed.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-            owed_ops._record(int(issue), "tag %s %s" % (name, commit[issue]), titles[issue])
+            owed_ops.record(int(issue), "tag %s %s" % (name, commit[issue]), titles[issue])
             continue
         if pushed.returncode:
             git.out("tag", "-d", name, cwd=".")

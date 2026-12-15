@@ -86,7 +86,7 @@ def _drain(number):
     return failed
 
 
-def _record(issue, operation, message=""):
+def record(issue, operation, message=""):
     if not WELL_FORMED.match(operation):
         sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
         return 2
@@ -98,10 +98,10 @@ def _record(issue, operation, message=""):
 
 def main(argv):
     if len(argv) == 3 and argv[0] == "record":
-        return _record(int(argv[1]), argv[2])
+        return record(int(argv[1]), argv[2])
     if len(argv) == 4 and argv[0] == "record":
         with open(argv[3]) as handle:
-            return _record(int(argv[1]), argv[2], handle.read())
+            return record(int(argv[1]), argv[2], handle.read())
     if argv != ["drain"]:
         sys.stderr.write(USAGE)
         return 2

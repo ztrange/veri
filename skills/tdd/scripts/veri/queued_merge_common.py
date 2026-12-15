@@ -142,7 +142,7 @@ def delete_branch(failed, worktree, branch, runner):
         return
     issue = run_dir.branch_issue(branch)
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        owed_ops._record(int(issue), "delete refs/heads/" + branch)
+        owed_ops.record(int(issue), "delete refs/heads/" + branch)
         return
     say("branch delete failed (exit %d): %s" % (run.returncode, (run.stderr or "").strip()))
     failed.append("branch delete")
@@ -159,7 +159,7 @@ def delete_run_records(failed, worktree, branch, runner):
     if not records.returncode or "remote ref does not exist" in (records.stderr or ""):
         pass
     elif cloud_session:
-        owed_ops._record(int(run_issue), "delete " + run_records.ref(run_issue))
+        owed_ops.record(int(run_issue), "delete " + run_records.ref(run_issue))
     else:
         say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
         failed.append("run records delete")
