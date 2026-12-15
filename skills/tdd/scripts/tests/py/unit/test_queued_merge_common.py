@@ -99,24 +99,51 @@ def test_issue_5553_a_cloud_cleanups_refused_run_records_delete_whose_record_exi
         ["run records delete"], 1, True)
 
 
-def test_issue_5553_a_cloud_cleanups_refused_veri_runs_branch_delete_whose_label_call_gets_no_answer_fails_with_one_unlabelled_line(
-        monkeypatch):
+def _veri_runs_refused(monkeypatch, record):
+    """A cloud session whose origin refuses only the delete of refs/heads/veri-runs/7; owed_ops.record answered by
+    <record>. Returns the stderr lines `say` wrote and the run's run."""
     def run(worktree, *args):
         refused = args[3] == "refs/heads/veri-runs/7"
         return subprocess.CompletedProcess(args, 1 if refused else 0, "", "remote: Write access not permitted\n")
 
-    def no_answer(*args):
-        raise common.github.NoAnswer("", "HTTP 502")
-
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    posted = []
-    monkeypatch.setattr(common.github, "gh_comment_post", lambda *args: posted.append(args))
-    monkeypatch.setattr(common.github, "gh_issue_add_label", no_answer)
+    monkeypatch.setattr(common.owed_ops, "record", record)
     said = []
     monkeypatch.setattr(common, "say", said.append)
+    return said, run
+
+
+def test_issue_5571_a_cloud_cleanups_refused_veri_runs_branch_delete_is_recorded_owed_on_its_issue_and_fails_nothing(
+        monkeypatch):
+    recorded = []
+    said, run = _veri_runs_refused(monkeypatch, lambda *args: recorded.append(args) or 0)
     failed = []
 
     common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
 
-    assert (len(posted), failed, len(said), "#7" in said[0], "unlabelled" in said[0]) == (
-        1, ["run records delete"], 1, True, True)
+    assert (failed, recorded, said) == ([], [(7, "delete refs/heads/veri-runs/7")], [])
+
+
+def test_issue_5571_a_cloud_cleanups_refused_veri_runs_branch_delete_github_does_not_answer_returns_with_one_named_line(
+        monkeypatch):
+    def no_answer(*args):
+        raise common.github.NoAnswer("", "HTTP 502")
+
+    said, run = _veri_runs_refused(monkeypatch, no_answer)
+    failed = []
+
+    common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (failed, len(said), "#7" in said[0], "HTTP 502" in said[0], "owed" in said[0]) == (
+        ["run records delete"], 1, True, True, True)
+
+
+def test_issue_5571_a_cloud_cleanups_refused_veri_runs_branch_delete_whose_record_exits_nonzero_fails_with_one_named_line(
+        monkeypatch):
+    said, run = _veri_runs_refused(monkeypatch, lambda *args: 2)
+    failed = []
+
+    common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (failed, len(said), "#7" in said[0], "exit 2" in said[0], "owed" in said[0]) == (
+        ["run records delete"], 1, True, True, True)
