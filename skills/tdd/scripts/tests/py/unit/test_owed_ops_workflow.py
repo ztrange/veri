@@ -34,7 +34,7 @@ def declared_triggers(text):
 def test_owed_ops_workflow_runs_on_issue_comment_created_workflow_dispatch_and_schedule_only():
     triggers = declared_triggers(OWED_OPS_YML.read_text())
     assert set(triggers) <= {"issue_comment", "workflow_dispatch", "schedule"}
-    assert {"issue_comment", "workflow_dispatch"} <= set(triggers)
+    assert {"issue_comment", "workflow_dispatch", "schedule"} <= set(triggers)
     assert triggers["issue_comment"] == ["created"]
 
 
