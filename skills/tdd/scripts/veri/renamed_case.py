@@ -3,7 +3,7 @@ import re
 
 DEF = re.compile(r"^([ \t]*)def[ \t]+(test_\w+)")
 GO_FUNC = re.compile(r"^()func[ \t]+(Test\w+)")
-JS_CASE = re.compile(r"""^([ \t]*)(?:it|test)\(["'`]([^"'`]+)["'`]""")
+JS_CASE = re.compile(r"""^([ \t]*)(?:it|test)\((["'`])(.+?)\2""")
 
 
 def case_texts(source):
@@ -23,7 +23,7 @@ def case_texts(source):
         first = start
         while first and lines[first - 1].lstrip().startswith("@"):
             first -= 1
-        texts[found.group(2)] = (line, "\n".join(lines[first:start] + lines[start + 1:end]).rstrip())
+        texts[found.group(found.lastindex)] = (line, "\n".join(lines[first:start] + lines[start + 1:end]).rstrip())
     return texts
 
 
