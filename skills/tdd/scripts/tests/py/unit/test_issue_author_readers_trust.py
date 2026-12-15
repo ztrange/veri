@@ -18,6 +18,8 @@ import pytest
 EXEMPT = {
     "invisible_work": "reads issue numbers and states only, to report branches; it takes no issue",
     "parked_issues": "reports the parked issues and decides their comments through trusted_comment; it takes no issue",
+    "stack_tag": "reads the owed tag names of the veri-owed issues and decides their comments through trusted_comment; it "
+                 "takes no issue",
     "workqueue": "hands out items the operator queued by hand; it reads the listing for states and Blocked by only",
 }
 
