@@ -1,6 +1,6 @@
 ### 📊 Metrics — issue 5553
 
-Wall time for the issue: 1566 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 2001 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 13 of 13 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5571.
@@ -133,12 +133,12 @@ Stopped: nothing-structural
 | preflight | 4 | 4 | 0 | 0 | 0 | 0 | 377 |
 | baseline | 4 | 4 | 0 | 0 | 0 | 0 | 255 |
 | plan | 2 | 2 | 0 | 0 | 0 | 0 | 156 |
-| push | 28 | 28 | 0 | 0 | 0 | 0 | 59 |
+| push | 29 | 29 | 0 | 0 | 0 | 0 | 61 |
 | rebase | 11 | 0 | 2 | 1 | 8 | 0 | 3 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 10 | 10 | 0 | 0 | 0 | 0 | 196 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 721 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 3 |
+| ci-wait | 3 | 2 | 1 | 0 | 0 | 0 | 1130 |
 
 #### Total
 
