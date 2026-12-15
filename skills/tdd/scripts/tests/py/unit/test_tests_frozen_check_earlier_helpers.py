@@ -630,7 +630,6 @@ def test_check_earlier_re_records_the_helpers_line_of_a_record_written_by_the_fo
     suite.write_text(text)
     run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    now = tests_frozen._helper_digest(text, tests_frozen._bodies_of(text, "x")[0])
     legacy = "helpers: %s\tx\t%s\n" % (TS_SUITE, IND_LEGACY_DIGEST)
     record.write_text(re.sub(r"(?m)^(body: [^\n]*\tx\t[0-9a-f]+\n)", lambda m: m.group(1) + legacy, record.read_text()))
     ledger = tmp_path / ".tdd/ledger.md"
@@ -639,7 +638,7 @@ def test_check_earlier_re_records_the_helpers_line_of_a_record_written_by_the_fo
     code, _, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     lines = [line for line in record.read_text().splitlines() if line.startswith("helpers:") and "\tx\t" in line]
-    assert (code, lines) == (0, ["helpers: %s\tx\t%s" % (TS_SUITE, now)])
+    assert (code, lines) == (0, ["helpers: %s\tx\tf4514b04903dc2a508233f48e11ace78b11a26808241a5c8e10630ac233f5617" % TS_SUITE])
 
 
 def test_check_earlier_exits_0_when_a_sibling_case_is_added_below_a_frozen_case_whose_helper_is_an_indented_function_5464(
