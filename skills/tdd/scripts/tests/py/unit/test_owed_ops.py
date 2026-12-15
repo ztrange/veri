@@ -460,3 +460,18 @@ def test_drain_replays_an_unanswered_owed_branch_delete_by_deleting_it_on_origin
     assert (code, pushes, seen["writes"]) == (
         0, ["git push origin --delete refs/heads/tdd/77-x"],
         [("comment", 77, "veri-owed-done: delete refs/heads/tdd/77-x"), ("unlabel", 77, "veri-owed")])
+
+
+def test_drain_counts_an_owed_branch_delete_of_a_branch_origin_no_longer_has_as_done(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/heads/tdd/77-x\n"])
+    fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push origin --delete refs/heads/tdd/77-x": (
+            1, "", "error: unable to delete 'tdd/77-x': remote ref does not exist\n"),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, seen["writes"]) == (
+        0, [("comment", 77, "veri-owed-done: delete refs/heads/tdd/77-x"), ("unlabel", 77, "veri-owed")])
