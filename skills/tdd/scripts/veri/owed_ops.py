@@ -105,7 +105,18 @@ def record(issue, operation, message=""):
     return 0
 
 
+def _prune():
+    listed = git.network("ls-remote", "origin")
+    refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
+    git.network("push", "origin", "--delete", *refs)
+    for ref in refs:
+        sys.stdout.write("pruned %s\n" % ref)
+    return 0
+
+
 def main(argv):
+    if argv == ["prune"]:
+        return _prune()
     if len(argv) >= 3 and argv[0] == "record":
         words = {"tag": 3, "delete": 2}.get(argv[2], 1)
         operation, rest = " ".join(argv[2:2 + words]), argv[2 + words:]
