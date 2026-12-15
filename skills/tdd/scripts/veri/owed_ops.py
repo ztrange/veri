@@ -108,15 +108,20 @@ def record(issue, operation, message=""):
 def _prune():
     listed = git.network("ls-remote", "origin")
     refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
-    closed = {number: github.gh_issue_view(number, "state") == "CLOSED"
-              for number in {ref.split("/")[3] for ref in refs}}
-    refs = [ref for ref in refs if closed[ref.split("/")[3]]]
+    states, unread = {}, set()
+    for number in {ref.split("/")[3] for ref in refs}:
+        try:
+            states[number] = github.gh_issue_view(number, "state") == "CLOSED"
+        except github.NoAnswer:
+            unread.add(number)
+            sys.stderr.write("owed-ops.sh: state of #%s unreadable: its refs are kept\n" % number)
+    refs = [ref for ref in refs if states.get(ref.split("/")[3])]
     if not refs:
         return 3
     git.network("push", "origin", "--delete", *refs)
     for ref in refs:
         sys.stdout.write("pruned %s\n" % ref)
-    return 0
+    return 2 if unread else 0
 
 
 def main(argv):
