@@ -389,7 +389,7 @@ def move(issue, cwd):
         if "couldn't find remote ref" in (fetched.stderr or ""):
             return None
         return " ".join((fetched.stderr or "fetch exit %d" % fetched.returncode).split())
-    pushed = git.network("push", "origin", "%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
+    pushed = git.network("push", "origin", "+%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
     if pushed.returncode != 0:
         return " ".join((pushed.stderr or "push exit %d" % pushed.returncode).split())
     return delete_branch(issue, cwd)
