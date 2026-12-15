@@ -244,6 +244,15 @@ def _outside_scope(job, old, new):
     return next((b.splitlines()[0] for b in outside if b not in kept), None)
 
 
+def _outside_heading(unit, file, old, new):
+    """The first line of `file` outside the heading unit's own text that `new` changes, else None."""
+    rest = []
+    for text in (old, new):
+        own = _unit_text_in({file: text.encode("utf-8", "surrogateescape")}, unit)
+        rest.append(text.replace(own, "", 1).splitlines())
+    return next((a for a, b in zip(rest[0] + [""], rest[1] + [""], strict=False) if a != b), None)
+
+
 def _author_attempts(job, verdict, snapshot):
     """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
     ends the step early."""
@@ -261,8 +270,11 @@ def _author_attempts(job, verdict, snapshot):
         graded, said = job.guard()
         if graded == 1:
             _restore_stray(tree, present, said)
-        stray = _outside_scope(job, before.get(file, b"").decode("utf-8", "surrogateescape"),
-                               _read_existing([file]).get(file, b"").decode("utf-8", "surrogateescape"))
+        old = before.get(file, b"").decode("utf-8", "surrogateescape")
+        new = _read_existing([file]).get(file, b"").decode("utf-8", "surrogateescape")
+        stray = _outside_scope(job, old, new)
+        if stray is None:
+            stray = _outside_heading(job.unit, file, old, new)
         if stray is not None:
             graded, said = 1, "FAIL: the edit changed text outside the step's scope: %s\n" % stray
         if not graded:
