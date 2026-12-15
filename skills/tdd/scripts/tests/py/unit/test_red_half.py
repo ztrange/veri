@@ -501,6 +501,17 @@ def test_4026_called_again_after_a_verdict_red_wait_it_only_waits_again_then_rec
     assert (red.wt / ".tdd" / "issue-12-red-half").read_text().startswith("step=" + STEP + "\ntest_path=tests/")
 
 
+def test_5517_a_verdict_red_wait_record_saved_for_another_step_is_not_resumed_by_the_open_step(red):
+    _pid(red, "111\nTue Nov 17 07:00:00 2026\n")
+    (red.wt / ".tdd" / "issue-12-red-half-wait").write_text(json.dumps({
+        "conductor": {"pid": "111", "started": "Tue Nov 17 07:00:00 2026"}, "at": "verdict-red", "step": "an earlier step",
+        "values": {"test_path": "tests/test_old.py", "target_test": "tests/test_old.py::test_old", "revised": True}}))
+    code, out, err, fake = red(answers={("wait-leaf.sh", "develop-red"): (3, "")})
+
+    assert fake.launched() == ["develop-red"]
+    assert [c[1][:1] for c in fake.calls if c[0] == "wait-leaf.sh"] == [("develop-red",)]
+
+
 def test_4026_the_wait_record_names_the_conductor_by_the_pid_and_start_time_its_pid_file_held(red):
     _pid(red, "111\nTue Nov 17 07:00:00 2026\n")
     red(answers={("wait-leaf.sh", "develop-red"): (3, "")})
