@@ -118,7 +118,7 @@ def _prune():
     states, unread = {}, set()
     for number in {ref.split("/")[3] for ref in refs}:
         try:
-            states[number] = github.gh_issue_view(number, "state") == "CLOSED"
+            states[number] = github.gh_issue_view(number, "state").strip().lower() == "closed"
         except github.NoAnswer:
             unread.add(number)
             sys.stderr.write("owed-ops.sh: state of #%s unreadable: its refs are kept\n" % number)

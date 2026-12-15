@@ -334,6 +334,32 @@ def test_rest_gh_issue_view_answers_the_rest_title_for_title(fake_processes, mon
     assert fake.argvs == [["gh", "api", "repos/{owner}/{repo}/issues/60"]]
 
 
+def test_graphql_gh_issue_view_answers_the_gh_issue_view_state_for_state_issue_5537(fake_processes, monkeypatch, github):
+    monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    fake = fake_gh(fake_processes, {
+        ("gh", "issue", "view", "60", "--json", "state", "-q", ".state"): (0, "CLOSED\n", ""),
+    })
+
+    answer = github.gh_issue_view("60", "state")
+
+    assert answer == "CLOSED\n"
+    assert fake.argvs == [["gh", "issue", "view", "60", "--json", "state", "-q", ".state"]]
+
+
+def test_rest_gh_issue_view_answers_the_rest_state_for_state_issue_5537(fake_processes, monkeypatch, github):
+    monkeypatch.setenv("VERI_GH_DRIVER", "rest")
+    fake = fake_gh(fake_processes, {
+        ("gh", "api", "repos/{owner}/{repo}/issues/60"): (
+            0, '{"number":60,"state":"closed","title":"t","body":"A thing.","labels":[]}\n', ""),
+    })
+
+    answer = github.gh_issue_view("60", "state")
+
+    assert answer == "closed\n"
+    assert fake.argvs == [["gh", "api", "repos/{owner}/{repo}/issues/60"]]
+
+
 def test_gh_issue_view_answers_the_gh_issue_view_label_names_and_makes_no_gh_api_call_when_it_succeeds(fake_processes, monkeypatch, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     fake = fake_gh(fake_processes, {

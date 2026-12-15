@@ -432,7 +432,7 @@ class GraphQLAdapter:
     def issue_view(self, number, field):
         if field == "comments":
             return _comments(number)
-        queries = {"body": ".body", "labels": ".labels[].name", "title": ".title"}
+        queries = {"body": ".body", "labels": ".labels[].name", "state": ".state", "title": ".title"}
         if field not in queries:
             raise NoAnswer("")
         query = queries[field]
@@ -465,6 +465,8 @@ class RestAdapter:
             return "".join(label["name"] + "\n" for label in issue["labels"])
         if field == "title":
             return (issue["title"] or "") + "\n"
+        if field == "state":
+            return (issue.get("state") or "") + "\n"
         if field != "body":
             raise NoAnswer("")
         return (issue["body"] or "") + "\n"
