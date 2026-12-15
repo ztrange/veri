@@ -42,6 +42,11 @@ Investigation (reading source, grepping for how a script works, git archaeology,
 
 **A fact is never asked of the human.** Anything section 1 or the repo can answer, you answer.
 
+**The order of the work is never asked.** Sub-PRDs, and the issues within one, are ordered by
+dependency first: a blocker comes before what it blocks. Among those no dependency orders, the one of
+most value for its effort comes first. The plan states the order; it is never put to the human as a
+decision.
+
 **Every recommendation passes the judge first (P22's exception).** Before a decision is asked
 of the human, pass your recommendation for it to `vjudge` for review: a subagent briefed as
 section 1 says, to read `<resolved base dir>/../vjudge/SKILL.md` (resolve the base dir with
