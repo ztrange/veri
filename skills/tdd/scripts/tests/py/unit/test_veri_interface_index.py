@@ -130,10 +130,12 @@ EXEMPT_DIRECTION_BREAKS = {
     "event -> metrics",
     # event.sh imports github_outage to skip the run record's push while the outage file names Git Operations.
     "event -> github_outage",
+    # run_records.after_push posts the move-owed comment, its body through github.published.
+    "run_records -> github",
 }
 
-# Import cycles the tree has: none. A ratchet like the list above; an entry is a frozenset of the modules in a cycle.
-KNOWN_CYCLES = set()
+# Import cycles the tree has: github and run_records. A ratchet like the list above; an entry is a frozenset of the modules in a cycle.
+KNOWN_CYCLES = {frozenset({"github", "run_records"})}
 
 
 def _readme_lines():
