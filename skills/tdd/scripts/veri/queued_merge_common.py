@@ -5,9 +5,11 @@ import subprocess
 import sys
 
 import event
+import github
 import owed_ops
 import paths
 import run_dir
+import run_records
 from github import TimedOut, bounded_group, gh_api
 
 REFRESH_RETRIES = 10
@@ -144,6 +146,27 @@ def delete_branch(failed, worktree, branch, runner):
         return
     say("branch delete failed (exit %d): %s" % (run.returncode, (run.stderr or "").strip()))
     failed.append("branch delete")
+
+
+def delete_run_records(failed, worktree, branch, runner):
+    """Delete origin's refs/veri/runs/<n> for the run behind <branch>, if any. A ref origin does not hold counts as
+    deleted; a refused delete is recorded owed in a cloud session, else appends 'run records delete'."""
+    run_issue = run_dir.branch_issue(branch)
+    if not run_issue:
+        return
+    records = runner(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
+    cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+    if not records.returncode or "remote ref does not exist" in (records.stderr or ""):
+        pass
+    elif cloud_session:
+        owed_ops._record(int(run_issue), "delete " + run_records.ref(run_issue))
+    else:
+        say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
+        failed.append("run records delete")
+    cloud = runner(worktree, "push", "origin", "--delete", "refs/heads/veri-runs/%s" % run_issue)
+    if cloud.returncode and cloud_session:
+        github.gh_comment_post(run_issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % run_issue))
+        github.gh_issue_add_label(run_issue, "veri-owed")
 
 
 def rebasing(worktree):
