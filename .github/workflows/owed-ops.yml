@@ -33,3 +33,7 @@ jobs:
       - run: skills/tdd/scripts/owed-ops.sh drain
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: skills/tdd/scripts/owed-ops.sh prune
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
