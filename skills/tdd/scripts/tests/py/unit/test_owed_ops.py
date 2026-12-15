@@ -807,3 +807,43 @@ def test_prune_whose_every_issue_state_is_unreadable_pushes_nothing_writes_one_s
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, out, pushes, len(err.strip().splitlines())) == (2, "", [], 2)
+
+
+def _prune_through_rest(monkeypatch, fake_processes, tmp_path, states):
+    """veri.owed_ops with only the gh and git processes faked, VERI_GH_DRIVER=rest: origin lists a run ref for each
+    issue of <states> (number → the REST issue's "state"), and each issue's REST read answers that state."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_GH_DRIVER", "rest")
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    module = importlib.import_module("veri.owed_ops")
+    listing = "".join("%040d\trefs/veri/runs/%s\n" % (n, number) for n, number in enumerate(states))
+    table = {
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git push origin --delete": (0, "", ""),
+    }
+    for number, state in states.items():
+        table["gh api repos/{owner}/{repo}/issues/%s" % number] = (
+            0, json.dumps({"number": int(number), "state": state, "title": "t", "body": "b", "labels": []}) + "\n", "")
+    return module, fake_processes.answers(table)
+
+
+def test_prune_reads_a_closed_issues_state_through_the_rest_adapter_and_deletes_its_refs_issue_5537(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, fake = _prune_through_rest(monkeypatch, fake_processes, tmp_path, {"12": "closed", "13": "open"})
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out, err, pushes) == (
+        0, "pruned refs/veri/runs/12\n", "", ["git push origin --delete refs/veri/runs/12"])
+
+
+def test_prune_keeps_the_refs_of_an_issue_whose_state_is_empty_or_unexpected_and_exits_3_issue_5537(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, fake = _prune_through_rest(monkeypatch, fake_processes, tmp_path, {"14": "", "15": "unknown"})
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out, pushes) == (3, "", [])
