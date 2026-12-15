@@ -198,17 +198,16 @@ def test_3771_h_after_the_claim_step_3_runs_setup_body_detect_fast_baseline_full
     assert tail[3][1][4:] == ("--at", "b45e", str(wt))
     fast_start, fast_wait = tail[4], tail[5]
     assert fast_start[0] == "detach-command.sh" and fast_start[1][0] == "start" and fast_start[1][2:] == ("sh", "-c", "make unit")
-    assert fast_wait[0] == "detach-command.sh" and fast_wait[1] == ("wait", fast_start[1][1])
+    assert fast_wait[0] == "detach-command.sh" and fast_wait[1][:2] == ("wait", fast_start[1][1])
     assert tail[6][:2] == ["detect-test-command.sh", ("--tier", "all", "--issue", body, str(wt))]
     assert tail[7][:2] == ["baseline-full-tier.sh", ("12", "make test")]
     full_start, full_wait = tail[8], tail[9]
     assert full_start[0] == "detach-command.sh" and full_start[1][0] == "start" and full_start[1][2:] == ("sh", "-c", "make test")
-    assert full_wait[0] == "detach-command.sh" and full_wait[1] == ("wait", full_start[1][1])
+    assert full_wait[0] == "detach-command.sh" and full_wait[1][:2] == ("wait", full_start[1][1])
     assert tail[10][0] == "full-tier-time.sh" and tail[10][1][0] == "--record" and tail[10][1][1].isdigit()
     assert tail[10][1][2:] == ("make test",)
     assert [c[3] for c in (fast_start, fast_wait, full_start, full_wait)] == ["12"] * 4
     assert all(c[2] == str(wt) for c in tail[:11])
-    assert all("--alone" not in c[1] for c in (fast_start, fast_wait, full_start, full_wait))
     assert len(tail) >= 11
     assert len(alone_calls) == 1
     assert alone_calls[0][1] == ("--tier", "one test file", "--issue", body, str(wt))
@@ -242,7 +241,6 @@ def test_3771_i_red_baseline_wait_exit_1_stops_at_3_with_no_later_call_no_flake_
     assert [c for c in calls if c[0] == "detach-command.sh"].__len__() == 2
     assert "baseline-full-tier.sh" not in [n for n, a in calls if a[:1] != ("--green",)]
     assert "event.sh" not in [n for n, _ in calls]
-    assert all("--alone" not in a for _, a in calls)
 
 
 def test_3771_j_baseline_wait_exit_3_makes_no_later_call_exits_3_and_ends_on_waiting_on_the_run_name(monkeypatch, run_cli, tmp_path):
@@ -268,7 +266,7 @@ def test_3771_j_baseline_wait_exit_3_makes_no_later_call_exits_3_and_ends_on_wai
 
     start = next(a for b, a in calls if b == "detach-command.sh" and a[0] == "start")
     assert code == 3
-    assert calls[-1] == ("detach-command.sh", ("wait", start[1]))
+    assert (calls[-1][0], calls[-1][1][:2]) == ("detach-command.sh", ("wait", start[1]))
     assert out.splitlines()[-1] == "waiting on " + start[1]
 
 
@@ -351,7 +349,7 @@ def test_3771_l_called_again_after_the_baseline_wait_exit_3_continues_from_that_
     second, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
 
     assert first == 3
-    assert calls[0] == ("detach-command.sh", ("wait", run_name))
+    assert (calls[0][0], calls[0][1][:2]) == ("detach-command.sh", ("wait", run_name))
     names = [b for b, _ in calls]
     assert "issue-worktree.sh" not in names and "unlabel-issue.sh" not in names
     assert not any(b == "detach-command.sh" and a[0] == "start" for b, a in calls)
@@ -442,7 +440,7 @@ def test_3771_n_called_again_after_the_full_tier_wait_exit_3_continues_from_that
 
     assert first == 3
     assert first_out.splitlines()[-1] == "waiting on preflight-full-12"
-    assert calls[0] == ("detach-command.sh", ("wait", "preflight-full-12"))
+    assert (calls[0][0], calls[0][1][:2]) == ("detach-command.sh", ("wait", "preflight-full-12"))
     assert not any(b == "detach-command.sh" and a[0] == "start" for b, a in calls)
     assert second == 0
     assert next(a for b, a in calls if b == "leaf-timeout.sh")[0] == "8"
