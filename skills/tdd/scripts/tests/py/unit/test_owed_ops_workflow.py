@@ -105,9 +105,17 @@ def job_steps(text):
 def test_owed_ops_prune_step_follows_drain_with_the_job_token_and_never_runs_on_issue_comment():
     steps = ["\n".join(step) for step in job_steps(OWED_OPS_YML.read_text())]
     drains = [i for i, s in enumerate(steps) if re.search(r"run: skills/tdd/scripts/owed-ops\.sh drain\s*$", s, re.M)]
-    prunes = [i for i, s in enumerate(steps) if re.search(r"run: skills/tdd/scripts/owed-ops\.sh prune\s*$", s, re.M)]
+    prunes = [i for i, s in enumerate(steps) if re.search(r"run: skills/tdd/scripts/owed-ops\.sh prune\b", s, re.M)]
     assert len(drains) == 1 and len(prunes) == 1
     assert prunes[0] > drains[0]
     prune = steps[prunes[0]]
     assert re.search(r"^\s+GH_TOKEN: \$\{\{ github\.token \}\}\s*$", prune, re.M)
-    assert re.search(r"^\s+if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\s*$", prune, re.M)
+    assert re.search(r"^\s+if: \$\{\{ !cancelled\(\) && \(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\) \}\}\s*$", prune, re.M)
+
+
+def test_owed_ops_prune_step_treats_nothing_to_prune_as_success_and_any_other_failure_as_red():
+    steps = ["\n".join(step) for step in job_steps(OWED_OPS_YML.read_text())]
+    prune = [s for s in steps if re.search(r"run: skills/tdd/scripts/owed-ops\.sh prune\b", s, re.M)][0]
+    command = re.search(r"run: (.+?)\s*$", prune, re.M).group(1)
+
+    assert command == "skills/tdd/scripts/owed-ops.sh prune || [ $? -eq 3 ]"
