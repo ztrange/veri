@@ -141,7 +141,7 @@ def waited(wt, n, where, name):
 def edited(wt, values):
     """The rerouted red's report: the case it edited, to verify, and every test path the re-record covers."""
     got = fused.report("leaf", wt, ".tdd/%s.out" % values["leaf"], "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED")
-    if got["AGAINST_UNMODIFIED"] == "PASSES":
+    if got["AGAINST_UNMODIFIED"] == "PASSES" and values["kind"] != "repair":
         raise fused.Stop("route", "prep " + " ".join(values["cases"]), 1)
     if got["AGAINST_UNMODIFIED"] in ("PASSES", "UNTESTABLE", "HOLDS"):  # no failing test to verify: an answer
         raise fused.Stop("leaf", "AGAINST_UNMODIFIED: " + got["AGAINST_UNMODIFIED"], 1)
