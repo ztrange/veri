@@ -97,3 +97,26 @@ def test_issue_5553_a_cloud_cleanups_refused_run_records_delete_whose_record_exi
 
     assert (failed, len(said), "run records delete failed (exit 1)" in said[0]) == (
         ["run records delete"], 1, True)
+
+
+def test_issue_5553_a_cloud_cleanups_refused_veri_runs_branch_delete_whose_label_call_gets_no_answer_fails_with_one_unlabelled_line(
+        monkeypatch):
+    def run(worktree, *args):
+        refused = args[3] == "refs/heads/veri-runs/7"
+        return subprocess.CompletedProcess(args, 1 if refused else 0, "", "remote: Write access not permitted\n")
+
+    def no_answer(*args):
+        raise common.github.NoAnswer("", "HTTP 502")
+
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    posted = []
+    monkeypatch.setattr(common.github, "gh_comment_post", lambda *args: posted.append(args))
+    monkeypatch.setattr(common.github, "gh_issue_add_label", no_answer)
+    said = []
+    monkeypatch.setattr(common, "say", said.append)
+    failed = []
+
+    common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (len(posted), failed, len(said), "#7" in said[0], "unlabelled" in said[0]) == (
+        1, ["run records delete"], 1, True, True)
