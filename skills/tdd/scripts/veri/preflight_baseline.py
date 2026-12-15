@@ -181,7 +181,7 @@ def resumed_tiers(n, wt, saved, detect, env):
     if saved[0] == "full":
         baseline, full, fast, alone = int(saved[1]), saved[2], saved[3], saved[4]
         began = time.monotonic()
-        return baseline, full, fast, alone, began, None, wait_on("preflight-full-" + n, wt, env)
+        return baseline, full, fast, alone, began, None, wait_on("preflight-full-" + n, wt, env, alone)
     fast = saved[1]
     fast_began = time.monotonic()
     alone = saved[2]

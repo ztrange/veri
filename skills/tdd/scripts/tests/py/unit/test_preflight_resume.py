@@ -494,3 +494,12 @@ def test_5515_a_resumed_fast_wait_passes_the_alone_command_the_first_call_saved_
     detected_alone = [c for c in fake.calls[:wait] if c[0] == "detect-test-command.sh" and "one test file" in c[1]]
     assert (code, fake.calls[wait][1], detected_alone) == (
         0, ("wait", "preflight-fast-12", "--alone", "make test TESTS=$1"), [])
+
+
+def test_5515_a_resumed_full_wait_passes_the_alone_command_its_pending_record_holds(drive):
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    first_code, _, _ = drive(ledger=True, fake=_waiting_on_full(drive.wt))
+    code, out, fake = drive()
+
+    waits = [c[1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("wait",)]
+    assert (first_code, code, waits) == (3, 0, [("wait", "preflight-full-12", "--alone", "make test TESTS=$1")])
