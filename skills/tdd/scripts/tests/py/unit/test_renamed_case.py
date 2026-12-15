@@ -1,4 +1,5 @@
 """In-process cases for veri/renamed_case.py."""
+import pytest
 from veri import renamed_case
 
 
@@ -32,6 +33,17 @@ def test_renamed_to_returns_the_new_title_of_an_indented_js_case_with_single_quo
 
     assert renamed_case.renamed_to("adds", old, new, set()) == "sums"
     assert renamed_case.renamed_to("subtracts", old, new, set()) == "takes away"
+
+
+@pytest.mark.parametrize("quote, inner", [('"', "'"), ("'", '"')])
+def test_5533_renamed_to_keys_a_js_title_holding_the_other_quote_kind_by_its_whole_title(quote, inner):
+    old_title = f"grants a, in the role{inner}s policies"
+    new_title = f"grants b, in the role{inner}s policies"
+    old = f"  it({quote}{old_title}{quote}, () => {{\n    expect(1).toBe(1);\n  }});\n"
+    new = old.replace("grants a", "grants b")
+
+    assert list(renamed_case.case_texts(old)) == [old_title]
+    assert renamed_case.renamed_to(old_title, old, new, set()) == new_title
 
 
 def test_renamed_and_changed_to_returns_the_new_name_of_a_go_func_test_case_renamed_with_its_body_changed():
