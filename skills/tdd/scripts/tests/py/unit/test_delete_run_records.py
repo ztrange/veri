@@ -10,3 +10,35 @@ def test_no_argument_prints_the_usage_line_naming_the_script_exits_2_and_calls_n
     code, out, err = run_cli(module, [])
 
     assert (code, out, "delete-run-records.sh" in err, fake.calls) == (2, "", True, [])
+
+
+PROXY_REFUSAL = """fatal: --negotiate-only needs one or more --negotiation-tip=*
+warning: push negotiation failed; proceeding anyway with push
+error: RPC failed; HTTP 403 curl 22 The requested URL returned error: 403
+send-pack: unexpected disconnect while reading sideband packet
+fatal: the remote end hung up unexpectedly
+Everything up-to-date
+"""
+
+
+def test_a_cloud_sessions_run_records_delete_the_proxy_refuses_is_recorded_owed_and_never_reported_deleted_issue_5559(
+        run_cli, fake_processes, monkeypatch):
+    def git(line, **kwargs):
+        if line.endswith("push origin --delete refs/veri/runs/5470"):
+            return (1, "", PROXY_REFUSAL)
+        return (0, "", "")
+
+    fake_processes.answers({"git": git})
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    posted, labelled = [], []
+    github = importlib.import_module("github")
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    module = importlib.import_module("veri.delete_run_records")
+
+    code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
+
+    assert (code, [(n, b.split("\n")[0]) for n, b in posted], labelled,
+            "refs/veri/runs/5470" in out and "owed" in out, "deleted refs/veri/runs/5470" in out) == (
+        0, [("5470", "veri-owed: delete refs/veri/runs/5470")], [("5470", "veri-owed")], True, False)
