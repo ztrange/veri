@@ -619,3 +619,22 @@ def test_check_earlier_exits_0_for_a_record_whose_helpers_digest_was_written_by_
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (0, "")
+
+
+def test_check_earlier_exits_0_when_a_sibling_case_is_added_below_a_frozen_case_whose_helper_is_an_indented_function_5464(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds case x", "step two adds nothing"
+    suite = tmp_path / TS_SUITE
+    suite.write_text(IND_HEAD + IND_EXPECT + IND_REST)
+    run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    with record.open("a") as handle:
+        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, tests_frozen._helper_digest(
+            suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "x")[0])))
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    suite.write_text(IND_HEAD + IND_EXPECT + IND_REST[:-len("});\n")] + IND_SIBLING + "});\n")
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (0, "")
