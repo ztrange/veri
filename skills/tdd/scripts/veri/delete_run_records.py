@@ -16,7 +16,7 @@ def main(argv):
     if not run_dir.branch_issue(branch):
         return 3
     failed = []
-    for owed in queued_merge_common.delete_run_records(failed, worktree, branch, queued_merge_common.git):
+    for owed in queued_merge_common.delete_run_records(failed, worktree, branch, queued_merge_common.network_git):
         print("owed: " + owed)
     return 1 if failed else 0
 
