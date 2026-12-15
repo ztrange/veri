@@ -396,6 +396,16 @@ def test_5526_a_repair_answers_red_reporting_passes_still_stops_at_the_leaf_laun
     assert (fake.launched(), fake.all("tests-frozen.sh")) == ([], [])
 
 
+def test_5526_a_supersede_answers_red_reporting_untestable_still_stops_at_the_leaf_launching_no_verify_red(reroute):
+    said = "supersede tests/test_c.py::test_x tests/test_d.py::test_y\n"
+    reroute(answers={("wrong-test-route.sh", None): (0, said), ("wait-leaf.sh", None): (3, "")})
+    report = "TEST_PATH: tests/test_c.py\nTARGET_TEST: NONE — updated together\nAGAINST_UNMODIFIED: UNTESTABLE\n"
+    code, out, err, fake = reroute(files={"develop-red-supersede.out": report})
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at leaf AGAINST_UNMODIFIED: UNTESTABLE")
+    assert (fake.launched(), fake.all("tests-frozen.sh")) == ([], [])
+
+
 def test_4770_a_rerouted_red_reporting_against_unmodified_holds_stops_with_exit_1_naming_the_line_never_2(reroute):
     """PRD 044.2: a HOLDS report writes no test, so its TEST_PATH: and TARGET_TEST: lines are empty; it is stopped on
     as PASSES is, an answer (exit 1), never a missing line (exit 2)."""
