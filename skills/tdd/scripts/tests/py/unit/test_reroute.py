@@ -364,6 +364,16 @@ def test_5526_a_rerouted_red_over_an_older_case_reporting_passes_stops_as_route_
     assert (fake.launched(), fake.all("tests-frozen.sh")) == ([], [])
 
 
+def test_5526_a_rerouted_red_reporting_passes_with_a_why_stops_as_route_prep_naming_the_case_launching_no_verify_red(
+        reroute):
+    reroute(answers={**ROUTE_RED, ("wait-leaf.sh", "develop-red-contradicted"): (3, "")})
+    passes = REROUTED.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES — the fake line holds before and after")
+    code, out, err, fake = reroute(files={"develop-red-contradicted.out": passes})
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at route prep tests/test_b.py::test_two")
+    assert (fake.launched(), fake.all("tests-frozen.sh")) == ([], [])
+
+
 def test_5526_a_repair_answers_red_reporting_passes_still_stops_at_the_leaf_launching_no_verify_red(reroute):
     said = "repair tests/test_a.py::test_one tests/test_c.py::test_old\n"
     reroute(answers={("wrong-test-route.sh", None): (0, said), ("wait-leaf.sh", None): (3, "")})
