@@ -259,3 +259,26 @@ def test_rerecord_approved_bare_case_name_matching_two_recorded_cases_exits_2_na
 
     assert (code, SUITE + "::test_one" in err, OTHER + "::test_one" in err, record.read_bytes() == before) == (
         2, True, True, True)
+
+
+JEST_SUITE = "suite.test.ts"
+JEST_HEAD = "describe(\"d\", () => {\n  function check(r) {\n    expect(r).toBe(1);\n  }\n\n"
+JEST_X = "  it(\"x\", () => {\n    check(%d);\n  });\n"
+JEST_SIBLING = "\n  it(\"%s\", () => {\n    expect(%d).toBe(%d);\n  });\n"
+
+
+def test_check_earlier_exits_0_after_rerecord_approved_of_an_indented_function_helper_case_when_three_sibling_cases_are_added_5464(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo, _ = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, JEST_SUITE,
+                      JEST_HEAD + JEST_X % 1 + "});\n")
+    (tmp_path / JEST_SUITE).write_text(JEST_HEAD + JEST_X % 2 + "});\n")
+    repo.commit("edit x", all=True)
+    approved = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "the human said so",
+                                      JEST_SUITE + "::x"], cwd=tmp_path)[0]
+    siblings = "".join(JEST_SIBLING % (name, n, n) for n, name in enumerate("yzw", 2))
+    (tmp_path / JEST_SUITE).write_text(JEST_HEAD + JEST_X % 2 + siblings + "});\n")
+    repo.commit("rebase brings three cases", all=True)
+
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (approved, checked) == (0, (0, ""))
