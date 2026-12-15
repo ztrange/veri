@@ -3174,3 +3174,20 @@ def test_an_author_attempt_removing_a_paragraph_holding_none_of_the_scope_spans_
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)
+
+
+def test_an_author_attempt_inserting_a_new_paragraph_leaving_every_block_outside_the_scope_as_it_was_is_not_refused_and_exits_0_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text("The widget is painted a deep blue.\n\nA sprocket is painted grey.\n\nThe gadget is painted a pale green.\n")
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "add a sprocket", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert code == 0 and case.graded and committed, (code, case.graded, committed)
