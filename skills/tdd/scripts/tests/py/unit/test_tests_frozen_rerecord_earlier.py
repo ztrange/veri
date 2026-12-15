@@ -372,11 +372,14 @@ def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_che
     repo.add("tests")
     repo.commit("rename")
     record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+    renamed = (PINNED % "1 == 2").replace("test_pinned_2199", "test_renamed_5534")
+    head_lines = [importlib.import_module("frozen_record").body_line(
+        SUITE, "test_renamed_5534", "\n".join(tests_frozen._bodies_of(renamed, "test_renamed_5534")))]
 
     code = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
-    held = record.read_text()
+    held = [line for line in record.read_text().splitlines() if line.startswith("body: ") and "test_" in line]
 
-    assert (code, "test_renamed_5534" in held, "test_pinned_2199" in held) == (0, True, False)
+    assert (code, len(head_lines), held) == (0, 1, head_lines)
 
 
 def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_checked_step_renamed_the_case_and_edited_its_body_so_check_earlier_exits_0_5534(
