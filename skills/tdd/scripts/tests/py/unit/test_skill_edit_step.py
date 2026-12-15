@@ -3138,3 +3138,22 @@ def test_an_author_attempt_rewriting_the_list_item_directly_after_the_span_item_
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)
+
+
+def test_the_second_author_attempt_receives_the_out_of_scope_fail_reason_naming_the_blocks_first_line_after_the_first_rewrote_an_unnamed_paragraph_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted pale green.\n"
+    unit = tmp_path / "unit.md"
+    reasons = []
+
+    def author(name, path, said):
+        reasons.append(said)
+        if len(reasons) == 1:
+            unit.write_text(original.replace("pale green", "bright red"))
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    run_cli(case.step, ["--change", "repaint the widget", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+            env={"VERI_SKILL_EDIT_BUDGET": "2"})
+
+    assert len(reasons) == 2 and "FAIL: the edit changed text outside the step's scope: The gadget is painted pale green." in reasons[1], reasons
