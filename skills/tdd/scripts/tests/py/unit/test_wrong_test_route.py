@@ -3622,7 +3622,7 @@ def test_3037_criterion_1_a_name_defined_only_in_an_untouched_test_file_routes_n
 
     code, out, err = route(run_cli, repo, ".tdd/develop-green.out")
 
-    assert not out.startswith("fixture"), err
+    assert (code, out) == (0, "repair %s\n" % OWN_ID), err
 
 
 def test_5531_a_wrong_test_naming_only_a_conftest_fixture_outside_the_own_test_file_repairs_the_own_case(
