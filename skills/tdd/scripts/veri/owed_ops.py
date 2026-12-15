@@ -21,6 +21,7 @@ DELETE_BRANCH = re.compile(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$")
 
 
 OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
+DONE_TAG = re.compile(r"veri-owed-done: tag (\S+) (\S+)$")
 
 
 def _replay_tag(name, sha, message):
@@ -77,6 +78,8 @@ def _drain(number, closed=False):
             moves.append((move.group(1), move.group(2)))
         elif owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
+        elif done_tag := DONE_TAG.match(line):
+            tags = [t for t in tags if t[:2] != done_tag.groups()]
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
     results = [_replay_ref(number, ref) for ref in pending]

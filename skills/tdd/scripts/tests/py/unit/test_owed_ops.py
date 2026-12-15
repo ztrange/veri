@@ -849,3 +849,21 @@ def test_prune_keeps_the_refs_of_an_issue_whose_state_is_empty_or_unexpected_and
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, out, pushes) == (3, "", [])
+
+
+def test_drain_5553_replays_nothing_for_an_owed_tag_a_trusted_done_answer_follows_and_removes_the_label(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        "veri-owed: tag v1.2 %s\nRelease v1.2\n" % sha, "veri-owed-done: tag v1.2 %s" % sha])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "", ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    replayed = [call for call in fake.calls if call.startswith(("git ls-remote", "git tag", "git push"))]
+    assert (code, replayed, seen["writes"]) == (0, [], [("unlabel", 77, "veri-owed")])
