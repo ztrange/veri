@@ -340,10 +340,14 @@ def rerecord_approved(ledger, approval, cases):
         write(sys.stderr, "tests-frozen.sh: HEAD does not hold %s" % ", ".join(gone))
         return 2
 
+    seen = {}
+
     def rewrite(_, record, name, case, __):
         if (name, case) not in chosen:
             return record
-        head = heads[(name, case)]
+        k = seen[(name, case)] = seen.get((name, case), -1) + 1
+        twins = case_identity.bodies_of(texts[name], case)
+        head = twins[min(k, len(twins) - 1)]
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
             name, case, case_identity.helper_digest(texts[name], head))
     snapshot = _snapshot(lines)
