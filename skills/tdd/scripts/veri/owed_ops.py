@@ -141,6 +141,9 @@ def main(argv):
     if argv == ["prune"]:
         return _prune()
     if len(argv) >= 3 and argv[0] == "record":
+        if not argv[1].isdigit():
+            sys.stderr.write(USAGE)
+            return 2
         words = {"tag": 3, "delete": 2}.get(argv[2], 1)
         operation, rest = " ".join(argv[2:2 + words]), argv[2 + words:]
         if rest:
