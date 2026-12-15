@@ -1,13 +1,12 @@
 ### 📊 Metrics — issue 5493
 
-Wall time for the issue: 261 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 6005 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 5 of 18 planned.
-Outcome: the run bailed — needs-user, a process failure.
+Steps done: 19 of 19 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5522.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $7.45 over 93 turns, in 5 sessions, on opus (estimate).
-The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
+Conductor own spending: $7.63 over 94 turns, in 5 sessions, on opus.
 Conductor context: first turn 85039 tokens, largest 141612 tokens
 Conductor context: first turn 85037 tokens, largest 118943 tokens
 Conductor context: first turn 85038 tokens, largest 123377 tokens
@@ -15,7 +14,7 @@ Conductor context: first turn 85039 tokens, largest 107086 tokens
 Conductor context: first turn 108976 tokens, largest 108976 tokens
 Conductor context: first turn 110941 tokens, largest 110941 tokens
 Conductor context: first turn 111523 tokens, largest 155645 tokens
-Conductor context: first turn 85037 tokens, largest 126930 tokens
+Conductor context: first turn 85037 tokens, largest 128307 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -110,22 +109,23 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 86 | $0.05 | 152209 |
 | 87 | $0.06 | 154867 |
 | 88 | $0.05 | 155645 |
-| 89 | $0.50 | 85037 |
-| 90 | $0.02 | 85268 |
-| 91 | $0.05 | 89690 |
-| 92 | $0.10 | 99736 |
-| 93 | $0.02 | 100074 |
+| 89 | $0.51 | 85037 |
+| 90 | $0.03 | 85268 |
+| 91 | $0.06 | 89690 |
+| 92 | $0.11 | 99736 |
+| 93 | $0.03 | 100074 |
 | 94 | $0.07 | 106041 |
-| 95 | $0.05 | 110215 |
+| 95 | $0.07 | 110215 |
 | 96 | $0.03 | 111026 |
-| 97 | $0.04 | 112896 |
-| 98 | $0.03 | 114208 |
-| 99 | $0.04 | 115756 |
+| 97 | $0.05 | 112896 |
+| 98 | $0.04 | 114208 |
+| 99 | $0.05 | 115756 |
 | 100 | $0.03 | 116167 |
-| 101 | $0.04 | 117988 |
+| 101 | $0.05 | 117988 |
 | 102 | $0.05 | 121024 |
-| 103 | $0.05 | 123909 |
-| 104 | $0.05 | 126930 |
+| 103 | $0.06 | 123909 |
+| 104 | $0.06 | 126930 |
+| 105 | $0.04 | 128307 |
 
 #### Conductor comments, by family
 
@@ -150,7 +150,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 86 | 6.51 |
+| between | 87 | 6.68 |
 | plan | 8 | 0.56 |
 | push | 2 | 0.11 |
 | preflight | 3 | 0.09 |
@@ -163,35 +163,42 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 10 | 0 | 0 | 0 | 101 | 81 | 10 | 20 | 10079 | 11920 | 497129 | 1.34 |
+| contradiction | 12 | 0 | 0 | 0 | 120 | 95 | 12 | 24 | 11906 | 13218 | 597719 | 1.61 |
 | plan | 2 | 1 | 1 | 0 | 32 | 28 | 3 | 6 | 3357 | 51050 | 85510 | 0.25 |
-| red | 11 | 5 | 0 | 0 | 606 | 159 | 64 | 126 | 21832 | 1415963 | 240872 | 0.96 |
-| green | 21 | 4 | 6 | 0 | 1964 | 306 | 130 | 260 | 39008 | 2973766 | 361608 | 2.08 |
-| refactor | 4 | 0 | 0 | 0 | 17 | 10 | 8 | 16 | 860 | 120751 | 78047 | 0.22 |
-| pin | 1 | 1 | 0 | 0 | 9 | 4 | 2 | 4 | 616 | 27482 | 16617 | 0.05 |
+| red | 29 | 13 | 0 | 0 | 1672 | 423 | 192 | 360 | 60587 | 4356562 | 684259 | 2.75 |
+| green | 47 | 12 | 11 | 0 | 3809 | 686 | 294 | 584 | 91395 | 6828331 | 908723 | 4.88 |
+| refactor | 13 | 1 | 0 | 0 | 181 | 77 | 49 | 90 | 10195 | 967645 | 277479 | 0.89 |
+| pin | 3 | 3 | 0 | 0 | 28 | 12 | 6 | 12 | 1810 | 83077 | 50627 | 0.15 |
 | exhausted | 1 | 0 | 0 | 0 | 9 | 7 | 2 | 4 | 692 | 26518 | 15926 | 0.10 |
 | red-contradicted | 1 | 0 | 0 | 0 | 27 | 13 | 4 | 8 | 1648 | 80201 | 20432 | 0.08 |
+| rebase | 4 | 2 | 0 | 0 | 883 | 112 | 56 | 110 | 14741 | 1861037 | 144644 | 0.70 |
+| diff | 4 | 2 | 0 | 0 | 306 | 28 | 19 | 34 | 3708 | 309105 | 70029 | 0.24 |
+| prose | 10 | 0 | 0 | 0 | 326 | 309 | 10 | 20 | 51818 | 180395 | 1088790 | 3.26 |
+| skill-edit | 2 | 0 | 0 | 0 | 25 | 21 | 7 | 14 | 2454 | 857086 | 285418 | 0.82 |
+| trace-rows | 2 | 0 | 0 | 0 | 19 | 15 | 9 | 16 | 1757 | 136287 | 36984 | 0.12 |
+| test-quality | 1 | 0 | 0 | 0 | 14 | 12 | 3 | 6 | 1660 | 49445 | 24932 | 0.08 |
+| branch | 1 | 1 | 0 | 0 | 62 | 10 | 4 | 8 | 1214 | 69271 | 18490 | 0.07 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| green | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
+| green | 11 | 11 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 18 | 11 | 7 | 0 | 1386 | 227 | 90 | 180 | 28360 | 2007426 | 310415 | 1.26 |
-| developer | claude-sonnet-5-5 | 13 | 0 | 0 | 0 | 432 | 169 | 71 | 140 | 22943 | 1595557 | 290170 | 1.11 |
-| developer | claude-opus-5-5 | 10 | 0 | 0 | 0 | 846 | 131 | 52 | 104 | 16710 | 1092748 | 218427 | 1.36 |
+| verifier | claude-sonnet-5-5 | 49 | 35 | 12 | 0 | 3759 | 546 | 240 | 476 | 71574 | 5094147 | 880523 | 3.43 |
+| developer | claude-sonnet-5-5 | 39 | 0 | 0 | 0 | 1705 | 578 | 280 | 520 | 82694 | 6939336 | 974895 | 3.96 |
+| developer | claude-opus-5-5 | 20 | 0 | 0 | 0 | 1578 | 299 | 121 | 242 | 38496 | 2785046 | 482617 | 2.93 |
 
 #### Revise-green, by model
 
 | model | leaves | PASS | REJECT |
 | --- | ---: | ---: | ---: |
-| claude-opus-5-5 | 6 | 3 | 3 |
+| claude-opus-5-5 | 11 | 7 | 4 |
 
 #### Rework and waste, by phase
 
@@ -199,12 +206,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | contradiction | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 114 | 0.25 |
-| green | 3415 | 2.93 | 78 | 0.10 |
+| red | 0 | 0.00 | 23 | 0.09 |
+| green | 5138 | 5.44 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 9 | 0.05 |
 | exhausted | 0 | 0.00 | 0 | 0.00 |
-| red-contradicted | 0 | 0.00 | 27 | 0.08 |
+| red-contradicted | 0 | 0.00 | 0 | 0.00 |
+| rebase | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 0 | 0.00 |
+| prose | 0 | 0.00 | 0 | 0.00 |
+| skill-edit | 0 | 0.00 | 0 | 0.00 |
+| trace-rows | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -215,7 +229,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `owed-ops.sh record` with a malformed operation (an unknown verb, a missing or extra field, a `refs/veri/runs/` run that is not all digits) exits 2 naming it on stderr and makes no `gh` call ⟦criterion 3⟧ | 9 | 2 | 2 | 0 | 0 | 0 | 119 | 48 | 96 | 15295 | 1062183 | 159064 | 0.81 | unknown | 2/2 | 0/5 | nothing-left |  |  | full |
 | `owed-ops.sh record` on a well-formed operation exits 2 with one stderr line when `gh` gives no answer to the comment post or the label write ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 16 | 7 | 14 | 2434 | 135954 | 39144 | 0.14 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧ | 12 | 2 | 3 | 0 | 0 | 0 | 172 | 69 | 138 | 21984 | 1605194 | 214172 | 1.20 | unknown | 3/2 | 0/5 | nothing-left |  |  | full |
-| `owed-ops.sh drain` counts an owed `tag <name> <sha>` that origin already holds on the same `<sha>` as done: it pushes nothing and answers it with `veri-owed-done: tag <name> <sha>` ⟦criterion 1⟧ | 4 | 1 | 0 | 0 | 0 | 0 | 57 | 22 | 44 | 7383 | 484000 | 86369 | 0.34 | unknown | unknown | unknown | unknown |  |  | full |
+| `owed-ops.sh drain` counts an owed `tag <name> <sha>` that origin already holds on the same `<sha>` as done: it pushes nothing and answers it with `veri-owed-done: tag <name> <sha>` ⟦criterion 1⟧ | 11 | 3 | 1 | 0 | 0 | 0 | 129 | 62 | 122 | 17391 | 1340044 | 220618 | 0.95 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
+| Update the existing case `skills/tdd/scripts/tests/py/unit/test_owed_ops.py::test_drain_replays_an_unanswered_owed_tag_as_an_annotated_tag_with_the_comments_message_pushes_it_answers_it_and_removes_the_label` to give the empty `"git ls-remote": (0, "", "")` fake answer, so it holds both before and after the next step's change; every assertion kept, no production code edited ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 4 | 2 | 0 | 0 | 0 | 0 | 41 | 25 | 48 | 4872 | 484212 | 82709 | 0.30 | unknown | unknown | unknown | unknown |  |  | full |
+| `owed-ops.sh drain` treats an owed `tag <name> <sha>` that origin holds on another sha as a failed replay: no answer posted, the label kept, the issue and operation named on stderr, exit 1 ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 48 | 27 | 46 | 6889 | 483936 | 107013 | 0.38 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>` | 9 | 2 | 2 | 0 | 0 | 0 | 105 | 50 | 96 | 14576 | 1090042 | 162483 | 0.82 | unknown | 2/2 | 0/5 | nothing-left |  |  | full |
+| `owed-ops.sh drain` counts an owed `delete refs/heads/<branch>` whose branch origin no longer has as done: it answers it with `veri-owed-done: delete refs/heads/<branch>` and exits 0 | 2 | 1 | 0 | 0 | 0 | 0 | 21 | 12 | 22 | 3364 | 257169 | 41889 | 0.16 | unknown | unknown | unknown | unknown |  |  | pin |
+| With `CLAUDE_CODE_REMOTE=true` and origin refusing an issue's tag push, `stack-tag.sh` keeps the cut going: it records `veri-owed: tag <name> <sha>` on that issue (the comment's body holding the tag message), cuts and pushes the later owing issues' tags under the next names after it, and exits 0; outside a cloud session the refused push still exits 2 as the existing case `test_a_failed_tag_push_exits_2_naming_the_issue_deleting_that_local_tag_keeping_the_pushed_ones` pins ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 66 | 34 | 60 | 9161 | 785207 | 125806 | 0.48 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| The fake GitHub in `skills/tdd/scripts/tests/py/unit/test_stack_tag.py` answers the read of the issues labelled `veri-owed` (`gh api` on `repos/owner/repo/issues?labels=veri-owed&state=all&per_page=100&page=<k>`) with no issues, so the existing stack-tag cases keep their outcomes once stack-tag reads owed tags; a test-only change, no production change ⟦diff-checked⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 12 | 9 | 14 | 1699 | 122434 | 34969 | 0.12 | unknown | n/a | n/a | n/a |  |  | full |
+| `stack-tag.sh` names its next `vN.M` past every tag recorded owed on an issue labelled `veri-owed` (read through `gh api` on `repos/<repo>/issues?labels=veri-owed&state=all&per_page=100&page=<k>` and each listed issue's comments) whose owed `tag <name> <sha>` no later `veri-owed-done:` comment answers, as well as past origin's tags, so no name is used twice ⟦criterion 1⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 107 | 40 | 80 | 15253 | 958933 | 153202 | 0.73 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of the merged branch on origin (origin still listing it) is recorded owed as `veri-owed: delete refs/heads/<branch>` on the run's issue and is not counted among the merge's failures; outside a cloud session it is still the `branch delete` failure the existing cases pin ⟦criterion 2⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 127 | 50 | 100 | 16663 | 1322757 | 190976 | 0.95 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the merge's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 54 | 26 | 52 | 7680 | 610915 | 120464 | 0.44 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of the run's branch on origin (origin still listing it) is recorded owed as `veri-owed: delete refs/heads/<branch>` on the run's issue and is not counted among the join's failures; outside a cloud session it is still the `branch delete` failure the existing cases pin ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 30 | 13 | 24 | 4699 | 326784 | 48506 | 0.20 | unknown | unknown | unknown | unknown |  |  | pin |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the join's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 89 | 45 | 82 | 13378 | 1005866 | 139356 | 0.58 | unknown | unknown | 1/5 | nothing-structural |  |  | full |
+| `skills/vmerge/SKILL.md`: steps 6 (*Tag*) and 8 (*Clean up*) say that with `CLAUDE_CODE_REMOTE=true` a refused tag push or branch delete is recorded with `$S/owed-ops.sh record <issue> <operation>` (a tag with its message) and reported with the merge as owed, drained by `owed-ops.sh drain` on a machine with full push rights, never as a merge that failed ⟦skill-edit⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 99 | 44 | 88 | 13538 | 1612941 | 121927 | 0.60 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -227,6 +253,18 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `owed-ops.sh record <issue> <operation> <message-file>` posts the comment with the message file's text on the lines after its `veri-owed: <operation>` first line, so `drain` reads it as that operation's message ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.05 |
 | `owed-ops.sh record` with a malformed operation (an unknown verb, a missing or extra field, a `refs/veri/runs/` run that is not all digits) exits 2 naming it on stderr and makes no `gh` call ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.05 |
 | `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.05 |
+| `owed-ops.sh drain` counts an owed `tag <name> <sha>` that origin already holds on the same `<sha>` as done: it pushes nothing and answers it with `veri-owed-done: tag <name> <sha>` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.06 |
+| `owed-ops.sh drain` treats an owed `tag <name> <sha>` that origin holds on another sha as a failed replay: no answer posted, the label kept, the issue and operation named on stderr, exit 1 ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
+| `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>` | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.06 |
+| With `CLAUDE_CODE_REMOTE=true` and origin refusing an issue's tag push, `stack-tag.sh` keeps the cut going: it records `veri-owed: tag <name> <sha>` on that issue (the comment's body holding the tag message), cuts and pushes the later owing issues' tags under the next names after it, and exits 0; outside a cloud session the refused push still exits 2 as the existing case `test_a_failed_tag_push_exits_2_naming_the_issue_deleting_that_local_tag_keeping_the_pushed_ones` pins ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.06 |
+| `stack-tag.sh` names its next `vN.M` past every tag recorded owed on an issue labelled `veri-owed` (read through `gh api` on `repos/<repo>/issues?labels=veri-owed&state=all&per_page=100&page=<k>` and each listed issue's comments) whose owed `tag <name> <sha>` no later `veri-owed-done:` comment answers, as well as past origin's tags, so no name is used twice ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of the merged branch on origin (origin still listing it) is recorded owed as `veri-owed: delete refs/heads/<branch>` on the run's issue and is not counted among the merge's failures; outside a cloud session it is still the `branch delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the merge's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.07 |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the join's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 128 | 0.25 |
+
+#### Structural pass
+
+Stopped: nothing-structural
 
 #### Refactor totals
 
@@ -236,33 +274,42 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `owed-ops.sh record <issue> <operation> <message-file>` posts the comment with the message file's text on the lines after its `veri-owed: <operation>` first line, so `drain` reads it as that operation's message ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `owed-ops.sh record` with a malformed operation (an unknown verb, a missing or extra field, a `refs/veri/runs/` run that is not all digits) exits 2 naming it on stderr and makes no `gh` call ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 4 | 0 | 4 | nothing-left 4 |
+| `owed-ops.sh drain` counts an owed `tag <name> <sha>` that origin already holds on the same `<sha>` as done: it pushes nothing and answers it with `veri-owed-done: tag <name> <sha>` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `owed-ops.sh drain` treats an owed `tag <name> <sha>` that origin holds on another sha as a failed replay: no answer posted, the label kept, the issue and operation named on stderr, exit 1 ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>` | 1 | 0 | 1 | nothing-left 1 |
+| With `CLAUDE_CODE_REMOTE=true` and origin refusing an issue's tag push, `stack-tag.sh` keeps the cut going: it records `veri-owed: tag <name> <sha>` on that issue (the comment's body holding the tag message), cuts and pushes the later owing issues' tags under the next names after it, and exits 0; outside a cloud session the refused push still exits 2 as the existing case `test_a_failed_tag_push_exits_2_naming_the_issue_deleting_that_local_tag_keeping_the_pushed_ones` pins ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `stack-tag.sh` names its next `vN.M` past every tag recorded owed on an issue labelled `veri-owed` (read through `gh api` on `repos/<repo>/issues?labels=veri-owed&state=all&per_page=100&page=<k>` and each listed issue's comments) whose owed `tag <name> <sha>` no later `veri-owed-done:` comment answers, as well as past origin's tags, so no name is used twice ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of the merged branch on origin (origin still listing it) is recorded owed as `veri-owed: delete refs/heads/<branch>` on the run's issue and is not counted among the merge's failures; outside a cloud session it is still the `branch delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the merge's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_join.py`'s refused delete of origin's `refs/veri/runs/<n>` is recorded owed as `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` and is not counted among the join's failures; outside a cloud session it is still the `run records delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | 1 | 0 | nothing-structural 1 |
+| issue | 13 | ? | ? | nothing-left 11, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 10 | 9 | 13 | 9 | 9 | 9 | 10 | 9 | 9 | 0 | 10 | 9 | 0 | 10 | 10 | 9 | 10 | 10 | 10 | 10 | 9 | 0 | 10 | 9 | 0 | 9 | 10 | 10 | 9 | 10 | 0 | 10 | 10 | 0 | 10 | 10 | 11 | 10 | 11 | 10 | 11 |
-| fast | 78 | 75 | 0 | 61 | 65 | 0 | 70 | 85 | 0 | 67 | 72 | 0 | 68 | 67 | 0 | 65 | 69 | 0 | 64 | 75 | 0 | 66 | 78 | 0 | 68 | 44 | 0 | 46 | 46 | 49 |  |  |  |  |  |  |  |  |  |  |  |
-| target | 4 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 10 | 9 | 13 | 9 | 9 | 9 | 10 | 9 | 9 | 0 | 10 | 9 | 0 | 10 | 10 | 9 | 10 | 10 | 10 | 10 | 9 | 0 | 10 | 9 | 0 | 9 | 10 | 10 | 9 | 10 | 0 | 10 | 10 | 0 | 10 | 10 | 11 | 10 | 11 | 10 | 11 | 8 | 53 | 9 | 9 | 57 | 9 | 9 | 0 | 9 | 7 | 8 | 7 | 0 | 9 | 10 | 10 | 10 | 9 | 9 | 9 | 9 | 9 | 278 | 8 | 8 | 9 | 9 | 8 | 3 | 2 | 8 | 9 | 9 | 9 | 0 | 8 | 9 | 0 | 9 | 15 | 19 | 13 | 11 | 15 | 0 | 9 | 10 | 10 | 16 | 9 | 10 | 10 | 15 | 16 | 15 | 13 | 11 | 10 | 8 | 13 |
+| fast | 78 | 75 | 0 | 61 | 65 | 0 | 70 | 85 | 0 | 67 | 72 | 0 | 68 | 67 | 0 | 65 | 69 | 0 | 64 | 75 | 0 | 66 | 78 | 0 | 68 | 44 | 0 | 46 | 46 | 49 | 43 | 85 | 39 | 47 | 0 | 46 | 48 | 0 | 40 | 40 | 42 | 0 | 43 | 41 | 0 | 43 | 46 | 0 | 40 | 41 | 0 | 42 | 43 | 0 | 36 | 38 | 38 | 38 | 0 | 38 | 42 | 0 | 39 | 42 | 0 | 41 | 42 | 0 | 39 | 42 | 0 | 42 | 51 | 0 | 47 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 4 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 2 | 3 | 2 | 4 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 41 | 299 | 43 | 314 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 635 |
-| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 412 |
+| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 734 |
+| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 471 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 79 |
-| push | 15 | 15 | 0 | 0 | 0 | 0 | 26 |
+| push | 40 | 40 | 0 | 0 | 0 | 0 | 82 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 4 | 0 | 0 | 0 | 4 | 0 | 1 |
-| refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 72 |
+| rebase | 12 | 0 | 3 | 2 | 7 | 0 | 5 |
+| refactor-loop | 12 | 12 | 0 | 0 | 0 | 0 | 349 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 300 | 602 | 112769 | 13425890 | 1677030 | 12.53 (estimate) |
+| total | 764 | 1488 | 300790 | 26345981 | 4776575 | 23.64 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -276,15 +323,23 @@ Not counted: the CI wait after readying and `pr-finish.sh`, which run after this
 | `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧ | 1 | revise | 4 | The target test and the fast and changed tiers are green. Four additions in owed_ops.py survived both mutation probes, so no test requires them and they should be removed: |
 | `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧ | 1 | revise | 4 | The target test, `make unit` and the covering test files are all green, and the tag replay is genuine. `git.git("tag", "-a", "-m", message, name, sha, capture_output=True, text=True)` in `skills/tdd/scripts/veri/owed_ops.py` (`_replay_tag`) is unrequired. Removing `capture_output=True, text=True` left both the `changed` run and `make unit` green, so drop those two arguments. |
 | `owed-ops.sh drain` replays an unanswered owed `tag <name> <sha>` by creating the annotated tag `<name>` on `<sha>` with the message the owed comment's body holds after its first line, pushing it to origin, answering it with `veri-owed-done: tag <name> <sha>` and removing the label once none is left ⟦criterion 1⟧ | 1 | revise | 4 | The `"-a"` argument in `git.git("tag", "-a", "-m", message, name, sha)` in `_replay_tag` (`skills/tdd/scripts/veri/owed_ops.py`) is a survivor: removing it left both the changed tier and `make unit` green, so no test requires it. Remove it. |
+| `owed-ops.sh drain` counts an owed `tag <name> <sha>` that origin already holds on the same `<sha>` as done: it pushes nothing and answers it with `veri-owed-done: tag <name> <sha>` ⟦criterion 1⟧ | 1 | revise | 4 | In `skills/tdd/scripts/veri/owed_ops.py` `_replay_tag`, the extra `"refs/tags/%s^{}" % name` argument to `git.network("ls-remote", ...)` is not required by any test. Removing it left the changed run and `make unit` both green (both probes exited 1), so remove that argument or have a test pin it. |
+| `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>` | 1 | revise | 4 | The target test passes (22 passed) and `make unit` passes (11622). Two parts of the new `refs/heads/` delete branch in `owed_ops.py` survive mutation in both tiers, so no test requires them. Remove or reduce each so that no test is left uncovered. (1) The `done.returncode == 0` check, which leaves every test green when replaced with `True`. (2) The `" ".join((done.stderr or "").split())` refusal-text expression, which leaves every test green when replaced with `""`. |
+| `owed-ops.sh drain` replays an unanswered owed `delete refs/heads/<branch>` by deleting that branch on origin and answering it with `veri-owed-done: delete refs/heads/<branch>` | 1 | revise | 4 | The target test, `make unit` (11622 passed) and the changed tier (44 passed) are all green. `discarded-exit.sh` exited 0 and the diff adds no comments. One survivor: the `\|refs/heads/\S+` alternative in the `DONE` regex in `skills/tdd/scripts/veri/owed_ops.py`. Narrowing it to `veri-owed-done: delete (refs/veri/runs/\d+)$` stayed green under both `mutation-probe.sh` runs, the changed tier and `make unit`. Remove that alternative from `DONE`. |
+| `stack-tag.sh` names its next `vN.M` past every tag recorded owed on an issue labelled `veri-owed` (read through `gh api` on `repos/<repo>/issues?labels=veri-owed&state=all&per_page=100&page=<k>` and each listed issue's comments) whose owed `tag <name> <sha>` no later `veri-owed-done:` comment answers, as well as past origin's tags, so no name is used twice ⟦criterion 1⟧ | 1 | revise | 4 | Production code that no test requires, ask for its removal: |
+| With `CLAUDE_CODE_REMOTE=true`, `queued_merge_cleanup.py`'s refused delete of the merged branch on origin (origin still listing it) is recorded owed as `veri-owed: delete refs/heads/<branch>` on the run's issue and is not counted among the merge's failures; outside a cloud session it is still the `branch delete` failure the existing cases pin ⟦criterion 2⟧ | 1 | revise | 2 | The `changed` run is red: 219 passed and 1 failed, in `unit/test_index_names_match_use.py`, which flags `owed_ops.LABEL` and `owed_ops.OWED_TAG` as unlisted in `veri/README.md`. It fails alone too, and I couldn't tie it to this diff or rule it out. The `issue and` guard in `queued_merge_common.delete_branch` looks unrequired, since removing it left a run showing 198 passed, but the fast re-probe wasn't run. Target test and `make unit` were green. |
 
-Green rejects by route: revise 6
-Green rejects by check: 4 6, unnamed 0
+Green rejects by route: revise 11
+Green rejects by check: 2 1, 4 10, unnamed 0
 
 #### Launch cost, by role
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 10 | 497129 | 11920 | 20 |
-| verifier | claude-sonnet-5-5 | 18 | 248570 | 204877 | 36 |
-| developer | claude-sonnet-5-5 | 16 | 275225 | 95520 | 32 |
-| developer | claude-opus-5-5 | 7 | 133479 | 23684 | 14 |
+| grader | claude-sonnet-5-5 | 22 | 1686509 | 193613 | 44 |
+| verifier | claude-sonnet-5-5 | 49 | 689974 | 459480 | 98 |
+| developer | claude-sonnet-5-5 | 47 | 822545 | 268186 | 94 |
+| developer | claude-opus-5-5 | 12 | 243169 | 29589 | 24 |
+| author | claude-sonnet-5-5 | 2 | 278469 | 11902 | 4 |
+
+Gradings: 5, PASS 3, REJECT 2, cost $2.41, efforts default
