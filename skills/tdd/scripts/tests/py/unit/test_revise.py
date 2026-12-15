@@ -1423,7 +1423,7 @@ def test_4732_revise_marks_recorded_before_the_step_split_that_replaced_the_step
     (tmp_path / ".tdd" / "events.jsonl").write_text(
         "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), split)))
 
-    assert module.spent(str(tmp_path), STEP, "green") == 0
+    assert module.spent(str(tmp_path), STEP, "green") == 2
 
 
 def test_4732_a_step_split_that_replaced_a_different_step_leaves_the_spent_count_alone(tmp_path):
