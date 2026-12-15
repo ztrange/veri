@@ -1,8 +1,8 @@
 ### 📊 Metrics — issue 5553
 
-Wall time for the issue: 313 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1566 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 12 of 12 planned.
+Steps done: 13 of 13 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5571.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own closing accounting with them, which this log carries.
@@ -14,16 +14,16 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | contradiction | 3 | 0 | 0 | 0 | 18 | 12 | 3 | 6 | 1326 | 2852 | 282422 | 0.72 |
 | plan | 1 | 1 | 0 | 0 | 16 | 14 | 2 | 4 | 1920 | 45914 | 39038 | 0.12 |
-| red | 22 | 10 | 0 | 0 | 1627 | 298 | 131 | 250 | 41267 | 2763927 | 483896 | 2.12 |
-| green | 21 | 9 | 1 | 0 | 1404 | 188 | 103 | 192 | 26105 | 1940475 | 383237 | 1.50 |
-| refactor | 9 | 0 | 0 | 0 | 39 | 19 | 22 | 44 | 2105 | 362180 | 169492 | 0.48 |
+| red | 24 | 11 | 0 | 0 | 1754 | 315 | 137 | 262 | 43634 | 2868394 | 521926 | 2.25 |
+| green | 23 | 10 | 1 | 0 | 1546 | 206 | 115 | 216 | 28687 | 2189857 | 421508 | 1.64 |
+| refactor | 10 | 0 | 0 | 0 | 43 | 21 | 24 | 48 | 2292 | 385647 | 193657 | 0.55 |
 | diff | 4 | 2 | 0 | 0 | 312 | 26 | 15 | 28 | 3654 | 232010 | 63229 | 0.22 |
 | prose | 5 | 0 | 0 | 0 | 202 | 193 | 5 | 10 | 31963 | 163347 | 811217 | 2.36 |
 | skill-edit | 2 | 0 | 0 | 0 | 26 | 21 | 11 | 20 | 2474 | 2124754 | 525844 | 1.55 |
 | trace-rows | 2 | 0 | 0 | 0 | 12 | 8 | 6 | 12 | 1064 | 83634 | 26767 | 0.09 |
 | rebase | 2 | 1 | 0 | 0 | 428 | 20 | 11 | 22 | 2517 | 189305 | 58921 | 0.19 |
 | test-quality | 2 | 0 | 0 | 0 | 23 | 18 | 7 | 12 | 2143 | 119335 | 61737 | 0.19 |
-| branch | 1 | 1 | 0 | 0 | 70 | 12 | 4 | 8 | 1690 | 79867 | 24655 | 0.09 |
+| branch | 2 | 2 | 0 | 0 | 168 | 28 | 11 | 22 | 3625 | 242694 | 51099 | 0.19 |
 
 #### REJECT outcomes
 
@@ -35,8 +35,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 27 | 24 | 1 | 0 | 2216 | 255 | 123 | 244 | 33514 | 2380448 | 534251 | 1.91 |
-| developer | claude-sonnet-5-5 | 30 | 0 | 0 | 0 | 1315 | 243 | 139 | 252 | 35533 | 2598921 | 635522 | 2.20 |
+| verifier | claude-sonnet-5-5 | 30 | 27 | 1 | 0 | 2450 | 291 | 140 | 278 | 38216 | 2741762 | 598201 | 2.15 |
+| developer | claude-sonnet-5-5 | 33 | 0 | 0 | 0 | 1452 | 260 | 149 | 272 | 37902 | 2777750 | 698482 | 2.40 |
 | developer | claude-opus-5-5 | 7 | 0 | 0 | 0 | 400 | 105 | 39 | 76 | 13418 | 837278 | 141199 | 0.87 |
 
 #### Revise-green, by model
@@ -78,6 +78,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | In a cloud session, `delete_run_records` whose refused delete of `refs/heads/veri-runs/<n>` is recorded owed by a comment that posts but whose label call gets no answer reports it recorded, unlabelled on one line, appends a failure and returns rather than raising, so the merge cleanup goes on to remove the worktree and release the lock ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 44 | 29 | 48 | 6597 | 504293 | 105242 | 0.38 | 357 | unknown | 0/5 | nothing-left |  |  | full |
 | `skills/tdd/SCRIPTS.md`'s `owed-ops.sh` entry names all three verbs, `drain`, `prune` and `record <issue> <operation> [<message-file>]`, prints that usage line, and says `record` exits 2 with the usage line on a non-numeric issue or a missing message file ⟦skill-edit⟧ ⟦criterion 3⟧ | 4 | 1 | 0 | 0 | 0 | 0 | 38 | 18 | 34 | 4660 | 308640 | 120658 | 0.38 | 261 | unknown | unknown | unknown |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_owed_ops.py::test_drain_5553_replays_an_owed_tag_line_with_no_message_lines_with_an_empty_message_and_answers_it: the criterion is an empty message, but the case only checks the tag name and sha arguments, so a drain tagging with a junk message would still pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 15 | 8 | 16 | 1980 | 137875 | 32092 | 0.11 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_shim_usage_matches_module.py — FAILED test_a_shims_usage_header_and_its_modules_usage_name_the_same_invocations - AssertionError: owed-ops.sh: the shim usage header and the module USAGE name different invocations ⟦ci-repair⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 37 | 20 | 40 | 5136 | 377316 | 100466 | 0.34 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -94,6 +95,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | In a cloud session, `delete_run_records` whose refused delete of `refs/veri/runs/<n>` is answered by `owed_ops.record` with a non-zero exit appends `run records delete` with one failure line naming the exit, as `delete_branch` does ⟦criterion 5⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.06 |
 | `owed-ops.sh record` whose owed comment posts but whose label calls get no answer from GitHub prints one stderr line saying the operation on #<n> is recorded, unlabelled, and exits 2 with no traceback ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 3 | 0.05 |
 | In a cloud session, `delete_run_records` whose refused delete of `refs/heads/veri-runs/<n>` is recorded owed by a comment that posts but whose label call gets no answer reports it recorded, unlabelled on one line, appends a failure and returns rather than raising, so the merge cleanup goes on to remove the worktree and release the lock ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.06 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_shim_usage_matches_module.py — FAILED test_a_shims_usage_header_and_its_modules_usage_name_the_same_invocations - AssertionError: owed-ops.sh: the shim usage header and the module USAGE name different invocations ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
 
 #### Structural pass
 
@@ -112,16 +114,17 @@ Stopped: nothing-structural
 | In a cloud session, `delete_run_records` whose refused delete of `refs/veri/runs/<n>` is answered by `owed_ops.record` with a non-zero exit appends `run records delete` with one failure line naming the exit, as `delete_branch` does ⟦criterion 5⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `owed-ops.sh record` whose owed comment posts but whose label calls get no answer from GitHub prints one stderr line saying the operation on #<n> is recorded, unlabelled, and exits 2 with no traceback ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
 | In a cloud session, `delete_run_records` whose refused delete of `refs/heads/veri-runs/<n>` is recorded owed by a comment that posts but whose label call gets no answer reports it recorded, unlabelled on one line, appends a failure and returns rather than raising, so the merge cleanup goes on to remove the worktree and release the lock ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 10 | ? | ? | nothing-left 9, nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_shim_usage_matches_module.py — FAILED test_a_shims_usage_header_and_its_modules_usage_name_the_same_invocations - AssertionError: owed-ops.sh: the shim usage header and the module USAGE name different invocations ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 11 | ? | ? | nothing-left 10, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 133 | 64 | 139 | 18 | 18 | 0 | 9 | 12 | 0 | 7 | 10 | 13 | 10 | 13 | 12 | 52 | 57 | 44 | 15 | 11 | 11 | 12 | 7 | 7 | 10 | 10 | 10 | 8 | 53 | 55 | 9 | 44 | 19 | 12 | 3 | 8 | 9 | 10 | 9 | 10 | 11 | 15 | 0 | 3 |
-| fast | 129 | 97 | 0 | 45 | 47 | 0 | 51 | 91 | 0 | 57 | 76 | 54 | 0 | 53 | 0 | 52 | 0 | 50 | 45 | 0 | 66 | 49 | 0 | 73 | 50 | 0 | 49 | 53 | 0 | 84 | 48 | 0 | 48 |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 2 | 41 | 3 | 11 | 3 | 4 | 7 | 3 | 4 | 0 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 46 | 329 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 133 | 64 | 139 | 18 | 18 | 0 | 9 | 12 | 0 | 7 | 10 | 13 | 10 | 13 | 12 | 52 | 57 | 44 | 15 | 11 | 11 | 12 | 7 | 7 | 10 | 10 | 10 | 8 | 53 | 55 | 9 | 44 | 19 | 12 | 3 | 8 | 9 | 10 | 9 | 10 | 11 | 15 | 0 | 3 | 50 | 7 | 6 | 4 | 5 |
+| fast | 129 | 97 | 0 | 45 | 47 | 0 | 51 | 91 | 0 | 57 | 76 | 54 | 0 | 53 | 0 | 52 | 0 | 50 | 45 | 0 | 66 | 49 | 0 | 73 | 50 | 0 | 49 | 53 | 0 | 84 | 48 | 0 | 48 | 46 | 47 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 2 | 41 | 3 | 11 | 3 | 4 | 7 | 3 | 4 | 0 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 46 | 329 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -130,16 +133,18 @@ Stopped: nothing-structural
 | preflight | 4 | 4 | 0 | 0 | 0 | 0 | 377 |
 | baseline | 4 | 4 | 0 | 0 | 0 | 0 | 255 |
 | plan | 2 | 2 | 0 | 0 | 0 | 0 | 156 |
-| push | 25 | 25 | 0 | 0 | 0 | 0 | 52 |
-| rebase | 10 | 0 | 2 | 1 | 7 | 0 | 2 |
+| push | 28 | 28 | 0 | 0 | 0 | 0 | 59 |
+| rebase | 11 | 0 | 2 | 1 | 8 | 0 | 3 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 175 |
+| refactor-loop | 10 | 10 | 0 | 0 | 0 | 0 | 196 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 721 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 386 | 740 | 144242 | 15828229 | 3171303 | 13.62 |
+| total | 413 | 794 | 151313 | 16368372 | 3298213 | 14.06 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -157,8 +162,8 @@ Green rejects by check: 4 1, unnamed 0
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
 | grader | claude-sonnet-5-5 | 8 | 1093639 | 166199 | 16 |
-| verifier | claude-sonnet-5-5 | 27 | 423285 | 177185 | 54 |
-| developer | claude-sonnet-5-5 | 33 | 542089 | 196482 | 66 |
+| verifier | claude-sonnet-5-5 | 30 | 470078 | 194142 | 60 |
+| developer | claude-sonnet-5-5 | 36 | 598098 | 208390 | 72 |
 | developer | claude-opus-5-5 | 3 | 60402 | 5905 | 6 |
 | author | claude-sonnet-5-5 | 2 | 521084 | 5951 | 4 |
 
