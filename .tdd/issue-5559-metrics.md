@@ -1,8 +1,8 @@
 ### 📊 Metrics — issue 5559
 
-Wall time for the issue: 5432 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 7336 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 7 of 7 planned.
+Steps done: 8 of 8 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5570.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own closing accounting with them, which this log carries.
@@ -15,15 +15,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | contradiction | 3 | 0 | 0 | 0 | 19 | 14 | 3 | 6 | 2119 | 2852 | 21117 | 0.07 |
 | plan | 2 | 1 | 1 | 0 | 37 | 31 | 8 | 16 | 4018 | 288361 | 82492 | 0.28 |
 | diff | 2 | 1 | 0 | 0 | 180 | 13 | 10 | 18 | 1847 | 155703 | 30975 | 0.11 |
-| red | 14 | 6 | 0 | 0 | 978 | 205 | 90 | 170 | 28546 | 1901777 | 312879 | 1.36 |
-| green | 16 | 4 | 3 | 0 | 1511 | 233 | 102 | 192 | 30298 | 2187912 | 283244 | 1.52 |
-| refactor | 4 | 0 | 0 | 0 | 21 | 12 | 9 | 16 | 1618 | 120156 | 79704 | 0.23 |
+| red | 16 | 7 | 0 | 0 | 1079 | 229 | 99 | 188 | 31913 | 2082595 | 353738 | 1.51 |
+| green | 19 | 6 | 3 | 0 | 1814 | 276 | 125 | 234 | 36493 | 2696329 | 335838 | 1.77 |
+| refactor | 5 | 0 | 0 | 0 | 24 | 14 | 11 | 20 | 1783 | 149928 | 98020 | 0.28 |
 | pin | 1 | 1 | 0 | 0 | 24 | 4 | 2 | 4 | 589 | 27948 | 17061 | 0.05 |
 | prose | 4 | 0 | 0 | 0 | 47 | 40 | 4 | 8 | 6507 | 15421 | 41306 | 0.17 |
 | skill-edit | 1 | 0 | 0 | 0 | 10 | 8 | 3 | 6 | 1056 | 60214 | 30780 | 0.09 |
 | trace-rows | 1 | 0 | 0 | 0 | 5 | 3 | 2 | 4 | 383 | 23799 | 13495 | 0.04 |
 | test-quality | 1 | 0 | 0 | 0 | 9 | 6 | 4 | 6 | 773 | 51066 | 19526 | 0.06 |
-| branch | 1 | 1 | 0 | 0 | 69 | 10 | 5 | 10 | 1380 | 101196 | 22128 | 0.08 |
+| branch | 2 | 2 | 0 | 0 | 140 | 20 | 10 | 20 | 2683 | 202454 | 44421 | 0.16 |
 
 #### REJECT outcomes
 
@@ -36,8 +36,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 19 | 14 | 4 | 0 | 1309 | 222 | 95 | 186 | 28305 | 2088047 | 363289 | 1.40 |
-| developer | claude-sonnet-5-5 | 16 | 0 | 0 | 0 | 950 | 157 | 87 | 156 | 23600 | 1686946 | 325084 | 1.22 |
+| verifier | claude-sonnet-5-5 | 23 | 18 | 4 | 0 | 1683 | 268 | 117 | 230 | 34679 | 2567947 | 430674 | 1.68 |
+| developer | claude-sonnet-5-5 | 19 | 0 | 0 | 0 | 1054 | 190 | 104 | 186 | 28256 | 2027311 | 391761 | 1.47 |
 | developer | claude-opus-5-5 | 7 | 0 | 0 | 0 | 575 | 138 | 50 | 94 | 17547 | 1082925 | 173131 | 1.11 |
 
 #### Revise-green, by model
@@ -74,6 +74,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `delete-run-records.sh <worktree> <branch>` run for a run's branch `tdd/<n>-<slug>` in a session with `CLAUDE_CODE_REMOTE=true` while origin accepts the `refs/veri/runs/<n>` delete records nothing owed and exits 0; a small case, the `git` and `gh` boundaries faked in-process ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 16 | 8 | 14 | 2459 | 135329 | 38918 | 0.14 | unknown | unknown | unknown | unknown |  |  | pin |
 | `delete-run-records.sh <worktree> <branch>` given a branch that is not a run's `tdd/<n>-…` branch attempts no delete, records nothing owed and exits 3 (nothing to do); a small case, the `git` and `gh` boundaries faked in-process ⟦criterion 1⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 86 | 39 | 72 | 12257 | 816713 | 136425 | 0.65 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
 | `skills/vmerge/SKILL.md` step 8 (*Clean up*) says that for a run's branch `tdd/<n>-…` it also deletes origin's `refs/veri/runs/<n>` and `refs/heads/veri-runs/<n>` through `$S/delete-run-records.sh <worktree> <branch>`, and that in a session with `CLAUDE_CODE_REMOTE=true` a delete origin refuses, whatever the refusal's text, is recorded with `$S/owed-ops.sh record <n> delete <ref>` and reported with the merge as owed, never counted as done (requirement M<next>), the row added to `skills/vmerge/REQUIREMENTS.md` and the unit graded and signed in `skills/vmerge/GRADED` ⟦skill-edit⟧ ⟦criterion 1⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 6 | 4 | 6 | 773 | 51066 | 19526 | 0.06 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_missing_argument_cli.py — FAILED test_a_script_requiring_a_positional_argument_exits_2_with_a_usage_line_when_called_with_none[delete-run-records.sh] - AssertionError: delete-run-records.sh: no usage line on stderr: 'delete-run-records.sh: ValueError: not enough values to unpack (expected 2, got 0) (at delete_run_records.py:12)'; and skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_every_module_is_in_exactly_one_group_of_the_index - AssertionError: modules in no group of veri/README.md ⟦ci-repair⟧ ⟦criterion 1⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 69 | 34 | 64 | 9727 | 719007 | 111769 | 0.45 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -85,6 +86,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `delete-run-records.sh <worktree> <branch>`, driving `queued_merge_common.delete_run_records`, run for a run's branch `tdd/<n>-<slug>` in a session with `CLAUDE_CODE_REMOTE=true` while origin refuses `git push origin --delete refs/veri/runs/<n>` with the proxy's actual refusal (exit 1, stderr the issue's six lines from `fatal: --negotiate-only needs one or more --negotiation-tip=*` to `Everything up-to-date`, naming no `remote ref does not exist`), records `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` with the `veri-owed` label, names that delete as owed on stdout and exits 0, never reporting the ref deleted; a small case, the `git` and `gh` boundaries faked in-process, the CLI driven through `run_cli` ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
 | `delete-run-records.sh <worktree> <branch>` run for a run's branch `tdd/<n>-<slug>` with `CLAUDE_CODE_REMOTE` unset, while origin refuses the `refs/veri/runs/<n>` delete with the same proxy output, records nothing owed (no `veri-owed:` comment, no label) and exits 1, naming the failed run records delete on stderr; a small case, the `git` and `gh` boundaries faked in-process ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.06 |
 | `delete-run-records.sh <worktree> <branch>` given a branch that is not a run's `tdd/<n>-…` branch attempts no delete, records nothing owed and exits 3 (nothing to do); a small case, the `git` and `gh` boundaries faked in-process ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.06 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_missing_argument_cli.py — FAILED test_a_script_requiring_a_positional_argument_exits_2_with_a_usage_line_when_called_with_none[delete-run-records.sh] - AssertionError: delete-run-records.sh: no usage line on stderr: 'delete-run-records.sh: ValueError: not enough values to unpack (expected 2, got 0) (at delete_run_records.py:12)'; and skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_every_module_is_in_exactly_one_group_of_the_index - AssertionError: modules in no group of veri/README.md ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 3 | 0.05 |
 
 #### Structural pass
 
@@ -98,15 +100,16 @@ Stopped: nothing-structural
 | `delete-run-records.sh <worktree> <branch>`, driving `queued_merge_common.delete_run_records`, run for a run's branch `tdd/<n>-<slug>` in a session with `CLAUDE_CODE_REMOTE=true` while origin refuses `git push origin --delete refs/veri/runs/<n>` with the proxy's actual refusal (exit 1, stderr the issue's six lines from `fatal: --negotiate-only needs one or more --negotiation-tip=*` to `Everything up-to-date`, naming no `remote ref does not exist`), records `veri-owed: delete refs/veri/runs/<n>` on issue `<n>` with the `veri-owed` label, names that delete as owed on stdout and exits 0, never reporting the ref deleted; a small case, the `git` and `gh` boundaries faked in-process, the CLI driven through `run_cli` ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `delete-run-records.sh <worktree> <branch>` run for a run's branch `tdd/<n>-<slug>` with `CLAUDE_CODE_REMOTE` unset, while origin refuses the `refs/veri/runs/<n>` delete with the same proxy output, records nothing owed (no `veri-owed:` comment, no label) and exits 1, naming the failed run records delete on stderr; a small case, the `git` and `gh` boundaries faked in-process ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `delete-run-records.sh <worktree> <branch>` given a branch that is not a run's `tdd/<n>-…` branch attempts no delete, records nothing owed and exits 3 (nothing to do); a small case, the `git` and `gh` boundaries faked in-process ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 5 | ? | ? | nothing-left 4, nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_missing_argument_cli.py — FAILED test_a_script_requiring_a_positional_argument_exits_2_with_a_usage_line_when_called_with_none[delete-run-records.sh] - AssertionError: delete-run-records.sh: no usage line on stderr: 'delete-run-records.sh: ValueError: not enough values to unpack (expected 2, got 0) (at delete_run_records.py:12)'; and skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_every_module_is_in_exactly_one_group_of_the_index - AssertionError: modules in no group of veri/README.md ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 6 | ? | ? | nothing-left 5, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 50 | 46 | 84 | 77 | 96 | 62 | 131 | 0 | 48 | 52 | 0 | 51 | 87 | 0 | 50 | 95 | 0 | 63 | 89 | 0 | 50 | 86 | 0 | 43 | 48 | 51 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 44 | 14 | 8 | 34 | 9 | 9 | 18 | 92 | 14 | 63 | 48 | 12 | 49 | 17 | 60 | 52 | 59 | 15 | 16 | 20 | 15 | 14 | 12 | 0 | 13 | 17 | 18 | 0 | 17 | 52 | 0 | 13 | 7 | 9 | 13 | 9 | 9 | 9 | 9 | 0 |
-| target | 42 | 3 | 6 | 43 | 3 | 6 | 18 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 50 | 46 | 84 | 77 | 96 | 62 | 131 | 0 | 48 | 52 | 0 | 51 | 87 | 0 | 50 | 95 | 0 | 63 | 89 | 0 | 50 | 86 | 0 | 43 | 48 | 51 | 0 | 43 | 48 | 51 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 44 | 14 | 8 | 34 | 9 | 9 | 18 | 92 | 14 | 63 | 48 | 12 | 49 | 17 | 60 | 52 | 59 | 15 | 16 | 20 | 15 | 14 | 12 | 0 | 13 | 17 | 18 | 0 | 17 | 52 | 0 | 13 | 7 | 9 | 13 | 9 | 9 | 9 | 9 | 0 | 7 | 8 | 6 | 9 | 6 |
+| target | 42 | 3 | 6 | 43 | 3 | 6 | 18 | 2 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -115,16 +118,18 @@ Stopped: nothing-structural
 | preflight | 4 | 4 | 0 | 0 | 0 | 0 | 277 |
 | baseline | 4 | 4 | 0 | 0 | 0 | 0 | 153 |
 | plan | 2 | 2 | 0 | 0 | 0 | 0 | 216 |
-| push | 15 | 15 | 0 | 0 | 0 | 0 | 34 |
-| rebase | 6 | 1 | 0 | 0 | 5 | 0 | 4 |
+| push | 18 | 18 | 0 | 0 | 0 | 0 | 40 |
+| rebase | 15 | 1 | 0 | 8 | 6 | 0 | 4 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 86 |
+| refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 103 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 663 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 259 | 490 | 88757 | 6665457 | 1069348 | 5.52 |
+| total | 298 | 564 | 99787 | 7485722 | 1203410 | 6.05 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -144,8 +149,8 @@ Green rejects by check: 4 3, unnamed 0
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
 | grader | claude-sonnet-5-5 | 7 | 62423 | 18273 | 14 |
-| verifier | claude-sonnet-5-5 | 19 | 295889 | 164508 | 38 |
-| developer | claude-sonnet-5-5 | 18 | 308753 | 101218 | 36 |
+| verifier | claude-sonnet-5-5 | 23 | 342889 | 205440 | 46 |
+| developer | claude-sonnet-5-5 | 21 | 359984 | 119080 | 42 |
 | developer | claude-opus-5-5 | 4 | 85303 | 5905 | 8 |
 | author | claude-sonnet-5-5 | 1 | 29920 | 0 | 2 |
 
