@@ -86,7 +86,7 @@ def verify(ctx, settled):
             f.write("skipped\n")
         return None
     launch_verdict("2", n, wt, settled, step, values)
-    fused.save_wait(wt, n, NAME, "verdict-red", values)
+    fused.save_wait(wt, n, NAME, "verdict-red", values, step)
     return "verdict-red"
 
 
