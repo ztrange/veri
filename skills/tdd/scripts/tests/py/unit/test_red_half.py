@@ -536,6 +536,17 @@ def test_5517_a_verdict_red_wait_record_red_half_left_for_one_step_is_not_resume
     assert (first, code) == (3, 3)
 
 
+def test_5517_a_develop_red_wait_record_red_half_left_for_one_step_is_not_resumed_by_the_next_step(red):
+    _pid(red, "111\nTue Nov 17 07:00:00 2026\n")
+    first = red(answers={("wait-leaf.sh", "develop-red"): (3, "")})[0]
+    (red.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] zero ⟦criterion 1⟧\n- [x] %s\n- [ ] two ⟦criterion 2⟧\n" % STEP)
+    code, out, err, fake = red(answers={("wait-leaf.sh", "develop-red"): (3, "")})
+
+    assert fake.launched() == ["develop-red"]
+    assert (first, code) == (3, 3)
+
+
 def test_4026_the_wait_record_names_the_conductor_by_the_pid_and_start_time_its_pid_file_held(red):
     _pid(red, "111\nTue Nov 17 07:00:00 2026\n")
     red(answers={("wait-leaf.sh", "develop-red"): (3, "")})
