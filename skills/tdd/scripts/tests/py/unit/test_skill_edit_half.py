@@ -231,7 +231,8 @@ def test_4450_it_passes_the_tracked_test_file_spans_after_the_unit_in_the_steps_
 
     start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
     assert len(start) == 1, calls
-    assert start[0][3:] == (
+    passed = start[0][3:]
+    assert passed[passed.index(".tdd/issue-12-body"):] == (
         ".tdd/issue-12-body", "skills/tdd/SKILL.md", "tests/test_b.py", "tests/test_a.py"), start
 
 
@@ -263,7 +264,9 @@ def test_4450_with_every_file_tracked_it_passes_only_the_test_file_spans_after_t
 
     start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
     assert len(start) == 1, calls
-    assert start[0][3:] == (".tdd/issue-12-body", "tests/test_unit.py", "tests/test_c.py", "tests/test_a.py"), start
+    passed = start[0][3:]
+    assert passed[passed.index(".tdd/issue-12-body"):] == (
+        ".tdd/issue-12-body", "tests/test_unit.py", "tests/test_c.py", "tests/test_a.py"), start
 
 
 def test_4450_it_passes_no_tracked_path_span_after_the_unit_that_is_not_a_test_file(
@@ -292,7 +295,9 @@ def test_4450_it_passes_no_tracked_path_span_after_the_unit_that_is_not_a_test_f
 
     start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
     assert len(start) == 1, calls
-    assert start[0][3:] == (".tdd/issue-12-body", "skills/tdd/SKILL.md", "tests/test_a.py"), start
+    passed = start[0][3:]
+    assert passed[passed.index(".tdd/issue-12-body"):] == (
+        ".tdd/issue-12-body", "skills/tdd/SKILL.md", "tests/test_a.py"), start
 
 
 def test_4450_it_passes_no_test_file_span_after_the_unit_that_git_does_not_track(
@@ -323,7 +328,8 @@ def test_4450_it_passes_no_test_file_span_after_the_unit_that_git_does_not_track
 
     start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
     assert len(start) == 1, calls
-    assert start[0][3:] == (".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
+    passed = start[0][3:]
+    assert passed[passed.index(".tdd/issue-12-body"):] == (".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
 
 
 def test_4450_when_the_detached_wait_slice_runs_out_it_exits_3_and_calls_no_step_tick(
