@@ -739,3 +739,30 @@ def test_prune_in_a_cloud_session_calls_neither_git_nor_gh_deletes_nothing_names
 
     assert (code, out, len(err.strip().splitlines()), ".github/workflows/owed-ops.yml" in err, fake.calls, reads) \
         == (2, "", 1, True, [], [])
+
+
+def test_prune_ignores_refs_outside_runs_and_attempts_never_reading_their_state_or_deleting_them(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    ours = ["refs/veri/runs/12"]
+    others = ["refs/heads/main", "refs/tags/v1.0", "refs/pull/5/head"]
+    listing = "".join("%040d\t%s\n" % (n, ref) for n, ref in enumerate(others + ours))
+    reads = []
+
+    def spy(number, field):
+        reads.append(str(number))
+        return "CLOSED"
+
+    monkeypatch.setattr(module.github, "gh_issue_view", spy)
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out.splitlines(), reads, [p.split()[4:] for p in pushes]) == (
+        0, ["pruned refs/veri/runs/12"], ["12"], [ours])
