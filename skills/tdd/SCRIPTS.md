@@ -1196,7 +1196,11 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   After a push that exits 0 on a `tdd/<n>-<slug>` branch it also replaces origin's `refs/veri/runs/<n>`, a commit on no
   branch holding only what a reader restores: the run's `.tdd/events.jsonl` lines for issue `<n>` and those naming no
   issue, `.tdd/issue-<n>-skill-commit` and `.tdd/issue-<n>-timeout` (each pin read from the worktree, else from the main
-  tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. What
+  tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. In a
+  session with `CLAUDE_CODE_REMOTE=true`, whose GitHub proxy refuses ref writes under `refs/veri/`, the same commit goes
+  instead to origin's branch `veri-runs/<n>`, with one `veri-owed: move refs/heads/veri-runs/<n> refs/veri/runs/<n>`
+  comment recorded on issue `<n>` per run (and the `veri-owed` label), and a reader (`metrics.sh`, `run-conductor.sh`)
+  finding no `refs/veri/runs/<n>` on origin reads that branch instead. What
   travels is redacted, the local files left byte-identical, in every string of each carried line (decoded JSON, nested
   values and keys included) and in each pin, in two layers. The first replaces the named spellings readably: the
   worktree and main clone roots `<repo>`, then the temp directories (`$TMPDIR`, the system's) `<tmp>`, then the home
