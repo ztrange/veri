@@ -3157,3 +3157,20 @@ def test_the_second_author_attempt_receives_the_out_of_scope_fail_reason_naming_
             env={"VERI_SKILL_EDIT_BUDGET": "2"})
 
     assert len(reasons) == 2 and "FAIL: the edit changed text outside the step's scope: The gadget is painted pale green." in reasons[1], reasons
+
+
+def test_an_author_attempt_removing_a_paragraph_holding_none_of_the_scope_spans_is_restored_and_the_step_exits_1_committing_nothing_5466(tmp_path, skill_edit, run_cli):
+    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text("The widget is painted a darker blue.\n")
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "darken the widget", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)
