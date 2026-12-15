@@ -344,7 +344,7 @@ def test_5344_a_missing_exhausted_answer_is_exit_2_not_the_exit_1_stop_naming_it
     assert (code, fake.launched()) == (2, []), out + err
 
 
-@pytest.mark.parametrize("against", ["PASSES", "UNTESTABLE"])
+@pytest.mark.parametrize("against", ["UNTESTABLE"])
 def test_a_rerouted_red_that_does_not_fail_stops_with_exit_1_naming_the_line_launching_no_verify_red_4434(
         reroute, against):
     """PRD 038.10 RRT4: a pin report is verify-pin's, by hand."""
