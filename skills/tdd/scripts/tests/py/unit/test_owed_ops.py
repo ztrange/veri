@@ -585,3 +585,23 @@ def test_record_given_the_operation_as_separate_unquoted_words_records_it_as_one
     assert ([code for code, out, err in results], [(n, b) for n, b in posted]) == (
         [0, 0], [(77, "veri-owed: delete refs/heads/feature-x\n"),
                  (77, "veri-owed: tag v1.2 %s\nRelease v1.2\n" % sha)])
+
+
+def test_prune_deletes_in_one_push_every_run_and_attempt_ref_of_a_closed_issue_prints_each_and_exits_0(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    refs = ["refs/veri/attempts/12/a", "refs/veri/runs/11", "refs/veri/runs/12"]
+    listing = "".join("%040d\t%s\n" % (n, ref) for n, ref in enumerate(refs))
+    monkeypatch.setattr(module.github, "gh_issue_view", lambda number, field: "CLOSED")
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, sorted(out.splitlines()), len(pushes), sorted(pushes[0].split()[4:]) if pushes else None) == (
+        0, sorted("pruned " + ref for ref in refs), 1, refs)
