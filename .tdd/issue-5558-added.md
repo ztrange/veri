@@ -1,1 +1,1 @@
-- [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_owed_ops_workflow.py ⟦suite-repair⟧ ⟦criterion 1⟧
+- [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_owed_ops_workflow.py ⟦suite-repair⟧ ⟦criterion 1⟧
