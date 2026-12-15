@@ -282,3 +282,22 @@ def test_check_earlier_exits_0_after_rerecord_approved_of_an_indented_function_h
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
 
     assert (approved, checked) == (0, (0, ""))
+
+
+JS_TWINS_FILE = "dup.test.ts"
+JS_TWINS = ('describe("a", () => {\n  it("dup", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n\n'
+            'describe("b", () => {\n  it("dup", () => {\n    expect(2 + 2).toBe(4);\n  });\n});\n')
+
+
+def test_rerecord_approved_writes_one_body_line_per_same_titled_twin_so_check_earlier_passes_5525(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, JS_TWINS_FILE, JS_TWINS)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    recorded = [line for line in record.read_text().splitlines() if "body:" in line]
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "ok", JS_TWINS_FILE + "::dup"],
+                   cwd=tmp_path)[0]
+    after = [line for line in record.read_text().splitlines() if "body:" in line]
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (code, after == recorded, checked) == (0, True, (0, ""))
