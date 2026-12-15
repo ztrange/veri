@@ -279,9 +279,9 @@ def _author_attempts(job, verdict, snapshot):
         graded, said = job.guard()
         if graded == 1:
             _restore_stray(tree, present, said)
-        old = before.get(file, b"").decode("utf-8", "surrogateescape")
-        new = _read_existing([file]).get(file, b"").decode("utf-8", "surrogateescape")
-        stray = _outside_scope(job, old, new)
+        snapshots = ({file: before.get(file, b"")}, _read_existing([file]))
+        old, new = (s.get(file, b"").decode("utf-8", "surrogateescape") for s in snapshots)
+        stray = _outside_scope(job, *(_unit_text_in(s, job.unit) for s in snapshots))
         if stray is None:
             stray = _outside_heading(job.unit, file, old, new)
         if stray is not None:
