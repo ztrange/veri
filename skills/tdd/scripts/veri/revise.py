@@ -158,7 +158,7 @@ def spent(wt, step, phase):
             if ledger.same_step(e.get("anchor", ""), step):
                 marks = 0
         elif e.get("event") == "step-added":
-            if ledger.same_step(e.get("step", "").removeprefix("- [ ] "), step):
+            if e.get("actor") == "add-ledger-step" and ledger.same_step(e.get("step", "").removeprefix("- [ ] "), step):
                 marks = 0
         elif (e.get("actor") == "conductor" and e.get("phase") == phase
               and ledger.same_step(e.get("step", ""), step)):
