@@ -3069,3 +3069,19 @@ def test_an_author_attempt_rewriting_a_paragraph_holding_none_of_the_scope_spans
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)
+
+
+def test_an_author_attempt_changing_only_the_list_item_block_holding_a_scope_span_on_a_table_line_goes_on_to_the_grade_and_exits_0_committing_the_unit_5466(tmp_path, skill_edit, run_cli):
+    original = "Intro paragraph.\n\n- **Budgets**, never merged:\n\n  | Knob | Axis |\n  |---|---|\n  | `WIDGET` | color |\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original.replace("| color |", "| shade |"))
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "rename the axis", "--scope", "WIDGET", str(tmp_path / "issue.md"), "unit.md"])[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert (code, len(case.graded) > 0, len(committed) > 0) == (0, True, True), (code, case.graded, committed)
