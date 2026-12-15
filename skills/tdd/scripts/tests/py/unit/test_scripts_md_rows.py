@@ -26,6 +26,7 @@ UNCATALOGUED = frozenset(
     "cover-outcome.sh",
     "coverage-blocker.sh",
     "criterion-finished.sh",
+    "delete-run-records.sh",
     "deny-ask-user.sh",
     "grade-prose.sh",
     "graded-changed.sh",
