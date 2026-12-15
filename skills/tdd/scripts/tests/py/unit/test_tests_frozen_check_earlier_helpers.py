@@ -1,6 +1,7 @@
 """In-process check-earlier cases on a case's helpers: lines between cases, the helpers a case calls and their assertion
 lines, on a history committed through fed_commits (PRD 017.7)."""
 import importlib
+import re
 
 import pytest
 
@@ -619,6 +620,26 @@ def test_check_earlier_exits_0_for_a_record_whose_helpers_digest_was_written_by_
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (0, "")
+
+
+def test_check_earlier_re_records_the_helpers_line_of_a_record_written_by_the_formula_before_5464_over_an_indented_function_helper_5464(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds case x", "step two adds nothing"
+    suite = tmp_path / TS_SUITE
+    text = IND_HEAD + IND_EXPECT + IND_REST[:-len("});\n")] + IND_SIBLING + "});\n"
+    suite.write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    now = tests_frozen._helper_digest(text, tests_frozen._bodies_of(text, "x")[0])
+    legacy = "helpers: %s\tx\t%s\n" % (TS_SUITE, IND_LEGACY_DIGEST)
+    record.write_text(re.sub(r"(?m)^(body: [^\n]*\tx\t[0-9a-f]+\n)", lambda m: m.group(1) + legacy, record.read_text()))
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    code, _, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    lines = [line for line in record.read_text().splitlines() if line.startswith("helpers:") and "\tx\t" in line]
+    assert (code, lines) == (0, ["helpers: %s\tx\t%s" % (TS_SUITE, now)])
 
 
 def test_check_earlier_exits_0_when_a_sibling_case_is_added_below_a_frozen_case_whose_helper_is_an_indented_function_5464(
