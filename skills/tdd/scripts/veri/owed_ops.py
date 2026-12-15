@@ -78,7 +78,7 @@ def _drain(number, closed=False):
             moves.append((move.group(1), move.group(2)))
         elif owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
-        elif done_tag := DONE_TAG.match(line):
+        elif (done_tag := DONE_TAG.match(line)) and (bot or github.trusted_comment(comment)):
             tags = [t for t in tags if t[:2] != done_tag.groups()]
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
@@ -145,7 +145,7 @@ def main(argv):
     if argv == ["prune"]:
         return _prune()
     if len(argv) >= 3 and argv[0] == "record":
-        if not argv[1].isdigit():
+        if not re.fullmatch(r"\d+", argv[1], re.ASCII):
             sys.stderr.write(USAGE)
             return 2
         words = {"tag": 3, "delete": 2}.get(argv[2], 1)

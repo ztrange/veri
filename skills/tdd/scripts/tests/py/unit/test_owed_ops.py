@@ -886,6 +886,26 @@ def test_drain_5553_replays_nothing_for_an_owed_tag_a_trusted_done_answer_follow
     assert (code, replayed, seen["writes"]) == (0, [], [("unlabel", 77, "veri-owed")])
 
 
+def test_drain_5571_replays_an_owed_tag_whose_done_answer_an_untrusted_non_bot_author_posted(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
+        "veri-owed: tag v1.2 %s\nRelease v1.2\n" % sha,
+        {"body": "veri-owed-done: tag v1.2 %s" % sha, "user": {"login": "stranger"}, "author_association": "NONE"}])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "", ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, [call.endswith(" refs/tags/v1.2") for call in pushes], seen["writes"]) == (
+        0, [True], [("comment", 77, "veri-owed-done: tag v1.2 %s" % sha), ("unlabel", 77, "veri-owed")])
+
+
 def test_drain_5553_replays_an_owed_tag_line_with_no_message_lines_with_an_empty_message_and_answers_it(
         run_cli, monkeypatch, fake_processes, tmp_path):
     sha = "a" * 40
@@ -917,6 +937,20 @@ def test_record_5553_with_a_non_numeric_issue_prints_the_usage_line_exits_2_with
 
     assert (code, out, err.splitlines()[:1] and err.splitlines()[0].startswith("usage: owed-ops.sh"),
             "Traceback" in err, calls) == (2, "", True, False, [])
+
+
+def test_record_5571_with_an_issue_of_non_ascii_digits_prints_the_usage_line_exits_2_with_no_traceback_and_no_gh_call(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, calls = module.github, []
+    for name in ("gh_comment_post", "gh_label_ensure", "gh_issue_add_label"):
+        monkeypatch.setattr(github, name, lambda *args, _name=name: calls.append(_name))
+
+    results = [run_cli(module, ["record", issue, "delete refs/heads/x"]) for issue in ("\u00b2", "\u0663")]
+
+    assert [(code, out, err.startswith("usage: owed-ops.sh"), "Traceback" in err) for code, out, err in results] + [
+        calls] == [(2, "", True, False)] * 2 + [[]]
 
 
 def test_record_5553_with_a_message_file_that_does_not_exist_prints_the_usage_line_exits_2_with_no_traceback_and_no_gh_call(
