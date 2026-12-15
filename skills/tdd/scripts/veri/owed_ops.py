@@ -111,6 +111,7 @@ def _prune():
         return 2
     listed = git.network("ls-remote", "origin")
     refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
+    refs = [ref for ref in refs if re.match(r"refs/veri/(runs|attempts)/", ref)]
     states, unread = {}, set()
     for number in {ref.split("/")[3] for ref in refs}:
         try:

@@ -1,2 +1,2 @@
-- [ ] fix what verify-branch rejected: UNPINNED: prune ignores refs outside `refs/veri/runs/*` and `refs/veri/attempts/*`, such as `refs/heads/main`, tags and pull refs, and never reads their state or deletes them. ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: prune ignores refs outside `refs/veri/runs/*` and `refs/veri/attempts/*`, such as `refs/heads/main`, tags and pull refs, and never reads their state or deletes them. ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: prune exits 2 with one stderr line when `git ls-remote origin` fails. ⟦branch-repair⟧ ⟦criterion 3⟧
