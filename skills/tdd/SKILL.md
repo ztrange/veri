@@ -851,11 +851,15 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
    whose verifier passes only an edit that keeps or strengthens what verify-red judged, as for
    `supersede-diff` (`verdict-diff`; with `diff` in `.tdd/issue-<n>-skip-verify`, take the PASS branch, recording `verify-diff-skipped` as that route does). A `snapshot` exit 2 is a **bail** as a system failure (`Read` `<base directory>/BAIL.md`). On PASS, re-record the frozen tests with the command above
    (`tests-frozen.sh record --step … --red-case '<red-test-id>' <test-path>…`, a non-zero exit stopping as there), emit
-   `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh deviated rule=tests-frozen step=<k> reason="<reason>"`, insert the
-   `deviated from tests-frozen at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation tests-frozen⟧` ledger line through
-   `$S/add-ledger-step.sh .tdd/issue-<n>.md after "<the step's line>" '<that text>'`, with no `⟦criterion k⟧` in the text (the line inherits the step's criterion and gains `⟦added⟧`),
-   commit the ledger with `.tdd/issue-<n>-added.md` (`git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md`) once the ledger-growth check passes, and launch verify-green.
-   `add-ledger-step.sh` exit 1 or 2 is a **bail** (`Read` `<base directory>/BAIL.md`).
+   `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh deviated rule=tests-frozen step=<k> reason="<reason>"`, then insert the
+   ledger line `deviated from tests-frozen at step <k>: <action> — <reason> ⟦human-owed⟧ ⟦deviation tests-frozen⟧` after the step,
+   its text carrying no `⟦criterion k⟧` (the line inherits the step's criterion and gains `⟦added⟧`), the mark first, since it reads the step's title (#437):
+   ```
+   step="$($S/next-unchecked.sh < .tdd/issue-<n>.md)"; VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$step" $S/event.sh step-added anchor="$step" added=1
+   $S/add-ledger-step.sh .tdd/issue-<n>.md after "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" '<the deviation line>' 2> .tdd/add-ledger-step.err
+   ```
+   Then commit the ledger with `.tdd/issue-<n>-added.md` (`git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md`) once the ledger-growth check passes, and launch verify-green.
+   **`add-ledger-step.sh` exit 1 → bail with cause `step-add-declined`**; **exit 2**: with `$S/adjudicate.sh left <n>` exit 0, first launch `adjudicate-step-add-refused` through `supervise.sh` (`Read` `<base directory>/ADJUDICATE.md`); then, on any answer (`retry` too), **bail** with cause `step-add-refused`, calling `add-ledger-step.sh` no more — see `<base directory>/BAIL.md`.
    A `diff` REJECT is a verify-green REJECT spending `REVISE_BUDGET`; no deviation is recorded or spent.
    Otherwise, or on any answer but `deviate`, write a reason naming the changed file to
    `.tdd/verify-green.reason`: a verify-green REJECT spending REVISE_BUDGET, with no verifier launched
