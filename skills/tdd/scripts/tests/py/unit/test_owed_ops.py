@@ -766,3 +766,21 @@ def test_prune_ignores_refs_outside_runs_and_attempts_never_reading_their_state_
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, out.splitlines(), reads, [p.split()[4:] for p in pushes]) == (
         0, ["pruned refs/veri/runs/12"], ["12"], [ours])
+
+
+def test_prune_whose_ls_remote_of_origin_fails_writes_one_stderr_line_pushes_and_reads_nothing_and_exits_2(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    reads = []
+    monkeypatch.setattr(module.github, "gh_issue_view", lambda number, field: reads.append(number) or "CLOSED")
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (128, "", "fatal: unable to access origin\n"),
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out, len(err.strip().splitlines()), pushes, reads) == (2, "", 1, [], [])

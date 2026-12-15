@@ -110,6 +110,9 @@ def _prune():
         sys.stderr.write("owed-ops.sh: prune refused in a cloud session: .github/workflows/owed-ops.yml deletes refs\n")
         return 2
     listed = git.network("ls-remote", "origin")
+    if listed.returncode:
+        sys.stderr.write("owed-ops.sh: listing origin's refs failed: no answer from origin\n")
+        return 2
     refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
     refs = [ref for ref in refs if re.match(r"refs/veri/(runs|attempts)/", ref)]
     states, unread = {}, set()
