@@ -405,3 +405,36 @@ def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_che
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
     assert (rerecorded, code, out) == (0, 0, "")
+
+
+TWINS_FILE = "tests/dup.test.ts"
+TWINS = ('describe("a", () => {\n  it("dup", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n\n'
+         'describe("b", () => {\n  it("dup", () => {\n    expect(%s).toBe(%s);\n  });\n});\n')
+
+
+def test_rerecord_earlier_re_records_same_titled_twins_by_order_when_the_step_edits_only_the_second_so_check_earlier_exits_0_5525(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / TWINS_FILE).write_text(TWINS % ("2 + 2", "4"))
+    run_cli(tests_frozen, ["record", "--step", earlier, TWINS_FILE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / TWINS_FILE).write_text(TWINS % ("3 + 3", "6"))
+    repo.add("tests")
+    repo.commit("edit the second twin")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+    frozen = importlib.import_module("frozen_record")
+    first = frozen.body_digest(tests_frozen._bodies_of(TWINS % ("2 + 2", "4"), "dup")[0])
+    second = frozen.body_digest(tests_frozen._bodies_of(TWINS % ("3 + 3", "6"), "dup")[1])
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    held = [line.split("\t")[-1] for line in record.read_text().splitlines()
+            if line.startswith("body: ") and "\tdup\t" in line]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, held, code, out) == (0, [first, second], 0, "")
