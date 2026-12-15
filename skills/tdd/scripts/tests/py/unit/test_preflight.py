@@ -214,6 +214,32 @@ def test_3771_h_after_the_claim_step_3_runs_setup_body_detect_fast_baseline_full
     assert alone_calls[0][2] == str(wt)
 
 
+def test_5515_the_fast_tier_wait_carries_alone_with_the_command_detected_for_one_test_file(monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    calls = []
+
+    def run_script(name, *args, **kwargs):
+        base = os.path.basename(name)
+        calls.append((base, args))
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, {"fast": "make unit\n", "all": "make test\n", "one test file": "make test TESTS=x\n"}[args[1]], ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+
+    run_cli(preflight, ["12", "my-slug"])
+
+    waits = [a for n, a in calls if n == "detach-command.sh" and a[:2] == ("wait", "preflight-fast-12")]
+    assert len(waits) == 1
+    assert waits[0][2:] == ("--alone", "make test TESTS=x")
+
+
 def test_3771_i_red_baseline_wait_exit_1_stops_at_3_with_no_later_call_no_flake_read_and_no_suite_flake_event(monkeypatch, run_cli, tmp_path):
     preflight = importlib.import_module("veri.preflight")
     wt = tmp_path / "wt"

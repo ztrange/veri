@@ -46,13 +46,14 @@ def checked(step, name, *args, ok=(0,), **kw):
 DETACH = script("detach-command.sh")
 
 
-def wait_on(name, wt, env):
-    return call(DETACH, "wait", name, cwd=wt, env=env)[0]
+def wait_on(name, wt, env, alone=None):
+    extra = ("--alone", alone) if alone else ()
+    return call(DETACH, "wait", name, *extra, cwd=wt, env=env)[0]
 
 
-def detached(name, cmd, wt, env):
+def detached(name, cmd, wt, env, alone=None):
     checked(3, DETACH, "start", name, "sh", "-c", cmd, cwd=wt, env=env)
-    return wait_on(name, wt, env)
+    return wait_on(name, wt, env, alone)
 
 
 def issue_body(n, wt):
