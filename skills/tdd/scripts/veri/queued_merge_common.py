@@ -5,7 +5,9 @@ import subprocess
 import sys
 
 import event
+import owed_ops
 import paths
+import run_dir
 from github import TimedOut, bounded_group, gh_api
 
 REFRESH_RETRIES = 10
@@ -135,6 +137,10 @@ def delete_branch(failed, worktree, branch, runner):
         return
     listed = runner(worktree, "ls-remote", "--heads", "origin", "refs/heads/" + branch)
     if not listed.returncode and not (listed.stdout or "").strip():
+        return
+    issue = run_dir.branch_issue(branch)
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        owed_ops._record(int(issue), "delete refs/heads/" + branch)
         return
     say("branch delete failed (exit %d): %s" % (run.returncode, (run.stderr or "").strip()))
     failed.append("branch delete")

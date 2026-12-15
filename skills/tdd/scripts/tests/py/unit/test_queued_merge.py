@@ -2227,3 +2227,29 @@ def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_an
     merged = [re.search(r"sha=(\S+)", m).group(1) for m in merges]
     assert (code, len(waits), clock[-1] - clock[0] >= 1080, merged) == (
         0, 2, True, ["abc1234000000000000000000000000000000000"])
+
+
+@pytest.mark.parametrize("remote, code, owed", [
+    ("true", 0, ["veri-owed: delete refs/heads/tdd/4079-run-records"]),
+    ("", 2, []),
+])
+def test_5493_queued_merge_in_a_cloud_session_records_a_refused_branch_delete_owed_and_does_not_fail_the_merge(
+        fake_processes, run_cli, tmp_path, monkeypatch, remote, code, owed):
+    import importlib
+    branch = "tdd/4079-run-records"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    github, posted = importlib.import_module("veri.github"), []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body.split("\n")[0])))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+
+    def renamed(answer):
+        return fake_processes(lambda line, **kwargs: answer(line.replace(branch, "feature"), **kwargs))
+
+    scenario(renamed, fail=("push origin --delete feature",))
+
+    got, _, err = run_cli(queued_merge, [PR, str(worktree), branch, "the capability"])
+
+    assert (got, [body for _, body in posted], [n for n, _ in posted]) == (code, owed, [4079] * len(owed)), err
