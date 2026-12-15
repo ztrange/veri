@@ -3,12 +3,15 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import sys
 
 import queued_merge_common
+import run_dir
 
 USAGE = "usage: delete-run-records.sh <worktree> <branch>"
 
 
 def main(argv):
     worktree, branch = argv
+    if not run_dir.branch_issue(branch):
+        return 3
     failed = []
     for owed in queued_merge_common.delete_run_records(failed, worktree, branch, queued_merge_common.git):
         print("owed: " + owed)

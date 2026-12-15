@@ -79,3 +79,19 @@ def test_a_cloud_sessions_run_records_delete_origin_accepts_records_nothing_owed
     code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
 
     assert (code, posted, labelled, "owed" in out) == (0, [], [], False)
+
+
+def test_a_branch_that_is_not_a_runs_tdd_branch_attempts_no_delete_records_nothing_owed_and_exits_3_issue_5559(
+        run_cli, fake_processes, monkeypatch):
+    fake = fake_processes.answers({"git": lambda line, **kwargs: (1, "", PROXY_REFUSAL)})
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    posted, labelled = [], []
+    github = importlib.import_module("github")
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    module = importlib.import_module("veri.delete_run_records")
+
+    code, out, err = run_cli(module, ["/wt", "feature/not-a-run"])
+
+    assert (code, fake.calls, posted, labelled, "owed" in out) == (3, [], [], [], False)
