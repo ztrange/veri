@@ -1,6 +1,6 @@
 ### 📊 Metrics — issue 5494
 
-Wall time for the issue: 1323 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1331 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 32 of 32 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5524.
