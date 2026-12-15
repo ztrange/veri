@@ -51,7 +51,7 @@ def run(n):
     if step is None or refused(step):
         sys.stderr.write("red-half.sh: %s\n" % ("no open step" if step is None else "a step its prose runs: " + step))
         return 2
-    resumed = fused.load_wait(wt, n, NAME)
+    resumed = fused.load_wait(wt, n, NAME, step)
     at, values = resumed if resumed is not None else ("develop-red", develop(n, wt, settled, step))
     ctx = fused_step.StepRun(n, wt, step, values)
     if at == "develop-red":
