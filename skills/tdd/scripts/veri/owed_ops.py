@@ -147,8 +147,13 @@ def main(argv):
         words = {"tag": 3, "delete": 2}.get(argv[2], 1)
         operation, rest = " ".join(argv[2:2 + words]), argv[2 + words:]
         if rest:
-            with open(rest[0]) as handle:
-                return record(int(argv[1]), operation, handle.read())
+            try:
+                with open(rest[0]) as handle:
+                    message = handle.read()
+            except OSError:
+                sys.stderr.write(USAGE)
+                return 2
+            return record(int(argv[1]), operation, message)
         return record(int(argv[1]), operation)
     if argv != ["drain"]:
         sys.stderr.write(USAGE)
