@@ -36,6 +36,11 @@ test is `{{TARGET_TEST}}`). Confirm the Red step is sound.
    A test whose only failure is a NameError, or an equivalent undefined-name error, on a name
    the test file references and never defines or imports is a REJECT: a helper the test needs
    lives in the test file and is written in Red, so production code cannot supply it.
+   When the only failure is an error on a name the step introduces, which stops the case
+   before its body runs, read the rest of the case's body yourself and REJECT it when the
+   body uses a name that does not exist and that the step does not introduce, such as a
+   fixture's attribute, a helper or an import: that error would surface once the
+   introduced name exists, so the red hides a broken test.
    A test that fails for the wrong reason is a REJECT.
 3. **Quality of the test.** REJECT if the test is:
    - **missing a named case** — the step's text names a test case the step asks to be
