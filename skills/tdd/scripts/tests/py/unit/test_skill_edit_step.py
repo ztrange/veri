@@ -3262,3 +3262,21 @@ def test_an_author_attempt_changing_a_block_outside_the_heading_units_own_text_t
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, unit.read_text(), committed) == (1, original, []), (code, unit.read_text(), committed)
+
+
+def test_rewording_a_list_item_whose_indented_table_after_a_blank_line_holds_the_scope_span_goes_on_to_the_grade_and_exits_0_5466(tmp_path, skill_edit, run_cli):
+    original = ("Intro paragraph.\n\n- **Thirteen budgets on thirteen axes, never merged**, one row each:\n\n"
+                "  | Knob | Axis |\n  |---|---|\n  | `WIDGET` | color |\n\nClosing paragraph.\n")
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original.replace("Thirteen budgets on thirteen", "Fourteen budgets on fourteen"))
+        return 0
+
+    case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "add a budget", "--scope", "WIDGET", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert code == 0 and case.graded and committed, (code, case.graded, committed)

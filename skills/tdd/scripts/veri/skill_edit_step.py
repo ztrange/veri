@@ -226,8 +226,9 @@ def _regrade(job, snapshot):
 def _blocks(text):
     blocks = []
     for line in text.splitlines(True):
-        if blocks and blocks[-1].splitlines()[-1].strip() != "" and not line.startswith("#") \
-                and not re.match(r"(- |\* |\d+\. )", line):
+        after_blank = blocks and blocks[-1].splitlines()[-1].strip() == ""
+        if blocks and not line.startswith("#") and not re.match(r"(- |\* |\d+\. )", line) \
+                and not (after_blank and line.strip() and not line[0].isspace()):
             blocks[-1] += line
         else:
             blocks.append(line)
