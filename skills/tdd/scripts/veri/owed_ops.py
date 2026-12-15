@@ -81,7 +81,7 @@ def _drain(number, closed=False):
             pending.append(owed.group(1))
         elif (done_tag := DONE_TAG.match(line)) and (bot or github.trusted_comment(comment)):
             tags = [t for t in tags if t[:2] != done_tag.groups()]
-        elif done_move := DONE_MOVE.match(line):
+        elif (done_move := DONE_MOVE.match(line)) and (bot or github.trusted_comment(comment)):
             moves = [m for m in moves if m[0] != done_move.group(1)]
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
