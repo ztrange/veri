@@ -18,7 +18,7 @@
 # The deadline does not run only while every pending check is queued (or the PR reports a
 # head other than <head-sha>). It is recorded in .tdd/ci-deadline-<sha> by the first call
 # where that is not so (a check in progress, no check yet, or only a commit status pending),
-# <total-seconds> after it: default twice the mean of the last 5 runs of the workflow triggered on pull_request (found under .github/workflows by its trigger, named by its `name:` or its file name), capped at 600; 540
+# <total-seconds> after it: default twice the mean of the last 5 runs of the workflow triggered on pull_request (found under .github/workflows by its trigger, named by its `name:` or its file name), capped at VERI_CI_CEILING when set, else uncapped; 540
 # when fewer than 5 exist or gh cannot answer; the slice length when reading them fails
 # otherwise. The first queued sighting is recorded in .tdd/ci-queued-<sha>;
 # the first no-run sighting in .tdd/ci-none-<sha>, inherited by later calls for the same sha and
