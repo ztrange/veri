@@ -927,6 +927,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `queued_merge_join`: `queued_merge`'s online join, onto the stack branch on origin, and the reading of whether a pull request joins.
 - `queued_merge_offline`: `queued_merge`'s offline join, onto the local stack during an outage, and its full-suite gate.
 - `queued-merge.sh`: merge a pull request in turn and clean up; during an outage join offline (`--skip-suite` skips its gate), and `--local-green` lifts the local freeze.
+- `delete-run-records.sh`: delete origin's `refs/veri/runs/<n>` and `refs/heads/veri-runs/<n>` for a merged run's branch, a delete a cloud session's origin refuses recorded owed (exit 3: the branch is no run's).
 - `record-test-commands.sh`: commit a project's test commands to its CLAUDE.md on the branch `veri-install` and open its pull request.
 - `ready-check.sh`: the checks before a pull request is readied.
 - `rebase-onto-default.sh`: rebase the branch onto the default branch; on a run's branch, re-record its branch base as the onto sha, already up to date included.

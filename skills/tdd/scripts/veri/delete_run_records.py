@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
+import entry
 import queued_merge_common
 import run_dir
 
@@ -9,6 +10,8 @@ USAGE = "usage: delete-run-records.sh <worktree> <branch>"
 
 
 def main(argv):
+    if len(argv) != 2:
+        return entry.refuse(usage=USAGE)
     worktree, branch = argv
     if not run_dir.branch_issue(branch):
         return 3
@@ -19,5 +22,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
