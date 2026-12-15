@@ -68,15 +68,16 @@ def ci_green(wt):
         return False
 
 
-def start_fast(n, wt, fast, env):
+def start_fast(n, wt, fast, body_file, detect, env):
+    alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
     fast_began = time.monotonic()
-    code = detached("preflight-fast-" + n, fast, wt, env)
+    code = detached("preflight-fast-" + n, fast, wt, env, alone)
     if code == 3:
         save_pending(wt, n, "fast", fast)
-    return fast_began, code
+    return fast_began, code, alone
 
 
-def start_full(n, wt, fast, body_file, fast_began, code, detect, env):
+def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None):
     if code == 3:
         sys.stdout.write("waiting on preflight-fast-%s\n" % n)
         return 3
@@ -89,7 +90,8 @@ def start_full(n, wt, fast, body_file, fast_began, code, detect, env):
         body_file = issue_body(n, wt)
     full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
     verdict = checked(3, BASELINE_FULL_TIER, n, full, cwd=wt)
-    alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
+    if alone is None:
+        alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
     began = time.monotonic()
     reused = None
     code = None
@@ -191,16 +193,16 @@ def fresh_tiers(n, wt, fast, body_file, detect, env):
     """A fresh launch's tiers: the fast tier skipped on a recorded green or CI's word, else started, then the full tier
     started after it; (baseline, full, fast, alone, began, reused, code), else the exit code preflight stops with."""
     if recorded_green(n, wt, fast, body_file, detect) or ci_green(wt):
-        fast_began, code = None, 0
+        fast_began, code, alone = None, 0, None
     else:
-        fast_began, code = start_fast(n, wt, fast, env)
+        fast_began, code, alone = start_fast(n, wt, fast, body_file, detect, env)
         CARRIED["fast_ran"] = code == 0
-    return full_after(n, wt, fast, body_file, fast_began, code, detect, env)
+    return full_after(n, wt, fast, body_file, fast_began, code, detect, env, alone)
 
 
-def full_after(n, wt, fast, body_file, fast_began, code, detect, env):
+def full_after(n, wt, fast, body_file, fast_began, code, detect, env, alone=None):
     """`start_full` after the fast tier, its result carrying `fast`."""
-    started = start_full(n, wt, fast, body_file, fast_began, code, detect, env)
+    started = start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone)
     if isinstance(started, int):
         return started
     baseline, full, alone, began, reused, code = started
