@@ -117,6 +117,9 @@ class World:
             issue = re.fullmatch(r"repos/owner/repo/issues/(\d+)", path)
             if issue:
                 return said({"title": titles[issue[1]]} if issue[1] in titles else None)
+            owed = re.fullmatch(r"repos/owner/repo/issues\?labels=veri-owed&state=all&per_page=100&page=\d+", path)
+            if owed:
+                return said([])
             return said(None)
 
         def script(name, *args, limit=None):
