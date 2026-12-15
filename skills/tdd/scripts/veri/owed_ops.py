@@ -52,7 +52,11 @@ def _replay(number, operation, replay, issue):
 
 def _replay_ref(number, ref):
     if ref.startswith("refs/heads/"):
-        git.network("push", "origin", "--delete", ref)
+        run = git.network("push", "origin", "--delete", ref)
+        if run.returncode and "remote ref does not exist" not in (run.stderr or ""):
+            sys.stderr.write("owed-ops.sh: #%s delete %s not replayed: %s\n"
+                             % (number, ref, (run.stderr or "").strip() or "exit %d" % run.returncode))
+            return False
         github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % ref))
         return True
     return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
