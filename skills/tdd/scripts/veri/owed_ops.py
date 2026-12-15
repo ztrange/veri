@@ -15,6 +15,7 @@ BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
 WELL_FORMED = re.compile(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$")
 DONE = re.compile(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
+DONE_MOVE = re.compile(r"veri-owed-done: (move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$")
 MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
 
 DELETE_BRANCH = re.compile(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$")
@@ -80,6 +81,8 @@ def _drain(number, closed=False):
             pending.append(owed.group(1))
         elif (done_tag := DONE_TAG.match(line)) and (bot or github.trusted_comment(comment)):
             tags = [t for t in tags if t[:2] != done_tag.groups()]
+        elif done_move := DONE_MOVE.match(line):
+            moves = [m for m in moves if m[0] != done_move.group(1)]
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
             deletes = [d for d in deletes if d[0] != "delete " + answered.group(1)]
