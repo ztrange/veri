@@ -39,3 +39,22 @@ def test_5494_the_drain_moves_origins_records_branch_to_the_run_ref_and_deletes_
     assert (code, git(origin, "for-each-ref", "--format=%(refname) %(objectname)"), writes) == (
         0, "refs/veri/runs/77 %s" % sha,
         [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")]), err
+
+
+@pytest.mark.process("run_records.move: real git fetch and push against a bare origin already holding another run ref")
+def test_5567_move_replaces_an_older_run_ref_on_origin_with_the_branch_commit_and_deletes_the_branch(
+        tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "protocol.file.allow")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "always")
+    origin, sha = _origin_holding_only_the_records_branch(tmp_path)
+    older = commit_all(new_repo(tmp_path / "older"), "older records", **{".tdd__issue-77-branch-base": "1" * 40 + "\n"})
+    git(tmp_path / "older", "push", "-q", str(origin), "%s:refs/veri/runs/77" % older)
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    run_records = importlib.import_module("veri.run_records")
+
+    result = run_records.move("77", str(clone))
+
+    assert (result, git(origin, "for-each-ref", "--format=%(refname) %(objectname)")) == (
+        None, "refs/veri/runs/77 %s" % sha)
