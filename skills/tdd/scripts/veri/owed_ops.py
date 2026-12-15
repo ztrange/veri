@@ -61,7 +61,7 @@ def _replay_ref(number, ref):
     return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
 
 
-def _drain(number):
+def _drain(number, closed=False):
     pending, moves, deletes, tags = [], [], [], []
     for comment in github.issue_comments(number):
         body = comment.get("body") or ""
@@ -80,7 +80,8 @@ def _drain(number):
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
     results = [_replay_ref(number, ref) for ref in pending]
-    results += [_replay(number, operation, run_records.move, issue) for operation, issue in moves]
+    move = lambda i, cwd: run_records.move(i, cwd, closed)  # noqa: E731
+    results += [_replay(number, operation, move, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
         if _replay_tag(name, sha, message):
@@ -149,8 +150,8 @@ def main(argv):
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         sys.stderr.write("owed-ops.sh: refused in a cloud session: its GitHub proxy would refuse every replay\n")
         return 2
-    failed = [_drain(issue["number"])
-              for issue in json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number"))]
+    listed = json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number,state"))
+    failed = [_drain(issue["number"], issue.get("state") == "CLOSED") for issue in listed]
     return 1 if any(failed) else 0
 
 
