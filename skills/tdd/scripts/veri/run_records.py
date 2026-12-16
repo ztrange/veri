@@ -16,7 +16,7 @@ import github
 import redaction
 import run_dir
 from paths import SCRIPTS
-from redaction import _redact, _redact_text, _redactions
+from redaction import redact_text, redact_value, redactions_for
 
 redact_local = redaction.redact_local
 IDENTITY = {"GIT_AUTHOR_NAME": "veri", "GIT_AUTHOR_EMAIL": "veri@localhost",
@@ -42,7 +42,7 @@ def _issue_lines(path, issue, redactions):
     for record in records:
         # A line naming no issue was written without run context and is this run's own, as metrics counts it.
         if isinstance(record, dict) and str(record.get("issue") or issue) == str(issue):
-            kept.append(json.dumps(_redact(record, redactions), ensure_ascii=False).encode() + b"\n")
+            kept.append(json.dumps(redact_value(record, redactions), ensure_ascii=False).encode() + b"\n")
     return b"".join(kept)
 
 
@@ -62,14 +62,14 @@ def records(run, issue):
     left out."""
     roots = [run] + [m for m in [run_dir.main_of_worktree(os.path.abspath(run))] if m]
     found = {}
-    redactions = _redactions(run)
+    redactions = redactions_for(run)
     lines = _issue_lines(os.path.join(run, EVENTS), issue, redactions)
     if lines:
         found["events.jsonl"] = lines
     for suffix in PINS:
         pin = _first_file(roots, issue, suffix)
         if pin is not None:
-            found["issue-%s%s" % (issue, suffix)] = _redact_text(os.fsdecode(pin), redactions).encode()
+            found["issue-%s%s" % (issue, suffix)] = redact_text(os.fsdecode(pin), redactions).encode()
     return found
 
 

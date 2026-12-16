@@ -13,7 +13,6 @@ import tempfile
 import unicodedata
 import urllib.parse
 
-import run_dir
 import tunables
 
 REDACTED = "[redacted]"
@@ -260,16 +259,24 @@ def _account_names():
     return {name for name in names if len(name) >= 3}
 
 
+def _main_of_worktree(run):
+    wt = os.path.dirname(os.path.normpath(run))
+    state = os.path.dirname(wt)
+    if os.path.basename(wt) == "wt" and os.path.basename(state) == ".tdd":
+        return os.path.dirname(state)
+    return None
+
+
 def _sensitive(run):
     """(paths by placeholder, host forms, account names) for the run at <run>."""
     run = os.path.abspath(run)
-    paths = (("<repo>", [p for p in (run, run_dir.main_of_worktree(run)) if p]),
+    paths = (("<repo>", [p for p in (run, _main_of_worktree(run)) if p]),
              ("<tmp>", [p for p in (tempfile.gettempdir(), os.environ.get("TMPDIR", "").rstrip("/")) if p]),
              ("~", [os.path.expanduser("~")]))
     return paths, _host_forms(), _account_names()
 
 
-def _redactions(run, also=()):
+def redactions_for(run, also=()):
     """The two layers a carried string goes through.
 
     readable: (regex, replacement) steps, in order: the paths as plain substrings ending at a path boundary, the longest
@@ -317,7 +324,7 @@ def _normalized(text):
     return text.replace("\\/", "/").replace("\\", "/").casefold()
 
 
-def _redact_text(text, redactions):
+def redact_text(text, redactions):
     steps, leak = redactions
     text = redact(text)
     for pattern, repl in steps:
@@ -330,25 +337,25 @@ def _redact_text(text, redactions):
 
 def redact_local(text, run, also=()):
     """<text> with every local path, host name and account name of the run at <run> replaced, line by line, as a carried
-    string is (the two layers _redactions describes, after the token redaction; <also> names more roots written
+    string is (the two layers redactions_for describes, after the token redaction; <also> names more roots written
     `<repo>`): a line still holding one after the
     first layer is replaced whole by `<redacted>`, so one leak costs one line, never the rest."""
-    redactions = _redactions(run, also)
-    return "\n".join(_redact_text(line, redactions) for line in text.split("\n"))
+    redactions = redactions_for(run, also)
+    return "\n".join(redact_text(line, redactions) for line in text.split("\n"))
 
 
-def _redact(value, redactions):
+def redact_value(value, redactions):
     """<value> (decoded JSON) with every string in it, keys included, redacted; the structure is kept as it is. A key
     whose redacted name another key already holds (an original one or one redacted before it) is suffixed, `~-2`,
     `<redacted-2>`…, so no value is lost."""
     if isinstance(value, str):
-        return _redact_text(value, redactions)
+        return redact_text(value, redactions)
     if isinstance(value, list):
-        return [_redact(item, redactions) for item in value]
+        return [redact_value(item, redactions) for item in value]
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
-            name = _redact_text(key, redactions)
+            name = redact_text(key, redactions)
             if name != key:
                 # A redacted key never takes the place of another: suffix it until it names no key, so no value is lost.
                 base, n = name, 1
@@ -356,6 +363,6 @@ def _redact(value, redactions):
                     n += 1
                     name = ("%s-%d" % (base[:-1], n) + ">" if base.startswith("<") and base.endswith(">")
                             else "%s-%d" % (base, n))
-            out[name] = _redact(item, redactions)
+            out[name] = redact_value(item, redactions)
         return out
     return value

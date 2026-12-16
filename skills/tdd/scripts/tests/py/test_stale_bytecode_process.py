@@ -282,5 +282,5 @@ def test_run_conductor_run_as_the_entry_point_writes_no_bytecode_for_the_modules
                          capture_output=True, text=True)
 
     written = sorted(p.name.split(".")[0] for p in prefix.rglob("*.pyc"))
-    assert (ran.returncode, "context_limits" in written, "run_end" in written, "github" in written) == (0, False, False, False)
+    assert (ran.returncode, "context_limits" in written, "run_end" in written, "harvest_usage" in written) == (0, False, False, False)
     assert "paths" in written, "the modules imported before the switch are expected to write: written=%r" % written
