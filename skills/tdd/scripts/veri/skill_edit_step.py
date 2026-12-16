@@ -115,10 +115,14 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
     fused.call(fused.script("wait-leaf.sh"), name)
     lines = skill_edit_trace.trace_lines(_answer_text())
     wanted = skill_edit_trace.wanted_claims(rows, sentences)
-    answered = [words[1] for words in map(str.split, lines) if skill_edit_trace.well_formed(words)]
-    if sorted(answered) != sorted(wanted):
+    first = {}
+    for line in lines:
+        words = line.split()
+        if skill_edit_trace.well_formed(words):
+            first[(words[1], words[0])] = line
+    if sorted(claim_id for claim_id, _ in first) != sorted(wanted):
         return None
-    return [line for line in lines if line.split()[0] == skill_edit_trace.UNTRACED]
+    return [line for line in first.values() if line.split()[0] == skill_edit_trace.UNTRACED]
 
 
 def _grade(path, unit):
