@@ -374,9 +374,15 @@ def _delete_ref(target, cwd):
     return " ".join((done.stderr or "exit %d" % done.returncode).split())
 
 
-def delete_branch(issue, cwd):
-    """delete, for the branch `refs/heads/veri-runs/<issue>`."""
-    return _delete_ref("refs/heads/veri-runs/%s" % issue, cwd)
+def delete_branch(issue, cwd, runner=None):
+    """delete, for the branch `refs/heads/veri-runs/<issue>`; with a `runner(worktree, *args)`, its one push call."""
+    target = "refs/heads/veri-runs/%s" % issue
+    if runner is None:
+        return _delete_ref(target, cwd)
+    done = runner(cwd, "push", "origin", "--delete", target)
+    if done.returncode == 0 or "remote ref does not exist" in (done.stderr or ""):
+        return None
+    return " ".join((done.stderr or "exit %d" % done.returncode).split())
 
 
 def move(issue, cwd, closed=False):
