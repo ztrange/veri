@@ -48,7 +48,7 @@ Directions the tree obeys (checked by the same test; every group states what it 
 - Budgets and cost imports only: Foundations; Run state and journal
 - Frozen tests and case history imports only: Foundations; Run state and journal; Ledger and plan
 - GitHub and issues imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers
-- Branch, PR and merge imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers; GitHub and issues; Prose grading and requirements
+- Branch, PR and merge imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Target suites and tiers; GitHub and issues; Prose grading and requirements
 - Prose grading and requirements imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; GitHub and issues
 - Nothing imports Conductors and operator tools
 
@@ -82,10 +82,9 @@ Rules this file states that no audit enforces; they rely on review.
 
 # Foundations
 
-What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines, the reading of test and requirements sources and the `bypassPermissions` probe. Builds on no other group; every other group may build on it.
+What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines and the reading of test and requirements sources. Builds on no other group; every other group may build on it.
 
 - `covering_tests`: a `HOLDS` red report's `COVERING_TESTS:` ids.
-- `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `report.sh`: read `KEY: value` lines off a leaf report.
 - `requirements.sh`: the prose units and requirement rows of a file.
 - `stack-branch.sh`: the stack branch a repository's `CLAUDE.md` names (`veri: stack branch: <name>`), refused when it cannot be one.
@@ -493,6 +492,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `harvest-usage.sh`: turn a leaf log's usage into a `usage` event.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
+- `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `leaf-model.sh`: resolve the model a leaf runs on.
 - `leaf-role.sh`: map a leaf's name to its role.
 - `leaf-timeout.sh`: derive a leaf's hard timeout.
@@ -910,7 +910,7 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 
 # Branch, PR and merge
 
-Worktrees, pushing a branch, readying and merging the pull request, waiting for CI. Builds on GitHub and issues, Ledger and plan, Run state and journal, Target suites and tiers and Foundations.
+Worktrees, pushing a branch, readying and merging the pull request, waiting for CI. Builds on GitHub and issues, Ledger and plan, Leaf launch and supervision (`ready-check.sh`'s `bypassPermissions` probe, `permission_probe`), Run state and journal, Target suites and tiers and Foundations.
 
 - `ci-flake.sh`: rerun alone the test targets a red CI run's failed log names, and re-run its failed jobs once when all pass.
 - `ci_decision`: what a polled CI state means for `wait-ci.sh`, as a pure `decide()` (values in, a decision out).
