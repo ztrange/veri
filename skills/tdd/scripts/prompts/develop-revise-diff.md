@@ -39,5 +39,10 @@ OUTCOME: REWRITTEN | IMPOSSIBLE — <what you changed, or why the step cannot be
 DIFF: <the change committed, in one line, or NONE>
 SUITE: GREEN | RED — <the final summary line of that run>
 
+If a strengthened case you were asked to keep turns red because the code yields something else,
+revert that case and report this line instead of the three above:
+
+POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>
+
 REPORT-FORMAT revise-diff | keys OUTCOME: DIFF: SUITE: | suite required
 REPORT-FORMAT revise-diff-possible-bug | keys POSSIBLE-BUG: | suite exempt: the strengthened case was reverted, so nothing changed and no suite ran
