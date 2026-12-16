@@ -159,6 +159,27 @@ def test_5336_a_conflicted_resume_rebase_carries_only_the_trimmed_non_empty_file
     assert len([line for line in settled if line.startswith("conflict=")]) == 2
 
 
+def test_5578_a_resume_rebase_conflicting_only_in_graded_is_settled_with_no_leaf_and_goes_on_as_after_exit_0(drive):
+    wt = drive.wt
+
+    class GradedOnly(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            if os.path.basename(name) == "rebase-onto-default.sh" and "--graded-only" not in args:
+                self.calls.append(("rebase-onto-default.sh", args, cwd, env))
+                return 1, "skills/tdd/GRADED\n", ""
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    code, out, fake = drive(ledger=True, handed_back=True, fake=GradedOnly(wt))
+
+    settled = _settled(drive)
+    assert code == 0
+    assert not [line for line in settled + out.splitlines()
+                if line.startswith(("conflict=", "pre_rebase_sha="))]
+    assert ("event.sh", ("resume-rebase", "from=" + PRE, "rebased=" + POST)) in [(c[0], c[1]) for c in fake.calls]
+    assert fake.call("tests-frozen.sh", "rerecord-rebased")[1] == ("rerecord-rebased", ".tdd/issue-12.md", PRE)
+    assert fake.call("push-branch.sh")[1][:1] == (LEASE,)
+
+
 def test_4023_a_rebase_exit_2_stops_preflight_at_3_with_no_later_call(drive):
     code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (2, "")})
 
