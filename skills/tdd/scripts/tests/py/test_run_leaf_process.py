@@ -1683,6 +1683,22 @@ def test_cli_returns_the_childs_status_when_the_leaf_exits_without_reading_a_pro
     assert code == 1
 
 
+@pytest.mark.process("run-leaf.sh exec'd with a real stub claude that exits 1 having written one stderr line and no stream-json event")
+def test_cli_exits_2_when_claude_exits_non_zero_without_writing_any_stream_json_event_5583(
+        tmp_path, monkeypatch, run_cli):
+    work = _prompt_workspace(tmp_path, monkeypatch, "do the step")
+    stub = _leaf_stub(tmp_path, "echo 'cannot be used with root/sudo privileges' >&2\nexit 1\n")
+
+    class _EntryPoint:
+        @staticmethod
+        def main(argv):
+            return subprocess.run([str(SCRIPTS / "run-leaf.sh"), *argv], stdin=subprocess.DEVNULL).returncode
+
+    code, _, _ = run_cli(_EntryPoint, ["prompt.txt"], cwd=work, env={"CLAUDE_BIN": str(stub)})
+
+    assert code == 2
+
+
 def _run_with_operator_gitconfig(tmp_path, monkeypatch, run_cli, gitconfig, stub_body):
     run_leaf = importlib.import_module("veri.run_leaf")
     work, _ = _workspace(tmp_path, monkeypatch)
