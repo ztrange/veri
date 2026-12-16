@@ -39,3 +39,44 @@ def test_5595_a_same_name_relaunch_whose_owner_process_outlives_the_wait_stops_w
     assert "verify-trace-rows" in stop.value.what and str(os.getpid()) in stop.value.what
     assert "detach-leaf.sh" not in calls
     assert {p.name: p.read_text() for p in tdd.iterdir()} == before
+
+
+def test_5595_a_same_name_relaunch_waits_for_the_owner_process_to_exit_then_clears_the_files_and_launches(
+        tmp_path, monkeypatch):
+    fused = importlib.import_module("veri.fused")
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    owner = os.getpid()
+    (tdd / "leaf.owner").write_text("%d verify-trace-rows\n" % owner)
+    (tdd / "verify-trace-rows.exit").write_text("0\n")
+    (tdd / "verify-trace-rows.pid").write_text("%d\n" % owner)
+    calls = []
+    seen_at_launch = []
+
+    def fake_call(name, *args, **kw):
+        calls.append(os.path.basename(name))
+        if name.endswith("detach-leaf.sh"):
+            seen_at_launch.extend(sorted(p.name for p in tdd.iterdir()))
+        return (3, "", "") if name.endswith("stop-requested.sh") else (0, "", "")
+
+    now = [0.0]
+    probes = []
+    real_kill = os.kill
+
+    def kill(pid, sig):
+        if pid != owner:
+            return real_kill(pid, sig)
+        probes.append(now[0])
+        if len(probes) > 3:
+            raise ProcessLookupError(pid)
+
+    monkeypatch.setattr(fused, "call", fake_call)
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(time, "sleep", lambda seconds: now.__setitem__(0, now[0] + 1.0))
+
+    fused.launch("1", str(tmp_path), "verify-trace-rows", "build-verify-prompt.sh", env={}, out="o", err="e")
+
+    assert calls[-1] == "detach-leaf.sh"
+    assert seen_at_launch == ["leaf.owner"]
+    assert len(probes) > 3
