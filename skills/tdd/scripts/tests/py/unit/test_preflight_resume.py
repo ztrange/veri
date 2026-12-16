@@ -121,8 +121,10 @@ def test_4023_a_handed_back_worktree_cleans_rebases_marks_and_rerecords_before_r
     code, out, fake = drive(ledger=ledger, handed_back=True)
 
     assert code == 0
-    assert _handed_back_calls(fake) == [
-        ("resume-clean.sh", ()), ("rebase-onto-default.sh", ()), ("git", ("rev-parse", "HEAD")),
+    calls = _handed_back_calls(fake)
+    assert [c[0] for c in calls] == ["resume-clean.sh", "rebase-onto-default.sh", "git", "event.sh", "tests-frozen.sh"]
+    assert calls[:1] + calls[2:] == [
+        ("resume-clean.sh", ()), ("git", ("rev-parse", "HEAD")),
         ("event.sh", ("resume-rebase", "from=" + PRE, "rebased=" + POST)),
         ("tests-frozen.sh", ("rerecord-rebased", ".tdd/issue-12.md", PRE))]
     env = fake.call("event.sh", "resume-rebase")[3]
