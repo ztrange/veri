@@ -555,6 +555,23 @@ def test_5598_a_carried_rebase_that_lost_its_wait_record_and_ends_with_no_verdic
     assert (resume.wt / ".tdd" / "issue-12-branch-base").read_text().strip() == BRANCH_BASE
 
 
+def test_5598_a_restoring_resolved_call_that_exits_2_bails_no_verdict_with_a_note_naming_the_record_base_and_call(
+        resume):
+    class Refusing(Recorded):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) == "rebase-onto-default.sh" and args == ("--resolved", BRANCH_BASE):
+                self.calls.append(("rebase-onto-default.sh", args, cwd, env, kw))
+                return 2, "", ""
+            return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+
+    _carry(resume)
+    code, out, err, fake = resume(fake=Refusing(waits={"verdict-rebase": [1], "revise-rebase": [1]}))
+
+    assert (fake.bails(), code) == ([("12", "no-verdict", "rebase")], 2)
+    note = _note(resume)
+    assert ".tdd/issue-12-branch-base" in note and BRANCH_BASE in note and "rebase-onto-default.sh" in note
+
+
 def test_5336_a_resolved_re_record_that_exits_2_bails_no_verdict_with_no_verify_rebase_and_no_next_step(resume):
     _carry(resume)
     code, out, err, fake = resume(fake=Rebase({("rebase-onto-default.sh", "--resolved"): (2, "")}))
