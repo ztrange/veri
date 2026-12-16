@@ -63,7 +63,11 @@ Run it in order, at the site where the eligible exit 2 came back.
    in an earlier call: the conductor's Bash calls share no variables, and the leaf's launch and
    wait take calls of their own.
 2. **Build the prompt.** `$S/build-adjudicate-prompt.sh <n> <cause> <exit-code> <stderr-file> <command…>
-   > .tdd/adjudicate-<cause>.prompt`. Each site names its `<stderr-file>` and `<command…>`; at every
+   > .tdd/adjudicate-<cause>.prompt`. The prompt's answer line offers only the answers step 4 honours
+   for the cause: `retry` only for a cause whose site states a retry (`ci-timeout`, `ci-conflict`,
+   `pr-ready-failed`), `route <token>` only for a cause with route tokens, each token written out, and
+   `bail` always; a cause *Waivable rules* names is offered `deviate|bail`.
+   Each site names its `<stderr-file>` and `<command…>`; at every
    `report-missing` site they are `.tdd/suite-reported.err` and `suite-reported.sh <leaf>`, `<leaf>`
    the leaf whose report was checked (`develop-green` in `SKILL.md`).
    At every `step-add-refused` site they are `.tdd/add-ledger-step.err` and the `add-ledger-step.sh`
