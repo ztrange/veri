@@ -1,6 +1,6 @@
 # Plan for #5604 — PRD 056.1: an impossible red step is re-planned before it bails
 
-- [ ] `VERI_REPLAN_BUDGET` is a tunable whose default is `1` when unset (`veri/tunables.py` `TUNABLES`), with its row in the `## tunables` table of `skills/tdd/scripts/veri/README.md` added in this same step so the README-parity case stays green; small unit case ⟦criterion 2⟧
+- [x] `VERI_REPLAN_BUDGET` is a tunable whose default is `1` when unset (`veri/tunables.py` `TUNABLES`), with its row in the `## tunables` table of `skills/tdd/scripts/veri/README.md` added in this same step so the README-parity case stays green; small unit case ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] `run-conductor.sh` refuses a `VERI_REPLAN_BUDGET` that is not a whole number >= 0 (e.g. `x` or `-1`) at launch: exit 2, one stderr line naming `VERI_REPLAN_BUDGET`, before any process starts; pinned by a case in `tests/py/unit/test_run_conductor.py` beside the existing `REVISE_BUDGET` and `VERI_BRANCH_REPAIRS` refusals ⟦criterion 2⟧
 - [ ] `run-conductor.sh` does not refuse a `VERI_REPLAN_BUDGET` of `0`: the launch goes past the knob checks with no stderr line naming the knob; a case in `tests/py/unit/test_run_conductor.py` ⟦criterion 2⟧
 - [ ] `replanned` is a declared event in `veri/event_table.py` whose `verdict` key is one of `pass` and `reject`, with its row in `skills/tdd/JOURNAL.md` added in this same step so the JOURNAL-parity cases stay green; under `VERI_EVENT_STRICT=1`, `event.sh replanned verdict=pass` exits 0 ⟦criterion 3⟧
