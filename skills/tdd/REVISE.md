@@ -77,8 +77,9 @@ For attempt `k = 1 … REVISE_BUDGET`:
    `AGAINST_UNMODIFIED: FAILS | PASSES | N/A` — `N/A` whenever the leaf touched no test,
    which is every revise of green or refactor. `IMPOSSIBLE` is a legitimate answer, not a
    crash: the leaf says no revision can meet the objection. Spend no further attempt and
-   launch no re-verify: **bail** at once with cause `revise-impossible`, carrying the leaf's
-   stated reason. An `IMPOSSIBLE` answer is never sent to `wrong-test-route.sh`.
+   launch no re-verify. A red revise's `IMPOSSIBLE` goes to *Re-planning an impossible red
+   step* below; any other phase's **bails** at once with cause `revise-impossible`, carrying the
+   leaf's stated reason. An `IMPOSSIBLE` answer is never sent to `wrong-test-route.sh`.
 4. **Check the prediction first (red only).** When `<phase>` is red and the revise leaf's report
    says `AGAINST_UNMODIFIED: FAILS`, the leaf rewrote the failing test and reported its own
    `PREDICTED_FAILURE:` and `PREDICTION:` lines, so run the same gate the Red section runs before
@@ -328,3 +329,52 @@ the ledger from the reason alone, up to `REVISE_BUDGET` times. For each attempt:
 5. Post the revised plan to the thread, and re-verify with step 2c's verify-plan launch (`Read` `<base directory>/SKILL.md`, step 2c).
 
 If the last re-verification is still REJECT, **bail** as a **process** failure (see `<base directory>/BAIL.md`).
+
+
+## Re-planning an impossible red step
+
+A red revise's `OUTCOME: IMPOSSIBLE` first runs `$S/replan.sh left <n>`:
+
+- **exit 0** — a re-plan is left: re-plan the step as below.
+- **exit 3** — no re-plan left: **bail** at once with cause `revise-impossible`, carrying the leaf's stated reason, as before.
+- **exit 2** — **bail** as a system failure (see `<base directory>/BAIL.md`).
+
+`VERI_REPLAN_BUDGET` (re-plans per run, default 1) is a budget axis of its own, independent of
+`REVISE_BUDGET` and of every other budget: a re-plan spends no revise attempt, and a revise attempt
+spends no re-plan. `replan.sh left <n>` counts every `replanned` event of the issue, a resumed run's included.
+
+**Do not re-plan** when the revise leaf's reason says the step cannot be met as the issue's acceptance
+criteria are written, or when the re-plan's steps would have to drop, narrow or reword an acceptance
+criterion: bail at once with cause `revise-impossible`, for the human.
+
+A re-plan changes only the stuck step and the unchecked steps after it, in one of three forms; a ticked
+step is never changed:
+
+1. **Retire** the stuck step, rewriting it as an already-holding step whose text names the existing cases that cover its criterion.
+2. **Reword** the stuck step.
+3. **Insert** one step before the stuck step.
+
+The re-plan:
+
+1. Discards the stuck step's uncommitted work as the `prep` answer does: `git reset --hard HEAD`, then `git clean -f -- <test-path>`.
+2. Saves `git show HEAD:.tdd/issue-<n>.md > <temp file>`, then rewrites `.tdd/issue-<n>.md` from the issue spec and the revise leaf's `OUTCOME:` reason.
+3. Launches step 2c's verify-plan on the rewritten ledger, step 2c's spec refresh included (`Read` `<base directory>/SKILL.md`, step 2c).
+
+The revise leaf's reason reaches the re-plan only. verify-plan's inputs stay the issue spec and the
+ledger: pass it no file holding the revise leaf's report or reason, and write the rewritten ledger's
+step text to state criteria without quoting that reason.
+
+**verify-plan PASS.** Run `$S/ledger-growth.sh record-rewrite <temp file> .tdd/issue-<n>.md`, then commit:
+```
+git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: rewrite #<n> after revise-impossible (#<n>)"
+```
+Write `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="<stuck step>" $S/event.sh replanned verdict=pass`,
+post the re-planned ledger to the thread, and continue the cycle loop from the ledger's first unchecked
+step. None of this spends a `REVISE_BUDGET` attempt. A step the re-plan retired runs as any
+already-holding step does: its Red reports `HOLDS` with the cases the step names, `holds-step.sh` runs
+them, and verify-pin judges them before `tick-ledger.sh --already-holds` retires the step (`Read` `<base directory>/PIN.md`).
+
+**verify-plan REJECT.** Restore the ledger with `git checkout HEAD -- .tdd/issue-<n>.md`, write the
+`replanned` event with `verdict=reject`, then **bail** with cause `revise-impossible`; the bail comment
+carries both the revise leaf's reason and verify-plan's. That REJECT never goes through the section
+above's rewrite. A verify-plan exit 2 bails as step 2c's exit 2 does (see `<base directory>/BAIL.md`).
