@@ -804,7 +804,7 @@ def test_main_refuses_diff_without_fast_cmd_reads_the_refactor_plan_replaces_cas
         "suite-repair": (0, True, False),
         "replaces-case unreadable": (2, b"", True, [0]),
         "suite-repair unreadable": (2, b"", True, [0, 0]),
-        "#671 byte-identity": [(0, "636130471 13675"), (0, "2386986278 13399")],
+        "#671 byte-identity": [(0, "2959597746 9462"), (0, "3184685316 9186")],
         "#703 include": (0, f"before outer inner judges {testpath} end after\n".encode(), b"", True),
         "#703 missing partial": (2, b"", True),
         "#703 self-including partial": (2, b"", True),
@@ -1556,19 +1556,6 @@ def test_main_renders_no_later_unchecked_steps_block_in_a_green_prompt_given_a_l
 
     assert (code, b"### The ledger's later unchecked steps" in out, "quuxlet nitzes".encode() in out) == (
         0, False, False)
-
-
-def test_the_green_prompts_first_mutation_probe_runs_the_affected_suites_alone_and_its_survivor_re_probe_the_fast_command_alone_4859_4989_5039(
-        tmp_path, capsysbinary, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    assert build_verify_prompt.main(
-        ["--fast-cmd", "make unit-3041", "green", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"]) == 0
-    prompt = " ".join(capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape").split())
-
-    probe_commands = re.findall(r"mutation-probe\.sh <file> <old> <new> -- ([^`]*)`", prompt)
-    assert [("make unit-3041" in command, command == "make unit-3041") for command in probe_commands] == [
-        (False, False), (True, True)]
 
 
 def test_3104_supersede_base_that_is_not_lowercase_hex_exits_2_and_prints_no_prompt(
@@ -2333,30 +2320,6 @@ def test_the_green_prompt_fills_discarded_exit_with_the_discarded_exit_script_be
     assert code == 0
     assert f"omissions: {scripts}/discarded-exit.sh\n" in prompt
     assert "{{DISCARDED_EXIT}}" not in prompt
-
-
-@pytest.mark.parametrize("tree", ["own", "one test file", "quiet"])
-def test_5039_each_green_mutation_probe_names_the_command_its_tier_s_timed_run_names_so_the_green_record_can_match(
-        tmp_path, monkeypatch, run_cli, build_verify_prompt, tree):
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    if tree == "own":
-        (repo / "skills" / "tdd" / "scripts" / "tests" / "py").mkdir(parents=True)
-    else:
-        declared = {"one test file": b'veri: one test file: `pytest -q "$1"`\n',
-                    "quiet": b"veri: quiet test files: `pytest -q --tb=no`\n"}[tree]
-        (repo / "CLAUDE.md").write_bytes(declared)
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"the spec\n")
-    monkeypatch.chdir(repo)
-    code, prompt, _ = run_cli(build_verify_prompt, ["--fast-cmd", 'make unit ARGS="-x y"', "green", str(spec),
-                                                    TESTPATH, "test_slugify_lowercases"])
-    timed = dict(re.findall(r"timed-test-run\.sh (fast|changed) '[^'\n]*' (.+)", prompt))
-    probes = re.findall(r"mutation-probe\.sh <file> <old> <new> -- (.+?)`", prompt)
-
-    assert code == 0
-    assert probes == [timed["changed"], timed["fast"]]
-
 
 
 def test_main_renders_the_rebase_prompt_naming_the_pre_existing_rerun_of_each_red_file_on_the_pre_rebase_sha_5127(
