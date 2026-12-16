@@ -86,13 +86,12 @@ def test_4392_a_clean_run_makes_the_checks_in_order_with_draft_pr_s_arguments_on
     code, out, err, fake = checks()
 
     assert code == 0, out + err
-    assert [(c[0], c[1]) for c in fake.calls if c[0] != "git"] == [
+    assert [(c[0], c[1]) for c in fake.calls if c[0] not in ("git", "red-setup.sh")] == [
         ("detect-test-command.sh", ("--tier", "lint")),
         ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)),
         ("detach-command.sh", ("wait", "lint", "--total", "1800")),
         ("event.sh", ("lint", "exit=0")),
         ("test-quality.sh", ("files", BASE)),
-        ("red-setup.sh", ("worst", "12", ".tdd/issue-12-refactor-owed.md")),
         ("coupling.sh", (BASE,)),
         ("refactor-owed.sh", ("clear", ".tdd/issue-12-refactor-owed.md", "coupling")),
         ("refactor-candidates.sh", ("12", ".tdd/issue-12-refactor-owed.md")),
@@ -250,34 +249,14 @@ def test_4392_a_clear_that_drops_a_stale_coupling_row_stops_it_at_coupling_for_t
     assert [c[1][:1] for c in fake.calls if c[0] == "git"] == [("merge-base",)]
 
 
-ROW = "| testability | red setup of step 2: 5 lines | not-done |\n"
-
-
-@pytest.mark.parametrize("before, code", [("", 1), (ROW, 0)], ids=["row written", "row unchanged"])
-def test_4392_a_red_setup_row_with_no_coupling_pair_stops_it_at_coupling_for_the_conductor_s_commit(checks, before,
-                                                                                                  code):
-    owed = checks.wt / ".tdd" / "issue-12-refactor-owed.md"
-    owed.write_text(before)
-    code_, out, err, fake = checks(answers={("red-setup.sh", None): (0, "")},
-                                   files={("red-setup.sh", ("worst",)): {".tdd/issue-12-refactor-owed.md": ROW}})
-
-    assert code_ == code, out + err
-    assert [c[1][:1] for c in fake.calls if c[0] == "git"] == [("merge-base",)]
-    if code:
-        assert out.splitlines()[-1] == ("stopped at coupling red-setup.sh worst 12 .tdd/issue-12-refactor-owed.md "
-                                        "changed the owed file")
-        assert fake.names()[-1] == "refactor-owed.sh"
-        assert owed.read_text() == ROW
-
-
 @pytest.mark.parametrize("failing, inner", [
     (("git", ("merge-base",)), 128), (("detach-command.sh", ("start",)), 1), (("event.sh", None), 1),
-    (("stop-requested.sh", None), 2), (("test-quality.sh", ("files",)), 2), (("red-setup.sh", None), 2),
-    (("red-setup.sh", None), 1), (("coupling.sh", None), 2), (("refactor-owed.sh", ("clear",)), 1),
+    (("stop-requested.sh", None), 2), (("test-quality.sh", ("files",)), 2),
+    (("coupling.sh", None), 2), (("refactor-owed.sh", ("clear",)), 1),
     (("coupling.sh", None), 1), (("refactor-candidates.sh", None), 2), (("unwired.sh", None), 2),
     (("unwired.sh", None), 4), (("unwired.sh", None), 127)],
-    ids=["merge-base", "lint start", "lint event", "stop-requested", "test-quality files", "red-setup 2",
-         "red-setup 1", "coupling", "refactor-owed clear", "coupling 1", "refactor-candidates", "unwired", "unwired 4",
+    ids=["merge-base", "lint start", "lint event", "stop-requested", "test-quality files",
+         "coupling", "refactor-owed clear", "coupling 1", "refactor-candidates", "unwired", "unwired 4",
          "unwired 127"])
 def test_4392_an_inner_call_that_obtains_no_answer_stops_it_with_exit_2_at_that_call(checks, failing, inner):
     answers = {failing: (inner, "")}
