@@ -70,7 +70,6 @@ FILES_WITH_AN_INLINE_STUB = {
     "unit/test_launch_floor.py": "inline stubs, not yet on write_stub",
     "unit/test_missing_argument_cli.py": "inline stubs, not yet on write_stub",
     "unit/test_prompt_test_tiers.py": "inline stubs, not yet on write_stub",
-    "unit/test_scripts_md_rows.py": "inline stubs, not yet on write_stub",
     "unit/test_session_env.py": "inline stubs, not yet on write_stub",
     "unit/test_shims.py": "inline stubs, not yet on write_stub",
     "unit/test_skill_reference_usage.py": "inline stubs, not yet on write_stub",
