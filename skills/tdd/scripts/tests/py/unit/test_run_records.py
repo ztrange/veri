@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -147,7 +148,9 @@ def _an_account(tmp_path, monkeypatch, host=HOST):
     preferences = tmp_path / "preferences.plist"
     preferences.write_bytes(plistlib.dumps({"System": {"Network": {"HostNames": {"LocalHostName": BONJOUR[0]}},
                                                        "System": {"ComputerName": BONJOUR[1]}}}))
-    monkeypatch.setattr(importlib.import_module("veri.run_records"), "PREFERENCES", str(preferences), raising=False)
+    run_records = importlib.import_module("veri.run_records")
+    defining = sys.modules[run_records.redact_local.__module__]
+    monkeypatch.setattr(defining, "PREFERENCES", str(preferences), raising=False)
     return home, run, temp
 
 
