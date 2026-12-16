@@ -50,8 +50,8 @@ def main(argv):
     else:
         routes = ", ".join(re.findall(r"`([^`]+)`", eligible[cause])) or eligible[cause].strip()
         answers, rule = "retry|bail|route <token>", ""
-        if routes == "none" and cause not in RETRY_CAUSES:
-            answers = "bail"
+        if routes == "none":
+            answers = "retry|bail" if cause in RETRY_CAUSES else "bail"
     with open(run_dir.ledger(".", n)) as f:
         steps = [line.rstrip("\n") for line in f if line.startswith((ledger.OPEN_STEP, ledger.TICKED_STEP))]
     step = next((s for s in steps if s.startswith(ledger.OPEN_STEP)), steps[-1])
