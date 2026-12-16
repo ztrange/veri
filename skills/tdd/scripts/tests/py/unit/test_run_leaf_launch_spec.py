@@ -291,3 +291,9 @@ def test_in_a_cloud_session_an_empty_or_unset_veri_oauth_token_sets_no_claude_co
     environ = {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", **token}
     _, env = spec(run_leaf, environ)
     assert (run_leaf.cloud_oauth_token(environ), env.get("CLAUDE_CODE_OAUTH_TOKEN")) == (None, None)
+
+
+def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_not_refused_bypass_permissions(
+        run_leaf):
+    _, env = spec(run_leaf, {"PATH": "/usr/bin", "IS_SANDBOX": "1"})
+    assert env.get("IS_SANDBOX") == "1"
