@@ -112,6 +112,17 @@ def test_4392_a_clean_run_makes_the_checks_in_order_with_draft_pr_s_arguments_on
     assert len(named) == len(fake.calls) and all(" exit " in line for line in named)
 
 
+def test_5602_a_run_whose_red_setup_events_exceed_the_threshold_gets_no_red_setup_call_and_no_candidates_issue(checks):
+    row = "| testability | a small fast-tier case: 4 stubs and setup | not-done |\n"
+    code, out, err, fake = checks(files={("red-setup.sh", ("worst",)): {".tdd/issue-12-refactor-owed.md": row}})
+
+    assert code == 0, out + err
+    assert "red-setup.sh" not in fake.names()
+    assert not (checks.wt / ".tdd" / "issue-12-refactor-owed.md").exists()
+    assert out.endswith("candidates=\n")
+    assert (checks.wt / ".tdd" / "issue-12-pr-checks").read_text() == "candidates=\n"
+
+
 FORBIDDEN = {"detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "add-ledger-step.sh", "lint-repair.sh",
              "push-branch.sh", "pr-ready.sh", "pr-ready-wait.sh", "metrics.sh"}
 
