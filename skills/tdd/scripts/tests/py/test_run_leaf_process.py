@@ -68,6 +68,9 @@ class _StdinSink:
         pass
 
 
+_INIT_LINE = b'{"type":"system","subtype":"init","session_id":"x"}\n'
+
+
 class _Launch(list):
     stdin = None
 
@@ -786,7 +789,7 @@ def test_main_returns_the_leafs_status_when_it_is_0_to_3_else_2_and_for_a_leaf_t
 
     def ending_with(returncode):
         def launch(argv, *args, **kwargs):
-            leaf = _FakeLeaf([], argv, **kwargs)
+            leaf = _FakeLeaf([], argv, stream=_INIT_LINE, **kwargs)
             leaf.returncode = returncode
             return leaf
         return launch
@@ -1668,7 +1671,7 @@ def test_cli_returns_the_childs_status_when_the_leaf_exits_without_reading_a_pro
         tmp_path, monkeypatch, run_cli):
     prompt = "line of a revise prompt the leaf never reads, padding padding\n" * 4000
     work = _prompt_workspace(tmp_path, monkeypatch, prompt.rstrip("\n"))
-    stub = _leaf_stub(tmp_path, "exit 1\n")
+    stub = _leaf_stub(tmp_path, "printf '%s\\n' '" + _INIT_LINE.decode().rstrip("\n") + "'\nexit 1\n")
 
     class _EntryPoint:
         @staticmethod
