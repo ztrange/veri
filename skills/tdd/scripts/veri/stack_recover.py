@@ -158,10 +158,11 @@ def _cleaned(tip, joins):
         for ref, lease in refs:
             run = git.network("push", *lease, "origin", "--delete", ref, cwd=".")
             cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
-            if run.returncode and cloud and ref == "refs/heads/veri-runs/%s" % run_issue:
+            gone = "remote ref does not exist" in (run.stderr or "")
+            if run.returncode and not gone and cloud and ref == "refs/heads/veri-runs/%s" % run_issue:
                 github.gh_comment_post(run_issue, github.published("veri-owed: delete %s" % ref))
                 github.gh_issue_add_label(run_issue, "veri-owed")
-            if run.returncode and "remote ref does not exist" not in (run.stderr or ""):
+            if run.returncode and not gone:
                 failed.append("the delete of origin's %s failed (exit %d): %s" % (
                     ref, run.returncode, " ".join((run.stderr or "").split())))
     code, said = stack_fix.script("stack-pr.sh", limit=stack_fix.NETWORK)
