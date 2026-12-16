@@ -7,3 +7,11 @@ import conftest  # noqa: F401  (puts veri on sys.path)
 def test_main_with_no_arguments_exits_2_and_prints_one_usage_line_on_stderr(run_cli):
     code, out, err = run_cli(importlib.import_module("veri.replan"), [])
     assert (code, out, err.count("\n"), err.startswith("usage: replan.sh")) == (2, "", 1, True)
+
+
+def test_left_exits_0_for_an_issue_with_no_replanned_event_and_the_knob_unset(run_cli, tmp_path, monkeypatch):
+    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"event": "replanned", "issue": 7, "verdict": "pass"}\n')
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
+    assert (code, out, err) == (0, "", "")
