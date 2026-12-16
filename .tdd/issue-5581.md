@@ -1,0 +1,5 @@
+# Plan for #5581 — In a cloud session every leaf is refused as root: IS_SANDBOX is not passed to leaves
+
+- [ ] `run_leaf.launch_spec` given an input environment holding `IS_SANDBOX=1`, with no `VERI_LEAF_ENV` set, returns a leaf environment holding `IS_SANDBOX=1` (a fast-tier case in `skills/tdd/scripts/tests/py/unit/test_run_leaf_launch_spec.py`, red on `main`) ⟦criterion 1⟧
+- [ ] `run_leaf.launch_spec` given an input environment with no `IS_SANDBOX` returns a leaf environment with no `IS_SANDBOX`, so no value is invented (a fast-tier case beside the first in `skills/tdd/scripts/tests/py/unit/test_run_leaf_launch_spec.py`) ⟦criterion 2⟧
+- [ ] `skills/tdd/SCRIPTS.md`'s `run-leaf.sh` entry names `IS_SANDBOX` among the allow-listed names, passed only when the parent has it, and says why (Claude Code refuses `bypassPermissions` as root unless it says the machine is a sandbox, as a cloud container does), restating SC224 as the issue's `## Requirements` row gives it ⟦skill-edit⟧ ⟦criterion 3⟧
