@@ -1,11 +1,11 @@
 """PRD 055.1: only the procedure a run follows is graded (D1)."""
+import os
 import re
 from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[6]
 UNGRADED_TDD_DOCS = {"SCRIPTS", "JOURNAL", "PUBLISHED", "REQUIREMENTS"}
-SKILL_DIRS = "vbail vdev vfile vgroom vhandoff vinstall vish vjudge vmerge voutage vplan vready vreport vstatus vstop".split()
 
 
 def _in_procedure_set(unit):
@@ -18,11 +18,12 @@ def _in_procedure_set(unit):
 
 
 def _tracked(root, name):
-    homes = [
-        ".", "docs/adr", "operator", ".github/workflows", "skills/tdd", "skills/tdd/scripts/prompts",
-        "skills/tdd/scripts/tests/py", *("skills/" + n for n in SKILL_DIRS),
-    ]
-    return [root / h / name for h in homes if (root / h / name).is_file()]
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in {".git", ".tdd", "node_modules", "__pycache__"}]
+        if name in filenames:
+            found.append(Path(dirpath) / name)
+    return sorted(found)
 
 
 def _listed_units(root):
