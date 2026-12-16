@@ -81,3 +81,11 @@ def test_5252_record_returns_the_exit_code_of_the_red_setup_event_write_when_it_
     code, _, _ = run_cli(red_setup, ["record", "7"], stdin=REPORT, cwd=_run(tmp_path))
 
     assert code == 2
+
+
+def test_5602_worst_is_no_mode_exits_2_with_the_usage_line_and_writes_no_owed_file(tmp_path, run_cli, red_setup):
+    owed = tmp_path / "owed.md"
+
+    code, _, err = run_cli(red_setup, ["worst", "7", str(owed)], cwd=_run(tmp_path))
+
+    assert (code, err.startswith("usage: red-setup.sh record"), "worst" in err, owed.exists()) == (2, True, False, False)
