@@ -1285,3 +1285,23 @@ def test_5599_insert_still_adds_the_suite_repair_step_when_the_bare_red_suites_n
     assert code == 0 and len(added) == 1
     assert added[0].endswith("⟦suite-repair⟧ ⟦criterion 1⟧") or "⟦suite-repair⟧" in added[0]
     assert "by editing" not in added[0]
+
+
+def test_5599_insert_adds_no_step_and_exits_2_naming_the_red_suites_and_both_units_when_two_ticked_skill_edit_steps_edited_units_of_the_file_the_bare_red_suites_read(run_cli, tmp_path):
+    module = importlib.import_module("veri.suite_red_resume")
+    first = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+    second = "skills/tdd/SKILL.md#Red — one failing test"
+    ledger = tmp_path / "issue-7.md"
+    before = (f"# Plan for #7\n\n- [x] edit the green section `{first}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
+              f"- [x] edit the red section `{second}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
+    ledger.write_text(before)
+    branch = tmp_path / "branch-red"
+    branch.write_text("unit/test_skill_event_marks.py\nunit/test_skill_green_split.py\n")
+
+    code, _, err = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    assert code == 2
+    assert ledger.read_text() == before
+    lines = [line for line in err.splitlines() if line.strip()]
+    assert len(lines) == 1
+    assert all(name in lines[0] for name in ("unit/test_skill_event_marks.py", "unit/test_skill_green_split.py", first, second))
