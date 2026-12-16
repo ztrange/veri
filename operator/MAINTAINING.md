@@ -30,3 +30,9 @@ no `VERSION` file, no changelog. One merged feature/fix issue is one minor bump,
   from the enabled terminal.
 - A speed issue states its acceptance criteria as behaviours only; quote `make profile`
   before and after in the PR body. CI's `timeout-minutes` is the only wall-clock gate.
+
+## CI
+
+CI runs `make test` only, on Linux only, with `timeout-minutes` on every job; never on a draft PR,
+and a newer push cancels a PR's in-progress run (never on `main`). It restores the bytecode cache the
+last push to `main` saved; only such a push saves it.
