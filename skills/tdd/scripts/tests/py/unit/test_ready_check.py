@@ -1042,6 +1042,8 @@ def test_issue_4091_the_probes_claude_starts_without_a_session_variable_strip_se
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-123")
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("SOME_HANDLE", "/tmp/sess-123/socket")
+    monkeypatch.setenv("VERI_LEAF_ENV", "CLAUDECODE CLAUDE_CODE_ENTRYPOINT")
+    monkeypatch.setenv("CLAUDE_CODE_ENTRYPOINT", "cli")
     monkeypatch.setenv("VERI_KEPT_VARIABLE", "kept")
     monkeypatch.setenv("KEPT_VARIABLE", "dropped")
     seen = []
@@ -1051,7 +1053,7 @@ def test_issue_4091_the_probes_claude_starts_without_a_session_variable_strip_se
     (probe,) = seen
     env = probe["env"]
     assert env is not None and env.get("VERI_KEPT_VARIABLE") == "kept", env
-    assert not {"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "SOME_HANDLE", "KEPT_VARIABLE"} & set(env), sorted(env)
+    assert not {"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "SOME_HANDLE", "KEPT_VARIABLE", "CLAUDE_CODE_ENTRYPOINT"} & set(env), sorted(env)
     assert {argv[0] for argv in fake.argvs} == {"claude"}, fake.calls
 
 
