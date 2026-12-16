@@ -63,7 +63,7 @@ def _replay_ref(number, ref):
     return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
 
 
-def _drain(number, closed=False):
+def _drain(number, mover):
     pending, moves, deletes, tags = [], [], [], []
     for comment in github.issue_comments(number):
         body = comment.get("body") or ""
@@ -87,7 +87,6 @@ def _drain(number, closed=False):
             pending = [ref for ref in pending if ref != answered.group(1)]
             deletes = [d for d in deletes if d[0] != "delete " + answered.group(1)]
     results = [_replay_ref(number, ref) for ref in pending]
-    mover = run_records.move_closed if closed else run_records.move
     results += [_replay(number, operation, mover, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
@@ -170,7 +169,10 @@ def main(argv):
         sys.stderr.write("owed-ops.sh: refused in a cloud session: its GitHub proxy would refuse every replay\n")
         return 2
     listed = json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number,state"))
-    failed = [_drain(issue["number"], issue.get("state") == "CLOSED") for issue in listed]
+    failed = [
+        _drain(issue["number"], run_records.move_closed if issue.get("state") == "CLOSED" else run_records.move)
+        for issue in listed
+    ]
     return 1 if any(failed) else 0
 
 
