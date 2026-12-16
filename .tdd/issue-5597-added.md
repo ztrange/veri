@@ -1,0 +1,1 @@
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_report_formats.py — FAILED test_1568_every_key_a_real_develop_prompt_declares_appears_in_its_report_text - AssertionError: develop-diff.md: POSSIBLE-BUG: (the key develop-diff.md declares in REPORT-FORMAT diff-possible-bug does not appear in its report text) ⟦ci-repair⟧ ⟦criterion 3⟧
