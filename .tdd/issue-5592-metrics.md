@@ -1,16 +1,17 @@
 ### 📊 Metrics — issue 5592
 
-Wall time for the issue: 507 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1803 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 1 of 3 planned.
-Outcome: the run bailed — needs-user, a process failure.
+Steps done: 6 of 6 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5624.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $4.29 over 70 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $7.33 over 139 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79977 tokens, largest 119842 tokens
 Conductor context: first turn 79345 tokens, largest 135790 tokens
-Conductor context: first turn 79348 tokens, largest 116431 tokens
+Conductor context: first turn 79348 tokens, largest 118155 tokens
+Conductor context: first turn 79977 tokens, largest 159766 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -66,25 +67,94 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 47 | $0.04 | 134114 |
 | 48 | $0.04 | 134858 |
 | 49 | $0.05 | 135790 |
-| 50 | $0.46 | 79348 |
+| 50 | $0.47 | 79348 |
 | 51 | $0.02 | 79584 |
-| 52 | $0.04 | 82536 |
-| 53 | $0.03 | 83841 |
-| 54 | $0.04 | 86554 |
+| 52 | $0.05 | 82536 |
+| 53 | $0.04 | 83841 |
+| 54 | $0.05 | 86554 |
 | 55 | $0.07 | 93029 |
-| 56 | $0.02 | 93384 |
-| 57 | $0.03 | 94836 |
-| 58 | $0.04 | 98025 |
-| 59 | $0.02 | 98390 |
-| 60 | $0.02 | 98881 |
-| 61 | $0.02 | 99247 |
-| 62 | $0.02 | 99426 |
-| 63 | $0.03 | 100436 |
-| 64 | $0.03 | 102057 |
-| 65 | $0.04 | 104635 |
-| 66 | $0.03 | 105554 |
-| 67 | $0.09 | 114465 |
-| 68 | $0.04 | 116431 |
+| 56 | $0.03 | 93384 |
+| 57 | $0.04 | 94836 |
+| 58 | $0.06 | 98025 |
+| 59 | $0.03 | 98390 |
+| 60 | $0.03 | 98881 |
+| 61 | $0.03 | 99247 |
+| 62 | $0.03 | 99426 |
+| 63 | $0.04 | 100436 |
+| 64 | $0.04 | 102057 |
+| 65 | $0.05 | 104635 |
+| 66 | $0.04 | 105554 |
+| 67 | $0.10 | 114465 |
+| 68 | $0.05 | 116431 |
+| 69 | $0.04 | 117714 |
+| 70 | $0.03 | 118155 |
+| 71 | $0.46 | 79977 |
+| 72 | $0.02 | 80734 |
+| 73 | $0.04 | 83635 |
+| 74 | $0.03 | 85379 |
+| 75 | $0.03 | 86848 |
+| 76 | $0.08 | 94157 |
+| 77 | $0.03 | 95261 |
+| 78 | $0.06 | 100130 |
+| 79 | $0.04 | 102895 |
+| 80 | $0.02 | 103268 |
+| 81 | $0.07 | 108910 |
+| 82 | $0.03 | 109379 |
+| 83 | $0.04 | 111304 |
+| 84 | $0.03 | 112007 |
+| 85 | $0.02 | 112188 |
+| 86 | $0.03 | 112923 |
+| 87 | $0.05 | 116037 |
+| 88 | $0.03 | 117009 |
+| 89 | $0.02 | 117190 |
+| 90 | $0.03 | 117782 |
+| 91 | $0.03 | 118007 |
+| 92 | $0.04 | 119589 |
+| 93 | $0.03 | 119908 |
+| 94 | $0.04 | 121396 |
+| 95 | $0.03 | 122517 |
+| 96 | $0.03 | 123609 |
+| 97 | $0.03 | 124239 |
+| 98 | $0.03 | 124565 |
+| 99 | $0.03 | 125438 |
+| 100 | $0.03 | 126082 |
+| 101 | $0.03 | 126508 |
+| 102 | $0.03 | 127240 |
+| 103 | $0.03 | 128095 |
+| 104 | $0.03 | 129039 |
+| 105 | $0.04 | 130299 |
+| 106 | $0.03 | 131395 |
+| 107 | $0.03 | 131990 |
+| 108 | $0.03 | 132476 |
+| 109 | $0.03 | 133302 |
+| 110 | $0.03 | 133967 |
+| 111 | $0.03 | 134669 |
+| 112 | $0.03 | 135245 |
+| 113 | $0.03 | 135632 |
+| 114 | $0.04 | 136678 |
+| 115 | $0.04 | 137734 |
+| 116 | $0.04 | 139048 |
+| 117 | $0.05 | 142115 |
+| 118 | $0.03 | 142692 |
+| 119 | $0.03 | 143497 |
+| 120 | $0.03 | 144168 |
+| 121 | $0.04 | 145285 |
+| 122 | $0.04 | 146243 |
+| 123 | $0.05 | 148255 |
+| 124 | $0.04 | 149098 |
+| 125 | $0.04 | 149797 |
+| 126 | $0.04 | 150908 |
+| 127 | $0.04 | 151787 |
+| 128 | $0.05 | 154144 |
+| 129 | $0.03 | 154599 |
+| 130 | $0.04 | 155115 |
+| 131 | $0.04 | 156204 |
+| 132 | $0.04 | 156909 |
+| 133 | $0.03 | 157315 |
+| 134 | $0.03 | 157631 |
+| 135 | $0.03 | 157889 |
+| 136 | $0.04 | 158653 |
+| 137 | $0.04 | 159766 |
 
 #### Conductor comments, by family
 
@@ -109,12 +179,15 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 61 | 4.03 |
-| preflight | 2 | 0.06 |
+| between | 125 | 6.92 |
+| preflight | 3 | 0.09 |
 | plan | 2 | 0.09 |
 | untimed | 2 | 0.00 |
-| develop-transform | 2 | 0.06 |
+| develop-transform | 3 | 0.10 |
 | push | 1 | 0.04 |
+| develop-cover | 1 | 0.03 |
+| verify-transform | 1 | 0.03 |
+| rebase | 1 | 0.04 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -122,9 +195,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 2 | 1 | 1 | 0 | 44 | 39 | 8 | 16 | 5057 | 204345 | 64038 | 0.23 |
-| diff | 2 | 1 | 0 | 0 | 205 | 19 | 9 | 18 | 2542 | 116559 | 21605 | 0.09 |
-| transform | 2 | 0 | 0 | 0 | 733 | 125 | 42 | 84 | 16613 | 1132767 | 70043 | 0.45 |
+| plan | 3 | 2 | 1 | 0 | 66 | 59 | 13 | 26 | 7504 | 342181 | 92834 | 0.34 |
+| diff | 6 | 3 | 0 | 0 | 612 | 70 | 32 | 62 | 8652 | 417621 | 62944 | 0.29 |
+| transform | 8 | 3 | 0 | 0 | 1400 | 224 | 86 | 170 | 28930 | 1923520 | 148795 | 0.85 |
+| cover | 1 | 0 | 0 | 0 | 23 | 12 | 7 | 12 | 1630 | 75578 | 9782 | 0.05 |
+| test-quality | 1 | 0 | 0 | 0 | 11 | 9 | 3 | 6 | 821 | 33542 | 10504 | 0.04 |
+| branch | 1 | 1 | 0 | 0 | 119 | 5 | 3 | 6 | 600 | 31947 | 8299 | 0.03 |
 
 #### REJECT outcomes
 
@@ -136,8 +212,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 3 | 2 | 1 | 0 | 165 | 46 | 11 | 22 | 5796 | 239578 | 74063 | 0.27 |
-| developer | claude-sonnet-5-5 | 3 | 0 | 0 | 0 | 817 | 137 | 48 | 96 | 18416 | 1214093 | 81623 | 0.51 |
+| verifier | claude-sonnet-5-5 | 10 | 9 | 1 | 0 | 730 | 105 | 36 | 72 | 12866 | 608346 | 158046 | 0.58 |
+| developer | claude-sonnet-5-5 | 10 | 0 | 0 | 0 | 1501 | 274 | 108 | 210 | 35271 | 2216043 | 175112 | 1.01 |
 
 #### Rework and waste, by phase
 
@@ -146,6 +222,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | plan | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 0 | 0.00 |
 | transform | 0 | 0.00 | 733 | 0.45 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -153,32 +232,47 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
 | The unit tests that fake the local redaction's seams set each fake on the module defining `redact_local` (`sys.modules[run_records.redact_local.__module__]`), never on `run_records` by name: `_sensitive` in `tests/py/unit/test_tidy_first.py` and `tests/py/unit/test_lint_repair.py`, and `_plist_names`, `socket.gethostname`, `platform.node` and `getpass.getuser` in `tests/py/unit/test_record_answer.py`; test-only, no production file changes, each case keeps its assertions ⟦diff-checked⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 19 | 9 | 18 | 2542 | 116559 | 21605 | 0.09 | unknown | n/a | n/a | n/a |  |  | full |
 | Move the local redaction (`PATH_START`, `PATH_END`, `redact_local` and every helper and constant it reaches: `_sensitive`, `_redactions`, `_redact_text`, `_redact`, `_normalized`, `_path_bases`, `_path_spellings`, `_plist_names`, `_host_forms`, `_account_names`, `GENERIC_TEMP`, `WORD`, `REDACTED`, `MAC_PREFIXES`, `PREFERENCES`, `ZERO_WIDTH`, `DECODE_PASSES`) from `skills/tdd/scripts/veri/run_records.py` into `skills/tdd/scripts/veri/redaction.py`, which neither module is imported by, and `github.py` takes them from `redaction`: `grep -nE '^\s*(import run_records|from run_records)' skills/tdd/scripts/veri/github.py` prints nothing ⟦criterion 1⟧ | 2 | 0 | 0 | 0 | 0 | 0 | 125 | 42 | 84 | 16613 | 1132767 | 70043 | 0.45 | unknown | n/a | n/a | n/a |  |  | full |
+| `tests/py/unit/test_run_records.py`'s `_an_account` sets its `PREFERENCES` fake on the module defining `redact_local` (`sys.modules[run_records.redact_local.__module__]`), never on `run_records` by name, as step 1 did for the other seams; test-only, no production file changes, each case keeps its assertions ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 20 | 10 | 18 | 2092 | 109835 | 18508 | 0.08 | unknown | n/a | n/a | n/a |  |  | full |
+| Rename Constant: `REDACTED` in `skills/tdd/scripts/veri/run_records.py` becomes `LOCAL_REDACTED` (its value `"<redacted>"` unchanged), so the move into `redaction.py`, which already defines `REDACTED = "[redacted]"`, is a pure move: `grep -nw REDACTED skills/tdd/scripts/veri/run_records.py` prints nothing ⟦added⟧ ⟦criterion 1⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 27 | 17 | 32 | 3507 | 194981 | 26365 | 0.12 | 171 | n/a | n/a | n/a |  |  | full |
+| Move the local redaction (`PATH_START`, `PATH_END`, `redact_local` and every helper and constant it reaches: `_sensitive`, `_redactions`, `_redact_text`, `_redact`, `_normalized`, `_path_bases`, `_path_spellings`, `_plist_names`, `_host_forms`, `_account_names`, `GENERIC_TEMP`, `WORD`, `LOCAL_REDACTED`, `MAC_PREFIXES`, `PREFERENCES`, `ZERO_WIDTH`, `DECODE_PASSES`) from `skills/tdd/scripts/veri/run_records.py` into `skills/tdd/scripts/veri/redaction.py`, which neither module is imported by, and `github.py` takes them from `redaction`: `grep -nE '^\s*(import run_records|from run_records)' skills/tdd/scripts/veri/github.py` prints nothing ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 67 | 22 | 44 | 8224 | 534462 | 43887 | 0.25 | 549 | n/a | n/a | n/a |  |  | full |
+| Move Import to module level: replace the three function-body `import github` lines in `skills/tdd/scripts/veri/run_records.py` (in `delete`, `_move_unanswered` and `after_push`) with one module-level `import github`: `grep -nE '^\s+import github' skills/tdd/scripts/veri/run_records.py` prints nothing ⟦criterion 2⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 26 | 15 | 28 | 3037 | 170430 | 28786 | 0.12 | 123 | unknown | unknown | unknown |  |  | full |
+| fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_record_answer.py::test_issue_4252_the_posted_body_carries_no_local_path_host_or_account_name_nor_a_token: it patches the private `_plist_names` and the `socket`, `platform` and `getpass` attributes of the module defining `redact_local`, binding it to the module layout rather than to the posted body; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 31 | 13 | 26 | 4018 | 191227 | 22831 | 0.12 | 393 | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
+#### Structural pass
+
+Stopped: nothing-structural
+
+#### Refactor totals
+
+| step | passes | transforms | landed nothing | stopped |
+| --- | ---: | ---: | ---: | --- |
+| issue | 1 | ? | ? | nothing-structural 1 |
+
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 63 |  |  |  |  |  |  |
-| changed | 5 | 68 | 72 | 57 | 96 | 60 | 59 |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 63 | 52 | 48 | 47 | 47 | 76 | 82 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 5 | 68 | 72 | 57 | 96 | 60 | 59 | 4 | 8 | 8 | 7 | 47 | 52 | 52 | 49 | 50 | 105 | 7 | 7 | 21 |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 604 |
-| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 334 |
+| preflight | 5 | 4 | 0 | 0 | 0 | 1 | 850 |
+| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 466 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 7 |
-| push | 4 | 4 | 0 | 0 | 0 | 0 | 7 |
+| push | 12 | 12 | 0 | 0 | 0 | 0 | 24 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 2 | 0 | 0 | 0 | 2 | 0 | 1 |
+| rebase | 5 | 1 | 0 | 0 | 4 | 0 | 5 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 110 | 218 | 48366 | 6542479 | 366086 | 5.06 (estimate) |
+| total | 216 | 424 | 81556 | 9884144 | 639097 | 8.93 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -188,5 +282,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 3 | 64398 | 11974 | 6 |
-| developer | claude-sonnet-5-5 | 3 | 20728 | 17961 | 6 |
+| verifier | claude-sonnet-5-5 | 10 | 133185 | 53883 | 20 |
+| developer | claude-sonnet-5-5 | 10 | 69590 | 59870 | 20 |
