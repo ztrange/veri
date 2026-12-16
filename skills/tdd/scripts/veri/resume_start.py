@@ -93,6 +93,8 @@ LEAF = "verdict-plan"
 OWNER = "resume-start"
 REBASE_OWNER = "resume-rebase"
 REBASED = ".tdd/issue-%s-resume-rebased"
+BASE_RECORD = ".tdd/issue-%s-branch-base"
+BASE_KEPT = ".tdd/issue-%s-resume-rebase-base"
 REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
 
@@ -106,6 +108,10 @@ def carried_rebase(n, wt, settled, preflight, text):
     pre = settled.get("pre_rebase_sha")
     if not pre or _read(wt, REBASED % n) == pre:
         return
+    kept = os.path.join(wt, BASE_KEPT % n)
+    if not os.path.exists(kept):
+        with open(kept, "w") as f:
+            f.write((_read(wt, BASE_RECORD % n) or "") + "\n")
     waited = fused.load_wait(wt, n, REBASE_OWNER)
     if waited is not None:
         state = waited[1]
@@ -171,6 +177,7 @@ def _rebased(n, wt, state, pre):
                   pre, cwd=wt, ok=(0, 3))
     with open(os.path.join(wt, REBASED % n), "w") as f:
         f.write(pre + "\n")
+    os.remove(os.path.join(wt, BASE_KEPT % n))
 
 
 def _unresolved(n, wt, preflight, state, cause):
@@ -178,12 +185,22 @@ def _unresolved(n, wt, preflight, state, cause):
     under <cause> naming every conflicting file: exit 1 for rebase-unresolved, 2 for no-verdict."""
     pre = fused.read_lines(preflight)["pre_rebase_sha"]
     pr_finish.answered("4", "git", "reset", "--hard", pre, cwd=wt)
-    if state.get("replaced"):
-        fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["replaced"], cwd=wt)
+    base = _read(wt, BASE_KEPT % n)
+    failed = ""
+    if base and (state.get("replaced") or base != _read(wt, BASE_RECORD % n)):
+        restore = (fused.script("rebase-onto-default.sh"), "--resolved", base)
+        code = fused.call(*restore, cwd=wt)[0]
+        if code != 0:
+            cause = "no-verdict"
+            failed = ("\n`%s` could not be restored to %s: `%s` exit %d.\n"
+                      % (BASE_RECORD % n, base, fused.shown(*restore), code))
+    if base is not None:
+        os.remove(os.path.join(wt, BASE_KEPT % n))
     files = [line[len("conflict="):] for line in preflight if line.startswith("conflict=")]
     with open(os.path.join(wt, REBASE_NOTE), "w") as f:
         f.write("The resume's rebase onto %s conflicted and was not settled (%s); the branch is back at %s.\n\n"
-                "Conflicting files:\n\n%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files)))
+                "Conflicting files:\n\n%s%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files),
+                                                  failed))
     fused.call(fused.script("bail.sh"), n, cause, "rebase", "--note-file", REBASE_NOTE, cwd=wt)
     raise fused.Stop("4", "bailed " + cause, 1 if cause == "rebase-unresolved" else 2)
 
