@@ -26,3 +26,4 @@ DIFF: <the change committed, in one line, or NONE when the criterion is that som
 SUITE: GREEN | RED — <the final summary line of that run>
 
 REPORT-FORMAT diff | keys DIFF: SUITE: | suite required
+REPORT-FORMAT diff-possible-bug | keys POSSIBLE-BUG: | suite exempt: the strengthened case was reverted, so nothing changed and no suite ran

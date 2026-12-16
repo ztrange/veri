@@ -507,6 +507,7 @@
 | DF5 | Item 3 tells the leaf to add no test and says a case that pins this criterion by reading another file's text or the git history is rejected, with no step exempted. (Numbered list, item 3.) | A test reading text or history is the substring pin a diff-checked step exists to avoid; the re-pin step is removed (PRD 044 D4). |
 | DF6 | Item 4 is the include line of `_develop-diff-run-fast-affected.md`. (Numbered list, item 4.) | The run that proves the change green, the fast command and the changed files' test files, comes after the change and its commit. |
 | DF7 | The prompt ends by asking, in the last lines of the output, for a `DIFF:` line giving the change committed in one line, or NONE when the criterion is that something stays unchanged, and a `SUITE: GREEN \| RED` line with the final summary line of that run. (Section "Report".) | The conductor reads fixed lines to see what was committed and whether the run was green. |
+| DF8 | After the `REPORT-FORMAT diff` line, the prompt holds the line `REPORT-FORMAT diff-possible-bug \| keys POSSIBLE-BUG: \| suite exempt: <reason>`, the reason saying the strengthened case was reverted, so nothing changed and no suite ran. (Last lines.) | A `⟦test-quality⟧` leaf whose strengthened case is red reports `POSSIBLE-BUG:` and runs no suite. Without the exemption, `suite-reported.sh` bails it `report-missing` as a system failure before the route to a `⟦quality-repair⟧` step is reached (#5562). |
 
 ## skills/tdd/scripts/prompts/develop-revise-diff.md
 
