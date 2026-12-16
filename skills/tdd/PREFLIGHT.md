@@ -95,9 +95,12 @@ by the steps below. Steps 1 to 7 stay stated here.
    `⟂ refactor pending` mark, and every other working-copy line is kept as written.
    Then the handed-back run, its uncommitted `.tdd/` appends kept
    and its ledger ticks reconciled when a ledger exists, runs
-   `$S/rebase-onto-default.sh` before its baseline, so the baseline runs on the rebased tip.
+   `$S/rebase-onto-default.sh --graded-only` before its baseline, so the baseline runs on the rebased tip.
    On an exit 0 the first stdout line of `rebase-onto-default.sh` is `<pre-rebase-sha>`, the HEAD
-   the branch held before the rebase (`preflight.sh`'s `rebased_from=` line when it ran the rebase). An exit 3 — the branch already contains `origin/<default>` — goes on unchanged. An exit 1 —
+   the branch held before the rebase (`preflight.sh`'s `rebased_from=` line when it ran the rebase). An exit 3 — the branch already contains `origin/<default>` — goes on unchanged. With `--graded-only`, a
+   conflict whose files are all `GRADED` files is resolved by unit with no leaf (the branch's line for each unit it
+   signs, the base's line for every other unit), as the Draft PR rebase resolves one (DP24), and the run goes on as after
+   an exit 0, with no `conflict=` or `pre_rebase_sha=` line. Any other exit 1 —
    the rebase conflicted and was aborted, HEAD untouched — hands the conflict to the conductor: preflight settles each
    conflicting file as a `conflict=` line and the HEAD it held as `pre_rebase_sha=`, and `$S/resume-start.sh` resolves
    them before the next unchecked step runs, as the Draft PR step does: a `develop-rebase` leaf launched through the
