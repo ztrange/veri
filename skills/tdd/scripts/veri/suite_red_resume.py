@@ -67,7 +67,7 @@ def skill_edit_step(unit, reds):
 
 
 def reads_file(suite, path):
-    here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests", "py")
+    here = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "tests", "py")
     for base in ("", here):
         try:
             return os.path.basename(path) in read_text(os.path.join(base, suite))
