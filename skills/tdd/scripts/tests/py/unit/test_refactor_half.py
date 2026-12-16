@@ -718,3 +718,27 @@ def test_5586_a_verify_refactor_pass_records_the_judged_tree_green_so_baseline_f
 
     asked, printed, _ = run_cli(baseline, ["--green", "12", tree, "make unit", "make test"], cwd=str(tmp_path))
     assert (asked, printed.strip()) == (0, "skip")
+
+
+def test_5586_a_verify_refactor_reject_records_no_green_tree_so_baseline_full_tier_still_prints_run(
+        tidy, run_cli, tmp_path):
+    """A REJECT writes no record for the tree it judged; --green still prints run for it."""
+    baseline = importlib.import_module("veri.baseline_full_tier")
+    tree = "e" * 40
+
+    class Recording(Fake):
+        def __call__(self, name, *args, cwd=None, **kw):
+            if os.path.basename(name) == "baseline-full-tier.sh":
+                self.calls.append(("baseline-full-tier.sh", args, cwd, None, kw))
+                return run_cli(baseline, list(args), cwd=str(tmp_path))
+            if os.path.basename(name) == "git" and args and args[-1].endswith("^{tree}"):
+                return 0, tree + "\n", ""
+            return super().__call__(name, *args, cwd=cwd, **kw)
+
+    (tidy.wt / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make test\n" % tidy.wt)
+    code, _, _, _ = tidy(fake=Recording({("wait-leaf.sh", "verdict-refactor"): (1, "")}))
+    assert code == 1
+
+    asked, printed, _ = run_cli(baseline, ["--green", "12", tree, "make unit", "make test"], cwd=str(tmp_path))
+    assert (asked, printed.strip()) == (0, "run")
