@@ -298,3 +298,19 @@ def test_4730_tests_frozen_refused_prompt_holds_the_output_of_tests_frozen_diff_
     )
     assert (code, err) == (0, "")
     assert "-    assert 1 == 1" in out.splitlines() and "+    assert 2 == 2" in out.splitlines()
+
+
+@pytest.mark.parametrize("cause", ["report-missing", "step-add-refused", "replaces-report-failed", "reconcile-failed",
+                                   "criterion-unreadable"])
+def test_5596_a_cause_with_no_route_and_no_retry_ends_its_prompt_offering_only_bail(
+    run_cli, build_adjudicate_prompt, tmp_path, cause
+):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [ ] the current step\n")
+    stderr_file = tmp_path / "leaf.err"
+    stderr_file.write_text("develop-diff left no SUITE: line\n")
+    code, out, err = run_cli(
+        build_adjudicate_prompt, ["7", cause, "2", str(stderr_file), "some-script.sh", "42"], cwd=tmp_path
+    )
+    assert (code, err) == (0, "")
+    assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: bail — <reason>"
