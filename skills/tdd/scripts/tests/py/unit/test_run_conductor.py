@@ -143,6 +143,18 @@ def test_cli_a_replan_budget_that_is_not_a_whole_number_exits_2_with_one_stderr_
     assert (code, len(lines), "VERI_REPLAN_BUDGET" in stderr, calls) == (2, 1, True, []), stderr
 
 
+def test_cli_a_replan_budget_of_zero_is_not_refused_at_launch(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    past_the_guards(monkeypatch)
+    monkeypatch.setenv("VERI_REPLAN_BUDGET", "0")
+    fake_processes()
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    _, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
+
+    assert "VERI_REPLAN_BUDGET" not in stderr, stderr
+
+
 def test_cli_a_skip_verify_naming_plan_exits_2_naming_plan_on_stderr_before_any_process_starts(
         tmp_path, monkeypatch, run_cli, fake_processes):
     past_the_guards(monkeypatch)
