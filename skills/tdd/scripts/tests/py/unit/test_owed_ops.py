@@ -1077,3 +1077,23 @@ def test_drain_5558_replays_nothing_for_an_owed_move_an_owner_answered_and_remov
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, pushes, seen["writes"]) == (0, [], [("unlabel", 77, "veri-owed")])
+
+
+def test_drain_5591_replays_an_owed_move_on_a_closed_issue_whose_run_ref_origin_holds_by_deleting_only_the_branch(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: %s\n" % operation], state="CLOSED")
+    seen["git"] = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote --exit-code origin refs/veri/runs/77": (2, "", ""),
+    }, default=(0, "", ""))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    calls = seen["git"].calls
+    assert (code,
+            [c for c in calls if c.startswith("git fetch")],
+            [c for c in calls if c.startswith("git push") and "--delete" not in c],
+            any(c.startswith("git push") and "--delete" in c and "veri-runs/77" in c for c in calls),
+            seen["writes"]) == (
+        0, [], [], True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
