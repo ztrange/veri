@@ -54,6 +54,8 @@ def main(argv):
             answers = "retry|bail" if cause in RETRY_CAUSES else "bail"
         elif cause in RETRY_CAUSES:
             answers = f"retry|bail|route {routes}"
+        else:
+            answers = f"bail|route {routes}"
     with open(run_dir.ledger(".", n)) as f:
         steps = [line.rstrip("\n") for line in f if line.startswith((ledger.OPEN_STEP, ledger.TICKED_STEP))]
     step = next((s for s in steps if s.startswith(ledger.OPEN_STEP)), steps[-1])

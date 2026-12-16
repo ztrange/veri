@@ -343,3 +343,17 @@ def test_5596_ci_conflict_ends_its_prompt_offering_retry_bail_or_route_rebase(
     )
     assert (code, err) == (0, "")
     assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: retry|bail|route rebase — <reason>"
+
+
+def test_5596_unreplaced_cases_ends_its_prompt_offering_bail_or_route_replaces_report(
+    run_cli, build_adjudicate_prompt, tmp_path
+):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [ ] the current step\n")
+    stderr_file = tmp_path / "leaf.err"
+    stderr_file.write_text("cases left unreplaced\n")
+    code, out, err = run_cli(
+        build_adjudicate_prompt, ["7", "unreplaced-cases", "2", str(stderr_file), "some-script.sh", "42"], cwd=tmp_path
+    )
+    assert (code, err) == (0, "")
+    assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: bail|route replaces-report — <reason>"
