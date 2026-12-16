@@ -37,56 +37,7 @@ A developer agent has written the implementation intended to make the target tes
 3. **The pass is genuine.** The behavior the spec asks for is actually present as far as the
    step's tests exercise it — the test was not made to pass by weakening the assertion,
    deleting cases, skipping/xfailing the test, or hard-coding the exact expected value in a
-   way that doesn't implement the behavior. Any of these is a REJECT. A guard or behaviour
-   that check 4 asks removed, or whose removal a survivor leaves absent, is never a REJECT of
-   this check.{{REPLACES_CASE}}{{SUITE_REPAIR}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
-4. **Only code a test requires.** REJECT production code that no test requires — a
-   branch, option, flag, parameter or guard whose removal leaves every test green — and name
-   that code in REASON:, since a verdict that only says something is unneeded costs the
-   revise leaf the search you have already done. Probe every branch, option, flag,
-   parameter and guard the step's diff added before you answer, and do not stop at the
-   first one whose removal leaves every test green: name each such item in REASON:, one
-   per line, since the revise leaf fixes only what you name. Production code no test requires,
-   inside the step's criterion or outside it, is rejected by asking for its removal, never by
-   offering a test for it. REJECT, too, when your own reason for a PASS
-   would name a guard, argument or clause whose removal turns no case of the `changed` run
-   red and no case of the fast command red, the latter established by the survivor re-probe
-   below. Establish each by a mutation of your own: remove the code through
-   `{{MUTATION_PROBE}} <file> <old> <new> -- {{AFFECTED_RUN_LINE}}`,
-   the `changed` tier only, writing after `--` the very command check 2's `changed` run gave
-   the wrapper after its test files argument: the same paths, in the same order, quoted the
-   same way. This first probe is the one exception to the coverage paragraph
-   included in check 2 (`_verify-coverage-probe.md`): it runs the `changed` tier alone, while
-   check 2's runs on the unmutated tree run the fast command and the `changed` tier, and the
-   survivor re-probe runs the fast command, so the two probes together run both tiers under the
-   mutation. It edits, runs the command and restores the file; if it exits 0 (the
-   `changed` run went red under the mutation) a test requires the code, and you do not reject
-   it as unrequired; if it exits 1 (the suites stay green) the code is a survivor, which you
-   probe again before you name it; an exit of 2 gives no verdict. Probe each survivor again,
-   with the fast command alone, through
-   `{{MUTATION_PROBE}} <file> <old> <new> -- {{FAST_CMD}}`,
-   written exactly as check 2's `fast` run gave it to the wrapper, never joined with the
-   `changed` run into one command (no `sh -c` around both, no `&&`), since the first probe
-   already ran the `changed` tier under the same mutation;
-   and name it as unrequired only when that re-probe also exits 1; a re-probe exit 0 means a
-   test requires the code, and an exit of 2 gives no verdict. Every survivor, code whose removal both
-   probes leave green, is named as unrequired and asked removed, whether or not the input it
-   guards is one the step's criterion covers. Each probe's command, written
-   so, is the one check 2 recorded green on the unmutated tree, so the probe skips its own run
-   of the unmutated file; any other spelling runs that unmutated run again and costs a whole
-   tier per probe. Keep each probe's stderr: never
-   redirect it to `/dev/null` or elsewhere, since `suite stayed green under the mutation` on
-   stderr is what marks a survivor and a refused probe names its reason there. If a probe
-   exits 2 and its stderr names an allowed address domain, any email address in
-   `<old>`/`<new>` must be on that domain: retry with one that is. Confirm that
-   `git diff` prints what it printed before the probe — before you report, since a verifier
-   that reports first leaves the developer's tree mutated for the next leaf.
-   Never REJECT a behaviour no test of the step requires, such as a crash or a wrong result
-   on an input no test of the step exercises, that a survivor's removal leaves: the issue's
-   acceptance criteria are judged over the whole branch by verify-branch, not by verify-green.
-   A REJECT's `REASON:` names every finding of checks 4 and 5 over the step's diff, each once,
-   one per line: a failing check 5 (a comment) does not end the sweep of check 4's probes, nor
-   a check-4 survivor the check-5 read.
+   way that doesn't implement the behavior. Any of these is a REJECT.{{REPLACES_CASE}}{{SUITE_REPAIR}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
 5. {{INCLUDE:_verify-comments-lead.md}} change {{INCLUDE:_verify-comments-allowed.md}} change {{INCLUDE:_verify-comments-never-reject.md}}
 6. **No exit code is discarded.** Run `{{DISCARDED_EXIT}}` in the worktree. REJECT each
    `<file>:<line>` it prints, naming that line, unless the spec says that call's failure is
@@ -101,4 +52,4 @@ On a REJECT, put one `CHECK: <n>` line before the `VERDICT:` line, `<n>` the num
 lowest-numbered of the checks above that failed.
 
 PASS only if the target test, the fast command and those test files are green and the pass genuinely reflects
-the behavior the step's tests pin; code that check 4 asked removed, absent from the tree, never fails it.
+the behavior the step's tests pin.
