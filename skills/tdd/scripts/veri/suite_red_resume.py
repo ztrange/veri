@@ -93,10 +93,11 @@ def candidate_units(text, ticked=()):
         listed = [unit for path in requirements.lists() for unit in requirements.listed_units(path)]
         candidates = [unit for unit in listed if all(names_unit(red, unit) for red in reds)]
     pinned = [unit for unit in candidates if all(names_unit(red, unit) for red in reds)]
+    edited = []
     if not candidates and ticked:
-        candidates = edited_units(ticked, names)
+        edited = candidates = edited_units(ticked, names)
         pinned = candidates if len(candidates) == 1 else []
-    return reds, candidates, pinned
+    return reds, candidates, pinned, len(edited) > 1
 
 
 def names_unit(red, unit):
@@ -114,7 +115,11 @@ def insert(ledger, branch_file):
            for line, tick in zip(steps, ticks, strict=True) if tick != " "):
         return 1
     done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, "⟦skill-edit⟧")]
-    reds, candidates, pinned = candidate_units(text, done)
+    reds, candidates, pinned, ambiguous = candidate_units(text, done)
+    if ambiguous:
+        complain("the red suites " + "; ".join(suites(text)) + " read a file that several ticked skill-edit steps "
+                 "changed: " + "; ".join(candidates))
+        return 2
     pending = []
     for line in unchecked:
         if not has_kind(line, "⟦skill-edit⟧"):
