@@ -91,6 +91,8 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   every `LC_*`, every `VERI_*`, `CLAUDE_BIN`, `REVISE_BUDGET`, `VERIFY_LEAF_ARGS`,
   `PYTHONCOERCECLOCALE`, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
   `CLAUDE_CONFIG_DIR`, `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS`,
+  `IS_SANDBOX` (passed only when the parent has it, since Claude Code refuses `bypassPermissions` as
+  root unless it says the machine is a sandbox, as a cloud container does),
   `PYTEST_LEG_LOCK_WAIT_MARKER` (which `supervise.sh` sets for the leaf) and `SSH_AUTH_SOCK` (the
   reconcile leaf pushes, and over an ssh remote its key is held by an agent; it names a socket, not
   a secret); any other name, `GH_TOKEN`, `GITHUB_TOKEN`, `GIT_SSH_COMMAND` and cloud keys included,
