@@ -215,7 +215,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_COMMENT_CHUNK` | `25` | a whole number >= 1 |
 | `VERI_CONDUCTOR_CTX_BUDGET` | `120000` | a whole number of tokens |
 | `VERI_DEVIATION_BUDGET` | `1` | its readers' own words |
-| `VERI_REPLAN_BUDGET` | `1` | its readers' own words |
+| `VERI_REPLAN_BUDGET` | `1` | a whole number |
 | `VERI_TRANSIENT_RETRIES` | `3` | its readers' own words |
 | `VERI_DISPATCH_OVERLAP_POLL` | `60` | its readers' own words |
 | `VERI_DISPATCH_RETRY_SLEEP` | `5` | its readers' own words |
