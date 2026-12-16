@@ -46,8 +46,11 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
 - `revise-exhausted` — a step spent its `REVISE_BUDGET` and the blind verifier still says
   `REJECT` → **process** failure (methodology spoke).
 - `revise-impossible` — a revise leaf answered `IMPOSSIBLE`, saying no revision can meet the
-  verifier's objection → **process** failure (methodology spoke), distinct from
-  `revise-exhausted`: there the attempts ran out, here the leaf declined to make another.
+  verifier's objection. On a red revise the bail comes only after the re-plan route was
+  barred or failed: no re-plan was left, the re-plan would change the issue's acceptance
+  criteria, or verify-plan REJECTed it (`REVISE.md`). → **process** failure (methodology
+  spoke), distinct from `revise-exhausted`: there the attempts ran out, here the leaf
+  declined to make another.
 - `untestable-criterion` — a Red developer leaf reported `AGAINST_UNMODIFIED: UNTESTABLE`:
   the step's criterion cannot be pinned as a lightweight, behavior-level test → **process**
   failure (the criterion as phrased cannot be tested as behavior, not that the plumbing
