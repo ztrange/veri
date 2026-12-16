@@ -431,3 +431,12 @@ def test_5604_event_sh_under_strict_accepts_and_writes_a_replanned_with_verdict_
     assert code == 0, err
     assert [(line["event"], line["verdict"]) for line in map(json.loads, journal.read_text().splitlines())] == [
         ("replanned", "pass")]
+
+
+def test_5604_event_sh_under_strict_refuses_a_replanned_with_verdict_maybe(
+        clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, err = write("sh", clone, monkeypatch, run_cli, "replanned", ["verdict=maybe"])
+
+    assert code == 2, err
