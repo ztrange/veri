@@ -60,7 +60,7 @@ def run(n):
         if code != 0:
             raise fused.Stop("5", "wait-leaf.sh verdict-refactor exit %d" % code, code)
         values["verdict_flags"] = fused.report("5", wt, ".tdd/verify-refactor.log", "FLAGS", every=True)["FLAGS"]
-    return finish(n, wt, step, values)
+    return finish(n, wt, step, values, settled)
 
 
 def develop(n, wt, settled, step, test_path):
@@ -187,11 +187,14 @@ def launch_verdict(where, n, wt, settled, step, values):
                  out=".tdd/verify-refactor.reason", err=".tdd/verify-refactor.err")
 
 
-def finish(n, wt, step, values):
+def finish(n, wt, step, values, settled):
     """Refactor 6 up to its PASS branch (RL7-RL10): the noted Refactor comment, verify-refactor's unless the skip
     posted it, the `refactor` mark, the leftovers recorded, and the settled file."""
     if not values.get("posted"):
         tree_check(wt)
+    tree = fused.checked("6", "git", "rev-parse", "HEAD^{tree}", cwd=wt).strip()
+    fused.checked("6", fused.script("baseline-full-tier.sh"), "--record-green", n, tree, settled["fast_cmd"],
+                  settled.get("full_cmd", ""), cwd=wt)
     note = ".tdd/refactor-half-note.md"
     verdict_flags = values.get("verdict_flags", [])
     with open(os.path.join(wt, note), "w") as f:
