@@ -18,6 +18,7 @@ DEF_RE = re.compile(r"[-+ ]\s*def (test\w*)")
 ASSERT_RE = re.compile(r"-\s*assert\b")
 CASE_RE = re.compile(r"([-+])\s*def (test\w*)")
 SHA_RE = re.compile(r"[0-9a-f]{7,40}")
+UNIT_RE = re.compile(r"`([^`#]*\.md#[^`]*)`")
 
 USAGE = (
     "usage: suite-red-resume.sh check <ledger-file> <branch-red-file> <default-red-file>\n"
@@ -64,7 +65,22 @@ def skill_edit_step(unit, reds):
     return f"fix the full-suite failure by editing `{unit}`: " + "; ".join(reds) + " ⟦skill-edit⟧"
 
 
-def candidate_units(text):
+def reads_file(suite, path):
+    here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests", "py")
+    for base in ("", here):
+        try:
+            return os.path.basename(path) in read_text(os.path.join(base, suite))
+        except OSError:
+            continue
+    return False
+
+
+def edited_units(ticked, names):
+    units = list(dict.fromkeys(unit for line in ticked for unit in UNIT_RE.findall(line)))
+    return [unit for unit in units if all(reads_file(name, unit.split("#")[0]) for name in names)]
+
+
+def candidate_units(text, ticked=()):
     reds = text.splitlines()
     names = suites(text)
     basenames = {os.path.basename(name) for name in names}
@@ -77,6 +93,9 @@ def candidate_units(text):
         listed = [unit for path in requirements.lists() for unit in requirements.listed_units(path)]
         candidates = [unit for unit in listed if all(names_unit(red, unit) for red in reds)]
     pinned = [unit for unit in candidates if all(names_unit(red, unit) for red in reds)]
+    if not candidates and ticked:
+        candidates = edited_units(ticked, names)
+        pinned = candidates if len(candidates) == 1 else []
     return reds, candidates, pinned
 
 
@@ -94,7 +113,8 @@ def insert(ledger, branch_file):
     if any("fix the full-suite failure by editing" in line
            for line, tick in zip(steps, ticks, strict=True) if tick != " "):
         return 1
-    reds, candidates, pinned = candidate_units(text)
+    done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, "⟦skill-edit⟧")]
+    reds, candidates, pinned = candidate_units(text, done)
     pending = []
     for line in unchecked:
         if not has_kind(line, "⟦skill-edit⟧"):
