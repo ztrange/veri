@@ -10,6 +10,7 @@ import ledger
 import paths
 import run_dir
 
+RETRY_CAUSES = ("ci-timeout", "ci-conflict", "pr-ready-failed")
 USAGE = "usage: build-adjudicate-prompt.sh <n> <cause> <exit-code> <stderr-file> <command…>"
 
 
@@ -49,6 +50,8 @@ def main(argv):
     else:
         routes = ", ".join(re.findall(r"`([^`]+)`", eligible[cause])) or eligible[cause].strip()
         answers, rule = "retry|bail|route <token>", ""
+        if routes == "none" and cause not in RETRY_CAUSES:
+            answers = "bail"
     with open(run_dir.ledger(".", n)) as f:
         steps = [line.rstrip("\n") for line in f if line.startswith((ledger.OPEN_STEP, ledger.TICKED_STEP))]
     step = next((s for s in steps if s.startswith(ledger.OPEN_STEP)), steps[-1])
