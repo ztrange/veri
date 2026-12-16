@@ -5,6 +5,10 @@
 The conductor has scoped one issue into a plan — the ledger below — and is about to run its
 steps. Your subject is that plan, not anyone's code.
 
+The ledger may hold ticked steps (`- [x]`): work already done and verified. Read a ticked step
+as delivering what it states toward its criterion, and never REJECT a plan for a ticked step's
+size, order or shape.
+
 ### The issue's behavior spec
 
 {{ISSUE_SPEC}}
@@ -117,6 +121,10 @@ already holds is an already-holding step: an ordinary step whose Red reports eit
 `AGAINST_UNMODIFIED: HOLDS` (existing tests already cover it, and no test is written) or
 `AGAINST_UNMODIFIED: PASSES` (one test is added, and it already passes). `⟦diff-checked⟧` is reserved for
 steps that leave no test behind, so it is never offered for a change that adds a case.
+
+REJECT a plan holding an unchecked already-holding step that names existing cases as covering its
+criterion, when a named case is not in the repository or does not cover the step's criterion as
+written. Your reason names the step and each such case.
 
 REJECT a plan whose `⟦diff-checked⟧` step text asks for a test to be added (a case, a pinning case, a process case): verify-diff rejects every `⟦diff-checked⟧` step whose own commits add a test, so such a step can never pass. Your reason names the step and the test it asks for.
 
