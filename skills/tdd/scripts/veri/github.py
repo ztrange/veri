@@ -25,9 +25,8 @@ from typing import NamedTuple, Optional
 
 import entry
 import json_documents
-import run_records
 import tunables
-from redaction import redact
+from redaction import PATH_END, PATH_START, redact, redact_local
 
 PARKED_HEADING = "### ⏸ Parked"
 # How every comment veri posts on an issue begins, whichever module posts it (comment.py's kinds, park_issue,
@@ -43,8 +42,8 @@ VERI_COMMENT_PREFIXES = (
 
 # An absolute local path redact_local leaves (another account's home, any temp or /private path): to `<path>`, whole,
 # from its prefix at a path boundary (`/homepage` is not one) to its last character that is not `,` `.` `;` or `:`.
-_LOCAL_PATH = re.compile(run_records.PATH_START + r"(?:/System/Volumes/Data)?(?:/private)?"
-                        r"/(?:Users|home|tmp|var/folders|private)" + run_records.PATH_END
+_LOCAL_PATH = re.compile(PATH_START + r"(?:/System/Volumes/Data)?(?:/private)?"
+                        r"/(?:Users|home|tmp|var/folders|private)" + PATH_END
                         + r"(?:/[^\s\"'`<>()\[\]]*(?<![,.;:]))?")
 
 
@@ -56,7 +55,7 @@ def published(text):
     are (`~` for the home directory), then any other absolute local path replaced by `<path>`, save that one ending in a
     `.sh` file keeps that last component (`<path>/run-conductor.sh`); a path redact_local left under `<tmp>` is
     rewritten only when it so ends, else kept as it was."""
-    redacted = _TEMP_SCRIPT.sub(r"<path>/\1", run_records.redact_local(text, os.getcwd()))
+    redacted = _TEMP_SCRIPT.sub(r"<path>/\1", redact_local(text, os.getcwd()))
     return _LOCAL_PATH.sub(_redacted_path, redacted)
 
 
