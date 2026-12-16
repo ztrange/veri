@@ -3,26 +3,21 @@
 its `.tdd/issue-<n>-branch-base`, so another machine's metrics and resume read them, and `.tdd/metrics.json`, the
 `metrics.sh <n> --json` object of those events (left out, with one stderr line, when it cannot be built); nothing else
 travels. Never committed on the run's branch: rebase-merge would carry them into main's history."""
-import getpass
 import json
 import os
-import platform
-import plistlib
-import re
-import socket
 import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
-import urllib.parse
 
 import event_log
 import git
 import redaction
 import run_dir
 from paths import SCRIPTS
+from redaction import _redact, _redact_text, _redactions
 
+redact_local = redaction.redact_local
 IDENTITY = {"GIT_AUTHOR_NAME": "veri", "GIT_AUTHOR_EMAIL": "veri@localhost",
             "GIT_COMMITTER_NAME": "veri", "GIT_COMMITTER_EMAIL": "veri@localhost"}
 EVENTS = ".tdd/events.jsonl"
@@ -35,190 +30,6 @@ METRICS_TIMEOUT = 120
 def ref(issue):
     return "refs/veri/runs/%s" % issue
 
-
-MAC_PREFIXES = ("/System/Volumes/Data", "/private")
-PREFERENCES = "/Library/Preferences/SystemConfiguration/preferences.plist"
-# A path ends where a path component cannot go on: a sensitive path followed by a letter, digit, `_` or `-` is another
-# path (`/Users/<name>2`), left alone.
-PATH_END = r"(?![A-Za-z0-9_-])"
-PATH_START = r"(?<![A-Za-z0-9_.-])"
-GENERIC_TEMP = re.compile(PATH_START + r"(?:/System/Volumes/Data)?(?:/private)?"
-                          r"(?:/var/folders/[^/\s\"'`]+/[^/\s\"'`]+/[A-Z]"
-                          r"|/tmp)" + PATH_END)
-# A whole word: no letter or digit on either side, and not the inside of a placeholder (`<user>`), so a second pass
-# finds nothing new; a preceding encoded slash (`%2F`, `%2f`) also starts a word.
-WORD = r"(?:(?<![A-Za-z0-9<])|(?<=%%2[Ff]))%s(?![A-Za-z0-9>])"
-LOCAL_REDACTED = "<redacted>"
-
-
-def _path_bases(path):
-    """<path> as given and resolved, with and without the macOS prefixes (`/private`, `/System/Volumes/Data`)."""
-    bases = set()
-    for spelled in {path, os.path.realpath(path)}:
-        bare = spelled
-        for prefix in MAC_PREFIXES:
-            bare = bare.removeprefix(prefix)
-        if not bare.strip("/"):
-            continue
-        bases |= {bare, "/private" + bare, "/System/Volumes/Data" + bare, "/System/Volumes/Data/private" + bare}
-    return bases
-
-
-def _path_spellings(path):
-    """The spellings the readable layer replaces: each base, with `/` written as an escaped slash, and URL-encoded
-    (`safe=""` and `safe="/"`); matched ignoring case, so lower-case hex is the same spelling."""
-    forms = set()
-    for base in _path_bases(path):
-        forms |= {base, base.replace("/", "\\/"), urllib.parse.quote(base, safe=""), urllib.parse.quote(base, safe="/")}
-    return forms
-
-
-def _plist_names():
-    """The Bonjour LocalHostName and the ComputerName from the system preferences, read with plistlib (no process);
-    none when the file or a key is absent or unreadable."""
-    try:
-        with open(PREFERENCES, "rb") as f:
-            prefs = plistlib.load(f)
-    except (OSError, ValueError, plistlib.InvalidFileException):
-        return set()
-    found = set()
-    for keys in (("System", "Network", "HostNames", "LocalHostName"), ("System", "System", "ComputerName")):
-        value = prefs
-        for key in keys:
-            value = value.get(key) if isinstance(value, dict) else None
-        if isinstance(value, str) and value:
-            found.add(value)
-    return found
-
-
-def _host_forms():
-    """The names this machine goes by, learnt with no process: socket.gethostname(), platform.node() and the plist's
-    LocalHostName and ComputerName; each with its first DNS label, each also with `.local` and with `-` and space
-    written either way. An IP-looking name is kept whole, never split; a form that is all digits or under 3
-    characters is left out."""
-    forms = set()
-    for name in ({socket.gethostname(), platform.node()} | _plist_names()) - {""}:
-        if re.fullmatch(r"[0-9.]+|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*", name):
-            forms.add(name)
-            continue
-        names = {name, name.split(".")[0]}
-        for each in names:
-            forms |= {each, each + ".local", each.replace("-", " "), each.replace(" ", "-"),
-                      each.replace("-", " ") + ".local", each.replace(" ", "-") + ".local"}
-    return {form for form in forms if len(form) >= 3 and not form.replace(".", "").isdigit()
-            or re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", form)}
-
-
-def _account_names():
-    """The account's name: the home directory's last component, and getpass.getuser() when it differs; a name under
-    3 characters is left out."""
-    names = {os.path.basename(os.path.expanduser("~").rstrip("/"))}
-    try:
-        names.add(getpass.getuser())
-    except (KeyError, OSError):
-        pass
-    return {name for name in names if len(name) >= 3}
-
-
-def _sensitive(run):
-    """(paths by placeholder, host forms, account names) for the run at <run>."""
-    run = os.path.abspath(run)
-    paths = (("<repo>", [p for p in (run, run_dir.main_of_worktree(run)) if p]),
-             ("<tmp>", [p for p in (tempfile.gettempdir(), os.environ.get("TMPDIR", "").rstrip("/")) if p]),
-             ("~", [os.path.expanduser("~")]))
-    return paths, _host_forms(), _account_names()
-
-
-def _redactions(run, also=()):
-    """The two layers a carried string goes through.
-
-    readable: (regex, replacement) steps, in order: the paths as plain substrings ending at a path boundary, the longest
-    first within each kind (the worktree and main clone roots `<repo>`, then the temp directories `<tmp>`, then the
-    home directory `~`, each in every spelling _path_spellings gives, ignoring case); then any other temp path at a path
-    boundary `<tmp>`; then each host form `<host>` and the account name `<user>`, whole words ignoring case.
-    fail-closed: (normalized paths, word regex) that a normalized copy of a string must not hold after the first layer;
-    one that still does is replaced whole by `<redacted>`."""
-    paths, hosts, accounts = _sensitive(run)
-    # <also>'s roots join the `<repo>` paths, which _sensitive (one argument, the seam tests fake) gives first.
-    paths = tuple((repl, kind + [os.path.abspath(p) for p in also] if repl == "<repo>" else kind)
-                  for repl, kind in paths)
-    steps = []
-    for repl, kind in paths:
-        forms = set().union(*(_path_spellings(path) for path in kind))
-        steps += [(re.compile(re.escape(form) + PATH_END, re.I), repl) for form in sorted(forms, key=len, reverse=True)]
-    steps.append((GENERIC_TEMP, "<tmp>"))
-    for names, repl in ((hosts, "<host>"), (accounts, "<user>")):
-        steps += [(re.compile(WORD % re.escape(name), re.I), repl) for name in sorted(names, key=len, reverse=True)]
-    normalized_paths = {_normalized(base) for _, kind in paths for path in kind for base in _path_bases(path)} - {None}
-    words = sorted({_normalized(name) for name in hosts | accounts} - {None}, key=len, reverse=True)
-    pattern = "|".join([re.escape(p) + PATH_END for p in sorted(normalized_paths, key=len, reverse=True)]
-                       + [r"(?<![a-z0-9<])%s(?![a-z0-9>])" % re.escape(w) for w in words])
-    return steps, re.compile(pattern) if pattern else None
-
-
-ZERO_WIDTH = dict.fromkeys(map(ord, "\u200B‌‍⁠﻿­"))
-DECODE_PASSES = 50
-
-
-def _normalized(text):
-    """A copy of <text> as the fail-closed layer reads it, or None when it never stops decoding: URL-decoded (`+` read
-    as a space, the form encoding) until it stops changing, each pass shrinking it or leaving it, at most DECODE_PASSES
-    passes; then NFKC, with the zero-width characters and the soft hyphen dropped, an escaped slash or a backslash read
-    as `/`, case-folded."""
-    for _ in range(DECODE_PASSES):
-        decoded = urllib.parse.unquote_plus(text)
-        if decoded == text:
-            break
-        text = decoded
-    else:
-        if urllib.parse.unquote_plus(text) != text:
-            return None
-    text = unicodedata.normalize("NFKC", text).translate(ZERO_WIDTH)
-    return text.replace("\\/", "/").replace("\\", "/").casefold()
-
-
-def _redact_text(text, redactions):
-    steps, leak = redactions
-    text = redaction.redact(text)
-    for pattern, repl in steps:
-        text = pattern.sub(repl, text)
-    seen = _normalized(text)
-    if seen is None or leak is not None and leak.search(seen):
-        return LOCAL_REDACTED
-    return text
-
-
-def redact_local(text, run, also=()):
-    """<text> with every local path, host name and account name of the run at <run> replaced, line by line, as a carried
-    string is (the two layers _redactions describes, after the token redaction; <also> names more roots written
-    `<repo>`): a line still holding one after the
-    first layer is replaced whole by `<redacted>`, so one leak costs one line, never the rest."""
-    redactions = _redactions(run, also)
-    return "\n".join(_redact_text(line, redactions) for line in text.split("\n"))
-
-
-def _redact(value, redactions):
-    """<value> (decoded JSON) with every string in it, keys included, redacted; the structure is kept as it is. A key
-    whose redacted name another key already holds (an original one or one redacted before it) is suffixed, `~-2`,
-    `<redacted-2>`…, so no value is lost."""
-    if isinstance(value, str):
-        return _redact_text(value, redactions)
-    if isinstance(value, list):
-        return [_redact(item, redactions) for item in value]
-    if isinstance(value, dict):
-        out = {}
-        for key, item in value.items():
-            name = _redact_text(key, redactions)
-            if name != key:
-                # A redacted key never takes the place of another: suffix it until it names no key, so no value is lost.
-                base, n = name, 1
-                while name in value or name in out:
-                    n += 1
-                    name = ("%s-%d" % (base[:-1], n) + ">" if base.startswith("<") and base.endswith(">")
-                            else "%s-%d" % (base, n))
-            out[name] = _redact(item, redactions)
-        return out
-    return value
 
 
 def _issue_lines(path, issue, redactions):
