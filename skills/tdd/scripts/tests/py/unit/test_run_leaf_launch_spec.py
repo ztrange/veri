@@ -23,8 +23,10 @@ def spec(run_leaf, environ=None, *, git_path="/tmp/gitcfg", shell="/opt/bash", s
 def test_launch_spec_argv_is_the_binary_the_stream_options_the_model_only_when_non_empty_and_the_callers_arguments_in_order(
         run_leaf):
     head = ["-p", "--output-format", "stream-json", "--verbose"]
-    limits = run_leaf.context_limits()
-    tools = ["--tools", run_leaf.DEFAULT_TOOLS]
+    limits = ["--disable-slash-commands", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {}}']
+    expected_settings = {"autoMemoryEnabled": False,
+                         "claudeMdExcludes": [os.path.join(os.path.expanduser("~"), ".claude", "CLAUDE.md")]}
+    tools = ["--tools", "Bash,Read,Edit,Write,Grep,Glob"]
     for binary, model, extra, tail in (
             ("claude", "", [], []),
             ("/stub/claude", "", ["--x"], ["--x"]),
@@ -36,8 +38,8 @@ def test_launch_spec_argv_is_the_binary_the_stream_options_the_model_only_when_n
         assert any(entry["matcher"] == "Bash" and any("leaf_search_ban.py" in hook["command"] for hook in entry["hooks"])
                    for entry in entries)
         without_hooks = {key: value for key, value in settings.items() if key != "hooks"}
-        assert without_hooks == json.loads(limits[limits.index("--settings") + 1])
-        assert argv[:at] + argv[at + 1:] == [binary, *head, *limits[:-1], *tools, *tail]
+        assert without_hooks == expected_settings
+        assert argv[:at] + argv[at + 1:] == [binary, *head, *limits, "--settings", *tools, *tail]
 
 
 def test_4013_veri_effort_verifier_adds_no_effort_to_a_leaf_the_caller_launched_without_one(run_leaf, monkeypatch):
