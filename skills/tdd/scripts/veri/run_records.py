@@ -365,13 +365,17 @@ def delete_ref(issue, cwd):
     return _delete_ref(ref(issue), cwd)
 
 
+def _delete_answer(done):
+    if done.returncode == 0 or "remote ref does not exist" in (done.stderr or ""):
+        return None
+    return " ".join((done.stderr or "exit %d" % done.returncode).split())
+
+
 def _delete_ref(target, cwd):
     if not git.ok("remote", "get-url", "origin", cwd=cwd):
         return None
     done = git.network("push", "origin", "--delete", target, cwd=cwd)
-    if done.returncode == 0 or "remote ref does not exist" in (done.stderr or ""):
-        return None
-    return " ".join((done.stderr or "exit %d" % done.returncode).split())
+    return _delete_answer(done)
 
 
 def delete_branch(issue, cwd, runner=None):
@@ -380,9 +384,7 @@ def delete_branch(issue, cwd, runner=None):
     if runner is None:
         return _delete_ref(target, cwd)
     done = runner(cwd, "push", "origin", "--delete", target)
-    if done.returncode == 0 or "remote ref does not exist" in (done.stderr or ""):
-        return None
-    return " ".join((done.stderr or "exit %d" % done.returncode).split())
+    return _delete_answer(done)
 
 
 def move(issue, cwd, closed=False):
