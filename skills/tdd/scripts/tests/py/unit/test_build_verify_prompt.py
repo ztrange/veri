@@ -1382,8 +1382,9 @@ def test_the_green_prompt_requires_a_coverage_judgement_to_run_the_fast_command_
         ["--fast-cmd", "make unit", "green", str(spec), "tests/test_slugify.py", "test_slugify_lowercases"]) == 0
     prompt = " ".join(capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape").split())
 
-    probe = coverage_probe()
-    assert probe in prompt
+    assert "is made by running the fast command you were given, `make unit`, and the test files covering the files the change touched" in prompt
+    assert f"as `{SCRIPTS}/affected-suites.sh` prints them, never one test file alone" in prompt
+    assert "A REJECT on that ground names the exact command that was run." in prompt
 
 
 def test_the_refactor_and_diff_prompts_each_require_a_coverage_judgement_to_run_the_fast_command_and_the_affected_suites_never_one_file_2477(
