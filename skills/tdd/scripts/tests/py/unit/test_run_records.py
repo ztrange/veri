@@ -545,6 +545,34 @@ def test_in_a_cloud_session_a_second_landed_push_of_the_run_records_no_second_mo
     assert owed == [("comment", "7", "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7")]
 
 
+def test_in_a_cloud_session_a_landed_push_with_a_move_owed_line_unanswered_on_the_issue_records_no_new_move_5601(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(tmp_path)
+    github = importlib.import_module("veri.github")
+    writes_made = []
+    move = "move refs/heads/veri-runs/7 refs/veri/runs/7"
+    comments = [{"body": "veri-owed: " + move, "author_association": "OWNER", "user": {"login": "owner"}}]
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
+    monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
+    fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+    })
+
+    run_records.after_push()
+
+    assert [w for w in writes_made if w[0] in ("comment", "label")] == []
+
+
 def test_in_a_cloud_session_a_refused_push_of_the_records_commit_is_one_stderr_line_naming_the_veri_runs_branch(
         tmp_path, monkeypatch, capsys, fake_processes, run_records):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
