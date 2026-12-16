@@ -84,6 +84,7 @@ EVENTS = {
     "red-setup": "count:whole what:text,empty",
     "refactor": "transforms:whole budget:whole"
                 " stopped:(nothing-left|budget|malformed|nothing-structural|structural-owed) pass:whole",
+    "replanned": "verdict:(pass|reject)",
     "relaunch": "cause:(tree-change|no-verdict)",
     "report-missing": "name:text missing:(SUITE)",
     "reroute": "case?:text kind:(red|repair|supersede|supersede-diff|fixture|missing|later|prep|test-text)"
