@@ -57,7 +57,8 @@ def trace_misses(rows, sentences, text):
     lines = list(map(str.split, trace_lines(text)))
     named = [words[1] for words in lines if words[1:]]
     ids = [words[1] for words in lines if well_formed(words)]
-    return (list(dict.fromkeys(claim_id for k, claim_id in enumerate(named)
-                               if claim_id in wanted and claim_id in named[:k])),
+    verdicts = [(words[1], words[0]) for words in lines if words[1:]]
+    return (list(dict.fromkeys(claim_id for claim_id, verb in verdicts
+                               if claim_id in wanted and any(i == claim_id and v != verb for i, v in verdicts))),
             [claim_id for claim_id in wanted if claim_id not in ids],
             list(dict.fromkeys(claim_id for claim_id in named if claim_id not in wanted)))

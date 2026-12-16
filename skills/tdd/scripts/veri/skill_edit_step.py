@@ -192,7 +192,7 @@ def _traced(request):
         event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
         answer = _trace(*request, _trace_misses(request.rows, request.sentences))
     if answer is None:
-        kinds = ("answered more than once", "no line", "never asked")
+        kinds = ("answered with two verdicts", "no line", "never asked")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
                         for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences),
                                              strict=True) if ids)
