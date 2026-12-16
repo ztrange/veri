@@ -1,5 +1,5 @@
 """pr-checks.sh's computation, run in-process: DRAFT-PR.md sub-step 1's checks after pr-prepare.sh (the lint run, the
-test-quality check, red-setup.sh worst, coupling.sh, refactor-candidates.sh, unwired.sh), made in one call, stopping
+test-quality check, coupling.sh, refactor-candidates.sh, unwired.sh), made in one call, stopping
 at each judgement (PRD 038.8)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
@@ -19,7 +19,7 @@ DETACH = fused.script("detach-command.sh")
 # The $S/ scripts this call makes, in the order each is first made (git aside; stop-requested.sh only when the lint
 # recorded no exit code); unit/test_pr_checks.py fails when one is a script DRAFT-PR.md's sub-step 1 does not name.
 CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "test-quality.sh",
-         "red-setup.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
+         "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
 
 
 def main(argv):
@@ -35,12 +35,7 @@ def run(n):
     owed = ".tdd/issue-%s-refactor-owed.md" % n
     lint(wt, n)
     quality(wt, n, base)
-    initial = said(wt, owed, "")
-    worst = (fused.script("red-setup.sh"), "worst", n, owed)
-    answered("red-setup", *worst, ok=(0, 3), cwd=wt)
     coupling(wt, n, base, owed)
-    if said(wt, owed, "") != initial:
-        raise fused.Stop("coupling", fused.label(*worst) + " changed the owed file", 1)
     url = answered("refactor-candidates", fused.script("refactor-candidates.sh"), n, owed, ok=(0, 3), cwd=wt)
     unwired(wt, n, base)
     return fused.settle(wt, n, NAME, ["candidates=" + url.strip()])
@@ -156,8 +151,7 @@ def unrecorded(wt, section, command, bound):
 def coupling(wt, n, base, owed):
     """coupling.sh over the range: a pair writes the `### Coupling` section and stops it with exit 1, the row and its
     commit being the conductor's; none clears an earlier entry's row, and a row it drops stops it with exit 1 for the
-    conductor's commit. Without a pair, run() then stops it at coupling with exit 1 when red-setup.sh changed the owed
-    file, since no prose but the coupling block's commits that file."""
+    conductor's commit."""
     section = ".tdd/issue-%s-coupling.md" % n
     write(wt, section, "")
     pairs = (fused.script("coupling.sh"), base)
