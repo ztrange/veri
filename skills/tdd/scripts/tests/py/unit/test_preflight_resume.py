@@ -180,6 +180,17 @@ def test_5578_a_resume_rebase_conflicting_only_in_graded_is_settled_with_no_leaf
     assert fake.call("push-branch.sh")[1][:1] == (LEASE,)
 
 
+def test_5578_a_resume_rebase_conflict_naming_a_non_graded_file_besides_graded_is_still_carried_to_develop_rebase(drive):
+    code, out, fake = drive(ledger=True, handed_back=True,
+                            answers={("rebase-onto-default.sh", None): (1, "skills/tdd/GRADED\na/one.py\n")})
+
+    settled = _settled(drive)
+    assert code == 0
+    assert settled[-3:] == ["conflict=skills/tdd/GRADED", "conflict=a/one.py", "pre_rebase_sha=" + POST]
+    assert "event.sh" not in [c[0] for c in _handed_back_calls(fake)]
+    assert "tests-frozen.sh" not in [c[0] for c in _handed_back_calls(fake)]
+
+
 def test_4023_a_rebase_exit_2_stops_preflight_at_3_with_no_later_call(drive):
     code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (2, "")})
 
