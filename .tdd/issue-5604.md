@@ -13,4 +13,4 @@
 - [x] `skills/tdd/REVISE.md` carries its `## Requirements` rows (RV17 reworded and the new *Re-planning an impossible red step* rows) ⟦skill-edit⟧ ⟦criterion 4⟧
 - [x] `skills/tdd/BAIL.md` carries its `## Requirements` row (BL47 reworded, the `revise-impossible` bullet) ⟦skill-edit⟧ ⟦criterion 4⟧
 - [x] `skills/tdd/SKILL.md#2c. Verify the plan (blind)` carries its `## Requirements` row (PL31 reworded) ⟦skill-edit⟧ ⟦criterion 4⟧
-- [ ] `skills/tdd/scripts/prompts/verify-plan.md` carries its `## Requirements` rows (ticked steps; an already-holding step naming cases) ⟦skill-edit⟧ ⟦criterion 4⟧
+- [x] `skills/tdd/scripts/prompts/verify-plan.md` carries its `## Requirements` rows (ticked steps; an already-holding step naming cases) ⟦skill-edit⟧ ⟦criterion 4⟧
