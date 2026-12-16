@@ -43,10 +43,11 @@ A developer agent has written the implementation intended to make the target tes
    `<file>:<line>` it prints, naming that line, unless the spec says that call's failure is
    ignored. Its exit 0 or 3 passes this check; on its exit 2, write no `VERDICT:` line.
 
-When every finding of a REJECT is text in the step's test files (a comment, docstring, name
-or message there), which this step's developer may not edit, put one
-`TEST_TEXT: <path>:<line>` line per finding, naming the test file and the line, before the
-`VERDICT:` line. When any finding is in production code, put no `TEST_TEXT:` line.
+For every finding of a REJECT that is text in the step's test files (a comment, docstring,
+name or message there), which this step's developer may not edit, put one
+`TEST_TEXT: <path>:<line>` line, naming the test file and the line, before the
+`VERDICT:` line, whatever the REJECT's other findings are, production code findings
+included. Put no `TEST_TEXT:` line for a finding in production code.
 
 On a REJECT, put one `CHECK: <n>` line before the `VERDICT:` line, `<n>` the number of the
 lowest-numbered of the checks above that failed.
