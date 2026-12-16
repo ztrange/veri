@@ -583,3 +583,15 @@ def test_a_read_with_both_the_veri_ref_and_the_veri_runs_branch_on_origin_return
     })
 
     assert run_records.read("7", "issue-7-skill-commit", str(tmp_path)) == "from-ref\n"
+
+
+def test_a_branch_delete_given_a_runner_is_the_one_push_delete_call_on_the_runner_issue_5600(run_records):
+    from types import SimpleNamespace
+    calls = []
+
+    def runner(worktree, *args):
+        calls.append((worktree, args))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    assert run_records.delete_branch("7", "/wt", runner) is None
+    assert calls == [("/wt", ("push", "origin", "--delete", "refs/heads/veri-runs/7"))]
