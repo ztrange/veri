@@ -135,7 +135,7 @@ EXEMPT_DIRECTION_BREAKS = {
 }
 
 # Import cycles the tree has: github and run_records. A ratchet like the list above; an entry is a frozenset of the modules in a cycle.
-KNOWN_CYCLES = {frozenset({"github", "run_records"})}
+KNOWN_CYCLES = set()
 
 
 def _readme_lines():
