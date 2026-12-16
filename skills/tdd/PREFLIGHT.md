@@ -93,7 +93,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    ledger holds a tick of the same step text (the text without its trailing markers), so n committed ticks of a text keep at
    most n working ticks of it; every other `- [x]` line — its green commit is not on the branch — is unticked and loses its
    `⟂ refactor pending` mark, and every other working-copy line is kept as written.
-   Then the handed-back run, its uncommitted `.tdd/` appends kept
+   Then the handed-back run that is not a relaunch `restart-conductor.sh` made (no `.tdd/restart-pending`
+   in its run), its uncommitted `.tdd/` appends kept
    and its ledger ticks reconciled when a ledger exists, runs
    `$S/rebase-onto-default.sh --graded-only` before its baseline, so the baseline runs on the rebased tip.
    On an exit 0 the first stdout line of `rebase-onto-default.sh` is `<pre-rebase-sha>`, the HEAD
@@ -111,7 +112,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    a name nothing the Draft PR step's rebase records shares.
    After that event, and before the baseline, run
    `$S/tests-frozen.sh rerecord-rebased .tdd/issue-<n>.md <pre-rebase-sha>`. Exit 0 or 3 goes on.
-   Only a run on a freshly cut worktree skips both the discard and the rebase here.
+   Only a run on a freshly cut worktree skips both the discard and the rebase here; a relaunch
+   `restart-conductor.sh` made, its run's `.tdd/restart-pending` present, skips the rebase there too.
    Every run below happens in it, so the baseline proves the commit the branch is cut from —
    the freshly fetched `origin/<default>` for a new branch, the branch head on a resume — not
    whatever the caller's checkout has checked out.
@@ -203,9 +205,9 @@ by the steps below. Steps 1 to 7 stay stated here.
    With `.tdd/github-outage` naming Actions, CI's runs are not read at all (no `gh run list` call): only the local record can skip, and without it the fast tier runs locally.
    Fail closed: a CI run that is red, pending, absent or not a `push` run, a `gh` call that fails or prints what cannot be read, a run on
    any other sha (local commits on top, or a rebase), and a record that is absent, corrupt, not green or keyed differently
-   each leave the fast tier to run. Only a baseline that ran green writes a record, through
-   `$S/baseline-full-tier.sh --record-green` with the same arguments; a red one, or one skipped on either source's word, never does, even
-   when a later call waits its full tier to green: the record needs a fast tier this preflight ran green.
+   each leave the fast tier to run. Only a baseline that ran green, or a verify-green or verify-refactor PASS on the tree it judged, writes a record; a baseline's goes through
+   `$S/baseline-full-tier.sh --record-green` with the same arguments. A red baseline, one skipped on either source's word, or a verify REJECT never writes one, even
+   when a later call waits its full tier to green: a baseline's record needs a fast tier this preflight ran green.
    **The trade-off, accepted by the owner:** CI runs on Linux and this machine is a Mac, so a test that fails only
    locally can slip past the CI source. It is bounded to the exact sha CI ran; a tip CI never ran gets the local record,
    which only this machine's own green run writes, or a real baseline.
