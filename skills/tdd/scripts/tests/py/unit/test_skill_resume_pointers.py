@@ -30,7 +30,7 @@ def test_resume_pointers_name_resume_md_in_the_base_directory():
 def test_1967_preflight_step_3_resumed_run_block_is_one_resume_clean_sh_call_and_its_exit_2_bails_as_a_system_failure():
     text = SKILL.with_name("PREFLIGHT.md").read_text()
     start = text.index("A run that `issue-worktree.sh` handed back an existing worktree")
-    end = text.index("Then the handed-back run, its uncommitted", start)
+    end = text.index("Then the handed-back run that is not a relaunch", start)
     prose = text[start:end]
     fences = re.findall(r"```\n(.*?)```", prose, re.S)
     assert len(fences) == 1, f"the resumed-run block holds {len(fences)} code fences, want 1"
