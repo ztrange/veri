@@ -10,7 +10,7 @@
 - [x] `replan.sh left <n>` exits 3 once the issue's `replanned` events number `VERI_REPLAN_BUDGET` or more (one `replanned` event with the knob unset, or none with `VERI_REPLAN_BUDGET=0`), counting only that issue's events; pinned by a case in `skills/tdd/scripts/tests/py/unit/test_replan.py` ⟦criterion 1⟧
 - [x] `replan.sh left <n>` exits 2 with a stderr line naming `VERI_REPLAN_BUDGET` when the knob is not a whole number >= 0 (e.g. `x`, `-1`); pinned by a case in `skills/tdd/scripts/tests/py/unit/test_replan.py` ⟦criterion 1⟧
 - [x] `CLAUDE.md`'s budgets invariant counts fourteen budgets on fourteen axes, `VERI_REPLAN_BUDGET` the new one, and no other line of `CLAUDE.md` changes ⟦diff-checked⟧
-- [ ] `skills/tdd/REVISE.md` carries its `## Requirements` rows (RV17 reworded and the new *Re-planning an impossible red step* rows) ⟦skill-edit⟧ ⟦criterion 4⟧
+- [x] `skills/tdd/REVISE.md` carries its `## Requirements` rows (RV17 reworded and the new *Re-planning an impossible red step* rows) ⟦skill-edit⟧ ⟦criterion 4⟧
 - [ ] `skills/tdd/BAIL.md` carries its `## Requirements` row (BL47 reworded, the `revise-impossible` bullet) ⟦skill-edit⟧ ⟦criterion 4⟧
 - [ ] `skills/tdd/SKILL.md#2c. Verify the plan (blind)` carries its `## Requirements` row (PL31 reworded) ⟦skill-edit⟧ ⟦criterion 4⟧
 - [ ] `skills/tdd/scripts/prompts/verify-plan.md` carries its `## Requirements` rows (ticked steps; an already-holding step naming cases) ⟦skill-edit⟧ ⟦criterion 4⟧
