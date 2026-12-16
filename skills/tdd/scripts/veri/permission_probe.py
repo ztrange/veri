@@ -5,6 +5,7 @@ import secrets
 import subprocess
 
 import tunables
+from run_leaf import cloud_oauth_token
 from session_env import strip_session_env
 
 PROBE_FILES = ("bash-probe.txt", "write-probe.txt", "shape-probe.txt")
@@ -33,6 +34,9 @@ def leaf_env():
     """This process's environment with strip_session_env applied, as a leaf's `claude` is started."""
     env = dict(os.environ)
     strip_session_env(env)
+    token = cloud_oauth_token(os.environ)
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     return env
 
 

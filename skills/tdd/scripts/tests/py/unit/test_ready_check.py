@@ -1279,3 +1279,15 @@ def test_issue_5362_a_trailing_comment_naming_pull_request_on_the_on_line_itself
     fake_processes.answers({**WITH_WORKFLOWS, "git show": (0, "on: [push] # pull_request later\njobs:\n  a: {}\n", "")})
 
     assert (ready_check.triggers_on("pull_request"), ready_check.triggers_on("push")) == (False, True)
+
+
+def test_issue_5582_the_bypass_permissions_probe_hands_claude_the_oauth_token_a_leaf_gets_from_veri_oauth_token(ready_check, fake_processes, monkeypatch):
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok-5582")
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    seen = []
+    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+
+    ready_check.bypass_permissions_row()
+
+    (probe,) = seen
+    assert probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN") == "tok-5582", probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN")
