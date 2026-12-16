@@ -1,5 +1,6 @@
 """In-process cases for veri/lint_repair.py, the module lint-repair.sh is a shim over (#4123, PRD 032.10 LR1)."""
 import importlib
+import sys
 
 import pytest
 
@@ -9,7 +10,7 @@ def lint_repair(monkeypatch, tmp_path):
     module = importlib.import_module("veri.lint_repair")
     home = tmp_path / "home" / "laneuser"
     home.mkdir(parents=True)
-    monkeypatch.setattr(module.run_records, "_sensitive", lambda run: (
+    monkeypatch.setattr(sys.modules[module.run_records.redact_local.__module__], "_sensitive", lambda run: (
         (("<repo>", [str(tmp_path / "repo"), "/srv/main-clone"]), ("<tmp>", ["/scratch/tmp"]), ("~", [str(home)])),
         {"lanehost"}, {"laneuser"}))
     return module
