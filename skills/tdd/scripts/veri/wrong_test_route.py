@@ -205,15 +205,21 @@ def _unresolved_superseded(report, step, own_id):
             and (_exists(case) is None or len(_defining_files(case)) > 1)]
 
 
+def production_finding(reason):
+    for line in reason.splitlines():
+        if not line.startswith("TEST_TEXT:"):
+            for found in re.finditer(r"(?<![\w./-])([\w./-]+):\d+\b", line):
+                if not is_test_path(found.group(1)):
+                    return True
+    return False
+
+
 def _test_text(report, step):
     """Every `TEST_TEXT: <path>:<line>` value of <report> when each names a test path the step's
     frozen record holds; else [] (#4885)."""
     cited = [claim.strip() for claim in claims(report, "TEST_TEXT")]
-    for line in text(report).splitlines():
-        if not line.startswith("TEST_TEXT:"):
-            for found in re.finditer(r"(?<![\w./-])([\w./-]+):\d+\b", line):
-                if not is_test_path(found.group(1)):
-                    return []
+    if production_finding(text(report)):
+        return []
     frozen = frozen_record.recorded_paths(step)
     paths = [re.match(r"^(\S+):\d+$", claim) for claim in cited]
     if not all(m and os.path.normpath(m.group(1)) in frozen for m in paths):

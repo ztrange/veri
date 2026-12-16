@@ -16,7 +16,7 @@ import replaces_case
 import revise_verdict
 import run_dir
 import tunables
-from case_reader import is_test_path
+import wrong_test_route
 from next_pending_refactor import refactor_pending
 
 NAME = revise_verdict.NAME
@@ -100,21 +100,12 @@ def reverified(ctx, at):
             reason = revise_verdict.read(wt, VERIFY_GREEN_REASON)
         except OSError:
             reason = ""
-        if re.search(r"^TEST_TEXT:", reason, re.M) and not _production_finding(reason):
+        if re.search(r"^TEST_TEXT:", reason, re.M) and not wrong_test_route.production_finding(reason):
             raise fused.Stop("5", "TEST_TEXT: " + VERIFY_GREEN_REASON, 1)
     return False
 
 
 VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
-
-
-def _production_finding(reason):
-    for line in reason.splitlines():
-        if not line.startswith("TEST_TEXT:"):
-            for found in re.finditer(r"(?<![\w./-])([\w./-]+):\d+\b", line):
-                if not is_test_path(found.group(1)):
-                    return True
-    return False
 
 
 def carry_pin_reason(wt):
