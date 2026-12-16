@@ -5,8 +5,7 @@ import secrets
 import subprocess
 
 import tunables
-from run_leaf import cloud_oauth_token
-from session_env import strip_session_env
+from run_leaf import leaf_environment
 
 PROBE_FILES = ("bash-probe.txt", "write-probe.txt", "shape-probe.txt")
 PROBE_TIMEOUT = 300  # seconds; one haiku turn writing three files takes well under a minute
@@ -30,16 +29,6 @@ def merged_permissions():
     return modes, allowed
 
 
-def leaf_env():
-    """This process's environment with strip_session_env applied, as a leaf's `claude` is started."""
-    env = dict(os.environ)
-    strip_session_env(env)
-    token = cloud_oauth_token(os.environ)
-    if token:
-        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
-    return env
-
-
 def probe_bypass(scratch, limit):
     nonce = secrets.token_hex(8)
     prompt = (f"Permission probe, nonce {nonce}. First use the Bash tool to run "
@@ -49,8 +38,8 @@ def probe_bypass(scratch, limit):
               f"T=$'{nonce}'\nprintf '%s\\n' \"${{T/#/}}\" > shape-probe.txt\nDo nothing else.")
     try:
         ran = subprocess.run([tunables.claude_bin(), "-p", "--model", "haiku", "--permission-mode", "bypassPermissions",
-                              "--output-format", "json", prompt], cwd=scratch, env=leaf_env(), capture_output=True,
-                             text=True, timeout=limit)
+                              "--output-format", "json", prompt], cwd=scratch, env=leaf_environment(os.environ),
+                             capture_output=True, text=True, timeout=limit)
     except subprocess.TimeoutExpired:
         return "bypassPermissions", f"no answer was obtained (claude -p gave none within {limit}s)"
     try:

@@ -142,6 +142,18 @@ def cloud_oauth_token(environ):
     return None
 
 
+def leaf_environment(environ):
+    """The names of `environ` the allow-list or its `VERI_LEAF_ENV` passes, stripped of the conductor's session
+    variables, with the cloud OAuth token set."""
+    added = environ.get("VERI_LEAF_ENV", tunables.default("VERI_LEAF_ENV")).split()
+    env = {name: value for name, value in environ.items() if leaf_passes(name, added)}
+    strip_session_env(env)
+    token = cloud_oauth_token(environ)
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
+    return env
+
+
 def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
                 own_dir=None):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
@@ -154,12 +166,7 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     `CLAUDE.md` is loaded; `own_dir`, when given, is a directory whose project memory files are not
     loaded either (the grader's). `seconds` is the hard cap as text: raises ValueError when it is not a whole number;
     UnmergeableSettings for a caller's `--settings` that is not a JSON object (`callers_settings`)."""
-    added = environ.get("VERI_LEAF_ENV", tunables.default("VERI_LEAF_ENV")).split()
-    env = {name: value for name, value in environ.items() if leaf_passes(name, added)}
-    strip_session_env(env)
-    token = cloud_oauth_token(environ)
-    if token:
-        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
+    env = leaf_environment(environ)
     env["GIT_CONFIG_GLOBAL"] = git_path
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["FORCE_PROMPT_CACHING_5M"] = "1"

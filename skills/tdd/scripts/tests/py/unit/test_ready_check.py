@@ -1042,15 +1042,16 @@ def test_issue_4091_the_probes_claude_starts_without_a_session_variable_strip_se
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-123")
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("SOME_HANDLE", "/tmp/sess-123/socket")
-    monkeypatch.setenv("KEPT_VARIABLE", "kept")
+    monkeypatch.setenv("VERI_KEPT_VARIABLE", "kept")
+    monkeypatch.setenv("KEPT_VARIABLE", "dropped")
     seen = []
     fake = fake_processes.answers({PROBE: probe_answer(seen=seen)})
 
     assert ready_check.bypass_permissions_row() == ("bypassPermissions", None)
     (probe,) = seen
     env = probe["env"]
-    assert env is not None and env.get("KEPT_VARIABLE") == "kept", env
-    assert not {"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "SOME_HANDLE"} & set(env), sorted(env)
+    assert env is not None and env.get("VERI_KEPT_VARIABLE") == "kept", env
+    assert not {"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "SOME_HANDLE", "KEPT_VARIABLE"} & set(env), sorted(env)
     assert {argv[0] for argv in fake.argvs} == {"claude"}, fake.calls
 
 
@@ -1303,3 +1304,16 @@ def test_issue_5582_the_bypass_permissions_probe_keeps_an_already_set_claude_cod
 
     (probe,) = seen
     assert probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN") == "tok-own-5582", probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN")
+
+
+def test_issue_5582_the_bypass_permissions_probe_hands_claude_no_variable_a_leaf_allow_list_does_not_pass(ready_check, fake_processes, monkeypatch):
+    monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+    monkeypatch.setenv("GH_TOKEN", "gh-5582")
+    monkeypatch.setenv("SECRET_5582", "hush")
+    seen = []
+    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+
+    ready_check.bypass_permissions_row()
+
+    (probe,) = seen
+    assert {"GH_TOKEN", "SECRET_5582"} & set(probe["env"]) == set(), sorted({"GH_TOKEN", "SECRET_5582"} & set(probe["env"]))
