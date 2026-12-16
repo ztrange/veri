@@ -4,4 +4,4 @@
 - [x] mutation-probe.sh, its module and its uses outside verify-green (verify-cover-new, surround mutants, replaces-case survivors) and the MUTATION_PROBE and AFFECTED_RUN_LINE substitutions other prompts still use are unchanged on the branch ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] no doc, requirement row or test outside the historical ADRs still states verify-green's check 4 or its probes ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py::test_the_green_prompt_requires_a_coverage_judgement_to_run_the_fast_command_and_the_affected_suites_never_one_file_and_a_reject_to_name_the_command_run_2477: its expected value comes from coverage_probe(), which reads and fills the same _verify-coverage-probe.md template the code renders, so the probe wording is never pinned literally; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
-- [ ] prose-owed.sh is green ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] prose-owed.sh is green ⟦full-suite⟧ ⟦criterion 3⟧
