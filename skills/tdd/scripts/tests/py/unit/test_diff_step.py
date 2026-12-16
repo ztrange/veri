@@ -439,6 +439,22 @@ def test_4760_a_test_quality_steps_possible_bug_appends_one_quality_repair_step_
     assert [a[a.index("-m") + 1].startswith("plan:") for a in commits] == [True]
 
 
+def test_5597_a_possible_bug_report_with_no_suite_line_appends_the_quality_repair_step_and_ticks_with_no_report_missing(
+        diff, monkeypatch):
+    """criterion 2: a leaf that reverted its case and ran no suite owes no SUITE: line; the route still runs."""
+    monkeypatch.delenv("VERI_QUALITY_REPAIRS", raising=False)
+    ledger = diff.wt / ".tdd" / "issue-12.md"
+    diff(step=QUALITY, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=QUALITY, report=POSSIBLE_BUG)
+
+    steps = [line for line in ledger.read_text().split("\n") if line.startswith("- [")]
+    repairs = [line for line in steps if "⟦quality-repair⟧" in line]
+    assert code == 0, err
+    assert (repairs == [steps[-1]], POSSIBLE_BUG.strip() in repairs[0]) == (True, True)
+    assert "step-tick.sh" in fake.names()
+    assert "report-missing" not in out + err
+
+
 def test_4760_a_test_quality_step_whose_leaf_reports_a_killed_flip_and_no_possible_bug_appends_no_step(diff):
     """SG4's counter-case: a FLIP: line the probe kills and no POSSIBLE-BUG: line is the ordinary test-quality route, so
     the ledger gains no step and no plan: commit is made."""
