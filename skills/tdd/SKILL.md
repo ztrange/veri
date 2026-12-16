@@ -552,7 +552,9 @@ criterion from the ledger's own paraphrase of it — so it is verified once, her
 ledger is committed (before that there is no plan on disk to read) and before the first step
 (a plan caught wrong after step 3 has already been paid for). The `plan` phase is blind like
 the other four: its inputs are the issue spec and the proposed ledger, and nothing else. It
-runs no tests, so it is the cheapest verification in the run.
+runs no tests, so it is the cheapest verification in the run. The same launch also verifies a
+mid-run re-plan of an impossible red step (`Read` `<base directory>/REVISE.md`, *Re-planning an
+impossible red step*).
 
 Right before verify-plan launches, refresh the captured spec from the live issue:
 `$S/refresh-spec.sh <n> .tdd/issue-<n>-spec.md`. Exit 0 (refreshed) and exit 3 (nothing to
