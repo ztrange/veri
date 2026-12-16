@@ -48,7 +48,7 @@ GENERIC_TEMP = re.compile(PATH_START + r"(?:/System/Volumes/Data)?(?:/private)?"
 # A whole word: no letter or digit on either side, and not the inside of a placeholder (`<user>`), so a second pass
 # finds nothing new; a preceding encoded slash (`%2F`, `%2f`) also starts a word.
 WORD = r"(?:(?<![A-Za-z0-9<])|(?<=%%2[Ff]))%s(?![A-Za-z0-9>])"
-REDACTED = "<redacted>"
+LOCAL_REDACTED = "<redacted>"
 
 
 def _path_bases(path):
@@ -184,7 +184,7 @@ def _redact_text(text, redactions):
         text = pattern.sub(repl, text)
     seen = _normalized(text)
     if seen is None or leak is not None and leak.search(seen):
-        return REDACTED
+        return LOCAL_REDACTED
     return text
 
 
