@@ -118,8 +118,8 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
     first = {}
     for line in lines:
         words = line.split()
-        if skill_edit_trace.well_formed(words):
-            first[(words[1], words[0])] = line
+        if words[1:2] and words[1] in wanted and skill_edit_trace.well_formed(words):
+            first.setdefault((words[1], words[0]), line)
     if sorted(claim_id for claim_id, _ in first) != sorted(wanted):
         return None
     return [line for line in first.values() if line.split()[0] == skill_edit_trace.UNTRACED]
