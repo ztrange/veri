@@ -164,3 +164,24 @@ def test_issue_5553_a_cloud_cleanups_veri_runs_record_posted_but_unlabelled_says
 
     assert (failed, len(posted), "recorded, unlabelled" in capsys.readouterr().err,
             any("could not be recorded" in line for line in said)) == (["run records delete"], 1, True, False)
+
+
+def test_issue_5600_a_cloud_cleanups_veri_runs_branch_delete_origin_says_is_gone_records_nothing_owed_through_delete_branch(
+        monkeypatch):
+    def run(worktree, *args):
+        gone = args[3] == "refs/heads/veri-runs/7"
+        stderr = "error: unable to delete 'refs/heads/veri-runs/7': remote ref does not exist\n" if gone else ""
+        return subprocess.CompletedProcess(args, 1 if gone else 0, "", stderr)
+
+    recorded, through = [], []
+    real = common.run_records.delete_branch
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(common.owed_ops, "record", lambda *args: recorded.append(args) or 0)
+    monkeypatch.setattr(common.run_records, "delete_branch",
+                        lambda issue, cwd, runner=None: through.append((str(issue), runner)) or real(issue, cwd, runner))
+    monkeypatch.setattr(common, "say", lambda line: None)
+    failed = []
+
+    owed = common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
+
+    assert (recorded, failed, owed, through) == ([], [], [], [("7", run)])
