@@ -537,3 +537,13 @@ def test_5515_a_resumed_full_wait_passes_the_alone_command_its_pending_record_ho
 
     waits = [c[1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("wait",)]
     assert (first_code, code, waits) == (3, 0, [("wait", "preflight-full-12", "--alone", "make test TESTS=$1")])
+
+
+def test_5586_a_relaunch_with_restart_pending_makes_no_rebase_call_and_writes_no_resume_rebase_event(drive):
+    (drive.wt / ".tdd" / "restart-pending").write_text("")
+
+    code, out, fake = drive(ledger=True, handed_back=True)
+
+    assert code == 0
+    assert "rebase-onto-default.sh" not in fake.names()
+    assert not [c for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("resume-rebase",)]

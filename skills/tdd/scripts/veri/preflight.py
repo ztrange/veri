@@ -49,6 +49,8 @@ def handed_back(n, wt, ledger):
     rebase onto the default branch and, when that moved the branch, mark it and re-record the frozen tests (RP4)."""
     stray = checked(3, script("resume-clean.sh"), cwd=wt)
     CARRIED["stray"] = [line[3:] for line in stray.splitlines() if line.strip()]
+    if os.path.exists(run_dir.run_file(wt, "restart-pending")):
+        return
     code, out, _ = call(script("rebase-onto-default.sh"), "--graded-only", cwd=wt)
     if code not in (0, 1, 3):
         raise Stop(3, "rebase-onto-default.sh", code)
