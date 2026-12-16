@@ -441,6 +441,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `next-unchecked.sh`: the next unchecked step.
 - `plan-reverify.sh`: check the plan is still the one verified.
 - `preserve-attempt.sh`: save a leaf's uncommitted attempt aside.
+- `replan.sh`: whether a re-plan is left under `VERI_REPLAN_BUDGET`.
 - `reorder-ledger-steps.sh`: move a ledger step.
 - `replaces-case-survivors.sh`: replaced cases that still exist.
 - `resume-clean.sh`: discard a resumed run's uncommitted changes.
