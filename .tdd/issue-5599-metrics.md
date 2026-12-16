@@ -1,17 +1,19 @@
 ### 📊 Metrics — issue 5599
 
-Wall time for the issue: 120 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 110 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 5 of 5 planned.
+Steps done: 6 of 6 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5616.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $4.91 over 69 turns, in 4 sessions, on opus (estimate).
+Conductor own spending: $8.08 over 118 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 85823 tokens, largest 129500 tokens
 Conductor context: first turn 85821 tokens, largest 119627 tokens
 Conductor context: first turn 85824 tokens, largest 118674 tokens
-Conductor context: first turn 85823 tokens, largest 117027 tokens
+Conductor context: first turn 85823 tokens, largest 143611 tokens
+Conductor context: first turn 85824 tokens, largest 125461 tokens
+Conductor context: first turn 85824 tokens, largest 113842 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -72,21 +74,68 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 52 | $0.03 | 114709 |
 | 53 | $0.05 | 117884 |
 | 54 | $0.04 | 118674 |
-| 55 | $0.51 | 85823 |
+| 55 | $0.52 | 85823 |
 | 56 | $0.04 | 88563 |
 | 57 | $0.03 | 89474 |
 | 58 | $0.10 | 99120 |
 | 59 | $0.03 | 99806 |
-| 60 | $0.03 | 100861 |
+| 60 | $0.04 | 100861 |
 | 61 | $0.03 | 101859 |
-| 62 | $0.04 | 104150 |
+| 62 | $0.05 | 104150 |
 | 63 | $0.05 | 107719 |
 | 64 | $0.03 | 108241 |
-| 65 | $0.02 | 108428 |
-| 66 | $0.02 | 108654 |
-| 67 | $0.03 | 109700 |
+| 65 | $0.03 | 108428 |
+| 66 | $0.03 | 108654 |
+| 67 | $0.04 | 109700 |
 | 68 | $0.04 | 111529 |
 | 69 | $0.07 | 117027 |
+| 70 | $0.04 | 118342 |
+| 71 | $0.07 | 122646 |
+| 72 | $0.03 | 122914 |
+| 73 | $0.04 | 123727 |
+| 74 | $0.03 | 124253 |
+| 75 | $0.05 | 126482 |
+| 76 | $0.06 | 130042 |
+| 77 | $0.04 | 131084 |
+| 78 | $0.04 | 131474 |
+| 79 | $0.04 | 132654 |
+| 80 | $0.05 | 134441 |
+| 81 | $0.04 | 135327 |
+| 82 | $0.03 | 135607 |
+| 83 | $0.04 | 135778 |
+| 84 | $0.03 | 136304 |
+| 85 | $0.04 | 136803 |
+| 86 | $0.03 | 136983 |
+| 87 | $0.04 | 137777 |
+| 88 | $0.04 | 138318 |
+| 89 | $0.04 | 138911 |
+| 90 | $0.04 | 139095 |
+| 91 | $0.03 | 139432 |
+| 92 | $0.04 | 139691 |
+| 93 | $0.04 | 140319 |
+| 94 | $0.05 | 143042 |
+| 95 | $0.04 | 143611 |
+| 96 | $0.52 | 85824 |
+| 97 | $0.02 | 86106 |
+| 98 | $0.07 | 90914 |
+| 99 | $0.10 | 101404 |
+| 100 | $0.03 | 101842 |
+| 101 | $0.06 | 105595 |
+| 102 | $0.04 | 106669 |
+| 103 | $0.07 | 111809 |
+| 104 | $0.03 | 112188 |
+| 105 | $0.11 | 122063 |
+| 106 | $0.05 | 124783 |
+| 107 | $0.04 | 125461 |
+| 108 | $0.51 | 85824 |
+| 109 | $0.04 | 88604 |
+| 110 | $0.03 | 89523 |
+| 111 | $0.10 | 99365 |
+| 112 | $0.03 | 100250 |
+| 113 | $0.03 | 101339 |
+| 114 | $0.03 | 102630 |
+| 115 | $0.04 | 104487 |
+| 116 | $0.10 | 113842 |
 
 #### Conductor comments, by family
 
@@ -111,13 +160,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 56 | 4.33 |
-| preflight | 2 | 0.05 |
+| between | 96 | 7.19 |
+| preflight | 3 | 0.08 |
 | plan | 5 | 0.31 |
 | refactor-loop | 1 | 0.07 |
-| push | 2 | 0.07 |
-| rebase | 2 | 0.05 |
+| push | 3 | 0.12 |
+| rebase | 3 | 0.09 |
 | develop-test-quality | 1 | 0.03 |
+| develop-green | 2 | 0.07 |
+| verify-green | 1 | 0.04 |
+| untimed | 2 | 0.00 |
+| ci-wait | 1 | 0.07 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -125,14 +178,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 2 | 1 | 1 | 0 | 24 | 20 | 3 | 6 | 2675 | 50551 | 83912 | 0.24 |
-| red | 7 | 3 | 0 | 0 | 523 | 104 | 41 | 80 | 14262 | 1017154 | 178855 | 0.69 |
-| green | 6 | 3 | 0 | 0 | 730 | 100 | 49 | 92 | 14326 | 1190475 | 146900 | 0.63 |
-| refactor | 3 | 0 | 0 | 0 | 15 | 7 | 7 | 14 | 693 | 122124 | 65086 | 0.18 |
+| plan | 3 | 2 | 1 | 0 | 33 | 27 | 4 | 8 | 3590 | 56538 | 122959 | 0.35 |
+| red | 8 | 3 | 0 | 0 | 539 | 110 | 44 | 86 | 15185 | 1072780 | 198523 | 0.76 |
+| green | 8 | 4 | 0 | 0 | 904 | 113 | 56 | 106 | 16180 | 1322030 | 185448 | 0.76 |
+| refactor | 4 | 0 | 0 | 0 | 19 | 8 | 9 | 18 | 816 | 147120 | 90784 | 0.25 |
 | pin | 1 | 1 | 0 | 0 | 14 | 7 | 2 | 4 | 956 | 28862 | 18094 | 0.06 |
 | diff | 2 | 1 | 0 | 0 | 244 | 16 | 9 | 18 | 2347 | 176329 | 42133 | 0.15 |
 | test-quality | 1 | 0 | 0 | 0 | 8 | 5 | 3 | 6 | 465 | 52076 | 20157 | 0.06 |
-| branch | 1 | 1 | 0 | 0 | 69 | 5 | 3 | 6 | 642 | 49956 | 17447 | 0.06 |
+| branch | 2 | 2 | 0 | 0 | 131 | 10 | 6 | 12 | 1247 | 106523 | 43615 | 0.13 |
 
 #### REJECT outcomes
 
@@ -144,17 +197,17 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 11 | 10 | 1 | 0 | 661 | 101 | 42 | 82 | 13282 | 823459 | 265847 | 0.88 |
-| developer | claude-sonnet-5-5 | 12 | 0 | 0 | 0 | 966 | 163 | 75 | 144 | 23084 | 1864068 | 306737 | 1.18 |
+| verifier | claude-sonnet-5-5 | 14 | 13 | 1 | 0 | 824 | 121 | 50 | 98 | 15991 | 962652 | 349546 | 1.13 |
+| developer | claude-sonnet-5-5 | 15 | 0 | 0 | 0 | 1068 | 175 | 83 | 160 | 24795 | 1999606 | 372167 | 1.38 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 34 | 0.11 |
-| green | 0 | 0.00 | 0 | 0.00 |
-| refactor | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 50 | 0.18 |
+| green | 0 | 0.00 | 174 | 0.13 |
+| refactor | 0 | 0.00 | 4 | 0.07 |
 | pin | 0 | 0.00 | 14 | 0.06 |
 | diff | 0 | 0.00 | 244 | 0.15 |
 | test-quality | 0 | 0.00 | 8 | 0.06 |
@@ -169,6 +222,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `suite-red-resume.sh insert`, given a ledger with two ticked `⟦skill-edit⟧` steps whose units are both in `skills/tdd/SKILL.md` and a branch-red file of bare suite paths whose suite sources name `SKILL.md`, adds no step, leaves the ledger byte-identical and exits 2 with one stderr line naming the red suites and both units; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 52 | 27 | 52 | 7275 | 617202 | 116121 | 0.42 | 683 | unknown | 0/5 | nothing-left |  |  | full |
 | `suite-red-resume.sh insert`, given a ledger with two ticked `⟦skill-edit⟧` steps whose units are two heading units of `skills/tdd/SKILL.md` and a branch-red file whose red line's FAIL text carries `SKILL.md:<line>` with that line inside only one of those units' sections, narrows the candidates to that heading unit and adds one `⟦skill-edit⟧` step naming it and no `⟦suite-repair⟧` step, exiting 0; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` | 5 | 2 | 0 | 0 | 0 | 0 | 66 | 32 | 60 | 9202 | 762429 | 124824 | 0.48 | 595 | unknown | 0/5 | nothing-left |  |  | full |
 | `skills/tdd/SCRIPTS.md`'s `suite-red-resume.sh` entry states, beside its "every red names only cases pinning one graded unit's prose" sentence, the new route (a branch-only red in suites whose source names the file of a unit a ticked `⟦skill-edit⟧` step changed gets a `⟦skill-edit⟧` step for that one unit, never `⟦suite-repair⟧`) and its exit 2 with a stderr line naming the suites and the candidate units when more than one unit is a candidate ⟦diff-checked⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 21 | 12 | 24 | 2812 | 228405 | 62290 | 0.21 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_file_location_resolves_symlinks.py — FAILED skills/tdd/scripts/tests/py/unit/test_file_location_resolves_symlinks.py::test_no_veri_module_locates_itself_through_abspath_of_file_3501 - AssertionError: assert {'suite_red_resume.py': [70]} == {} ⟦ci-repair⟧ ⟦criterion 4⟧ | 4 | 1 | 0 | 0 | 0 | 0 | 20 | 12 | 24 | 2900 | 212177 | 83914 | 0.26 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -179,6 +233,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `suite-red-resume.sh insert`, given a ledger with one ticked `⟦skill-edit⟧` step for `skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)` and a branch-red file of bare suite paths (`unit/test_skill_event_marks.py`, `unit/test_skill_green_split.py`, no ` — ` line) whose suite sources name `SKILL.md`, adds one `⟦skill-edit⟧` step naming that unit and no `⟦suite-repair⟧` step; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
 | `suite-red-resume.sh insert`, given a ledger with two ticked `⟦skill-edit⟧` steps whose units are both in `skills/tdd/SKILL.md` and a branch-red file of bare suite paths whose suite sources name `SKILL.md`, adds no step, leaves the ledger byte-identical and exits 2 with one stderr line naming the red suites and both units; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.07 |
 | `suite-red-resume.sh insert`, given a ledger with two ticked `⟦skill-edit⟧` steps whose units are two heading units of `skills/tdd/SKILL.md` and a branch-red file whose red line's FAIL text carries `SKILL.md:<line>` with that line inside only one of those units' sections, narrows the candidates to that heading unit and adds one `⟦skill-edit⟧` step naming it and no `⟦suite-repair⟧` step, exiting 0; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.06 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_file_location_resolves_symlinks.py — FAILED skills/tdd/scripts/tests/py/unit/test_file_location_resolves_symlinks.py::test_no_veri_module_locates_itself_through_abspath_of_file_3501 - AssertionError: assert {'suite_red_resume.py': [70]} == {} ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.07 |
 
 #### Structural pass
 
@@ -191,33 +246,36 @@ Stopped: nothing-structural
 | `suite-red-resume.sh insert`, given a ledger with one ticked `⟦skill-edit⟧` step for `skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)` and a branch-red file of bare suite paths (`unit/test_skill_event_marks.py`, `unit/test_skill_green_split.py`, no ` — ` line) whose suite sources name `SKILL.md`, adds one `⟦skill-edit⟧` step naming that unit and no `⟦suite-repair⟧` step; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `suite-red-resume.sh insert`, given a ledger with two ticked `⟦skill-edit⟧` steps whose units are both in `skills/tdd/SKILL.md` and a branch-red file of bare suite paths whose suite sources name `SKILL.md`, adds no step, leaves the ledger byte-identical and exits 2 with one stderr line naming the red suites and both units; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `suite-red-resume.sh insert`, given a ledger with two ticked `⟦skill-edit⟧` steps whose units are two heading units of `skills/tdd/SKILL.md` and a branch-red file whose red line's FAIL text carries `SKILL.md:<line>` with that line inside only one of those units' sections, narrows the candidates to that heading unit and adds one `⟦skill-edit⟧` step naming it and no `⟦suite-repair⟧` step, exiting 0; pinned by a fast-tier case (no git, no subprocess) in `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` | 1 | 0 | 1 | nothing-left 1 |
-| issue | 4 | ? | ? | nothing-left 3, nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_file_location_resolves_symlinks.py — FAILED skills/tdd/scripts/tests/py/unit/test_file_location_resolves_symlinks.py::test_no_veri_module_locates_itself_through_abspath_of_file_3501 - AssertionError: assert {'suite_red_resume.py': [70]} == {} ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 5 | ? | ? | nothing-left 4, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 16 | 13 | 23 | 24 | 0 | 13 | 58 | 79 | 74 | 26 | 0 | 23 | 14 | 26 | 62 | 29 | 23 | 31 |
-| fast | 52 | 59 | 0 | 58 | 59 | 56 | 0 | 57 | 59 | 0 | 50 |  |  |  |  |  |  |  |
-| target | 4 | 4 | 3 | 0 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 16 | 13 | 23 | 24 | 0 | 13 | 58 | 79 | 74 | 26 | 0 | 23 | 14 | 26 | 62 | 29 | 23 | 31 | 8 | 20 | 21 |
+| fast | 52 | 59 | 0 | 58 | 59 | 56 | 0 | 57 | 59 | 0 | 50 | 51 | 53 |  |  |  |  |  |  |  |  |
+| target | 4 | 4 | 3 | 0 | 4 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 617 |
-| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 234 |
+| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 975 |
+| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 380 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 38 |
-| push | 14 | 14 | 0 | 0 | 0 | 0 | 26 |
+| push | 20 | 20 | 0 | 0 | 0 | 0 | 34 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 5 | 1 | 0 | 0 | 4 | 0 | 5 |
-| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 93 |
+| rebase | 8 | 2 | 0 | 0 | 6 | 0 | 9 |
+| refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 122 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 462 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 171 | 334 | 55468 | 8097970 | 872537 | 6.98 (estimate) |
+| total | 242 | 472 | 76092 | 14439424 | 1245506 | 10.59 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -227,5 +285,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 11 | 235665 | 59870 | 22 |
-| developer | claude-sonnet-5-5 | 12 | 217903 | 71844 | 24 |
+| verifier | claude-sonnet-5-5 | 14 | 306842 | 77831 | 28 |
+| developer | claude-sonnet-5-5 | 15 | 279031 | 83818 | 30 |
