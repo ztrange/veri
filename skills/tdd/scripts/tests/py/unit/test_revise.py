@@ -1585,6 +1585,17 @@ def test_4885_a_reverify_reject_carrying_test_text_stops_for_the_route_and_one_c
     assert fake.launched() == launched
 
 
+def test_5593_a_reverify_reject_mixing_test_text_with_a_production_finding_launches_k_plus_1(revise):
+    reason = ("TEST_TEXT: tests/test_a.py:3\nVERDICT: REJECT\n"
+              "src/app.py:12 hardcodes the answer\ntests/test_a.py:3 the comment states the rationale\n")
+    fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
+                                                   ("wait-leaf.sh", "revise-green-2"): (3, "")})
+    code, out, err, fake = revise(fake=fake)
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on revise-green-2"), out + err
+    assert fake.launched() == ["revise-green-1", "verdict-green", "revise-green-2"]
+
+
 def test_5346_a_reverify_reject_holding_only_a_missing_test_line_spends_the_attempt_and_launches_k_plus_1(revise):
     reason = "MISSING_TEST: tests/test_a.py::test_empty: empty input\nVERDICT: REJECT\nno case pins empty input\n"
     fake = _Reverified(revise.wt, reason, answers={("wait-leaf.sh", "verdict-green"): (1, ""),
