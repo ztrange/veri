@@ -1201,8 +1201,9 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
   tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. In a
   session with `CLAUDE_CODE_REMOTE=true`, whose GitHub proxy refuses ref writes under `refs/veri/`, the same commit goes
   instead to origin's branch `veri-runs/<n>`, with one `veri-owed: move refs/heads/veri-runs/<n> refs/veri/runs/<n>`
-  comment recorded on issue `<n>` per run (and the `veri-owed` label), and a reader (`metrics.sh`, `run-conductor.sh`)
-  finding no `refs/veri/runs/<n>` on origin reads that branch instead. What
+  comment recorded on issue `<n>` when none is unanswered there by a later `veri-owed-done: move …` line, not once per
+  run (and the `veri-owed` label), and a reader (`metrics.sh`, `run-conductor.sh`) holding both `refs/veri/runs/<n>`
+  and `veri-runs/<n>` on origin reads the one whose records commit is later, and the one alone when only one exists. What
   travels is redacted, the local files left byte-identical, in every string of each carried line (decoded JSON, nested
   values and keys included) and in each pin, in two layers. The first replaces the named spellings readably: the
   worktree and main clone roots `<repo>`, then the temp directories (`$TMPDIR`, the system's) `<tmp>`, then the home
