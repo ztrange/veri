@@ -483,7 +483,7 @@ def test_4028_on_a_pass_it_posts_the_noted_refactor_and_verify_refactor_marks_th
 
     tail = [(c[0], c[1]) for c in _after(fake, "wait-leaf.sh", "verdict-refactor")]
     assert tail[-5:] == [
-        ("git", ("status", "--porcelain", "--untracked-files=all")),
+        ("baseline-full-tier.sh", ("--record-green", "12", "", "make unit", "")),
         ("comment.sh", ("12", "refactor", "--note-file", ".tdd/refactor-half-note.md")),
         ("comment.sh", ("12", "verify-refactor")),
         ("event.sh", ("refactor", "transforms=1", "budget=5", "stopped=nothing-structural", "pass=1")),
@@ -491,6 +491,9 @@ def test_4028_on_a_pass_it_posts_the_noted_refactor_and_verify_refactor_marks_th
     mark = fake.call("event.sh", "refactor")
     assert (mark[3]["VERI_PHASE"], mark[3]["VERI_ACTOR"], mark[3]["VERI_STEP"]) == ("refactor", "conductor", STEP)
     assert fake.call("refactor-owed.sh")[4]["stdin"] == "{\"report\": 1}\n"
+    recorded = fake.call("baseline-full-tier.sh", "--record-green")
+    assert recorded[1][1] == "12" and recorded[1][3] == "make unit"
+    assert fake.names().index("baseline-full-tier.sh") < fake.names().index("comment.sh")
     note = (tidy.wt / ".tdd" / "refactor-half-note.md").read_text()
     for part in ("refactor 1/5", "nothing-structural", "Structural (2)", "- split g", "- inline k", "Cosmetic (1)",
                  "- rename h", "beyond-spec | negative sizes", "overfit | the size is hard-coded"):
@@ -633,7 +636,8 @@ def test_4028_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(tidy)
     made = [c[0] for c in fake.calls if c[0] != "git"]
     made += [os.path.basename(a) for c in fake.calls if c[0] == "detach-leaf.sh" for a in c[1] if a.endswith(".sh")]
     assert code == 0
-    assert set(made) == set(refactor_half.CALLS)
+    assert set(made) == set(refactor_half.CALLS) | {"baseline-full-tier.sh"}
+    assert made.index("baseline-full-tier.sh") > made.index("wait-leaf.sh")
     firsts = [made.index(name) for name in refactor_half.CALLS if name not in (
         "supervise.sh", "run-leaf.sh", "run-verdict.sh")]
     assert firsts == sorted(firsts)
@@ -690,3 +694,27 @@ def test_re_entered_after_a_revised_pass_it_finishes_once_without_a_second_verif
     assert (code, fake.launched()) == (0, [])
     assert [c[1][1] for c in fake.calls if c[0] == "comment.sh"] == ["refactor"]
     assert "refactor-budget.sh" not in fake.names()
+
+
+def test_5586_a_verify_refactor_pass_records_the_judged_tree_green_so_baseline_full_tier_prints_skip(
+        tidy, run_cli, tmp_path):
+    """A PASS records its tree under the key a green baseline uses; --green then prints skip for that tree."""
+    baseline = importlib.import_module("veri.baseline_full_tier")
+    tree = "e" * 40
+
+    class Recording(Fake):
+        def __call__(self, name, *args, cwd=None, **kw):
+            if os.path.basename(name) == "baseline-full-tier.sh":
+                self.calls.append(("baseline-full-tier.sh", args, cwd, None, kw))
+                return run_cli(baseline, list(args), cwd=str(tmp_path))
+            if os.path.basename(name) == "git" and args and args[-1].endswith("^{tree}"):
+                return 0, tree + "\n", ""
+            return super().__call__(name, *args, cwd=cwd, **kw)
+
+    (tidy.wt / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make test\n" % tidy.wt)
+    code, _, _, _ = tidy(fake=Recording())
+    assert code == 0
+
+    asked, printed, _ = run_cli(baseline, ["--green", "12", tree, "make unit", "make test"], cwd=str(tmp_path))
+    assert (asked, printed.strip()) == (0, "skip")
