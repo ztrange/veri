@@ -54,6 +54,13 @@ def _read(path):
         return f.read().replace(b"\0", b"").rstrip(b"\n")
 
 
+def _frozen_test_text(reason, phase, revised_phase):
+    if (phase, revised_phase) != ("revise", "green"):
+        return reason
+    return re.sub(rb"^TEST_TEXT:[ \t]*(.*)$", rb"Frozen test text, which you may not edit, so not yours to fix: \1",
+                  reason, flags=re.MULTILINE)
+
+
 def _without_test_command(spec):
     return b"\n".join(line for line in spec.split(b"\n") if not line.startswith(b"Test command:")).rstrip(b"\n")
 
@@ -302,6 +309,7 @@ def render(parsed, chosen):
                 values[placeholder] = expand_includes(b"\n\n" + values[placeholder], prompts_b)
     except IncludeRefused as refusal:
         return Refusal(refusal.args[0], usage=False)
+    values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
     named = parse_replaces_case(step) if "REPLACES_CASE" in marked else None
     if named:
         names, suite = named
