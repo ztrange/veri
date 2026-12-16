@@ -456,13 +456,6 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    no bail: it is written to `.tdd/issue-<n>-test-quality` as a `possible-bug` line, and so into the PR
    body's `### Test quality` section as an unfixed finding. `VERI_QUALITY_REPAIRS` is a budget apart
    from `VERI_TEST_QUALITY_FIXES`.
-   After the structural pass (or its skip) and before `refactor-candidates.sh`, run
-   `$S/red-setup.sh worst <n> .tdd/issue-<n>-refactor-owed.md` once. It reads the run's `red-setup`
-   events (the latest per step) and, when the highest count exceeds `VERI_SETUP_THRESHOLD` (default 3),
-   records that one step as a `testability` `not-done` row of the owed file, replacing the row an
-   earlier entry recorded, so the candidates issue lists it. Exit **0** (recorded) and exit **3** (no
-   step over the threshold) go on; exit **2** is a system failure: **bail** with cause `no-verdict`
-   (`Read` `<base directory>/BAIL.md`).
    After the lint run (or its skip) and before `refactor-candidates.sh`, each time the run enters
    this step, run `$S/coupling.sh <branch-base>` once, `<branch-base>` being the merge base with
    `origin/<default>`. The block first empties `.tdd/issue-<n>-coupling.md`, so a section an
@@ -489,12 +482,6 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    recorded, then goes on:
    ```
    $S/refactor-owed.sh clear .tdd/issue-<n>-refactor-owed.md coupling
-   git add -f .tdd/issue-<n>-refactor-owed.md; git diff --cached --quiet || git commit -m "chore: drop the run's stale coupling candidate (#<n>)"
-   ```
-   When `pr-checks.sh` stopped at coupling with `red-setup.sh worst <n> .tdd/issue-<n>-refactor-owed.md changed the
-   owed file`, coupling found no pair but the `red-setup.sh worst` row is not committed yet: commit it, then run
-   `pr-checks.sh` again:
-   ```
    git add -f .tdd/issue-<n>-refactor-owed.md; git diff --cached --quiet || git commit -m "chore: drop the run's stale coupling candidate (#<n>)"
    ```
    Exit **2** (the base did
