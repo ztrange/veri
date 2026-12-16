@@ -1251,3 +1251,19 @@ def test_5252_flake_returns_the_exit_code_of_the_suite_flake_event_write_when_it
     code, _, _ = run_cli(module, ["flake", "resume", str(red), str(alone)], cwd=tmp_path)
 
     assert code == 2
+
+
+def test_5599_insert_adds_a_skill_edit_step_for_the_unit_a_ticked_skill_edit_step_edited_when_bare_prose_audit_suites_reading_its_file_are_red(run_cli, tmp_path):
+    module = importlib.import_module("veri.suite_red_resume")
+    unit = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text(f"# Plan for #7\n\n- [x] edit the green section `{unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text("unit/test_skill_event_marks.py\nunit/test_skill_green_split.py\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    added = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(added) == 1
+    assert f"by editing `{unit}`" in added[0] and "⟦skill-edit⟧" in added[0]
+    assert "⟦suite-repair⟧" not in ledger.read_text()
