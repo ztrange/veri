@@ -87,8 +87,8 @@ def _drain(number, closed=False):
             pending = [ref for ref in pending if ref != answered.group(1)]
             deletes = [d for d in deletes if d[0] != "delete " + answered.group(1)]
     results = [_replay_ref(number, ref) for ref in pending]
-    move = lambda i, cwd: run_records.move(i, cwd, closed)  # noqa: E731
-    results += [_replay(number, operation, move, issue) for operation, issue in moves]
+    mover = run_records.move_closed if closed else run_records.move
+    results += [_replay(number, operation, mover, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
         if _replay_tag(name, sha, message):

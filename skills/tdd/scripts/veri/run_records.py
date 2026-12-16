@@ -400,15 +400,19 @@ def delete_branch(issue, cwd, runner=None):
     return _delete_answer(done)
 
 
-def move(issue, cwd, closed=False):
+def move_closed(issue, cwd):
+    """`move`, except a run record origin already holds is kept and only the branch is deleted."""
+    held = git.network("ls-remote", "--exit-code", "origin", ref(issue), cwd=cwd)
+    if held.returncode == 2:
+        return delete_branch(issue, cwd)
+    return move(issue, cwd)
+
+
+def move(issue, cwd):
     """Fetch origin's branch `veri-runs/<issue>` into the clone's `refs/veri/runs/<issue>`, push that to origin's
     `refs/veri/runs/<issue>`, then delete the branch on origin; None when moved or origin no longer has the branch,
     else the failing step's stderr, one line. The branch is deleted only after the push landed."""
     branch = "refs/heads/veri-runs/%s" % issue
-    if closed:
-        held = git.network("ls-remote", "--exit-code", "origin", ref(issue), cwd=cwd)
-        if held.returncode == 2:
-            return delete_branch(issue, cwd)
     fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (branch, ref(issue)), cwd=cwd)
     if fetched.returncode != 0:
         if "couldn't find remote ref" in (fetched.stderr or ""):
