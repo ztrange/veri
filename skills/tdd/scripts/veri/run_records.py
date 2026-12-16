@@ -420,6 +420,23 @@ def move(issue, cwd, closed=False):
     return delete_branch(issue, cwd)
 
 
+def _move_unanswered(issue):
+    """Whether issue <issue>'s trusted comments hold a `veri-owed: move` line no later `veri-owed-done:` answers."""
+    import github
+    owed = "veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue))
+    done = owed.replace("veri-owed:", "veri-owed-done:", 1)
+    unanswered = False
+    for comment in github.issue_comments(issue):
+        if not github.trusted_comment(comment):
+            continue
+        for line in (comment.get("body") or "").splitlines():
+            if line.strip() == owed:
+                unanswered = True
+            elif line.strip() == done:
+                unanswered = False
+    return unanswered
+
+
 def after_push():
     """push, for the issue the current branch `tdd/<n>-<slug>` names, from the working directory; nothing on another
     branch. A git failure is one stderr line and never an exit code: the records mirror the run."""
@@ -429,7 +446,7 @@ def after_push():
         if issue:
             push(".", issue)
             marker = ".tdd/issue-%s-move-owed" % issue
-            if os.environ.get("CLAUDE_CODE_REMOTE") == "true" and not os.path.exists(marker):
+            if os.environ.get("CLAUDE_CODE_REMOTE") == "true" and not _move_unanswered(issue):
                 import github
                 github.gh_comment_post(
                     issue, github.published("veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue))))
