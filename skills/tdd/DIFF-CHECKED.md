@@ -26,7 +26,7 @@ leaf (see `<base directory>/BAIL.md`), and the next `diff-step.sh <n>` call judg
 `git diff --name-only <step-base-sha>..HEAD` names a file other than the ledger, it relaunches no `develop-diff` and
 runs no `suite-reported.sh`, going straight to `diff-leaf-deviation.sh` and the verifier; only with no such file does
 it launch a new `develop-diff`. After its wait exits 0 and before the verifier is launched, run `$S/suite-reported.sh develop-diff 2> .tdd/suite-reported.err`:
-exit 2 means the leaf left no `SUITE:` line, so launch no verifier; if `$S/adjudicate.sh left <n>` exits 0, launch `adjudicate-report-missing` through `supervise.sh` with `.tdd/suite-reported.err` as the stderr file, its prompt built by `$S/build-adjudicate-prompt.sh <n> report-missing 2 .tdd/suite-reported.err suite-reported.sh develop-diff` (`Read` `<base directory>/ADJUDICATE.md`); on that `left` call's exit 3, or on any answer, `retry` included, **bail** as a system failure with cause `report-missing`, with no verifier, no second `suite-reported.sh` call and no relaunch, the bail event written by `BAIL.md`'s step 3 command with that cause, never a line guarded by a shell variable (`Read` `<base directory>/BAIL.md`). The `diff` revise leaf asks for the line too, so after its wait
+exit 2 means the leaf left neither a `SUITE:` line nor a report its prompt declares suite-exempt (a `POSSIBLE-BUG:` report is one, see *A possible bug*), so launch no verifier; if `$S/adjudicate.sh left <n>` exits 0, launch `adjudicate-report-missing` through `supervise.sh` with `.tdd/suite-reported.err` as the stderr file, its prompt built by `$S/build-adjudicate-prompt.sh <n> report-missing 2 .tdd/suite-reported.err suite-reported.sh develop-diff` (`Read` `<base directory>/ADJUDICATE.md`); on that `left` call's exit 3, or on any answer, `retry` included, **bail** as a system failure with cause `report-missing`, with no verifier, no second `suite-reported.sh` call and no relaunch, the bail event written by `BAIL.md`'s step 3 command with that cause, never a line guarded by a shell variable (`Read` `<base directory>/BAIL.md`). The `diff` revise leaf asks for the line too, so after its wait
 exits 0 the same check, `$S/suite-reported.sh revise-diff-<k> 2> .tdd/suite-reported.err` for the `revise-diff-<k>` leaf, runs
 before the re-verify with the same exit 2 outcome, its adjudication included, `revise-diff-<k>` in place of `develop-diff` as the prompt's command. After the `develop-diff` leaf's wait exits 0, and after each
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
@@ -41,8 +41,10 @@ changed something leaves the leaf's commit and then the tick commit, in that ord
 
 **A possible bug.** A `⟦test-quality⟧` step whose strengthened case goes red stays test-only: its
 leaf reverts the case, commits nothing for it, changes no production code and reports
-`POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>`. The `suite-reported.sh` and
-`diff-leaf-deviation.sh` checks still run, but no `verify-diff` and no flip judge that step:
+`POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>`. Such a report owes no `SUITE:` line,
+since the leaf reverted its case and ran nothing, so `suite-reported.sh` passes it and the line
+reaches the route, never a `report-missing` bail. The `suite-reported.sh` and
+`diff-leaf-deviation.sh` checks and the commit check since the step base still run, but no `verify-diff` and no flip judge that step:
 `diff-step.sh` first reads `git diff --name-only <step base>..HEAD`: a leaf that reports the line
 yet committed since the step base stops it with exit 2, nothing ticked, since the claim that it
 committed nothing is checked, never trusted. With nothing committed it routes the line as
