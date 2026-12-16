@@ -40,3 +40,4 @@ DIFF: <the change committed, in one line, or NONE>
 SUITE: GREEN | RED — <the final summary line of that run>
 
 REPORT-FORMAT revise-diff | keys OUTCOME: DIFF: SUITE: | suite required
+REPORT-FORMAT revise-diff-possible-bug | keys POSSIBLE-BUG: | suite exempt: the strengthened case was reverted, so nothing changed and no suite ran

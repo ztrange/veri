@@ -521,6 +521,7 @@
 | DQ6 | Item 3 is the include line of `_develop-diff-run-fast-affected.md`. (What to do, item 3.) | The redone change is proven green, on the fast command and the changed files' test files, before the report. |
 | DQ7 | Item 4 tells the leaf that, if the objection cannot be met (the criterion is already satisfied, or the reason asks for something the step cannot deliver), it reports `IMPOSSIBLE` and says why. (What to do, item 4.) | An objection that cannot be met is reported, not forced. |
 | DQ8 | The prompt ends by asking, in the last lines of the output, for an `OUTCOME: REWRITTEN \| IMPOSSIBLE` line with what was changed or why the step cannot be met as stated, a `DIFF:` line with the change committed in one line or NONE, and a `SUITE: GREEN \| RED` line with the final summary line of that run. (Section "Report".) | The conductor reads fixed lines to decide whether to re-verify or bail. |
+| DQ9 | After the `REPORT-FORMAT revise-diff` line, the prompt holds the line `REPORT-FORMAT revise-diff-possible-bug \| keys POSSIBLE-BUG: \| suite exempt: <reason>`, the reason saying the strengthened case was reverted, so nothing changed and no suite ran. (Last lines.) | A revise of a `⟦test-quality⟧` step can find its strengthened case red too, and is held to the same report check as the first attempt (#5562). |
 
 ## skills/tdd/scripts/prompts/_develop-diff-run-fast-affected.md
 
