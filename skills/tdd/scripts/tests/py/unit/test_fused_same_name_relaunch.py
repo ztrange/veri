@@ -80,3 +80,31 @@ def test_5595_a_same_name_relaunch_waits_for_the_owner_process_to_exit_then_clea
     assert calls[-1] == "detach-leaf.sh"
     assert seen_at_launch == ["leaf.owner"]
     assert len(probes) > 3
+
+
+def test_5595_a_same_name_relaunch_over_a_live_owner_with_no_exit_file_is_refused_at_once_without_waiting(
+        tmp_path, monkeypatch):
+    fused = importlib.import_module("veri.fused")
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "leaf.owner").write_text("%d verify-trace-rows\n" % os.getpid())
+    (tdd / "verify-trace-rows.pid").write_text("%d\n" % os.getpid())
+    before = {p.name: p.read_text() for p in tdd.iterdir()}
+    calls = []
+    slept = []
+
+    def fake_call(name, *args, **kw):
+        calls.append(os.path.basename(name))
+        return (3, "", "") if name.endswith("stop-requested.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "call", fake_call)
+    monkeypatch.setattr(time, "sleep", lambda seconds: slept.append(seconds))
+
+    with pytest.raises(fused.Stop) as stop:
+        fused.launch("1", str(tmp_path), "verify-trace-rows", "build-verify-prompt.sh", env={}, out="o", err="e")
+
+    assert stop.value.code == 2
+    assert "verify-trace-rows" in stop.value.what and str(os.getpid()) in stop.value.what
+    assert slept == []
+    assert "detach-leaf.sh" not in calls
+    assert {p.name: p.read_text() for p in tdd.iterdir()} == before
