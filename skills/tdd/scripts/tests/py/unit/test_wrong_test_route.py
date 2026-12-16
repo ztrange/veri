@@ -3680,7 +3680,7 @@ def test_resolves_4305_accepts_a_definition_a_whole_title_and_a_cut_name_of_a_lo
                        "rejects an empty n…": True, "accepts a name": False}
 
 
-def _test_text_case(run_cli, tmp_path, monkeypatch, cited):
+def _test_text_case(run_cli, tmp_path, monkeypatch, cited, production=""):
     """A step whose frozen record holds tests/test_slug.py, and a verify-green reason whose only findings are the
     `TEST_TEXT:` lines <cited>: (code, bare route)."""
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
@@ -3697,7 +3697,7 @@ def _test_text_case(run_cli, tmp_path, monkeypatch, cited):
         "format: 2\n%s  tests/test_slug.py\ncase: test_slug_lowers\n" % ("0" * 64))
     reason = tmp_path / ".tdd" / "verify-green.reason"
     reason.write_text("".join("TEST_TEXT: %s\n" % c for c in cited)
-                      + "the comment in the test file explains the implementation.\n")
+                      + "the comment in the test file explains the implementation.\n" + production)
 
     code, stdout, _ = run_cli(wrong_test_route, SPEC + [".tdd/verify-green.reason", "tests/test_slug.py::test_slug_lowers"],
                               cwd=tmp_path)
@@ -3708,6 +3708,12 @@ def test_main_4885_routes_a_reason_whose_only_findings_are_frozen_test_text_to_t
         run_cli, tmp_path, monkeypatch):
     assert _test_text_case(run_cli, tmp_path, monkeypatch, ["tests/test_slug.py:1", "./tests/test_slug.py:2"]) == (
         0, "test-text tests/test_slug.py:1 ./tests/test_slug.py:2\n")
+
+
+def test_main_5593_revises_a_reason_whose_frozen_test_text_lines_sit_beside_a_production_finding(
+        run_cli, tmp_path, monkeypatch):
+    assert _test_text_case(run_cli, tmp_path, monkeypatch, ["tests/test_slug.py:1"],
+                           production="slug.py:2 discards the exit code of the lowering call.\n") == (3, "revise\n")
 
 
 def test_main_4885_a_test_text_line_naming_a_production_file_is_revised_as_today(run_cli, tmp_path, monkeypatch):

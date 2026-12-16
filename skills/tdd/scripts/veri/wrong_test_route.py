@@ -13,6 +13,7 @@ from case_reader import (
     cut_prefix,
     defined_name,
     file_defines,
+    is_test_path,
     live_titles,
     strip_param_suffix,
 )
@@ -208,6 +209,11 @@ def _test_text(report, step):
     """Every `TEST_TEXT: <path>:<line>` value of <report> when each names a test path the step's
     frozen record holds; else [] (#4885)."""
     cited = [claim.strip() for claim in claims(report, "TEST_TEXT")]
+    for line in text(report).splitlines():
+        if not line.startswith("TEST_TEXT:"):
+            for found in re.finditer(r"(?<![\w./-])([\w./-]+):\d+\b", line):
+                if not is_test_path(found.group(1)):
+                    return []
     frozen = frozen_record.recorded_paths(step)
     paths = [re.match(r"^(\S+):\d+$", claim) for claim in cited]
     if not all(m and os.path.normpath(m.group(1)) in frozen for m in paths):
