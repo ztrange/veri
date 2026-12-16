@@ -1699,6 +1699,26 @@ def test_cli_exits_2_when_claude_exits_non_zero_without_writing_any_stream_json_
     assert code == 2
 
 
+@pytest.mark.process("run-leaf.sh exec'd with a real stub claude that writes an init and a result event and exits 1")
+def test_cli_keeps_exit_1_when_claude_writes_a_stream_json_session_then_exits_non_zero_5583(
+        tmp_path, monkeypatch, run_cli):
+    work = _prompt_workspace(tmp_path, monkeypatch, "do the step")
+    stub = _leaf_stub(
+        tmp_path,
+        "printf '%s\\n' '" + _INIT_LINE.decode().rstrip("\n") + "'\n"
+        "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"done\"}'\n"
+        "exit 1\n")
+
+    class _EntryPoint:
+        @staticmethod
+        def main(argv):
+            return subprocess.run([str(SCRIPTS / "run-leaf.sh"), *argv], stdin=subprocess.DEVNULL).returncode
+
+    code, _, _ = run_cli(_EntryPoint, ["prompt.txt"], cwd=work, env={"CLAUDE_BIN": str(stub)})
+
+    assert code == 1
+
+
 def _run_with_operator_gitconfig(tmp_path, monkeypatch, run_cli, gitconfig, stub_body):
     run_leaf = importlib.import_module("veri.run_leaf")
     work, _ = _workspace(tmp_path, monkeypatch)
