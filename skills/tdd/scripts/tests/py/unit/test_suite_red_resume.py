@@ -1305,3 +1305,26 @@ def test_5599_insert_adds_no_step_and_exits_2_naming_the_red_suites_and_both_uni
     lines = [line for line in err.splitlines() if line.strip()]
     assert len(lines) == 1
     assert all(name in lines[0] for name in ("unit/test_skill_event_marks.py", "unit/test_skill_green_split.py", first, second))
+
+
+def test_5599_insert_narrows_to_the_heading_unit_holding_the_skill_md_line_the_red_names_and_adds_one_skill_edit_step_for_it(run_cli, tmp_path):
+    module = importlib.import_module("veri.suite_red_resume")
+    skill = tmp_path / "skills" / "tdd" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("# title\n\n## Red — one failing test\nred text\n\n## Green — minimum implementation\ngreen text\nmore green\n")
+    red_unit = "skills/tdd/SKILL.md#Red — one failing test"
+    green_unit = "skills/tdd/SKILL.md#Green — minimum implementation"
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text(f"# Plan for #7\n\n- [x] edit red `{red_unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
+                      f"- [x] edit green `{green_unit}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
+    suite = tmp_path / "test_prose_audit.py"
+    suite.write_text("def test_audit():\n    open('SKILL.md')\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text(f"{suite} — FAIL SKILL.md:7 calls add-ledger-step.sh with no cause\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)], cwd=tmp_path)
+
+    added = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(added) == 1
+    assert f"by editing `{green_unit}`" in added[0] and "⟦skill-edit⟧" in added[0]
+    assert "⟦suite-repair⟧" not in ledger.read_text()

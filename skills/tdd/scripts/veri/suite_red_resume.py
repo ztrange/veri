@@ -9,6 +9,7 @@ import sys
 import add_ledger_step
 import detect_test_command
 import event
+import grade_prose
 import prose_owed
 import requirements
 from case_reader import is_test_path
@@ -80,6 +81,22 @@ def edited_units(ticked, names):
     return [unit for unit in units if all(reads_file(name, unit.split("#")[0]) for name in names)]
 
 
+def holds_line(unit, reds):
+    file, _, heading = unit.partition("#")
+    lines = {int(n) for red in reds for n in re.findall(re.escape(os.path.basename(file)) + r":(\d+)", red)}
+    try:
+        text = read_text(file)
+    except OSError:
+        return False
+    start = 1
+    for line, own in grade_prose.own_texts(text):
+        end = start + own.count("\n")
+        if line is not None and grade_prose.heading_text(line) == heading and any(start <= n < end for n in lines):
+            return True
+        start = end
+    return False
+
+
 def candidate_units(text, ticked=()):
     reds = text.splitlines()
     names = suites(text)
@@ -96,6 +113,9 @@ def candidate_units(text, ticked=()):
     edited = []
     if not candidates and ticked:
         edited = candidates = edited_units(ticked, names)
+        narrowed = [unit for unit in candidates if holds_line(unit, reds)]
+        if len(narrowed) == 1:
+            edited = candidates = narrowed
         pinned = candidates if len(candidates) == 1 else []
     return reds, candidates, pinned, len(edited) > 1
 
