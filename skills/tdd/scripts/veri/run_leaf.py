@@ -300,6 +300,8 @@ def main(argv):
                 os.remove(path)
     text = stream.decode(sys.__stdin__.encoding, sys.__stdin__.errors)
     os.write(1, extract(text).encode(sys.__stdout__.encoding, sys.__stdout__.errors))
+    if status and not stream:
+        return 2
     return entry.to_contract(status)
 
 if __name__ == "__main__":
