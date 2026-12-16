@@ -1,0 +1,1 @@
+- [ ] fix what verify-branch rejected: UNPINNED: the verify-green prompt built by `build-verify-prompt.sh green` tells the verifier to write a `TEST_TEXT:` line for each test-text finding even when another finding is in production code. ⟦branch-repair⟧ ⟦criterion 3⟧
