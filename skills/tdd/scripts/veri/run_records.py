@@ -12,6 +12,7 @@ import time
 
 import event_log
 import git
+import github
 import redaction
 import run_dir
 from paths import SCRIPTS
@@ -176,7 +177,6 @@ def delete(issue, cwd):
     failed = delete_ref(issue, cwd)
     refused = delete_branch(issue, cwd)
     if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        import github
         github.gh_comment_post(issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % issue))
         github.gh_issue_add_label(issue, "veri-owed")
     elif refused:
@@ -237,7 +237,6 @@ def move(issue, cwd):
 
 def _move_unanswered(issue):
     """Whether issue <issue>'s trusted comments hold a `veri-owed: move` line no later `veri-owed-done:` answers."""
-    import github
     owed = "veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue))
     done = owed.replace("veri-owed:", "veri-owed-done:", 1)
     unanswered = False
@@ -262,7 +261,6 @@ def after_push():
             push(".", issue)
             marker = ".tdd/issue-%s-move-owed" % issue
             if os.environ.get("CLAUDE_CODE_REMOTE") == "true" and not _move_unanswered(issue):
-                import github
                 github.gh_comment_post(
                     issue, github.published("veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue))))
                 github.gh_issue_add_label(issue, "veri-owed")
