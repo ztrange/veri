@@ -249,6 +249,7 @@ def test_4027_on_a_pass_it_comments_checks_graded_units_and_frozen_tests_ticks_c
         ("tests-frozen.sh", ("check", "--step", STEP)),
         ("tick-ledger.sh", ("--refactor-pending", ".tdd/issue-12.md", STEP)), ("git", ("add", "-A")),
         ("git", ("commit", "-m", "feat: one thing works (#12)")), ("git", ("rev-parse", "HEAD")),
+        ("git", ("rev-parse", "HEAD^{tree}")), ("baseline-full-tier.sh", ("--record-green", "12", "", "make unit", "")),
         ("push-branch.sh", ()), ("git", ("branch", "--show-current")),
         ("gh", ("api", "repos/{owner}/{repo}/pulls?head={owner}:tdd/12-a-thing", "-q", ".[0].html_url // empty")),
         ("pr-body.sh", ("77", ".tdd/green-half-pr-body.md")), ("stop-requested.sh", ())]
@@ -472,7 +473,7 @@ def test_4027_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(green
     ordered = ["build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "wait-leaf.sh", "step-cost.sh",
                "step-budget.sh", "extract-result.sh", "suite-reported.sh", "tests-frozen.sh", "event.sh",
                "timed-test-run.sh", "affected-suites.sh", "comment.sh", "graded-changed.sh", "tick-ledger.sh",
-               "push-branch.sh", "pr-body.sh"]
+               "baseline-full-tier.sh", "push-branch.sh", "pr-body.sh"]
     code, out, err, fake = green()
 
     made = [c[0] for c in fake.calls if c[0] not in ("git", "gh")]
@@ -1169,3 +1170,28 @@ def test_5308_a_graded_twin_step_whose_grade_prose_rejects_ticks_nothing_and_lea
         1, False, False)
     assert (exit_file.read_text().strip() if exit_file.exists() else None) == "1"
     assert "row VL1 unmet" in (reason_file.read_text() if reason_file.exists() else "")
+
+
+def test_5586_a_verify_green_pass_records_the_judged_tree_green_so_baseline_full_tier_prints_skip(
+        green, run_cli, tmp_path):
+    """A PASS records its tree under the key a green baseline uses; --green then prints skip for that tree."""
+    baseline = importlib.import_module("veri.baseline_full_tier")
+    tree = "e" * 40
+
+    class Recording(Fake):
+        def __call__(self, name, *args, cwd=None, **kw):
+            if os.path.basename(name) == "baseline-full-tier.sh":
+                self.calls.append(("baseline-full-tier.sh", args, cwd, None, kw))
+                code, out, err = run_cli(baseline, list(args), cwd=str(tmp_path))
+                return code, out, err
+            if os.path.basename(name) == "git" and args and args[-1].endswith("^{tree}"):
+                return 0, tree + "\n", ""
+            return super().__call__(name, *args, cwd=cwd, **kw)
+
+    (green.wt / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make test\n" % green.wt)
+    code, _, _, _ = green(fake=Recording())
+    assert code == 0
+
+    asked, printed, _ = run_cli(baseline, ["--green", "12", tree, "make unit", "make test"], cwd=str(tmp_path))
+    assert (asked, printed.strip()) == (0, "skip")

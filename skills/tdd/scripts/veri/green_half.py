@@ -67,7 +67,7 @@ def run(n):
         at = verify(n, wt, settled, step, values)
     if at == "verdict-green":
         waited(wt, n, "2", "verdict-green", step)
-    return finish(n, wt, step, values)
+    return finish(n, wt, step, values, settled)
 
 
 def red_redone(wt, n, step):
@@ -187,7 +187,7 @@ def _quietly(wt, env, out, name, *args):
         return code, ""
 
 
-def finish(n, wt, step, values):
+def finish(n, wt, step, values, settled):
     """Green 3 on a PASS (GH7-GH12): both comments, the graded check, the frozen tests once more, the atomic
     tick-and-commit (ADR-0007), the push, the PR body, the stop ask, and the settled file."""
     fused.checked("3", fused.script("comment.sh"), n, "green", cwd=wt)
@@ -205,6 +205,9 @@ def finish(n, wt, step, values):
     fused.checked("3", "git", "add", "-A", cwd=wt)
     fused.checked("3", "git", "commit", "-m", "%s: %s (#%s)" % (kind(wt, n), fused_step.summary(step), n), cwd=wt)
     green_sha = fused.checked("3", "git", "rev-parse", "HEAD", cwd=wt).strip()
+    tree = fused.checked("3", "git", "rev-parse", "HEAD^{tree}", cwd=wt).strip()
+    fused.checked("3", fused.script("baseline-full-tier.sh"), "--record-green", n, tree, settled["fast_cmd"],
+                  settled.get("full_cmd", ""), cwd=wt)
     fused.checked("3", fused.script("push-branch.sh"), cwd=wt)
     pr_body(n, wt, step)
     code, said, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
