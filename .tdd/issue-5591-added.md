@@ -1,2 +1,2 @@
 - [x] fix what verify-branch rejected: UNPINNED: for a closed issue, `owed_ops.main` drains with `run_records.move_closed`, which keeps an existing run ref (ls-remote exit 2) and only deletes the branch. ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `run_records.move_closed` itself (the ls-remote check, then `delete_branch` or `move`) has no case. ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: UNPINNED: `run_records.move_closed` itself (the ls-remote check, then `delete_branch` or `move`) has no case. ⟦branch-repair⟧ ⟦criterion 1⟧

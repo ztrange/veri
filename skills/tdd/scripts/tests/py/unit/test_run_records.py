@@ -677,6 +677,20 @@ def test_a_branch_delete_given_a_runner_is_the_one_push_delete_call_on_the_runne
     assert calls == [("/wt", ("push", "origin", "--delete", "refs/heads/veri-runs/7"))]
 
 
+def test_a_closed_issues_move_with_no_run_record_on_origin_only_deletes_the_branch_issue_5591(
+        fake_processes, run_records):
+    fake = fake_processes.answers({
+        "git ls-remote": (2, "", ""),
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git push": (0, "", ""),
+    })
+
+    assert run_records.move_closed("7", "/wt") is None
+    lines = [c if isinstance(c, str) else " ".join(map(str, c)) for c in fake.calls]
+    assert [x for x in lines if " fetch" in x or "refs/veri/runs/7:refs/veri/runs/7" in x] == []
+    assert any("push origin --delete refs/heads/veri-runs/7" in x for x in lines)
+
+
 def test_a_read_with_both_the_veri_ref_and_the_veri_runs_branch_on_origin_returns_the_file_of_the_later_records_commit_issue_5601(
         tmp_path, fake_processes, run_records):
     holds = {"refs/veri/runs/7": ("1000", "aaa\n"), "refs/heads/veri-runs/7": ("1060", "bbb\n")}
