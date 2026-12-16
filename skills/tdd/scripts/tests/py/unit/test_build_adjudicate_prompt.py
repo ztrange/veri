@@ -314,3 +314,18 @@ def test_5596_a_cause_with_no_route_and_no_retry_ends_its_prompt_offering_only_b
     )
     assert (code, err) == (0, "")
     assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: bail — <reason>"
+
+
+@pytest.mark.parametrize("cause", ["ci-timeout", "pr-ready-failed"])
+def test_5596_a_retry_cause_with_no_route_ends_its_prompt_offering_retry_or_bail(
+    run_cli, build_adjudicate_prompt, tmp_path, cause
+):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [ ] the current step\n")
+    stderr_file = tmp_path / "leaf.err"
+    stderr_file.write_text("it timed out\n")
+    code, out, err = run_cli(
+        build_adjudicate_prompt, ["7", cause, "2", str(stderr_file), "some-script.sh", "42"], cwd=tmp_path
+    )
+    assert (code, err) == (0, "")
+    assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: retry|bail — <reason>"
