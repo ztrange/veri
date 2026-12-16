@@ -297,3 +297,8 @@ def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_
         run_leaf):
     _, env = spec(run_leaf, {"PATH": "/usr/bin", "IS_SANDBOX": "1"})
     assert env.get("IS_SANDBOX") == "1"
+
+
+def test_5581_launch_spec_invents_no_is_sandbox_when_the_parent_environment_has_none(run_leaf):
+    _, env = spec(run_leaf, {"PATH": "/usr/bin"})
+    assert "IS_SANDBOX" not in env
