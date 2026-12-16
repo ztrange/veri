@@ -36,6 +36,7 @@ LEAF_ENV_NAMES = frozenset((
     # names a socket, not a secret, and a leaf can already reach gh's stored login under HOME, so it widens nothing.
     # GH_TOKEN, GITHUB_TOKEN and GIT_SSH_COMMAND stay out: a push that needs one names it in VERI_LEAF_ENV.
     "SSH_AUTH_SOCK",
+    "IS_SANDBOX",
 ))
 LEAF_ENV_PREFIXES = ("VERI_", "LC_")
 VARIABLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
