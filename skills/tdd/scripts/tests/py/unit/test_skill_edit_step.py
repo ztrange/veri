@@ -3313,3 +3313,13 @@ def test_a_stray_path_after_an_out_of_scope_attempt_sends_the_next_author_the_st
             env={"VERI_SKILL_EDIT_BUDGET": "2"})
 
     assert len(reasons) == 2 and reasons[1] == "stray.txt\n", reasons
+
+
+def test_an_asked_claim_answered_with_two_different_claim_words_exits_2_naming_it_answered_with_two_verdicts_5594(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "TRACED A2 skills/widget.py:12\nUNTRACED S1 no code\nNOT-CODE S1"])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
+    assert (code, len(prompts), "answered with two verdicts: S1" in line) == (2, 2, True), (code, len(prompts), err)
