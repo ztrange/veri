@@ -14,6 +14,7 @@ def main(argv):
         replanned = [e for e in event_log.events(".", "replanned") if [str(e.get("issue"))] == argv[1:]]
         if len(replanned) < int(tunables.get("VERI_REPLAN_BUDGET")):
             return 0
+        return 3
     return entry.refuse(usage=USAGE)
 
 
