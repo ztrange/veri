@@ -1267,3 +1267,21 @@ def test_5599_insert_adds_a_skill_edit_step_for_the_unit_a_ticked_skill_edit_ste
     assert code == 0 and len(added) == 1
     assert f"by editing `{unit}`" in added[0] and "⟦skill-edit⟧" in added[0]
     assert "⟦suite-repair⟧" not in ledger.read_text()
+
+
+def test_5599_insert_still_adds_the_suite_repair_step_when_the_bare_red_suites_name_no_file_a_ticked_skill_edit_step_changed(run_cli, tmp_path):
+    module = importlib.import_module("veri.suite_red_resume")
+    unit = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+    ledger = tmp_path / "issue-7.md"
+    ledger.write_text(f"# Plan for #7\n\n- [x] edit the green section `{unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    suite = tmp_path / "test_unrelated_parser.py"
+    suite.write_text("def test_parses():\n    assert parse('a') == 'a'\n")
+    branch = tmp_path / "branch-red"
+    branch.write_text(f"{suite}\n")
+
+    code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
+
+    added = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
+    assert code == 0 and len(added) == 1
+    assert added[0].endswith("⟦suite-repair⟧ ⟦criterion 1⟧") or "⟦suite-repair⟧" in added[0]
+    assert "by editing" not in added[0]
