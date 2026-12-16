@@ -526,6 +526,35 @@ def test_5336_a_develop_rebase_that_does_not_resolve_resets_and_bails_rebase_unr
     assert "next-unchecked.sh" not in fake.names()
 
 
+class Recorded(Rebase):
+    """A Rebase whose `rebase-onto-default.sh --resolved <base>` prints the branch base it replaces and records <base>."""
+
+    def __call__(self, name, *args, cwd=None, env=None, **kw):
+        if os.path.basename(name) == "rebase-onto-default.sh" and args[:1] == ("--resolved",):
+            self.calls.append(("rebase-onto-default.sh", args, cwd, env, kw))
+            record = os.path.join(cwd, ".tdd", "issue-12-branch-base")
+            with open(record) as f:
+                replaced = f.read()
+            with open(record, "w") as f:
+                f.write(args[1] + "\n")
+            return 0, replaced, ""
+        return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+
+
+def test_5598_a_carried_rebase_that_lost_its_wait_record_and_ends_with_no_verdict_restores_the_base_before_the_conflict(
+        resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Recorded(waits={"verdict-rebase": [1], "revise-rebase": [3]}))
+    assert (code, out.splitlines()[-1]) == (3, "waiting on revise-rebase")
+    os.remove(resume.wt / ".tdd" / "issue-12-resume-rebase-wait")
+
+    code, out, err, fake = resume(fake=Recorded(waits={"verdict-rebase": [2]}))
+
+    assert ("git", ("reset", "--hard", PRE)) in [(c[0], c[1]) for c in fake.calls]
+    assert (fake.bails(), code) == ([("12", "no-verdict", "rebase")], 2)
+    assert (resume.wt / ".tdd" / "issue-12-branch-base").read_text().strip() == BRANCH_BASE
+
+
 def test_5336_a_resolved_re_record_that_exits_2_bails_no_verdict_with_no_verify_rebase_and_no_next_step(resume):
     _carry(resume)
     code, out, err, fake = resume(fake=Rebase({("rebase-onto-default.sh", "--resolved"): (2, "")}))
