@@ -1,0 +1,1 @@
+- [ ] Move Import to module level: replace the three function-body `import github` lines in `skills/tdd/scripts/veri/run_records.py` (in `delete`, `_move_unanswered` and `after_push`) with one module-level `import github`: `grep -nE '^\s+import github' skills/tdd/scripts/veri/run_records.py` prints nothing ⟦criterion 2⟧
