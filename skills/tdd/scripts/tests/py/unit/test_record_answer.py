@@ -1,8 +1,10 @@
 """In-process cases for veri/record_answer.py, record-answer.sh's work: the owner's answer to an issue-bound question
 posted on the issue as one comment, read back by issue_decisions and park_decision, with gh faked at
 github.issue_comments and github.gh_comment_post."""
+import getpass
 import importlib
-import sys
+import platform
+import socket
 
 import pytest
 
@@ -158,14 +160,11 @@ def test_issue_4252_no_answer_from_gh_exits_2_naming_the_call(world, run_cli, mo
 
 def test_issue_4252_the_posted_body_carries_no_local_path_host_or_account_name_nor_a_token(world, run_cli, tmp_path, monkeypatch):
     record_answer, comments, posted, write_file = world
-    run_records = importlib.import_module("veri.run_records")
-    defining = sys.modules[run_records.redact_local.__module__]
     home, host, account = "/home/pat-smith", "pats-laptop", "pat-smith"
     monkeypatch.setenv("HOME", home)
-    monkeypatch.setattr(defining.socket, "gethostname", lambda: host)
-    monkeypatch.setattr(defining.platform, "node", lambda: host)
-    monkeypatch.setattr(defining, "_plist_names", lambda: set())
-    monkeypatch.setattr(defining.getpass, "getuser", lambda: account)
+    monkeypatch.setattr(socket, "gethostname", lambda: host)
+    monkeypatch.setattr(platform, "node", lambda: host)
+    monkeypatch.setattr(getpass, "getuser", lambda: account)
     token = "ghp_" + "a1" * 18
     path = write_file("#### Question\n\nSee %s/notes.txt and %s/x on %s.\n\n#### Options\n\n## Answer\n\n"
                       "Yes, %s may (%s).\n" % (home, tmp_path, host, account, token))
