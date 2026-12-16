@@ -25,5 +25,10 @@ so no test is this step's deliverable.
 DIFF: <the change committed, in one line, or NONE when the criterion is that something stays unchanged>
 SUITE: GREEN | RED — <the final summary line of that run>
 
+When a strengthened case you were asked to add is red against the current code, revert it
+and report only this line, with no `SUITE:` line:
+
+POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>
+
 REPORT-FORMAT diff | keys DIFF: SUITE: | suite required
 REPORT-FORMAT diff-possible-bug | keys POSSIBLE-BUG: | suite exempt: the strengthened case was reverted, so nothing changed and no suite ran
