@@ -333,15 +333,28 @@ def read(issue, name, cwd, fetch=True):
     stands, None without one."""
     if not git.ok("remote", "get-url", "origin", cwd=cwd):
         return None
+    held = [ref(issue)]
     if fetch:
+        held = []
+        branch_ref = "refs/veri/runs-branch/%s" % issue
         fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (ref(issue), ref(issue)), cwd=cwd)
         if isinstance(fetched, git.TimedOut):
             sys.stderr.write("%s not read: %s\n" % (ref(issue), " ".join((fetched.stderr or "").split())))
-        if fetched.returncode:
-            fetched = git.network("fetch", "-q", "origin", "+refs/heads/veri-runs/%s:%s" % (issue, ref(issue)), cwd=cwd)
-        if fetched.returncode:
+        if not fetched.returncode:
+            held.append(ref(issue))
+        fetched = git.network("fetch", "-q", "origin", "+refs/heads/veri-runs/%s:%s" % (issue, branch_ref), cwd=cwd)
+        if not fetched.returncode:
+            held.append(branch_ref)
+        if not held:
             return None
-    shown = git.git("show", "%s:.tdd/%s" % (ref(issue), name), cwd=cwd, capture_output=True)
+    best = held[0]
+    if len(held) > 1:
+        dates = {}
+        for each in held:
+            said = git.git("log", "-1", "--format=%ct", each, cwd=cwd, capture_output=True)
+            dates[each] = int(os.fsdecode(said.stdout).strip() or 0) if said.returncode == 0 else 0
+        best = max(held, key=lambda each: dates[each])
+    shown = git.git("show", "%s:.tdd/%s" % (best, name), cwd=cwd, capture_output=True)
     return os.fsdecode(shown.stdout) if shown.returncode == 0 else None
 
 
