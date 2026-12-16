@@ -1317,3 +1317,15 @@ def test_issue_5582_the_bypass_permissions_probe_hands_claude_no_variable_a_leaf
 
     (probe,) = seen
     assert {"GH_TOKEN", "SECRET_5582"} & set(probe["env"]) == set(), sorted({"GH_TOKEN", "SECRET_5582"} & set(probe["env"]))
+
+
+def test_issue_5582_the_bypass_permissions_probe_hands_claude_a_variable_veri_leaf_env_names(ready_check, fake_processes, monkeypatch):
+    monkeypatch.setenv("VERI_LEAF_ENV", "GH_TOKEN")
+    monkeypatch.setenv("GH_TOKEN", "gh-5582")
+    seen = []
+    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+
+    ready_check.bypass_permissions_row()
+
+    (probe,) = seen
+    assert probe["env"].get("GH_TOKEN") == "gh-5582", probe["env"].get("GH_TOKEN")
