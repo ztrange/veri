@@ -1020,6 +1020,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `owed_listed(path="REQUIREMENTS.md")`: `(owed, orphans)`, with `owed` the `(list, unit)` pairs whose graded signature is stale; `prose_owed` imports it (`suite_red_resume` reads it as `prose_owed.owed_listed`). It lives here so `prose_owed` builds on `grade_prose` and not the reverse: `signer()` runs the tree's own `grade_prose.py` for the formula, so the stamp's functions stay in that one file. That load appends the tree's `veri/` to the import path for its duration, and this module imports `graded_file` and `grader_leaf` only inside the functions that use them, so a snapshot older than either can still load it.
 - `listed_pairs(path)`: `(pairs, units)`, every `(list, unit)` pair the tracked lists name, `path` first, and the units alone; `prose_owed` reads the units to name each prompt file no list names (`(no rows)`).
 - `grader_conf()`, `grader_model()`: `grader.conf`'s settings and its grader model.
+- `own_texts(text)`, `heading_text(line)`: `text` cut at its unfenced heading lines, `(heading line, own text)` pairs the first `(None, text above the first heading)`; the heading a line of hashes names, None for a non-heading; `suite_red_resume` reads them to find the heading unit holding a `<file>:<line>`.
 
 ## graded_file
 The `GRADED` file of `grade_prose`: its line grammar and its reads and writes; it imports `grader_leaf` for `GRADER_INSTRUCTIONS` and no `grade_prose`.
