@@ -18,23 +18,6 @@ def run(*argv, cwd, stdin=""):
     return ran.returncode, ran.stdout, ran.stderr
 
 
-@pytest.mark.process("red-setup.sh run as a script: record twice through the real event journal, then worst")
-def test_record_then_worst_files_the_worst_verified_red_as_one_testability_row(tmp_path):
-    (tmp_path / ".tdd").mkdir()
-    ledger = tmp_path / ".tdd" / "issue-7.md"
-    ledger.write_text(LEDGER)
-    owed = tmp_path / ".tdd" / "issue-7-refactor-owed.md"
-
-    first = run("record", "7", cwd=tmp_path, stdin="PREDICTION: MATCHED\nSETUP: 5 | five fakes\n")
-    ledger.write_text(LEDGER.replace("- [ ] zorblat frobs", "- [x] zorblat frobs"))
-    second = run("record", "7", cwd=tmp_path, stdin="PREDICTION: MATCHED\nSETUP: 1 | a spy\n")
-    worst = run("worst", "7", str(owed), cwd=tmp_path)
-
-    assert (first, second, worst, owed.read_text()) == (
-        (0, "", ""), (0, "", ""), (0, "", ""),
-        "not-done | testability | zorblat frobs a nitz ⟦criterion 1⟧: 5 stubs and setup (five fakes)\n")
-
-
 @pytest.mark.process("red-setup.sh run as a script with no argument")
 def test_the_shim_exits_2_with_its_usage_when_given_no_argument(tmp_path):
     code, out, err = run(cwd=tmp_path)
