@@ -419,3 +419,15 @@ def test_5344_event_sh_under_strict_accepts_and_writes_a_reroute_with_kind_missi
     assert [code for code, _ in codes] == [0, 0], codes
     assert [(line["event"], line["kind"]) for line in map(json.loads, journal.read_text().splitlines())] == [
         ("reroute", "missing"), ("reroute", "later")]
+
+
+def test_5604_event_sh_under_strict_accepts_and_writes_a_replanned_with_verdict_pass(
+        clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, err = write("sh", clone, monkeypatch, run_cli, "replanned", ["verdict=pass"])
+    journal = clone / ".tdd" / "events.jsonl"
+
+    assert code == 0, err
+    assert [(line["event"], line["verdict"]) for line in map(json.loads, journal.read_text().splitlines())] == [
+        ("replanned", "pass")]
