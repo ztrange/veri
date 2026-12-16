@@ -329,3 +329,17 @@ def test_5596_a_retry_cause_with_no_route_ends_its_prompt_offering_retry_or_bail
     )
     assert (code, err) == (0, "")
     assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: retry|bail — <reason>"
+
+
+def test_5596_ci_conflict_ends_its_prompt_offering_retry_bail_or_route_rebase(
+    run_cli, build_adjudicate_prompt, tmp_path
+):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [ ] the current step\n")
+    stderr_file = tmp_path / "leaf.err"
+    stderr_file.write_text("the PR conflicts with its base branch\n")
+    code, out, err = run_cli(
+        build_adjudicate_prompt, ["7", "ci-conflict", "2", str(stderr_file), "some-script.sh", "42"], cwd=tmp_path
+    )
+    assert (code, err) == (0, "")
+    assert out.rstrip("\n").splitlines()[-1] == "End with one final line: ADJUDICATION: retry|bail|route rebase — <reason>"
