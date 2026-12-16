@@ -55,7 +55,7 @@ def _read(path):
 
 
 def _frozen_test_text(reason, phase, revised_phase):
-    if (phase, revised_phase) != ("revise", "green"):
+    if (phase, revised_phase) not in (("revise", "green"), ("exhausted", "")):
         return reason
     return re.sub(rb"^TEST_TEXT:[ \t]*(.*)$", rb"Frozen test text, which you may not edit, so not yours to fix: \1",
                   reason, flags=re.MULTILINE)

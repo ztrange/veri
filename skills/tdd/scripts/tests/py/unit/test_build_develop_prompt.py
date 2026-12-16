@@ -2447,3 +2447,20 @@ def test_main_5593_a_revise_green_prompt_does_not_hand_over_a_test_text_finding_
     cited = [line for line in lines if "tests/e2e/step.spec.ts:7" in line]
     assert (code, err, "veri/prod.py:12 a value is untested" in lines, "TEST_TEXT: tests/e2e/step.spec.ts:7" in lines,
             bool(cited) and all("frozen" in line.lower() for line in cited)) == (0, b"", True, False, True)
+
+
+def test_main_5593_an_exhausted_prompt_does_not_hand_over_a_test_text_finding_as_a_fix_but_names_it_frozen_test_text(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"REJECT\nTEST_TEXT: tests/e2e/step.spec.ts:7\nveri/prod.py:12 a value is untested\n"
+                       b"VERDICT: REJECT\n")
+
+    code = build_develop_prompt.main(["exhausted", str(spec), "s", "make test", str(reason)])
+
+    out, err = capsysbinary.readouterr()
+    lines = out.decode().splitlines()
+    cited = [line for line in lines if "tests/e2e/step.spec.ts:7" in line]
+    assert (code, err, "veri/prod.py:12 a value is untested" in lines, "TEST_TEXT: tests/e2e/step.spec.ts:7" in lines,
+            bool(cited) and all("frozen" in line.lower() for line in cited)) == (0, b"", True, False, True)
