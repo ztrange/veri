@@ -112,6 +112,69 @@ Run with `make test TESTS="skills/tdd/scripts/tests/py/<file> ..."`.
 | `unit/test_tests_py_readme.py` | every helper module and conftest fixture has a bullet above, and no bullet names a missing one |
 | `unit/test_shims.py` | shell shims are the canonical `exec python3` form (for a new script, see "Adding a script" in the production README) |
 
+## Testing idiom details
+
+Moved from the root `CLAUDE.md`, which keeps the headline rules.
+
+- **Hermetic cases.** The autouse `hermetic_environment` fixture in `tests/py/conftest.py` makes a case hermetic from ambient `VERI_*`.
+  It also sets `VERI_EVENT_STRICT=1`, so a case that writes an event `veri/event_table.py` does not allow (an undeclared name or key,
+  a missing required key, a value that breaks its key's declared format, or an empty value where none is allowed) gets exit 2 from
+  `event.sh`/`event.mark_at`; a run's conductor never carries it. pytest's own exit code is trusted: 0 only when every collected test
+  passed, 5 when none were collected. Nothing under `tests/` ends in `.test.sh`.
+- **The leg.** `make unit` and `make test` each run one `pytest` invocation over `tests/py/` (`make unit`: `tests/py/unit/` only),
+  launched by `skills/tdd/scripts/tests/leg/pytest_leg.py` on `$VERI_VENV/bin/python3` (default `~/.veri-tools/venv`, from
+  `make install-dev`; else PATH's `python3`). The leg and its plugins under `tests/leg/`, and the `veri/` modules, are production,
+  not test files, for every check that splits a change into the two (`case_reader.is_test_path`: the production freeze, the red-leaf
+  restore, the transform freeze), in veri's own tree only. Admission rule: no process but the interpreter.
+- **Timeouts.** Each case times out at 30 s (`VERI_PYTEST_TIMEOUT`, `@pytest.mark.timeout(n)`); a `process` case, or a `tree_audit`
+  case, with no `timeout` mark of its own, at 90 s (`PROCESS_CASE_TIMEOUT` in `tests/py/conftest.py`), since load stretches a real
+  process and a tree audit's cost scales with the whole tree. An explicit mark wins. A wait inside a case bounds itself below
+  `VERI_PYTEST_TIMEOUT`, or its failure path is unreachable because pytest-timeout fires first.
+- **Case sizes** (#1259, #1513). An unmarked case is small: `git` and `python3` refuse on its PATH (save `python3` on a `veri/`
+  module). A case that starts a real process carries `@pytest.mark.process("<boundary>")`; one that lists a repo directory outside
+  its `tmp_path` carries `@pytest.mark.tree_audit("<what it sweeps>")`. Collection refuses either without an argument, and any
+  unregistered mark. `make unit` deselects both; `make test` runs all. `gh` and `curl` always refuse. Drive a ported script's CLI
+  in-process with `run_cli(module, argv, stdin="", env=None, cwd=None)`, which returns `(code, stdout, stderr)`.
+- **A script ported to Python follows one convention; `status.sh` is the worked example** (#634). Its logic is a module of
+  `skills/tdd/scripts/veri/`, and its `.sh` entry point a `/bin/sh` shim that `exec`s `python3` on it: `$VERI_VENV/bin/python3`
+  (default `~/.veri-tools/venv/bin/python3`) when it meets the 3.12 floor (`VENV_FLOOR`), else the `python3` on PATH when that does,
+  else exit 2 naming each interpreter tried, its source and its version. The shim holds no Python source (no heredoc, no
+  `python3 -c`). Its tests live in `tests/py/unit/test_<module>.py` (`tests/py/test_<module>.py` when the guard names it), faking
+  only process boundaries; its entry-point contract cases sit in `tests/py/test_<module>_process.py`.
+- **Per step, which files run.** The red and refactor leaves run the test files covering the files the step changed, as
+  `affected-suites.sh` prints them, with the `veri: one test file:` command (`make test TESTS="<those paths>"` here): the `changed`
+  tier. `develop-green`, verify-green, verify-refactor, the transform verifier and the diff phase's leaf and verifier run the fast
+  tier plus that `changed` run; a revise leaf runs the tiers of the phase it redoes. No leaf or verifier runs more than the fast tier
+  plus the `changed` run (the `affected` tier is gone), save the rebased-tip leaves (`develop-rebase`, `develop-reconcile`,
+  `verify-rebase`) and the suite-repair verifier, which run the full suite. `affected-suites.sh` never widens: a changed file no rule
+  places adds nothing and is named on stderr, left to the full suite. A changed `veri/<m>.py` (or `tests/leg/<m>.py`, or its
+  `<m>.sh` shim, `-` read as `_`) lists `tests/py/test_<m>.py`, `unit/test_<m>.py` and `tests/py/test_<m>_process.py` where they
+  exist, and every `tests/py/test_*_process.py` that imports or runs it by name (`veri.<m>`, `<m>.py`, `<m>.sh`, or the name of any
+  shim whose `exec` line names `veri/<m>.py`, as a whole word), so a process file needs no name map; when no process file names it,
+  it lists those naming a module that imports it directly, one hop and no further (#4425). In veri's own tree a range changing any
+  `.py` file, a test file included, also lists `tests/py/test_ruff_tree_audit_process.py`, the ruff gate. A changed `veri/*.py` or
+  `veri/README.md` lists `unit/test_index_names_match_use.py`; a changed `tests/py/test_*.py` or `unit/test_*.py`,
+  `unit/test_local_stub_scripts.py`.
+- **How a run is reported.** Each run goes through `timed-test-run.sh`, which saves the whole output under the worktree's
+  `.tdd/test-runs/` and never hands a leaf the runner's raw stream. A project that declares `veri: quiet test files:` gets that
+  command, over the paths, as the `changed` run's command, its output reaching the leaf unchanged (its exit 2 reported as a broken
+  run, never a test failure); without the line the leaf gets the exit code, at most the last 20 lines and the saved file's path.
+  veri's own tree keeps `make test TESTS="<those paths>"`, since its leg needs make's offline environment, and a bounded report: the
+  counts, at most 10 failing cases each with its first failure line, how many it cut, and the saved file's path; its own quiet line
+  is what `detect-test-command.sh` and `/vinstall` read. A green run is reused, not rerun, on the same tree, command and venv lock
+  (#4860; `SCRIPTS.md`, `affected-suites.sh`).
+- **The full suite.** `make test` runs once per PR before the PR is readied, again per repair step a red result appends (#539), and
+  on the rebased tip if the Draft PR step rebased (#1026), unless `rebased-tip-suite.sh` prints `ci`, the default where a workflow
+  triggers on pull requests, which leaves that tip's run to CI. Where `branch-suite.sh` prints `ci`, by the same default, the run
+  before readying is not made either: CI's run on the readied PR is the PR's full suite, and a red one gets the one `⟦ci-repair⟧`
+  step.
+- **Injection.** Tests inject rather than wait on a real model or clock: `CLAUDE_BIN` swaps in a stub,
+  `VERI_HEARTBEAT` / `VERI_TOOL_IDLE` / `VERI_TIMEOUT` / `VERI_STUCK_RETRIES` shrink the supervisor's windows,
+  `VERI_FETCH_RETRY_SLEEP` the ref-lock retry; hence every tunable is read as `${VAR:-default}`.
+- **Behaviour only.** A suite asserts outputs, exit codes, files and events, never process counts, fork counts or timings (observe
+  those with `make profile`, report them in the PR body). When a call count is the behaviour, the code calls one wrapper and the test
+  swaps in an in-process spy, never a PATH shim counting processes.
+
 ## The pytest leg
 
 `skills/tdd/scripts/tests/leg/pytest_leg.py` launches every `make unit` and `make test`. What a test author needs (case
