@@ -49,7 +49,7 @@ def main(argv):
         rule = f"Rule: {waived[0]}\nPurpose: {waived[1]}\n"
     else:
         routes = ", ".join(re.findall(r"`([^`]+)`", eligible[cause])) or eligible[cause].strip()
-        answers, rule = "retry|bail|route <token>", ""
+        rule = ""
         if routes == "none":
             answers = "retry|bail" if cause in RETRY_CAUSES else "bail"
         elif cause in RETRY_CAUSES:
