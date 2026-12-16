@@ -554,6 +554,22 @@ def test_4760_a_spent_quality_repair_budget_appends_the_possible_bug_to_the_test
         " not fixed: past VERI_QUALITY_REPAIRS\n")
 
 
+def test_5597_a_possible_bug_report_with_no_suite_line_past_the_repair_budget_writes_the_record_line_and_ticks(
+        diff, monkeypatch):
+    """criterion 2: with VERI_QUALITY_REPAIRS spent, a report with no SUITE: line still reaches the record route."""
+    monkeypatch.setenv("VERI_QUALITY_REPAIRS", "0")
+    record = diff.wt / ".tdd" / "issue-12-test-quality"
+    diff(step=QUALITY, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=QUALITY, report=POSSIBLE_BUG)
+
+    assert code == 0, err
+    assert record.read_text() == (
+        "possible-bug | tests/test_a.py::test_split | expects [300, 300, 300], code yields [300, 300, 299];"
+        " not fixed: past VERI_QUALITY_REPAIRS\n")
+    assert "step-tick.sh" in fake.names()
+    assert "report-missing" not in out + err
+
+
 def test_4760_a_possible_bug_within_the_default_budget_leaves_the_test_quality_record_byte_for_byte_unchanged(
         diff, monkeypatch):
     """SG5's counter-case: at the default VERI_QUALITY_REPAIRS with no ⟦quality-repair⟧ step in the ledger, the finding
