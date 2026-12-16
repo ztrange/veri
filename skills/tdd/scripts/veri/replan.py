@@ -3,11 +3,17 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import sys
 
 import entry
+import event_log
+import tunables
 
 USAGE = "usage: replan.sh left <n>"
 
 
 def main(argv):
+    if argv[:1] == ["left"]:
+        replanned = [e for e in event_log.events(".", "replanned") if [str(e.get("issue"))] == argv[1:]]
+        if len(replanned) < int(tunables.get("VERI_REPLAN_BUDGET")):
+            return 0
     return entry.refuse(usage=USAGE)
 
 
