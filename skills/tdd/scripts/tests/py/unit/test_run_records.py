@@ -614,3 +614,30 @@ def test_a_read_with_both_the_veri_ref_and_the_veri_runs_branch_on_origin_return
     fake_processes.answers({}, default=git_call)
 
     assert run_records.read("7", "issue-7-branch-base", str(tmp_path)) == "bbb\n"
+
+
+def test_a_read_with_both_the_veri_ref_and_the_veri_runs_branch_on_origin_returns_the_file_of_the_veri_ref_when_its_commit_is_later_issue_5601(
+        tmp_path, fake_processes, run_records):
+    holds = {"refs/veri/runs/7": ("1060", "aaa\n"), "refs/heads/veri-runs/7": ("1000", "bbb\n")}
+    landed = {}
+
+    def git_call(line, **kw):
+        if line.startswith("git remote get-url"):
+            return (0, "https://example.invalid/r.git\n", "")
+        words = line.split()
+        if line.startswith("git fetch"):
+            spec = [w for w in words if ":" in w and "refs/" in w][-1].lstrip("+")
+            source, _, dest = spec.partition(":")
+            if source not in holds:
+                return (128, "", "fatal: couldn't find remote ref\n")
+            landed[dest] = source
+            return (0, "", "")
+        shown = [w for w in words if ":.tdd/issue-7-branch-base" in w]
+        if shown:
+            return (0, holds[landed[shown[0].split(":.tdd/")[0]]][1], "") if shown[0].split(":.tdd/")[0] in landed else (128, "", "")
+        named = [dest for dest in landed if dest in words]
+        return (0, holds[landed[named[0]]][0] + "\n", "") if named else (128, "", "")
+
+    fake_processes.answers({}, default=git_call)
+
+    assert run_records.read("7", "issue-7-branch-base", str(tmp_path)) == "aaa\n"
