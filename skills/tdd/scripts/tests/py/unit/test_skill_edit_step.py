@@ -3323,3 +3323,16 @@ def test_an_asked_claim_answered_with_two_different_claim_words_exits_2_naming_i
 
     line = next((entry for entry in err.splitlines() if entry.startswith("skill-edit-step.sh: no-verdict:")), "")
     assert (code, len(prompts), "answered with two verdicts: S1" in line) == (2, 2, True), (code, len(prompts), err)
+
+
+def test_an_asked_claim_answered_by_untraced_lines_is_read_once_from_its_first_well_formed_line_with_no_relaunch_5594(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "TRACED A2 skills/widget.py:12\nUNTRACED S1\nUNTRACED S1 no code paints it\nUNTRACED S1 no code paints it",
+        "TRACED A2 skills/widget.py:12\nNOT-CODE S1"])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"],
+                             env={"VERI_NO_VERDICT_RETRIES": "0", "VERI_SKILL_EDIT_BUDGET": "3"})
+
+    reasons = [a[2] for a in case.launched]
+    assert (code, "no-verdict" in err, len(reasons)) == (0, False, 2), (code, out, err, reasons)
+    assert reasons[1].count("UNTRACED S1 no code paints it") == 1, reasons
