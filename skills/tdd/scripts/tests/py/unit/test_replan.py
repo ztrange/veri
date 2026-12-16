@@ -1,6 +1,8 @@
 """In-process cases for veri/replan.py, the module replan.sh is a shim over."""
 import importlib
 
+import pytest
+
 import conftest  # noqa: F401  (puts veri on sys.path)
 
 
@@ -26,3 +28,11 @@ def test_left_exits_3_once_the_issues_replanned_events_reach_the_budget_counting
     )
     code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
     assert code == 3
+
+
+@pytest.mark.parametrize("budget", ["x", "-1"])
+def test_left_exits_2_naming_the_knob_when_it_is_not_a_whole_number_at_least_0(run_cli, tmp_path, budget):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text("")
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], env={"VERI_REPLAN_BUDGET": budget}, cwd=tmp_path)
+    assert (code, out, "VERI_REPLAN_BUDGET" in err) == (2, "", True)

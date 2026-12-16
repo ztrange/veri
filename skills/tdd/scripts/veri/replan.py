@@ -11,6 +11,8 @@ USAGE = "usage: replan.sh left <n>"
 
 def main(argv):
     if argv[:1] == ["left"]:
+        if not tunables.parses("VERI_REPLAN_BUDGET", tunables.get("VERI_REPLAN_BUDGET")):
+            return entry.refuse("VERI_REPLAN_BUDGET must be a whole number >= 0")
         replanned = [e for e in event_log.events(".", "replanned") if [str(e.get("issue"))] == argv[1:]]
         if len(replanned) < int(tunables.get("VERI_REPLAN_BUDGET")):
             return 0
