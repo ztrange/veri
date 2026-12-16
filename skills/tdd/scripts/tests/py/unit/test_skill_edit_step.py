@@ -2975,6 +2975,15 @@ def test_a_prose_line_whose_second_word_is_a_claim_word_and_first_no_claim_id_is
     assert (code, len(prompts), "no-verdict" in err, len(case.graded)) == (0, 1, False, 2), (code, out, err)
 
 
+def test_a_claim_word_line_naming_an_id_never_asked_beside_one_line_per_asked_claim_goes_on_with_no_relaunch_5594(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [
+        "TRACED lines cover this.\nTRACED A2 skills/widget.py:12\nNOT-CODE S1"])
+
+    code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
+
+    assert (code, len(prompts), "no-verdict" in err) == (0, 1, False), (code, out, err)
+
+
 @pytest.mark.parametrize("pair", ["TRACED S1 f.py:1\nUNTRACED S1 junk", "S1 TRACED f.py:1\nS1 UNTRACED junk"])
 def test_an_asked_claim_given_one_well_formed_and_one_malformed_line_is_named_answered_more_than_once_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, pair):
     case, prompts = _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, [

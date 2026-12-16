@@ -116,7 +116,7 @@ def _trace(unit, rows, sentences, misses=((), (), ())):
     lines = skill_edit_trace.trace_lines(_answer_text())
     wanted = skill_edit_trace.wanted_claims(rows, sentences)
     answered = [words[1] for words in map(str.split, lines) if skill_edit_trace.well_formed(words)]
-    if len(answered) != len(lines) or sorted(answered) != sorted(wanted):
+    if sorted(answered) != sorted(wanted):
         return None
     return [line for line in lines if line.split()[0] == skill_edit_trace.UNTRACED]
 
