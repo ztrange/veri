@@ -120,6 +120,14 @@ Row details of `CLAUDE.md`'s *Commands* table.
   variable name (`A=B`, a glob) adds nothing, and `run-leaf.sh` names it on one stderr line. A name it adds that
   `VERI_REDACT_VARS` also names passes, and `run-leaf.sh` prints one stderr line naming it, never
   its value.
+  **The developer's and the verifier's models are separate knobs**, resolved by `supervise.sh` through
+  `leaf-model.sh`: `VERI_MODEL` (every leaf), `VERI_MODEL_DEVELOPER` (`develop-*`, `revise-*`), `VERI_MODEL_REVISE`
+  (redo leaves: `revise-*`, `develop-exhausted`), `VERI_MODEL_REVISE_GREEN` (`revise-green` only, so it beats
+  `VERI_MODEL_REVISE` there), `VERI_MODEL_VERIFIER` (`verify-*`), `VERI_MODEL_ADJUDICATOR` (the `adjudicate` leaf;
+  unset, it runs on opus) and `VERI_MODEL_CONDUCTOR` (the conductor); the narrower one wins. Unset, first-try
+  developers and verifiers run on sonnet, redo leaves and the conductor on opus (an empty `VERI_MODEL_CONDUCTOR`
+  counts as unset). A weaker verifier shows as a changed verdict distribution, a weaker developer as more revise
+  cycles; one knob would hide which.
 - `$S/extract-result.sh` — pulls the final result text out of a leaf's stream-json (used
   by `run-leaf.sh`; passes plain text through unchanged).
 - `$S/build-develop-prompt.sh <red|green|refactor|cover|transform|diff|structural|predicate|revise|exhausted|reconcile|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|expand|beside|cover-new|dual-stub|migrate|contract-a|contract-b> …` — assemble a **developer** leaf's prompt from a
@@ -138,6 +146,18 @@ Row details of `CLAUDE.md`'s *Commands* table.
   phase's instructions live in its template, not in prose you improvise per cycle.
 - `$S/build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>] [--branch-base <sha>] [--step-green <sha>] <red|green|refactor|plan|rebase|transform|diff|branch> <spec-file> <test-path> [target] | pin <spec-file> <test-id>…` —
   assemble the blind verifier prompt. The `branch` phase (`--fast-cmd '<CMD>' --branch-base <sha> branch <spec-file> …`) takes the fast command, the run's recorded branch base and the issue's spec file; `verify-branch` is its stage. `green`, `refactor`, `break`, `diff`, `transform` and every interface phase refuse to build without `--fast-cmd` (**exit 2**). `refactor` refuses to build without `--step-green <sha>` (hex, 7-40 chars), the step's green tick, whose files bound the refactor, and every other phase refuses one (**exit 2**). `--supersede-base <sha>` (hex, 7-40 chars; `diff` phase) points the verifier at `git diff <sha>` for a supersede edit. `--frozen-edit <sha>` (hex, 7-40 chars; `diff` phase only, never with `--supersede-base`, **exit 2** otherwise) points it at `git diff <sha>~1 <sha>`, the commit `tests-frozen.sh snapshot --step` prints, through `_verify-diff-frozen.md`: it passes only an edit that keeps or strengthens what verify-red judged. The `plan` phase (`plan <spec-file> <ledger>`) adds, after the ledger, a `### Test cases touching the files the plan names` section listing the names, never the bodies, of the committed test cases touching the files the plan's steps name, computed from the ledger and the files git tracks under the current directory (`git ls-files`; a failing one is **exit 2**), none under `.git`, `.tdd`, `.venv` or `node_modules` and no symbolic link: a step names a file when a word of its text is a path or a basename of a tracked file, and a test file touches it when its text holds that file's stem as a whole word, `-` and `_` counted alike. Files touching a path a step gives in full come first, then those with more hits, then alphabetically. A touching test file whose cases cannot be read (unreadable, a call that never closes, a language the reader does not read) gets one `<file>: cases not readable` line, and the section then never says that no case touches a named file. The list is capped at `VERI_PLAN_TOUCHING_CASES` entries, a case name or such a line each (default `100`; past it, one `<file>: <m> more cases` line per test file left over, and one count of the unreadable ones; a value that is not a whole number is **exit 2**). The run lines (`{{AFFECTED_RUN_LINE}}`, `{{RUN_LINE}}`) are read from the `veri: one test file:`, `veri: fast tests:`, `veri: all tests:` and `veri: quiet test files:` lines of `CLAUDE.md` as it stood at the branch base (`--branch-base <sha>`, which `verify.sh` passes), never from the working tree, and whether the repository is veri's own tree (`skills/tdd/scripts/tests/py` a directory, so `make test TESTS="…"`) is decided at that commit too; a branch base that names no commit git can resolve is **exit 2**. Read at that commit the same way: a `⟦lint-repair⟧` `diff` step's `veri: lint:` line, and `{{FULL_CMD}}`, the full test command the `rebase` verifier and a `⟦suite-repair⟧` `green` verifier are given (its `veri: all tests:` line, `the test command` when it declares none). Used by `verify.sh`; you rarely call it directly.
+  **The verifier is blind by construction**: no input can carry the developer's rationale, so it cannot leak; every
+  input is checked against that, and none may be added that could. `refactor` takes `<base-sha>` instead of the test
+  id (#151), **exit 2** unless it matches `^[0-9a-f]{7,40}$`, so it carries only a hex commit name, and the verifier
+  reads `git diff <base-sha>..HEAD`, never commit messages. `--branch-base`, `--step-green` (`refactor` only),
+  `--frozen-edit` (`diff` only, #4730), `--supersede-base`, `diff`'s step base and `rebase`'s two commits are held to the
+  same pattern. The rest: `<phase>` a known name, else **exit 2**; `<issue-spec-file>` the on-disk spec; `--step` the
+  ledger's line; `--fast-cmd` the detected command; `pin`'s test ids at most five, each a worktree file and, where
+  readable, its case; `plan`'s ledger readable; other test ids or paths the conductor's, their form unchecked;
+  `--ledger` dropped; `VERI_PLAN_TOUCHING_CASES` a whole number; `VERI_ISSUE` only picks `diff`'s written units.
+  `verify-surround`, judging a legacy step's characterization tests, takes the `pin` phase's inputs, so is blind the
+  same way. `VERI_SKIP_VERIFY` (pinned per run; never `plan` or `surround`) skips the named verifiers, `branch` among
+  the phases it may name (ADR-0033).
 - `$S/verify.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>] [--step-green <sha>] --branch-base <sha> <red|green|refactor|plan> <spec-file> <test-path> [target] | --branch-base <sha> pin <spec-file> <test-id>… | [--frozen-edit <sha>] --branch-base <sha> diff <spec-file> <step-base-sha> | --branch-base <sha> rebase <spec-file> <onto-sha> <pre-rebase-sha> | --fast-cmd '<CMD>' --branch-base <sha> branch <spec-file>` — the **verify
   verb**: build the blind prompt → launch the verifier leaf **through the supervisor** →
   parse the verdict. Prints the verifier's **reason** on stdout; **exit 0 = PASS, 1 =
@@ -924,7 +944,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `priority` label (default `priority`; set-but-empty is **exit 2**, like `VERI_LABEL`),
   and `bug` is GitHub's own. An issue is solvable only when its author's `author_association` is `OWNER`, `MEMBER`
   or `COLLABORATOR`, or it carries the label `VERI_AUTHOR_LABEL` names (default `author-read`, applied once the issue
-  is read; set-but-empty is **exit 2**). The issue listing is read over REST under every `VERI_GH_DRIVER` value, since
+  is read; set-but-empty is **exit 2**). An issue labelled `draft` is never solvable. The filters (open, opted in by `VERI_LABEL`,
+  the author rule, unblocked, unclaimed, not `draft`) run before the bands, so neither `priority` nor blocking a
+  `priority` issue makes an issue takeable. The issue listing is read over REST under every `VERI_GH_DRIVER` value, since
   `gh issue list` carries no association; a record that still lacks one is refused as `unknown`. Each opted-in issue
   this author rule alone removes gets one stderr line `solvable-issues: #<n> skipped: its author is <association>, not
   OWNER, MEMBER or COLLABORATOR; label it <VERI_AUTHOR_LABEL> once read`; a refused issue still blocks its dependents
