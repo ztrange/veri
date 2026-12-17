@@ -71,7 +71,7 @@ def test_issue_4103_recover_dev_lists_no_coordinator_line_under_state_when_the_s
 def test_issue_4103_a_transcript_whose_first_prompt_invokes_vcoord_adds_no_operator_session_row(
         tmp_path, monkeypatch, capsys):
     metrics = importlib.import_module("veri.metrics")
-    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd: None)
+    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd, fetch=True: None)
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text(
         json.dumps({"event": "step-start", "step": "1", "ts": 100}) + "\n"
