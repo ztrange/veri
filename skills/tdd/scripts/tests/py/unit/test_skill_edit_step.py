@@ -1729,7 +1729,7 @@ def test_an_as_is_marker_under_a_unit_heading_changes_neither_the_rows_nor_the_u
         (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
         (tmp_path / "REQUIREMENTS.md").write_text(
             "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n")
-        assert skill_edit_step._unknown_heading(str(tmp_path / name)) is None
+        assert importlib.import_module("veri.skill_edit_rows").unknown_heading(str(tmp_path / name)) is None
         skill_edit_step.apply(str(tmp_path / name), "unit.md")
         lists.append(((tmp_path / "REQUIREMENTS.md").read_text(), (tmp_path / "unit.md").read_text()))
     assert lists[0] == lists[1], lists
