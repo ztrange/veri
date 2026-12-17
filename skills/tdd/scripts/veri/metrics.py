@@ -35,7 +35,7 @@ import tempfile
 import run_dir
 import run_end
 import run_pins
-import run_records
+import run_ref
 import tunables
 from event_log import read_events
 from ledger import decode_ledger, ledger_steps
@@ -621,7 +621,7 @@ def main(argv):
     issue = argv[0]
     write = print_json if argv[1:] == [JSON] else (lambda *where: report(*where, stream=sys.stdout))
     events = ".tdd/events.jsonl"
-    carried = None if has_events(events, issue) else run_records.read(issue, "events.jsonl", ".")
+    carried = None if has_events(events, issue) else run_ref.read(issue, "events.jsonl", ".")
     if not carried:
         write(issue, events, run_dir.ledger(".", issue))
         return 0
