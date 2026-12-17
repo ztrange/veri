@@ -149,6 +149,17 @@ def test_main_with_max_not_a_whole_number_above_zero_exits_2_before_any_launch_w
     assert (code, world.said, world.complained, world.launched) == (2, [], [_USAGE_LINE], [])
 
 
+def test_main_with_max_and_no_target_takes_n_from_the_role_dev_state_last_n_line_re_read_each_poll(dispatch):
+    one = {"live": ["5"], "queue": ["12", "15"], "role_state": ["n=1"]}
+    two = {"live": ["5"], "queue": ["12", "15"], "role_state": ["n=1", "n=2"]}
+    full = {"live": ["5", "12"], "queue": ["15"], "role_state": ["n=1", "n=2"]}
+    world = FakeWorld(one, two, full, full, full)
+
+    code = dispatch.main(["--max", "100"], world=world)
+
+    assert (code, world.launched) == (3, ["12"])
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})
