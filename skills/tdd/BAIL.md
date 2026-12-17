@@ -56,6 +56,11 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   the step's criterion cannot be pinned as a lightweight, behavior-level test → **process**
   failure (the criterion as phrased cannot be tested as behavior, not that the plumbing
   broke).
+- `criterion-already-met` — a plain step's Red reported `AGAINST_UNMODIFIED: PASSES` and
+  `fails-at-base.sh` found the case passing at the run's branch base too: the criterion held
+  before the run, and no case was watched failing → **process** failure (the methodology
+  spoke). The reason names the step, the case id and the branch base; `vbail` takes the bail to
+  `vjudge`.
 - `step-added-off-route` — `ledger-growth.sh` exited **1** at a ledger commit: a step line the
   plan commit did not hold has no matching record from `add-ledger-step.sh` (in the tracked
   `.tdd/issue-<n>-added.md` or its `step-added` events), lacks `⟦added⟧` when its record shows
