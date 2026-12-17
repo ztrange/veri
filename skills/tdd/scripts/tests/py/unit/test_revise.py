@@ -1712,3 +1712,14 @@ def test_5639_a_replanned_event_naming_the_step_with_verdict_reject_leaves_the_s
         "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), replanned)))
 
     assert module.spent(str(tmp_path), STEP, "green") == 2
+
+
+def test_5639_a_passing_replanned_event_naming_another_step_leaves_the_spent_count_alone(tmp_path):
+    module = importlib.import_module("veri.revise")
+    (tmp_path / ".tdd").mkdir()
+    mark = {"event": "revise", "actor": "conductor", "step": STEP, "phase": "green", "attempt": "1", "budget": "2"}
+    replanned = {"event": "replanned", "verdict": "pass", "step": "another step ⟦criterion 9⟧"}
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), replanned)))
+
+    assert module.spent(str(tmp_path), STEP, "green") == 2
