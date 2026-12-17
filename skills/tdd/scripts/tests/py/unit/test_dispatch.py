@@ -4743,3 +4743,18 @@ def test_5090_the_real_world_names_a_conductor_by_its_pid_files_pid_and_start_ti
 
     assert (both, one_line, dispatch.World().conductor_identity("7")) == (
         "4242@Fri_Dec_4_10:00:00_2026", "4242@", None)
+
+
+def test_main_with_max_reports_stalled_in_the_call_where_the_silence_summed_across_consecutive_max_calls_reaches_the_window(
+        monkeypatch, dispatch):
+    monkeypatch.setenv("VERI_DISPATCH_STALL", "100")
+    run = {"live": ["7"], "queue": ["12"], "activity": {"7": 1000}}
+    first = FakeWorld({**run, "clock": 1000}, {**run, "clock": 1030}, {**run, "clock": 1060}, {**run, "clock": 1060},
+                      logged=("7",), notified=("logged 0",))
+    assert dispatch.main(["--target", "1", "--max", "60"], world=first) == 3
+
+    second = FakeWorld({**run, "clock": 1060}, {**run, "clock": 1100}, {**run, "clock": 1120},
+                       {**run, "clock": 1120}, notified=first.notified_lines, logged=first.logged)
+    code = dispatch.main(["--target", "1", "--max", "60"], world=second)
+
+    assert (code, "".join(first.said), "".join(second.said)) == (0, "", "stalled 7\n")
