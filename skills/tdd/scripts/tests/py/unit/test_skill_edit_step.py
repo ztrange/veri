@@ -22,7 +22,7 @@ def skill_edit(tmp_path, monkeypatch):
     """A factory: chdir into tmp_path, write the tree (unit.md, REQUIREMENTS.md, issue.md: `unit`, `listing`,
     `issue`, each None to write no such file), and, unless `stubbed=False`, install the four stubs every run
     of the step needs: `grade_prose.grade_unit` (`grade`: a (code, text) answered every time, a list of them answered in order,
-    or a callable), `_author` (`author`: an exit code or a callable), `event.append_at`, and a fake `subprocess`
+    or a callable), the author leaf at `leaf.launch` (`author`: an exit code or a callable), `event.append_at`, and a fake `subprocess`
     whose `run` (`run`: a callable, default answering 0 with "abc1234\\n") stands in for git. `author=None` or
     `run=None` leaves that one unstubbed, for a case that fakes `leaf.launch` or uses `fake_processes`, and
     `grade=None` leaves grading unstubbed, for a case that grades through `fake_processes`;
@@ -74,7 +74,23 @@ def skill_edit(tmp_path, monkeypatch):
             monkeypatch.setattr(skill_edit_step.grade_prose, "grade_unit", grade_unit)
         if author is not None:
             launch = author if callable(author) else (lambda *a: author)
-            monkeypatch.setattr(skill_edit_step, "_author", lambda *a: case.launched.append(a) or launch(*a))
+
+            real_launch = skill_edit_step.leaf.launch
+
+            def author_leaf(name, prompt, *args, env=None):
+                if not name.startswith("author-skill-edit"):
+                    return real_launch(name, prompt, *args, env=env)
+                text = pathlib.Path(prompt).read_text()
+                unit = text.split("\n", 1)[0].split("You edit the prose of ", 1)[1].split(" so that", 1)[0]
+                rest = text.split("Grader FAIL reasons:\n", 1)[1]
+                cut = rest.find("\nChange to make: ")
+                cut = rest.find("\nPin files: ") if cut < 0 else cut
+                a = (unit, str(tmp_path / "REQUIREMENTS.md"), (rest if cut < 0 else rest[:cut])[:-1])
+                case.launched.append(a)
+                return types.SimpleNamespace(returncode=launch(*a))
+
+            monkeypatch.setattr(skill_edit_step.leaf, "launch", author_leaf)
+            monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
         monkeypatch.setattr(skill_edit_step.event, "append_at", lambda *a, **k: case.events.append(a))
         if guard is not None:
             monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", guard)
@@ -1993,11 +2009,11 @@ def test_the_issue_body_file_given_reported_changed_does_not_stop_the_step_whose
     assert (code, len(authors)) == (1, 2), (code, len(authors))
 
 
-def test_the_author_prompt_carries_the_untrusted_text_paragraph_of_leaf_safety_before_the_requirements_3959(tmp_path, monkeypatch, skill_edit):
+def test_the_author_prompt_carries_the_untrusted_text_paragraph_of_leaf_safety_before_the_requirements_3959(tmp_path, monkeypatch, skill_edit, run_cli):
     import re
 
     from conftest import SCRIPTS
-    skill_edit_step = skill_edit(unit="The widget is painted a deep green.\n", issue=None, stubbed=False).step
+    skill_edit_step = skill_edit(author=None, guard=lambda unit, base, pins: []).step
     prompts = []
 
     def launch(name, prompt, *args, env=None):
@@ -2011,7 +2027,7 @@ def test_the_author_prompt_carries_the_untrusted_text_paragraph_of_leaf_safety_b
         return re.sub(r"\s+", " ", text).strip()
 
     paragraph = flat((SCRIPTS / "prompts" / "_leaf-safety.md").read_text().split("\n\n")[2])
-    skill_edit_step._author("unit.md", str(tmp_path / "REQUIREMENTS.md"), "A1: FAIL - not blue\n")
+    run_cli(skill_edit_step, ["issue.md", "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
     prompt = flat(prompts[0]) if len(prompts) == 1 else ""
 
     assert (paragraph.startswith("{{INCLUDE:"), -1 < prompt.find(paragraph) < prompt.find("A1: The widget is blue.")) \
