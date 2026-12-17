@@ -152,6 +152,8 @@ def _undrained_tags(repo):
                 elif line.startswith("veri-owed-done: tag "):
                     pending = [pair for pair in pending if "tag %s %s" % pair != line[len("veri-owed-done: "):]]
             names += [name for name, _ in pending]
+        if len(listed) < 100:
+            return names
         page += 1
 
 

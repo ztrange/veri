@@ -305,6 +305,26 @@ def test_2372_queued_merge_tags_the_merge_commit_github_reports_for_the_pr_fetch
         0, ["git -C /wt tag -a v0.11 -m the capability %s" % MERGE_SHA], True)
 
 
+def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
+    from veri import github
+
+    def owed_world(answer):
+        def wrapped(line, **kwargs):
+            if "gh api" in line and "issues?labels=veri-owed" in line and "page=1" in line:
+                return 0, json.dumps([{"number": 9}]), ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    monkeypatch.setattr(github, "issue_comments", lambda number: [{"body": "veri-owed: tag v0.7 abc1234"}])
+    monkeypatch.setattr(github, "trusted_comment", lambda comment: True)
+    calls = scenario(owed_world, tags="v0.6\nv0.5\n")
+
+    code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "graphql"})
+
+    tags = [c for c in calls if " tag -a " in c]
+    assert (code, tags) == (0, ["git -C /wt tag -a v0.8 -m the capability %s" % MERGE_SHA])
+
+
 def test_2372_queued_merge_whose_worktree_lacks_a_commit_on_origin_branch_exits_2_naming_it_and_pushes_nothing(fake_processes, run_cli):
     calls = scenario(fake_processes, diverged=True)
 
