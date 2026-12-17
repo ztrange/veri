@@ -77,8 +77,8 @@ For attempt `k = 1 … REVISE_BUDGET`:
    `AGAINST_UNMODIFIED: FAILS | PASSES | N/A` — `N/A` whenever the leaf touched no test,
    which is every revise of green or refactor. `IMPOSSIBLE` is a legitimate answer, not a
    crash: the leaf says no revision can meet the objection. Spend no further attempt and
-   launch no re-verify. A red revise's `IMPOSSIBLE` goes to *Re-planning an impossible red
-   step* below; any other phase's **bails** at once with cause `revise-impossible`, carrying the
+   launch no re-verify. A red, green or diff revise's `IMPOSSIBLE` goes to *Re-planning an
+   impossible step* below; a refactor revise's **bails** at once with cause `revise-impossible`, carrying the
    leaf's stated reason. An `IMPOSSIBLE` answer is never sent to `wrong-test-route.sh`.
 4. **Check the prediction first (red only).** When `<phase>` is red and the revise leaf's report
    says `AGAINST_UNMODIFIED: FAILS`, the leaf rewrote the failing test and reported its own
@@ -331,9 +331,9 @@ the ledger from the reason alone, up to `REVISE_BUDGET` times. For each attempt:
 If the last re-verification is still REJECT, **bail** as a **process** failure (see `<base directory>/BAIL.md`).
 
 
-## Re-planning an impossible red step
+## Re-planning an impossible step
 
-A red revise's `OUTCOME: IMPOSSIBLE` first runs `$S/replan.sh left <n>`:
+A red, green or diff revise's `OUTCOME: IMPOSSIBLE` first runs `$S/replan.sh left <n>`:
 
 - **exit 0** — a re-plan is left: re-plan the step as below.
 - **exit 3** — no re-plan left: **bail** at once with cause `revise-impossible`, carrying the leaf's stated reason, as before.
@@ -350,13 +350,17 @@ criterion: bail at once with cause `revise-impossible`, for the human.
 A re-plan changes only the stuck step and the unchecked steps after it, in one of three forms; a ticked
 step is never changed:
 
-1. **Retire** the stuck step, rewriting it as an already-holding step whose text names the existing cases that cover its criterion.
+1. **Retire** the stuck step, rewriting it as an already-holding step whose text names the existing cases that cover its criterion; only a red step is retired.
 2. **Reword** the stuck step.
 3. **Insert** one step before the stuck step.
 
 The re-plan:
 
-1. Discards the stuck step's uncommitted work as the `prep` answer does: `git reset --hard HEAD`, then `git clean -f -- <test-path>`.
+1. Discards the stuck step's work, by its phase, and removes the stuck stage's rejected record,
+   `.tdd/issue-<n>-<stage>-rejected-wait`, `<stage>` being `red-half`, `green-half` or `diff-step`:
+   - **red:** as the `prep` answer does, `git reset --hard HEAD`, then `git clean -f -- <test-path>`.
+   - **green:** first `$S/restore-production.sh <test-path>`, then the same two commands, so Red's uncommitted test goes too and the step starts again from Red.
+   - **diff:** write `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard <step-base-sha>`, the step base being `git log -1 --format=%H -- .tdd/issue-<n>.md`, which drops every `develop-diff` and `revise-diff-<k>` commit of the step.
 2. Saves `git show HEAD:.tdd/issue-<n>.md > <temp file>`, then rewrites `.tdd/issue-<n>.md` from the issue spec and the revise leaf's `OUTCOME:` reason.
 3. Launches step 2c's verify-plan on the rewritten ledger, step 2c's spec refresh included (`Read` `<base directory>/SKILL.md`, step 2c).
 
@@ -370,7 +374,9 @@ git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: rewrit
 ```
 Write `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="<stuck step>" $S/event.sh replanned verdict=pass`,
 post the re-planned ledger to the thread, and continue the cycle loop from the ledger's first unchecked
-step. None of this spends a `REVISE_BUDGET` attempt. A step the re-plan retired runs as any
+step. None of this spends a `REVISE_BUDGET` attempt. A green or diff step the re-plan kept (one
+inserted before it) starts with its full `REVISE_BUDGET`: `revise.sh` counts no `revise` mark written
+before the step's `replanned verdict=pass` event. A step the re-plan retired runs as any
 already-holding step does: its Red reports `HOLDS` with the cases the step names, `holds-step.sh` runs
 them, and verify-pin judges them before `tick-ledger.sh --already-holds` retires the step (`Read` `<base directory>/PIN.md`).
 
