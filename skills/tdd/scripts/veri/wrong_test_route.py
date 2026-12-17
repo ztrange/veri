@@ -278,7 +278,7 @@ def main(argv):
         if superseded != _superseded(argv[0], step, argv[1]):
             entry.write(sys.stdout, "revise")
             return 3
-        entry.write(sys.stdout, " ".join(
+        entry.write(sys.stdout, " ".join(shlex.quote(c) for c in
             ["repair", repair] + [c for c in superseded if c != repair and c not in _recorded_cases(step)]))
         return 0
     recorded = _recorded_cases(step)
@@ -317,7 +317,7 @@ def main(argv):
         return 2
     if case is None and _routes_to_repair(argv[0], argv[1], step, rerouted):
         file, sep, _ = argv[1].partition("::")
-        entry.write(sys.stdout, "repair " + (file + sep if sep else "") + _case_name(argv[1]))
+        entry.write(sys.stdout, "repair " + shlex.quote((file + sep if sep else "") + _case_name(argv[1])))
         return 0
     if case is None and rerouted:
         cases = _superseded(argv[0], step, argv[1])

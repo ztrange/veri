@@ -1755,7 +1755,38 @@ def test_main_1957_prints_repair_listing_the_js_ts_case_a_quoted_superseded_line
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "foo.test.ts::foo accepts a name"], cwd=tmp_path)
 
-    assert (code, bare_route(stdout)) == (0, "repair accepts a long name rejects an empty name\n")
+    kind, _, ids = stdout.partition(" ")
+    assert (code, kind, shlex.split(ids)) == (
+        0, "repair", ["accepts a long name", "rejects an empty name"])
+
+
+def test_main_5630_prints_each_repair_id_with_spaces_in_its_title_as_one_shell_quoted_word(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    (tmp_path / "foo.test.ts").write_text(
+        "describe('foo', () => {\n"
+        "  it('accepts a name', () => {});\n"
+        "  it('rejects an empty name', () => {});\n"
+        "  it('accepts a long name', () => {});\n"
+        "});\n")
+    (tmp_path / ".tdd").mkdir()
+    step = "foo accepts names, a repair whose ids hold spaces"
+    monkeypatch.setenv("VERI_STEP", step)
+    _, record_path, _ = run_cli(tests_frozen, ["path", step], cwd=tmp_path)
+    (tmp_path / record_path.rstrip("\n")).write_text("case: accepts a long name\n")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        'WRONG_TEST: "accepts a long name" contradicts the criterion\n'
+        'SUPERSEDED: "rejects an empty name" asserts the old behaviour\n')
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "foo.test.ts::foo accepts a name"], cwd=tmp_path)
+
+    words = shlex.split(stdout)
+    assert (code, words[:1], [w.rpartition("::")[2] for w in words[1:]]) == (
+        0, ["repair"], ["accepts a long name", "rejects an empty name"])
 
 
 def test_main_1957_prints_red_over_the_full_title_when_a_superseded_line_names_a_js_ts_case_by_a_cut_name_ending_in_an_ellipsis(
@@ -2028,7 +2059,8 @@ def test_main_1957_prints_repair_without_a_duplicate_when_a_superseded_cut_name_
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "foo.test.ts::foo accepts a name"], cwd=tmp_path)
 
-    assert (code, bare_route(stdout)) == (0, "repair rejects an empty name\n")
+    kind, _, ids = stdout.partition(" ")
+    assert (code, kind, shlex.split(ids)) == (0, "repair", ["rejects an empty name"])
 
 
 def test_main_1957_prints_repair_without_the_other_recorded_case_when_a_two_case_record_and_a_superseded_cut_name_expands_to_the_second_recorded_case(
@@ -2056,7 +2088,8 @@ def test_main_1957_prints_repair_without_the_other_recorded_case_when_a_two_case
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "foo.test.ts::foo accepts a name"], cwd=tmp_path)
 
-    assert (code, bare_route(stdout)) == (0, "repair accepts a long name\n")
+    kind, _, ids = stdout.partition(" ")
+    assert (code, kind, shlex.split(ids)) == (0, "repair", ["accepts a long name"])
 
 
 def test_main_1957_prints_revise_when_a_lone_superseded_cut_name_expands_to_a_recorded_case_and_the_wrong_test_names_no_case_that_routes(
@@ -2557,7 +2590,8 @@ def test_main_2596_prints_repair_for_a_wrong_test_naming_the_own_vitest_case_wit
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), title], cwd=tmp_path)
 
-    assert (code, bare_route(stdout)) == (0, "repair %s\n" % title)
+    kind, _, ids = stdout.partition(" ")
+    assert (code, kind, shlex.split(ids)) == (0, "repair", [title])
 
 
 def test_main_2596_prints_repair_with_the_bare_recorded_case_name_for_a_wrong_test_naming_the_own_vitest_case_under_nested_describes(
@@ -2582,7 +2616,8 @@ def test_main_2596_prints_repair_with_the_bare_recorded_case_name_for_a_wrong_te
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), title], cwd=tmp_path)
 
-    assert (code, bare_route(stdout)) == (0, "repair %s\n" % title)
+    kind, _, ids = stdout.partition(" ")
+    assert (code, kind, shlex.split(ids)) == (0, "repair", [title])
 
 
 def test_main_2596_prints_repair_with_the_bare_recorded_case_name_for_a_wrong_test_naming_the_own_python_method_with_its_class_prefix_and_file_path(
