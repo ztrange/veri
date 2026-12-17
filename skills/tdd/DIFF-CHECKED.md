@@ -32,10 +32,10 @@ before the re-verify with the same exit 2 outcome, its adjudication included, `r
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
 Exit 0 means a deviation was found and recorded as a `diff-leaf-deviation` event; exit 3 means the one-commit
 flow, or no commit for an unchanged criterion. Both go on to the verifier. Exit 2 **bails** the run. Never
-reset, squash or repair the leaf's commits.
+reset, squash or repair the leaf's commits, save the re-plan's drop below.
 
 The `develop-diff` leaf's commit, and each `revise-diff-<k>` leaf's, are the step's work: leave
-each as made, and run no `git reset --soft`, squash or re-commit on it. After a PASS the
+each as made, and run no `git reset --soft`, squash or re-commit on it. Only a re-plan of an impossible diff step drops them, whole, with `git reset --hard <step-base-sha>` (`Read` `<base directory>/REVISE.md`). After a PASS the
 ledger tick is committed as its own commit on top of the leaf's commit, so a step that
 changed something leaves the leaf's commit and then the tick commit, in that order.
 
