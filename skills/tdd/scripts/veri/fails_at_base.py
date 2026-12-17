@@ -32,6 +32,17 @@ def as_at_base(wt, base, listed):
             os.remove(target)
 
 
+def uncommitted_tests(top, wt):
+    """Each test file the tree holds changed or untracked since HEAD, copied into <wt> as on disk."""
+    changed = git("diff", "--name-only", "-z", "--no-renames", "HEAD", cwd=top).stdout.decode().split("\0")
+    untracked = git("ls-files", "-z", "--others", "--exclude-standard", cwd=top).stdout.decode().split("\0")
+    for path in changed + untracked:
+        source = os.path.join(top, path)
+        if path and case_reader.is_test_path(path) and os.path.isfile(source):
+            os.makedirs(os.path.dirname(os.path.join(wt, path)), exist_ok=True)
+            shutil.copyfile(source, os.path.join(wt, path))
+
+
 def main(argv):
     if len(argv) != 2:
         return entry.refuse(usage=USAGE)
@@ -54,6 +65,7 @@ def main(argv):
         if git("worktree", "add", "--detach", wt, "HEAD", cwd=top).returncode != 0:
             return entry.refuse("fails-at-base: git worktree add failed")
         as_at_base(wt, base, [p for p in listed if p])
+        uncommitted_tests(top, wt)
         code = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
     finally:
