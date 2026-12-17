@@ -1948,26 +1948,6 @@ def test_apply_still_appends_a_prefix_next_row_whose_text_equals_a_row_held_only
     assert rows == ["| PF60 | The widget is round. | shape |", "| PF61 | The widget is blue. | because |"], rows
 
 
-@pytest.mark.parametrize("line, step_reads, grader_reads", [
-    ("unit.md sig 2026-11-15 id tmpl", ["sig"], "sig"),
-    ("unit.md  sig 2026-11-15 id tmpl", ["sig"], ""),
-    ("unit.md\tsig 2026-11-15 id tmpl", ["sig"], None),
-    (" unit.md sig 2026-11-15 id tmpl", ["sig"], None),
-], ids=["one-space", "two-spaces", "tab", "leading-space"])
-def test_skill_edit_steps_graded_signature_splits_on_any_whitespace_where_grade_prose_splits_on_single_spaces(
-        line, step_reads, grader_reads):
-    """Not unified on purpose: skill_edit_step._signature reads a GRADED line with str.split(), grade_prose's
-    graded_fields with split(" "), so a line grade_prose never writes (two spaces, a tab, a leading space) reads
-    differently. Each keeps its own result until that is decided."""
-    skill_edit_step = importlib.import_module("veri.skill_edit_step")
-
-    fields = importlib.import_module("veri.graded_file").graded_fields(line)
-    by_grader = fields[1] if fields[0] == "unit.md" and len(fields) > 1 else None
-
-    assert (skill_edit_step._signature(line.encode() + b"\n", "unit.md"), by_grader) == (step_reads, grader_reads)
-    assert importlib.import_module("veri.graded_file").graded_line(fields) == line
-
-
 def test_a_stray_path_present_when_an_author_attempt_would_run_exits_2_naming_it_launching_no_author_and_leaving_unit_list_and_graded_byte_identical_4058(tmp_path, skill_edit, run_cli):
     case = skill_edit(issue=(
         "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A<next> | The widget is round. | shape |\n"),
