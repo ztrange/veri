@@ -13,6 +13,7 @@ import tempfile
 import unicodedata
 import urllib.parse
 
+import run_dir
 import tunables
 
 REDACTED = "[redacted]"
@@ -259,18 +260,10 @@ def _account_names():
     return {name for name in names if len(name) >= 3}
 
 
-def _main_of_worktree(run):
-    wt = os.path.dirname(os.path.normpath(run))
-    state = os.path.dirname(wt)
-    if os.path.basename(wt) == "wt" and os.path.basename(state) == ".tdd":
-        return os.path.dirname(state)
-    return None
-
-
 def _sensitive(run):
     """(paths by placeholder, host forms, account names) for the run at <run>."""
     run = os.path.abspath(run)
-    paths = (("<repo>", [p for p in (run, _main_of_worktree(run)) if p]),
+    paths = (("<repo>", [p for p in (run, run_dir.main_of_worktree(run)) if p]),
              ("<tmp>", [p for p in (tempfile.gettempdir(), os.environ.get("TMPDIR", "").rstrip("/")) if p]),
              ("~", [os.path.expanduser("~")]))
     return paths, _host_forms(), _account_names()
