@@ -43,18 +43,27 @@ def uncommitted_tests(top, wt):
             shutil.copyfile(source, os.path.join(wt, path))
 
 
+def read_branch_base(top, n):
+    """(base, None) from the run's branch-base record, or (None, the refusal's exit code)."""
+    try:
+        with open(os.path.join(top, ".tdd", "issue-%s-branch-base" % n), encoding="utf-8") as f:
+            base = f.read().strip()
+    except OSError:
+        return None, entry.refuse("fails-at-base: no .tdd/issue-%s-branch-base record" % n)
+    if not base or git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
+        return None, entry.refuse(
+            "fails-at-base: .tdd/issue-%s-branch-base holds '%s', which names no commit" % (n, base))
+    return base, None
+
+
 def main(argv):
     if len(argv) != 2:
         return entry.refuse(usage=USAGE)
     n, case = argv
     top = git("rev-parse", "--show-toplevel").stdout.decode().strip()
-    try:
-        with open(os.path.join(top, ".tdd", "issue-%s-branch-base" % n), encoding="utf-8") as f:
-            base = f.read().strip()
-    except OSError:
-        return entry.refuse("fails-at-base: no .tdd/issue-%s-branch-base record" % n)
-    if not base or git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
-        return entry.refuse("fails-at-base: .tdd/issue-%s-branch-base holds '%s', which names no commit" % (n, base))
+    base, refusal = read_branch_base(top, n)
+    if refusal:
+        return refusal
     listed = git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
     detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
     if detected.returncode != 0:
