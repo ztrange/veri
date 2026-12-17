@@ -1,2 +1,3 @@
 - [ ] deviated from tests-frozen at step 2: sent the test-only edit to the blind diff verifier (PASS) and re-recorded the frozen tests — the change makes owed_ops.record read github.issue_comments; test_delete_run_records.py and test_queued_merge.py reach record and only gain an empty-issue issue_comments fake the earlier fake step missed, no assertion removed or weakened ⟦human-owed⟧ ⟦deviation tests-frozen⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_graded_set.py — test_every_graded_unit_is_in_the_procedure_set ⟦suite-repair⟧ ⟦criterion 1⟧
+- [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_graded_set.py ⟦suite-repair⟧ ⟦criterion 1⟧
