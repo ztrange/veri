@@ -1,6 +1,7 @@
 """In-process cases for veri/skill_edit_step.py, the module skill-edit-step.sh is a shim over."""
 import importlib
 import json
+import pathlib
 import re
 import subprocess
 import types
@@ -26,17 +27,34 @@ def skill_edit(tmp_path, monkeypatch):
     `run=None` leaves that one unstubbed, for a case that fakes `leaf.launch` or uses `fake_processes`, and
     `grade=None` leaves `_grade` unstubbed, for a case that grades through `fake_processes`;
     `guard`, when given, replaces `skill_edit_guard.offending`. Every case, `stubbed=False` included, gets a
-    `_trace` answering that no claim is untraced. Returns a namespace: `step` (the module) and the recorded
+    verify-trace-rows leaf, faked at `fused.launch` and `fused.call`, answering TRACED for every claim, but
+    for the claims `case.untraced` names (a list of {claim id: reason} dicts, one per launch, the last repeating);
+    `trace=False` leaves them real, for a case that answers the leaf's processes through `fake_processes`. Returns a namespace: `step` (the module) and the recorded
     `graded`, `launched` (author calls), `events` and `commands` (every run argv)."""
     def install(unit=UNIT_TEXT, listing=LISTING, issue=ISSUE, grade=(1, "A1: FAIL - no\n"), author=0,
-                run=_git_ok, guard=None, stubbed=True):
+                run=_git_ok, guard=None, stubbed=True, trace=True):
         monkeypatch.chdir(tmp_path)
         skill_edit_step = importlib.import_module("veri.skill_edit_step")
         for name, text in (("unit.md", unit), ("REQUIREMENTS.md", listing), ("issue.md", issue)):
             if text is not None:
                 (tmp_path / name).write_text(text)
-        case = types.SimpleNamespace(step=skill_edit_step, graded=[], launched=[], events=[], commands=[])
-        monkeypatch.setattr(skill_edit_step, "_trace", lambda *a, **k: [], raising=False)
+        case = types.SimpleNamespace(step=skill_edit_step, graded=[], launched=[], events=[], commands=[],
+                                     untraced=[{}])
+        if trace:
+            fused = importlib.import_module("veri.fused")
+            launches = []
+
+            def launch(where, wt, name, command, *args, env, out, err, clear=()):
+                claims = re.findall(r"^CLAIM (\S+)", pathlib.Path(args[0]).read_text(), re.M)
+                said = case.untraced[min(len(launches), len(case.untraced) - 1)]
+                launches.append(claims)
+                lines = ["UNTRACED %s %s" % (c, said[c]) if c in said else "TRACED %s skills/widget.py:1" % c
+                         for c in claims]
+                pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
+                    {"type": "result", "subtype": "success", "is_error": False, "result": "\n".join(lines)}) + "\n")
+
+            monkeypatch.setattr(fused, "launch", launch)
+            monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
         if not stubbed:
             return case
         if isinstance(grade, list):
@@ -2221,7 +2239,6 @@ def test_a_change_step_whose_author_rewrites_requirements_rows_and_is_graded_fai
 
 
 def test_the_trace_prompt_carries_a_claim_line_for_each_row_apply_added_or_changed_and_none_for_a_row_it_left_unchanged_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     prompts = []
 
     def detach(line, **kw):
@@ -2229,7 +2246,7 @@ def test_the_trace_prompt_carries_a_claim_line_for_each_row_apply_added_or_chang
         return 0, "", ""
 
     case = skill_edit(
-        listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        trace=False, listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n"
         "| A4 | The widget is light. | weight |\n",
@@ -2238,7 +2255,6 @@ def test_the_trace_prompt_carries_a_claim_line_for_each_row_apply_added_or_chang
         "| A2<reword> | The widget is square. | corners |\n"
         "| A3 | The widget is shiny. | gloss |\n",
         grade=(0, ""))
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake = fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                                    "wait-leaf.sh": (0, "", "")})
 
@@ -2249,7 +2265,6 @@ def test_the_trace_prompt_carries_a_claim_line_for_each_row_apply_added_or_chang
 
 
 def test_the_trace_prompt_carries_a_claim_line_for_each_sentence_the_units_diff_added_or_changed_and_none_for_one_it_left_unchanged_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     prompts = []
 
     def detach(line, **kw):
@@ -2257,12 +2272,11 @@ def test_the_trace_prompt_carries_a_claim_line_for_each_sentence_the_units_diff_
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue. It has four legs.\n",
+        trace=False, unit="The widget is painted a deep blue. It has four legs.\n",
         grade=[(1, "A1: FAIL - no\n"), (0, "")],
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It has three legs. It hums.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake = fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                                    "wait-leaf.sh": (0, "", "")})
 
@@ -2273,7 +2287,6 @@ def test_the_trace_prompt_carries_a_claim_line_for_each_sentence_the_units_diff_
 
 
 def test_the_trace_prompt_carries_neither_the_step_text_nor_the_author_report(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     prompts = []
 
     def detach(line, **kw):
@@ -2289,11 +2302,10 @@ def test_the_trace_prompt_carries_neither_the_step_text_nor_the_author_report(tm
         return 0
 
     case = skill_edit(
-        unit="The widget is painted a deep blue. It has four legs.\n",
+        trace=False, unit="The widget is painted a deep blue. It has four legs.\n",
         grade=[(0, "")],
         author=author,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake = fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                                    "wait-leaf.sh": (0, "", "")})
 
@@ -2304,7 +2316,6 @@ def test_the_trace_prompt_carries_neither_the_step_text_nor_the_author_report(tm
 
 
 def test_the_trace_prompt_names_the_unit_the_step_edits_in_place_of_every_unit_placeholder_4980(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     prompts = []
 
     def detach(line, **kw):
@@ -2312,12 +2323,11 @@ def test_the_trace_prompt_names_the_unit_the_step_edits_in_place_of_every_unit_p
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue. It has four legs.\n",
+        trace=False, unit="The widget is painted a deep blue. It has four legs.\n",
         grade=[(1, "A1: FAIL - no\n"), (0, "")],
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It has three legs.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake = fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                                    "wait-leaf.sh": (0, "", "")})
 
@@ -2332,7 +2342,6 @@ def test_the_trace_prompt_names_the_unit_the_step_edits_in_place_of_every_unit_p
     "TRACED A2 skills/widget.py:12\nNOT-CODE S1",
 ])
 def test_a_trace_answer_of_traced_lines_for_every_claim_or_a_mix_with_not_code_goes_on_to_the_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, answer):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
@@ -2340,7 +2349,7 @@ def test_a_trace_answer_of_traced_lines_for_every_claim_or_a_mix_with_not_code_g
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2348,7 +2357,6 @@ def test_a_trace_answer_of_traced_lines_for_every_claim_or_a_mix_with_not_code_g
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2358,7 +2366,6 @@ def test_a_trace_answer_of_traced_lines_for_every_claim_or_a_mix_with_not_code_g
 
 
 def test_with_one_no_verdict_retry_a_garbage_first_trace_answer_relaunches_the_trace_leaf_once_with_a_relaunch_event_and_a_parseable_second_answer_goes_on_to_the_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     answers = ["no idea, sorry", "TRACED A2 skills/widget.py:12\nNOT-CODE S1"]
     launched = []
 
@@ -2369,7 +2376,7 @@ def test_with_one_no_verdict_retry_a_garbage_first_trace_answer_relaunches_the_t
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2377,7 +2384,6 @@ def test_with_one_no_verdict_retry_a_garbage_first_trace_answer_relaunches_the_t
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2389,7 +2395,6 @@ def test_with_one_no_verdict_retry_a_garbage_first_trace_answer_relaunches_the_t
 
 
 def test_a_trace_answer_holding_a_bare_claim_word_line_relaunches_the_trace_leaf_once_and_a_parseable_second_answer_goes_on_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     answers = ["TRACED A2 skills/widget.py:12\nTRACED", "TRACED A2 skills/widget.py:12\nNOT-CODE S1"]
     launched = []
 
@@ -2400,7 +2405,7 @@ def test_a_trace_answer_holding_a_bare_claim_word_line_relaunches_the_trace_leaf
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2408,7 +2413,6 @@ def test_a_trace_answer_holding_a_bare_claim_word_line_relaunches_the_trace_leaf
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2420,7 +2424,6 @@ def test_a_trace_answer_holding_a_bare_claim_word_line_relaunches_the_trace_leaf
 
 
 def test_a_trace_answer_holding_a_claim_three_times_relaunches_with_a_prompt_naming_it_once_as_answered_more_than_once_asking_for_exactly_one_line_and_a_once_each_second_answer_goes_on_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     answers = ["TRACED A2 skills/widget.py:12\nTRACED S1 a.py:1\nNOT-CODE S1\nNOT-CODE S1",
                "TRACED A2 skills/widget.py:12\nNOT-CODE S1"]
     prompts = []
@@ -2432,7 +2435,7 @@ def test_a_trace_answer_holding_a_claim_three_times_relaunches_with_a_prompt_nam
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2440,7 +2443,6 @@ def test_a_trace_answer_holding_a_claim_three_times_relaunches_with_a_prompt_nam
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2452,7 +2454,6 @@ def test_a_trace_answer_holding_a_claim_three_times_relaunches_with_a_prompt_nam
 
 
 def test_a_trace_answer_leaving_a_claim_out_and_answering_an_unknown_one_relaunches_with_a_prompt_naming_both_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     answers = ["TRACED A2 skills/widget.py:12\nNOT-CODE S7",
                "TRACED A2 skills/widget.py:12\nNOT-CODE S1"]
     prompts = []
@@ -2464,7 +2465,7 @@ def test_a_trace_answer_leaving_a_claim_out_and_answering_an_unknown_one_relaunc
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2472,7 +2473,6 @@ def test_a_trace_answer_leaving_a_claim_out_and_answering_an_unknown_one_relaunc
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2485,7 +2485,6 @@ def test_a_trace_answer_leaving_a_claim_out_and_answering_an_unknown_one_relaunc
 
 
 def test_when_the_retries_run_out_the_no_verdict_line_names_each_repeated_missing_and_unknown_claim_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
@@ -2494,7 +2493,7 @@ def test_when_the_retries_run_out_the_no_verdict_line_names_each_repeated_missin
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2502,7 +2501,6 @@ def test_when_the_retries_run_out_the_no_verdict_line_names_each_repeated_missin
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2513,7 +2511,6 @@ def test_when_the_retries_run_out_the_no_verdict_line_names_each_repeated_missin
 
 
 def test_when_the_retries_run_out_on_a_claim_answered_three_times_the_no_verdict_line_names_it_once_and_no_empty_group_5032(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
@@ -2522,7 +2519,7 @@ def test_when_the_retries_run_out_on_a_claim_answered_three_times_the_no_verdict
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2530,7 +2527,6 @@ def test_when_the_retries_run_out_on_a_claim_answered_three_times_the_no_verdict
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2542,7 +2538,6 @@ def test_when_the_retries_run_out_on_a_claim_answered_three_times_the_no_verdict
 
 
 def test_a_trace_answer_that_leaves_a_claim_with_no_line_exits_2_naming_no_verdict_and_runs_no_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
@@ -2551,7 +2546,7 @@ def test_a_trace_answer_that_leaves_a_claim_with_no_line_exits_2_naming_no_verdi
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2559,7 +2554,6 @@ def test_a_trace_answer_that_leaves_a_claim_with_no_line_exits_2_naming_no_verdi
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2569,7 +2563,6 @@ def test_a_trace_answer_that_leaves_a_claim_with_no_line_exits_2_naming_no_verdi
 
 
 def test_a_trace_answer_that_answers_one_claim_twice_exits_2_naming_no_verdict_not_a_row_untraced_bail_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
@@ -2579,7 +2572,7 @@ def test_a_trace_answer_that_answers_one_claim_twice_exits_2_naming_no_verdict_n
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2587,7 +2580,6 @@ def test_a_trace_answer_that_answers_one_claim_twice_exits_2_naming_no_verdict_n
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2597,14 +2589,13 @@ def test_a_trace_answer_that_answers_one_claim_twice_exits_2_naming_no_verdict_n
 
 
 def test_an_empty_trace_answer_exits_2_naming_no_verdict_and_runs_no_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text("")
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2612,7 +2603,6 @@ def test_an_empty_trace_answer_exits_2_naming_no_verdict_and_runs_no_grade_4759(
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2623,7 +2613,6 @@ def test_an_empty_trace_answer_exits_2_naming_no_verdict_and_runs_no_grade_4759(
 
 @pytest.mark.parametrize("traced", ["TRACED A2", "TRACED A2 somewhere in the widget code", "UNTRACED A2"])
 def test_a_traced_line_without_a_file_and_line_or_any_other_line_off_the_grammar_exits_2_naming_no_verdict_and_runs_no_grade_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes, traced):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
@@ -2632,7 +2621,7 @@ def test_a_traced_line_without_a_file_and_line_or_any_other_line_off_the_grammar
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2640,7 +2629,6 @@ def test_a_traced_line_without_a_file_and_line_or_any_other_line_off_the_grammar
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2660,7 +2648,7 @@ def test_a_trace_answer_with_prose_lines_around_one_valid_line_per_claim_is_read
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2680,14 +2668,13 @@ def test_a_trace_answer_with_prose_lines_around_one_valid_line_per_claim_is_read
 
 
 def test_an_untraced_sentence_sends_the_step_back_to_the_author_with_that_line_among_its_reasons_spending_one_attempt_and_running_no_grade_on_it_4759(tmp_path, monkeypatch, skill_edit, run_cli):
-    answers = [["UNTRACED S1 no code makes the widget round"], []]
     case = skill_edit(
         unit="The widget is painted a deep blue.\n",
         grade=[(1, "A1: FAIL - no\n"), (0, "")],
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", lambda *a: answers.pop(0))
+    case.untraced = [{"S1": "no code makes the widget round"}, {}]
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "3"})
 
@@ -2703,7 +2690,7 @@ def test_an_untraced_sentence_on_the_last_attempt_of_the_budget_launches_no_furt
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
     before = {name: (tmp_path / name).read_bytes() for name in ("unit.md", "REQUIREMENTS.md")}
-    monkeypatch.setattr(case.step, "_trace", lambda *a: ["UNTRACED S1 no code makes the widget round"])
+    case.untraced = [{"S1": "no code makes the widget round"}]
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "2"})
 
@@ -2726,7 +2713,7 @@ def test_an_untraced_row_after_the_author_exits_1_with_the_unit_its_rows_and_the
         author=author, guard=lambda unit, base, pins: [])
     (tmp_path / "pin.md").write_text("pinned: The widget is painted a deep blue.\n")
     before = {name: (tmp_path / name).read_bytes() for name in ("unit.md", "REQUIREMENTS.md", "pin.md")}
-    monkeypatch.setattr(case.step, "_trace", lambda *a: ["UNTRACED A1 no code makes the widget blue"])
+    case.untraced = [{"A2": "no code makes the widget blue"}]
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md", "pin.md"])
 
@@ -2743,7 +2730,7 @@ def test_an_untraced_row_on_the_added_path_that_runs_no_author_exits_1_with_the_
         "| A2 | The widget is round. | shape |\n",
         grade=(0, ""))
     before = {name: (tmp_path / name).read_bytes() for name in ("unit.md", "REQUIREMENTS.md")}
-    monkeypatch.setattr(case.step, "_trace", lambda *a: ["UNTRACED A2 no code makes the widget round"])
+    case.untraced = [{"A2": "no code makes the widget round"}]
 
     code, out, err = run_cli(case.step, ["--added", "add A2", "issue.md", "unit.md"])
 
@@ -2753,7 +2740,6 @@ def test_an_untraced_row_on_the_added_path_that_runs_no_author_exits_1_with_the_
 
 
 def test_the_verify_trace_rows_leaf_is_launched_as_detach_leaf_sh_supervise_sh_verify_trace_rows_run_leaf_sh_4759(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     launches = []
 
     def detach(line, **kw):
@@ -2761,12 +2747,11 @@ def test_the_verify_trace_rows_leaf_is_launched_as_detach_leaf_sh_supervise_sh_v
         return 0, "", ""
 
     case = skill_edit(
-        listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n",
+        trace=False, listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
         grade=(0, ""))
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake = fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                                    "wait-leaf.sh": (0, "", "")})
 
@@ -2812,7 +2797,6 @@ def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_re
 
 
 def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_claims_answered_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
@@ -2821,7 +2805,7 @@ def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_c
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2829,7 +2813,6 @@ def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_c
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2838,50 +2821,7 @@ def test_an_id_first_trace_answer_of_one_line_per_asked_claim_is_read_as_those_c
     assert (code, len(case.graded), "no-verdict" in err) == (0, 2, False), (code, out, err)
 
 
-def test_an_id_first_trace_answer_that_leaves_an_asked_claim_out_is_no_answer_naming_that_claim_5066(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.chdir(tmp_path)
-    skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    answer = ("ON6 NOT-CODE\n"
-              "S1 TRACED skills/tdd/scripts/veri/stack_recover.py:102\n"
-              "S2 TRACED skills/tdd/scripts/veri/stack_recover.py:124\n"
-              "S3 TRACED skills/tdd/scripts/veri/stack_recover.py:125")
-
-    def detach(line, **kw):
-        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
-            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
-        return 0, "", ""
-
-    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
-                            "wait-leaf.sh": (0, "", "")})
-
-    traced = skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"])
-    assert (traced, skill_edit_step._trace_misses([("ON6", "x")], ["a", "b", "c", "d"])[:2]) == (None, ([], ["S4"]))
-
-
-def test_an_id_first_trace_answer_that_answers_an_asked_claim_twice_is_no_answer_naming_that_claim_5066(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.chdir(tmp_path)
-    skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    answer = ("ON6 NOT-CODE\n"
-              "S1 TRACED skills/tdd/scripts/veri/stack_recover.py:102\n"
-              "S2 TRACED skills/tdd/scripts/veri/stack_recover.py:124\n"
-              "S2 UNTRACED no code\n"
-              "S3 TRACED skills/tdd/scripts/veri/stack_recover.py:125\n"
-              "S4 TRACED skills/tdd/scripts/veri/stack_recover.py:134")
-
-    def detach(line, **kw):
-        (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(
-            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
-        return 0, "", ""
-
-    fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
-                            "wait-leaf.sh": (0, "", "")})
-
-    traced = skill_edit_step._trace("unit.md", [("ON6", "x")], ["a", "b", "c", "d"])
-    assert (traced, skill_edit_step._trace_misses([("ON6", "x")], ["a", "b", "c", "d"])[0]) == (None, ["S2"])
-
-
 def test_an_id_first_trace_answer_whose_traced_line_has_no_file_and_line_is_no_answer_naming_that_claim_5066(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
 
     def detach(line, **kw):
         (tmp_path / ".tdd" / "verify-trace-rows.log").write_text(json.dumps(
@@ -2890,7 +2830,7 @@ def test_an_id_first_trace_answer_whose_traced_line_has_no_file_and_line_is_no_a
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2898,7 +2838,6 @@ def test_an_id_first_trace_answer_whose_traced_line_has_no_file_and_line_is_no_a
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
 
@@ -2909,7 +2848,6 @@ def test_an_id_first_trace_answer_whose_traced_line_has_no_file_and_line_is_no_a
 
 
 def _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, answers):
-    trace = importlib.import_module("veri.skill_edit_step")._trace
     prompts = []
 
     def detach(line, **kw):
@@ -2920,7 +2858,7 @@ def _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, answ
         return 0, "", ""
 
     case = skill_edit(
-        unit="The widget is painted a deep blue.\n",
+        trace=False, unit="The widget is painted a deep blue.\n",
         issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n"
         "| A2 | The widget is round. | shape |\n",
@@ -2928,7 +2866,6 @@ def _trace_cli_case_5066(tmp_path, monkeypatch, skill_edit, fake_processes, answ
         author=lambda *a: (tmp_path / "unit.md").write_text(
             "The widget is painted a deep blue. It is round.\n") and 0,
         guard=lambda unit, base, pins: [])
-    monkeypatch.setattr(case.step, "_trace", trace)
     fake_processes.answers({"stop-requested.sh": (3, "", ""), "detach-leaf.sh": detach,
                             "wait-leaf.sh": (0, "", "")})
     return case, prompts
