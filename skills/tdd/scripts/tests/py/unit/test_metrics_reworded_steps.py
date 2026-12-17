@@ -14,7 +14,7 @@ def metrics():
 
 @pytest.fixture(autouse=True)
 def no_records_on_origin(monkeypatch):
-    monkeypatch.setattr(importlib.import_module("veri.run_records"), "read", lambda issue, name, cwd: None)
+    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd: None)
 
 
 def mark(ts, event, phase="", step="", **fields):
