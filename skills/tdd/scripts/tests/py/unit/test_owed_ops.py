@@ -1158,3 +1158,24 @@ def test_record_5637_for_an_operation_the_issue_holds_only_from_an_untrusted_aut
 
     posted = [s for s in seen if s[0] == "comment"]
     assert (code, [(p[1], p[2].split("\n")[0]) for p in posted]) == (0, [(7, "veri-owed: delete refs/heads/tdd/7-x")])
+
+
+def test_record_5637_for_an_operation_whose_earlier_owed_line_a_later_trusted_done_answered_posts_a_new_owed_comment_and_exits_0(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, seen = module.github, []
+    kept = [{"body": "veri-owed: delete refs/heads/tdd/7-x\n", "user": {"login": "owner"},
+             "author_association": "OWNER"},
+            {"body": "veri-owed-done: delete refs/heads/tdd/7-x", "user": {"login": "owner"},
+             "author_association": "OWNER"}]
+    monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
+    monkeypatch.setattr(github, "issue_comments", lambda number: kept)
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: seen.append(("label", number, label)))
+
+    code, out, err = run_cli(module, ["record", "7", "delete refs/heads/tdd/7-x"])
+
+    posted = [s for s in seen if s[0] == "comment"]
+    assert (code, [(p[1], p[2].split("\n")[0]) for p in posted]) == (0, [(7, "veri-owed: delete refs/heads/tdd/7-x")])
