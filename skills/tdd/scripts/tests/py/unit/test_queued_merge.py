@@ -91,6 +91,8 @@ def scenario(fake_processes, take=0, ci=(0,), merged=None, gh_code=0, fail=(), d
             return 0, TAG_OID + "\n", ""
         if "tag --sort=-v:refname" in line:
             return 0, tags, ""
+        if "gh api" in line and "issues?labels=veri-owed" in line:
+            return 0, "[]", ""
         if "gh api" in line and not is_put and not state["merged"]:
             return 0, json.dumps({"state": "open", "merged": False, "head": {"sha": "9999999"}}), ""
         if line.startswith("gh api"):
