@@ -9,11 +9,11 @@ import time
 import event
 import git
 import queued_merge_common as common
+import stack_tag
 import tunables
 from github import TimedOut
 
 FETCH_ATTEMPTS = 5
-VERSION_TAG = re.compile(r"v[0-9]+\.[0-9]+")
 
 RELEASE_FILES = ("merge-lock.sh", "lib/shim-python.sh", "lib/venv-python.sh", "veri/merge_lock.py",
                  "veri/tunables.py", "veri/entry.py", "veri/pycache_prefix.py")
@@ -45,12 +45,11 @@ def _tag(worktree, message, pull, pr):
     target = _merge_commit(worktree, pull, pr)
     if not target:
         return False
-    tags = [t for t in common.git(worktree, "tag", "--sort=-v:refname").stdout.split() if VERSION_TAG.fullmatch(t)]
-    if not tags:
+    tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split() + stack_tag._undrained_tags(common.repo(pr))
+    name = stack_tag._next(sorted(tags, reverse=True, key=stack_tag._version))
+    if name is None:
         common.say("no vN.M tag to bump from; no tag cut")
         return False
-    major, minor = tags[0].removeprefix("v").split(".")
-    name = "v%s.%d" % (major, int(minor) + 1)
     if common.git(worktree, "tag", "-a", name, "-m", message, target).returncode:
         common.say("git tag failed; tag %s not published" % name)
         return False
