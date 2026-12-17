@@ -365,7 +365,11 @@ def main(argv, world=None):
     limit = None
     if "--max" in argv:
         at = argv.index("--max")
-        limit = int(argv[at + 1])
+        value = argv[at + 1] if at + 1 < len(argv) else ""
+        if not value.isdecimal() or int(value) < 1:
+            world.complain(USAGE + "\n")
+            return 2
+        limit = int(value)
         argv = argv[:at] + argv[at + 2:]
     target = validated_target(argv, world, USAGE)
     if target is None:
