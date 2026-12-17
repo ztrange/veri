@@ -963,6 +963,7 @@ def test_5494_queued_merge_cleanup_in_a_cloud_session_records_a_refused_delete_o
     writes = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
 
     def refusing(answer):
@@ -991,6 +992,7 @@ def test_5494_queued_merge_cleanup_in_a_cloud_session_records_nothing_owed_when_
     writes = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
 
     def accepting(answer):
@@ -1018,6 +1020,7 @@ def test_5494_queued_merge_cleanup_outside_a_cloud_session_records_no_owed_comme
     writes = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
 
     def refusing(answer):
@@ -2286,6 +2289,7 @@ def test_5493_queued_merge_in_a_cloud_session_records_a_refused_branch_delete_ow
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body.split("\n")[0])))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
 
     def renamed(answer):
         return fake_processes(lambda line, **kwargs: answer(line.replace(branch, "feature"), **kwargs))
@@ -2312,6 +2316,7 @@ def test_5493_queued_merge_in_a_cloud_session_records_a_refused_run_records_dele
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body.split("\n")[0])))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
 
     def renamed(answer):
         return fake_processes(lambda line, **kwargs: answer(line.replace(branch, "feature"), **kwargs))

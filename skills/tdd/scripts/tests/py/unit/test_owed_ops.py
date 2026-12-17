@@ -1102,3 +1102,21 @@ def test_drain_5591_replays_an_owed_move_on_a_closed_issue_whose_run_ref_origin_
             any(c.startswith("git push") and "--delete" in c and "veri-runs/77" in c for c in calls),
             seen["writes"]) == (
         0, [], [], True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
+
+
+def test_record_5637_for_an_operation_the_issue_holds_undrained_from_a_trusted_author_posts_no_second_comment_still_labels_and_exits_0(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, seen = module.github, []
+    kept = [{"body": "veri-owed: delete refs/heads/tdd/7-x\n", "user": {"login": "owner"},
+             "author_association": "OWNER"}]
+    monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
+    monkeypatch.setattr(github, "issue_comments", lambda number: kept)
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: seen.append(("label", number, label)))
+
+    code, out, err = run_cli(module, ["record", "7", "delete refs/heads/tdd/7-x"])
+
+    assert (code, seen) == (0, [("ensure", "veri-owed"), ("label", 7, "veri-owed")])
