@@ -362,6 +362,11 @@ def step(state, world):
 def main(argv, world=None):
     """dispatch.sh: watch, decide and launch until a closing line or exit code; None when <world> says stop."""
     world = World() if world is None else world
+    limit = None
+    if "--max" in argv:
+        at = argv.index("--max")
+        limit = int(argv[at + 1])
+        argv = argv[:at] + argv[at + 2:]
     target = validated_target(argv, world, USAGE)
     if target is None:
         return 2
@@ -372,6 +377,8 @@ def main(argv, world=None):
         state, code = step(state, world)
         if code is not None:
             return code
+        if limit is not None and world.clock() - state.started_at >= limit:
+            return 3
         if not world.wait():
             return None
 
