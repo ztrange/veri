@@ -782,3 +782,17 @@ def test_5630_a_two_id_supersede_answer_launches_verdict_red_once_per_id_with_th
 
     launches = [c[1] for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1:2] == ("verdict-red",)]
     assert [a[a.index("red") + 3] for a in launches] == ids, out + err
+
+
+def test_5630_a_two_id_supersede_answer_re_records_with_each_ids_test_file_and_no_word_of_a_title(reroute):
+    import shlex
+    ids = ["tests/test_c.js::it answers the call", "tests/test_c.js::it hangs up when done"]
+    said = "supersede " + " ".join(shlex.quote(i) for i in ids)
+    rerouted = "TEST_PATH: tests/test_c.js\nTARGET_TEST: %s\nAGAINST_UNMODIFIED: FAILS\n" % ids[0]
+    reroute(answers={("wrong-test-route.sh", None): (0, said + "\n"),
+                     ("wait-leaf.sh", "develop-red-supersede"): (3, "")})
+    code, out, err, fake = reroute(answers={("wait-leaf.sh", "verdict-red"): (0, "")},
+                                   files={"develop-red-supersede.out": rerouted})
+
+    args = fake.call("tests-frozen.sh", "record")[1]
+    assert set(args[args.index("--red-case") + 2:]) == {"tests/test_a.py", "tests/test_c.js"}, out + err
