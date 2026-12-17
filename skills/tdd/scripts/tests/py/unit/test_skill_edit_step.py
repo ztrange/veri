@@ -2780,7 +2780,7 @@ def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_re
     (tmp_path / ".tdd").mkdir()
     plan = tmp_path / ".tdd" / "issue-12.md"
     plan.write_text("# Plan\n\n- [x] %s\n" % repair)
-    assert add_ledger_step.add(str(plan), "after", repair, [diff_step.REGRADE % "unit.md"], regrade=True) == 0
+    assert add_ledger_step.add(str(plan), "after", repair, ["regrade `unit.md` ⟦skill-edit⟧"], regrade=True) == 0
     step = [line for line in plan.read_text().splitlines() if line.startswith("- [ ] ")][0][len("- [ ] "):]
 
     code, out, err = run_cli(case.step, ["--added", step, str(tmp_path / "issue.md"), ledger.unit_of(step)])
