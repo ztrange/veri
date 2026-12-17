@@ -3,6 +3,7 @@ import hashlib
 import importlib
 import json
 import os
+import shlex
 
 import pytest
 
@@ -607,6 +608,19 @@ def test_4499_a_reroute_naming_two_cases_excepts_each_on_its_own_once_in_order(g
     assert tail[1][:2] == ("tests-frozen.sh", ("check-earlier", ".tdd/issue-12.md", "--step", STEP,
                                                "--except", first, "--except", second))
     assert "verdict-green" in fake.launched()
+
+
+def test_5630_a_reroute_naming_two_ids_with_spaces_excepts_each_whole_id_once(green):
+    first, second = "tests/a.test.js::an answer here", "tests/a.test.js::another title"
+    case = shlex.quote(first) + " " + shlex.quote(second)
+    event = {"event": "reroute", "actor": "conductor", "step": STEP, "kind": "red", "case": case}
+    (green.wt / ".tdd" / "events.jsonl").write_text(json.dumps(event) + "\n")
+
+    code, out, err, fake = green()
+
+    tail = _after(fake, "suite-reported.sh")
+    assert tail[1][:2] == ("tests-frozen.sh", ("check-earlier", ".tdd/issue-12.md", "--step", STEP,
+                                               "--except", first, "--except", second))
 
 
 def test_4479_a_green_half_wait_record_naming_another_step_is_ignored_and_the_open_step_launches_develop_green(green):
