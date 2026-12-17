@@ -1349,7 +1349,7 @@ def test_main_refuses_a_diff_checked_step_that_would_carry_no_criterion_naming_t
     ledger.write_bytes(untagged)
     code = add_ledger_step.main([str(ledger), "after", "b two", "x ⟦diff-checked⟧"])
     refused = (code, capsys.readouterr().err, ledger.read_bytes() == untagged)
-    assert (refused[0], "criterion" in refused[1], refused[2]) == (2, True, True)
+    assert (refused[0], "needs a ⟦criterion k⟧ tag" in refused[1], refused[2]) == (2, True, True)
 
     ledger.write_bytes(LEDGER)
     code = add_ledger_step.main([str(ledger), "after", "b two", "x ⟦diff-checked⟧"])
