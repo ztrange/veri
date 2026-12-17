@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5639
 
-Wall time for the issue: 190 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 139 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 3 of 7 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Steps done: 7 of 7 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5652.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $7.81 over 113 turns, in 7 sessions, on opus (estimate).
+Conductor own spending: $11.01 over 158 turns, in 10 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79400 tokens, largest 111176 tokens
 Conductor context: first turn 79401 tokens, largest 113770 tokens
@@ -14,7 +14,10 @@ Conductor context: first turn 79400 tokens, largest 110513 tokens
 Conductor context: first turn 79401 tokens, largest 115177 tokens
 Conductor context: first turn 79402 tokens, largest 112518 tokens
 Conductor context: first turn 79410 tokens, largest 115418 tokens
-Conductor context: first turn 79410 tokens, largest 116644 tokens
+Conductor context: first turn 79410 tokens, largest 117836 tokens
+Conductor context: first turn 79411 tokens, largest 110874 tokens
+Conductor context: first turn 79408 tokens, largest 117949 tokens
+Conductor context: first turn 79411 tokens, largest 95735 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -115,24 +118,69 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 92 | $0.06 | 114172 |
 | 93 | $0.03 | 115201 |
 | 94 | $0.03 | 115418 |
-| 95 | $0.46 | 79410 |
+| 95 | $0.47 | 79410 |
 | 96 | $0.04 | 82141 |
-| 97 | $0.03 | 84106 |
+| 97 | $0.04 | 84106 |
 | 98 | $0.02 | 84358 |
-| 99 | $0.07 | 90945 |
-| 100 | $0.03 | 92504 |
+| 99 | $0.08 | 90945 |
+| 100 | $0.04 | 92504 |
 | 101 | $0.08 | 99678 |
-| 102 | $0.03 | 101156 |
-| 103 | $0.03 | 102853 |
-| 104 | $0.03 | 104491 |
+| 102 | $0.04 | 101156 |
+| 103 | $0.04 | 102853 |
+| 104 | $0.04 | 104491 |
 | 105 | $0.02 | 104785 |
-| 106 | $0.03 | 105319 |
-| 107 | $0.04 | 108041 |
+| 106 | $0.04 | 105319 |
+| 107 | $0.05 | 108041 |
 | 108 | $0.03 | 109345 |
-| 109 | $0.03 | 110038 |
+| 109 | $0.04 | 110038 |
 | 110 | $0.05 | 113127 |
 | 111 | $0.03 | 113776 |
-| 112 | $0.05 | 116644 |
+| 112 | $0.06 | 116644 |
+| 113 | $0.03 | 117581 |
+| 114 | $0.04 | 117836 |
+| 115 | $0.46 | 79411 |
+| 116 | $0.03 | 79663 |
+| 117 | $0.07 | 86376 |
+| 118 | $0.03 | 87051 |
+| 119 | $0.09 | 95145 |
+| 120 | $0.04 | 96379 |
+| 121 | $0.02 | 96562 |
+| 122 | $0.04 | 98245 |
+| 123 | $0.04 | 99978 |
+| 124 | $0.05 | 102796 |
+| 125 | $0.03 | 103642 |
+| 126 | $0.05 | 106016 |
+| 127 | $0.03 | 107390 |
+| 128 | $0.06 | 110297 |
+| 129 | $0.03 | 110874 |
+| 130 | $0.46 | 79408 |
+| 131 | $0.06 | 84075 |
+| 132 | $0.08 | 90728 |
+| 133 | $0.04 | 92906 |
+| 134 | $0.07 | 99010 |
+| 135 | $0.03 | 99965 |
+| 136 | $0.04 | 101634 |
+| 137 | $0.06 | 105087 |
+| 138 | $0.03 | 106207 |
+| 139 | $0.04 | 107199 |
+| 140 | $0.04 | 109431 |
+| 141 | $0.05 | 112833 |
+| 142 | $0.04 | 113427 |
+| 143 | $0.05 | 116125 |
+| 144 | $0.03 | 116613 |
+| 145 | $0.03 | 117208 |
+| 146 | $0.04 | 117949 |
+| 147 | $0.46 | 79411 |
+| 148 | $0.03 | 81378 |
+| 149 | $0.02 | 81560 |
+| 150 | $0.02 | 82106 |
+| 151 | $0.03 | 84365 |
+| 152 | $0.07 | 90504 |
+| 153 | $0.02 | 91152 |
+| 154 | $0.03 | 92211 |
+| 155 | $0.03 | 93276 |
+| 156 | $0.03 | 95201 |
+| 157 | $0.02 | 95735 |
 
 #### Conductor comments, by family
 
@@ -157,12 +205,14 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 100 | 7.29 |
-| preflight | 4 | 0.16 |
+| between | 139 | 10.23 |
+| preflight | 6 | 0.25 |
 | plan | 5 | 0.22 |
 | develop-green | 1 | 0.03 |
-| push | 2 | 0.10 |
+| push | 3 | 0.15 |
 | untimed | 1 | 0.00 |
+| rebase | 1 | 0.04 |
+| develop-test-quality | 2 | 0.08 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -170,22 +220,24 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 7 | 0 | 0 | 0 | 64 | 47 | 7 | 14 | 7009 | 6353 | 101784 | 0.33 |
+| contradiction | 10 | 0 | 0 | 0 | 84 | 61 | 10 | 20 | 8938 | 10110 | 144537 | 0.45 |
 | plan | 3 | 3 | 0 | 0 | 35 | 28 | 3 | 6 | 3052 | 17961 | 81754 | 0.24 |
 | red | 4 | 1 | 0 | 0 | 535 | 45 | 25 | 44 | 6724 | 427342 | 104978 | 0.37 |
 | green | 2 | 1 | 0 | 0 | 471 | 20 | 11 | 22 | 2663 | 173408 | 56717 | 0.19 |
 | refactor | 1 | 0 | 0 | 0 | 4 | 2 | 2 | 4 | 178 | 20412 | 21991 | 0.06 |
 | pin | 2 | 2 | 0 | 0 | 17 | 5 | 4 | 8 | 752 | 47185 | 24969 | 0.07 |
-| prose | 11 | 0 | 0 | 0 | 189 | 171 | 11 | 22 | 28630 | 70740 | 192342 | 0.77 |
-| skill-edit | 7 | 0 | 0 | 0 | 132 | 112 | 34 | 68 | 18432 | 1202779 | 245627 | 0.92 |
-| trace-rows | 1 | 0 | 0 | 0 | 16 | 15 | 9 | 12 | 2116 | 79830 | 14185 | 0.06 |
+| prose | 27 | 0 | 0 | 0 | 405 | 354 | 27 | 54 | 60930 | 133015 | 351933 | 1.50 |
+| skill-edit | 11 | 0 | 0 | 0 | 172 | 141 | 55 | 96 | 23116 | 1503201 | 326850 | 1.20 |
+| trace-rows | 5 | 0 | 0 | 0 | 46 | 37 | 21 | 36 | 4883 | 210551 | 48444 | 0.19 |
+| test-quality | 1 | 0 | 0 | 0 | 7 | 5 | 2 | 4 | 598 | 17274 | 18981 | 0.06 |
+| branch | 1 | 1 | 0 | 0 | 107 | 9 | 4 | 8 | 1129 | 63998 | 19148 | 0.07 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 8 | 7 | 0 | 0 | 547 | 66 | 26 | 46 | 8414 | 290475 | 170813 | 0.54 |
-| developer | claude-sonnet-5-5 | 5 | 0 | 0 | 0 | 531 | 49 | 28 | 50 | 7071 | 475663 | 133781 | 0.45 |
+| verifier | claude-sonnet-5-5 | 13 | 8 | 0 | 0 | 684 | 97 | 42 | 78 | 12310 | 485194 | 224220 | 0.73 |
+| developer | claude-sonnet-5-5 | 6 | 0 | 0 | 0 | 538 | 54 | 30 | 54 | 7669 | 492937 | 152762 | 0.51 |
 
 #### Rework and waste, by phase
 
@@ -200,6 +252,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -208,6 +262,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `revise.py`'s `spent(wt, step, "green")` returns 0 when the step's two conductor `revise` marks are followed in `.tdd/events.jsonl` by a `replanned` event with `verdict=pass` whose `step` names the same step (`ledger.same_step`), and a `revise` mark written after that event counts again (a small in-process case in `skills/tdd/scripts/tests/py/unit/test_revise.py`, beside the #4732 cases) ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 40 | 21 | 42 | 5500 | 307720 | 131722 | 0.42 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | `revise.py`'s `spent(wt, step, "green")` still counts both `revise` marks when the `replanned` event naming the step after them carries `verdict=reject` (a small in-process case in `skills/tdd/scripts/tests/py/unit/test_revise.py`, beside the #4732 cases) ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 17 | 11 | 18 | 2553 | 184369 | 36254 | 0.13 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `revise.py`'s `spent(wt, step, "green")` still counts both `revise` marks when the `replanned verdict=pass` event after them names a different step (a small in-process case in `skills/tdd/scripts/tests/py/unit/test_revise.py`, beside the #4732 cases) ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 15 | 10 | 18 | 2264 | 176258 | 40679 | 0.14 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| `skills/tdd/DIFF-CHECKED.md` carries its `## Requirements` rows (CY140 and CY142 reworded: only a re-plan of an impossible diff step drops the leaves' commits, with `git reset --hard <step-base-sha>`) ⟦skill-edit⟧ ⟦criterion 2⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 5 | 2 | 4 | 598 | 17274 | 18981 | 0.06 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -217,12 +272,16 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | `revise.py`'s `spent(wt, step, "green")` returns 0 when the step's two conductor `revise` marks are followed in `.tdd/events.jsonl` by a `replanned` event with `verdict=pass` whose `step` names the same step (`ledger.same_step`), and a `revise` mark written after that event counts again (a small in-process case in `skills/tdd/scripts/tests/py/unit/test_revise.py`, beside the #4732 cases) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.06 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | `revise.py`'s `spent(wt, step, "green")` returns 0 when the step's two conductor `revise` marks are followed in `.tdd/events.jsonl` by a `replanned` event with `verdict=pass` whose `step` names the same step (`ledger.same_step`), and a `revise` mark written after that event counts again (a small in-process case in `skills/tdd/scripts/tests/py/unit/test_revise.py`, beside the #4732 cases) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 1 | 0 | 1 | nothing-left 1 |
+| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
@@ -236,19 +295,19 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 7 | 7 | 0 | 0 | 0 | 0 | 1144 |
-| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 432 |
+| preflight | 10 | 10 | 0 | 0 | 0 | 0 | 1799 |
+| baseline | 10 | 10 | 0 | 0 | 0 | 0 | 745 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 26 |
-| push | 11 | 11 | 0 | 0 | 0 | 0 | 16 |
+| push | 18 | 18 | 0 | 0 | 0 | 0 | 26 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 4 | 1 | 0 | 0 | 3 | 0 | 4 |
+| rebase | 9 | 1 | 0 | 0 | 8 | 0 | 9 |
 | refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 28 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 201 | 388 | 99159 | 10914380 | 1387223 | 10.82 (estimate) |
+| total | 311 | 594 | 157605 | 16481676 | 2021989 | 15.40 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -258,9 +317,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 18 | 294126 | 77093 | 36 |
-| verifier | claude-sonnet-5-5 | 8 | 135264 | 47893 | 16 |
-| developer | claude-sonnet-5-5 | 5 | 78392 | 17961 | 10 |
-| author | claude-sonnet-5-5 | 7 | 199766 | 72002 | 14 |
+| grader | claude-sonnet-5-5 | 37 | 496470 | 143125 | 74 |
+| verifier | claude-sonnet-5-5 | 13 | 167121 | 77816 | 26 |
+| developer | claude-sonnet-5-5 | 6 | 95666 | 17961 | 12 |
+| author | claude-sonnet-5-5 | 11 | 271797 | 95033 | 22 |
 
-Gradings: 3, PASS 0, REJECT 3, cost $0.37, efforts default
+Gradings: 11, PASS 4, REJECT 7, cost $0.94, efforts default
