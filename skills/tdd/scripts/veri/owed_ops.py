@@ -106,9 +106,10 @@ def _held(issue, operation):
     held = False
     for comment in github.issue_comments(issue):
         line = (comment.get("body") or "").split("\n")[0]
-        if line == "veri-owed: %s" % operation and github.trusted_comment(comment):
+        bot = (comment.get("user") or {}).get("login") == BOT
+        if line == "veri-owed: %s" % operation and not bot and github.trusted_comment(comment):
             held = True
-        elif line == "veri-owed-done: %s" % operation and github.trusted_comment(comment):
+        elif line == "veri-owed-done: %s" % operation and (bot or github.trusted_comment(comment)):
             held = False
     return held
 
