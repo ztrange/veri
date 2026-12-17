@@ -1462,7 +1462,6 @@ def test_a_change_step_on_a_unit_already_graded_pass_grades_the_authors_edit_tho
         return 0, "abc1234\n", ""
 
     monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
-    monkeypatch.setattr(skill_edit_guard, "_git_ok", lambda *a: True)
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir() if p.name not in (".tdd", "skills")) if a[0] == "ls-files" else [])
     monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
@@ -1500,7 +1499,6 @@ def test_a_change_step_on_a_unit_already_graded_pass_whose_author_writes_a_stray
 
     skill_edit_step = skill_edit(unit=original, grade=grade, author=None, run=None).step
     skill_edit_guard = skill_edit_step.skill_edit_guard
-    monkeypatch.setattr(skill_edit_guard, "_git_ok", lambda *a: True)
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir()) if a[0] == "ls-files" else [])
     monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
@@ -1533,7 +1531,6 @@ def test_a_change_step_on_a_unit_already_graded_pass_ends_in_one_commit_of_exact
     skill_edit_step = skill_edit(unit=BULLET_UNIT, grade=grade, author=None, run=None).step
     skill_edit_guard = skill_edit_step.skill_edit_guard
     (tmp_path / "pin.md").write_text("pin\n")
-    monkeypatch.setattr(skill_edit_guard, "_git_ok", lambda *a: True)
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir()) if a[0] == "ls-files" else [])
     monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
@@ -1654,7 +1651,6 @@ def test_the_author_leaf_is_launched_through_veri_leaf_launch_as_author_skill_ed
     skill_edit_step = skill_edit(unit=original, grade=grade, author=None, run=None).step
     skill_edit_guard = skill_edit_step.skill_edit_guard
     leaf = importlib.import_module("veri.leaf")
-    monkeypatch.setattr(skill_edit_guard, "_git_ok", lambda *a: True)
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir()) if a[0] == "ls-files" else [])
     monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
@@ -2062,7 +2058,6 @@ def _heading_unit_case(skill_edit, tmp_path, monkeypatch, fake_processes, grades
                "| ID | Requirement | Why |\n|---|---|---|\n| A2 | The widget is deep. | depth |\n"),
         grade=grade, author=None, run=None).step
     skill_edit_guard = skill_edit_step.skill_edit_guard
-    monkeypatch.setattr(skill_edit_guard, "_git_ok", lambda *a: True)
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: ["unit.md", "REQUIREMENTS.md", "GRADED"]
                         if a[0] == "diff" else [])
     monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
