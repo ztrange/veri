@@ -117,12 +117,12 @@ def main(argv):
     if code:
         return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix="stack-tag: ")
     try:
-        return _tag(pull["merge_commit_sha"], subjects, owed, titles, _undrained_tags(repo))
+        return _tag(pull["merge_commit_sha"], subjects, owed, titles, undrained_tags(repo))
     finally:
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 
 
-def _next(tags):
+def next_tag(tags):
     """The vN.M after the first of <tags> (`git tag --sort=-v:refname`'s lines) that is one; None when none is."""
     for tag in tags:
         version = VERSION.fullmatch(tag)
@@ -131,7 +131,7 @@ def _next(tags):
     return None
 
 
-def _undrained_tags(repo):
+def undrained_tags(repo):
     """The names of the tags recorded owed on issues labelled veri-owed that no later `veri-owed-done:` comment
     answers."""
     names, page = [], 1
@@ -157,7 +157,7 @@ def _undrained_tags(repo):
         page += 1
 
 
-def _version(tag):
+def version_key(tag):
     found = VERSION.fullmatch(tag)
     return (int(found[1]), int(found[2])) if found else (-1, -1)
 
@@ -185,8 +185,8 @@ def _tag(merge, subjects, owed, titles, owed_names):
         print("stack-tag: every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
     for issue in untagged:
-        name = _next(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names, reverse=True,
-                            key=_version))
+        name = next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names, reverse=True,
+                            key=version_key))
         if name is None:
             return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
                                 prefix="stack-tag: ")
