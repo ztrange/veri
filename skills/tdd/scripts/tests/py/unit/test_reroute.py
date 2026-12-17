@@ -740,3 +740,15 @@ def test_4885_a_test_text_answer_is_exit_1_route_revise_red_with_the_reason_and_
     assert "revise" not in [c[1][0] for c in fake.all("event.sh")]
 
 
+
+
+def test_5630_a_supersede_answer_naming_two_quoted_ids_with_spaces_writes_a_reroute_event_of_two_whole_cases(reroute):
+    import shlex
+    ids = ["tests/test_c.js::it answers the call", "tests/test_c.js::it hangs up when done"]
+    said = "supersede " + " ".join(shlex.quote(i) for i in ids)
+    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, said + "\n"),
+                                            ("wait-leaf.sh", None): (3, "")})
+
+    field = fake.call("event.sh")[1][2]
+    assert field.startswith("case=")
+    assert shlex.split(field[len("case="):]) == ids
