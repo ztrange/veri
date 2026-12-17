@@ -82,6 +82,17 @@ def test_main_with_no_target_and_an_unreadable_role_dev_state_exits_2_naming_the
     assert str(tmp_path / ".tdd" / "role-dev.state") in err
 
 
+def test_main_with_max_and_no_target_and_an_unreadable_role_dev_state_exits_2_naming_the_file_and_launches_nothing(
+        run_cli, dispatch, monkeypatch, tmp_path):
+    (tmp_path / ".tdd" / "role-dev.state").mkdir(parents=True)
+    launches = []
+    monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
+    monkeypatch.setattr(dispatch, "launch", launches.append)
+    code, out, err = run_cli(dispatch, ["--max", "100"])
+    assert (code, out, launches) == (2, "", [])
+    assert str(tmp_path / ".tdd" / "role-dev.state") in err
+
+
 def test_main_with_no_target_exits_2_on_no_n_line_when_the_role_dev_state_file_vanishes_after_the_readability_check_issue_3708(
         run_cli, dispatch, monkeypatch, tmp_path):
     (tmp_path / ".tdd").mkdir()
