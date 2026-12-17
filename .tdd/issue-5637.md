@@ -1,0 +1,8 @@
+# Plan for #5637 — owed-ops.sh record posts the same veri-owed line again on every retry of a cleanup
+
+- [ ] Every existing case that reaches the real `owed_ops.record` without faking `github.issue_comments` (in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py`, `test_stack_recover.py`, `test_stack_tag.py`, `test_release_issue.py`, `test_queued_merge_common.py`) fakes it to answer an issue holding no comments, so `record` reading the issue's comments never reaches the real `gh`; test-only, no production change, every assertion kept ⟦diff-checked⟧
+- [ ] `owed_ops.record` called for an operation the issue already holds as a `veri-owed: <operation>` line from a trusted author with no later `veri-owed-done:` answer posts no second comment, still ensures the `veri-owed` label and adds it to the issue, and returns 0 (a small in-process case with a fake GitHub that keeps the comments) ⟦criterion 1⟧
+- [ ] `owed_ops.record` called for a different operation than the one the issue already holds as an undrained trusted `veri-owed:` line posts its own `veri-owed: <operation>` comment and returns 0 ⟦criterion 2⟧
+- [ ] `owed_ops.record` called for an operation the issue holds only as a `veri-owed:` line from an untrusted author posts its `veri-owed: <operation>` comment and returns 0 ⟦criterion 1⟧
+- [ ] `owed_ops.record` called for an operation whose earlier trusted `veri-owed:` line was answered by a later `veri-owed-done: <operation>` comment posts a new `veri-owed: <operation>` comment and returns 0 ⟦criterion 2⟧
+- [ ] The `owed-ops.sh` entry of `skills/tdd/SCRIPTS.md` says `record` posts nothing when the issue already holds the same undrained `veri-owed:` line, so retrying a cleanup never repeats an owed operation ⟦skill-edit⟧
