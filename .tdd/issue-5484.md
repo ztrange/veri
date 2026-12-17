@@ -7,7 +7,7 @@
 - [x] `--max <seconds>` with no `--target` takes N from the role state file's last `n=` line, re-read each poll as a call with no argument does ⟦criterion 2⟧
 - [x] `--max <seconds>` with no `--target` launches in the order the role state file's override lines give, each named issue pulled to the front ⟦criterion 2⟧
 - [x] `--max <seconds>` with no `--target` and an unreadable role state file exits 2 naming that file on stderr before any launch, as a call with no argument does ⟦criterion 2⟧
-- [ ] `--target <N> --max <seconds>` (in either order) takes N from `--target`, not from the role state file's `n=` line ⟦criterion 2⟧
+- [x] `--target <N> --max <seconds>` (in either order) takes N from `--target`, not from the role state file's `n=` line ⟦criterion 2⟧
 - [ ] A run silent for `VERI_DISPATCH_STALL` seconds counted across consecutive `--max` calls, each before it having ended at its deadline (exit 3, nothing printed), is reported `stalled <n>` (exit 0) by the call in which that summed silence reaches the window, though no single call lasted that long: the silence is counted from the first of those calls' start, as one unbroken watch counts it ⟦criterion 3⟧
 - [ ] A run whose silence summed across consecutive `--max` calls that ended at their deadlines is still under `VERI_DISPATCH_STALL` seconds is not reported `stalled` ⟦criterion 3⟧
 - [ ] A `--max` call following a call that ended on a closing line (`stalled <n>` included) counts a run's silence from its own start, so a run reported `stalled` once is not reported `stalled` again by the next call before another `VERI_DISPATCH_STALL` seconds of silence ⟦criterion 3⟧
