@@ -299,6 +299,9 @@ def _release_ready_parks(state, world):
         world.complain(line)
 
 
+WATCH_SINCE = "watch-since "
+
+
 def release_parks_interval():
     return int(tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True))
 
@@ -375,13 +378,19 @@ def main(argv, world=None):
     if target is None:
         return 2
     state = State(target, follows_role_state=not argv)
-    state.started_at = world.clock()
+    state.started_at = called_at = world.clock()
+    if limit is not None:
+        for line in world.notified():
+            if line.startswith(WATCH_SINCE):
+                state.started_at = int(line[len(WATCH_SINCE):])
     _reads.clear()
     while True:
         state, code = step(state, world)
         if code is not None:
             return code
-        if limit is not None and world.clock() - state.started_at >= limit:
+        if limit is not None and world.clock() - called_at >= limit:
+            kept = [line for line in world.notified() if not line.startswith(WATCH_SINCE)]
+            world.record_notified(kept + [f"{WATCH_SINCE}{int(state.started_at)}"])
             return 3
         if not world.wait():
             return None
