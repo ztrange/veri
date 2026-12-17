@@ -4186,3 +4186,23 @@ def test_main_5631_prints_red_for_a_nested_describe_greater_than_separated_title
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
     assert (code, stdout) == (0, "red store.test.ts::reads every item\n")
+
+
+def test_main_5631_still_exits_2_for_a_describe_greater_than_title_line_whose_title_is_defined_in_two_files(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    for name in ("store.test.ts", "cart.test.ts"):
+        (tmp_path / name).write_text(
+            "describe('store reader', () => {\n"
+            "  it('reads every item', () => {});\n"
+            "  it('own new case', () => {});\n"
+            "});\n")
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_STEP", "store reads by query, a title defined in two files")
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nSUPERSEDED: store reader > reads every item\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
+
+    assert (code, stdout) == (2, "")
