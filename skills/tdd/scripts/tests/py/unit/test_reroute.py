@@ -768,3 +768,17 @@ def test_5630_a_verify_red_reject_of_a_two_id_supersede_answer_writes_red_halfs_
     assert (code, out.splitlines()[-1]) == (1, "route=revise phase=red"), out + err
     record = json.loads((reroute.wt / ".tdd" / "issue-12-red-half-rejected-wait").read_text())
     assert record["values"]["cases"] == ids
+
+
+def test_5630_a_two_id_supersede_answer_launches_verdict_red_once_per_id_with_that_whole_id_as_its_target(reroute):
+    import shlex
+    ids = ["tests/test_c.js::it answers the call", "tests/test_c.js::it hangs up when done"]
+    said = "supersede " + " ".join(shlex.quote(i) for i in ids)
+    rerouted = "TEST_PATH: tests/test_c.js\nTARGET_TEST: %s\nAGAINST_UNMODIFIED: FAILS\n" % ids[0]
+    reroute(answers={("wrong-test-route.sh", None): (0, said + "\n"),
+                     ("wait-leaf.sh", "develop-red-supersede"): (3, "")})
+    code, out, err, fake = reroute(answers={("wait-leaf.sh", "verdict-red"): (0, "")},
+                                   files={"develop-red-supersede.out": rerouted})
+
+    launches = [c[1] for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1:2] == ("verdict-red",)]
+    assert [a[a.index("red") + 3] for a in launches] == ids, out + err
