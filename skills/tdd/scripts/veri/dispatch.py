@@ -387,6 +387,8 @@ def main(argv, world=None):
     while True:
         state, code = step(state, world)
         if code is not None:
+            if limit is not None:
+                world.record_notified([line for line in world.notified() if not line.startswith(WATCH_SINCE)])
             return code
         if limit is not None and world.clock() - called_at >= limit:
             kept = [line for line in world.notified() if not line.startswith(WATCH_SINCE)]

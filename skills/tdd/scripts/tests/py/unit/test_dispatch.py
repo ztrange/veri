@@ -4773,3 +4773,21 @@ def test_main_with_max_prints_no_stalled_line_while_the_silence_summed_across_co
     code = dispatch.main(["--target", "1", "--max", "20"], world=second)
 
     assert (code, "".join(first.said), "".join(second.said)) == (3, "", "")
+
+
+def test_main_with_max_after_a_call_that_ended_on_stalled_counts_the_silence_from_its_own_start_and_prints_no_second_stalled_line(
+        monkeypatch, dispatch):
+    monkeypatch.setenv("VERI_DISPATCH_STALL", "100")
+    run = {"live": ["7"], "queue": ["12"], "activity": {"7": 1000}}
+    first = FakeWorld({**run, "clock": 1000}, {**run, "clock": 1030}, {**run, "clock": 1060}, {**run, "clock": 1060},
+                      logged=("7",), notified=("logged 0",))
+    assert dispatch.main(["--target", "1", "--max", "60"], world=first) == 3
+    second = FakeWorld({**run, "clock": 1060}, {**run, "clock": 1100}, {**run, "clock": 1120},
+                       {**run, "clock": 1120}, notified=first.notified_lines, logged=first.logged)
+    assert dispatch.main(["--target", "1", "--max", "60"], world=second) == 0
+
+    third = FakeWorld({**run, "clock": 1120}, {**run, "clock": 1130}, {**run, "clock": 1140},
+                      {**run, "clock": 1140}, notified=second.notified_lines, logged=second.logged)
+    code = dispatch.main(["--target", "1", "--max", "20"], world=third)
+
+    assert (code, "".join(third.said)) == (3, "")
