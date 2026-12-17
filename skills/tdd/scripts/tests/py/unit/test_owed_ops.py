@@ -340,6 +340,7 @@ def test_record_posts_the_owed_line_ensures_the_label_exists_adds_it_to_the_issu
     module = importlib.import_module("veri.owed_ops")
     github, seen = module.github, []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: seen.append(("label", number, label)))
 
@@ -357,6 +358,7 @@ def test_record_with_a_message_file_posts_its_text_on_the_lines_after_the_owed_l
     module = importlib.import_module("veri.owed_ops")
     github, posted = module.github, []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     message = tmp_path / "message.txt"
@@ -396,6 +398,7 @@ def test_record_exits_2_with_one_stderr_line_when_gh_gives_no_answer_to_the_comm
         raise github.NoAnswer("", "HTTP 502")
 
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: None)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     for faked in ("gh_comment_post", "gh_issue_add_label"):
@@ -601,6 +604,7 @@ def test_record_given_the_operation_as_separate_unquoted_words_records_it_as_one
     module = importlib.import_module("veri.owed_ops")
     github, posted = module.github, []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     message = tmp_path / "message.txt"
@@ -977,6 +981,7 @@ def test_record_5553_whose_owed_comment_posts_but_whose_label_call_gets_no_answe
         raise github.NoAnswer("", "HTTP 502")
 
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append(number))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", no_answer)
 

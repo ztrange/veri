@@ -307,6 +307,7 @@ def test_5494_a_cloud_cleanups_refused_delete_of_branch_veri_runs_n_records_it_o
     writes = []
     github = importlib.import_module("veri.github")
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     refused = (1, "remote: Write access not permitted through this proxy\n")
@@ -323,6 +324,7 @@ def test_5600_a_cloud_cleanups_delete_of_branch_veri_runs_n_answered_remote_ref_
     writes = []
     github = importlib.import_module("veri.github")
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes.append(("comment", str(number), body.split("\n")[0])))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes.append(("label", str(number), label)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     gone = (1, "error: unable to delete 'refs/heads/veri-runs/11': remote ref does not exist\n")
