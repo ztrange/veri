@@ -129,6 +129,17 @@ def test_main_with_max_ends_with_a_closing_line_reached_before_the_deadline_and_
     assert (code, "".join(world.said)) == (0, "done 7 https://github.com/o/r/pull/9\n")
 
 
+def test_main_with_max_reports_in_a_later_call_the_closing_line_of_a_run_the_earlier_call_launched_that_ended_in_between(
+        dispatch):
+    earlier = FakeWorld({"queue": ["7"]}, *({"live": ["7"], "queue": []} for _ in range(3)))
+    assert dispatch.main(["--target", "1", "--max", "100"], world=earlier) == 3
+
+    later = FakeWorld(_tick([], gone=False), notified=earlier.notified_lines, logged=earlier.logged)
+    code = dispatch.main(["--target", "1", "--max", "100"], world=later)
+
+    assert (earlier.launched, code, "".join(later.said)) == (["7"], 0, "done 7 https://github.com/o/r/pull/9\n")
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})
