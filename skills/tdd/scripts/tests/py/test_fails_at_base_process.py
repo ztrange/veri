@@ -61,3 +61,18 @@ def test_5382_an_uncommitted_case_over_a_function_the_base_held_passes_there_and
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 1, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5382_more_than_two_arguments_exit_2_with_the_usage_line_and_run_no_case(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    marker = tmp_path / "ran"
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"tests/test_marks.py": "open(%r, 'w').close()\nassert False\n" % str(marker)})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_marks.py", "extra"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert (result.returncode, "usage: fails-at-base.sh" in result.stderr, marker.exists()) == (2, True, False), result.stderr
