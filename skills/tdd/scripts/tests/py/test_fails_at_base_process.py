@@ -106,3 +106,18 @@ def test_5382_a_branch_base_record_naming_no_commit_exits_2_naming_the_record_an
 
     named = "issue-7-branch-base" in result.stderr and "not-a-commit-0123" in result.stderr
     assert (result.returncode, named, marker.exists()) == (2, True, False), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5382_a_case_run_that_exits_127_exits_2_naming_the_exit_code_and_is_not_read_as_failing_at_the_base(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"tests/test_gone.py": "import os\nos._exit(127)\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    before = git(repo, "worktree", "list")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_gone.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert (result.returncode, "127" in result.stderr, git(repo, "worktree", "list")) == (2, True, before), result.stderr
