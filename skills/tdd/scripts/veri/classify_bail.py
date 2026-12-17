@@ -12,7 +12,7 @@ CATEGORIES = {
          "preflight-refused", "pr-ready-failed", "rerecord-failed", "go-red-probe-unresolvable",
          "route-unresolved", "near-duplicates-failed"), "system"),
     **dict.fromkeys(
-        ("revise-exhausted", "revise-impossible", "untestable-criterion", "rebase-unresolved",
+        ("revise-exhausted", "revise-impossible", "untestable-criterion", "criterion-already-met", "rebase-unresolved",
          "uncovered", "ci-red", "suite-red", "rebased-tip-red", "unreplaced-cases", "needs-user",
          "step-added-off-route",
          "fixture-owed", "missing-reroutes-exhausted", "repair-reroutes-exhausted", "graded-edit-outside-skill-edit",
