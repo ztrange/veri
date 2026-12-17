@@ -139,3 +139,21 @@ def test_5354_a_case_holding_and_and_reaches_the_red_repair_prompt_verbatim(bdp,
     text = rendered(bdp, ["red-repair", spec, "the step", "make test", case, str(report)]).decode()
 
     assert (case in text, "sh -c" in text) == (True, False)
+
+
+def test_5630_a_revise_prompt_excepts_each_whole_id_of_a_two_id_reroute_case_with_spaces(bdp, spec, tmp_path, monkeypatch):
+    import json
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"rejected\n")
+    first, second = "tests/a.test.js::an answer here", "tests/a.test.js::another title"
+    event = {"event": "reroute", "actor": "conductor", "step": "s", "kind": "red",
+             "case": shlex.quote(first) + " " + shlex.quote(second)}
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps(event) + "\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "42")
+
+    text = rendered(bdp, ["revise", "red", spec, "s", "make test", str(reason)]).decode()
+
+    expected = "--step s " + "--except " + shlex.quote(first) + " --except " + shlex.quote(second)
+    assert expected in text

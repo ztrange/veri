@@ -292,8 +292,9 @@ def render(parsed, chosen):
                             and e.get("kind") in ("red", "repair", "supersede") and e.get("case")]
             except OSError:
                 rerouted = []
+            ids = dict.fromkeys(w for field in rerouted for w in shlex.split(field))
             values["STEP_ARGUMENT"] = os.fsencode(" ".join(
-                [shlex.quote(step)] + ["--except " + shlex.quote(c) for c in dict.fromkeys(rerouted)]))
+                [shlex.quote(step)] + ["--except " + shlex.quote(c) for c in ids]))
         if ("RED_CASES" in splice(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE")) and chosen.replaces_red
                 and phase == "revise"):
             values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
