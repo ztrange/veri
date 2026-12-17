@@ -379,3 +379,12 @@ def test_published_redacts_a_system_volumes_data_path_like_its_users_path_4270(g
     monkeypatch.chdir(tmp_path)
 
     assert github.published("/System/Volumes/Data/Users/bob/q") == github.published("/Users/bob/q") == "<path>"
+
+
+def test_a_run_directory_inside_a_worktree_redacts_its_main_trees_path_to_repo_too(monkeypatch, tmp_path):
+    redaction = importlib.import_module("veri.redaction")
+    monkeypatch.setenv("HOME", "/Users/someone-else")
+    main = tmp_path / "main-clone"
+    run = main / ".tdd" / "wt" / "7"
+
+    assert redaction.redact_local("see %s/docs/a.md" % main, str(run)) == "see <repo>/docs/a.md"
