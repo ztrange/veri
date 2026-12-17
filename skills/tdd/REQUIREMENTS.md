@@ -1318,3 +1318,9 @@
 | PL280 | The `⟦guard-subject: <path>⟧` paragraph states the overlap rule: a guard-subject that is also its step's Red test file is never exempted, because `tests-frozen` records the Red's test file whole, so the plan puts that step's Red case in a different file, and verify-plan rejects a plan whose step names one file as both. | #1997's run bailed when its guard-subject was also its Red test file: the freeze discarded every Green that verify-green had passed (#2111). |
 | PL281 | A `⟦guard-subject: <path>⟧` path is the full repo-relative path, matched exactly: a directory or a glob exempts nothing. The case pinning the behaviour stays frozen, and any other unrecorded test file is still flagged. (The guard-subject paragraph, second and third sentences.) | PL63's claim, restated in its new unit: a loose path would exempt test files the step never meant to unfreeze. |
 | PL282 | Beside the interface-change paragraph, a change that supersedes existing frozen cases and whose proxy over the new interface would itself change pinned behaviour is planned as one step listing `⟦phases: beside, cover-new, dual-stub, migrate, contract-a, contract-b⟧`. The rule says this shape applies in place of `expand`, and is distinct from `⟦replaces-case⟧`. | PL65's claim without its site "in the planning rules", which no longer holds. |
+
+## skills/tdd/SCRIPTS.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| SC79 | The `owed-ops.sh` entry says `record` posts nothing when the issue already holds the same undrained `veri-owed:` line, so retrying a cleanup never repeats an owed operation. | Every retry of a cloud cleanup posted the same owed line again, and each copy was replayed and answered. |
