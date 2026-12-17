@@ -323,6 +323,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
 - `pinned-scripts.sh`: the directory of a run's pinned scripts.
 - `run_records`: a run's records (its journal lines, skill pin and timeout pin) carried on origin's `refs/veri/runs/<n>`, a commit on no branch.
+- `run_ref`: the ref a run's records travel on, `refs/veri/runs/<n>`, and reading a file from it; imports only `git`, so `metrics` reads the carried events without importing `run_records`.
 - `run_pins`: a run's per-issue pin files (skip-verify list, conductor model, launch environment, baseline full-tier mode) and the `.tdd/.gitignore` seed, written and read in one place.
 - `stop-reason.sh`: why a run stopped.
 - `stop-requested.sh`: whether a stop is requested.
@@ -418,6 +419,10 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 - `after_push()`: pushes the records of the issue the current branch `tdd/<n>-<slug>` names, replacing the ref; nothing on another branch; a failure is one stderr line, never raised.
 - `redact_local(text, run, also=())`: `redaction.redact_local`, re-exported: `text` with the same two layers applied line by line for the run at `run`, each path in `also` written `<repo>` too (a line still leaking after the first is `<redacted>` whole, the other lines kept); `pr_body` passes every PR body it writes through it, and `github.published` every comment body veri posts.
 - `read(issue, name, cwd, fetch=True)`: the text of `.tdd/<name>` in origin's ref, fetched into the clone at `cwd` under the same ref; `None` when origin, the ref or the file is missing. With `fetch` false the clone's ref is read as it stands, unfetched.
+
+## run_ref
+- `ref(issue)`: the ref's name, `refs/veri/runs/<issue>`; `run_records` re-exports it.
+- `read(issue, name, cwd, fetch=True)`: the text of `.tdd/<name>` in origin's ref, fetched into the clone at `cwd` under the same ref (and origin's branch `veri-runs/<issue>`, the later commit of the two read); `None` when origin, the ref or the file is missing, or the fetch ended at `VERI_GIT_NETWORK_TIMEOUT` (said in one stderr line). With `fetch` false the clone's ref is read as it stands, unfetched. `run_records.read` and `metrics` call it.
 
 ## run_end
 - `run_end(run_dir)`: `(ended, cause, standing mark)` for a run, from its events. With no standing mark and no live conductor, a re-posted Done still ends the run as `done`, its mark the latest `done` event: a `comment kind=done` after the last `resume` (no later `resume` or `step-added`), followed by a `ci-wait` stage whose last `stage-end` has status 0; with no `ci-wait` after it, or one pending or red, the run is not done (#4792). `standing_mark(events, ends=MARKS)`: the mark that ended the run, the last of `ends` no `resume` or `step-added` followed, `{}` when none stands; `MARKS`: the ending events, each to its cause.
