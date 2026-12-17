@@ -750,9 +750,14 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
    `.tdd/tests-frozen-<k>.record`, `<k>` the first 16 hex digits of the step text's SHA-256, never the text (too long, or holding `/`).
    On **`PASSES`** or **`HOLDS`** the criterion is **already satisfied**: neither goes to verify-red, whose verdict on a
    passing test can only be `REJECT`; both continue at the pin (`Read` `<base directory>/PIN.md`).
+   On `PASSES` of a step carrying neither `⟦replaces-case⟧` nor `⟦ci-repair⟧`, first run `$S/fails-at-base.sh <n> '<target-test-id>'`:
+   exit 0 (the case fails at the branch base) goes on to verify-pin below; exit 1 (it passes at the branch base too) goes on to
+   verify-pin only when the run's `.tdd/issue-<n>-already-met-accepted` record lists the step's ledger text (`vjudge` let the run continue),
+   and otherwise **bails** at once with cause `criterion-already-met`, a **process** failure whose reason names the step, the case id and the
+   branch base, with no verify-pin, no Green and no revise (`Read` `<base directory>/BAIL.md`); exit 2 **bails** (`Read` `<base directory>/BAIL.md`).
    On `HOLDS` first run `$S/holds-step.sh <n> <step-start-sha> <id>…` over the report's `COVERING_TESTS:` ids (split
    on ` | `, each one quoted shell word), the `HEAD` the Red leaf launched on as `<step-start-sha>`: exit 1 (a named case fails) starts the revise loop for red
-   (`Read` `<base directory>/REVISE.md`), exit 2 bails (`Read` `<base directory>/BAIL.md`). On its exit 0, or on `PASSES`,
+   (`Read` `<base directory>/REVISE.md`), exit 2 bails (`Read` `<base directory>/BAIL.md`). On its exit 0, or on `PASSES` once the check above lets it through,
    run verify-pin, `<id>…` being the `COVERING_TESTS:` ids on `HOLDS` (quoted as above), the `<target-test-id>` on `PASSES`:
    ```
    rm -f .tdd/verdict-pin.exit .tdd/verdict-pin.pid
