@@ -295,6 +295,7 @@ def test_in_a_cloud_session_a_refused_tag_push_is_recorded_owed_with_its_message
                   titles={"7": "Seven", "8": "Eight", "9": "Nine"}, push_fails={"v0.3"})
     github, posted = importlib.import_module("veri.github"), []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((number, body)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
 

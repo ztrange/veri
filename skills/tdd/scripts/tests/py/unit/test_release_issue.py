@@ -77,6 +77,7 @@ def test_a_cloud_sessions_refused_records_delete_is_recorded_owed_on_the_issue_n
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     monkeypatch.setattr(github, "gh_issue_remove_label", lambda *args: None)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push origin --delete refs/veri/runs/3284": (1, "", "remote: Write access not permitted through this proxy\n"),
@@ -550,6 +551,7 @@ def test_a_cloud_sessions_refused_branch_delete_is_recorded_owed_on_the_issue_an
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     monkeypatch.setattr(github, "gh_issue_remove_label", lambda *args: None)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     fake_processes.answers({
         "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
         "git push origin --delete refs/veri/runs/3284": (0, "", ""),

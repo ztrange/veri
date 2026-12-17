@@ -156,6 +156,7 @@ def test_issue_5553_a_cloud_cleanups_veri_runs_record_posted_but_unlabelled_says
 
     posted = []
     monkeypatch.setattr(common.owed_ops.github, "gh_comment_post", lambda *args: posted.append(args))
+    monkeypatch.setattr(common.owed_ops.github, "issue_comments", lambda number: [])
     monkeypatch.setattr(common.owed_ops.github, "gh_label_ensure", no_answer)
     said, run = _veri_runs_refused(monkeypatch, common.owed_ops.record)
     failed = []
