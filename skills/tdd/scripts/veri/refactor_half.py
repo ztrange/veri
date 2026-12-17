@@ -192,9 +192,7 @@ def finish(n, wt, step, values, settled):
     posted it, the `refactor` mark, the leftovers recorded, and the settled file."""
     if not values.get("posted"):
         tree_check(wt)
-    tree = fused.checked("6", "git", "rev-parse", "HEAD^{tree}", cwd=wt).strip()
-    fused.checked("6", fused.script("baseline-full-tier.sh"), "--record-green", n, tree, settled["fast_cmd"],
-                  settled.get("full_cmd", ""), cwd=wt)
+    fused.record_green("6", n, wt, settled["fast_cmd"], settled.get("full_cmd", ""))
     note = ".tdd/refactor-half-note.md"
     verdict_flags = values.get("verdict_flags", [])
     with open(os.path.join(wt, note), "w") as f:

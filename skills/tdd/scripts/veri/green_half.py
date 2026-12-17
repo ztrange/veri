@@ -205,9 +205,7 @@ def finish(n, wt, step, values, settled):
     fused.checked("3", "git", "add", "-A", cwd=wt)
     fused.checked("3", "git", "commit", "-m", "%s: %s (#%s)" % (kind(wt, n), fused_step.summary(step), n), cwd=wt)
     green_sha = fused.checked("3", "git", "rev-parse", "HEAD", cwd=wt).strip()
-    tree = fused.checked("3", "git", "rev-parse", "HEAD^{tree}", cwd=wt).strip()
-    fused.checked("3", fused.script("baseline-full-tier.sh"), "--record-green", n, tree, settled["fast_cmd"],
-                  settled.get("full_cmd", ""), cwd=wt)
+    fused.record_green("3", n, wt, settled["fast_cmd"], settled.get("full_cmd", ""))
     fused.checked("3", fused.script("push-branch.sh"), cwd=wt)
     pr_body(n, wt, step)
     code, said, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)

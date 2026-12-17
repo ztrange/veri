@@ -75,6 +75,12 @@ def checked(where, name, *args, ok=(0,), **kw):
     return out
 
 
+def record_green(where, n, wt, fast, full):
+    """Record the green baseline for HEAD's tree, raising Stop at <where> on a failure."""
+    tree = checked(where, "git", "rev-parse", "HEAD^{tree}", cwd=wt).strip()
+    checked(where, script("baseline-full-tier.sh"), "--record-green", n, tree, fast, full, cwd=wt)
+
+
 def stopped(stop):
     """Print the `stopped at <where> <what>` last line; the exit code: the inner code when neither 0 nor 3, else 1."""
     sys.stdout.write("stopped at %s %s\n" % (stop.where, stop.what))
