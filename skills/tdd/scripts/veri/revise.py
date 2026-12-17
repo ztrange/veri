@@ -154,8 +154,11 @@ SHA = re.compile(r"^[0-9a-f]{7,40}$")
 def spent(wt, step, phase):
     """The attempts already spent on <phase> in the open step: the conductor's `revise` marks naming both."""
     marks = 0
-    for e in event_log.events(wt, "revise", "step-added", skip_unreadable=True):
-        if e.get("event") == "step-added":
+    for e in event_log.events(wt, "revise", "step-added", "replanned", skip_unreadable=True):
+        if e.get("event") == "replanned":
+            if e.get("verdict") == "pass" and ledger.same_step(e.get("step", ""), step):
+                marks = 0
+        elif e.get("event") == "step-added":
             if e.get("actor") == "add-ledger-step" and ledger.same_step(e.get("step", "").removeprefix("- [ ] "), step):
                 marks = 0
         elif (e.get("actor") == "conductor" and e.get("phase") == phase

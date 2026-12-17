@@ -1686,3 +1686,18 @@ def test_4860_red_refactor_and_diff_re_verifies_run_no_tier_through_timed_test_r
                                                                      "verdict-diff"]
     assert [name for fake in (red, refactor, diff) for name in fake.names()
             if name in ("timed-test-run.sh", "affected-suites.sh")] == []
+
+
+def test_5639_revise_marks_before_a_passing_replanned_event_naming_the_step_do_not_count_but_a_later_mark_does(tmp_path):
+    module = importlib.import_module("veri.revise")
+    (tmp_path / ".tdd").mkdir()
+    log = tmp_path / ".tdd" / "events.jsonl"
+    mark = {"event": "revise", "actor": "conductor", "step": STEP, "phase": "green", "attempt": "1", "budget": "2"}
+    replanned = {"event": "replanned", "verdict": "pass", "step": STEP}
+    log.write_text("".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), replanned)))
+
+    assert module.spent(str(tmp_path), STEP, "green") == 0
+
+    with log.open("a") as f:
+        f.write(json.dumps(dict(mark, attempt="1")) + "\n")
+    assert module.spent(str(tmp_path), STEP, "green") == 1
