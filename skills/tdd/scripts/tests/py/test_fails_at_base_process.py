@@ -28,3 +28,20 @@ def test_5382_a_case_over_a_function_added_after_the_base_fails_there_and_one_ov
 
     assert (added.returncode, held.returncode) == (0, 1), added.stderr + held.stderr
     assert git(repo, "worktree", "list") == before
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5382_a_case_importing_a_module_first_added_after_the_base_fails_there(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"fresh.py": "def made():\n    return 3\n",
+                               "tests/test_fresh.py": "import fresh\nassert fresh.made() == 3\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    before = git(repo, "worktree", "list")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_fresh.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
+    assert git(repo, "worktree", "list") == before
