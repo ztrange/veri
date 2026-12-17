@@ -1,0 +1,2 @@
+### reroute.sh, when verify-red rejects the rerouted red of that two-id `supersede` answer, writes red-half's rejected record with a `cases` list of exactly the two whole ids, never one entry per word; an in-process unit case in `skills/tdd/scripts/tests/py/unit/` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the two `test_5630_…` cases in `test_reroute.py` both start with the same three lines (`import shlex`, the `ids` list, the `said = "supersede " + …` line). A shared helper or fixture could hold them. Only a test file changes, so I did not apply it.
