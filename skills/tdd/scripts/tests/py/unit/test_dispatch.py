@@ -140,6 +140,15 @@ def test_main_with_max_reports_in_a_later_call_the_closing_line_of_a_run_the_ear
     assert (earlier.launched, code, "".join(later.said)) == (["7"], 0, "done 7 https://github.com/o/r/pull/9\n")
 
 
+@pytest.mark.parametrize("bad", [["0"], ["-5"], ["1.5"], ["abc"], []], ids=["zero", "negative", "fraction", "word", "missing"])
+def test_main_with_max_not_a_whole_number_above_zero_exits_2_before_any_launch_with_the_usage_line(dispatch, bad):
+    world = FakeWorld({"live": [], "queue": ["12"]})
+
+    code = dispatch.main(["--target", "1", "--max", *bad], world=world)
+
+    assert (code, world.said, world.complained, world.launched) == (2, [], [_USAGE_LINE], [])
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})

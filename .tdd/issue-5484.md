@@ -3,7 +3,7 @@
 - [x] `dispatch.sh --target <N> --max <seconds>` exits 3 printing nothing on stdout or stderr once `<seconds>` pass with no closing line, leaving every conductor it launched running (none signalled or stopped); small in-process cases through `dispatch.main` with a fake world and clock, and `dispatch.USAGE` left unchanged, since `test_dispatch.py` pins it verbatim ⟦criterion 1⟧
 - [x] With `--max <seconds>`, a closing line reached before the deadline ends the call with that line and its usual exit code (`done <n> <pr-url>`, exit 0), not with the bounded exit 3 ⟦criterion 1⟧
 - [x] A `--max` call that follows one which exited 3 at its deadline picks up from `.tdd/` state: a run the earlier call launched that ended in between is reported by the later call with its closing line (`done <n> <pr-url>`), as one unbroken call would report it ⟦criterion 1⟧
-- [ ] `--max` followed by a value that is not a whole number > 0 (`0`, `-5`, `1.5`, `abc`, or no value at all) exits 2 before any launch or queue read, the unchanged usage line on stderr ⟦criterion 2⟧
+- [x] `--max` followed by a value that is not a whole number > 0 (`0`, `-5`, `1.5`, `abc`, or no value at all) exits 2 before any launch or queue read, the unchanged usage line on stderr ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] `--max <seconds>` with no `--target` takes N from the role state file's last `n=` line, re-read each poll as a call with no argument does ⟦criterion 2⟧
 - [ ] `--max <seconds>` with no `--target` launches in the order the role state file's override lines give, each named issue pulled to the front ⟦criterion 2⟧
 - [ ] `--max <seconds>` with no `--target` and an unreadable role state file exits 2 naming that file on stderr before any launch, as a call with no argument does ⟦criterion 2⟧
