@@ -325,6 +325,26 @@ def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and
     assert (code, tags) == (0, ["git -C /wt tag -a v0.8 -m the capability %s" % MERGE_SHA])
 
 
+def test_5636_queued_merge_cuts_the_tag_after_one_origin_holds_that_the_clone_lacks_until_a_fetch_tags(fake_processes, run_cli):
+    def fetched_world(answer):
+        state = {"fetched": False}
+
+        def wrapped(line, **kwargs):
+            if "fetch --tags origin" in line:
+                state["fetched"] = True
+            if "tag --sort=-v:refname" in line:
+                return 0, ("v0.7\nv0.6\n" if state["fetched"] else "v0.6\n"), ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(fetched_world, tags="v0.6\n")
+
+    code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "graphql"})
+
+    tags = [c for c in calls if " tag -a " in c]
+    assert (code, tags) == (0, ["git -C /wt tag -a v0.8 -m the capability %s" % MERGE_SHA])
+
+
 def test_2372_queued_merge_whose_worktree_lacks_a_commit_on_origin_branch_exits_2_naming_it_and_pushes_nothing(fake_processes, run_cli):
     calls = scenario(fake_processes, diverged=True)
 

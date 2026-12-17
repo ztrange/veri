@@ -45,6 +45,7 @@ def _tag(worktree, message, pull, pr):
     target = _merge_commit(worktree, pull, pr)
     if not target:
         return False
+    common.network_git(worktree, "fetch", "--tags", "origin")
     tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split() + stack_tag._undrained_tags(common.repo(pr))
     name = stack_tag._next(sorted(tags, reverse=True, key=stack_tag._version))
     if name is None:
