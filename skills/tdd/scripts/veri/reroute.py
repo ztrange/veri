@@ -5,6 +5,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import contextlib
 import json
 import os
+import shlex
 import shutil
 import sys
 from typing import NamedTuple
@@ -259,13 +260,13 @@ def launch(step_at, settled, route):
     leaf = "develop-" + phase
     fast = settled["fast_cmd"]
     fused.checked("launch", fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
-                  *prompt(kind, rest.split(), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
+                  *prompt(kind, shlex.split(rest), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
     if kind in ("red", "repair"):
         fused.checked("launch", fused.script("restore-production.sh"), red["test_path"],
-                      *dict.fromkeys(case.partition("::")[0] for case in rest.split()), cwd=wt)
+                      *dict.fromkeys(case.partition("::")[0] for case in shlex.split(rest)), cwd=wt)
     fused.launch("launch", wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/%s.out" % leaf, err=".tdd/%s.err" % leaf)
-    values = {"step": step, "kind": kind, "cases": rest.split(), "report": report, "own": own,
+    values = {"step": step, "kind": kind, "cases": shlex.split(rest), "report": report, "own": own,
               "own_path": red["test_path"], "leaf": leaf}
     fused.save_wait(wt, n, NAME, leaf, values)
     return leaf, values

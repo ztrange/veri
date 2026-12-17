@@ -752,3 +752,19 @@ def test_5630_a_supersede_answer_naming_two_quoted_ids_with_spaces_writes_a_rero
     field = fake.call("event.sh")[1][2]
     assert field.startswith("case=")
     assert shlex.split(field[len("case="):]) == ids
+
+
+def test_5630_a_verify_red_reject_of_a_two_id_supersede_answer_writes_red_halfs_rejected_record_of_two_whole_cases(
+        reroute):
+    import shlex
+    ids = ["tests/test_c.js::it answers the call", "tests/test_c.js::it hangs up when done"]
+    said = "supersede " + " ".join(shlex.quote(i) for i in ids)
+    route = {("wrong-test-route.sh", None): (0, said + "\n")}
+    rerouted = "TEST_PATH: tests/test_c.js\nTARGET_TEST: %s\nAGAINST_UNMODIFIED: FAILS\n" % ids[0]
+    reroute(answers={**route, ("wait-leaf.sh", "develop-red-supersede"): (3, "")})
+    code, out, err, fake = reroute(answers={("wait-leaf.sh", "verdict-red"): (1, "")},
+                                   files={"develop-red-supersede.out": rerouted})
+
+    assert (code, out.splitlines()[-1]) == (1, "route=revise phase=red"), out + err
+    record = json.loads((reroute.wt / ".tdd" / "issue-12-red-half-rejected-wait").read_text())
+    assert record["values"]["cases"] == ids
