@@ -6,4 +6,4 @@
 - [x] `owed_ops.record` called for a different operation than the one the issue already holds as an undrained trusted `veri-owed:` line posts its own `veri-owed: <operation>` comment and returns 0 ⟦criterion 2⟧
 - [x] `owed_ops.record` called for an operation the issue holds only as a `veri-owed:` line from an untrusted author posts its `veri-owed: <operation>` comment and returns 0 ⟦criterion 1⟧
 - [x] `owed_ops.record` called for an operation whose earlier trusted `veri-owed:` line was answered by a later `veri-owed-done: <operation>` comment posts a new `veri-owed: <operation>` comment and returns 0 ⟦criterion 2⟧
-- [ ] The `owed-ops.sh` entry of `skills/tdd/SCRIPTS.md` says `record` posts nothing when the issue already holds the same undrained `veri-owed:` line, so retrying a cleanup never repeats an owed operation ⟦skill-edit⟧
+- [x] The `owed-ops.sh` entry of `skills/tdd/SCRIPTS.md` says `record` posts nothing when the issue already holds the same undrained `veri-owed:` line, so retrying a cleanup never repeats an owed operation ⟦skill-edit⟧
