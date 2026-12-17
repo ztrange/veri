@@ -2,6 +2,7 @@
 import hashlib
 import importlib
 import os
+import shlex
 
 import pytest
 
@@ -3324,8 +3325,8 @@ def test_main_3367_prints_supersede_with_the_file_of_each_of_two_js_ts_titles_a_
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "foo.test.ts::foo accepts a name"], cwd=tmp_path)
 
-    assert (code, stdout, stderr) == (
-        0, "supersede foo.test.ts::rejects an empty name foo.test.ts::rejects a long name\n", "")
+    assert (code, shlex.split(stdout), stderr) == (
+        0, ["supersede", "foo.test.ts::rejects an empty name", "foo.test.ts::rejects a long name"], "")
 
 
 def test_main_3543_prints_repair_for_a_wrong_test_backticking_a_defined_other_case_beside_backticked_non_case_values(
@@ -4142,8 +4143,8 @@ def test_main_5471_prints_supersede_for_two_describe_then_separator_then_title_l
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
-    assert (code, stdout) == (
-        0, "supersede store.test.ts::reads every item store.test.ts::reads one item\n")
+    assert (code, shlex.split(stdout)) == (
+        0, ["supersede", "store.test.ts::reads every item", "store.test.ts::reads one item"])
 
 
 def test_main_5471_prints_red_for_a_nested_describe_separator_then_double_quoted_title_line(
@@ -4206,3 +4207,27 @@ def test_main_5631_still_exits_2_for_a_describe_greater_than_title_line_whose_ti
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
     assert (code, stdout) == (2, "")
+
+
+def test_main_5630_prints_each_superseded_title_with_spaces_as_one_shell_quoted_word(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    (tmp_path / "cart.test.js").write_text(
+        "describe('cart', () => {\n"
+        "  it('an empty cart answers zero', () => {});\n"
+        "  it('a full cart answers the sum', () => {});\n"
+        "  it('own new case', () => {});\n"
+        "});\n")
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_STEP", "cart totals, two superseded titles with spaces")
+    report = tmp_path / "green-report.txt"
+    report.write_text(
+        "SUITE: make test\n"
+        'SUPERSEDED: "an empty cart answers zero"\n'
+        'SUPERSEDED: "a full cart answers the sum"\n')
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "cart.test.js::own new case"], cwd=tmp_path)
+
+    assert (code, shlex.split(stdout)) == (
+        0, ["supersede", "cart.test.js::an empty cart answers zero", "cart.test.js::a full cart answers the sum"])

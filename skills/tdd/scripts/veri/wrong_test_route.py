@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
+import shlex
 import sys
 
 import entry
@@ -240,7 +241,8 @@ def _supersede(report, own_id, older, recorded):
             entry.write(sys.stderr, "a superseded case is defined in no test file or in several: %s"
                   % " ".join(c for f, c in zip(where, older, strict=True) if f is None))
             return 2
-        entry.write(sys.stdout, "supersede " + " ".join(_file_case(f, c) for f, c in zip(where, older, strict=True)))
+        ids = (shlex.quote(_file_case(f, c)) for f, c in zip(where, older, strict=True))
+        entry.write(sys.stdout, "supersede " + " ".join(ids))
     return 0
 
 
