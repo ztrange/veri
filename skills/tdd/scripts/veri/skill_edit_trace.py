@@ -51,14 +51,11 @@ def well_formed(words):
 
 def trace_misses(rows, sentences, text):
     """(asked claim ids more than one claim-word line names, well-formed or not; asked claim ids no well-formed line
-    answers; words a claim-word line names as its id, well-formed or not, that were never asked) in the trace answer
-    `text`, each id named once."""
+    answers) in the trace answer `text`, each id named once."""
     wanted = wanted_claims(rows, sentences)
     lines = list(map(str.split, trace_lines(text)))
-    named = [words[1] for words in lines if words[1:]]
     ids = [words[1] for words in lines if well_formed(words)]
     verdicts = [(words[1], words[0]) for words in lines if words[1:]]
     return (list(dict.fromkeys(claim_id for claim_id, verb in verdicts
                                if claim_id in wanted and any(i == claim_id and v != verb for i, v in verdicts))),
-            [claim_id for claim_id in wanted if claim_id not in ids],
-            list(dict.fromkeys(claim_id for claim_id in named if claim_id not in wanted)))
+            [claim_id for claim_id in wanted if claim_id not in ids])

@@ -93,24 +93,18 @@ def _trace_prompt(request):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
-def _trace(unit, rows, sentences, misses=((), (), ())):
+def _trace(unit, rows, sentences, misses=((), ())):
     name = "verify-trace-rows"
     stem = TDD_DIR + "/" + name
     prompt = stem + ".prompt"
     os.makedirs(TDD_DIR, exist_ok=True)
     with open(prompt, "w") as f:
         f.write(_trace_prompt(TraceRequest(unit, rows, sentences)))
-        repeated, missing, unknown = misses
+        repeated, missing = misses
         for claim_id in repeated:
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
         for claim_id in missing:
             f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
-        asked_not = [[claim_id] for claim_id in unknown]
-        answered_lines = skill_edit_trace.trace_answer(_answer_text()) if unknown else []
-        for line in [line for line, verb in answered_lines if verb.split()[1:2] in asked_not]:
-            f.write("\n\nYour last answer held the line `%s`, which answers no claim this prompt asked: answer only"
-                    " the claims listed, exactly one line each, shaped `TRACED <id> <file>:<line>`,"
-                    " `UNTRACED <id> <why>` or `NOT-CODE <id>`." % line)
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
     lines = skill_edit_trace.trace_lines(_answer_text())
@@ -192,7 +186,7 @@ def _traced(request):
         event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
         answer = _trace(*request, _trace_misses(request.rows, request.sentences))
     if answer is None:
-        kinds = ("answered with two verdicts", "no line", "never asked")
+        kinds = ("answered with two verdicts", "no line")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
                         for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences),
                                              strict=True) if ids)
