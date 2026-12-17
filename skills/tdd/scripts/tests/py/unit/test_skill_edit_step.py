@@ -21,11 +21,11 @@ def _git_ok(cmd, **kw):
 def skill_edit(tmp_path, monkeypatch):
     """A factory: chdir into tmp_path, write the tree (unit.md, REQUIREMENTS.md, issue.md: `unit`, `listing`,
     `issue`, each None to write no such file), and, unless `stubbed=False`, install the four stubs every run
-    of the step needs: `_grade` (`grade`: a (code, text) answered every time, a list of them answered in order,
+    of the step needs: `grade_prose.grade_unit` (`grade`: a (code, text) answered every time, a list of them answered in order,
     or a callable), `_author` (`author`: an exit code or a callable), `event.append_at`, and a fake `subprocess`
     whose `run` (`run`: a callable, default answering 0 with "abc1234\\n") stands in for git. `author=None` or
     `run=None` leaves that one unstubbed, for a case that fakes `leaf.launch` or uses `fake_processes`, and
-    `grade=None` leaves `_grade` unstubbed, for a case that grades through `fake_processes`;
+    `grade=None` leaves grading unstubbed, for a case that grades through `fake_processes`;
     `guard`, when given, replaces `skill_edit_guard.offending`. Every case, `stubbed=False` included, gets a
     verify-trace-rows leaf, faked at `fused.launch` and `fused.call`, answering TRACED for every claim, but
     for the claims `case.untraced` names (a list of {claim id: reason} dicts, one per launch, the last repeating);
@@ -66,7 +66,12 @@ def skill_edit(tmp_path, monkeypatch):
         else:
             answer = grade
         if grade is not None:
-            monkeypatch.setattr(skill_edit_step, "_grade", lambda *a: case.graded.append(a) or answer(*a))
+            def grade_unit(*a):
+                case.graded.append(a)
+                code, out = answer(*a)
+                return types.SimpleNamespace(code=code, out=out)
+
+            monkeypatch.setattr(skill_edit_step.grade_prose, "grade_unit", grade_unit)
         if author is not None:
             launch = author if callable(author) else (lambda *a: author)
             monkeypatch.setattr(skill_edit_step, "_author", lambda *a: case.launched.append(a) or launch(*a))
