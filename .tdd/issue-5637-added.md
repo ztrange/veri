@@ -2,3 +2,4 @@
 - [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_graded_set.py — test_every_graded_unit_is_in_the_procedure_set ⟦suite-repair⟧ ⟦criterion 1⟧
 - [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_graded_set.py ⟦suite-repair⟧ ⟦criterion 1⟧
 - [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_graded_set.py ⟦suite-repair⟧ ⟦criterion 1⟧
+- [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_graded_set.py ⟦suite-repair⟧ ⟦criterion 1⟧
