@@ -31,7 +31,9 @@ returns one line. For CI that is `$S/wait-ci.sh <pr-url> [slice] [total]`, calle
 3. For a command you started, `$S/detach-command.sh wait <name> [max]`, called again on exit 3.
 No agent sleeps and re-checks. The one blocking watch for operator sessions over conductors, launches and merges is
 `$S/dispatch.sh`: it runs as one background command, never under a Monitor and never a
-hand-written script, and each line it prints is the event.
+hand-written script, and each line it prints is the event. The exception is a session with
+`CLAUDE_CODE_REMOTE=true`, which stops background processes after its turn ends: there
+`dispatch.sh --max 540` runs in the foreground and is called again on an exit 3 that printed nothing.
 
 **Speak only when it matters (P4).** Every turn shows something, because a turn with no
 text makes the harness ask for visible output, and answering that with prose is how narration
