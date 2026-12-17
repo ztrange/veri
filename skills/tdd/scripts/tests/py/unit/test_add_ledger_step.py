@@ -1705,3 +1705,14 @@ def test_5472_instead_of_with_the_same_text_leaves_the_inserted_step_a_fresh_gre
 
     assert code == 0
     assert revise.spent(str(tmp_path), "b two ⟦added⟧ ⟦criterion 2⟧", "green") == 0
+
+
+def test_5609_a_diff_checked_branch_repair_text_after_an_anchor_with_no_criterion_tag_exits_0_inserting_it_with_none(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_bytes("# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [x] regrade `skills/x/SKILL.md` ⟦skill-edit⟧\n".encode())
+    text = "fix what verify-branch rejected: x ⟦diff-checked⟧ ⟦branch-repair⟧"
+
+    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "regrade", text])
+    inserted = [row for row in ledger.read_text().split("\n") if "branch-repair" in row]
+
+    assert (code, len(inserted), any("⟦criterion" in row for row in inserted)) == (0, 1, False), err
