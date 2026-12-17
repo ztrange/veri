@@ -2764,7 +2764,6 @@ def test_4918_a_regrade_step_diff_step_appends_on_prose_the_repair_left_owing_re
     tick."""
     grade_prose = importlib.import_module("veri.grade_prose")
     add_ledger_step = importlib.import_module("veri.add_ledger_step")
-    diff_step = importlib.import_module("veri.diff_step")
     ledger = importlib.import_module("veri.ledger")
     half = importlib.import_module("veri.skill_edit_half")
 
