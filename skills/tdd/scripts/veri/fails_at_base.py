@@ -1,0 +1,71 @@
+"""fails-at-base.sh: whether a case fails with the production files at the run's recorded branch base (PRD 050.3b)."""
+if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import case_reader
+import entry
+
+USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
+DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "detect-test-command.sh")
+
+
+def git(*args, cwd=None):
+    return subprocess.run(("git",) + args, cwd=cwd, capture_output=True)
+
+
+def as_at_base(wt, base, listed):
+    """Each non-test file of <listed> as it is at <base> in <wt>, removed when <base> lacks it."""
+    for path in listed:
+        if case_reader.is_test_path(path):
+            continue
+        target = os.path.join(wt, path)
+        shown = git("show", "%s:%s" % (base, path), cwd=wt)
+        if shown.returncode == 0:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "wb") as f:
+                f.write(shown.stdout)
+        elif os.path.lexists(target):
+            os.remove(target)
+
+
+def main(argv):
+    if len(argv) != 2:
+        return entry.refuse(usage=USAGE)
+    n, case = argv
+    top = git("rev-parse", "--show-toplevel").stdout.decode().strip()
+    try:
+        with open(os.path.join(top, ".tdd", "issue-%s-branch-base" % n), encoding="utf-8") as f:
+            base = f.read().strip()
+    except OSError:
+        return entry.refuse("fails-at-base: no .tdd/issue-%s-branch-base record" % n)
+    if not base or git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
+        return entry.refuse("fails-at-base: the branch base '%s' names no commit" % base)
+    listed = git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
+    detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
+    if detected.returncode != 0:
+        return entry.refuse("fails-at-base: detect-test-command.sh --tier one test file exit %d" % detected.returncode)
+    scratch = tempfile.mkdtemp(prefix="fails-at-base-")
+    wt = os.path.join(scratch, "wt")
+    try:
+        if git("worktree", "add", "--detach", wt, "HEAD", cwd=top).returncode != 0:
+            return entry.refuse("fails-at-base: git worktree add failed")
+        as_at_base(wt, base, [p for p in listed if p])
+        code = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    finally:
+        git("worktree", "remove", "--force", wt, cwd=top)
+        git("worktree", "prune", cwd=top)
+        shutil.rmtree(scratch, ignore_errors=True)
+    if code == 0:
+        return 1
+    if 1 <= code <= 125:
+        return 0
+    return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
+
+
+if __name__ == "__main__":
+    entry.run(main, sys.argv[1:])

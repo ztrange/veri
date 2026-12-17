@@ -1,0 +1,30 @@
+"""Cases for fails-at-base.sh (PRD 050.3b D12) that drive a real git repository."""
+import subprocess
+
+import pytest
+
+from conftest import SCRIPTS
+from repo_builder import commit_all, git, new_repo
+
+CLAUDE = "veri: one test file: PYTHONPATH=. python3 \"$1\"\n"
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5382_a_case_over_a_function_added_after_the_base_fails_there_and_one_over_an_old_function_does_not(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"calc.py": "def old():\n    return 1\n\n\ndef new():\n    return 2\n",
+                               "tests/test_new.py": "import calc\nassert calc.new() == 2\n",
+                               "tests/test_old.py": "import calc\nassert calc.old() == 1\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    before = git(repo, "worktree", "list")
+
+    def run(case):
+        return subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", case], cwd=repo, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=60)
+
+    added, held = run("tests/test_new.py"), run("tests/test_old.py")
+
+    assert (added.returncode, held.returncode) == (0, 1), added.stderr + held.stderr
+    assert git(repo, "worktree", "list") == before
