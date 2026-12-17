@@ -110,6 +110,16 @@ def test_main_with_fewer_live_conductors_than_target_launches_the_first_queued_i
     assert (world.launched, world.waits, code, "".join(world.said)) == (["12"], 1, None, "")
 
 
+def test_main_with_max_exits_3_printing_nothing_once_that_many_seconds_pass_with_no_closing_line_and_launches_and_signals_nothing(
+        dispatch):
+    steady = {"live": ["5"], "queue": ["12"]}
+    world = FakeWorld(steady, steady, steady, steady, steady)
+
+    code = dispatch.main(["--target", "1", "--max", "100"], world=world)
+
+    assert (code, "".join(world.said), "".join(world.complained), world.launched) == (3, "", "", [])
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})
