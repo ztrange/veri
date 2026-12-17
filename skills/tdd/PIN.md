@@ -5,8 +5,11 @@ behaviour exists, and the step is an **outcome**, not a failure. Such an already
 takes one of two forms. Either the Red leaf names the existing tests that cover the criterion
 (`AGAINST_UNMODIFIED: HOLDS`, with `COVERING_TESTS: <id> | <id>…`, the ids separated by ` | `) and writes nothing, or no existing
 test covers it and the leaf adds one test that passes against the unmodified code
-(`AGAINST_UNMODIFIED: PASSES`). Neither owes a fail-at-base or a mutation: the test is never
-shown to fail on any earlier commit, and no production code is broken to watch it go red. You reach this section from
+(`AGAINST_UNMODIFIED: PASSES`). `HOLDS` owes no fail-at-base. A plain step's `PASSES` test reaches
+verify-pin only after `$S/fails-at-base.sh` showed it failing at the branch base; a test that passes
+there bails `criterion-already-met`, unless the run's `.tdd/issue-<n>-already-met-accepted` record lists
+the step because `vjudge` let the run continue. Neither form owes a mutation: no production code is
+broken to watch the test go red. You reach this section from
 Red, which ran `$S/holds-step.sh` on `HOLDS` and then `$S/verify.sh pin …` in place of verify-red, with the
 `COVERING_TESTS:` ids on `HOLDS` and the step's `TARGET_TEST` on `PASSES`. The verify-pin verdict replaces the
 `### 🔴 Red` / `### 🔎 verify-red` comment pair, the comments `$S/comment.sh <n> red` and
