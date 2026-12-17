@@ -102,11 +102,23 @@ def _drain(number, mover):
     return failed
 
 
+def _held(issue, operation):
+    held = False
+    for comment in github.issue_comments(issue):
+        line = (comment.get("body") or "").split("\n")[0]
+        if line == "veri-owed: %s" % operation and github.trusted_comment(comment):
+            held = True
+        elif line == "veri-owed-done: %s" % operation and github.trusted_comment(comment):
+            held = False
+    return held
+
+
 def record(issue, operation, message=""):
     if not WELL_FORMED.match(operation):
         sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
         return 2
-    github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
+    if not _held(issue, operation):
+        github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
     try:
         github.gh_label_ensure(LABEL)
         github.gh_issue_add_label(issue, LABEL)

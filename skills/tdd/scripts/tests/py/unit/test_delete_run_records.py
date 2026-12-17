@@ -35,6 +35,7 @@ def test_a_cloud_sessions_run_records_delete_the_proxy_refuses_is_recorded_owed_
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     module = importlib.import_module("veri.delete_run_records")
 
     code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
@@ -58,6 +59,7 @@ def test_outside_a_cloud_session_a_refused_run_records_delete_records_nothing_ow
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     module = importlib.import_module("veri.delete_run_records")
 
     code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
@@ -74,6 +76,7 @@ def test_a_cloud_sessions_run_records_delete_origin_accepts_records_nothing_owed
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     module = importlib.import_module("veri.delete_run_records")
 
     code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
@@ -90,6 +93,7 @@ def test_a_branch_that_is_not_a_runs_tdd_branch_attempts_no_delete_records_nothi
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append((str(number), body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((str(number), label)))
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
     module = importlib.import_module("veri.delete_run_records")
 
     code, out, err = run_cli(module, ["/wt", "feature/not-a-run"])
