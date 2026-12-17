@@ -21,7 +21,7 @@ def metrics():
 @pytest.fixture(autouse=True)
 def no_records_on_origin(monkeypatch):
     """origin carries no refs/veri/runs/<n>: the fallback read answers None and starts no git."""
-    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd: None)
+    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd, fetch=True: None)
 
 
 @pytest.fixture

@@ -266,7 +266,7 @@ def test_an_ip_form_host_is_never_split_so_metrics_over_the_carried_records_equa
         tmp_path, monkeypatch, run_records):
     home, run, temp = _an_account(tmp_path, monkeypatch, host="192.168.68.55")
     metrics = importlib.import_module("veri.metrics")
-    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd: None)
+    monkeypatch.setattr(importlib.import_module("veri.run_ref"), "read", lambda issue, name, cwd, fetch=True: None)
     mark = {"issue": "7", "actor": "developer", "phase": "green", "step": "s", "attempt": "1"}
     events = [dict(mark, actor="conductor", attempt="", ts=1000, event="step-start"),
               dict(mark, ts=1010, event="launch", name="develop-green"),
