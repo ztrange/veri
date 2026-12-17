@@ -745,7 +745,16 @@ def test_5586_a_verify_refactor_reject_records_no_green_tree_so_baseline_full_ti
 
 def test_5632_a_plan_commit_over_the_green_tick_does_not_move_the_refactor_span_start(tidy):
     plan_sha = "p" * 40
-    code, out, err, fake = tidy(fake=Fake(last_ledger_commit=plan_sha))
+    record = tidy.wt / ".tdd" / "issue-12-green-half"
+    record.write_text("step=%s\ngreen_sha=%s\ntest_path=tests/test_a.py\n" % (STEP, "e" * 40))
+    code, out, err, fake = tidy(fake=Fake(last_ledger_commit=plan_sha),
+                                answers={("wait-leaf.sh", "develop-refactor"): (3, "")})
 
     spans = [c[1][-1] for c in fake.calls if c[0] == "git" and c[1][:2] == ("log", "--format=%s")]
     assert spans == [GREEN_SHA + "..HEAD"], err
+    assert record.read_text() == GREEN_HALF % STEP
+    events = [json.loads(line) for line in (tidy.wt / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["stage"], e["key"], e["old"], e["new"]) for e in events if e["event"] == "record-refreshed"] == [
+        ("refactor-half", "green_sha", "e" * 40, GREEN_SHA)]
+    assert fake.call("refactor-touched.sh")[1] == (GREEN_SHA,)
+    assert fake.call("near-duplicates.sh")[1] == (GREEN_SHA,)
