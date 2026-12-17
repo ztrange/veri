@@ -796,3 +796,15 @@ def test_5630_a_two_id_supersede_answer_re_records_with_each_ids_test_file_and_n
 
     args = fake.call("tests-frozen.sh", "record")[1]
     assert set(args[args.index("--red-case") + 2:]) == {"tests/test_a.py", "tests/test_c.js"}, out + err
+
+
+def test_5630_a_repair_answer_with_quoted_ids_with_spaces_restores_production_with_each_ids_test_file_and_no_title_word(
+        reroute):
+    import shlex
+    ids = ["tests/test_b.js::it answers the call", "tests/test_c.js::it hangs up when done"]
+    said = "repair " + " ".join(shlex.quote(i) for i in ids)
+    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (0, said + "\n"),
+                                            ("wait-leaf.sh", None): (3, "")})
+
+    args = fake.call("restore-production.sh")[1]
+    assert set(args[1:]) == {"tests/test_b.js", "tests/test_c.js"}, out + err
