@@ -5,7 +5,7 @@
 - [x] A `--max` call that follows one which exited 3 at its deadline picks up from `.tdd/` state: a run the earlier call launched that ended in between is reported by the later call with its closing line (`done <n> <pr-url>`), as one unbroken call would report it ⟦criterion 1⟧
 - [x] `--max` followed by a value that is not a whole number > 0 (`0`, `-5`, `1.5`, `abc`, or no value at all) exits 2 before any launch or queue read, the unchanged usage line on stderr ⟦criterion 2⟧
 - [x] `--max <seconds>` with no `--target` takes N from the role state file's last `n=` line, re-read each poll as a call with no argument does ⟦criterion 2⟧
-- [ ] `--max <seconds>` with no `--target` launches in the order the role state file's override lines give, each named issue pulled to the front ⟦criterion 2⟧
+- [x] `--max <seconds>` with no `--target` launches in the order the role state file's override lines give, each named issue pulled to the front ⟦criterion 2⟧
 - [ ] `--max <seconds>` with no `--target` and an unreadable role state file exits 2 naming that file on stderr before any launch, as a call with no argument does ⟦criterion 2⟧
 - [ ] `--target <N> --max <seconds>` (in either order) takes N from `--target`, not from the role state file's `n=` line ⟦criterion 2⟧
 - [ ] A run silent for `VERI_DISPATCH_STALL` seconds counted across consecutive `--max` calls, each before it having ended at its deadline (exit 3, nothing printed), is reported `stalled <n>` (exit 0) by the call in which that summed silence reaches the window, though no single call lasted that long: the silence is counted from the first of those calls' start, as one unbroken watch counts it ⟦criterion 3⟧

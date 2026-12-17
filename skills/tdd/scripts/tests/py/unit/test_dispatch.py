@@ -160,6 +160,16 @@ def test_main_with_max_and_no_target_takes_n_from_the_role_dev_state_last_n_line
     assert (code, world.launched) == (3, ["12"])
 
 
+def test_main_with_max_and_no_target_launches_the_issue_a_role_dev_state_override_names_before_the_first_solvable_issue(dispatch):
+    state = ["n=2", "override dev-1 2026-11-07T10:00:00 take #15 first"]
+    full = {"live": ["5", "15"], "queue": ["12"], "role_state": state}
+    world = FakeWorld({"live": ["5"], "queue": ["12", "15"], "role_state": state}, full, full)
+
+    code = dispatch.main(["--max", "100"], world=world)
+
+    assert (code, world.launched) == (3, ["15"])
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})
