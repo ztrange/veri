@@ -4758,3 +4758,18 @@ def test_main_with_max_reports_stalled_in_the_call_where_the_silence_summed_acro
     code = dispatch.main(["--target", "1", "--max", "60"], world=second)
 
     assert (code, "".join(first.said), "".join(second.said)) == (0, "", "stalled 7\n")
+
+
+def test_main_with_max_prints_no_stalled_line_while_the_silence_summed_across_consecutive_max_calls_is_under_the_window(
+        monkeypatch, dispatch):
+    monkeypatch.setenv("VERI_DISPATCH_STALL", "100")
+    run = {"live": ["7"], "queue": ["12"], "activity": {"7": 1000}}
+    first = FakeWorld({**run, "clock": 1000}, {**run, "clock": 1030}, {**run, "clock": 1060}, {**run, "clock": 1060},
+                      logged=("7",), notified=("logged 0",))
+    assert dispatch.main(["--target", "1", "--max", "60"], world=first) == 3
+
+    second = FakeWorld({**run, "clock": 1060}, {**run, "clock": 1070}, {**run, "clock": 1080},
+                       {**run, "clock": 1080}, notified=first.notified_lines, logged=first.logged)
+    code = dispatch.main(["--target", "1", "--max", "20"], world=second)
+
+    assert (code, "".join(first.said), "".join(second.said)) == (3, "", "")
