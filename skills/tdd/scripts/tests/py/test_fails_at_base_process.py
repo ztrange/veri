@@ -45,3 +45,19 @@ def test_5382_a_case_importing_a_module_first_added_after_the_base_fails_there(t
 
     assert result.returncode == 0, result.stderr
     assert git(repo, "worktree", "list") == before
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5382_an_uncommitted_case_over_a_function_the_base_held_passes_there_and_exits_1(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"calc.py": "def old():\n    return 1\n\n\ndef new():\n    return 2\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_old.py").write_text("import calc\nassert calc.old() == 1\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_old.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 1, result.stderr
