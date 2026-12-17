@@ -120,6 +120,15 @@ def test_main_with_max_exits_3_printing_nothing_once_that_many_seconds_pass_with
     assert (code, "".join(world.said), "".join(world.complained), world.launched) == (3, "", "", [])
 
 
+def test_main_with_max_ends_with_a_closing_line_reached_before_the_deadline_and_its_exit_code_not_the_bounded_exit_3(
+        dispatch):
+    world = FakeWorld(_tick(["7"], gone=False), _tick([], gone=False), _tick([], gone=False))
+
+    code = dispatch.main(["--target", "1", "--max", "1000"], world=world)
+
+    assert (code, "".join(world.said)) == (0, "done 7 https://github.com/o/r/pull/9\n")
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})
