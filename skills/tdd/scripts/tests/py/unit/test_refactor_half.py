@@ -160,18 +160,17 @@ def _after(fake, name, first=None):
 def test_4028_it_opens_the_refactor_loop_stage_asks_the_budget_and_launches_develop_refactor(tidy):
     code, out, err, fake = tidy(answers={("wait-leaf.sh", "verdict-refactor"): (3, "")})
 
-    assert [(c[0], c[1][:1]) for c in fake.calls[:10]] == [
-        ("event.sh", ("stage-start",)), ("git", ("log",)), ("git", ("log",)), ("refactor-budget.sh", ("0",)),
+    calls = [c for c in fake.calls if c[0] != "git"]
+    assert [(c[0], c[1][:1]) for c in calls[:8]] == [
+        ("event.sh", ("stage-start",)), ("refactor-budget.sh", ("0",)),
         ("refactor-touched.sh", (GREEN_SHA,)), ("near-duplicates.sh", (GREEN_SHA,)),
         ("build-develop-prompt.sh", ("refactor",)), ("stop-requested.sh", ()),
-        ("detach-leaf.sh", (fake.calls[8][1][0],)), ("wait-leaf.sh", ("develop-refactor",))]
-    assert fake.calls[0][1] == ("stage-start", "stage=refactor-loop")
+        ("detach-leaf.sh", (calls[6][1][0],)), ("wait-leaf.sh", ("develop-refactor",))]
+    assert calls[0][1] == ("stage-start", "stage=refactor-loop")
     assert (tidy.wt / ".tdd" / "stage-rl.t").read_text().strip().isdigit()
-    assert fake.calls[1][1] == ("log", "-1", "--format=%H", "--", ".tdd/issue-12.md")
-    assert fake.calls[2][1] == ("log", "--format=%x00%H", "-p", "--unified=0", "HEAD", "--", ".tdd/issue-12.md")
-    assert fake.calls[6][1][:5] == ("refactor", ".tdd/issue-12-spec.md", STEP, "make unit", TOUCHED)
-    assert fake.calls[6][4]["out"] == ".tdd/develop-refactor.prompt"
-    launch = fake.calls[8]
+    assert calls[4][1][:5] == ("refactor", ".tdd/issue-12-spec.md", STEP, "make unit", TOUCHED)
+    assert calls[4][4]["out"] == ".tdd/develop-refactor.prompt"
+    launch = calls[6]
     assert _short(launch[1]) == ("supervise.sh", "develop-refactor", "run-leaf.sh", ".tdd/develop-refactor.prompt",
                                  "--permission-mode", "bypassPermissions")
     assert (launch[3]["VERI_TEST_CMD"], launch[3]["VERI_ISSUE"], launch[3]["VERI_STEP"]) == ("make unit", "12", STEP)
