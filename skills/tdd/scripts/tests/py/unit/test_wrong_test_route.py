@@ -4165,3 +4165,24 @@ def test_main_5471_prints_red_for_a_nested_describe_separator_then_double_quoted
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
     assert (code, stdout) == (0, "red store.test.ts::reads every item\n")
+
+
+def test_main_5631_prints_red_for_a_nested_describe_greater_than_separated_title_line(
+        run_cli, tmp_path, monkeypatch):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    (tmp_path / "store.test.ts").write_text(
+        "describe('store reader', () => {\n"
+        "  describe('with a filter', () => {\n"
+        "    it('reads every item', () => {});\n"
+        "  });\n"
+        "  it('own new case', () => {});\n"
+        "});\n")
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_STEP", "store reads by query, a greater-than path superseded title")
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nSUPERSEDED: store reader > with a filter > reads every item\n")
+
+    code, stdout, stderr = run_cli(
+        wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "red store.test.ts::reads every item\n")
