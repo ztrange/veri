@@ -181,6 +181,17 @@ def test_main_with_max_and_no_target_launches_the_issue_a_role_dev_state_overrid
     assert (code, world.launched) == (3, ["15"])
 
 
+@pytest.mark.parametrize("argv", [["--target", "1", "--max", "100"], ["--max", "100", "--target", "1"]], ids=["target-first", "max-first"])
+def test_main_with_target_and_max_takes_n_from_target_not_from_the_role_dev_state_n_line(dispatch, argv):
+    before = {"live": [], "queue": ["12", "15"], "role_state": ["n=3"]}
+    after = {"live": ["12"], "queue": ["15"], "role_state": ["n=3"]}
+    world = FakeWorld(before, after, after, after)
+
+    code = dispatch.main(argv, world=world)
+
+    assert (code, world.launched) == (3, ["12"])
+
+
 def test_main_with_no_target_applies_the_n_a_wait_changed_in_role_dev_state_at_the_second_slot_decision(dispatch):
     world = FakeWorld({"live": ["5"], "queue": ["12"], "role_state": ["n=1"]},
                       {"live": ["5"], "queue": ["12"], "role_state": ["n=1", "n=2"]})
