@@ -754,7 +754,7 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
    exit 0 (the case fails at the branch base) goes on to verify-pin below; exit 1 (it passes at the branch base too) goes on to
    verify-pin only when the run's `.tdd/issue-<n>-already-met-accepted` record lists the step's ledger text (`vjudge` let the run continue),
    and otherwise **bails** at once with cause `criterion-already-met`, a **process** failure whose reason names the step, the case id and the
-   branch base, with no verify-pin, no Green and no revise (`Read` `<base directory>/BAIL.md`); exit 2 **bails** (`Read` `<base directory>/BAIL.md`).
+   branch base, with no verify-pin, no Green and no revise; exit 2 also **bails** (`Read` `<base directory>/BAIL.md`).
    On `HOLDS` first run `$S/holds-step.sh <n> <step-start-sha> <id>…` over the report's `COVERING_TESTS:` ids (split
    on ` | `, each one quoted shell word), the `HEAD` the Red leaf launched on as `<step-start-sha>`: exit 1 (a named case fails) starts the revise loop for red
    (`Read` `<base directory>/REVISE.md`), exit 2 bails (`Read` `<base directory>/BAIL.md`). On its exit 0, or on `PASSES` once the check above lets it through,
