@@ -119,6 +119,9 @@ repository for now: on any other repository `cloud-install.sh` exits 2 saying so
    settings on claude.ai:
    - `GH_TOKEN`, a token `gh` and `git push` can use for this repository;
    - a network level that reaches github.com and pypi.org, since setup installs from PyPI.
+   - `VERI_OAUTH_TOKEN`, a token made with `claude setup-token` on a machine where `claude` is signed in.
+     Store it under that name, because the host strips `CLAUDE_CODE_OAUTH_TOKEN`. Warn the operator that
+     everyone who uses the environment can read it.
 
    Say that no CLI or API sets them: `claude` offers no command to create or configure a cloud
    environment, so they live only in the web UI.
