@@ -741,3 +741,11 @@ def test_5586_a_verify_refactor_reject_records_no_green_tree_so_baseline_full_ti
 
     asked, printed, _ = run_cli(baseline, ["--green", "12", tree, "make unit", "make test"], cwd=str(tmp_path))
     assert (asked, printed.strip()) == (0, "run")
+
+
+def test_5632_a_plan_commit_over_the_green_tick_does_not_move_the_refactor_span_start(tidy):
+    plan_sha = "p" * 40
+    code, out, err, fake = tidy(fake=Fake(last_ledger_commit=plan_sha))
+
+    spans = [c[1][-1] for c in fake.calls if c[0] == "git" and c[1][:2] == ("log", "--format=%s")]
+    assert spans == [GREEN_SHA + "..HEAD"], err

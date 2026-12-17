@@ -73,8 +73,8 @@ def develop(n, wt, settled, step, test_path):
     # The span starts at the ledger's last commit; the files the leaf may tidy are those of the step's own green tick
     # (#4510). verify-refactor gets both: the range it reviews from green_sha, the files in bounds from step_green
     # (#4544).
-    green_sha = fused.checked("1", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
     step_green = fused_step.green_tick("1", wt, n, "HEAD")
+    green_sha = step_green
     if step_green is None:
         raise fused.Stop("1", "no green tick in " + LEDGER % n, 2)
     if fused_step.read_by(NAME, wt, n, step) == "green-half":
