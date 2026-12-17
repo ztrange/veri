@@ -90,3 +90,19 @@ def test_5382_a_run_with_no_branch_base_record_exits_2_naming_the_record_and_run
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert (result.returncode, "issue-7-branch-base" in result.stderr, marker.exists()) == (2, True, False), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5382_a_branch_base_record_naming_no_commit_exits_2_naming_the_record_and_what_it_holds_and_runs_no_case(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    marker = tmp_path / "ran"
+    commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE,
+                                "tests/test_marks.py": "open(%r, 'w').close()\nassert False\n" % str(marker)})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text("not-a-commit-0123\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_marks.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    named = "issue-7-branch-base" in result.stderr and "not-a-commit-0123" in result.stderr
+    assert (result.returncode, named, marker.exists()) == (2, True, False), result.stderr

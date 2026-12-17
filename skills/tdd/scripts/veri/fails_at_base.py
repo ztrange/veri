@@ -54,7 +54,7 @@ def main(argv):
     except OSError:
         return entry.refuse("fails-at-base: no .tdd/issue-%s-branch-base record" % n)
     if not base or git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
-        return entry.refuse("fails-at-base: the branch base '%s' names no commit" % base)
+        return entry.refuse("fails-at-base: .tdd/issue-%s-branch-base holds '%s', which names no commit" % (n, base))
     listed = git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
     detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
     if detected.returncode != 0:
