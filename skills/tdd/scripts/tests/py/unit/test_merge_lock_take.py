@@ -28,16 +28,18 @@ def test_2361_take_waiting_on_a_held_lock_exits_0_holding_it_wherever_release_fo
         lock.mkdir(parents=True)
         (lock / "holder").write_text(f"{me} h t\n")
         state = {"landed": False, "sleeps": 0}
-        real_read = merge_lock._read_pid
+        real_isdir = os.path.isdir
 
-        def read(path, point=point, lock=lock, state=state, real_read=real_read):
-            if not state["landed"] and point == "before the read":
-                state["landed"] = True
-                shutil.rmtree(lock)
-            elif not state["landed"] and point.startswith("holder removed"):
-                state["landed"] = True
-                os.unlink(path)
-            return real_read(path)
+        def isdir(path, point=point, lock=lock, state=state, real_isdir=real_isdir):
+            found = real_isdir(path)
+            if found and str(path) == str(lock) and not state["landed"]:
+                if point == "before the read":
+                    state["landed"] = True
+                    shutil.rmtree(lock)
+                elif point.startswith("holder removed"):
+                    state["landed"] = True
+                    os.unlink(lock / "holder")
+            return found
 
         def sleep(_seconds, point=point, lock=lock, state=state):
             state["sleeps"] += 1
@@ -47,7 +49,7 @@ def test_2361_take_waiting_on_a_held_lock_exits_0_holding_it_wherever_release_fo
             if state["landed"] and lock.is_dir():
                 shutil.rmtree(lock)
 
-        monkeypatch.setattr(merge_lock, "_read_pid", read)
+        monkeypatch.setattr(merge_lock.os.path, "isdir", isdir)
         code = _take_via_main(root, monkeypatch, fake_processes, me, sleep)
         outcomes[point] = (code, (lock / "holder").read_text().split()[0] if (lock / "holder").is_file() else None)
     assert outcomes == {point: (0, me) for point in outcomes}
