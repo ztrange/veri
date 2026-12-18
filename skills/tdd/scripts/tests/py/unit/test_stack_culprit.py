@@ -29,7 +29,7 @@ class World:
 
     def __init__(self, monkeypatch, culprit, subjects, red=None, cases=("t/test_a.py::test_x",), reds=None,
                  absent=(), tested=(), runs=None, failed_log=None, span="commits", pulls=("pull",), comments=(),
-                 add=True, alone=None, removed=True, alone_at=None):
+                 add=True, alone=None, removed=True, alone_at=None, command='make test TESTS="$1"', checkout=True):
         self.alone, self.steps, self.posted, self.checked = [], [], [], []
         self.logs = []
         commits = [(sha(n + 1), subject) for n, subject in enumerate(subjects)]
@@ -58,14 +58,14 @@ class World:
             return [("completed", "success")] if commit in tested else [("completed", "failure")]
 
         def git_git(*args, **kwargs):
+            if args[:1] == ("-C",) and args[2:4] == ("checkout", "--detach"):
+                if checkout:
+                    self.steps.append(("checkout", args[1], args[-1]))
+                    self.at = args[-1]
+                return type("R", (), {"returncode": 0 if checkout else 1})()
             assert args[:3] == ("worktree", "add", "--detach"), args
             self.steps.append(("add", args[3], args[4]))
             return type("R", (), {"returncode": 0 if add else 1})()
-
-        def checkout(path, commit):
-            self.steps.append(("checkout", path, commit))
-            self.at = commit
-            return True
 
         def remove(path):
             self.steps.append(("remove", path))
@@ -102,11 +102,11 @@ class World:
             module, attr = name.split(".")
             monkeypatch.setattr(getattr(culprit, module), attr, fake)
         monkeypatch.setattr(culprit.git, "git", git_git)
-        for attr, fake in (("_checkout", checkout), ("_remove_worktree", remove),
+        for attr, fake in (("_remove_worktree", remove),
                            ("_has", has), ("_run_alone", run_alone)):
             monkeypatch.setattr(culprit, attr, fake)
         monkeypatch.setattr(culprit, "_top", lambda: TOP)
-        monkeypatch.setattr(culprit, "_one_file_command", lambda root: 'make test TESTS="$1"')
+        monkeypatch.setattr(culprit.detect_test_command, "resolved", lambda tier, override, root: command)
 
 
 def test_runs_at_most_the_first_5_cases_the_failed_log_names_saying_on_stderr_how_many_it_did_not_run(
@@ -307,13 +307,10 @@ def test_exits_2_with_nothing_on_stdout_when_no_answer_can_be_had(monkeypatch, r
     span = {"fetch": culprit.stack_branch.Refused("no answer from origin (exit 128)"), "unnamed": None}.get(
         given, "commits")
     world = World(monkeypatch, culprit, ["feat: a (#1)", "feat: b (#2)"], red=red, runs=runs, failed_log=failed_log,
-                  span=span)
+                  span=span, command=None if given == "no command" else 'make test TESTS="$1"',
+                  checkout=given != "checkout")
     if given == "checks no answer":
         monkeypatch.setattr(culprit.github, "check_runs", lambda commit: (_ for _ in ()).throw(no_answer(culprit, "x")))
-    if given == "no command":
-        monkeypatch.setattr(culprit, "_one_file_command", lambda root: None)
-    if given == "checkout":
-        monkeypatch.setattr(culprit, "_checkout", lambda path, commit: False)
 
     code, out, err = run_cli(culprit, [red])
 
