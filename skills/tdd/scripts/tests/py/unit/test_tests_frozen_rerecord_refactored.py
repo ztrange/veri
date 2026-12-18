@@ -155,11 +155,21 @@ def test_rerecord_refactored_whose_closing_check_earlier_fails_restores_two_earl
 def test_rerecord_refactored_exits_2_when_a_restored_record_cannot_be_written_4554(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     green = _tidied_and_stale(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
-    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "write_record", lambda path, out: False)
+    (record,) = _records(tmp_path)
+    writes = []
+
+    def second_write_refused(name, mode="r", *rest, **kwargs):
+        if "w" in mode and str(name).endswith(record.name):
+            writes.append(name)
+            if len(writes) > 1:
+                raise OSError(28, "No space left on device", str(name))
+        return open(name, mode, *rest, **kwargs)
+
+    monkeypatch.setattr(tests_frozen.tests_frozen_rerecord, "open", second_write_refused, raising=False)
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
-    assert code == 2
+    assert (code, len(writes)) == (2, 2)
 
 
 def test_rerecord_refactored_re_records_an_earlier_steps_case_whose_assertion_line_the_refactor_only_reformatted_2626(
