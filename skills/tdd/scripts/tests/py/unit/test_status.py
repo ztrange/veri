@@ -622,7 +622,13 @@ def test_no_stack_section_nor_key_where_the_cwd_is_no_main_tree_though_its_claud
 
     code, out, err = run_cli(status, [mode])
 
-    assert "Stack" not in out.splitlines() and '"stack"' not in out, (code, out, err)
+    assert code == {"--report": 0, "--json": 3}[mode], (code, out, err)
+    if mode == "--report":
+        assert [line for line in out.splitlines() if line in ("Landed", "Stack", "Running")] == [
+            "Landed", "Running"], (out, err)
+    else:
+        document = json.loads(out)
+        assert document == {"runs": [], "scope": None}, (out, err)
 
 
 def test_report_prints_the_tracking_pull_request_as_unknown_when_two_are_open_issue_4320(
