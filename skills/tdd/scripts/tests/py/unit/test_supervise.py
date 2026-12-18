@@ -268,48 +268,93 @@ def test_a_red_leafs_edit_to_the_pytest_leg_is_restored_with_a_production_file_r
         ("production-file-restored", "name=develop-red", f"file={module}")]
 
 
-def marker_judged(monkeypatch, supervise, marker, on_kill=lambda: None, started=None):
-    """lock_waiting(<marker>) with pid 4343 answering `kill 0` (after `on_kill` runs) and `ps -o lstart=` printing
-    `started` for it in both the pinned and the caller's locale, or failing when `started` is None."""
-    pid_file = importlib.import_module("veri.pid_file")
+def marker_outcome(monkeypatch, tmp_path, supervise, marker_text, on_kill=lambda: None, started=None, rewrite=False):
+    """attempt_once on a leaf that writes `marker_text` (none when None) to its lock-wait marker at launch and finishes
+    only at t=5000, under a 600 s hard timeout: (status, reason, the awake time the timers count from). Pid 4343 answers `kill 0` (after `on_kill` runs) and
+    `ps -o lstart=` prints `started` for it, or fails when `started` is None. With `rewrite`, the marker's second read is
+    followed by another marker naming pid 0 renamed over it."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    marker = tmp_path / "wait"
+    clock = {"t": 1000}
+
+    class Leaf:
+        pid = 4242
+
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+    def popen(*_a, **_k):
+        if marker_text is not None:
+            marker.write_text(marker_text)
+        return Leaf()
+
+    def pause(_poll):
+        clock["t"] += 30
+        if clock["t"] >= 5000:
+            (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
 
     def kill(pid, sig):
-        assert (pid, sig) == (4343, 0), "only kill 0 on the marker's pid is expected"
-        on_kill()
+        if sig == 0 and pid == 4343:
+            on_kill()
+        elif sig == 0:
+            raise ProcessLookupError(pid)
 
+    real_open, opened = open, []
+
+    def open_then_rewrite(file, *args, **kwargs):
+        handle = real_open(file, *args, **kwargs)
+        opened.append(str(file)) if str(file) == str(marker) else None
+        if rewrite and opened == [str(marker)] * 2:
+            (tmp_path / "next").write_text("0\n")
+            os.replace(tmp_path / "next", marker)
+        return handle
+
+    def ps(args, **_kwargs):
+        known = args[0] == "ps" and args[-1] == "4343" and started is not None
+        return subprocess.CompletedProcess(args, 0 if known else 1, (started + "\n") if known else "", "")
+
+    pid_file = importlib.import_module("veri.pid_file")
+    monkeypatch.setattr(supervise.subprocess, "Popen", popen)
+    monkeypatch.setattr(supervise.subprocess, "run", ps)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(supervise, "open", open_then_rewrite, raising=False)
     monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(pid_file, "ps_field", lambda field, pid: started if (field, int(pid)) == ("lstart", 4343) else None)
     monkeypatch.setattr(pid_file, "caller_start", lambda pid: started if int(pid) == 4343 else None)
-    return supervise.lock_waiting(str(marker))
+    watch = supervise.Watch(False, "600", "180", "1", 0.0)
+    status, reason, _rc, frozen_at = supervise.attempt_once(
+        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc",
+        {"PYTEST_LEG_LOCK_WAIT_MARKER": str(marker)}, None, watch)
+    return status, reason, frozen_at
+
+
+HARD_TIMEOUT = ("killed-stuck", "hard timeout 600s exceeded", 1000)
 
 
 def test_a_lock_wait_marker_its_waiter_removes_after_the_read_reads_as_not_waiting_never_raising_4415(
         monkeypatch, tmp_path, supervise):
     marker = tmp_path / "wait"
-    marker.write_text("4343\nMon Nov 16 10:00:00 2026\n")
 
-    assert marker_judged(monkeypatch, supervise, marker, on_kill=lambda: marker.unlink()) is False
+    assert marker_outcome(monkeypatch, tmp_path, supervise, "4343\nMon Nov 16 10:00:00 2026\n",
+                          on_kill=lambda: marker.unlink(missing_ok=True)) == HARD_TIMEOUT
 
 
 def test_a_lock_wait_marker_removed_before_the_read_reads_as_not_waiting_4415(monkeypatch, tmp_path, supervise):
-    assert marker_judged(monkeypatch, supervise, tmp_path / "wait", started="Mon Nov 16 10:00:00 2026") is False
+    assert marker_outcome(monkeypatch, tmp_path, supervise, None, started="Mon Nov 16 10:00:00 2026") == HARD_TIMEOUT
 
 
 def test_a_lock_wait_marker_rewritten_after_the_read_is_judged_by_the_pid_that_was_read_4415(monkeypatch, tmp_path, supervise):
-    marker = tmp_path / "wait"
-    marker.write_text("4343\nMon Nov 16 10:00:00 2026\n")
-    real_open = open
-
-    def open_then_rewrite(file, *args, **kwargs):
-        """The reader's one open, after which another marker naming pid 0 is renamed over it."""
-        handle = real_open(file, *args, **kwargs)
-        (tmp_path / "next").write_text("0\n")
-        os.replace(tmp_path / "next", marker)
-        return handle
-
-    monkeypatch.setattr(supervise, "open", open_then_rewrite, raising=False)
-
-    assert marker_judged(monkeypatch, supervise, marker, started="Mon Nov 16 10:00:00 2026") is True
+    assert marker_outcome(monkeypatch, tmp_path, supervise, "4343\nMon Nov 16 10:00:00 2026\n",
+                          started="Mon Nov 16 10:00:00 2026", rewrite=True) == (
+        "killed-stuck", "hard timeout 600s exceeded", 1030)
 
 
 def test_a_stream_log_whose_last_tool_use_has_its_tool_result_names_no_in_flight_tool_call_so_the_kill_keeps_todays_reason_4627(
