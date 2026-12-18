@@ -103,7 +103,7 @@ class World:
         monkeypatch.setattr(revert.stack_fix, "tier_and_prose", tier_and_prose)
         monkeypatch.setattr(revert.stack_fix, "pushed", pushed)
         monkeypatch.setattr(revert.stack_branch, "ahead", ahead)
-        monkeypatch.setattr(revert, "_top", lambda: TOP)
+        monkeypatch.setattr(revert.git, "out", lambda *args, **kwargs: TOP if args == ("rev-parse", "--show-toplevel") else "")
         monkeypatch.setattr(revert, "_rev", rev)
         monkeypatch.setattr(revert, "_add_worktree", lambda path, commit: self.steps.append(("add", path, commit)) or add)
         monkeypatch.setattr(revert, "_checkout", lambda path, commit: self.steps.append(("checkout", path, commit)) or True)
