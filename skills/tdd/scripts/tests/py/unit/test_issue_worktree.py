@@ -733,8 +733,8 @@ def test_main_answers_each_ls_remote_shape_with_its_stdout_stderr_and_exit_code_
     assert unreachable == (2, "", refusal)
 
 
-def _open_prs(issue_worktree, monkeypatch, prs):
-    """claiming_pr on a github.com origin, with gh_json answering `prs`; returns (its answer, the fixtures asked)."""
+def _open_prs(fake_processes, issue_worktree, monkeypatch, capsys, prs):
+    """main(["62", "slug"]) on a github.com origin with gh_json answering `prs`; returns (code, stdout, stderr, worktree adds, fixtures asked)."""
     asked = []
 
     def fake_gh_json(*args):
@@ -743,31 +743,55 @@ def _open_prs(issue_worktree, monkeypatch, prs):
 
     monkeypatch.delenv("VERI_GH_JSON", raising=False)
     monkeypatch.setattr(issue_worktree.github, "gh_json", fake_gh_json)
-    return issue_worktree.claiming_pr("62", "https://github.com/o/r.git"), asked
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_view", lambda number, field: "taken:other\n", raising=False)
+    main_tree = "/srv/repo"
+    path = f"{main_tree}/.tdd/wt/62"
+    registry = "worktree %s\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n\n" % main_tree
+    calls = routing_git(fake_processes, {
+        ("git", "worktree", "list", "--porcelain"): (0, registry, ""),
+        ("git", "show-ref", "--verify", "--quiet", "refs/heads/tdd/62-slug"): (1, "", ""),
+        ("git", "show-ref", "--verify", "--quiet", "refs/remotes/origin/tdd/62-slug"): (1, "", ""),
+        ("git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"): (0, "origin/trunk\n", ""),
+        ("git", "remote", "get-url", "origin"): (0, "https://github.com/o/r.git\n", ""),
+        ("git", "ls-remote", "--heads", "origin", "refs/heads/tdd/62-*"): (0, "", ""),
+        ("git", "fetch", "-q", "origin", "trunk"): (0, "", ""),
+        ("git", "worktree", "add", "-q", "--no-track", "-b", "tdd/62-slug", path, "origin/trunk"): (0, "", "")})
+    code = issue_worktree.main(["62", "slug"])
+    out, err = capsys.readouterr()
+    return code, out, err, [c for c in calls if c[:3] == ["git", "worktree", "add"]], asked
 
 
-def test_claiming_pr_1656_asks_github_for_a_github_com_origin_and_names_the_open_pr_that_closes_the_issue_not_one_listed_before_it(issue_worktree, monkeypatch):
+def _claimed(result, url):
+    return result == (2, "", "issue-worktree: %s claims the issue (Closes #62)\n" % url, [], ["prs.json"])
+
+
+def _unclaimed(result):
+    code, out, err, adds, asked = result
+    return (code, len(adds), asked) == (0, 1, ["prs.json"])
+
+
+def test_claiming_pr_1656_asks_github_for_a_github_com_origin_and_names_the_open_pr_that_closes_the_issue_not_one_listed_before_it(fake_processes, capsys, issue_worktree, monkeypatch):
     prs = [{"isCrossRepository": False, "state": "OPEN", "body": "Closes #63", "url": "https://github.com/o/r/pull/10"},
            {"isCrossRepository": False, "state": "OPEN", "body": "Fixes it.\n\nCloses #62", "url": "https://github.com/o/r/pull/9"}]
 
-    assert _open_prs(issue_worktree, monkeypatch, prs) == ("https://github.com/o/r/pull/9", ["prs.json"])
+    assert _claimed(_open_prs(fake_processes, issue_worktree, monkeypatch, capsys, prs), "https://github.com/o/r/pull/9")
 
 
-def test_claiming_pr_1656_names_no_pr_on_a_github_com_origin_when_the_only_open_one_closes_another_issue(issue_worktree, monkeypatch):
+def test_claiming_pr_1656_names_no_pr_on_a_github_com_origin_when_the_only_open_one_closes_another_issue(fake_processes, capsys, issue_worktree, monkeypatch):
     prs = [{"isCrossRepository": False, "state": "OPEN", "body": "Closes #63", "url": "https://github.com/o/r/pull/10"}]
 
-    assert _open_prs(issue_worktree, monkeypatch, prs) == ("", ["prs.json"])
+    assert _unclaimed(_open_prs(fake_processes, issue_worktree, monkeypatch, capsys, prs))
 
 
 @pytest.mark.parametrize("fork", [{"isCrossRepository": True},
                                   {"head": {"repo": {"full_name": "stranger/r"}}, "base": {"repo": {"full_name": "o/r"}}},
                                   {"head": {"repo": None}, "base": {"repo": {"full_name": "o/r"}}},
                                   {}])
-def test_claiming_pr_3974_names_no_pr_whose_head_is_in_another_repository(issue_worktree, monkeypatch, fork):
+def test_claiming_pr_3974_names_no_pr_whose_head_is_in_another_repository(fake_processes, capsys, issue_worktree, monkeypatch, fork):
     # A fork's PR, which anyone can open, saying Closes #62 must not stop a run of #62 (PRD 022.15, CW1).
     prs = [dict(fork, state="OPEN", body="Closes #62", url="https://github.com/o/r/pull/9")]
 
-    assert _open_prs(issue_worktree, monkeypatch, prs) == ("", ["prs.json"])
+    assert _unclaimed(_open_prs(fake_processes, issue_worktree, monkeypatch, capsys, prs))
 
 
 def test_main_remove_still_succeeds_when_the_recorded_snapshot_directory_is_already_gone_issue_2627(fake_processes,
