@@ -3,7 +3,6 @@ import importlib.util
 import json
 import os
 import pathlib
-import subprocess
 
 SKILL = pathlib.Path(__file__).resolve().parents[4]
 
@@ -22,7 +21,7 @@ def test_each_module_keeps_the_symlinked_scripts_directory_it_was_reached_throug
     assert held == {"run_verdict": scripts}
 
 
-def test_three_more_modules_keep_the_symlinked_scripts_directory_they_were_reached_through(tmp_path, monkeypatch, run_cli):
+def test_three_more_modules_keep_the_symlinked_scripts_directory_they_were_reached_through(tmp_path, monkeypatch, run_cli, fake_processes):
     link = tmp_path / "skill-link"
     os.symlink(SKILL, link)
     held = {}
@@ -45,33 +44,9 @@ def test_three_more_modules_keep_the_symlinked_scripts_directory_they_were_reach
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("TMPDIR", str(tmp_path))
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
-    paths_seen = []
-
-    class FakeLeaf:
-        def __init__(self, argv, *args, **kwargs):
-            paths_seen.append((kwargs.get("env") or os.environ)["PATH"])
-            read_end, write_end = os.pipe()
-            os.write(write_end, b'{"type":"result","subtype":"success","is_error":false,"result":"ok"}\n')
-            os.close(write_end)
-            self.stdin = None
-            self.stdout = open(read_end, "rb", buffering=0)
-            self.returncode = 0
-            self.pid = 0
-
-        def poll(self):
-            return self.returncode
-
-        def wait(self, timeout=None):
-            return self.returncode
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            self.stdout.close()
-
-    monkeypatch.setattr(subprocess, "Popen", FakeLeaf)
+    fake = fake_processes.answers({}, default=lambda line, **kwargs: (0, b'{"type":"result","subtype":"success","is_error":false,"result":"ok"}\n', b""))
     run_cli(run_leaf, ["prompt.txt"], cwd=work)
+    paths_seen = [(kwargs.get("env") or os.environ)["PATH"] for _, kwargs in fake.seen]
     assert paths_seen and all(p.startswith(os.path.join(scripts, "leaf-guard") + os.pathsep) for p in paths_seen)
 
 
