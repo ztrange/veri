@@ -1,38 +1,50 @@
-"""In-process cases for veri/pin_fast_tier.py: bounded()'s bound on an over-long fast-tier output, and main through run_cli
+"""In-process cases for veri/pin_fast_tier.py: the bound on an over-long fast-tier output, and main through run_cli
 as pin-fast-tier.sh, the fast command faked at its process boundary."""
 import importlib
 
 import pytest
 
 
-def test_a_line_over_the_cap_keeps_its_tail_2936():
-    pin_fast_tier = importlib.import_module("pin_fast_tier")
-    output = b"y" * pin_fast_tier.BOUND_BYTES + b"\n" + b"x" * 2000 + b" FAIL  src/a.test.ts"
+def test_a_line_over_the_cap_keeps_its_tail_2936(tmp_path, pin_fast_tier, run_cli, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    output = "y" * (128 * 1024) + "\n" + "x" * 2000 + " FAIL  src/a.test.ts"
+    fast = fast_command(fake_processes, tmp_path, ("fast-long", output, 1))
 
-    assert len(output) > pin_fast_tier.BOUND_BYTES
-    assert b" FAIL  src/a.test.ts" in pin_fast_tier.bounded(output)
+    run_cli(pin_fast_tier, [fast["fast-long"]], cwd=tmp_path)
 
-
-def test_a_clip_inside_a_multibyte_character_still_decodes_as_utf8_2936():
-    pin_fast_tier = importlib.import_module("pin_fast_tier")
-    output = b"y" * pin_fast_tier.BOUND_BYTES + b"\n" + "€".encode() * 2000
-
-    assert len(output) > pin_fast_tier.BOUND_BYTES
-    pin_fast_tier.bounded(output).decode("utf-8")
+    assert len(output) > 128 * 1024
+    assert b" FAIL  src/a.test.ts" in (tmp_path / ".tdd" / "verify-pin.reason").read_bytes()
 
 
-def test_many_fail_blocks_stay_within_the_fail_cap_plus_one_block_and_the_tail_2936():
-    pin_fast_tier = importlib.import_module("pin_fast_tier")
+def test_a_clip_inside_a_multibyte_character_still_decodes_as_utf8_2936(
+        tmp_path, pin_fast_tier, run_cli, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    output = "y" * (128 * 1024) + "\n" + "€" * 2000
+    fast = fast_command(fake_processes, tmp_path, ("fast-multibyte", output, 1))
+
+    run_cli(pin_fast_tier, [fast["fast-multibyte"]], cwd=tmp_path)
+
+    assert len(output.encode()) > 128 * 1024
+    (tmp_path / ".tdd" / "verify-pin.reason").read_bytes().decode("utf-8")
+
+
+def test_many_fail_blocks_stay_within_the_fail_cap_plus_one_block_and_the_tail_2936(
+        tmp_path, pin_fast_tier, run_cli, fake_processes):
+    (tmp_path / ".tdd").mkdir()
     filler = b"f" * 1000
-    block = [b" FAIL  src/a.test.ts"] + [filler] * (pin_fast_tier.FAIL_BLOCK_LINES - 1)
-    tail = [b"z"] * pin_fast_tier.TAIL_LINES
+    block = [b" FAIL  src/a.test.ts"] + [filler] * 12
+    tail = [b"z"] * 40
     output = b"\n".join(block * 20 + tail)
+    fast = fast_command(fake_processes, tmp_path, ("fast-many-blocks", output.decode(), 1))
 
-    assert len(output) > pin_fast_tier.BOUND_BYTES
+    run_cli(pin_fast_tier, [fast["fast-many-blocks"]], cwd=tmp_path)
+
+    reason = (tmp_path / ".tdd" / "verify-pin.reason").read_bytes()
+    assert len(output) > 128 * 1024
     one_block = sum(len(line) + 1 for line in block)
     tail_bytes = sum(len(line) + 1 for line in tail)
-    limit = pin_fast_tier.FAIL_CAP_BYTES + one_block + tail_bytes
-    assert len(pin_fast_tier.bounded(output)) <= limit < pin_fast_tier.BOUND_BYTES - 1024
+    limit = 64 * 1024 + one_block + tail_bytes + 1
+    assert len(reason) <= limit < 128 * 1024 - 1024
 
 
 # main through run_cli as `pin-fast-tier.sh <fast-cmd>`. The fast command, a shell stub in the process cases these came
