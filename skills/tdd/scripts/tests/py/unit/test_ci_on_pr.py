@@ -109,3 +109,13 @@ def test_pull_request_trigger_is_false_for_an_on_block_naming_pull_request_only_
 
 def test_pull_request_trigger_reads_an_on_block_past_a_full_line_comment_at_the_on_keys_own_depth_issue_5351(ci_on_pr):
     assert ci_on_pr.pull_request_trigger("on:\n# note\n  pull_request:\n") is True
+
+
+def test_issue_5785_declared_returns_the_settings_json_env_value_when_variable_and_claude_md_line_are_absent(
+        tmp_path, monkeypatch, ci_on_pr):
+    (tmp_path / "CLAUDE.md").write_text("# notes\n")
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text('{"env": {"VERI_CI_ON_PR": "0"}}')
+    monkeypatch.delenv("VERI_CI_ON_PR", raising=False)
+
+    assert ci_on_pr.declared(str(tmp_path)) == "0"
