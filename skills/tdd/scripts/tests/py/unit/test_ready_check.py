@@ -1277,13 +1277,17 @@ def test_issue_4532_the_permissions_check_version_is_2_so_every_clones_permissio
     assert ready_check.PERMISSIONS_CHECK_VERSION == 2
 
 
-def test_issue_4570_the_pull_request_and_push_rows_accept_a_quoted_on_key(ready_check, fake_processes):
+def trigger_rows(ready_check, run_cli, fake_processes, tmp_path, workflow):
+    _, lines = check(ready_check, run_cli, fake_processes, tmp_path, **{**WITH_WORKFLOWS, "git show": (0, workflow, "")})
+    return tuple([line for line in lines if line.endswith("  " + name) or ("  " + name + ":") in line] for name in ("pull_request", "push"))
+
+
+def test_issue_4570_the_pull_request_and_push_rows_accept_a_quoted_on_key(ready_check, run_cli, fake_processes, tmp_path):
     answers = {}
     for quote in ("\"", "'"):
-        fake_processes.answers({**WITH_WORKFLOWS, "git show": (0, "%son%s:\n  pull_request:\n  push:\n" % (quote, quote), "")})
-        answers[quote] = (ready_check.triggers_on("pull_request"), ready_check.triggers_on("push"))
+        answers[quote] = trigger_rows(ready_check, run_cli, fake_processes, tmp_path, "%son%s:\n  pull_request:\n  push:\n" % (quote, quote))
 
-    assert answers == {"\"": (True, True), "'": (True, True)}
+    assert answers == {quote: (["ok    pull_request"], ["ok    push"]) for quote in ("\"", "'")}
 
 
 def test_4856_a_compound_tier_command_starts_through_sh_c_so_and_and_never_reaches_the_tool(ready_check, run_cli,
@@ -1301,16 +1305,18 @@ def test_4856_a_compound_tier_command_starts_through_sh_c_so_and_and_never_reach
         assert [argv[3:] for argv, _ in starts] == [["sh", "-c", command]], fake.calls
 
 
-def test_issue_5362_a_trailing_comment_naming_pull_request_on_a_push_line_does_not_make_the_workflow_trigger_on_pull_request(ready_check, fake_processes):
-    fake_processes.answers({**WITH_WORKFLOWS, "git show": (0, "on:\n  push: # pull_request later\njobs:\n  a: {}\n", "")})
+def test_issue_5362_a_trailing_comment_naming_pull_request_on_a_push_line_does_not_make_the_workflow_trigger_on_pull_request(ready_check, run_cli, fake_processes, tmp_path):
+    pull_request, push = trigger_rows(ready_check, run_cli, fake_processes, tmp_path, "on:\n  push: # pull_request later\njobs:\n  a: {}\n")
 
-    assert (ready_check.triggers_on("pull_request"), ready_check.triggers_on("push")) == (False, True)
+    assert [line.startswith("fail  pull_request:") for line in pull_request] == [True], pull_request
+    assert push == ["ok    push"], push
 
 
-def test_issue_5362_a_trailing_comment_naming_pull_request_on_the_on_line_itself_does_not_make_the_workflow_trigger_on_pull_request(ready_check, fake_processes):
-    fake_processes.answers({**WITH_WORKFLOWS, "git show": (0, "on: [push] # pull_request later\njobs:\n  a: {}\n", "")})
+def test_issue_5362_a_trailing_comment_naming_pull_request_on_the_on_line_itself_does_not_make_the_workflow_trigger_on_pull_request(ready_check, run_cli, fake_processes, tmp_path):
+    pull_request, push = trigger_rows(ready_check, run_cli, fake_processes, tmp_path, "on: [push] # pull_request later\njobs:\n  a: {}\n")
 
-    assert (ready_check.triggers_on("pull_request"), ready_check.triggers_on("push")) == (False, True)
+    assert [line.startswith("fail  pull_request:") for line in pull_request] == [True], pull_request
+    assert push == ["ok    push"], push
 
 
 def test_issue_5582_the_bypass_permissions_probe_hands_claude_the_oauth_token_a_leaf_gets_from_veri_oauth_token(ready_check, run_cli, fake_processes, monkeypatch, tmp_path):
