@@ -70,7 +70,8 @@ def line_answer(root="."):
 def settings_answer(root="."):
     try:
         with open(os.path.join(root, SETTINGS)) as settings:
-            return str(json.load(settings).get("env", {}).get("VERI_CI_ON_PR", ""))
+            env = json.load(settings).get("env", {})
+        return str(env["VERI_CI_ON_PR"]) if "VERI_CI_ON_PR" in env else ""
     except FileNotFoundError:
         return ""
     except ValueError:
