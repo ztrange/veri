@@ -221,11 +221,12 @@ def report_tree(tmp_path, monkeypatch, status, journals):
         write_events(runs / ("%s.jsonl" % issue), [start] + events)
 
 
-def logs_answer(logs, landed=("7", "8")):
+def logs_answer(logs, landed=("7", "8"), tracking=None):
     """A fake_processes answer: `git ... log <ref> ...` reads logs[<ref>] ("" for a ref it does not name); the closed
     pull requests read (`gh api ...pulls?state=closed...`) answers one slice pull request just merged per issue number
-    in <landed>, or fails as <landed> when it is an exception (raised when not a NoAnswer); any other command reads
-    nothing."""
+    in <landed>, or fails as <landed> when it is an exception (raised when not a NoAnswer); the open pull requests read
+    (`gh api ...pulls?state=open...`) answers <tracking>, a url or a list of urls (none by default), the same way; any
+    other command reads nothing."""
     def answer(line, **_):
         words = line.split()
         if line.startswith("git ") and "log" in words:
@@ -237,6 +238,14 @@ def logs_answer(logs, landed=("7", "8")):
                 return 1, "", "HTTP 502"
             now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             return 0, json.dumps([pull_record(int(n), "stacky-slice-%s" % n, now, now) for n in landed]), ""
+        if line.startswith("gh api") and "state=open" in line:
+            if isinstance(tracking, Exception):
+                if isinstance(tracking, AssertionError):
+                    raise tracking
+                return 1, "", "HTTP 502"
+            urls = [tracking] if isinstance(tracking, str) else tracking or []
+            return 0, json.dumps([{"html_url": url, "head": {"ref": "stacky", "label": "acme:stacky", "repo": {"full_name": "acme/widgets"}},
+                                   "base": {"ref": "main", "repo": {"full_name": "acme/widgets"}}} for url in urls]), ""
         return 0, "", ""
     return answer
 
@@ -431,10 +440,10 @@ def stack_module(status):
     return sys.modules[status.stack_figures.__module__]
 
 
-def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=None, tracking=None):
-    """Injects the stack's three reads: git (stack_span answers <span>), the scripts (stack_script answers
-    scripts[<name>], by default stack-green.sh at the third commit and stack-red.sh exit 3) and GitHub (tracking_pull
-    answers <tracking>); a value that is an exception is raised instead."""
+def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=None):
+    """Injects the stack's two reads: git (stack_span answers <span>) and the scripts (stack_script answers
+    scripts[<name>], by default stack-green.sh at the third commit and stack-red.sh exit 3); a value that is an
+    exception is raised instead."""
     scripts = {"stack-green.sh": (0, STACK[2][0] + "\n"), "stack-red.sh": (3, ""), **(scripts or {})}
 
     def answering(value):
@@ -446,7 +455,6 @@ def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=Non
     monkeypatch.setattr(stack_module(status), "stack_span", answering(span), raising=False)
     monkeypatch.setattr(stack_module(status), "stack_script", lambda root, name: answering(scripts[name])(),
                         raising=False)
-    monkeypatch.setattr(stack_module(status), "tracking_pull", answering(tracking), raising=False)
 
 
 def test_report_prints_a_stack_section_between_landed_and_running_with_its_joined_tested_and_landed_counts_issue_4320(
@@ -466,9 +474,9 @@ def test_report_stack_section_names_the_open_tracking_pull_request_and_a_freeze_
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
     red = "d4" * 20
-    stack_reads(monkeypatch, status, tracking="https://github.com/acme/widgets/pull/500",
+    stack_reads(monkeypatch, status,
                 scripts={"stack-red.sh": (0, "%s https://github.com/acme/widgets/actions/runs/9 failure\n" % red)})
-    fake_processes.answers({"": logs_answer({})})
+    fake_processes.answers({"": logs_answer({}, tracking="https://github.com/acme/widgets/pull/500")})
 
     code, out, err = run_cli(status, ["--report"])
 
@@ -481,9 +489,8 @@ def test_report_has_no_stack_section_and_reads_no_stack_where_no_stack_branch_is
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
     unasked = AssertionError("a stack read with no stack named")
-    stack_reads(monkeypatch, status, span=None, scripts={"stack-green.sh": unasked, "stack-red.sh": unasked},
-                tracking=unasked)
-    fake_processes.answers({"": logs_answer({}, landed=unasked)})
+    stack_reads(monkeypatch, status, span=None, scripts={"stack-green.sh": unasked, "stack-red.sh": unasked})
+    fake_processes.answers({"": logs_answer({}, landed=unasked, tracking=unasked)})
 
     code, out, err = run_cli(status, ["--report"])
 
@@ -496,10 +503,10 @@ def test_report_stack_section_prints_a_figure_it_could_not_read_as_a_question_ma
         tmp_path, monkeypatch, fake_processes, run_cli, status, unread):
     report_tree(tmp_path, monkeypatch, status, {})
     lost = status.github.NoAnswer("", "HTTP 502")
-    stack_reads(monkeypatch, status, scripts={"stack-green.sh": (2, ""), "stack-red.sh": (2, "")}, tracking=lost,
+    stack_reads(monkeypatch, status, scripts={"stack-green.sh": (2, ""), "stack-red.sh": (2, "")},
                 **({"span": status.stack_branch.Refused("git fetch origin got no answer")}
                    if unread == "stack" else {}))
-    fake_processes.answers({"": logs_answer({}, landed=lost)})
+    fake_processes.answers({"": logs_answer({}, landed=lost, tracking=lost)})
 
     code, out, err = run_cli(status, ["--report"])
 
@@ -515,9 +522,8 @@ def test_status_json_carries_the_stack_figures_null_for_an_unread_one_and_no_key
     red, run = "d4" * 20, "https://github.com/acme/widgets/actions/runs/9"
     span = {"named": ("stacky", "main", STACK), "unread": status.stack_branch.Refused("git fetch origin got no answer"),
             "none": None}[stack]
-    stack_reads(monkeypatch, status, span=span, tracking="https://github.com/acme/widgets/pull/500",
-                scripts={"stack-red.sh": (0, "%s %s failure\n" % (red, run))})
-    fake_processes.answers({"": logs_answer({})})
+    stack_reads(monkeypatch, status, span=span, scripts={"stack-red.sh": (0, "%s %s failure\n" % (red, run))})
+    fake_processes.answers({"": logs_answer({}, tracking="https://github.com/acme/widgets/pull/500")})
 
     code, out, err = run_cli(status, ["--json"])
 
@@ -612,13 +618,9 @@ def test_no_stack_section_nor_key_where_the_cwd_is_no_main_tree_though_its_claud
 def test_report_prints_the_tracking_pull_request_as_unknown_when_two_are_open_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = stack_module(status).tracking_pull
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(stack_module(status), "tracking_pull", read)
-    pulls = status.github.pulls_in(json.dumps(
-        [{"html_url": "https://github.com/acme/widgets/pull/%d" % n} for n in (500, 501)]))
-    monkeypatch.setattr(status.github, "stack_pulls", lambda stack, default: pulls)
-    fake_processes.answers({"": logs_answer({})})
+    fake_processes.answers({"": logs_answer(
+        {}, tracking=["https://github.com/acme/widgets/pull/%d" % n for n in (500, 501)])})
 
     code, out, err = run_cli(status, ["--report"])
 
@@ -676,9 +678,8 @@ def test_report_prints_landed_as_unknown_when_the_slices_run_past_the_pages_it_r
 def test_status_json_under_watch_reads_no_stack_issue_4320(tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
     unasked = AssertionError("a stack read under --watch")
-    stack_reads(monkeypatch, status, span=unasked, scripts={"stack-green.sh": unasked, "stack-red.sh": unasked},
-                tracking=unasked)
-    fake_processes.answers({"": logs_answer({}, landed=unasked)})
+    stack_reads(monkeypatch, status, span=unasked, scripts={"stack-green.sh": unasked, "stack-red.sh": unasked})
+    fake_processes.answers({"": logs_answer({}, landed=unasked, tracking=unasked)})
 
     def sleep(seconds):
         raise SystemExit(0)
