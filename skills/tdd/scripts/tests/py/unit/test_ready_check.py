@@ -1313,50 +1313,50 @@ def test_issue_5362_a_trailing_comment_naming_pull_request_on_the_on_line_itself
     assert (ready_check.triggers_on("pull_request"), ready_check.triggers_on("push")) == (False, True)
 
 
-def test_issue_5582_the_bypass_permissions_probe_hands_claude_the_oauth_token_a_leaf_gets_from_veri_oauth_token(ready_check, fake_processes, monkeypatch):
+def test_issue_5582_the_bypass_permissions_probe_hands_claude_the_oauth_token_a_leaf_gets_from_veri_oauth_token(ready_check, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok-5582")
     monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
     seen = []
-    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(seen=seen)})
 
-    ready_check.bypass_permissions_row()
+    assert line == "ok    bypassPermissions"
 
     (probe,) = seen
     assert probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN") == "tok-5582", probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN")
 
 
-def test_issue_5582_the_bypass_permissions_probe_keeps_an_already_set_claude_code_oauth_token_over_veri_oauth_token(ready_check, fake_processes, monkeypatch):
+def test_issue_5582_the_bypass_permissions_probe_keeps_an_already_set_claude_code_oauth_token_over_veri_oauth_token(ready_check, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok-veri-5582")
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "tok-own-5582")
     seen = []
-    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(seen=seen)})
 
-    ready_check.bypass_permissions_row()
+    assert line == "ok    bypassPermissions"
 
     (probe,) = seen
     assert probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN") == "tok-own-5582", probe["env"].get("CLAUDE_CODE_OAUTH_TOKEN")
 
 
-def test_issue_5582_the_bypass_permissions_probe_hands_claude_no_variable_a_leaf_allow_list_does_not_pass(ready_check, fake_processes, monkeypatch):
+def test_issue_5582_the_bypass_permissions_probe_hands_claude_no_variable_a_leaf_allow_list_does_not_pass(ready_check, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
     monkeypatch.setenv("GH_TOKEN", "gh-5582")
     monkeypatch.setenv("SECRET_5582", "hush")
     seen = []
-    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(seen=seen)})
 
-    ready_check.bypass_permissions_row()
+    assert line == "ok    bypassPermissions"
 
     (probe,) = seen
     assert {"GH_TOKEN", "SECRET_5582"} & set(probe["env"]) == set(), sorted({"GH_TOKEN", "SECRET_5582"} & set(probe["env"]))
 
 
-def test_issue_5582_the_bypass_permissions_probe_hands_claude_a_variable_veri_leaf_env_names(ready_check, fake_processes, monkeypatch):
+def test_issue_5582_the_bypass_permissions_probe_hands_claude_a_variable_veri_leaf_env_names(ready_check, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setenv("VERI_LEAF_ENV", "GH_TOKEN")
     monkeypatch.setenv("GH_TOKEN", "gh-5582")
     seen = []
-    fake_processes.answers({PROBE: probe_answer(seen=seen)})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(seen=seen)})
 
-    ready_check.bypass_permissions_row()
+    assert line == "ok    bypassPermissions"
 
     (probe,) = seen
     assert probe["env"].get("GH_TOKEN") == "gh-5582", probe["env"].get("GH_TOKEN")
