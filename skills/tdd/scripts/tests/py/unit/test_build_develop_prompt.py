@@ -16,9 +16,17 @@ USAGE = b"usage: build-develop-prompt.sh " + WANT_PHASES + b" <issue-spec-file> 
 NAMED_REVISABLE = {"expand", "beside", "migrate", "contract-a", "contract-b", "rebase"}
 
 
-def want_revise(module):
-    assert NAMED_REVISABLE <= set(module.REVISABLE_PHASES)
-    return "|".join(module.REVISABLE_PHASES)
+def want_revise(module, capsysbinary):
+    capsysbinary.readouterr()
+    assert module.main(["revise", "<unknown>", "spec", "s", "c", "reason"]) == 2
+    err = capsysbinary.readouterr().err
+    want = re.search(rb"\(want ([^)]*)\)", err).group(1).decode()
+    assert NAMED_REVISABLE <= set(want.split("|"))
+    return want
+
+
+def revisable_phases(module, capsysbinary):
+    return want_revise(module, capsysbinary).split("|")
 
 
 def _fragment(name, after_include=False):
@@ -59,7 +67,7 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
         ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + USAGE),
         ("revise", "bogus", s, "s", "c", r): (
             2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' (want "
-            + want_revise(build_develop_prompt).encode() + b")\n" + USAGE),
+            + want_revise(build_develop_prompt, capsysbinary).encode() + b")\n" + USAGE),
         ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + USAGE),
         ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + USAGE),
     }
@@ -76,7 +84,7 @@ def test_main_refuses_an_unknown_phase_to_revise_with_exit_2_naming_every_phase_
 
     assert (code, *capsysbinary.readouterr()) == (
         2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' "
-        b"(want " + want_revise(build_develop_prompt).encode() + b")\n" + USAGE)
+        b"(want " + want_revise(build_develop_prompt, capsysbinary).encode() + b")\n" + USAGE)
 
 
 def test_main_builds_a_revise_prompt_naming_transform_as_the_phase_redone_instead_of_refusing_it_2137(
@@ -225,7 +233,7 @@ def test_main_refuses_a_spent_then_a_budget_that_is_not_a_whole_string_non_negat
         expected[("over-budget", s, "s", "c", "3.47", bad)] = not_decimal("budget", bad)
     expected[("over-budget", s, "s", "c", "qwixnum", "zork")] = not_decimal("spent", "qwixnum")
     expected[("revise", "red\n", s, "s", "c", r)] = refused(
-        "build-develop-prompt.sh: unknown phase to revise 'red\n' (want " + want_revise(no_prompts) + ")")
+        "build-develop-prompt.sh: unknown phase to revise 'red\n' (want " + want_revise(no_prompts, capsysbinary) + ")")
     results = {}
     for argv in expected:
         code = no_prompts.main(list(argv))
@@ -1481,13 +1489,14 @@ def test_main_grants_a_test_rewrite_in_a_revise_prompt_only_when_the_revised_pha
         grant = grant.replace(b"`.tdd/" + name + b"`", b"`" + run_state + b"/" + name + b"`")
 
     granted = {}
-    for revised in build_develop_prompt.REVISABLE_PHASES:
+    revisable = revisable_phases(build_develop_prompt, capsysbinary)
+    for revised in revisable:
         fast = ["make unit"] if revised == "diff" else []
         code = build_develop_prompt.main(["revise", revised, str(spec), "s", "make test", str(reason)] + fast)
         out, _ = capsysbinary.readouterr()
         granted[revised] = (code, grant in out)
 
-    assert granted == {revised: (0, revised == "red") for revised in build_develop_prompt.REVISABLE_PHASES}
+    assert granted == {revised: (0, revised == "red") for revised in revisable}
 
 
 def test_main_tells_a_revise_of_contract_a_to_move_the_old_interfaces_tests_without_a_new_prediction_1586(
@@ -1499,13 +1508,14 @@ def test_main_tells_a_revise_of_contract_a_to_move_the_old_interfaces_tests_with
     move = (SCRIPTS / "prompts" / "_develop-test-move-contract-a.md").read_bytes().rstrip(b"\n")
 
     told = {}
-    for revised in build_develop_prompt.REVISABLE_PHASES:
+    revisable = revisable_phases(build_develop_prompt, capsysbinary)
+    for revised in revisable:
         fast = ["make unit"] if revised == "diff" else []
         code = build_develop_prompt.main(["revise", revised, str(spec), "s", "make test", str(reason)] + fast)
         out, _ = capsysbinary.readouterr()
         told[revised] = (code, move in out)
 
-    assert told == {revised: (0, revised == "contract-a") for revised in build_develop_prompt.REVISABLE_PHASES}
+    assert told == {revised: (0, revised == "contract-a") for revised in revisable}
 
 
 def test_main_declares_a_wrong_test_report_format_in_a_revise_prompt_only_for_green_1586(
@@ -2345,7 +2355,7 @@ def test_4111_renders_develop_break_md_for_the_break_phase_and_a_revise_of_break
     assert (revised, revise_err, b"(redoing break)" in revise_out, b"renamed a parameter" in revise_out,
             none in revise_out) == (0, b"", True, True, True)
     assert ("break" in build_develop_prompt.PHASES, build_develop_prompt.WANT.get("break"),
-            "break" in build_develop_prompt.REVISABLE_PHASES) == (True, 4, True)
+            "break" in revisable_phases(build_develop_prompt, capsysbinary)) == (True, 4, True)
 
 
 
