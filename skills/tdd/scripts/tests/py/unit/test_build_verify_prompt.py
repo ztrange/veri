@@ -2101,10 +2101,10 @@ def test_4111_break_renders_verify_break_md_given_a_hex_base_sha_and_exits_2_for
     refused = {sha: run("break", str(spec), "src/parse.py", sha)[0]
                for sha in ("3f9a1c", "3F9A1C0", "3f9a1c0g", "HEAD", "3f9a1c0 ", "a" * 41)}
     no_sha = run_cli(build_verify_prompt, ["--fast-cmd", "make unit", "break", str(spec), "src/parse.py"])[0]
+    no_fast = run_cli(build_verify_prompt, ["--step", step, "break", str(spec), "src/parse.py", "3f9a1c0"])[0]
 
     assert rendered == {sha: (0, True, True) for sha in rendered}
-    assert (refused, no_sha) == ({sha: 2 for sha in refused}, 2)
-    assert ("break" in build_verify_prompt.PHASES, build_verify_prompt.NEEDS.get("break")) == (True, {"fast-cmd", "base-sha"})
+    assert (refused, no_sha, no_fast) == ({sha: 2 for sha in refused}, 2, 2)
 
 
 def test_4544_refactor_bounds_its_files_by_step_green_and_reviews_from_base_sha_and_refuses_a_missing_bad_or_misplaced_step_green(
