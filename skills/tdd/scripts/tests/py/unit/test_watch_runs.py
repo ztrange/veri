@@ -19,7 +19,13 @@ def real_conductor_processes(monkeypatch, watch_runs):
     the real parser over a stubbed ps takes the function back from this fixture."""
     real = watch_runs.pid_file.conductor_processes
     monkeypatch.setattr(watch_runs.pid_file, "conductor_processes", lambda: [])
-    monkeypatch.setattr(watch_runs, "_starting", lambda: [])
+    real_starting = watch_runs.pid_file.starting_runs
+
+    def no_starting_runs(main_tree):
+        return []
+
+    no_starting_runs.real = real_starting
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", no_starting_runs)
     return real
 
 
@@ -353,7 +359,6 @@ def test_main_keeps_watching_when_a_conductor_live_at_start_drops_out_of_the_run
     monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(watch_runs.status, "json_document",
                         lambda scope=None, read_states=True: (0, json.dumps(next(documents, only_7))))
-    monkeypatch.setattr(watch_runs, "_starting", lambda: [])
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "clock", lambda: next(ticks, 10))
 
@@ -427,7 +432,7 @@ def test_2547_main_reports_a_conductor_exit_without_reading_any_issue_state_from
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(status, "branch_of", lambda run: "b")
     monkeypatch.setattr(status, "issue_states", issue_states)
-    monkeypatch.setattr(watch_runs, "_starting", lambda: next(starting, []))
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
 
     code = watch_runs.main([])
@@ -632,7 +637,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_blank
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(status, "branch_of", lambda run: "b")
     monkeypatch.setattr(status, "issue_states", lambda: {})
-    monkeypatch.setattr(watch_runs, "_starting", lambda: next(starting, []))
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
 
     try:
@@ -661,7 +666,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_only_
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(status, "branch_of", lambda run: "b")
     monkeypatch.setattr(status, "issue_states", lambda: {})
-    monkeypatch.setattr(watch_runs, "_starting", lambda: next(starting, []))
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
 
     try:
@@ -691,7 +696,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_resul
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(status, "branch_of", lambda run: "b")
     monkeypatch.setattr(status, "issue_states", lambda: {})
-    monkeypatch.setattr(watch_runs, "_starting", lambda: next(starting, []))
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
 
     try:
@@ -718,7 +723,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_parti
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(status, "branch_of", lambda run: "b")
     monkeypatch.setattr(status, "issue_states", lambda: {})
-    monkeypatch.setattr(watch_runs, "_starting", lambda: next(starting, []))
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
 
     try:
@@ -766,7 +771,6 @@ def test_2768_main_reports_vanished_and_returns_2_for_a_started_run_whose_worktr
     listings = iter([[("5", "running")]])
     monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(watch_runs, "_runs", lambda: [{"issue": i, "state": s} for i, s in next(listings, [])])
-    monkeypatch.setattr(watch_runs, "_starting", lambda: [])
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
     monkeypatch.setattr(watch_runs, "clock", itertools.count(0, 1000).__next__)
 
@@ -1171,7 +1175,7 @@ def test_3448_live_conductors_names_no_run_for_a_process_that_only_mentions_run_
     fake_processes.answers({"lsof": (0, f"p500\nn{tmp_path}/.tdd/wt/103\n", "")}, default=(0, "  500 claude -p review run_conductor.py 103 now\n", ""))
     monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(watch_runs, "_runs", lambda: [])
-    monkeypatch.setattr(watch_runs, "_starting", lambda: watch_runs.pid_file.starting_runs(str(tmp_path)))
+    monkeypatch.setattr(watch_runs.pid_file, "starting_runs", watch_runs.pid_file.starting_runs.real)
 
     assert watch_runs.live_conductors() == []
 
