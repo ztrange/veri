@@ -340,6 +340,34 @@ def test_4942_main_exits_0_when_the_mutated_run_fails_an_assertion_with_no_load_
     assert target.read_bytes() == original
 
 
+def test_5799_main_exits_0_when_the_failing_case_traceback_quotes_except_syntaxerror_in_a_collected_suite(
+    run_cli, fake_processes, mutation_probe, tmp_path
+):
+    original = b"def alpha():\n    return 1\n"
+    target = tmp_path / "target.py"
+    target.write_bytes(original)
+    failure = (
+        "    def test_alpha():\n"
+        "        try:\n"
+        "            parse()\n"
+        ">       except SyntaxError as error:\n"
+        "E       assert 2 == 1\n"
+        "FAILED target_test.py::test_alpha - assert 2 == 1\n"
+        "=== 1 failed, 26 passed in 0.31s ===\n"
+    )
+
+    def exit_code(line, **kwargs):
+        if target.read_bytes() == original:
+            return (0, "", "")
+        return (1, failure, "")
+
+    fake_processes.answers({}, default=exit_code)
+    code, out, err = run_cli(mutation_probe, [str(target), "return 1", "return 2", "--", "check"])
+    assert code == 0
+    assert failure in out
+    assert target.read_bytes() == original
+
+
 def test_4942_main_refuses_an_old_that_occurs_exactly_twice_without_running_the_command(
     run_cli, fake_processes, mutation_probe, tmp_path
 ):
