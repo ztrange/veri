@@ -103,11 +103,16 @@ def test_4118_an_argument_is_refused_with_exit_2_and_the_usage_line(tree, run_cl
         2, "", "tidy-first.sh: unexpected argument 'extra'\nusage: tidy-first.sh < green-report.txt\n")
 
 
-def test_4118_every_refactoring_the_catalogue_lists_is_accepted_and_a_smell_name_is_not(tree, run_cli, tidy_first):
-    names = tidy_first.catalogue_refactorings()
+def test_4118_every_refactoring_the_catalogue_lists_is_accepted_and_a_smell_name_is_not(tree, monkeypatch, run_cli, tidy_first):
+    catalogue = tree / "SMELLS.md"
+    catalogue.write_text("| Smell | Threshold | Refactorings that answer it |\n|---|---|---|\n"
+                         "| Duplicated Code | 3 | Extract Function, Remove Dead Code |\n"
+                         "| Nesting | 4 | Replace Nested Conditional with Guard Clauses |\n")
+    monkeypatch.setattr(tidy_first, "SMELLS", str(catalogue))
 
-    assert {"Extract Function", "Remove Dead Code", "Replace Nested Conditional with Guard Clauses"} <= names
-    assert "Duplicated Code" not in names and "Refactorings that answer it" not in names
-    for name in sorted(names):
+    for name in ("Extract Function", "Remove Dead Code", "Replace Nested Conditional with Guard Clauses"):
         code, out, _ = run_cli(tidy_first, [], stdin=f"TIDY_FIRST: {name} | lib/route.py::answer | w\n")
         assert (code, out.startswith(f"apply {name} to ")) == (0, True), name
+    for name in ("Duplicated Code", "Refactorings that answer it"):
+        code, out, _ = run_cli(tidy_first, [], stdin=f"TIDY_FIRST: {name} | lib/route.py::answer | w\n")
+        assert (code, out) == (1, ""), name
