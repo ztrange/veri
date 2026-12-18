@@ -9,7 +9,6 @@ import pytest
 def parallel_conductors(tmp_path, monkeypatch):
     module = importlib.import_module("veri.parallel_conductors")
     monkeypatch.setattr(module, "toplevel", lambda: str(tmp_path))
-    monkeypatch.setattr(module, "_parked", lambda n: False)
     return module
 
 
