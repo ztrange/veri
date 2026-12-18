@@ -667,7 +667,6 @@ def test_main_falls_back_to_a_local_main_then_master_only_without_an_origin_remo
                 [c for c in calls if c[1] in ("fetch", "ls-remote")]) == (label, *want, [])
 
 
-
 def test_main_cuts_from_a_fetched_origin_default_with_no_track_and_refuses_to_cut_from_a_stale_one_when_the_fetch_fails(fake_processes,
         monkeypatch, capsys, issue_worktree):
     main_tree = "/srv/repo"
