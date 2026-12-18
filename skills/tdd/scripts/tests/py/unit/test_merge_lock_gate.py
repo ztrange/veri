@@ -50,16 +50,19 @@ def test_4373_gate_with_a_lock_held_by_another_pid_or_owner_exits_2_without_runn
 
 
 def test_4373_gate_with_a_lock_whose_holder_record_is_missing_or_empty_exits_2_without_running_the_command(
-        tmp_path, capsys, fake_processes):
-    fake = fake_processes.answers({"true": (0, "", "")})
+        tmp_path, capsys, monkeypatch, fake_processes):
     outcomes = {}
     for name, record_text in (("missing", None), ("empty", "")):
-        lock = tmp_path / name / ".tdd" / "merge.lock"
+        root = tmp_path / name
+        monkeypatch.chdir(tmp_path)
+        fake = fake_processes.answers({"git rev-parse --path-format=absolute --git-common-dir": (0, f"{root}/.git\n", ""),
+                                       "true": (0, "", "")})
+        lock = root / ".tdd" / "merge.lock"
         lock.mkdir(parents=True)
         if record_text is not None:
             (lock / "holder").write_text(record_text)
-        code = merge_lock._gate(str(lock), str(lock / "holder"), ["--pid", "4242", "--", "true"])
+        code = merge_lock.main(["gate", "--pid", "4242", "--", "true"])
         err = capsys.readouterr().err
-        outcomes[name] = (code, "unreadable holder record" in err and "true not run" in err, lock.is_dir())
-    assert outcomes == {n: (2, True, True) for n in outcomes}
-    assert fake.calls == []
+        outcomes[name] = (code, "unreadable holder record" in err and "true not run" in err, lock.is_dir(),
+                          [c for c in fake.calls if "true" in c])
+    assert outcomes == {n: (2, True, True, []) for n in outcomes}
