@@ -100,17 +100,28 @@ def test_main_builds_a_revise_prompt_naming_transform_as_the_phase_redone_instea
     assert (code, err, b"(redoing transform)" in out, b"(redoing refactor)" in out) == (0, b"", True, False)
 
 
+@pytest.mark.tree_audit("the modules under veri/ and the templates under prompts/")
 def test_main_refuses_a_revise_prompt_whose_template_is_empty_with_exit_2_naming_the_phase_2137(
-        tmp_path, capsysbinary, monkeypatch, build_develop_prompt):
+        tmp_path, capsysbinary):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
     reason = tmp_path / "reason.md"
     reason.write_bytes(b"rejected\n")
-    read = build_develop_prompt._read
-    monkeypatch.setattr(build_develop_prompt, "_read",
-                        lambda path: b"" if str(path).endswith("develop-revise.md") else read(path))
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    for source in (SCRIPTS / "veri").glob("*.py"):
+        (scripts / "veri" / source.name).write_bytes(source.read_bytes())
+    (scripts / "prompts").mkdir()
+    for source in (SCRIPTS / "prompts").iterdir():
+        if source.is_file():
+            (scripts / "prompts" / source.name).write_bytes(source.read_bytes())
+    (scripts / "prompts" / "develop-revise.md").write_bytes(b"")
+    loader = importlib.util.spec_from_file_location("build_develop_prompt_empty_revise",
+                                                    scripts / "veri" / "build_develop_prompt.py")
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
 
-    code = build_develop_prompt.main(["revise", "transform", str(spec), "s", "make test", str(reason)])
+    code = module.main(["revise", "transform", str(spec), "s", "make test", str(reason)])
 
     out, err = capsysbinary.readouterr()
     assert (code, out, b"transform" in err) == (2, b"", True)
