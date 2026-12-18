@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5382
 
-Wall time for the issue: 777 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1244 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 10 of 14 planned.
-Outcome: the run bailed — revise-exhausted, a process failure.
+Steps done: 16 of 16 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5769.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $10.65 over 160 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $12.79 over 209 turns, in 9 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79338 tokens, largest 139134 tokens
 Conductor context: first turn 79339 tokens, largest 124291 tokens
@@ -15,7 +15,8 @@ Conductor context: first turn 79340 tokens, largest 118736 tokens
 Conductor context: first turn 79339 tokens, largest 113671 tokens
 Conductor context: first turn 79339 tokens, largest 115618 tokens
 Conductor context: first turn 79339 tokens, largest 113957 tokens
-Conductor context: first turn 79338 tokens, largest 119310 tokens
+Conductor context: first turn 79338 tokens, largest 120151 tokens
+Conductor context: first turn 79339 tokens, largest 140846 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -166,21 +167,69 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 142 | $0.04 | 110682 |
 | 143 | $0.05 | 113369 |
 | 144 | $0.03 | 113957 |
-| 145 | $0.46 | 79338 |
+| 145 | $0.47 | 79338 |
 | 146 | $0.02 | 79594 |
-| 147 | $0.06 | 85600 |
-| 148 | $0.07 | 92322 |
-| 149 | $0.05 | 96383 |
+| 147 | $0.07 | 85600 |
+| 148 | $0.08 | 92322 |
+| 149 | $0.06 | 96383 |
 | 150 | $0.03 | 97672 |
-| 151 | $0.05 | 101058 |
-| 152 | $0.02 | 101565 |
+| 151 | $0.06 | 101058 |
+| 152 | $0.03 | 101565 |
 | 153 | $0.06 | 106492 |
-| 154 | $0.04 | 108221 |
-| 155 | $0.03 | 109764 |
+| 154 | $0.05 | 108221 |
+| 155 | $0.04 | 109764 |
 | 156 | $0.03 | 110687 |
-| 157 | $0.03 | 111073 |
+| 157 | $0.04 | 111073 |
 | 158 | $0.07 | 116445 |
 | 159 | $0.05 | 119310 |
+| 160 | $0.04 | 120151 |
+| 161 | $0.46 | 79339 |
+| 162 | $0.04 | 82114 |
+| 163 | $0.02 | 82659 |
+| 164 | $0.05 | 86639 |
+| 165 | $0.07 | 92799 |
+| 166 | $0.03 | 94312 |
+| 167 | $0.03 | 96075 |
+| 168 | $0.04 | 98329 |
+| 169 | $0.03 | 99281 |
+| 170 | $0.02 | 99686 |
+| 171 | $0.02 | 100042 |
+| 172 | $0.03 | 101101 |
+| 173 | $0.03 | 102064 |
+| 174 | $0.02 | 102489 |
+| 175 | $0.04 | 104309 |
+| 176 | $0.05 | 108402 |
+| 177 | $0.03 | 109161 |
+| 178 | $0.03 | 109654 |
+| 179 | $0.03 | 110186 |
+| 180 | $0.03 | 111726 |
+| 181 | $0.03 | 112606 |
+| 182 | $0.03 | 113166 |
+| 183 | $0.03 | 113653 |
+| 184 | $0.03 | 114186 |
+| 185 | $0.03 | 114708 |
+| 186 | $0.03 | 115259 |
+| 187 | $0.03 | 115926 |
+| 188 | $0.03 | 116477 |
+| 189 | $0.05 | 119257 |
+| 190 | $0.03 | 120158 |
+| 191 | $0.03 | 121249 |
+| 192 | $0.03 | 121885 |
+| 193 | $0.03 | 122736 |
+| 194 | $0.03 | 123598 |
+| 195 | $0.03 | 124208 |
+| 196 | $0.03 | 125058 |
+| 197 | $0.03 | 125993 |
+| 198 | $0.04 | 128233 |
+| 199 | $0.03 | 128961 |
+| 200 | $0.03 | 129943 |
+| 201 | $0.03 | 130709 |
+| 202 | $0.07 | 135770 |
+| 203 | $0.04 | 137119 |
+| 204 | $0.03 | 137746 |
+| 205 | $0.04 | 138690 |
+| 206 | $0.04 | 140554 |
+| 207 | $0.03 | 140846 |
 
 #### Conductor comments, by family
 
@@ -205,12 +254,15 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 152 | 10.38 |
+| between | 185 | 12.05 |
 | plan | 1 | 0.05 |
-| untimed | 1 | 0.00 |
+| untimed | 2 | 0.00 |
 | push | 2 | 0.12 |
-| preflight | 3 | 0.07 |
+| preflight | 4 | 0.12 |
 | refactor-loop | 1 | 0.03 |
+| structural | 12 | 0.37 |
+| develop-cover | 1 | 0.03 |
+| develop-structural | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -218,29 +270,38 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 16 | 0 | 0 | 0 | 173 | 140 | 16 | 32 | 19292 | 17624 | 115908 | 0.48 |
-| plan | 1 | 1 | 0 | 0 | 22 | 20 | 4 | 8 | 2611 | 152078 | 45395 | 0.15 |
+| contradiction | 18 | 0 | 0 | 0 | 193 | 156 | 18 | 36 | 21432 | 19827 | 130698 | 0.54 |
+| plan | 2 | 2 | 0 | 0 | 35 | 31 | 5 | 10 | 3945 | 158065 | 85125 | 0.27 |
 | red | 16 | 4 | 1 | 0 | 1021 | 213 | 88 | 168 | 29540 | 1515500 | 277142 | 1.26 |
 | green | 8 | 4 | 0 | 0 | 840 | 104 | 48 | 86 | 15571 | 844549 | 144712 | 0.60 |
 | refactor | 4 | 0 | 0 | 0 | 24 | 16 | 8 | 16 | 1441 | 104180 | 63630 | 0.18 |
 | pin | 6 | 6 | 0 | 0 | 191 | 22 | 14 | 26 | 2999 | 156655 | 73883 | 0.23 |
-| prose | 3 | 0 | 0 | 0 | 29 | 23 | 3 | 6 | 4231 | 13714 | 27835 | 0.11 |
-| skill-edit | 3 | 0 | 0 | 0 | 23 | 17 | 12 | 24 | 2559 | 243673 | 67149 | 0.22 |
-| trace-rows | 3 | 0 | 0 | 0 | 41 | 34 | 14 | 24 | 4602 | 151638 | 34428 | 0.15 |
+| prose | 20 | 0 | 0 | 0 | 263 | 225 | 20 | 40 | 38662 | 72151 | 185414 | 0.86 |
+| skill-edit | 8 | 0 | 0 | 0 | 70 | 53 | 32 | 60 | 8380 | 553040 | 156805 | 0.53 |
+| trace-rows | 8 | 0 | 0 | 0 | 79 | 61 | 27 | 50 | 8093 | 280329 | 71424 | 0.29 |
+| predicate | 2 | 0 | 0 | 0 | 14 | 10 | 6 | 12 | 1178 | 78371 | 23398 | 0.08 |
+| cover | 2 | 0 | 0 | 0 | 38 | 20 | 13 | 24 | 2784 | 193225 | 26806 | 0.11 |
+| structural | 2 | 0 | 0 | 0 | 55 | 28 | 15 | 26 | 4791 | 231723 | 31835 | 0.15 |
+| transform | 2 | 1 | 1 | 0 | 151 | 27 | 11 | 20 | 3520 | 149502 | 26142 | 0.12 |
+| test-quality | 1 | 0 | 0 | 0 | 8 | 6 | 3 | 4 | 770 | 22575 | 14777 | 0.05 |
+| branch | 2 | 1 | 1 | 0 | 180 | 19 | 9 | 18 | 2288 | 132314 | 25888 | 0.10 |
+| diff | 1 | 0 | 0 | 0 | 71 | 19 | 12 | 24 | 2409 | 223045 | 17581 | 0.09 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | red | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 19 | 15 | 1 | 0 | 852 | 158 | 74 | 138 | 20895 | 1104674 | 287499 | 1.04 |
+| verifier | claude-sonnet-5-5 | 29 | 18 | 3 | 0 | 1234 | 242 | 108 | 204 | 31528 | 1521168 | 416255 | 1.51 |
 | developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 110 | 59 | 17 | 34 | 7477 | 344923 | 47798 | 0.35 |
-| developer | claude-sonnet-5-5 | 17 | 0 | 0 | 0 | 1177 | 192 | 85 | 156 | 28392 | 1475003 | 303893 | 1.19 |
+| developer | claude-sonnet-5-5 | 25 | 0 | 0 | 0 | 1363 | 275 | 134 | 246 | 40324 | 2223942 | 418290 | 1.67 |
 
 #### Rework and waste, by phase
 
@@ -255,6 +316,13 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| structural | 0 | 0.00 | 0 | 0.00 |
+| transform | 151 | 0.12 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -270,6 +338,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `fails-at-base.sh <n> '<case-id>'` exits 2, its stderr naming the run's exit code, when the case's run exits 126, 127, or 128 and above, or is killed by a signal, never reading it as the case failing at the base (a `@pytest.mark.process` case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`) ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 15 | 6 | 12 | 2300 | 95778 | 31043 | 0.11 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `fails-at-base.sh <n> '<case-id>'` removes its throwaway worktree after every exit, 0, 1 or 2: `git worktree list` afterwards shows only the worktrees there before the call (a `@pytest.mark.process` case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`) ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 10 | 6 | 12 | 1520 | 87195 | 29057 | 0.10 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `criterion-already-met` is a known **process** bail cause: `classify-bail.sh criterion-already-met` prints `process` and exits 0, and under `VERI_EVENT_STRICT=1` `event.sh bail cause=criterion-already-met` exits 0 (`veri/classify_bail.py`'s categories, `veri/event_table.py`'s `bail` cause line and the `bail` row of `skills/tdd/JOURNAL.md`, which an existing parity case keeps equal, gain it together); pinned by a small case in `skills/tdd/scripts/tests/py/unit/test_classify_bail.py` beside the existing `untestable-criterion` cases ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 32 | 19 | 38 | 4499 | 314477 | 82202 | 0.28 | 636 | unknown | 0/5 | nothing-left |  |  | full |
+| `skills/tdd/BAIL.md` carries its `## Requirements` row (BL<next>: the `criterion-already-met` cause bullet, a **process** failure whose reason names the step, the case id and the branch base, which `vbail` takes to `vjudge`) ⟦skill-edit⟧ ⟦criterion 3⟧ | 9 | 1 | 1 | 0 | 0 | 0 | 91 | 48 | 86 | 13043 | 675396 | 122958 | 0.51 | 1047 | unknown | unknown | unknown |  |  | full |
+| fix what verify-branch rejected: `make unit` is red: 2 failed, 11791 passed. Both failures are in `test_skill_event_files.py` (`..._no_misplaced_bail_pointer_in_the_real_skill_md_2075` and `..._send_scoped_placement_check_finds_no_misplaced_pointer_..._2339`), and both report a misplaced bail pointer at `('BAIL.md', 757)`. The branch's `SKILL.md` or `BAIL.md` edits probably cause this, since the pre-edit `BAIL.md` has only 237 lines. I did not confirm that against the base. I stopped at the red fast tier and did not run the affected suites or the `fails-at-base` process tests. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 19 | 12 | 24 | 2409 | 223045 | 17581 | 0.09 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -282,6 +352,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `fails-at-base.sh <n> '<case-id>'` exits 2, its stderr naming the record and what it holds, when the `.tdd/issue-<n>-branch-base` record names no commit of the repository, and runs no case (a case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.05 |
 | `criterion-already-met` is a known **process** bail cause: `classify-bail.sh criterion-already-met` prints `process` and exits 0, and under `VERI_EVENT_STRICT=1` `event.sh bail cause=criterion-already-met` exits 0 (`veri/classify_bail.py`'s categories, `veri/event_table.py`'s `bail` cause line and the `bail` row of `skills/tdd/JOURNAL.md`, which an existing parity case keeps equal, gain it together); pinned by a small case in `skills/tdd/scripts/tests/py/unit/test_classify_bail.py` beside the existing `untestable-criterion` cases ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.04 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -290,33 +364,34 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `fails-at-base.sh <n> '<case-id>'` runs a case defined in a test file the run's worktree holds uncommitted (a Red's new case, not yet committed) as it is on disk, so an uncommitted case over a production function the branch base already held exits 1 (a medium `@pytest.mark.process` case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`) | 1 | 0 | 1 | nothing-left 1 |
 | `fails-at-base.sh <n> '<case-id>'` exits 2, its stderr naming the record and what it holds, when the `.tdd/issue-<n>-branch-base` record names no commit of the repository, and runs no case (a case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `criterion-already-met` is a known **process** bail cause: `classify-bail.sh criterion-already-met` prints `process` and exits 0, and under `VERI_EVENT_STRICT=1` `event.sh bail cause=criterion-already-met` exits 0 (`veri/classify_bail.py`'s categories, `veri/event_table.py`'s `bail` cause line and the `bail` row of `skills/tdd/JOURNAL.md`, which an existing parity case keeps equal, gain it together); pinned by a small case in `skills/tdd/scripts/tests/py/unit/test_classify_bail.py` beside the existing `untestable-criterion` cases ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 4 | 0 | 4 | nothing-left 4 |
+| issue | 5 | ? | ? | nothing-left 4, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 17 | 95 | 24 | 9 | 85 | 54 | 52 | 10 | 9 | 48 | 59 | 108 | 0 | 9 | 54 | 73 | 16 | 16 | 60 | 0 | 31 | 36 | 83 | 50 |
-| fast | 47 | 91 | 0 | 41 | 46 | 0 | 49 | 89 | 0 | 55 | 101 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 3 | 4 | 8 | 6 | 22 | 62 | 8 | 3 | 49 | 3 | 2 | 41 |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 17 | 95 | 24 | 9 | 85 | 54 | 52 | 10 | 9 | 48 | 59 | 108 | 0 | 9 | 54 | 73 | 16 | 16 | 60 | 0 | 31 | 36 | 83 | 50 | 7 | 6 | 7 | 6 | 6 | 7 | 3 |
+| fast | 47 | 91 | 0 | 41 | 46 | 0 | 49 | 89 | 0 | 55 | 101 | 0 | 48 | 53 | 41 | 45 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 4 | 8 | 6 | 22 | 62 | 8 | 3 | 49 | 3 | 2 | 41 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 1716 |
-| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 660 |
+| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 1897 |
+| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 727 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| push | 20 | 20 | 0 | 0 | 0 | 0 | 30 |
+| push | 28 | 28 | 0 | 0 | 0 | 0 | 46 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 7 | 0 | 0 | 0 | 7 | 0 | 5 |
+| rebase | 11 | 1 | 0 | 0 | 10 | 0 | 9 |
 | refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 122 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 340 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 352 | 684 | 135357 | 17535650 | 1558148 | 14.04 (estimate) |
+| total | 491 | 946 | 205831 | 20609140 | 2160919 | 18.25 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -326,10 +401,10 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 19 | 143743 | 31338 | 38 |
-| verifier | claude-sonnet-5-5 | 19 | 226858 | 113744 | 38 |
-| developer | claude-sonnet-5-5 | 18 | 232041 | 107766 | 36 |
+| grader | claude-sonnet-5-5 | 38 | 316112 | 91978 | 76 |
+| verifier | claude-sonnet-5-5 | 29 | 334650 | 173599 | 58 |
+| developer | claude-sonnet-5-5 | 26 | 315292 | 155662 | 52 |
 | developer | claude-opus-5-5 | 1 | 18371 | 0 | 2 |
-| author | claude-sonnet-5-5 | 3 | 64462 | 11968 | 6 |
+| author | claude-sonnet-5-5 | 8 | 145319 | 35904 | 16 |
 
-Gradings: 1, PASS 0, REJECT 1, cost $0.08, efforts default
+Gradings: 10, PASS 5, REJECT 5, cost $0.69, efforts default
