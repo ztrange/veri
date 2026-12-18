@@ -4,4 +4,4 @@
 - [x] In `skills/tdd/scripts/tests/py/unit/test_pinned_scripts.py`, `test_snapshot_digest_changes_with_a_files_executable_bit_3964` flips the executable bit with `os.chmod` instead of `pinned_scripts.change_mode`, keeping its name, both parameters and its assertion, so the file no longer names `change_mode` or `take_bits`; no production change, no case deleted or added ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff adds no line save an import line ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] No top-level name or module the branch deletes from `skills/tdd/scripts/veri/*.py` is still named by code ⟦diff-checked⟧ ⟦criterion 3⟧
-- [ ] No case is deleted from `skills/tdd/scripts/tests/py/unit/test_pinned_scripts.py`, so no deleted case owes a named entry-point case or deleted production code in the PR body ⟦diff-checked⟧ ⟦criterion 4⟧
+- [x] No case is deleted from `skills/tdd/scripts/tests/py/unit/test_pinned_scripts.py`, so no deleted case owes a named entry-point case or deleted production code in the PR body ⟦diff-checked⟧ ⟦criterion 4⟧
