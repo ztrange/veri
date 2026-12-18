@@ -134,11 +134,13 @@ def test_helper_digest_legacy_differs_from_the_current_one_when_a_python_helper_
     assert case_identity.helper_digest(text, body) != case_identity.helper_digest(text, body, legacy=True)
 
 
-def test_root_variants_yields_the_body_then_its_parents_lookup_at_each_depth_0_to_9(case_identity):
-    variants = list(case_identity.root_variants("root = Path(__file__).parents[4]"))
+def test_root_variants_yields_the_body_then_its_parents_lookup_at_each_depth_0_to_9(case_identity, digest):
+    body = "root = Path(__file__).parents[4]"
 
-    assert variants == ["root = Path(__file__).parents[4]"] + [
-        "root = Path(__file__).parents[%d]" % k for k in range(10)]
+    for k in range(10):
+        variant = "root = Path(__file__).parents[%d]" % k
+        assert case_identity.as_recorded(body, {digest(variant)}) == variant
+    assert case_identity.as_recorded(body, {digest(body)}) == body
 
 
 def test_as_recorded_returns_the_variant_whose_digest_was_recorded_else_the_body_itself(case_identity, digest):
