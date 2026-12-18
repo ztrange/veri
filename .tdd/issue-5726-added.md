@@ -1,0 +1,1 @@
+- [ ] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_requirements.py::test_malformed_row_id_accepts_a_letter_suffixed_id_amended_with_reword_4541: it asserts only `is None` on one accepted input, so a malformed_row_id that returned None for every row would pass it; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
