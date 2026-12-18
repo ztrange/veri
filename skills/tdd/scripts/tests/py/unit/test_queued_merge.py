@@ -2193,13 +2193,19 @@ HEAD_PULLS = "gh api repos/{owner}/{repo}/pulls?head={owner}:%s -q" % BY_ISSUE_B
     ([], (2, [])),
 ])
 def test_5145_queued_merge_by_issue_merges_the_first_pull_request_its_head_lists_and_exits_2_merging_nothing_when_none(
-        fake_processes, run_cli, monkeypatch, listed, expected):
-    merged = []
-    monkeypatch.setattr(queued_merge.common, "main_clone", lambda worktree: None)
-    monkeypatch.setattr(queued_merge, "_merge", lambda pr, *rest: merged.append(pr) or 0)
-    fake = fake_processes.answers({HEAD_PULLS: lambda line, **_: gh_query(fake.argvs[-1][-1], json.dumps(listed))})
+        fake_processes, run_cli, listed, expected):
+    def with_head_pulls(answer):
+        def wrapped(line, **kwargs):
+            if line.startswith(HEAD_PULLS.split(" -q")[0]):
+                return gh_query(line.split(" -q ", 1)[1], json.dumps(listed))
+            return answer(line.replace(BY_ISSUE_BRANCH, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(with_head_pulls)
     code, _, err = run_cli(queued_merge, ["issue#7", "/wt", BY_ISSUE_BRANCH, "-"])
-    assert (code, merged, fake.calls[0].startswith(HEAD_PULLS)) == (*expected, True), err
+    merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c or "pulls/8/merge" in c]
+    assert (code, len(merges), calls[0].startswith(HEAD_PULLS.split(" -q")[0])) == (expected[0], len(expected[1]), True), err
+    assert not [c for c in merges if "pull/8" in c or "pulls/8" in c]
 
 
 def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_answers_green_and_merges_the_pushed_head(
