@@ -187,8 +187,9 @@ def test_moved_path_finds_a_file_of_the_same_basename_in_another_directory_that_
     _write(tmp_path, "other_cases.py", MOVED)
     _write(tmp_path, "tests/unit/moved_cases.py", MOVED)
 
-    assert case_identity.moved_path("tests/moved_cases.py", "test_moved_3284", _recorded(digest, MOVED)) == (
-        "./tests/unit/moved_cases.py")
+    found = case_identity.moved_path("tests/moved_cases.py", "test_moved_3284", _recorded(digest, MOVED))
+
+    assert found == "./tests/unit/moved_cases.py"
 
 
 def test_moved_path_finds_a_file_of_another_basename_when_none_of_the_same_basename_holds_the_case(
