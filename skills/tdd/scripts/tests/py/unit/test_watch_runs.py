@@ -385,7 +385,7 @@ def test_solvable_issues_asks_the_solvable_issues_script_beside_watch_runs_throu
 
 
 def test_2545_main_keeps_watching_when_a_run_not_live_at_start_has_its_worktree_removed_mid_read(
-        monkeypatch, capsys, tmp_path, watch_runs):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_processes):
     status = watch_runs.status
     run = tmp_path / ".tdd" / "wt" / "9"
     (run / ".tdd").mkdir(parents=True)
@@ -401,7 +401,7 @@ def test_2545_main_keeps_watching_when_a_run_not_live_at_start_has_its_worktree_
 
     ticks = iter([0, 1])
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git": lambda line, **kw: (0, "b\n" if "symbolic-ref" in line else "", "")})
     monkeypatch.setattr(status, "issue_states", lambda: {})
     monkeypatch.setattr(status, "read_events", read_after_removal)
     monkeypatch.setattr(watch_runs, "wait", lambda: polls.append(1))
@@ -416,7 +416,7 @@ def test_2545_main_keeps_watching_when_a_run_not_live_at_start_has_its_worktree_
 
 
 def test_2547_main_reports_a_conductor_exit_without_reading_any_issue_state_from_github(
-        monkeypatch, capsys, tmp_path, watch_runs):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_processes):
     status = watch_runs.status
     run = tmp_path / ".tdd" / "wt" / "9"
     (run / ".tdd").mkdir(parents=True)
@@ -430,7 +430,7 @@ def test_2547_main_reports_a_conductor_exit_without_reading_any_issue_state_from
         return {}
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git": lambda line, **kw: (0, "b\n" if "symbolic-ref" in line else "", "")})
     monkeypatch.setattr(status, "issue_states", issue_states)
     monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
@@ -617,7 +617,7 @@ def test_2588_main_keeps_watching_when_conductor_pid_has_no_line_2_yet_whatever_
 
 
 def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_blank_and_prose_lines_after_stream_json(
-        monkeypatch, capsys, tmp_path, watch_runs):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_processes):
     status = watch_runs.status
     tdd = tmp_path / ".tdd" / "wt" / "9" / ".tdd"
     tdd.mkdir(parents=True)
@@ -635,7 +635,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_blank
     starting = iter([["9"]])
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git": lambda line, **kw: (0, "b\n" if "symbolic-ref" in line else "", "")})
     monkeypatch.setattr(status, "issue_states", lambda: {})
     monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
@@ -649,7 +649,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_blank
 
 
 def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_only_a_partial_first_line(
-        monkeypatch, capsys, tmp_path, watch_runs):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_processes):
     status = watch_runs.status
     tdd = tmp_path / ".tdd" / "wt" / "9" / ".tdd"
     tdd.mkdir(parents=True)
@@ -664,7 +664,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_only_
     starting = iter([["9"]])
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git": lambda line, **kw: (0, "b\n" if "symbolic-ref" in line else "", "")})
     monkeypatch.setattr(status, "issue_states", lambda: {})
     monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
@@ -678,7 +678,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_newest_leaf_log_holds_only_
 
 
 def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_result_record_then_blank_and_prose_lines(
-        monkeypatch, capsys, tmp_path, watch_runs):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_processes):
     status = watch_runs.status
     tdd = tmp_path / ".tdd" / "wt" / "9" / ".tdd"
     tdd.mkdir(parents=True)
@@ -694,7 +694,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_resul
     starting = iter([["9"]])
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git": lambda line, **kw: (0, "b\n" if "symbolic-ref" in line else "", "")})
     monkeypatch.setattr(status, "issue_states", lambda: {})
     monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
@@ -707,7 +707,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_resul
     assert (code, capsys.readouterr().out) == (0, "exited 9 stale\n")
 
 def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_partial_first_line_before_its_result_record(
-        monkeypatch, capsys, tmp_path, watch_runs):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_processes):
     status = watch_runs.status
     tdd = tmp_path / ".tdd" / "wt" / "9" / ".tdd"
     tdd.mkdir(parents=True)
@@ -721,7 +721,7 @@ def test_2635_main_reports_a_conductor_exit_when_the_conductor_log_holds_a_parti
     starting = iter([["9"]])
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git": lambda line, **kw: (0, "b\n" if "symbolic-ref" in line else "", "")})
     monkeypatch.setattr(status, "issue_states", lambda: {})
     monkeypatch.setattr(watch_runs.pid_file, "starting_runs", lambda main_tree: next(starting, []))
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
