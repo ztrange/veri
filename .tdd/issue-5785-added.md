@@ -1,0 +1,1 @@
+- [ ] With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧
