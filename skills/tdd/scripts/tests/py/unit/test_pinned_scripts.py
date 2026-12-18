@@ -89,10 +89,10 @@ def test_snapshot_digest_changes_with_a_files_executable_bit_3964(tmp_path, flip
     tree = skill_tree(tmp_path / "veri-snapshot-x")
     script = tree / "scripts" / "status.sh"
     if flip == "minus-x-on-a-script":
-        pinned_scripts.change_mode(str(script), lambda mode: mode | 0o111)
+        os.chmod(script, script.stat().st_mode | 0o111)
     before = pinned_scripts.snapshot_digest(str(tree))
 
-    pinned_scripts.change_mode(str(script), lambda mode: mode ^ 0o111)
+    os.chmod(script, script.stat().st_mode ^ 0o111)
 
     assert pinned_scripts.snapshot_digest(str(tree)) != before
 
