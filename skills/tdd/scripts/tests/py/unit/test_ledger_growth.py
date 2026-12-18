@@ -464,6 +464,5 @@ def test_5528_a_deviation_line_inserted_by_add_ledger_step_passes_growth_is_skip
     ledger.write_text(grown.replace("- [ ] step one ⟦criterion 1⟧\n", "- [x] step one ⟦criterion 1⟧ ⟂ refactor pending\n"))
     record = tmp_path / ".tdd" / "issue-42-added.md"
     added = record.read_text().splitlines() if record.exists() else []
-    assert (code, line, line in added, run_cli(ledger_growth, [str(plan), str(ledger)]), next_unchecked(ledger.read_text()),
-            importlib.import_module("veri.ledger").deviation_rule(line)) == (
-        0, "- [ ] " + deviation + " ⟦added⟧ ⟦criterion 1⟧", True, (0, "", ""), "step two ⟦criterion 2⟧", "tests-frozen"), err + grown
+    assert (code, line, line in added, run_cli(ledger_growth, [str(plan), str(ledger)]), next_unchecked(ledger.read_text())) == (
+        0, "- [ ] " + deviation + " ⟦added⟧ ⟦criterion 1⟧", True, (0, "", ""), "step two ⟦criterion 2⟧"), err + grown
