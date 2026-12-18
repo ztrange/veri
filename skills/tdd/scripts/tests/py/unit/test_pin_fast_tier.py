@@ -179,7 +179,7 @@ def test_output_of_many_fail_lines_over_the_bound_leaves_a_reason_file_under_the
 
     reason = (tmp_path / ".tdd" / "verify-pin.reason").read_bytes()
     assert code == 1
-    assert len(reason) < 2 * 128 * 1024
+    assert len(reason) <= 64 * 1024 + (13 + 40) * 80
     assert b"error: unique-final-tail-marker" in reason
 
 
