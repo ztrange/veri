@@ -520,7 +520,7 @@ def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_helpers_digest_d
     code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
     after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
 
-    assert (code, record.read_bytes(), after) == (3, old, 1)
+    assert (code, after, record.read_bytes()) == (3, 1, old)
 
 
 def test_rerecord_rebased_re_records_the_helpers_line_and_exits_0_when_the_helpers_digest_drift_comes_only_from_upstream_5365(
