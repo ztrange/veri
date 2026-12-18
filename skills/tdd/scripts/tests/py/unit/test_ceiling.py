@@ -463,6 +463,18 @@ def test_5377_forget_lowering_called_without_main_and_no_load_file_is_silent(mon
     assert (code, out, err) == (0, "", "")
 
 
+def test_5377_forgetting_twice_in_one_process_removes_the_load_file_each_time(run_cli, tmp_path, monkeypatch):
+    load = tmp_path / "load"
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(load))
+    outcomes = []
+    for _ in range(2):
+        load.write_text(LOWERED)
+        code, _, err = run_cli(ceiling, ["--forget"])
+        outcomes.append((code, load.exists(), err))
+
+    assert outcomes == [(0, False, ""), (0, False, "")]
+
+
 def test_5387_forget_removes_the_load_file_and_exits_0_running_no_suite(make, run_cli, tmp_path, monkeypatch):
     load = tmp_path / "load"
     load.write_text(LOWERED)
