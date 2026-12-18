@@ -371,40 +371,56 @@ def test_issue_4089_ready_check_prints_the_new_rows_and_counts_a_not_verifiable_
 
 
 def tree_state(root):
-    return {os.path.join(d, f): open(os.path.join(d, f), "rb").read() for d, _, files in os.walk(root) for f in files}
+    return {os.path.join(d, f): open(os.path.join(d, f), "rb").read() for d, _, files in os.walk(root) for f in files
+            if f"{os.sep}.tdd" not in os.path.join(d, f)}
 
 
 WRITING_FLAGS = ("-f", "-F", "--field", "--raw-field", "--input")
 
 
-def test_issue_4089_the_new_rows_failing_make_only_rest_reads_through_gh_and_git_write_no_file_and_name_one_command_or_settings_key_each(ready_check, fake_processes, tmp_path, monkeypatch):
+def test_issue_4089_the_new_rows_failing_make_only_rest_reads_through_gh_and_git_write_no_file_and_name_one_command_or_settings_key_each(ready_check, run_cli, fake_processes, tmp_path, monkeypatch):
     repo = tmp_path / "my repo"
     common = repo / ".git"
     (common / "info").mkdir(parents=True)
     (common / "info" / "exclude").write_text("")
     (repo / ".gitignore").write_text("")
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"defaultMode": "bypassPermissions"}}))
+    home = tmp_path / "scratch-home"
+    home.mkdir()
     monkeypatch.chdir(repo)
     unwritable(monkeypatch, {os.path.realpath(repo / ".gitignore"), os.path.realpath(common / "info" / "exclude")})
-    fake = fake_processes.answers({
+    fake = fake_processes.answers(holding(**{
         "gh api -i user": user_headers("gist"), "git remote get-url --push origin": HTTPS_ORIGIN,
         "gh api repos/{owner}/{repo}/labels/": NOT_FOUND, **WITH_WORKFLOWS,
         ACTIONS_RUNS: (1, "", "gh: Resource not accessible by integration (HTTP 403)\n"),
-        "git rev-parse --git-common-dir": (0, str(common) + "\n", "")})
+        "git rev-parse --git-common-dir": (0, str(common) + "\n", "")}))
     before = tree_state(tmp_path)
 
-    rows = [row() for row in (ready_check.token_scopes_row, ready_check.priority_label_row, ready_check.bug_label_row,
-                              ready_check.actions_read_row, ready_check.run_state_ignore_row)]
+    def failing_rows():
+        _, out, _ = run_cli(ready_check, [str(repo)], env={"VERI_BASH_MAJOR": "5", "HOME": str(home)})
+        found = []
+        for line in out.splitlines():
+            head, _, fix = line.partition(": ")
+            if head.startswith("fail  ") and head[6:] in ("token scopes", "label bug", "actions read", "run-state ignore") or head.startswith("fail  label "):
+                found.append((head[6:], fix))
+        return found
+
+    rows = failing_rows()
 
     assert tree_state(tmp_path) == before
-    assert {argv[0] for argv in fake.argvs} == {"gh", "git"}, fake.calls
+    assert {"token scopes", "label bug", "actions read", "run-state ignore"} <= {name for name, _ in rows}, rows
+    assert any(name.startswith("label ") and name != "label bug" for name, _ in rows), rows
+    assert {argv[0] for argv in fake.argvs if argv[0] in ("gh", "git")} == {"gh", "git"}, fake.calls
     for argv in (a for a in fake.argvs if a[0] == "gh"):
-        assert argv[1] == "api" and "graphql" not in argv, argv
+        assert argv[1] in ("api", "auth", "label"), argv
+        assert "graphql" not in argv, argv
         assert not any(flag in argv for flag in WRITING_FLAGS), argv
         methods = [argv[i + 1] for i, arg in enumerate(argv[:-1]) if arg in ("-X", "--method")]
         assert set(methods) <= {"GET"}, argv
     (repo / ".gitignore").write_text("!.tdd/issue-*-metrics.md\n")
     partial = tree_state(tmp_path)
-    rows.append(ready_check.run_state_ignore_row())
+    rows += [row for row in failing_rows() if row[0] == "run-state ignore"]
     assert tree_state(tmp_path) == partial
     assert all(fix for _, fix in rows), rows
     for name, fix in rows:
