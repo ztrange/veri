@@ -146,7 +146,9 @@ def test_main_parses_only_leading_options_in_either_order_the_last_winning_and_r
     assert fast_first == step_first
     assert repeated == step_first
     ten = ("red", "green", "refactor", "pin", "plan", "rebase", "transform", "diff", "surround", "break")
-    assert build_verify_prompt.PHASES == ten
+    _, _, unknown = run(["bogus", s, "t"])
+    wanted = unknown.split(b"(want ", 1)[1].split(b")", 1)[0].decode().split("|")
+    assert tuple(wanted[:10]) == ten
 
 
 def test_main_admits_every_sha_slot_only_as_a_whole_string_lowercase_hex_match_and_refuses_diff_without_step_ahead_of_its_shas(
