@@ -1,0 +1,1 @@
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_stack_fix.py::test_the_module_names_no_repository_issue_branch_label_person_or_ci_job: it greps the module's own source file text instead of exercising behaviour through an entry point; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
