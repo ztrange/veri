@@ -227,9 +227,9 @@ def test_path_holding_restricts_itself_to_the_given_basename_and_answers_none_wh
     _write(tmp_path, "b/y_cases.py", MOVED)
     held = _recorded(digest, MOVED)
 
-    assert (case_identity.path_holding("test_moved_3284", held, only="x_cases.py"),
-            case_identity.path_holding("test_moved_3284", held, only="y_cases.py"),
-            case_identity.path_holding("test_moved_3284", held)) == (None, "./b/y_cases.py", "./b/y_cases.py")
+    assert case_identity.moved_path("a/x_cases.py", "test_moved_3284", held) == "./b/y_cases.py"
+    assert case_identity.moved_path("a/x_cases.py", "test_moved_3284", _recorded(digest, MOVED.replace("1 == 1", "1 == 2"))) == (
+        "a/x_cases.py")
 
 
 class History:
