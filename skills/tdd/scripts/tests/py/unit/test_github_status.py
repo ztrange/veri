@@ -7,6 +7,7 @@ import http.client
 import importlib
 import io
 import json
+import time
 import urllib.error
 import urllib.request
 import urllib.response
@@ -14,7 +15,6 @@ import urllib.response
 import pytest
 
 NOW = datetime.datetime(2026, 11, 16, 12, 0, tzinfo=datetime.timezone.utc)
-CST = datetime.timezone(datetime.timedelta(hours=-6))
 DEFAULTS = ("Git Operations", "Pull Requests", "API Requests", "Issues", "Actions")
 
 
@@ -37,7 +37,8 @@ class Page:
         self.real_fetch = self.module.fetch
         monkeypatch.setattr(self.module, "fetch", self.fetch)
         monkeypatch.setattr(self.module, "now", lambda: self.at)
-        monkeypatch.setattr(self.module, "local_zone", lambda: CST)
+        monkeypatch.setenv("TZ", "CST6")
+        time.tzset()
         monkeypatch.setattr(self.module, "sleep", self.sleep, raising=False)
         self.mono = 1000.0
         self.wall_frozen = False
@@ -108,7 +109,9 @@ class Opener:
 @pytest.fixture
 def page(monkeypatch):
     monkeypatch.delenv("VERI_GITHUB_STATUS_URL", raising=False)
-    return Page(monkeypatch)
+    yield Page(monkeypatch)
+    monkeypatch.undo()
+    time.tzset()
 
 
 def test_with_no_argument_it_reads_the_unresolved_feed_under_the_base_url_and_matches_the_five_default_components_only(
