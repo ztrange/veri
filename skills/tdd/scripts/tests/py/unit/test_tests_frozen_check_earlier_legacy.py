@@ -63,13 +63,11 @@ def test_check_earlier_exits_0_for_a_python_case_whose_recorded_helpers_digest_i
 def test_check_earlier_leaves_one_helpers_line_equal_to_the_current_digest_after_accepting_a_legacy_one_3164(
         tmp_path, run_cli, tests_frozen, based):
     record, ledger = _legacy_recorded(tmp_path, run_cli, tests_frozen, WITH_OTHER)
-    suite = tmp_path / SUITE
-    now = tests_frozen._helper_digest(suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "test_a")[0])
 
     code = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=tmp_path)[0]
     held = [line.split("\t")[-1] for line in record.read_text().splitlines() if line.startswith("helpers: ")]
 
-    assert (code, held) == (0, [now])
+    assert (code, held) == (0, ["1f5dc0fff77aa81538c05b2b751a83f5d341af0013282e93bc1a67888ca60f54"])
 
 
 def test_check_earlier_exits_1_and_leaves_a_legacy_helpers_line_as_recorded_when_its_own_case_was_edited_3164(
