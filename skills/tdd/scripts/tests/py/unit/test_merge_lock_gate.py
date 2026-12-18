@@ -20,12 +20,13 @@ def test_2414_gate_refuses_a_pid_that_is_not_a_positive_integer_without_running_
     assert not (tmp_path / ".tdd").exists()
 
 
-def test_4373_gate_with_no_lock_exits_2_without_running_the_command(tmp_path, capsys, fake_processes):
-    fake = fake_processes.answers({"true": (0, "", "")})
+def test_4373_gate_with_no_lock_exits_2_without_running_the_command(tmp_path, capsys, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    fake = fake_processes.answers({"git rev-parse --path-format=absolute --git-common-dir": (0, f"{tmp_path}/.git\n", "")})
     lock = tmp_path / ".tdd" / "merge.lock"
-    code = merge_lock._gate(str(lock), str(lock / "holder"), ["--keep", "--pid", "4242", "--owner", "tok", "--", "true"])
+    code = merge_lock.main(["gate", "--keep", "--pid", "4242", "--owner", "tok", "--", "true"])
     err = capsys.readouterr().err
-    assert (code, fake.calls, "no merge lock is held; true not run" in err, lock.exists()) == (2, [], True, False)
+    assert (code, [c for c in fake.calls if "true" in c], "no merge lock is held; true not run" in err, lock.exists()) == (2, [], True, False)
 
 
 def test_4373_gate_with_a_lock_held_by_another_pid_or_owner_exits_2_without_running_the_command_naming_the_holder(
