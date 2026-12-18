@@ -1,5 +1,6 @@
 """preflight_baseline's CI check."""
 import importlib
+import os
 import re
 
 import pytest
@@ -10,30 +11,55 @@ def preflight_baseline():
     return importlib.import_module("veri.preflight_baseline")
 
 
+def preflight_world(monkeypatch, run_cli, tmp_path, files):
+    """Preflight run with <files> as the worktree's workflows: (the gh run list calls, the detach starts)."""
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".github" / "workflows").mkdir(parents=True)
+    for name, text in files.items():
+        (wt / ".github" / "workflows" / name).write_text(text)
+    calls = []
+
+    def run_script(name, *args, **kwargs):
+        base = os.path.basename(name)
+        calls.append((base, args))
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args == ("rev-parse", "HEAD"):
+            return 0, "a" * 40 + "\n", ""
+        if base == "git" and args == ("rev-parse", "HEAD^{tree}"):
+            return 0, "b" * 40 + "\n", ""
+        if base == "gh" and args[:2] == ("run", "list"):
+            return 0, "[]", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "reuse 55\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+    run_cli(preflight, ["12", "my-slug"])
+    gh = [a for b, a in calls if b == "gh" and a[:2] == ("run", "list")]
+    starts = [a for b, a in calls if b == "detach-command.sh" and a[0] == "start"]
+    return gh, starts
+
+
 def test_ci_green_lists_the_push_runs_of_the_workflow_triggered_on_push_not_one_named_ci_issue_5289(
-        tmp_path, preflight_baseline, fake_processes):
-    workflows = tmp_path / ".github" / "workflows"
-    workflows.mkdir(parents=True)
-    (workflows / "checks.yml").write_text("name: Checks\non: [pull_request]\njobs: {}\n")
-    (workflows / "release.yml").write_text("name: Release\non: [push]\njobs: {}\n")
-    calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "")).calls
+        monkeypatch, run_cli, tmp_path):
+    gh, _ = preflight_world(monkeypatch, run_cli, tmp_path, {
+        "checks.yml": "name: Checks\non: [pull_request]\njobs: {}\n",
+        "release.yml": "name: Release\non: [push]\njobs: {}\n"})
 
-    preflight_baseline.ci_green(str(tmp_path))
-
-    listed = [c.split(" ")[c.split(" ").index("--workflow") + 1:][:3] for c in calls if c.startswith("gh run list")]
-    assert listed == [["Release", "--event", "push"]]
+    assert [list(a[a.index("--workflow") + 1:][:3]) for a in gh] == [["Release", "--event", "push"]]
 
 
 def test_ci_green_with_no_workflow_triggered_on_push_answers_false_and_lists_no_runs_issue_5289(
-        tmp_path, preflight_baseline, fake_processes):
-    workflows = tmp_path / ".github" / "workflows"
-    workflows.mkdir(parents=True)
-    (workflows / "checks.yml").write_text("name: Checks\non: [pull_request]\njobs: {}\n")
-    calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "")).calls
+        monkeypatch, run_cli, tmp_path):
+    gh, starts = preflight_world(monkeypatch, run_cli, tmp_path, {
+        "checks.yml": "name: Checks\non: [pull_request]\njobs: {}\n"})
 
-    green = preflight_baseline.ci_green(str(tmp_path))
-
-    assert (green, [c for c in calls if c.startswith("gh run list")]) == (False, [])
+    assert (gh, [s[2:] for s in starts]) == ([], [("sh", "-c", "make unit")])
 
 
 def listed_after_ci_green(tmp_path, preflight_baseline, fake_processes, files):
