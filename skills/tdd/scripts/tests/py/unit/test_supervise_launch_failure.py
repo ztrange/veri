@@ -54,11 +54,11 @@ class Exited(BaseException):
 
 
 def trapped_exits(monkeypatch):
-    """The trap's kills recorded and its os._exit raised as Exited, with the wall and awake clocks frozen."""
+    """The trap's group kills recorded and its os._exit raised as Exited, with the wall and awake clocks frozen."""
     monkeypatch.setattr(supervise, "now", lambda: "1000")
     monkeypatch.setattr(supervise, "awake_seconds", lambda: 1000.0)
     killed = []
-    monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: killed.append(leaf))
+    monkeypatch.setattr(supervise.os, "killpg", lambda group, sig: killed.append((group, sig)))
 
     def fake_exit(code):
         raise Exited(code)
@@ -103,7 +103,7 @@ def test_a_signal_during_a_retrys_launch_is_held_then_kills_only_the_new_leaf(tm
             launches.append(list(killed))
         return 0, "", ""
 
-    launched = fake_processes.answers({"": launching})
+    launched = fake_processes.answers({"": launching, "ps": (0, "", ""), "pgrep": (0, "", "")})
     exitfile = tmp_path / "exit"
     holder = supervise.LeafHolder()
     watch = supervise.Watch(False, "1000", "180", "1", 0.0)
@@ -120,5 +120,6 @@ def test_a_signal_during_a_retrys_launch_is_held_then_kills_only_the_new_leaf(tm
             signal.signal(sig, handler)
 
     assert (first[0], launches, len(launched.popens)) == ("killed-external", [[], [], []], 2)
-    assert killed == [launched.popens[1]]
+    assert killed and {group for group, _sig in killed} == {launched.popens[1].pid}
+    assert killed[0][1] == signal.SIGTERM
     assert (raised.value.args, exitfile.read_text().strip()) == ((2,), "2")
