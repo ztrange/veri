@@ -264,21 +264,23 @@ ACTIONS_RUNS = "gh api repos/{owner}/{repo}/actions/runs?per_page=1"
 WITH_WORKFLOWS = {"git symbolic-ref": (0, "origin/main\n", ""), "git ls-tree": (0, ".github/workflows/ci.yml\n", "")}
 
 
-def test_issue_4089_the_actions_read_row_is_ok_when_the_runs_call_exits_0_and_fails_otherwise(ready_check, fake_processes):
-    fake_processes.answers({**WITH_WORKFLOWS, ACTIONS_RUNS: [(0, '{"workflow_runs": []}', ""), (1, "", "gh: Resource not accessible by integration (HTTP 403)\n")]})
-
-    assert ready_check.actions_read_row() == ("actions read", None)
-    name, fix = ready_check.actions_read_row()
-    assert name == "actions read" and fix and "actions: read" in fix, fix
+def actions_read_line(ready_check, run_cli, fake_processes, tmp_path, **overrides):
+    _, lines = check(ready_check, run_cli, fake_processes, tmp_path, **overrides)
+    return next(line for line in lines if "actions read" in line)
 
 
-def test_issue_4089_the_actions_read_row_reads_skipped_with_no_workflows_at_the_default_branch_tip(ready_check, fake_processes):
-    fake_processes.answers({"git symbolic-ref": (0, "origin/main\n", ""), "git ls-tree": (0, "", "")})
+def test_issue_4089_the_actions_read_row_is_ok_when_the_runs_call_exits_0_and_fails_otherwise(ready_check, run_cli, fake_processes, tmp_path):
+    held = actions_read_line(ready_check, run_cli, fake_processes, tmp_path, **{**WITH_WORKFLOWS, ACTIONS_RUNS: (0, '{"workflow_runs": []}', "")})
+    refused = actions_read_line(ready_check, run_cli, fake_processes, tmp_path, **{**WITH_WORKFLOWS, ACTIONS_RUNS: (1, "", "gh: Resource not accessible by integration (HTTP 403)\n")})
 
-    name, verdict = ready_check.actions_read_row()
+    assert held == "ok    actions read"
+    assert refused.startswith("fail  actions read:") and "actions: read" in refused, refused
 
-    assert (name, verdict) == ("actions read", "skipped")
-    assert verdict is ready_check.SKIPPED
+
+def test_issue_4089_the_actions_read_row_reads_skipped_with_no_workflows_at_the_default_branch_tip(ready_check, run_cli, fake_processes, tmp_path):
+    line = actions_read_line(ready_check, run_cli, fake_processes, tmp_path, **{"git symbolic-ref": (0, "origin/main\n", ""), "git ls-tree": (0, "", "")})
+
+    assert line == "skipped  actions read"
 
 
 RUN_STATE_RULE = (".tdd/*\n!.tdd/issue-*.md\n.tdd/issue-*-*.md\n!.tdd/issue-*-added.md\n"
@@ -297,7 +299,12 @@ def unwritable(monkeypatch, denied):
     monkeypatch.setattr(os, "access", access)
 
 
-def test_issue_4089_the_run_state_ignore_row_is_ok_when_each_file_carries_the_rule_or_is_writable_and_fails_naming_the_one_that_is_neither(ready_check, fake_processes, tmp_path, monkeypatch):
+def run_state_line(ready_check, run_cli, fake_processes, tmp_path, common):
+    _, lines = check(ready_check, run_cli, fake_processes, tmp_path, **{"git rev-parse --git-common-dir": (0, str(common) + "\n", "")})
+    return next(line for line in lines if "run-state ignore" in line)
+
+
+def test_issue_4089_the_run_state_ignore_row_is_ok_when_each_file_carries_the_rule_or_is_writable_and_fails_naming_the_one_that_is_neither(ready_check, run_cli, fake_processes, tmp_path, monkeypatch):
     common = tmp_path / "common.git"
     (common / "info").mkdir(parents=True)
     exclude = common / "info" / "exclude"
@@ -306,48 +313,49 @@ def test_issue_4089_the_run_state_ignore_row_is_ok_when_each_file_carries_the_ru
     gitignore.write_text(RUN_STATE_RULE)
     denied = {os.path.realpath(gitignore)}
     unwritable(monkeypatch, denied)
-    fake_processes.answers({"git rev-parse --git-common-dir": (0, str(common) + "\n", "")}, exact=True)
 
-    assert ready_check.run_state_ignore_row() == ("run-state ignore", None)
+    assert run_state_line(ready_check, run_cli, fake_processes, tmp_path, common) == "ok    run-state ignore"
     denied.add(os.path.realpath(exclude))
-    name, fix = ready_check.run_state_ignore_row()
-    assert name == "run-state ignore" and fix and str(exclude) in fix and ".gitignore" not in fix, fix
+    line = run_state_line(ready_check, run_cli, fake_processes, tmp_path, common)
+    assert line == f"fail  run-state ignore: chmod u+w {shlex.quote(str(exclude))}", line
 
 
-def test_issue_4089_the_run_state_ignore_row_fails_naming_a_file_that_carries_the_rule_only_in_part(ready_check, fake_processes, tmp_path):
+def test_issue_4089_the_run_state_ignore_row_fails_naming_a_file_that_carries_the_rule_only_in_part(ready_check, run_cli, fake_processes, tmp_path):
     common = tmp_path / "common.git"
     (common / "info").mkdir(parents=True)
     (common / "info" / "exclude").write_text(RUN_STATE_RULE)
     gitignore = tmp_path / ".gitignore"
     gitignore.write_text("!.tdd/issue-*-metrics.md\n")
-    fake_processes.answers({"git rev-parse --git-common-dir": (0, str(common) + "\n", "")}, exact=True)
 
-    name, fix = ready_check.run_state_ignore_row()
+    line = run_state_line(ready_check, run_cli, fake_processes, tmp_path, common)
 
-    assert name == "run-state ignore" and fix and str(gitignore) in fix and "in part" in fix.reason, (fix, fix.reason)
+    assert line.startswith("fail  run-state ignore:") and str(gitignore) in line and "in part" in line, line
 
 
-def test_4338_the_run_state_ignore_fix_for_a_partial_rule_names_the_rules_lines_without_counting_them(ready_check, fake_processes, tmp_path):
+def test_4338_the_run_state_ignore_fix_for_a_partial_rule_names_the_rules_lines_without_counting_them(ready_check, run_cli, fake_processes, tmp_path):
     (tmp_path / "common.git" / "info").mkdir(parents=True)
     gitignore = tmp_path / ".gitignore"
     gitignore.write_text("!.tdd/issue-*-metrics.md\n")
-    fake_processes.answers({"git rev-parse --git-common-dir": (0, str(tmp_path / "common.git") + "\n", "")}, exact=True)
 
-    name, fix = ready_check.run_state_ignore_row()
+    line = run_state_line(ready_check, run_cli, fake_processes, tmp_path, tmp_path / "common.git")
 
-    assert (name, fix.reason) == ("run-state ignore", f"{gitignore} carries veri's run-state rule only in part, or out of "
-                                                      "order: complete those lines, in that order, or remove them")
+    assert line.startswith(f"fail  run-state ignore: {gitignore} carries veri's run-state rule only in part, or out of "
+                           "order: complete those lines, in that order, or remove them; run `grep -nF"), line
 
 
-def test_issue_4089_the_run_state_ignore_row_writes_nothing_to_stderr_for_a_partial_rule(ready_check, fake_processes, tmp_path, capsys):
+def test_issue_4089_the_run_state_ignore_row_writes_nothing_to_stderr_for_a_partial_rule(ready_check, run_cli, fake_processes, tmp_path):
     (tmp_path / "common.git" / "info").mkdir(parents=True)
     (tmp_path / ".gitignore").write_text("!.tdd/issue-*-metrics.md\n")
-    fake_processes.answers({"git rev-parse --git-common-dir": (0, str(tmp_path / "common.git") + "\n", "")}, exact=True)
+    fake_processes.answers(holding(**{"git rev-parse --git-common-dir": (0, str(tmp_path / "common.git") + "\n", "")}))
+    (tmp_path / ".claude").mkdir(exist_ok=True)
+    (tmp_path / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"defaultMode": "bypassPermissions"}}))
+    home = tmp_path / "scratch-home"
+    home.mkdir(exist_ok=True)
 
-    name, fix = ready_check.run_state_ignore_row()
+    _, out, err = run_cli(ready_check, [str(tmp_path)], env={"VERI_BASH_MAJOR": "5", "HOME": str(home)})
 
-    assert name == "run-state ignore" and fix.startswith("grep -nF"), fix
-    assert capsys.readouterr().err == ""
+    assert any(line.startswith("fail  run-state ignore:") and "run `grep -nF" in line for line in out.splitlines()), out
+    assert "run-state" not in err and "ensure-run-state-ignored" not in err, err
 
 
 def test_issue_4089_ready_check_prints_the_new_rows_and_counts_a_not_verifiable_or_skipped_row_as_no_fail(ready_check, run_cli, fake_processes, tmp_path, monkeypatch):
