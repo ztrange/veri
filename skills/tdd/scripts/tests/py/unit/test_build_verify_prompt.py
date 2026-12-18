@@ -462,7 +462,7 @@ def test_main_substitutes_sequentially_globally_and_literally_in_order_filling_e
 
     code, out, err = run(build_verify_prompt.main, ["--step", "s", "--fast-cmd", "make unit && a/b", "--branch-base", "0123abc", "diff",
                                                     str(spec), "4567def"])
-    real_timed = f"{build_verify_prompt.HERE}/timed-test-run.sh".encode()
+    real_timed = f"{SCRIPTS}/timed-test-run.sh".encode()
     assert (code, err, b"git diff 0123abc..HEAD" in out, b"git diff 4567def..HEAD" in out,
             b"       " + real_timed + b" fast '' sh -c 'make unit && a/b'\n"
             b"       " + real_timed + b" changed '<the test files you ran>' make test TESTS=\"<those paths>\"\n"
@@ -731,10 +731,10 @@ def test_main_refuses_diff_without_fast_cmd_reads_the_refactor_plan_replaces_cas
 
     def green_sum(step_args):
         code, out, _ = run(build_verify_prompt.main, [*step_args, *green_args])
-        contract = open(f"{build_verify_prompt.HERE}/prompts/_verify-output-contract.md", "rb").read().rstrip(b"\n")
+        contract = open(f"{SCRIPTS}/prompts/_verify-output-contract.md", "rb").read().rstrip(b"\n")
         out = out.rstrip(b"\n")
         out = out.removesuffix(contract).rstrip(b"\n") if contract else out
-        body = out.replace(build_verify_prompt.HERE.encode(), b"@SCRIPTS@") + b"\n"
+        body = out.replace(str(SCRIPTS).encode(), b"@SCRIPTS@") + b"\n"
         return code, cksum(body)
 
     def unreadable_paragraph(name, paragraph, marked, unmarked):
@@ -2147,7 +2147,7 @@ def test_the_refactor_prompt_carries_the_near_duplicates_command_on_the_step_gre
         ["--step-green", green, "--fast-cmd", "make unit", "refactor", str(spec), "tests/test_x.py", base]) == 0
     prompt = capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape")
 
-    assert f"{build_verify_prompt.HERE}/near-duplicates.sh {green}" in prompt
+    assert f"{SCRIPTS}/near-duplicates.sh {green}" in prompt
     assert f"near-duplicates.sh {base}" not in prompt
 
 
