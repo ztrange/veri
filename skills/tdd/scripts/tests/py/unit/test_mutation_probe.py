@@ -622,8 +622,18 @@ def test_5185_probe_control_run_drops_the_tree_audits_when_no_green_record_holds
     assert (code, fake.argvs) == (0, [audit_free, audit_free]), err
 
 
+def refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path):
+    from process_fakes import HANGS
+    target = tmp_path / "target.py"
+    target.write_text("alpha\n")
+    fake = fake_processes.answers({"check": HANGS})
+    monkeypatch.setattr(mutation_probe.os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    code, out, err = run_cli(mutation_probe, [str(target), "alpha", "beta", "--", "check"])
+    return code, err
+
+
 def test_5352_with_the_probe_timeout_unset_the_bound_is_twice_the_latest_unreused_green_changed_run_above_600_seconds(
-    mutation_probe, monkeypatch, tmp_path
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
 ):
     monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
     monkeypatch.chdir(tmp_path)
@@ -635,13 +645,13 @@ def test_5352_with_the_probe_timeout_unset_the_bound_is_twice_the_latest_unreuse
         '{"event":"test-run","tier":"fast","suites":"","seconds":2000,"status":0}\n'
         '{"event":"test-run","tier":"changed","suites":"a","seconds":5000,"status":1}\n'
     )
-    bounds = []
-    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
-    assert bounds == [800, 800]
+    assert refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path) == (
+        2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 800 seconds\n"
+    )
 
 
 def test_5352_an_explicit_probe_timeout_bounds_each_run_even_below_twice_the_latest_green_changed_run(
-    mutation_probe, monkeypatch, tmp_path
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
 ):
     monkeypatch.setenv("VERI_MUTATION_PROBE_TIMEOUT", "100")
     monkeypatch.chdir(tmp_path)
@@ -649,13 +659,13 @@ def test_5352_an_explicit_probe_timeout_bounds_each_run_even_below_twice_the_lat
     (tmp_path / ".tdd" / "events.jsonl").write_text(
         '{"event":"test-run","tier":"changed","suites":"a","seconds":900,"status":0}\n'
     )
-    bounds = []
-    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
-    assert bounds == [100, 100]
+    assert refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path) == (
+        2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 100 seconds\n"
+    )
 
 
 def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_twice_the_latest_green_changed_run_is_below_it(
-    mutation_probe, monkeypatch, tmp_path
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
 ):
     monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
     monkeypatch.chdir(tmp_path)
@@ -663,9 +673,9 @@ def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_twice_t
     (tmp_path / ".tdd" / "events.jsonl").write_text(
         '{"event":"test-run","tier":"changed","suites":"a","seconds":250,"status":0}\n'
     )
-    bounds = []
-    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
-    assert bounds == [600, 600]
+    assert refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path) == (
+        2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n"
+    )
 
 
 @pytest.mark.parametrize("journal", [
@@ -675,19 +685,19 @@ def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_twice_t
     'not json at all\n',
 ], ids=["no-matching-green-changed-run", "only-an-unreadable-line"])
 def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_the_journal_holds_no_readable_green_changed_run(
-    mutation_probe, monkeypatch, tmp_path, journal
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path, journal
 ):
     monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text(journal)
-    bounds = []
-    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
-    assert bounds == [600, 600]
+    assert refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path) == (
+        2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n"
+    )
 
 
 def test_5352_an_unreadable_journal_line_is_skipped_and_the_green_changed_run_around_it_still_scales_the_bound(
-    mutation_probe, monkeypatch, tmp_path
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
 ):
     monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
     monkeypatch.chdir(tmp_path)
@@ -696,6 +706,6 @@ def test_5352_an_unreadable_journal_line_is_skipped_and_the_green_changed_run_ar
         '{"event":"test-run","tier":"changed","suites":"a","seconds":450,"status":0}\n'
         '{"event":"test-run","tier":"chan\n'
     )
-    bounds = []
-    mutation_probe.run_both_bounded(lambda bound: bounds.append(bound) and False, lambda bound: bounds.append(bound))
-    assert bounds == [900, 900]
+    assert refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path) == (
+        2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 900 seconds\n"
+    )
