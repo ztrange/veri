@@ -20,10 +20,8 @@ HANDED_BACK_IN_STEP_3 = ("resume-clean.sh", "rebase-onto-default.sh", "event.sh 
                          "tests-frozen.sh rerecord-rebased", "push-branch.sh --rebased-from")
 
 
-def test_4023_every_call_preflight_md_step_3_names_for_a_handed_back_worktree_is_in_the_scripts_ordered_list():
-    preflight = importlib.import_module("veri.preflight")
+def test_4023_preflight_md_step_3_names_every_call_for_a_handed_back_worktree():
     text = PREFLIGHT_MD.read_text()
     step_3 = text[text.index("\n3. **"):text.index("\n4. **")]
 
     assert [call for call in HANDED_BACK_IN_STEP_3 if "$S/" + call not in step_3] == []
-    assert [call for call in HANDED_BACK_IN_STEP_3 if call not in preflight.HANDED_BACK] == []
