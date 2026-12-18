@@ -117,41 +117,85 @@ def ps_answering(monkeypatch, supervise, rows):
     monkeypatch.setattr(supervise, "captured", captured)
 
 
-def test_tree_cpu_seconds_parses_ps_output_counting_a_leafs_descendants_but_not_claude_itself_nor_processes_outside_its_tree_2566(
-        monkeypatch, supervise):
-    ps_answering(monkeypatch, supervise, [
-        "    1     0   9:59:59.00 /sbin/launchd",
-        " 4242     1   0:00.10 /bin/sh",
-        " 4243  4242  50:00.00 /Users/someone/.local/bin/claude",
-        " 4244  4243   0:01.50 /bin/bash",
-        " 4245  4244   0:00.40 sleep",
-        " 5000     1  12:00.00 claude",
-    ])
+def watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at):
+    """Runs `supervise.sh develop-green` over a leaf that ends 2000 s in, 30 s per poll, under VERI_TOOL_IDLE=600, `ps`
+    answering `rows_at(clock)` for the CPU read; the leaf's tree is pid 4242. Returns (exit code, stderr)."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    clock = {"t": 1000}
+    fake_processes.answers({
+        "ps -A -o pid=,ppid=,time=,comm=": lambda line, **_: (0, "".join(f"{row}\n" for row in rows_at(clock["t"])), ""),
+    }, default=(0, "", ""))
+    clean_env(monkeypatch, VERI_TIMEOUT="100000", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="600")
+    rcfile = tmp_path / ".tdd" / "develop-green.rc"
 
-    assert supervise.tree_cpu_seconds(4242) == pytest.approx(1.9)
+    class Leaf:
+        pid = 4242
+
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+    def pause(_poll):
+        clock["t"] += 30
+        if clock["t"] >= 3000:
+            rcfile.write_text("0\n")
+
+    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    code, _, err = run_cli(supervise, ["develop-green", "true"], cwd=tmp_path)
+    return code, err
 
 
-def test_tree_cpu_seconds_reads_ps_d_hh_mm_ss_time_as_days_hours_minutes_seconds_alongside_mm_ss_and_hh_mm_ss_2566(
-        monkeypatch, supervise):
-    ps_answering(monkeypatch, supervise, [
-        " 4242     1   0:00.00 /bin/sh",
-        " 4244  4242   1-02:03:04 /bin/bash",
-        " 4245  4244   01:00:00 make",
-        " 4246  4244   2:30.50 python3",
-    ])
+def test_a_leaf_whose_descendants_gain_cpu_only_in_claude_itself_or_outside_its_tree_is_killed_stuck_for_no_descendant_cpu_2566(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    def rows_at(t):
+        return ["    1     0   9:59:59.00 /sbin/launchd",
+                " 4242     1   0:00.10 /bin/sh",
+                f" 4243  4242  {t}:00.00 /Users/someone/.local/bin/claude",
+                " 4244  4243   0:01.50 /bin/bash",
+                " 4245  4244   0:00.40 sleep",
+                f" 5000     1  {t}:00.00 claude"]
 
-    assert supervise.tree_cpu_seconds(4242) == pytest.approx(93784 + 3600 + 150.5)
+    code, err = watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at)
+
+    assert code == 2
+    assert "no descendant CPU for 600s (VERI_TOOL_IDLE window 600s)" in err, err
 
 
-def test_tree_cpu_seconds_skips_a_ps_row_of_fewer_than_four_fields_instead_of_raising_2566(monkeypatch, supervise):
-    ps_answering(monkeypatch, supervise, [
-        " 4242     1   0:00.00 /bin/sh",
-        " 4244  4242   0:01.50 /bin/bash",
-        " 4245  4244   0:00.40",
-        "",
-    ])
+def test_a_leaf_whose_descendants_gain_cpu_read_as_ps_d_hh_mm_ss_mm_ss_and_hh_mm_ss_is_not_killed_stuck_2566(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    def rows_at(t):
+        return [" 4242     1   0:00.00 /bin/sh",
+                f" 4244  4242   1-02:03:{(t // 30) % 60:02d} /bin/bash",
+                " 4245  4244   01:00:00 make",
+                " 4246  4244   2:30.50 python3"]
 
-    assert supervise.tree_cpu_seconds(4242) == pytest.approx(1.5)
+    code, err = watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at)
+
+    assert (code, "no descendant CPU" in err) == (0, False), err
+
+
+def test_a_ps_row_of_fewer_than_four_fields_is_skipped_and_the_idle_leaf_is_still_killed_stuck_2566(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    def rows_at(_t):
+        return [" 4242     1   0:00.00 /bin/sh",
+                " 4244  4242   0:01.50 /bin/bash",
+                " 4245  4244   0:00.40",
+                ""]
+
+    code, err = watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at)
+
+    assert code == 2
+    assert "no descendant CPU" in err and "Traceback" not in err, err
 
 
 def test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_returns_its_stdout_through_bin_sh_when_it_is_not_executable_4129(
