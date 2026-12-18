@@ -81,16 +81,22 @@ class World:
             self.cwds.append(cwd)
             return alone if target else fast
 
-        def do_push(head, branch, lease):
-            self.pushed.append((head, branch, lease))
-            return push
+        def network(*args, **kwargs):
+            lease = args[1].split("=", 1)[1].split(":")[1]
+            head, ref = args[3].split(":")
+            self.pushed.append((head, ref.split("/", 2)[2], lease))
+            return type("R", (), {"returncode": push})()
+
+        def git_out(*args, **kwargs):
+            assert args == ("rev-parse", "--show-toplevel")
+            return TOP
 
         def stack_pulls(head, base):
             return [type("P", (), {"number": 5, "html_url": "https://github.com/o/r/pull/5"})() for _ in range(pulls)]
 
         monkeypatch.setattr(fix, "script", script)
         monkeypatch.setattr(fix.stack_branch, "ahead", ahead)
-        monkeypatch.setattr(fix, "_top", lambda: TOP)
+        monkeypatch.setattr(fix.git, "out", git_out)
         monkeypatch.setattr(fix, "_rev", rev)
         monkeypatch.setattr(fix, "_ancestor", lambda older, newer: ancestor)
         monkeypatch.setattr(fix, "log", log)
@@ -100,7 +106,7 @@ class World:
         monkeypatch.setattr(fix, "_run", run)
         monkeypatch.setattr(fix, "_one_file_command", lambda top: one_file)
         monkeypatch.setattr(fix, "_fast_command", lambda top: fast_command)
-        monkeypatch.setattr(fix, "_push", do_push)
+        monkeypatch.setattr(fix.git, "network", network)
         def origin_now(stack_name):
             if isinstance(moved, BaseException):
                 raise moved
@@ -339,7 +345,9 @@ def test_every_exit_1_or_2_after_the_lock_pushes_nothing_frees_the_lock_and_keep
     world = World(monkeypatch, fix, tmp_path, **given)
     git_calls = []
     monkeypatch.setattr(fix.git, "git", lambda *args, **kwargs: git_calls.append(args))
-    monkeypatch.setattr(fix.git, "network", lambda *args, **kwargs: git_calls.append(args))
+    push = fix.git.network
+    monkeypatch.setattr(fix.git, "network",
+                        lambda *args, **kwargs: push(*args, **kwargs) if args[0] == "push" else git_calls.append(args))
 
     code, _, err = run_cli(fix, world.argv())
 
@@ -387,14 +395,16 @@ def test_it_makes_no_wait_ci_call_and_writes_nothing_but_the_push_and_its_two_co
         0, ["merge-lock.sh", "prose-owed.sh", "stack-red.sh"], 1, 2, []), err
 
 
-def test_the_push_is_one_compare_and_swap_leased_to_the_fetched_tip_never_a_force_or_a_plus_refspec(monkeypatch, fix):
+def test_the_push_is_one_compare_and_swap_leased_to_the_fetched_tip_never_a_force_or_a_plus_refspec(
+        monkeypatch, run_cli, fix, tmp_path):
+    world = World(monkeypatch, fix, tmp_path)
     calls = []
     monkeypatch.setattr(fix.git, "network", lambda *args, **kwargs: calls.append(args) or type("R", (), {"returncode": 0})())
 
-    code = fix._push(HEAD, "stack", ONTO)
+    code, out, err = run_cli(fix, world.argv())
 
     assert (code, calls) == (0, [("push", "--force-with-lease=refs/heads/stack:%s" % ONTO, "origin",
-                                  "%s:refs/heads/stack" % HEAD)])
+                                  "%s:refs/heads/stack" % HEAD)]), err
     assert not any(arg in ("--force", "-f") or arg.startswith("+") for arg in calls[0])
 
 
