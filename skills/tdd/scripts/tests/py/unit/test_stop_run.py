@@ -526,17 +526,23 @@ def test_3375_stop_leaves_waits_the_kill_grace_the_env_names_between_the_term_an
     monkeypatch.setattr(stop_run.pid_file, "supervising", lambda pid, name: False)
     monkeypatch.setattr(stop_run.pid_file, "detached", lambda pid: True)
     fake_lstart(monkeypatch, stop_run)
-    monkeypatch.setattr(os, "killpg", lambda group, sig: events.append(("killpg", group, sig)))
+
+    def killpg(group, sig):
+        if sig == 0:
+            raise ProcessLookupError
+        events.append(("killpg", group, sig))
+
+    monkeypatch.setattr(os, "killpg", killpg)
     monkeypatch.setattr(stop_run.time, "sleep", lambda seconds: events.append(("sleep", seconds)))
 
     monkeypatch.setenv("VERI_STOP_KILL_GRACE", "7")
-    stop_run.stop_leaves(str(tmp_path))
+    stop_run.stop_run(str(tmp_path), "now")
 
     assert events == [("killpg", 777, signal.SIGTERM), ("sleep", 7.0), ("killpg", 777, signal.SIGKILL)]
 
     events.clear()
     monkeypatch.delenv("VERI_STOP_KILL_GRACE")
-    stop_run.stop_leaves(str(tmp_path))
+    stop_run.stop_run(str(tmp_path), "now")
 
     assert [e[0] for e in events] == ["killpg", "sleep", "killpg"]
     assert events[1][1] > 0
