@@ -496,18 +496,17 @@ def test_only_event_py_outside_the_tests_names_veri_home_so_nothing_else_writes_
     assert (ROOT / WRITES_WHERE_EVENT_PY_POINTS).is_file()
 
 
-def test_append_once_exits_2_with_a_stderr_message_on_a_short_os_write_3604(tmp_path, monkeypatch, capfd):
+def test_event_append_at_exits_2_with_a_stderr_message_on_a_short_os_write_3604(tmp_path, monkeypatch, capfd):
     import importlib
 
     import pytest
     event = importlib.import_module("veri.event")
-    journal = tmp_path / "7.jsonl"
     monkeypatch.setattr(os, "write", lambda fd, data: len(data) - 1)
 
     with pytest.raises(SystemExit) as raised:
-        event.append_once(str(journal), b'{"a": 1}\n')
+        event.append_at(event.RunPlace(str(tmp_path), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
-    assert (raised.value.code, bool(capfd.readouterr().err.strip())) == (2, True)
+    assert (raised.value.code, "short write" in capfd.readouterr().err) == (2, True)
 
 
 def test_event_main_with_an_empty_veri_issue_writes_the_bail_to_veri_state_label_issues_journal(tmp_path, monkeypatch):
