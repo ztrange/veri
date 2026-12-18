@@ -9,7 +9,7 @@ import pytest
 @pytest.fixture
 def tests_frozen(monkeypatch):
     """The module, on a branch that names no issue: check-earlier reads the branch (#4295), and these cases fake
-    _toplevel and the other git answers one by one rather than a whole repository."""
+    toplevel and the other git answers one by one rather than a whole repository."""
     module = importlib.import_module("veri.tests_frozen")
     monkeypatch.setattr(module.case_history, "current_branch", lambda: "main")
     return module
@@ -244,9 +244,8 @@ def test_check_on_a_ts_file_flags_an_edit_inside_a_recorded_it_body_and_not_one_
         'it("adds two numbers", () => {\n  expect(1 + 1).toBe(2);\n});\n'
         'test("subtracts", () => {\n  expect(2 - 1).toBe(1);\n});\n')
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     step = "the case passes: repairs the fixture 'db' in a.test.ts, reproduced by a case in a.test.ts ⟦fixture-repair⟧"
@@ -269,9 +268,8 @@ def test_check_earlier_except_a_vitest_case_by_title_leaves_it_unreported_while_
         'it("adds two numbers", () => {\n  expect(1 + 1).toBe(2);\n});\n'
         'test("subtracts", () => {\n  expect(2 - 1).toBe(1);\n});\n')
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     earlier, later = "the earlier step", "the later step"
@@ -303,9 +301,8 @@ def test_check_earlier_except_the_current_steps_own_case_still_exits_1_naming_an
     original = ("def test_earlier_case():\n    assert 1 + 1 == 2\n\n\n"
                 "def test_current_case():\n    assert 2 - 1 == 1\n")
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     earlier, later = "the earlier step", "the current step"
@@ -326,9 +323,8 @@ def test_check_earlier_ignores_the_record_of_an_unchecked_step_and_still_flags_t
     suite = tmp_path / "test_suite.py"
     original = "def test_bailed_case():\n    assert 1 + 1 == 2\n"
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -352,9 +348,8 @@ def test_check_earlier_still_flags_the_record_of_a_step_ticked_green_with_its_re
     suite = tmp_path / "test_suite.py"
     original = "def test_pending_case():\n    assert 1 + 1 == 2\n"
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -376,9 +371,8 @@ def test_check_earlier_skips_a_recorded_case_in_no_revision_of_its_file_naming_i
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_ghost():\n    assert 1 + 1 == 2\n")
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen.case_identity, "renamed_to", lambda name, case, digest, text, consumed: None)
@@ -404,9 +398,8 @@ def test_check_earlier_still_flags_a_recorded_case_a_reachable_revision_held_and
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_real():\n    assert 1 + 1 == 2\n")
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {"test_real": "def test_real():\n    pass\n"})
     monkeypatch.setattr(tests_frozen.case_identity, "renamed_to", lambda name, case, digest, text, consumed: None)
@@ -429,9 +422,8 @@ def test_check_earlier_reports_the_changed_case_alone_on_stdout_and_names_the_gh
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_ghost():\n    assert 1 + 1 == 2\n\n\ndef test_changed():\n    assert 2 - 1 == 1\n")
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen.case_identity, "renamed_to", lambda name, case, digest, text, consumed: None)
@@ -456,9 +448,8 @@ def test_check_earlier_leaves_a_vitest_it_case_unchanged_when_a_second_case_is_a
     suite = tmp_path / "sum.test.ts"
     original = 'describe("sum", () => {\n  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n'
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -483,9 +474,8 @@ def test_check_earlier_leaves_a_vitest_it_case_last_in_its_describe_unchanged_wh
         'describe("sum", () => {\n  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n\n'
         'describe("diff", () => {\n  it("subtracts", () => {\n    expect(3 - 1).toBe(2);\n  });\n});\n')
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -510,9 +500,8 @@ def test_check_earlier_leaves_a_vitest_it_case_last_before_a_finish_trailer_unch
     suite = tmp_path / "sum.test.ts"
     original = 'describe("sum", () => {\n  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\nfinish\n'
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -535,9 +524,8 @@ def test_check_step_exits_0_for_a_vitest_it_case_after_a_case_is_appended_to_the
     suite = tmp_path / "sum.test.ts"
     original = 'describe("sum", () => {\n  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n'
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     step = "the case passes: repairs the fixture 'db' in sum.test.ts, reproduced by a case in sum.test.ts ⟦fixture-repair⟧"
@@ -556,9 +544,8 @@ def test_check_earlier_flags_an_edit_inside_a_recorded_vitest_it_case_naming_it_
     suite = tmp_path / "sum.test.ts"
     original = 'describe("sum", () => {\n  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n'
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -582,9 +569,8 @@ def test_record_digests_a_python_def_case_over_its_ast_span_decorators_included_
     suite = tmp_path / "test_sum.py"
     adds = '@pytest.mark.slow\ndef test_adds():\n    assert 1 + 1 == 2\n'
     suite.write_text('import pytest\n\n\n%s\n\ndef test_subtracts():\n    assert 3 - 1 == 2\n' % adds)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     step = "step A"
@@ -602,9 +588,8 @@ def test_check_earlier_exits_0_for_a_format_2_record_of_a_vitest_it_case_digeste
     suite = tmp_path / "sum.test.ts"
     adds = '  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n'
     suite.write_text('describe("sum", () => {\n%s});\n' % adds)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -629,9 +614,8 @@ def test_check_earlier_exits_0_for_a_format_2_record_of_a_vitest_it_case_followe
     adds = '  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n\n'
     subtracts = '  it("subtracts", () => {\n    expect(3 - 1).toBe(2);\n  });\n});\n'
     suite.write_text('describe("sum", () => {\n%s%s' % (adds, subtracts))
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -654,9 +638,8 @@ def test_check_earlier_flags_an_edit_inside_a_vitest_it_case_of_a_format_2_recor
     suite = tmp_path / "sum.test.ts"
     adds = '  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n'
     suite.write_text('describe("sum", () => {\n%s});\n' % adds.replace("toBe(2)", "toBe(3)"))
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -707,9 +690,8 @@ def test_check_earlier_exits_0_for_a_python_def_case_sharing_its_name_with_anoth
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "test_dup.py"
     suite.write_text("def test_dup():\n    assert 1 + 1 == 2\n\n\ndef test_dup():\n    assert 2 + 2 == 4\n")
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
     monkeypatch.setattr(tests_frozen, "write_pass_marker", lambda step, tree: None)
@@ -732,9 +714,8 @@ def test_check_earlier_exits_0_for_a_js_call_form_case_sharing_its_name_under_tw
     suite.write_text(
         'describe("a", () => {\n  it("dup", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n\n'
         'describe("b", () => {\n  it("dup", () => {\n    expect(2 + 2).toBe(4);\n  });\n});\n')
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
     monkeypatch.setattr(tests_frozen, "write_pass_marker", lambda step, tree: None)
@@ -756,9 +737,8 @@ def test_check_step_exits_0_for_a_fixture_repair_step_of_a_file_with_two_python_
     suite = tmp_path / "test_dup.py"
     original = "def test_dup():\n    assert 1 + 1 == 2\n\n\ndef test_dup():\n    assert 2 + 2 == 4\n"
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "_head_cases_all", lambda name: [])
@@ -779,9 +759,8 @@ def test_check_step_exits_0_for_a_fixture_repair_step_of_a_file_with_two_js_call
         'describe("a", () => {\n  it("dup", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n\n'
         'describe("b", () => {\n  it("dup", () => {\n    expect(2 + 2).toBe(4);\n  });\n});\n')
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "_head_cases_all", lambda name: [])
@@ -800,9 +779,8 @@ def test_record_step_writes_only_the_edited_twin_of_two_python_def_cases_sharing
     suite = tmp_path / "test_dup.py"
     at_head = "def test_dup():\n    assert 1 + 1 == 2\n\n\ndef test_dup():\n    assert 2 + 2 == 4\n"
     suite.write_text(at_head.replace("2 + 2 == 4", "3 + 3 == 6"))
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
 
     fake_processes.answers({"git show": lambda line, **kwargs: (0, at_head.encode(), b"")})
@@ -823,9 +801,8 @@ def test_check_earlier_flags_an_edit_inside_the_first_of_two_python_def_cases_sh
     suite = tmp_path / "test_dup.py"
     original = "def test_dup():\n    assert 1 + 1 == 2\n\n\ndef test_dup():\n    assert 2 + 2 == 4\n"
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "_head_cases_all", lambda name: [])
@@ -848,9 +825,8 @@ def test_check_earlier_flags_an_edit_inside_the_second_of_two_python_def_cases_s
     suite = tmp_path / "test_dup.py"
     original = "def test_dup():\n    assert 1 + 1 == 2\n\n\ndef test_dup():\n    assert 2 + 2 == 4\n"
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "_head_cases_all", lambda name: [])
@@ -871,9 +847,8 @@ def _twins_added_since_head(tmp_path, tests_frozen, monkeypatch, name, original)
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / name
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "_head_cases_all", lambda name: [])
@@ -938,9 +913,8 @@ def _twins_one_edited_since_head(tmp_path, tests_frozen, monkeypatch, fake_proce
     at_head = _PY_TWINS
     suite.write_text(at_head.replace("1 + 1 == 2", "1 + 2 == 3") if edited_first
                      else at_head.replace("2 + 2 == 4", "3 + 3 == 6"))
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
     monkeypatch.setattr(tests_frozen, "write_pass_marker", lambda step, tree: None)
@@ -987,7 +961,6 @@ def test_check_earlier_flags_a_recorded_twin_removed_while_the_other_same_named_
 
 def _rerecord_fixture(tmp_path, tests_frozen, monkeypatch):
     (tmp_path / ".tdd").mkdir()
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
@@ -1090,9 +1063,8 @@ def test_check_earlier_flags_an_edit_inside_a_recorded_go_test_function_naming_i
     suite = tmp_path / "sum_test.go"
     original = 'package x\n\nfunc TestX(t *testing.T) {\n\tif 1+1 != 2 {\n\t\tt.Fatal("no")\n\t}\n}\n'
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
@@ -1299,8 +1271,7 @@ def test_record_over_a_js_case_whose_closing_paren_is_never_found_exits_2_naming
     (tmp_path / "a.test.ts").write_text(
         'import { it } from "vitest";\n'
         'it("never closes", () => {\n  expect(1).toBe(1);\n')
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     step = "the case passes: adds a case in a.test.ts"
@@ -1313,9 +1284,8 @@ def _record_then_break(tmp_path, run_cli, tests_frozen, monkeypatch, step):
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "a.test.ts"
     suite.write_text('import { it } from "vitest";\nit("never closes", () => {\n  expect(1).toBe(1);\n});\n')
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     recorded = run_cli(tests_frozen, ["record", "--step", step, "a.test.ts"], cwd=tmp_path)[0]
@@ -1372,8 +1342,7 @@ def test_record_over_a_js_case_not_closed_before_its_describes_brace_exits_2_nam
         tmp_path, run_cli, tests_frozen, monkeypatch):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "a.test.ts").write_text(_DESCRIBE_UNCLOSED)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
 
@@ -1389,9 +1358,8 @@ def test_check_over_a_js_case_not_closed_before_its_describes_brace_exits_2_nami
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "a.test.ts"
     suite.write_text(_DESCRIBE_CLOSED)
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
     recorded = run_cli(tests_frozen, ["record", "--step", step, "a.test.ts"], cwd=tmp_path)[0]
@@ -1438,9 +1406,8 @@ def test_check_earlier_refuses_a_case_whose_test_file_is_deleted_with_no_counter
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_real():\n    assert 1 + 1 == 2\n")
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {"test_real": "def test_real():\n    pass\n"})
     monkeypatch.setattr(tests_frozen.case_identity, "renamed_to", lambda name, case, digest, text, consumed: None)
@@ -1565,8 +1532,7 @@ def test_record_over_a_deleted_red_case_exits_1_and_writes_a_refusal_event_namin
 def test_record_step_given_no_test_file_exits_2_and_writes_a_refusal_event_carrying_the_exit_code_3778(
         tmp_path, run_cli, tests_frozen, monkeypatch):
     (tmp_path / ".tdd").mkdir()
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
 
     code, _, _ = run_cli(tests_frozen, ["record", "--step", "step one"], cwd=tmp_path)
@@ -1589,8 +1555,7 @@ def test_record_whose_every_recorded_case_is_gone_exits_2_and_writes_a_refusal_e
         tmp_path, run_cli, tests_frozen, monkeypatch):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "test_a.py").write_text("")
-    monkeypatch.setattr(tests_frozen, "_refused_outside_repository", lambda: False)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen, "_added_cases", lambda name: [])
     monkeypatch.setattr(tests_frozen, "_guard_subjects", lambda step: [])
@@ -1607,7 +1572,7 @@ def test_record_whose_every_recorded_case_is_gone_exits_2_and_writes_a_refusal_e
 
 def _in_repo(monkeypatch, tests_frozen, tmp_path, differing=()):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: list(differing))
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
@@ -1657,7 +1622,7 @@ def test_record_function_returns_1_naming_a_red_case_that_no_longer_exists_and_w
 
 def test_record_function_by_step_outside_a_repository_returns_2_saying_so(tmp_path, tests_frozen, monkeypatch, capfd):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: None)
+    monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: None)
 
     code = tests_frozen.record(str(tmp_path / "x.record"), ["a.test.sh"], step="a step")
 
