@@ -84,7 +84,7 @@ def test_main_2462_with_no_issue_argument_prints_a_usage_line_naming_the_script_
 
 
 def test_main_2462_grades_through_grade_proses_prompt_and_turns_its_grades_block_into_the_exit(
-        tmp_path, monkeypatch, run_cli):
+        tmp_path, monkeypatch, run_cli, fake_processes):
     import subprocess
     stale_rows = importlib.import_module("veri.stale_rows")
     grade_prose = importlib.import_module("veri.grade_prose")
@@ -93,8 +93,9 @@ def test_main_2462_grades_through_grade_proses_prompt_and_turns_its_grades_block
     (tmp_path / "skills" / "marked.md").write_text("The marked unit says green.\n")
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(stale_rows.github, "gh_issue_view", lambda number, field: ISSUE)
-    monkeypatch.setattr(stale_rows, "default_branch_text",
-                        lambda unit: "The marked unit says green.\n", raising=False)
+    fake_processes.answers({
+        "git symbolic-ref --quiet --short refs/remotes/origin/HEAD": (0, "origin/main\n", ""),
+        "git show origin/main:skills/marked.md": (0, "The marked unit says green.\n", "")})
     monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
     monkeypatch.setenv("PATH", "")
     prompts = []
