@@ -46,10 +46,15 @@ def uncommitted_tests(top, wt):
 
 def read_branch_base(top, n):
     """(base, None) from the run's branch-base record, or (None, the refusal's exit code)."""
-    try:
-        with open(os.path.join(top, ".tdd", "issue-%s-branch-base" % n), encoding="utf-8") as f:
-            base = f.read().strip()
-    except OSError:
+    main_tree = run_git("worktree", "list", "--porcelain", cwd=top).stdout.decode().split("\n")[0][len("worktree "):]
+    for tree in (top, main_tree):
+        try:
+            with open(os.path.join(tree, ".tdd", "issue-%s-branch-base" % n), encoding="utf-8") as f:
+                base = f.read().strip()
+            break
+        except OSError:
+            continue
+    else:
         return None, entry.refuse("fails-at-base: no .tdd/issue-%s-branch-base record" % n)
     if not base or run_git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
         return None, entry.refuse(
