@@ -196,8 +196,8 @@ def test_adopt_reclaims_only_urls_whose_claimer_is_dead_or_is_the_caller_from_be
 def test_two_wait_starters_start_one_wait(tmp_path):
     world = entered(tmp_path)
 
-    first = outage.wait_start(str(tmp_path), world)
-    second = outage.wait_start(str(tmp_path), world)
+    first = outage.run(["wait-start"], str(tmp_path), world)
+    second = outage.run(["wait-start"], str(tmp_path), world)
 
     assert (first, second, len(world.starts)) == ((0, ["started"]), (3, ["live"]), 1)
     assert world.starts[0][-3:] == [world.starts[0][-3], "wait", "3600"]
@@ -209,25 +209,25 @@ def test_a_stale_exit_record_and_a_reused_pid_never_read_as_a_wait_that_ended(tm
     (tmp_path / outage.WAIT_EXIT).write_text("nonce-older 0\n")
     reused = Fake(live={("123", "start-of-another-process")})
 
-    assert outage.wait_status(str(tmp_path), reused) == (3, ["none"])
+    assert outage.run(["wait-status"], str(tmp_path), reused) == (3, ["none"])
     (tmp_path / outage.WAIT_EXIT).write_text("nonce-old 0\n")
-    assert outage.wait_status(str(tmp_path), reused) == (0, ["ended 0"])
+    assert outage.run(["wait-status"], str(tmp_path), reused) == (0, ["ended 0"])
 
 
 def test_wait_start_refuses_when_local_mode_is_off_and_restarts_a_wait_that_ended(tmp_path):
     world = Fake()
-    assert outage.wait_start(str(tmp_path), world) == (3, ["off"])
+    assert outage.run(["wait-start"], str(tmp_path), world) == (3, ["off"])
     entered(tmp_path)
-    outage.wait_start(str(tmp_path), world)
+    outage.run(["wait-start"], str(tmp_path), world)
     (tmp_path / outage.WAIT_EXIT).write_text("nonce-0 3\n")
 
-    assert outage.wait_start(str(tmp_path), world) == (0, ["started"])
+    assert outage.run(["wait-start"], str(tmp_path), world) == (0, ["started"])
     assert len(world.starts) == 2
 
 
 def test_wait_returns_on_the_end_on_a_dead_wait_and_after_max_seconds(tmp_path):
     world = entered(tmp_path)
-    outage.wait_start(str(tmp_path), world)
+    outage.run(["wait-start"], str(tmp_path), world)
 
     assert outage.wait(str(tmp_path), 30, 5, world) == (3, ["live"])
     (tmp_path / outage.WAIT_EXIT).write_text("nonce-0 0\n")
