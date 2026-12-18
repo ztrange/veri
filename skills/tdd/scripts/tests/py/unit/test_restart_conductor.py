@@ -354,8 +354,15 @@ def test_3223_the_detach_wrapper_launches_detach_leaf_on_run_conductor_for_the_r
 def test_3729_detach_leaf_launches_one_process_on_the_detach_and_run_conductor_scripts_in_the_scripts_directory_holding_restart_conductor_sh(tmp_path, monkeypatch, fake_processes):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     scripts = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    start = main / ".tdd" / "wt" / "7"
+    start.mkdir(parents=True)
+    (start / ".git").write_text(f"gitdir: {gitdir}\n")
     fake = fake_processes.answers({"": (0, "", "")})
-    monkeypatch.setattr(restart_conductor, "_log_path", lambda run: str(tmp_path / "conductor.log"))
+    monkeypatch.chdir(start)
     monkeypatch.setattr(restart_conductor, "_launch_env", lambda run: {})
 
     restart_conductor.detach_leaf("7")
@@ -646,7 +653,7 @@ def test_3384_a_watcher_armed_when_no_conductor_is_ever_recorded_exits_3_only_af
 
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
-    assert (code, out, err, now[0]) == (3, "", "", restart_conductor.LAUNCH_WAIT)
+    assert (code, out, err, now[0]) == (3, "", "", 60)
 
 
 def test_3384_a_live_conductor_that_reads_not_live_for_one_poll_and_live_again_is_still_watched_until_three_consecutive_not_live_reads(tmp_path, run_cli, monkeypatch):
