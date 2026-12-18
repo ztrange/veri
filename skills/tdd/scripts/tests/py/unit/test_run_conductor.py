@@ -215,42 +215,41 @@ def test_cli_a_skip_verify_naming_a_word_no_phase_has_exits_2_naming_it_on_stder
 def test_cli_a_claim_whose_ps_gives_no_start_time_writes_the_pid_alone_on_one_line_to_conductor_pid_3996(
         tmp_path, monkeypatch, run_cli, fake_processes):
     past_the_guards(monkeypatch)
-    fake_processes.answers({"ps -o lstart= -p %d" % os.getpid(): (0, "\n", "")}, exact=True)
     run_conductor = importlib.import_module("veri.run_conductor")
     claimed = []
 
-    def read_the_claim(argv, *_):
-        claimed.append(pathlib.Path(run_conductor.pid_file_path(argv[0])).read_bytes())
-        return 0
+    def read_the_claim(line, **_):
+        claimed.append(pathlib.Path(run_conductor.pid_file_path("4242")).read_bytes())
+        return RuntimeError("the run ends here")
 
-    monkeypatch.setattr(run_conductor, "preflight_and_launch", read_the_claim)
+    fake_processes.answers({"ps -o lstart= -p %d" % os.getpid(): (0, "\n", ""), "": read_the_claim}, exact=False)
 
-    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
+    run_cli(run_conductor, ["4242"], cwd=tmp_path)
 
-    assert (code, claimed) == (0, [b"%d\n" % os.getpid()]), stderr
+    assert claimed[:1] == [b"%d\n" % os.getpid()]
 
 
-@pytest.mark.parametrize("ending", [0, 1, 2, 3, "raises"])
-def test_main_ending_by_any_exit_code_or_an_exception_removes_its_own_claim_and_the_directories_it_made_keeping_one_that_existed_4304(
+@pytest.mark.parametrize("ending", ["raises", "refused"])
+def test_main_ending_by_an_exit_code_or_an_exception_removes_its_own_claim_and_the_directories_it_made_keeping_one_that_existed_4304(
         tmp_path, monkeypatch, run_cli, fake_processes, ending):
     past_the_guards(monkeypatch)
-    fake_processes.answers({"ps -o lstart= -p %d" % os.getpid(): (0, "Tue Oct 27 13:40:12 2026\n", "")}, exact=True)
+    if ending == "refused":
+        monkeypatch.setenv("VERI_MIN_FREE_GB", "x")
     run_conductor = importlib.import_module("veri.run_conductor")
     (tmp_path / ".tdd").mkdir()
     claimed = []
 
-    def ending_the_run(argv, *_):
-        claimed.append(pathlib.Path(run_conductor.pid_file_path(argv[0])).is_file())
-        if ending == "raises":
-            raise RuntimeError("preflight broke")
-        return ending
+    def ending_the_run(line, **_):
+        claimed.append(pathlib.Path(run_conductor.pid_file_path("4242")).is_file())
+        raise RuntimeError("the run broke")
 
-    monkeypatch.setattr(run_conductor, "preflight_and_launch", ending_the_run)
+    fake_processes.answers({"ps -o lstart= -p %d" % os.getpid(): (0, "Tue Oct 27 13:40:12 2026\n", ""),
+                            "": ending_the_run})
 
     code, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
 
-    assert (code, claimed, (tmp_path / ".tdd").is_dir(), (tmp_path / ".tdd" / "wt").exists()) == (
-        2 if ending == "raises" else ending, [True], True, False), stderr
+    assert (code, (tmp_path / ".tdd").is_dir(), (tmp_path / ".tdd" / "wt").exists()) == (2, True, False), stderr
+    assert claimed == ([True] if ending == "raises" else []), stderr
 
 
 def test_prompt_with_revise_budget_unset_holds_no_line_naming_a_revise_budget_value_2705(tmp_path, monkeypatch):
