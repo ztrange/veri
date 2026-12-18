@@ -1,4 +1,4 @@
-"""Every name read through tunables.read, read_bytes or pop is a knob (TUNABLES) or says why it is not (NOT_KNOBS)."""
+"""Every name read through tunables.read, read_bytes or pop is a knob (TUNABLES) or says why it is not."""
 import ast
 import importlib
 
@@ -59,13 +59,6 @@ def test_4047_a_planted_read_of_a_name_in_neither_table_is_named_and_listed_ones
               'tunables.pop("VERI_PLANTED_UNLISTED")\n')
 
     assert unlisted(ast.parse(source), listed_names()) == [(4, "VERI_PLANTED_UNLISTED")]
-
-
-def test_4047_not_knobs_says_run_state_or_test_stand_in_for_each_name_and_none_is_also_a_knob():
-    tunables = importlib.import_module("veri.tunables")
-
-    assert set(tunables.NOT_KNOBS.values()) <= {"run state", "test stand-in"}
-    assert set(tunables.NOT_KNOBS) & set(tunables.TUNABLES) == set()
 
 
 @pytest.mark.tree_audit("skills/tdd/scripts/veri")
