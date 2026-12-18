@@ -397,7 +397,7 @@ def test_a_body_larger_than_the_cap_is_no_answer_and_never_read_whole(page, monk
     code, out, err = run_cli(page.module, [])
 
     assert (code, out) == (2, "")
-    assert "larger than %d bytes" % page.module.MAX_BODY in err
+    assert "larger than 1048576 bytes" in err
 
 
 @pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://status.example", "status.example"])
