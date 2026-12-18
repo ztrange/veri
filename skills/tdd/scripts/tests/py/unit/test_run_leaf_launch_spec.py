@@ -153,7 +153,7 @@ def test_3976_veri_leaf_env_adds_its_names_to_the_allow_list_and_no_other(run_le
 def test_3976_ssh_auth_sock_reaches_a_develop_and_a_verify_leaf_and_gh_token_reaches_neither(run_leaf):
     verify = importlib.import_module("veri.verify")
     held = {"SSH_AUTH_SOCK": "/agent.sock", "GH_TOKEN": "g"}
-    for extra in (["--permission-mode", "bypassPermissions"], verify.leaf_args(None)):
+    for extra in (["--permission-mode", "bypassPermissions"], verify.LEAF_ARGS):
         _, env = spec(run_leaf, held, extra=extra)
         assert (env.get("SSH_AUTH_SOCK"), "GH_TOKEN" in env) == ("/agent.sock", False)
 
@@ -167,7 +167,7 @@ def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook
     verify = importlib.import_module("veri.verify")
     ban = os.path.join(os.path.dirname(os.path.abspath(verify.__file__)), "verifier_write_ban.py")
     develop, _ = spec(run_leaf, model="sonnet", extra=["--permission-mode", "bypassPermissions"])
-    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.leaf_args(None))
+    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.LEAF_ARGS)
 
     [settings] = leaf_settings(verifier)
     [developer] = leaf_settings(develop)
@@ -189,7 +189,7 @@ def test_a_develop_leaf_settings_carry_the_bash_search_ban_pre_tool_use_hook(run
 
 def test_a_verify_leaf_settings_carry_both_the_write_ban_and_the_bash_search_ban_pre_tool_use_hooks(run_leaf):
     verify = importlib.import_module("veri.verify")
-    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.leaf_args(None))
+    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.LEAF_ARGS)
 
     [settings] = leaf_settings(verifier)
     entries = settings.get("hooks", {}).get("PreToolUse", [])
@@ -204,7 +204,7 @@ def test_a_verify_leaf_gets_the_tools_value_a_develop_leaf_gets_and_no_disallowe
         monkeypatch.setenv("VERI_LEAF_TOOLS", tools)
     verify = importlib.import_module("veri.verify")
     develop, _ = spec(run_leaf, extra=["--permission-mode", "bypassPermissions"])
-    verifier, _ = spec(run_leaf, extra=verify.leaf_args(None))
+    verifier, _ = spec(run_leaf, extra=verify.LEAF_ARGS)
 
     def given(argv):
         return [argv[at + 1] for at, word in enumerate(argv) if word == "--tools"]
