@@ -2,6 +2,7 @@
 
 The status read, the pid-liveness check, the process starter, the clock and the pause are injected: no process,
 no network, no real wait."""
+import fcntl
 import importlib
 import os
 import threading
@@ -174,15 +175,15 @@ def test_a_crash_inside_take_leaves_the_url_in_both_lists_never_neither(tmp_path
 
 def test_a_file_removed_and_recreated_while_a_verb_waits_on_the_lock_is_the_file_it_acts_on(tmp_path, monkeypatch):
     entered(tmp_path)
-    real = outage.acquire
+    real = fcntl.flock
 
-    def swapped(handle):
+    def swapped(handle, how):
         (tmp_path / outage.FILE).unlink()
         (tmp_path / outage.FILE).write_text("NEW\n%s\n%s\n" % (U % 50, "-- held after review --"))
-        real(handle)
+        real(handle, how)
 
-    monkeypatch.setattr(outage, "acquire", swapped)
-    code = outage.hold(str(tmp_path), U % 51)
+    monkeypatch.setattr(fcntl, "flock", swapped)
+    code = outage.run(["hold", U % 51], str(tmp_path), Fake())
 
     assert (code, text(tmp_path)) == ((0, ["held"]), "NEW\n%s\n%s\n%s\n" % (U % 50, "-- held after review --", U % 51))
 
