@@ -61,7 +61,7 @@ def test_enter_on_a_counting_incident_creates_the_file_with_the_status_lines_the
     code, lines = outage.enter(str(tmp_path), U % 1, Fake())
 
     assert (code, lines) == (0, ["entered", INCIDENT])
-    assert text(tmp_path) == "%s\n%s\n%s\n" % (INCIDENT, U % 1, outage.MARKER)
+    assert text(tmp_path) == "%s\n%s\n%s\n" % (INCIDENT, U % 1, "-- held after review --")
 
 
 def test_enter_with_the_file_present_holds_failed_prs_above_the_marker_in_the_order_they_failed(tmp_path):
@@ -99,7 +99,7 @@ def test_hold_appends_once_and_refuses_a_line_that_is_not_exactly_a_pr_url(tmp_p
 def test_crlf_lines_a_missing_final_newline_and_status_lines_starting_https_are_read_right(tmp_path):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / outage.FILE).write_bytes(
-        b"https://status.example/x\r\nhttps://github.com/o/r/pull/9 is slow\r\n" + (U % 7).encode() + b"\r\n" + outage.MARKER.encode() + b"\r\n"
+        b"https://status.example/x\r\nhttps://github.com/o/r/pull/9 is slow\r\n" + (U % 7).encode() + b"\r\n" + b"-- held after review --" + b"\r\n"
         + (U % 8).encode())
     world = Fake()
 
@@ -173,13 +173,13 @@ def test_a_file_removed_and_recreated_while_a_verb_waits_on_the_lock_is_the_file
 
     def swapped(handle):
         (tmp_path / outage.FILE).unlink()
-        (tmp_path / outage.FILE).write_text("NEW\n%s\n%s\n" % (U % 50, outage.MARKER))
+        (tmp_path / outage.FILE).write_text("NEW\n%s\n%s\n" % (U % 50, "-- held after review --"))
         real(handle)
 
     monkeypatch.setattr(outage, "acquire", swapped)
     code = outage.hold(str(tmp_path), U % 51)
 
-    assert (code, text(tmp_path)) == ((0, ["held"]), "NEW\n%s\n%s\n%s\n" % (U % 50, outage.MARKER, U % 51))
+    assert (code, text(tmp_path)) == ((0, ["held"]), "NEW\n%s\n%s\n%s\n" % (U % 50, "-- held after review --", U % 51))
 
 
 def test_adopt_reclaims_only_urls_whose_claimer_is_dead_or_is_the_caller_from_before_a_reset(tmp_path):
@@ -351,7 +351,7 @@ def test_components_lists_each_name_in_the_status_lines_once_in_first_seen_order
     (tmp_path / outage.FILE).write_text(
         "Incident one\tPull Requests, Git Operations\t2026-11-16 05:59\t42\n"
         "Incident two\tGit Operations, Actions\t2026-11-16 06:10\t31\n"
-        "%s\n%s\n%s\n" % (U % 1, outage.MARKER, U % 2))
+        "%s\n%s\n%s\n" % (U % 1, "-- held after review --", U % 2))
 
     assert outage.run(["components"], str(tmp_path), Fake()) == (0, ["Pull Requests", "Git Operations", "Actions"])
 
