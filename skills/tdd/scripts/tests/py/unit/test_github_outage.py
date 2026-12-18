@@ -3,6 +3,7 @@
 The status read, the pid-liveness check, the process starter, the clock and the pause are injected: no process,
 no network, no real wait."""
 import importlib
+import os
 import threading
 
 import pytest
@@ -131,40 +132,44 @@ def test_only_ended_tells_a_raced_take_exits_3_silently_and_the_file_goes_when_t
     assert (raced, still is not None, last, after, text(tmp_path)) == ((3, []), True, (0, ["ended"]), (3, []), None)
 
 
+def crash_on(monkeypatch, name, ending):
+    real = getattr(os, name)
+
+    def crash(*args, **kwargs):
+        if str(args[-1]).endswith(ending):
+            raise OSError("disk full")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(os, name, crash)
+    return real
+
+
+def merging_lines(root, world):
+    return [line.split()[1] for line in outage.run(["status"], str(root), world)[1] if line.startswith("merging ")]
+
+
 def test_settle_failed_holds_the_url_first_again_and_a_crash_between_its_writes_leaves_it_in_both_lists(tmp_path, monkeypatch):
     world = entered(tmp_path, 10)
     outage.take(str(tmp_path), 5, world)
-    real = outage.write_merging
-
-    def crash(root, entries):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(outage, "write_merging", crash)
-    with pytest.raises(OSError):
-        outage.settle(str(tmp_path), U % 1, "failed")
-    in_both = (U % 1 in outage.held(outage.lines_of(str(tmp_path / outage.FILE))),
-               U % 1 in [e[0] for e in outage.merging_of(str(tmp_path))])
-    monkeypatch.setattr(outage, "write_merging", real)
+    with monkeypatch.context() as patched:
+        crash_on(patched, "unlink", "github-outage-merging")
+        with pytest.raises(OSError):
+            outage.run(["settle", U % 1, "failed"], str(tmp_path), world)
+    in_both = (U % 1 in outage.held(outage.lines_of(str(tmp_path / outage.FILE))), U % 1 in merging_lines(tmp_path, world))
 
     assert in_both == (True, True)
-    assert outage.settle(str(tmp_path), U % 1, "failed") == (0, ["failed"])
+    assert outage.run(["settle", U % 1, "failed"], str(tmp_path), world) == (0, ["failed"])
     assert outage.held(outage.lines_of(str(tmp_path / outage.FILE))) == [U % 1, U % 10]
-    assert outage.merging_of(str(tmp_path)) == []
+    assert merging_lines(tmp_path, world) == []
 
 
 def test_a_crash_inside_take_leaves_the_url_in_both_lists_never_neither(tmp_path, monkeypatch):
     world = entered(tmp_path)
-
-    def crash(path, lines):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(outage, "write", crash)
-    monkeypatch.setattr(outage, "write_merging", lambda root, entries: (tmp_path / outage.MERGING).write_text(
-        "".join("\t".join(e) + "\n" for e in entries)))
+    crash_on(monkeypatch, "replace", outage.FILE)
     with pytest.raises(OSError):
-        outage.take(str(tmp_path), 5, world)
+        outage.run(["take", "--pid", "5"], str(tmp_path), world)
 
-    assert (U % 1 in text(tmp_path), [e[0] for e in outage.merging_of(str(tmp_path))]) == (True, [U % 1])
+    assert (U % 1 in text(tmp_path), merging_lines(tmp_path, world)) == (True, [U % 1])
 
 
 def test_a_file_removed_and_recreated_while_a_verb_waits_on_the_lock_is_the_file_it_acts_on(tmp_path, monkeypatch):
