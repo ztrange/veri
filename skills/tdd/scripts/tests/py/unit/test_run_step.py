@@ -249,7 +249,12 @@ def headings(path):
 def test_4343_every_next_value_run_step_can_print_is_a_script_or_an_anchor_naming_a_heading_in_its_file(step):
     run_step = importlib.import_module("veri.run_step")
     skill = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(run_step.__file__)), "..", ".."))
-    anchors = [anchor for anchor, _ in run_step.STAGES.values()]
+    anchors, scripts = [], []
+    for stage in STAGES:
+        for code in (2, 3):
+            code_, out, err, _ = step(answers={stage: (code, "stopped at 2 something\n")})
+            assert code_ == code, err
+            (scripts if code == 3 else anchors).append(out.splitlines()[-1].rsplit(" next=", 1)[1])
     for text, hand in ((DIFF_STEPS[0], "diff-step"), (GO_RED_STEP, "go-red-step"), (SKILL_EDIT_STEP, "skill-edit-half"),
                        ("the interface moves ⟦phases: expand, migrate⟧ ⟦criterion 1⟧", None),
                        ("repairs the fixture 'f' in tests/test_a.py ⟦fixture-repair⟧ ⟦criterion 1⟧", None)):
@@ -262,7 +267,7 @@ def test_4343_every_next_value_run_step_can_print_is_a_script_or_an_anchor_namin
     missing = [a for a in anchors if a.split("#", 1)[1] not in headings(Path(skill, a.split("#", 1)[0]))]
 
     assert missing == []
-    assert all(os.path.isfile(os.path.join(skill, "scripts", s)) for s in run_step.NEXT_SCRIPTS)
+    assert scripts and all(os.path.isfile(os.path.join(skill, "scripts", s.split(" ")[0])) for s in scripts)
 
 
 def test_4343_its_calls_are_the_four_stage_scripts_and_never_a_leaf_launcher(step):
