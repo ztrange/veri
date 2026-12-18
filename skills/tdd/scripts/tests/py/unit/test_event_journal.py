@@ -31,6 +31,11 @@ def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path
     import importlib
     event = importlib.import_module("veri.event")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(event.time, "time", lambda: 1700000000)
+    for name in ("VERI_ACTOR", "VERI_PHASE", "VERI_STEP", "VERI_ATTEMPT", "VERI_SKILL_COMMIT",
+                 "VERI_STATE_LABEL_ISSUE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VERI_ISSUE", "42")
     config = '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n'
     clones = []
     for name in ("via-mark", "via-mark-at"):
@@ -41,7 +46,8 @@ def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     context = {"issue": "42"}
 
-    code_mark = event.mark_at(event.RunPlace(str(clones[0]), context), "done", ["pr=https://x/pull/1"], ts=1700000000)
+    monkeypatch.chdir(clones[0])
+    code_mark = event.main([b"done", b"pr=https://x/pull/1"])
     journal_mark = journal.read_bytes()
     journal.unlink()
     code_at = event.mark_at(event.RunPlace(str(clones[1]), context), "done", ["pr=https://x/pull/1"], ts=1700000000)
