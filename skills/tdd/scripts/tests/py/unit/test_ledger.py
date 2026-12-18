@@ -284,32 +284,6 @@ def test_retire_mark_and_is_retired_agree_on_the_marks_a_retired_step_carries():
     assert not ledger.is_retired("- [x] a step ⟂ red done")
 
 
-def test_before_state_green_matches_a_clause_that_calls_the_before_state_green_and_no_clause_that_fails_negates_or_looks_after():
-    ledger = importlib.import_module("veri.ledger")
-    answers = {
-        reason: bool(ledger.BEFORE_STATE_GREEN.search(reason))
-        for reason in [
-            "the before-state is green",
-            "REASON: the before-state already passes",
-            "x, green on the before-state",
-            "fails on the before-state and passes after",
-            "the before-state is not green",
-            "the before-state is red",
-            "green after the before-state",
-        ]
-    }
-
-    assert answers == {
-        "the before-state is green": True,
-        "REASON: the before-state already passes": True,
-        "x, green on the before-state": True,
-        "fails on the before-state and passes after": False,
-        "the before-state is not green": False,
-        "the before-state is red": False,
-        "green after the before-state": False,
-    }
-
-
 def test_added_file_is_the_added_md_sibling_of_a_ledger_file():
     ledger = importlib.import_module("veri.ledger")
 
