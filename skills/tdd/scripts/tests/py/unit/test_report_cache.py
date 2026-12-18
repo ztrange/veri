@@ -2087,26 +2087,27 @@ def test_refresh_from_a_worktree_whose_gitdir_has_no_commondir_file_dies_on_the_
             "commondir" in err, "Traceback" in err) == (2, "", 1, True, True, False)
 
 
-def test_read_issue_page_reads_an_empty_page_retries_as_empty_and_fails_not_as_the_default_3(monkeypatch):
+def test_refresh_reads_an_empty_page_retries_as_empty_and_fails_not_as_the_default_3(fake_processes, run_cli, monkeypatch, tmp_path):
     report_cache = importlib.import_module("veri.report_cache")
+    (tmp_path / ".git").mkdir()
+    fake_processes.answers({}, default=lambda line, **kwargs: (1, "", "gh: HTTP 502"))
     monkeypatch.setenv("VERI_PAGE_RETRIES", "")
 
-    with pytest.raises(ValueError):
-        report_cache.read_issue_page(10)
+    code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
+
+    assert (code, out, len(err.splitlines()), err.startswith("report-cache.sh: ValueError:")) == (2, "", 1, True)
 
 
-def test_read_issue_page_reads_an_empty_page_retry_sleep_as_empty_and_fails_not_as_the_default_2(monkeypatch):
+def test_refresh_reads_an_empty_page_retry_sleep_as_empty_and_fails_not_as_the_default_2(fake_processes, run_cli, monkeypatch, tmp_path):
     report_cache = importlib.import_module("veri.report_cache")
-
-    def refuse(*args):
-        raise report_cache.github.NoAnswer("")
-
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", refuse)
+    (tmp_path / ".git").mkdir()
+    fake_processes.answers({}, default=lambda line, **kwargs: (1, "", "gh: HTTP 502"))
     monkeypatch.setattr(report_cache.time, "sleep", lambda seconds: pytest.fail("slept %r" % seconds))
     monkeypatch.setenv("VERI_PAGE_RETRY_SLEEP", "")
 
-    with pytest.raises(ValueError):
-        report_cache.read_issue_page(10)
+    code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
+
+    assert (code, out, len(err.splitlines()), err.startswith("report-cache.sh: ValueError:")) == (2, "", 1, True)
 
 
 @pytest.mark.parametrize("driver", [None, "rest", "auto"])
