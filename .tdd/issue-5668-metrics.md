@@ -1,19 +1,20 @@
 ### 📊 Metrics — issue 5668
 
-Wall time for the issue: 99 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 112 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 10 of 11 planned.
+Steps done: 11 of 12 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5787.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $6.40 over 85 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $8.45 over 121 turns, in 7 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 80257 tokens, largest 125734 tokens
 Conductor context: first turn 79628 tokens, largest 110584 tokens
 Conductor context: first turn 79627 tokens, largest 110787 tokens
 Conductor context: first turn 79627 tokens, largest 112163 tokens
 Conductor context: first turn 79629 tokens, largest 118561 tokens
-Conductor context: first turn 79627 tokens, largest 109492 tokens
+Conductor context: first turn 79627 tokens, largest 132520 tokens
+Conductor context: first turn 79628 tokens, largest 128832 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -92,18 +93,54 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 70 | $0.05 | 114699 |
 | 71 | $0.05 | 117634 |
 | 72 | $0.04 | 118561 |
-| 73 | $0.46 | 79627 |
-| 74 | $0.03 | 81608 |
-| 75 | $0.02 | 82566 |
+| 73 | $0.47 | 79627 |
+| 74 | $0.04 | 81608 |
+| 75 | $0.03 | 82566 |
 | 76 | $0.02 | 83162 |
-| 77 | $0.07 | 89267 |
+| 77 | $0.08 | 89267 |
 | 78 | $0.06 | 94360 |
-| 79 | $0.03 | 95405 |
+| 79 | $0.04 | 95405 |
 | 80 | $0.03 | 96724 |
-| 81 | $0.03 | 98549 |
-| 82 | $0.03 | 99608 |
+| 81 | $0.04 | 98549 |
+| 82 | $0.04 | 99608 |
 | 83 | $0.09 | 108056 |
-| 84 | $0.03 | 109492 |
+| 84 | $0.04 | 109492 |
+| 85 | $0.04 | 110914 |
+| 86 | $0.04 | 112044 |
+| 87 | $0.06 | 116552 |
+| 88 | $0.05 | 118005 |
+| 89 | $0.03 | 118595 |
+| 90 | $0.04 | 120252 |
+| 91 | $0.04 | 120684 |
+| 92 | $0.05 | 123598 |
+| 93 | $0.05 | 125063 |
+| 94 | $0.03 | 125619 |
+| 95 | $0.03 | 125795 |
+| 96 | $0.04 | 126800 |
+| 97 | $0.04 | 127302 |
+| 98 | $0.04 | 127818 |
+| 99 | $0.03 | 128496 |
+| 100 | $0.04 | 129006 |
+| 101 | $0.04 | 129420 |
+| 102 | $0.05 | 131939 |
+| 103 | $0.04 | 132520 |
+| 104 | $0.46 | 79628 |
+| 105 | $0.03 | 81606 |
+| 106 | $0.02 | 82043 |
+| 107 | $0.05 | 86168 |
+| 108 | $0.10 | 96760 |
+| 109 | $0.02 | 97346 |
+| 110 | $0.05 | 101667 |
+| 111 | $0.07 | 107521 |
+| 112 | $0.03 | 108557 |
+| 113 | $0.03 | 109696 |
+| 114 | $0.03 | 111080 |
+| 115 | $0.04 | 113870 |
+| 116 | $0.04 | 115556 |
+| 117 | $0.04 | 118114 |
+| 118 | $0.04 | 120030 |
+| 119 | $0.09 | 128558 |
+| 120 | $0.03 | 128832 |
 
 #### Conductor comments, by family
 
@@ -128,13 +165,15 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 74 | 5.98 |
-| preflight | 3 | 0.09 |
+| between | 105 | 7.84 |
+| preflight | 4 | 0.11 |
 | plan | 2 | 0.10 |
 | develop-diff | 2 | 0.10 |
-| push | 2 | 0.11 |
+| push | 3 | 0.16 |
 | untimed | 1 | 0.00 |
 | develop-test-quality | 1 | 0.03 |
+| develop-green | 2 | 0.08 |
+| rebase | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -145,7 +184,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | plan | 1 | 1 | 0 | 0 | 11 | 8 | 1 | 2 | 1260 | 0 | 21533 | 0.07 |
 | diff | 22 | 10 | 1 | 0 | 1941 | 561 | 197 | 334 | 80036 | 4037039 | 448494 | 2.55 |
 | test-quality | 1 | 0 | 0 | 0 | 9 | 7 | 4 | 8 | 940 | 60383 | 16296 | 0.06 |
-| branch | 1 | 1 | 0 | 0 | 71 | 13 | 5 | 10 | 1696 | 64481 | 11409 | 0.05 |
+| branch | 2 | 2 | 0 | 0 | 146 | 20 | 9 | 16 | 2703 | 99401 | 20726 | 0.09 |
+| red | 2 | 1 | 0 | 0 | 175 | 22 | 8 | 16 | 2747 | 112800 | 25172 | 0.10 |
+| green | 2 | 1 | 0 | 0 | 280 | 106 | 33 | 48 | 15311 | 790885 | 66210 | 0.40 |
+| refactor | 1 | 0 | 0 | 0 | 5 | 2 | 2 | 4 | 319 | 23969 | 14704 | 0.04 |
 
 #### REJECT outcomes
 
@@ -157,8 +199,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 13 | 12 | 1 | 0 | 857 | 113 | 45 | 90 | 14796 | 583076 | 161308 | 0.61 |
-| developer | claude-sonnet-5-5 | 10 | 0 | 0 | 0 | 938 | 351 | 134 | 216 | 51509 | 2882114 | 258360 | 1.45 |
+| verifier | claude-sonnet-5-5 | 16 | 15 | 1 | 0 | 1125 | 141 | 60 | 118 | 18388 | 783404 | 195410 | 0.75 |
+| developer | claude-sonnet-5-5 | 13 | 0 | 0 | 0 | 1205 | 460 | 166 | 262 | 67301 | 3644360 | 339661 | 1.89 |
 | developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 237 | 125 | 28 | 48 | 17627 | 696713 | 78064 | 0.66 |
 
 #### Rework and waste, by phase
@@ -169,6 +211,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | diff | 412 | 0.76 | 838 | 0.94 |
 | test-quality | 0 | 0.00 | 9 | 0.06 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 0 | 0.00 |
+| green | 0 | 0.00 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -184,8 +229,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | Outside `skills/tdd/scripts/tests/` the branch's diff from the branch base only deletes lines, save import lines: the issue's `git diff -U0 <branch-base>..HEAD -- . ':!skills/tdd/scripts/tests/' ':!.tdd/' | grep -E '^\+([^+]|$)' | grep -vE '^\+\s*(from [.A-Za-z0-9_]+ )?import '` prints nothing ⟦diff-checked⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 17 | 7 | 14 | 1945 | 86931 | 19424 | 0.08 | unknown | n/a | n/a | n/a |  |  | full |
 | No top-level name the run deletes from `skills/tdd/scripts/veri/*.py`, and no module it deletes there, is still named by code: the issue's criterion-3 check against the branch base prints nothing ⟦diff-checked⟧ ⟦criterion 3⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 21 | 13 | 24 | 2794 | 162792 | 36297 | 0.14 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_supervise.py::test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_returns_its_stdout_through_bin_sh_when_it_is_not_executable_4129: it calls `supervise.now()` directly, a helper the entry point wraps, and not `main`, so renaming or inlining it breaks the case; drive it through `supervise.main` instead, keeping its expected outcome; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 81 | 31 | 54 | 10657 | 698395 | 44556 | 0.29 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: unit/test_local_process_fakes.py — FAILED skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_supervise.py'] install their own fake on subprocess: use fake_processes.answers instead; and test_ruff_tree_audit_process.py — FAILED skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config - AssertionError: E731 Do not assign a `lambda` expression, use a `def` (at skills/tdd/scripts/tests/py/unit/test_supervise.py:496:5); edit only skills/tdd/scripts/tests/py/unit/test_supervise.py, no production code, every case's expected outcome kept ⟦ci-repair⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 130 | 43 | 68 | 18377 | 927654 | 106086 | 0.54 | 722 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
+
+#### By refactor pass
+
+| step | pass | refactor | stopped | verdict | revise | wall s | $ |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| fix the CI failure: unit/test_local_process_fakes.py — FAILED skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_supervise.py'] install their own fake on subprocess: use fake_processes.answers instead; and test_ruff_tree_audit_process.py — FAILED skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config - AssertionError: E731 Do not assign a `lambda` expression, use a `def` (at skills/tdd/scripts/tests/py/unit/test_supervise.py:496:5); edit only skills/tdd/scripts/tests/py/unit/test_supervise.py, no production code, every case's expected outcome kept ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.04 |
 
 #### Structural pass
 
@@ -195,31 +247,36 @@ Stopped: nothing-structural
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
-| issue | 1 | ? | ? | nothing-structural 1 |
+| fix the CI failure: unit/test_local_process_fakes.py — FAILED skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_supervise.py'] install their own fake on subprocess: use fake_processes.answers instead; and test_ruff_tree_audit_process.py — FAILED skills/tdd/scripts/tests/py/test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config - AssertionError: E731 Do not assign a `lambda` expression, use a `def` (at skills/tdd/scripts/tests/py/unit/test_supervise.py:496:5); edit only skills/tdd/scripts/tests/py/unit/test_supervise.py, no production code, every case's expected outcome kept ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 40 | 47 | 34 | 35 | 34 | 71 | 35 | 60 | 35 | 39 | 36 | 46 | 33 | 65 | 61 | 35 | 34 | 34 |  |  |  |
-| changed | 31 | 39 | 2 | 2 | 8 | 5 | 0 | 7 | 2 | 4 | 4 | 5 | 8 | 47 | 2 | 33 | 19 | 2 | 19 | 3 | 2 |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 40 | 47 | 34 | 35 | 34 | 71 | 35 | 60 | 35 | 39 | 36 | 46 | 33 | 65 | 61 | 35 | 34 | 34 | 67 | 35 |  |  |  |  |  |
+| changed | 31 | 39 | 2 | 2 | 8 | 5 | 0 | 7 | 2 | 4 | 4 | 5 | 8 | 47 | 2 | 33 | 19 | 2 | 19 | 3 | 2 | 33 | 5 | 17 | 7 |
+| target | 17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 816 |
-| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 378 |
+| preflight | 7 | 7 | 0 | 0 | 0 | 0 | 940 |
+| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 427 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 5 |
-| push | 19 | 19 | 0 | 0 | 0 | 0 | 28 |
+| push | 23 | 23 | 0 | 0 | 0 | 0 | 34 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 7 | 2 | 0 | 0 | 5 | 0 | 5 |
+| rebase | 9 | 2 | 0 | 0 | 7 | 0 | 5 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 325 |
+| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 27 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 280 | 502 | 106096 | 10834236 | 962771 | 9.12 (estimate) |
+| total | 358 | 638 | 135731 | 15155632 | 1188136 | 11.74 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -229,6 +286,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 13 | 129228 | 71844 | 26 |
-| developer | claude-sonnet-5-5 | 11 | 92361 | 65857 | 22 |
+| verifier | claude-sonnet-5-5 | 16 | 156976 | 89805 | 32 |
+| developer | claude-sonnet-5-5 | 14 | 125647 | 83818 | 28 |
 | developer | claude-opus-5-5 | 1 | 14535 | 0 | 2 |
