@@ -1,20 +1,18 @@
 """In-process cases for veri/run_conductor.py, the module run-conductor.sh is a shim over."""
 import importlib
-import subprocess
-import types
 
 
-def fake_the_boundaries(run_conductor, tmp_path, monkeypatch):
+def fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(run_conductor.event, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda event, issue: None)
     monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "")
     monkeypatch.setattr(run_conductor, "prompt", lambda base, issue, commit: b"prompt")
     monkeypatch.setattr(run_conductor, "sweep_dead_runs", lambda run_state: None)
-    monkeypatch.setattr(subprocess, "run", lambda argv, **kw: types.SimpleNamespace(returncode=0, stdout="", stderr=""))
+    fake_processes.answers({}, default=(0, "", ""))
 
 
-def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_holding_veri_step_growth_18(tmp_path, monkeypatch):
+def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_holding_veri_step_growth_18(tmp_path, monkeypatch, fake_processes):
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setenv("VERI_STEP_GROWTH", "18")
     monkeypatch.chdir(tmp_path)
@@ -22,9 +20,9 @@ def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_ho
     for module, name, fake in (
             (importlib.import_module("event"), "toplevel", lambda: str(tmp_path)),
             (importlib.import_module("event"), "state_labels", lambda event, issue: None),
-            (importlib.import_module("github"), "gh_issue_view", lambda issue, field: ""),
-            (subprocess, "run", lambda argv, **kw: types.SimpleNamespace(returncode=0, stdout="", stderr=""))):
+            (importlib.import_module("github"), "gh_issue_view", lambda issue, field: "")):
         monkeypatch.setattr(module, name, fake)
+    fake_processes.answers({}, default=(0, "", ""))
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
@@ -32,11 +30,11 @@ def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_ho
     assert (code, any("VERI_STEP_GROWTH=18" in r.splitlines() for r in records)) == (0, True)
 
 
-def test_3402_the_launch_record_holds_veri_variables_and_no_other_variable_of_the_launching_environment(tmp_path, monkeypatch):
+def test_3402_the_launch_record_holds_veri_variables_and_no_other_variable_of_the_launching_environment(tmp_path, monkeypatch, fake_processes):
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setenv("VERI_STEP_GROWTH", "18")
     monkeypatch.setenv("NOT_VERI_MARKER_3402", "leaked")
-    fake_the_boundaries(run_conductor, tmp_path, monkeypatch)
+    fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes)
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
@@ -44,11 +42,11 @@ def test_3402_the_launch_record_holds_veri_variables_and_no_other_variable_of_th
     assert (code, "VERI_STEP_GROWTH=18" in lines, [line for line in lines if not line.startswith("VERI_")]) == (0, True, [])
 
 
-def test_3402_the_launch_record_excludes_veri_new_skill_and_keeps_another_veri_knob(tmp_path, monkeypatch):
+def test_3402_the_launch_record_excludes_veri_new_skill_and_keeps_another_veri_knob(tmp_path, monkeypatch, fake_processes):
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setenv("VERI_NEW_SKILL", "1")
     monkeypatch.setenv("VERI_STEP_GROWTH", "18")
-    fake_the_boundaries(run_conductor, tmp_path, monkeypatch)
+    fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes)
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
