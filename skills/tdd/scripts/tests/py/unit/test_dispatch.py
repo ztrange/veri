@@ -3,6 +3,7 @@ import contextlib
 import importlib
 import json
 import os
+import subprocess
 import sys
 import types
 from datetime import datetime
@@ -3068,6 +3069,14 @@ def test_main_prints_no_second_skip_line_for_the_same_overlap_seen_again_after_t
         [0, 1, 2], "skip 12 skills/tdd/scripts/veri/dispatch.py https://github.com/o/r/pull/90\n")
 
 
+def _no_branch(real_run):
+    def run(cmd, *args, **kwargs):
+        if "symbolic-ref" in cmd:
+            return subprocess.CompletedProcess(cmd, 128, "", "")
+        return real_run(cmd, *args, **kwargs)
+    return run
+
+
 def test_main_at_target_3_launches_nothing_with_three_live_pid_files_one_hand_launched_issue_3525(
         monkeypatch, tmp_path, dispatch):
     import pid_file
@@ -3088,7 +3097,7 @@ def test_main_at_target_3_launches_nothing_with_three_live_pid_files_one_hand_la
         raise _StopWaiting
 
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(importlib.import_module("veri.status"), "branch_of", lambda run: "")
+    monkeypatch.setattr(importlib.import_module("veri.status").subprocess, "run", _no_branch(subprocess.run))
     monkeypatch.setattr(pid_file.os, "kill", lambda pid, sig: None)
     monkeypatch.setattr(pid_file, "ps_field", ps)
     monkeypatch.setattr(pid_file, "conductors", lambda: [])
@@ -3122,7 +3131,7 @@ def test_main_at_target_1_launches_nothing_with_a_live_pid_file_whose_ledger_and
         raise _StopWaiting
 
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(importlib.import_module("veri.status"), "branch_of", lambda run: "")
+    monkeypatch.setattr(importlib.import_module("veri.status").subprocess, "run", _no_branch(subprocess.run))
     monkeypatch.setattr(pid_file.os, "kill", lambda pid, sig: None)
     monkeypatch.setattr(pid_file, "ps_field", ps)
     monkeypatch.setattr(pid_file, "conductors", lambda: [])
