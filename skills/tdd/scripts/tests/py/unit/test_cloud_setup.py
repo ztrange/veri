@@ -116,15 +116,16 @@ PROBE = ["/fake/python3", "-c", "import platform; print(platform.python_version(
 def test_with_no_venv_it_creates_one_with_the_interpreter_found_and_runs_make_install_dev_into_it(
         tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
     venv = tmp_path / "venv"
+    repo_root = pathlib.Path(__file__).resolve().parents[6]
     processes = boundary({"python3"}, [(PROBE, (0, "3.12.7\n"))])
 
     code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)})
 
     assert (code, err) == (0, "")
     assert [args for args, env in processes.calls] == [
-        PROBE, ["python3", "-m", "venv", str(venv)], ["make", "-C", cloud_setup.ROOT, "install-dev"]]
+        PROBE, ["python3", "-m", "venv", str(venv)], ["make", "-C", str(repo_root), "install-dev"]]
     assert processes.calls[-1][1]["VERI_VENV"] == str(venv)
-    lock = (pathlib.Path(cloud_setup.ROOT) / "requirements-dev.txt").read_bytes()
+    lock = (repo_root / "requirements-dev.txt").read_bytes()
     assert (venv / ".veri-lock-sha256").read_text() == hashlib.sha256(lock).hexdigest()
 
 
