@@ -119,3 +119,14 @@ def test_issue_5785_declared_returns_the_settings_json_env_value_when_variable_a
     monkeypatch.delenv("VERI_CI_ON_PR", raising=False)
 
     assert ci_on_pr.declared(str(tmp_path)) == "0"
+
+
+def test_issue_5785_declared_raises_a_value_error_naming_the_settings_file_for_an_env_value_other_than_0_or_1(
+        tmp_path, monkeypatch, ci_on_pr):
+    (tmp_path / "CLAUDE.md").write_text("# notes\n")
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text('{"env": {"VERI_CI_ON_PR": "2"}}')
+    monkeypatch.delenv("VERI_CI_ON_PR", raising=False)
+
+    with pytest.raises(ValueError, match="settings.json"):
+        ci_on_pr.declared(str(tmp_path))

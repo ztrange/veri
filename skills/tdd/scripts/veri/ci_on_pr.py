@@ -7,6 +7,7 @@ import re
 import detect_test_command
 import tunables
 
+SETTINGS = os.path.join(".claude", "settings.json")
 WORKFLOWS = ".github/workflows"
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
 ON_KEYS = ("on:", '"on":', "'on':")
@@ -68,7 +69,7 @@ def line_answer(root="."):
 
 def settings_answer(root="."):
     try:
-        with open(os.path.join(root, ".claude", "settings.json")) as settings:
+        with open(os.path.join(root, SETTINGS)) as settings:
             return str(json.load(settings).get("env", {}).get("VERI_CI_ON_PR", ""))
     except FileNotFoundError:
         return ""
@@ -85,7 +86,12 @@ def declared(root="."):
     raw = line_answer(root)
     if raw not in ("", "0", "1"):
         raise ValueError("'veri: ci on pr: %s' in CLAUDE.md is not 0 or 1" % raw)
-    return raw or settings_answer(root)
+    if raw:
+        return raw
+    raw = settings_answer(root)
+    if raw not in ("", "0", "1"):
+        raise ValueError("VERI_CI_ON_PR '%s' in %s is not 0 or 1" % (raw, SETTINGS))
+    return raw
 
 
 def triggers_on_pull_request():
