@@ -697,6 +697,7 @@ def test_stop_run_mode_now_does_not_term_a_supervisor_whose_pid_file_start_time_
 
 
 def test_stop_leaves_waits_the_default_kill_grace_when_veri_stop_kill_grace_is_set_but_empty(monkeypatch, tmp_path, stop_run):
+    import signal
     tdd = tmp_path / ".tdd"
     tdd.mkdir()
     (tdd / "fulltier.pid").write_text("777\nT0\n")
@@ -704,10 +705,16 @@ def test_stop_leaves_waits_the_default_kill_grace_when_veri_stop_kill_grace_is_s
     monkeypatch.setattr(stop_run.pid_file, "supervising", lambda pid, name: False)
     monkeypatch.setattr(stop_run.pid_file, "detached", lambda pid: True)
     fake_lstart(monkeypatch, stop_run)
-    monkeypatch.setattr(os, "killpg", lambda group, sig: events.append(("killpg", group)))
+
+    def killpg(group, sig):
+        if sig == 0:
+            raise ProcessLookupError
+        events.append(("killpg", group, sig))
+
+    monkeypatch.setattr(os, "killpg", killpg)
     monkeypatch.setattr(stop_run.time, "sleep", lambda seconds: events.append(("sleep", seconds)))
     monkeypatch.setenv("VERI_STOP_KILL_GRACE", "")
 
-    stop_run.stop_leaves(str(tmp_path))
+    stop_run.stop_run(str(tmp_path), "now")
 
-    assert events == [("killpg", 777), ("sleep", 5.0), ("killpg", 777)]
+    assert events == [("killpg", 777, signal.SIGTERM), ("sleep", 5.0), ("killpg", 777, signal.SIGKILL)]
