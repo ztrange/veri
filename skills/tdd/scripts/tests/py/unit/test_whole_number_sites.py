@@ -68,8 +68,10 @@ def test_leaf_timeout_takes_a_baseline_only_of_ascii_digits(monkeypatch, run_cli
 
 
 @probes
-def test_refactor_budget_refuses_a_value_that_is_not_ascii_digits(capsys, probe, value):
-    assert module("refactor_budget")._refused("VERI_X", probe) is (value is None)
+def test_refactor_budget_refuses_a_value_that_is_not_ascii_digits(monkeypatch, run_cli, probe, value):
+    monkeypatch.delenv("VERI_REFACTOR_BUDGET", raising=False)
+    code, out, err = run_cli(module("refactor_budget"), [probe])
+    assert (code == 2) is (value is None)
 
 
 @probes
