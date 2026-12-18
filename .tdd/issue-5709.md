@@ -5,3 +5,4 @@
 - [x] Outside `skills/tdd/scripts/tests/` (and `.tdd/`) the branch's diff only deletes lines, save import lines: the run changes no production file ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] No top-level name and no module the run deletes from `skills/tdd/scripts/veri/*.py` is still named by code: the run deletes none ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] No case is deleted from `skills/tdd/scripts/tests/py/unit/test_report_cache.py`, so the PR body owes no deleted-case list; it states that no case was deleted ⟦diff-checked⟧ ⟦criterion 4⟧
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_report_cache.py::test_refresh_takes_its_page_retry_count_and_sleep_from_the_one_tunable_reader_2244: it patches `report_cache.time.sleep`, so it depends on how `report_cache` imports `time`, not on an entry-point observable; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
