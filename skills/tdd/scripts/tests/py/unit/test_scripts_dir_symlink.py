@@ -1,5 +1,6 @@
 """The scripts directory each module derives from __file__ stays the unresolved path."""
 import importlib.util
+import json
 import os
 import pathlib
 import subprocess
@@ -74,7 +75,7 @@ def test_three_more_modules_keep_the_symlinked_scripts_directory_they_were_reach
     assert paths_seen and all(p.startswith(os.path.join(scripts, "leaf-guard") + os.pathsep) for p in paths_seen)
 
 
-def test_run_conductor_and_solvable_issues_keep_the_symlinked_scripts_directory_they_derive(tmp_path, monkeypatch, fake_processes):
+def test_run_conductor_and_solvable_issues_keep_the_symlinked_scripts_directory_they_derive(tmp_path, monkeypatch, fake_processes, capsys):
     farm = tmp_path.resolve() / "farm" / "scripts"
     (farm / "veri").mkdir(parents=True)
     loaded = {}
@@ -103,10 +104,26 @@ def test_run_conductor_and_solvable_issues_keep_the_symlinked_scripts_directory_
     except Stop:
         pass
 
-    ps = fake_processes.answers({"ps ": (0, f"1 {farm}/run-conductor.sh 7\n", "")})
+    def fake_run(line, *rest, **kwargs):
+        args = fake.argvs[-1]
+        if list(args[:4]) == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "", "")
+        if args[0] == "ps":
+            return (0, f"1 {farm}/run-conductor.sh 7\n", "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=fake_run)
     issues = loaded["solvable_issues"]
-    assert (based, issues.running_numbers()) == ([str(farm.parent)], {7})
-    assert ps.argvs == [["ps", "-axo", "pid=,command="]]
+    gh = tmp_path / "gh"
+    gh.mkdir()
+    record = {"title": "issue", "state": "OPEN", "author_association": "OWNER",
+              "labels": [{"name": "ready-for-agent"}], "body": "## Blocked by\n\nNone.\n"}
+    (gh / "issues.json").write_text(json.dumps([dict(record, number=7), dict(record, number=8)]))
+    (gh / "prs.json").write_text("[]")
+    monkeypatch.setenv("VERI_GH_JSON", str(gh))
+    monkeypatch.chdir(tmp_path)
+    code = issues.main(["--not-running"])
+    assert (based, code, capsys.readouterr().out) == ([str(farm.parent)], 0, "8\n")
 
 
 def test_five_modules_resolve_the_symlinked_scripts_directory_to_its_target(tmp_path, monkeypatch):
