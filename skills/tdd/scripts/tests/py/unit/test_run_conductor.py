@@ -278,10 +278,14 @@ def test_prompt_with_revise_budget_set_holds_one_line_naming_it_and_its_value_27
     assert len(named) == 1 and "3" in named[0], text
 
 
-def test_run_conductor_imports_no_leg_module_and_reads_the_directory_the_leg_pins_from_veri_4051():
+def test_run_conductor_imports_no_leg_module_and_reads_the_directory_the_leg_pins_from_veri_4051(
+        tmp_path, monkeypatch, run_cli, fake_processes):
     """A run must not import test plumbing (PRD 025.16, PL3): the free-space check's pinned directory comes from
     veri/leg_tmpdir.py, the module the pytest leg pins TMPDIR from, never from the leg itself."""
     import ast
+    past_the_guards(monkeypatch)
+    monkeypatch.setenv("VERI_MIN_FREE_GB", "5")
+    fake_processes()
     tree = ast.parse((SCRIPTS / "veri" / "run_conductor.py").read_text())
     leg_modules = {"pytest_leg", "network_guard", "small_case_guard", "serial_seen", "private_tmp_path"}
     named = {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
@@ -291,7 +295,20 @@ def test_run_conductor_imports_no_leg_module_and_reads_the_directory_the_leg_pin
     leg_tmpdir = importlib.import_module("veri.leg_tmpdir")
     run_conductor = importlib.import_module("veri.run_conductor")
 
-    assert (sorted(leg_modules & (named | imported)), run_conductor.pinned_tmpdir()) == ([], leg_tmpdir.PINNED_TMPDIR)
+    import shutil
+    import types
+    pinned = leg_tmpdir.PINNED_TMPDIR
+
+    def usage(path):
+        if os.path.realpath(path) == os.path.realpath(pinned):
+            return types.SimpleNamespace(free=1 * 2 ** 30)
+        return types.SimpleNamespace(free=100 * 2 ** 30)
+
+    monkeypatch.setattr(shutil, "disk_usage", usage)
+
+    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
+
+    assert (sorted(leg_modules & (named | imported)), code, "'%s' has 1 GB free" % pinned in stderr) == ([], 2, True), stderr
 
 
 REAL_RUN, REAL_POPEN = subprocess.run, subprocess.Popen
