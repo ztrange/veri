@@ -268,7 +268,7 @@ def test_check_earlier_except_a_vitest_case_by_title_leaves_it_unreported_while_
         'it("adds two numbers", () => {\n  expect(1 + 1).toBe(2);\n});\n'
         'test("subtracts", () => {\n  expect(2 - 1).toBe(1);\n});\n')
     suite.write_text(original)
-    monkeypatch.setattr(tests_frozen, "_has_head", lambda: True)
+    monkeypatch.setattr(tests_frozen.case_history, "has_rev", lambda rev: True)
     monkeypatch.setattr(tests_frozen.case_history, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(tests_frozen, "differing_tests", lambda: [])
     monkeypatch.setattr(tests_frozen.case_history, "cases_at", lambda rev, name: {})
