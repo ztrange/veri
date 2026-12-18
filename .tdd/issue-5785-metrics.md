@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5785
 
-Wall time for the issue: 290 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1606 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 4 of 4 planned.
+Steps done: 5 of 5 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5788.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.28 over 135 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $9.82 over 152 turns, in 8 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79627 tokens, largest 117777 tokens
 Conductor context: first turn 80256 tokens, largest 123068 tokens
@@ -15,7 +15,7 @@ Conductor context: first turn 79632 tokens, largest 108593 tokens
 Conductor context: first turn 79631 tokens, largest 122430 tokens
 Conductor context: first turn 79632 tokens, largest 119457 tokens
 Conductor context: first turn 79631 tokens, largest 105296 tokens
-Conductor context: first turn 79632 tokens, largest 104292 tokens
+Conductor context: first turn 79632 tokens, largest 122356 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -156,6 +156,23 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 132 | $0.03 | 102151 |
 | 133 | $0.03 | 103173 |
 | 134 | $0.03 | 104292 |
+| 135 | $0.03 | 105128 |
+| 136 | $0.04 | 107081 |
+| 137 | $0.05 | 110802 |
+| 138 | $0.04 | 112717 |
+| 139 | $0.03 | 113752 |
+| 140 | $0.03 | 114410 |
+| 141 | $0.03 | 115809 |
+| 142 | $0.03 | 116087 |
+| 143 | $0.03 | 116596 |
+| 144 | $0.03 | 117198 |
+| 145 | $0.03 | 117874 |
+| 146 | $0.03 | 118622 |
+| 147 | $0.03 | 119095 |
+| 148 | $0.03 | 119849 |
+| 149 | $0.03 | 120339 |
+| 150 | $0.03 | 121391 |
+| 151 | $0.03 | 122356 |
 
 #### Conductor comments, by family
 
@@ -180,12 +197,12 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 121 | 8.76 |
+| between | 137 | 9.27 |
 | preflight | 6 | 0.17 |
 | plan | 3 | 0.18 |
 | untimed | 1 | 0.00 |
 | push | 2 | 0.10 |
-| rebase | 1 | 0.03 |
+| rebase | 2 | 0.07 |
 | develop-test-quality | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
@@ -195,11 +212,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 6 | 4 | 1 | 0 | 54 | 41 | 7 | 14 | 5028 | 69251 | 69886 | 0.23 |
-| red | 10 | 3 | 0 | 0 | 343 | 98 | 53 | 102 | 14808 | 833792 | 142403 | 0.59 |
-| green | 6 | 3 | 0 | 0 | 451 | 52 | 32 | 62 | 8118 | 466242 | 75741 | 0.32 |
-| refactor | 4 | 1 | 0 | 0 | 135 | 22 | 13 | 26 | 3326 | 192567 | 56451 | 0.19 |
+| red | 12 | 4 | 0 | 0 | 529 | 131 | 66 | 124 | 19049 | 1032014 | 175005 | 0.73 |
+| green | 8 | 4 | 0 | 0 | 636 | 72 | 40 | 78 | 10516 | 574622 | 99017 | 0.41 |
+| refactor | 5 | 1 | 0 | 0 | 139 | 24 | 15 | 30 | 3526 | 215656 | 68492 | 0.23 |
 | test-quality | 1 | 0 | 0 | 0 | 8 | 6 | 3 | 4 | 717 | 20570 | 12308 | 0.04 |
-| branch | 2 | 1 | 1 | 0 | 166 | 18 | 9 | 16 | 2257 | 102818 | 22099 | 0.09 |
+| branch | 3 | 2 | 1 | 0 | 216 | 25 | 12 | 22 | 3127 | 136835 | 32228 | 0.13 |
 | pin | 1 | 1 | 0 | 0 | 7 | 3 | 2 | 4 | 419 | 20983 | 9840 | 0.03 |
 
 #### REJECT outcomes
@@ -213,8 +230,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 16 | 13 | 2 | 0 | 645 | 116 | 50 | 96 | 15234 | 630957 | 183960 | 0.68 |
-| developer | claude-sonnet-5-5 | 14 | 0 | 0 | 0 | 519 | 124 | 69 | 132 | 19439 | 1075266 | 204768 | 0.81 |
+| verifier | claude-sonnet-5-5 | 19 | 16 | 2 | 0 | 941 | 147 | 63 | 120 | 19121 | 789685 | 217833 | 0.82 |
+| developer | claude-sonnet-5-5 | 17 | 0 | 0 | 0 | 648 | 155 | 82 | 156 | 23261 | 1280246 | 248943 | 0.98 |
 
 #### Rework and waste, by phase
 
@@ -237,6 +254,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 54 | 27 | 54 | 8119 | 410953 | 80522 | 0.32 | 505 | unknown | 1/5 | nothing-structural |  |  | full |
 | With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` that is not valid JSON makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 43 | 26 | 48 | 6279 | 343438 | 77085 | 0.29 | 491 | unknown | 0/5 | nothing-left |  |  | full |
 | fix what verify-branch rejected: UNPINNED: with `VERI_CI_ON_PR=1` in the environment and `0` in `.claude/settings.json`, `ci_on_pr.declared(root)` answers `1` ⟦branch-repair⟧ ⟦criterion 3⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 23 | 13 | 26 | 3329 | 209372 | 41372 | 0.16 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py — FAILED test_no_module_writes_a_literal_default_for_any_veri_name: ci_on_pr.py line 73 writes a literal default for VERI_CI_ON_PR ⟦ci-repair⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 55 | 23 | 42 | 6839 | 329691 | 67919 | 0.27 | 801 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -247,6 +265,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | With `VERI_CI_ON_PR` unset in the environment and no `veri: ci on pr:` line in `<root>/CLAUDE.md`, `ci_on_pr.declared(root)` returns the `VERI_CI_ON_PR` value (`0` or `1`) of `<root>/.claude/settings.json`'s `env` object; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.04 |
 | With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 128 | 0.12 |
 | With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` that is not valid JSON makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 3 | 0.04 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py — FAILED test_no_module_writes_a_literal_default_for_any_veri_name: ci_on_pr.py line 73 writes a literal default for VERI_CI_ON_PR ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.03 |
 
 #### Structural pass
 
@@ -259,15 +278,16 @@ Stopped: nothing-structural
 | With `VERI_CI_ON_PR` unset in the environment and no `veri: ci on pr:` line in `<root>/CLAUDE.md`, `ci_on_pr.declared(root)` returns the `VERI_CI_ON_PR` value (`0` or `1`) of `<root>/.claude/settings.json`'s `env` object; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-structural 1 |
 | With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` that is not valid JSON makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 4 | ? | ? | nothing-left 2, nothing-structural 2 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py — FAILED test_no_module_writes_a_literal_default_for_any_veri_name: ci_on_pr.py line 73 writes a literal default for VERI_CI_ON_PR ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 5 | ? | ? | nothing-left 3, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 2 | 7 | 7 | 0 | 19 | 23 | 9 | 8 | 9 | 40 | 19 | 18 | 44 | 18 | 49 | 7 | 7 | 56 | 48 | 20 | 7 | 7 |
-| fast | 85 | 54 | 0 | 64 | 33 | 0 | 32 | 35 | 33 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 29 | 2 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 2 | 7 | 7 | 0 | 19 | 23 | 9 | 8 | 9 | 40 | 19 | 18 | 44 | 18 | 49 | 7 | 7 | 56 | 48 | 20 | 7 | 7 | 32 | 76 | 19 | 45 |
+| fast | 85 | 54 | 0 | 64 | 33 | 0 | 32 | 35 | 33 | 0 | 36 | 40 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 29 | 2 | 2 | 2 | 18 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -276,16 +296,18 @@ Stopped: nothing-structural
 | preflight | 8 | 8 | 0 | 0 | 0 | 0 | 919 |
 | baseline | 8 | 8 | 0 | 0 | 0 | 0 | 329 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 14 |
-| push | 18 | 18 | 0 | 0 | 0 | 0 | 30 |
+| push | 21 | 21 | 0 | 0 | 0 | 0 | 36 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 8 | 2 | 0 | 0 | 6 | 0 | 7 |
-| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 202 |
+| rebase | 9 | 2 | 0 | 0 | 7 | 0 | 8 |
+| refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 230 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 733 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 237 | 464 | 79866 | 12550308 | 1043774 | 10.77 (estimate) |
+| total | 263 | 512 | 87575 | 12914016 | 1121822 | 11.62 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -295,5 +317,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 16 | 158483 | 109486 | 32 |
-| developer | claude-sonnet-5-5 | 14 | 145716 | 83818 | 28 |
+| verifier | claude-sonnet-5-5 | 19 | 184006 | 127447 | 38 |
+| developer | claude-sonnet-5-5 | 17 | 176722 | 101779 | 34 |
