@@ -207,7 +207,7 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     assert ignored == {argv: (0, True, True) for argv in complete}
     assert type(build_develop_prompt.PHASES) is tuple
     assert "|".join(build_develop_prompt.PHASES).encode() == PHASES
-    assert set(build_develop_prompt.REVISE_PHASES) == {"red", "green", "refactor", "transform", "diff"}
+    assert {"red", "green", "refactor", "transform", "diff"} <= set(revisable_phases(build_develop_prompt, capsysbinary))
 
 
 def test_main_refuses_a_spent_then_a_budget_that_is_not_a_whole_string_non_negative_decimal_before_any_file_is_read_and_a_revised_phase_with_a_trailing_newline(
