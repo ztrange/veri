@@ -341,19 +341,20 @@ def test_conduct_exits_2_and_sets_no_state_label_when_a_launch_ends_with_no_verd
     assert (code, [label for label in labels if label[0] != b"start"]) == (2, [])
 
 
-def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(monkeypatch):
+def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(tmp_path, monkeypatch, fake_processes):
     import signal
 
     import run_conductor
     marks = {sig: (lambda *_: None) for sig in
              (signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
-    monkeypatch.setattr(run_conductor, "prepare_environment", lambda env: None)
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git -C": (0, str(tmp_path / ".tdd" / "wt" / "7") + "\n", ""),
+                            "git for-each-ref": (0, "tdd/7-x\n", "")})
     monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: None)
     monkeypatch.setattr(run_conductor, "launch_and_relay", lambda *args: 0)
     monkeypatch.setattr(run_conductor, "record_conductor_usage", lambda *args: None)
-    monkeypatch.setattr(run_conductor, "past_preflight", lambda issue: True)
-    monkeypatch.setattr(run_conductor, "handle_verdict", lambda issue, result: None)
     before = {sig: signal.signal(sig, handler) for sig, handler in marks.items()}
     try:
         assert run_conductor.conduct("", "7", {}) == 0
@@ -388,10 +389,8 @@ def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
 
     monkeypatch.setattr(github, "gh_issue_view", view)
     monkeypatch.setattr(run_conductor.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
-    fake_processes.answers({"fake-claude": child})
+    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
     monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
-    monkeypatch.setattr(run_conductor, "past_preflight", lambda issue: True)
-    monkeypatch.setattr(run_conductor, "handle_verdict", lambda issue, result: None)
     return run_conductor
 
 
