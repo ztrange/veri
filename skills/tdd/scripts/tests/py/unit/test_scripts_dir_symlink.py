@@ -2,6 +2,7 @@
 import importlib.util
 import os
 import pathlib
+import subprocess
 
 SKILL = pathlib.Path(__file__).resolve().parents[4]
 
@@ -20,20 +21,57 @@ def test_each_module_keeps_the_symlinked_scripts_directory_it_was_reached_throug
     assert held == {"run_verdict": scripts}
 
 
-def test_three_more_modules_keep_the_symlinked_scripts_directory_they_were_reached_through(tmp_path):
+def test_three_more_modules_keep_the_symlinked_scripts_directory_they_were_reached_through(tmp_path, monkeypatch, run_cli):
     link = tmp_path / "skill-link"
     os.symlink(SKILL, link)
     held = {}
-    for module, name in (("parallel_conductors", "SCRIPTS"), ("push_branch", "SCRIPTS"),
-                         ("run_leaf", "GUARD")):
+    for module in ("parallel_conductors", "push_branch"):
         path = link / "scripts" / "veri" / f"{module}.py"
         spec = importlib.util.spec_from_file_location(f"symlinked_{module}", path)
         loaded = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(loaded)
-        held[module] = getattr(loaded, name)
+        held[module] = loaded.SCRIPTS
     scripts = os.path.join(link, "scripts")
-    assert held == {"parallel_conductors": scripts, "push_branch": scripts,
-                    "run_leaf": os.path.join(scripts, "leaf-guard")}
+    assert held == {"parallel_conductors": scripts, "push_branch": scripts}
+
+    path = link / "scripts" / "veri" / "run_leaf.py"
+    spec = importlib.util.spec_from_file_location("symlinked_run_leaf", path)
+    run_leaf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_leaf)
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "prompt.txt").write_text("the prompt")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    paths_seen = []
+
+    class FakeLeaf:
+        def __init__(self, argv, *args, **kwargs):
+            paths_seen.append((kwargs.get("env") or os.environ)["PATH"])
+            read_end, write_end = os.pipe()
+            os.write(write_end, b'{"type":"result","subtype":"success","is_error":false,"result":"ok"}\n')
+            os.close(write_end)
+            self.stdin = None
+            self.stdout = open(read_end, "rb", buffering=0)
+            self.returncode = 0
+            self.pid = 0
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self, timeout=None):
+            return self.returncode
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.stdout.close()
+
+    monkeypatch.setattr(subprocess, "Popen", FakeLeaf)
+    run_cli(run_leaf, ["prompt.txt"], cwd=work)
+    assert paths_seen and all(p.startswith(os.path.join(scripts, "leaf-guard") + os.pathsep) for p in paths_seen)
 
 
 def test_run_conductor_and_solvable_issues_keep_the_symlinked_scripts_directory_they_derive(tmp_path, monkeypatch, fake_processes):
