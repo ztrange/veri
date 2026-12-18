@@ -1,0 +1,1 @@
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_stack_revert.py::test_origin_moving_on_every_attempt_is_exit_2: it asserts the exact private retry count (5 pushes) rather than only the exit-2, no-edit, no-comment, lock-freed outcome; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
