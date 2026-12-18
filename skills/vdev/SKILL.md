@@ -220,7 +220,10 @@ for a launch you make by hand. A restart is not an exit to route.
 ## Watching
 
 Wait on the blocking watch of P3: `$S/dispatch.sh`, run as one background command,
-never under a Monitor and never a hand-written script. It takes N and the launch order from
+never under a Monitor and never a hand-written script. In a session with
+`CLAUDE_CODE_REMOTE=true` (a cloud session) it runs `$S/dispatch.sh --max 540` in the
+foreground instead, and is called again on an exit 3 that printed nothing; a `queue-empty` exit 3
+is routed as any closing line. Elsewhere it stays one background command. It takes N and the launch order from
 `.tdd/role-dev.state`, or `.tdd/role-dev-<lane>.state` in a lane (*The slot decision*); `--target <N>` replaces only N with a fixed value
 (order overrides still apply), and `--target 0` holds dispatch: the watch keeps reporting exits
 and launches nothing. It launches and re-arms without printing,
@@ -388,7 +391,8 @@ page, never `gh issue view` and never the whole comment thread), the committed l
 
 After routing a `dispatch.sh` line, and launching any held resume or held vish fallback the freed
 slot now takes, start
-`dispatch.sh` again as one background command. Then take the slot decision.
+`dispatch.sh` again as one background command or, in a session with `CLAUDE_CODE_REMOTE=true`,
+as *Watching*'s foreground `--max 540` call. Then take the slot decision.
 
 ## A red stack
 
