@@ -293,7 +293,7 @@ def test_rerecord_earlier_leaves_one_helpers_line_from_head_for_a_go_case_whose_
                      "func TestX(t *testing.T) {\n\tx := 1\n\trequireAll(t, x)\n}\n")
     repo.add(GO_SUITE)
     repo.commit("edit moves the assertions into a helper")
-    held = importlib.import_module("case_identity").helper_digest(suite.read_text(), importlib.import_module("case_identity").bodies_of(suite.read_text(), "TestX")[0])
+    held = "89c6098cd66d9e23a99b94b50087662a42583a955cea3d9c9824516183c31467"
 
     run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
