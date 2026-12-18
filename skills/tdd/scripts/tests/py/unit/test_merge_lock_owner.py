@@ -96,6 +96,7 @@ def test_3134_forced_release_frees_a_lock_taken_with_an_owner_by_a_dead_pid(tmp_
 def test_3134_an_owner_flag_without_a_token_is_a_usage_error_that_changes_nothing(tmp_path, monkeypatch, capsys, fake_processes):
     monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
     fake_processes.answers({"git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -142,8 +143,9 @@ def test_3134_gate_uses_the_given_pid_and_owner_in_either_option_order(tmp_path,
     assert outcomes == {n: (1, False) for n in ORDERS}
 
 
-def test_3134_a_pid_flag_without_a_value_is_a_usage_error(tmp_path, capsys, fake_processes):
+def test_3134_a_pid_flag_without_a_value_is_a_usage_error(tmp_path, monkeypatch, capsys, fake_processes):
     fake_processes.answers({"git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
     outcomes = {}
     for verb in ("take", "release"):
         code = merge_lock.main([verb, "--pid"])
