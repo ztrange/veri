@@ -73,6 +73,8 @@ def settings_answer(root="."):
             return str(json.load(settings).get("env", {}).get("VERI_CI_ON_PR", ""))
     except FileNotFoundError:
         return ""
+    except ValueError:
+        raise ValueError(SETTINGS + " is not valid JSON") from None
 
 
 def zero_or_one(raw, refusal):
