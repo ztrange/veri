@@ -57,9 +57,10 @@ class World:
             self.checked.append(commit)
             return [("completed", "success")] if commit in tested else [("completed", "failure")]
 
-        def add_worktree(path, commit):
-            self.steps.append(("add", path, commit))
-            return add
+        def git_git(*args, **kwargs):
+            assert args[:3] == ("worktree", "add", "--detach"), args
+            self.steps.append(("add", args[3], args[4]))
+            return type("R", (), {"returncode": 0 if add else 1})()
 
         def checkout(path, commit):
             self.steps.append(("checkout", path, commit))
@@ -100,7 +101,8 @@ class World:
                            ("github.gh_comment_post", comment_post)):
             module, attr = name.split(".")
             monkeypatch.setattr(getattr(culprit, module), attr, fake)
-        for attr, fake in (("_add_worktree", add_worktree), ("_checkout", checkout), ("_remove_worktree", remove),
+        monkeypatch.setattr(culprit.git, "git", git_git)
+        for attr, fake in (("_checkout", checkout), ("_remove_worktree", remove),
                            ("_has", has), ("_run_alone", run_alone)):
             monkeypatch.setattr(culprit, attr, fake)
         monkeypatch.setattr(culprit, "_top", lambda: TOP)
@@ -327,7 +329,6 @@ def test_it_tests_at_most_20_issue_ends_and_with_more_exits_2_saying_so_running_
     got, out, err = run_cli(culprit, [sha(issues)])
 
     assert (got, out, len(world.alone), "more than 20" in err) == (code, "", 20 if code == 3 else 0, code == 2), err
-    assert culprit.MAX_ENDS == 20
 
 
 @pytest.mark.parametrize("reds, code", [({sha(1): (A,)}, 0), ({}, 3), ("no answer", 2)])
