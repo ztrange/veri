@@ -408,11 +408,15 @@ def test_the_push_is_one_compare_and_swap_leased_to_the_fetched_tip_never_a_forc
     assert not any(arg in ("--force", "-f") or arg.startswith("+") for arg in calls[0])
 
 
-def test_the_module_names_no_repository_issue_branch_label_person_or_ci_job(fix):
-    with open(fix.__file__, encoding="utf-8") as f:
-        named = [line for line in f if re.search(r"ztrange|gates|#[0-9]+", line)]
+def test_a_push_names_no_repository_issue_branch_label_person_or_ci_job_beyond_the_ones_it_was_given(
+        monkeypatch, run_cli, fix, tmp_path):
+    world = World(monkeypatch, fix, tmp_path)
 
-    assert named == []
+    code, out, err = run_cli(fix, world.argv())
+
+    emitted = "\n".join([out, err] + [str(call) for call in world.scripts] + [str(call) for call in world.posted]
+                        + [str(call) for call in world.pushed])
+    assert (code, re.findall(r"ztrange|gates|#[0-9]+", emitted)) == (0, [])
 
 
 def test_nothing_is_commented_when_nothing_is_pushed(monkeypatch, run_cli, fix, tmp_path):
