@@ -932,10 +932,16 @@ def spelled_suites_missing(source, tests):
     return spelled, [p for p in spelled if not (tests / p).is_file()]
 
 
-def test_every_suite_path_affected_suites_names_exists():
-    """Its subject is source text: the suite paths veri/affected_suites.py spells."""
-    spelled, missing = spelled_suites_missing((SCRIPTS / "veri" / "affected_suites.py").read_text(encoding="utf-8"), SCRIPTS / "tests")
-    assert spelled and missing == [], "affected_suites.py names suites that are not files: %s" % ", ".join(missing)
+@pytest.mark.tree_audit("the real test files a veri module and a prompt select")
+def test_every_suite_path_affected_suites_names_exists(fake_processes, run_cli, affected, tmp_path):
+    py = "skills/tdd/scripts/tests/py/"
+    real = [p.relative_to(SCRIPTS.parents[2]).as_posix() for p in (SCRIPTS / "tests" / "py").rglob("test_*.py")]
+    veri, prompt = SCRIPTS_REL + "veri/affected_suites.py", SCRIPTS_REL + "prompts/developer.md"
+    code, out, _ = affected_by(fake_processes, run_cli, affected, tmp_path, [veri, prompt],
+                               {veri: "", prompt: "", **{p: "" for p in real}})
+    assert (code, set(out.splitlines()) >= {
+        py + "test_ruff_tree_audit_process.py", py + "unit/test_index_names_match_use.py",
+        py + "unit/test_build_develop_prompt.py", py + "unit/test_build_verify_prompt.py"}) == (0, True)
 
 
 @pytest.mark.parametrize("rename", [
