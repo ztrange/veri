@@ -23,6 +23,7 @@ VERI_EXEMPT = {
         "pins the index against an independent glob of veri/",
 }
 VERI_EXEMPT.update({
+    "test_build_develop_prompt.py::test_main_refuses_a_revise_prompt_whose_template_is_empty_with_exit_2_naming_the_phase_2137": STAGES_A_COPY,
     "test_build_develop_prompt.py::test_main_refuses_the_first_unreadable_file_in_the_bash_order_with_no_usage_line_and_reads_only_the_files_the_phase_spec_and_step_select": STAGES_A_COPY,
     "test_build_develop_prompt.py::test_main_renders_a_red_prompt_with_each_file_stripped_of_trailing_newlines_the_timed_test_run_path_as_reached_and_non_utf8_bytes_passed_through": STAGES_A_COPY,
     "test_build_develop_prompt.py::test_main_drops_nul_bytes_from_the_template_the_shared_rules_and_the_spec_it_renders": STAGES_A_COPY,
