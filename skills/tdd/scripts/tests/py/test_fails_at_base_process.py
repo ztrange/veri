@@ -155,3 +155,20 @@ def test_5778_the_setup_line_runs_in_the_scratch_worktree_before_the_case(tmp_pa
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the setup command, all real, in a throwaway repository")
+def test_5778_a_setup_line_ending_non_zero_exits_2_naming_the_code_and_runs_no_case(tmp_path):
+    marker = tmp_path / "ran"
+    claude = "veri: setup: exit 3\nveri: one test file: PYTHONPATH=. python3 \"$1\"\n"
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": claude})
+    commit_all(repo, "run", **{"tests/test_marks.py": "open(%r, 'w').close()\nassert False\n" % str(marker)})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_marks.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    named = "the setup command ended with 3" in result.stderr
+    assert (result.returncode, named, marker.exists()) == (2, True, False), result.stderr

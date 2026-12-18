@@ -1,1 +1,1 @@
-- [ ] fix what verify-branch rejected: UNPINNED: a `veri: setup:` command ending non-zero makes `fails-at-base.sh` exit 2 with the stderr line "the setup command ended with N". The `run_setup` refusal is new and `SCRIPTS.md` documents it, but neither new case reaches it. ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a `veri: setup:` command ending non-zero makes `fails-at-base.sh` exit 2 with the stderr line "the setup command ended with N". The `run_setup` refusal is new and `SCRIPTS.md` documents it, but neither new case reaches it. ⟦branch-repair⟧
