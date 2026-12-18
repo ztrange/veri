@@ -438,7 +438,7 @@ def test_4453_a_ramp_beside_a_live_and_an_expired_lane_entry_runs_every_step_and
         0, [2, 4, 6], entries), err
 
 
-def test_5377_forget_lowering_called_without_main_removes_the_load_file(monkeypatch):
+def test_5377_forget_lowering_called_without_main_removes_the_load_file(monkeypatch, run_cli):
     leg = ceiling.os.path.realpath(ceiling.LEG)
     monkeypatch.setattr(ceiling.sys, "path", [p for p in ceiling.sys.path if ceiling.os.path.realpath(p) != leg])
     monkeypatch.delitem(ceiling.sys.modules, "load_timeouts", raising=False)
@@ -446,20 +446,21 @@ def test_5377_forget_lowering_called_without_main_removes_the_load_file(monkeypa
     with open(load, "w") as f:
         f.write(LOWERED)
 
-    ceiling.forget_lowering()
+    code, _, _ = run_cli(ceiling, ["--forget"])
 
+    assert code == 0
     assert not ceiling.os.path.exists(load)
 
 
-def test_5377_forget_lowering_called_without_main_and_no_load_file_is_silent(monkeypatch, capsys):
+def test_5377_forget_lowering_called_without_main_and_no_load_file_is_silent(monkeypatch, run_cli):
     leg = ceiling.os.path.realpath(ceiling.LEG)
     monkeypatch.setattr(ceiling.sys, "path", [p for p in ceiling.sys.path if ceiling.os.path.realpath(p) != leg])
     monkeypatch.delitem(ceiling.sys.modules, "load_timeouts", raising=False)
     assert not ceiling.os.path.exists(ceiling.os.environ["VERI_TEST_LOAD_FILE"])
 
-    ceiling.forget_lowering()
+    code, out, err = run_cli(ceiling, ["--forget"])
 
-    assert capsys.readouterr() == ("", "")
+    assert (code, out, err) == (0, "", "")
 
 
 def test_5377_loading_the_timeouts_module_twice_puts_the_leg_dir_on_sys_path_once(monkeypatch):
