@@ -1,6 +1,8 @@
 """In-process cases for veri/lint_repair.py, the module lint-repair.sh is a shim over (#4123, PRD 032.10 LR1)."""
 import importlib
-import sys
+import platform
+import socket
+import tempfile
 
 import pytest
 
@@ -10,16 +12,21 @@ def lint_repair(monkeypatch, tmp_path):
     module = importlib.import_module("veri.lint_repair")
     home = tmp_path / "home" / "laneuser"
     home.mkdir(parents=True)
-    monkeypatch.setattr(sys.modules[module.run_records.redact_local.__module__], "_sensitive", lambda run: (
-        (("<repo>", [str(tmp_path / "repo"), "/srv/main-clone"]), ("<tmp>", ["/scratch/tmp"]), ("~", [str(home)])),
-        {"lanehost"}, {"laneuser"}))
+    monkeypatch.setenv("HOME", str(home))
+    scratch = tmp_path / "scratch" / "tmp"
+    scratch.mkdir(parents=True)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(scratch))
+    monkeypatch.setattr(socket, "gethostname", lambda: "lanehost")
+    monkeypatch.setattr(platform, "node", lambda: "lanehost")
+    for var in ("LOGNAME", "USER", "LNAME", "USERNAME"):
+        monkeypatch.setenv(var, "laneuser")
     return module
 
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    root = tmp_path / "repo"
-    root.mkdir()
+    root = tmp_path / "main-clone" / ".tdd" / "wt" / "7"
+    root.mkdir(parents=True)
     (root / "CLAUDE.md").write_text("veri: lint: `ruff check .`\n")
     monkeypatch.chdir(root)
     return root
@@ -35,8 +42,8 @@ def test_4123_step_prints_the_repair_step_naming_the_declared_command_and_the_fi
 def test_4123_step_redacts_every_local_path_the_host_and_the_account_from_the_finding(repo, tmp_path, run_cli, lint_repair):
     for finding, want in (
             (f"{repo}/src/a.py:3:1: E501", "<repo>/src/a.py:3:1: E501"),
-            ("/srv/main-clone/src/a.py:3: E501", "<repo>/src/a.py:3: E501"),
-            ("/scratch/tmp/x.py:1: F401", "<tmp>/x.py:1: F401"),
+            (f"{tmp_path}/main-clone/src/a.py:3: E501", "<repo>/src/a.py:3: E501"),
+            (f"{tmp_path}/scratch/tmp/x.py:1: F401", "<tmp>/x.py:1: F401"),
             (f"{tmp_path}/home/laneuser/a.py:1: E1", "~/a.py:1: E1"),
             ("lanehost: laneuser broke src/a.py", "<host>: <user> broke src/a.py")):
         code, out, err = run_cli(lint_repair, ["step"], stdin=finding + "\n")
