@@ -1,6 +1,8 @@
 """In-process cases for veri/tidy_first.py, the module tidy-first.sh is a shim over (#4118, PRD 032.4 TI2)."""
+import getpass
 import importlib
-import sys
+import platform
+import socket
 
 import pytest
 
@@ -8,9 +10,11 @@ import pytest
 @pytest.fixture
 def tidy_first(tmp_path, monkeypatch):
     module = importlib.import_module("veri.tidy_first")
-    run_records = importlib.import_module("veri.run_records")
-    monkeypatch.setattr(sys.modules[run_records.redact_local.__module__], "_sensitive", lambda run: (
-        (("<repo>", [str(tmp_path)]), ("<tmp>", ["/scratch/tmp"]), ("~", ["/home/laneuser"])), {"lanehost"}, {"laneuser"}))
+    monkeypatch.setenv("HOME", "/home/laneuser")
+    monkeypatch.setenv("TMPDIR", "/scratch/tmp")
+    monkeypatch.setattr(socket, "gethostname", lambda: "lanehost")
+    monkeypatch.setattr(platform, "node", lambda: "lanehost")
+    monkeypatch.setattr(getpass, "getuser", lambda: "laneuser")
     return module
 
 
