@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5484
 
-Wall time for the issue: 109 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 12 of 13 planned.
-Outcome: the run bailed — revise-exhausted, a process failure.
+Wall time for the issue: 340 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
+Steps done: 13 of 13 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5768.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.97 over 160 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $11.71 over 196 turns, in 9 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79339 tokens, largest 131747 tokens
 Conductor context: first turn 79340 tokens, largest 118488 tokens
@@ -15,7 +15,8 @@ Conductor context: first turn 79338 tokens, largest 113395 tokens
 Conductor context: first turn 79339 tokens, largest 112029 tokens
 Conductor context: first turn 79338 tokens, largest 110805 tokens
 Conductor context: first turn 79338 tokens, largest 110282 tokens
-Conductor context: first turn 79337 tokens, largest 107409 tokens
+Conductor context: first turn 79337 tokens, largest 108844 tokens
+Conductor context: first turn 79345 tokens, largest 132472 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -171,16 +172,52 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 147 | $0.05 | 109627 |
 | 148 | $0.03 | 110282 |
 | 149 | $0.46 | 79337 |
-| 150 | $0.03 | 81030 |
-| 151 | $0.02 | 81611 |
+| 150 | $0.04 | 81030 |
+| 151 | $0.03 | 81611 |
 | 152 | $0.05 | 85505 |
-| 153 | $0.09 | 94499 |
+| 153 | $0.10 | 94499 |
 | 154 | $0.03 | 95557 |
-| 155 | $0.03 | 97439 |
-| 156 | $0.02 | 98002 |
-| 157 | $0.02 | 98534 |
+| 155 | $0.04 | 97439 |
+| 156 | $0.03 | 98002 |
+| 157 | $0.03 | 98534 |
 | 158 | $0.09 | 106730 |
 | 159 | $0.03 | 107409 |
+| 160 | $0.04 | 108267 |
+| 161 | $0.03 | 108601 |
+| 162 | $0.03 | 108844 |
+| 163 | $0.46 | 79345 |
+| 164 | $0.03 | 81096 |
+| 165 | $0.04 | 83458 |
+| 166 | $0.02 | 84337 |
+| 167 | $0.07 | 90469 |
+| 168 | $0.04 | 93669 |
+| 169 | $0.03 | 95098 |
+| 170 | $0.03 | 96803 |
+| 171 | $0.03 | 98344 |
+| 172 | $0.03 | 99462 |
+| 173 | $0.03 | 101051 |
+| 174 | $0.03 | 102276 |
+| 175 | $0.06 | 106843 |
+| 176 | $0.03 | 107878 |
+| 177 | $0.03 | 108329 |
+| 178 | $0.04 | 110706 |
+| 179 | $0.06 | 115117 |
+| 180 | $0.03 | 115638 |
+| 181 | $0.03 | 116166 |
+| 182 | $0.03 | 116484 |
+| 183 | $0.03 | 117044 |
+| 184 | $0.02 | 117231 |
+| 185 | $0.03 | 117661 |
+| 186 | $0.03 | 118108 |
+| 187 | $0.03 | 119327 |
+| 188 | $0.03 | 120151 |
+| 189 | $0.05 | 123490 |
+| 190 | $0.03 | 124033 |
+| 191 | $0.03 | 124222 |
+| 192 | $0.03 | 124520 |
+| 193 | $0.04 | 125807 |
+| 194 | $0.04 | 127593 |
+| 195 | $0.06 | 132472 |
 
 #### Conductor comments, by family
 
@@ -205,14 +242,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 134 | 8.82 |
+| between | 161 | 10.28 |
 | plan | 13 | 0.74 |
-| preflight | 3 | 0.07 |
+| preflight | 4 | 0.11 |
 | push | 3 | 0.15 |
 | verify-pin | 3 | 0.09 |
 | untimed | 1 | 0.00 |
 | verify-green | 2 | 0.07 |
 | refactor-loop | 1 | 0.03 |
+| structural | 5 | 0.13 |
+| develop-predicate | 1 | 0.03 |
+| develop-test-quality | 2 | 0.08 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -220,21 +260,25 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 13 | 11 | 1 | 2 | 1516 | 5987 | 25479 | 0.08 |
+| plan | 2 | 2 | 0 | 0 | 20 | 16 | 2 | 4 | 2201 | 11974 | 51176 | 0.15 |
 | red | 15 | 4 | 0 | 0 | 1256 | 262 | 111 | 216 | 36445 | 2170710 | 288055 | 1.30 |
 | green | 8 | 4 | 0 | 0 | 874 | 107 | 56 | 108 | 14949 | 1025508 | 134825 | 0.59 |
 | refactor | 5 | 1 | 0 | 0 | 114 | 26 | 16 | 32 | 3170 | 232846 | 65231 | 0.22 |
 | pin | 7 | 7 | 0 | 0 | 176 | 33 | 16 | 30 | 4310 | 161189 | 71031 | 0.24 |
 | diff | 2 | 1 | 0 | 0 | 106 | 18 | 11 | 20 | 2469 | 130915 | 19903 | 0.09 |
-| prose | 3 | 0 | 0 | 0 | 46 | 41 | 3 | 6 | 7133 | 23302 | 51698 | 0.20 |
-| skill-edit | 3 | 0 | 0 | 0 | 34 | 28 | 15 | 26 | 4046 | 475474 | 76439 | 0.28 |
+| prose | 7 | 0 | 0 | 0 | 132 | 119 | 7 | 14 | 20452 | 48080 | 136395 | 0.55 |
+| skill-edit | 4 | 0 | 0 | 0 | 43 | 35 | 21 | 34 | 5251 | 601372 | 119727 | 0.41 |
+| trace-rows | 1 | 0 | 0 | 0 | 8 | 6 | 3 | 6 | 727 | 29084 | 6618 | 0.03 |
+| predicate | 1 | 0 | 0 | 0 | 8 | 5 | 4 | 8 | 657 | 47514 | 8381 | 0.03 |
+| test-quality | 1 | 0 | 0 | 0 | 17 | 15 | 5 | 10 | 1949 | 97395 | 22066 | 0.08 |
+| branch | 1 | 1 | 0 | 0 | 67 | 11 | 6 | 12 | 1417 | 94847 | 15215 | 0.06 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 18 | 18 | 0 | 0 | 1047 | 144 | 66 | 126 | 19747 | 844178 | 219075 | 0.83 |
-| developer | claude-sonnet-5-5 | 20 | 0 | 0 | 0 | 1492 | 313 | 145 | 282 | 43112 | 2882977 | 385449 | 1.68 |
+| verifier | claude-sonnet-5-5 | 21 | 20 | 0 | 0 | 1129 | 166 | 76 | 146 | 22576 | 974096 | 266605 | 0.99 |
+| developer | claude-sonnet-5-5 | 22 | 0 | 0 | 0 | 1517 | 333 | 154 | 300 | 45718 | 3027886 | 415896 | 1.80 |
 
 #### Rework and waste, by phase
 
@@ -248,6 +292,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | diff | 0 | 0.00 | 106 | 0.09 |
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
+| trace-rows | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -265,6 +313,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A run whose silence summed across consecutive `--max` calls that ended at their deadlines is still under `VERI_DISPATCH_STALL` seconds is not reported `stalled` ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 10 | 18 | 3374 | 148679 | 28137 | 0.12 | unknown | unknown | unknown | unknown |  |  | pin |
 | A `--max` call following a call that ended on a closing line (`stalled <n>` included) counts a run's silence from its own start, so a run reported `stalled` once is not reported `stalled` again by the next call before another `VERI_DISPATCH_STALL` seconds of silence ⟦criterion 3⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 64 | 34 | 66 | 9097 | 546360 | 85606 | 0.36 | 948 | unknown | 1/5 | nothing-structural |  |  | full |
 | P3 in `operator/PRINCIPLES.md` names the cloud-session exception: in a session with `CLAUDE_CODE_REMOTE=true` `dispatch.sh --max 540` runs in the foreground and is called again on an exit 3 that printed nothing, elsewhere `dispatch.sh` stays one background command ⟦diff-checked⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 18 | 11 | 20 | 2469 | 130915 | 19903 | 0.09 | unknown | n/a | n/a | n/a |  |  | full |
+| `skills/vdev/SKILL.md` carries its Requirements rows (D15 and D37 reworded: *Watching* and *Routing an exit* run dispatch.sh with --max 540 in the foreground in a cloud session (CLAUDE_CODE_REMOTE=true), called again on an exit 3 that printed nothing, a queue-empty exit 3 routed as any closing line; elsewhere one background command); the change rewords the whole *Watching* and *Routing an exit* sections ⟦skill-edit⟧ ⟦criterion 4⟧ | 2 | 0 | 0 | 0 | 0 | 0 | 20 | 9 | 18 | 2606 | 144909 | 30447 | 0.12 | 128 | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -277,6 +326,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | A run silent for `VERI_DISPATCH_STALL` seconds counted across consecutive `--max` calls, each before it having ended at its deadline (exit 3, nothing printed), is reported `stalled <n>` (exit 0) by the call in which that summed silence reaches the window, though no single call lasted that long: the silence is counted from the first of those calls' start, as one unbroken watch counts it ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.04 |
 | A `--max` call following a call that ended on a closing line (`stalled <n>` included) counts a run's silence from its own start, so a run reported `stalled` once is not reported `stalled` again by the next call before another `VERI_DISPATCH_STALL` seconds of silence ⟦criterion 3⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 98 | 0.11 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -285,7 +338,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `--max` followed by a value that is not a whole number > 0 (`0`, `-5`, `1.5`, `abc`, or no value at all) exits 2 before any launch or queue read, the unchanged usage line on stderr ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A run silent for `VERI_DISPATCH_STALL` seconds counted across consecutive `--max` calls, each before it having ended at its deadline (exit 3, nothing printed), is reported `stalled <n>` (exit 0) by the call in which that summed silence reaches the window, though no single call lasted that long: the silence is counted from the first of those calls' start, as one unbroken watch counts it ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A `--max` call following a call that ended on a closing line (`stalled <n>` included) counts a run's silence from its own start, so a run reported `stalled` once is not reported `stalled` again by the next call before another `VERI_DISPATCH_STALL` seconds of silence ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-structural 1 |
-| issue | 4 | 1 | 3 | nothing-left 3, nothing-structural 1 |
+| issue | 5 | ? | ? | nothing-left 3, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
@@ -299,19 +352,20 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 1292 |
-| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 452 |
+| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 1469 |
+| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 517 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 102 |
-| push | 23 | 23 | 0 | 0 | 0 | 0 | 34 |
+| push | 26 | 26 | 0 | 0 | 0 | 0 | 40 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 7 | 0 | 0 | 0 | 7 | 0 | 7 |
+| rebase | 10 | 1 | 0 | 0 | 9 | 0 | 10 |
 | refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 220 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 28 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 378 | 742 | 126690 | 18499145 | 1381070 | 12.96 (estimate) |
+| total | 421 | 824 | 150956 | 20189699 | 1673318 | 15.46 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -321,9 +375,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 18 | 181751 | 107766 | 36 |
-| developer | claude-sonnet-5-5 | 20 | 207590 | 119740 | 40 |
-| grader | claude-sonnet-5-5 | 3 | 51698 | 23302 | 6 |
-| author | claude-sonnet-5-5 | 3 | 71108 | 53483 | 6 |
+| verifier | claude-sonnet-5-5 | 21 | 220386 | 125724 | 42 |
+| developer | claude-sonnet-5-5 | 22 | 223606 | 131714 | 44 |
+| grader | claude-sonnet-5-5 | 7 | 136395 | 48080 | 14 |
+| author | claude-sonnet-5-5 | 4 | 112735 | 53483 | 8 |
 
-Gradings: 1, PASS 0, REJECT 1, cost $0.14, efforts default
+Gradings: 3, PASS 1, REJECT 2, cost $0.43, efforts default
