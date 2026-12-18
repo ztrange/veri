@@ -316,3 +316,5 @@ def test_malformed_row_id_accepts_a_letter_suffixed_id_amended_with_reword_4541(
              "| ID | Requirement | Why |", "|---|---|---|",
              "| QU6b<reword> | A reworded claim. | because of the why |"]
     assert requirements.malformed_row_id(lines) is None
+    lines.append("| nodigits | A malformed claim. | because of the why |")
+    assert requirements.malformed_row_id(lines) == "nodigits"
