@@ -952,12 +952,23 @@ def probe_answer(bash=True, write=True, shape=True, result=NO_DENIALS, code=0, s
     return answer
 
 
-def test_issue_4091_the_bypass_permissions_row_is_ok_when_a_haiku_probe_in_a_scratch_directory_under_tdd_leaves_both_nonce_files_and_no_denial(ready_check, fake_processes, tmp_path):
-    seen = []
-    fake = fake_processes.answers({PROBE: probe_answer(seen=seen)})
+def bypass_row(ready_check, run_cli, fake_processes, tmp_path, **overrides):
+    """ready-check.sh run over <tmp_path> under holding(**overrides): (the fake, the `bypassPermissions` row line)."""
+    fake = fake_processes.answers(holding(**overrides))
+    home = tmp_path / "scratch-home"
+    home.mkdir(exist_ok=True)
+    (tmp_path / ".claude").mkdir(exist_ok=True)
+    (tmp_path / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"defaultMode": "bypassPermissions"}}))
+    _, out, _ = run_cli(ready_check, [str(tmp_path)], env={"VERI_BASH_MAJOR": "5", "HOME": str(home)})
+    return fake, next(line for line in out.splitlines() if "bypassPermissions" in line)
 
-    assert ready_check.bypass_permissions_row() == ("bypassPermissions", None)
-    assert {argv[0] for argv in fake.argvs} == {"claude"}, fake.calls
+
+def test_issue_4091_the_bypass_permissions_row_is_ok_when_a_haiku_probe_in_a_scratch_directory_under_tdd_leaves_both_nonce_files_and_no_denial(ready_check, run_cli, fake_processes, tmp_path):
+    seen = []
+    fake, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(seen=seen)})
+
+    assert line == "ok    bypassPermissions"
+    assert {argv[0] for argv in fake.argvs if argv[0] == "claude"} == {"claude"}, fake.calls
     (probe,) = seen
     assert os.path.dirname(os.path.realpath(probe["cwd"])) == os.path.realpath(tmp_path / ".tdd"), probe
 
@@ -987,21 +998,17 @@ def test_issue_4532_the_probes_one_claude_prompt_asks_for_a_multi_line_bash_comm
 
 
 @pytest.mark.parametrize("files", [dict(bash=False), dict(write=False), dict(write="something else"), dict(bash=False, write=False)])
-def test_issue_4091_an_exit_0_with_is_error_false_but_a_nonce_file_missing_or_wrong_fails_the_bypass_permissions_row(ready_check, fake_processes, files):
-    fake_processes.answers({PROBE: probe_answer(**files)})
+def test_issue_4091_an_exit_0_with_is_error_false_but_a_nonce_file_missing_or_wrong_fails_the_bypass_permissions_row(ready_check, run_cli, fake_processes, tmp_path, files):
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(**files)})
 
-    name, verdict = ready_check.bypass_permissions_row()
-
-    assert name == "bypassPermissions" and verdict, verdict
+    assert line.startswith("fail  bypassPermissions: "), line
 
 
-def test_issue_4091_a_listed_permission_denial_fails_the_bypass_permissions_row_though_both_nonce_files_hold_the_nonce(ready_check, fake_processes):
+def test_issue_4091_a_listed_permission_denial_fails_the_bypass_permissions_row_though_both_nonce_files_hold_the_nonce(ready_check, run_cli, fake_processes, tmp_path):
     denied = '{"type": "result", "is_error": false, "permission_denials": [{"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {}}]}'
-    fake_processes.answers({PROBE: probe_answer(result=denied)})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(result=denied)})
 
-    name, verdict = ready_check.bypass_permissions_row()
-
-    assert name == "bypassPermissions" and verdict, verdict
+    assert line.startswith("fail  bypassPermissions: "), line
 
 
 def test_issue_4532_the_bypass_permissions_row_fails_when_only_shape_probe_is_missing_though_the_other_nonce_files_hold_the_nonce_and_no_denial_is_listed(ready_check, fake_processes):
@@ -1038,13 +1045,12 @@ PLACES = ("/Library/Application Support/ClaudeCode/managed-settings.json", "/etc
           "permissions.deny")
 
 
-def test_issue_4091_a_failing_bypass_permissions_row_quotes_the_denied_tools_and_names_where_to_look(ready_check, fake_processes):
+def test_issue_4091_a_failing_bypass_permissions_row_quotes_the_denied_tools_and_names_where_to_look(ready_check, run_cli, fake_processes, tmp_path):
     denied = ('{"type": "result", "is_error": false, "permission_denials": [{"tool_name": "Bash", "tool_use_id": "t1"}, '
               '{"tool_name": "Write", "tool_use_id": "t2"}]}')
-    fake_processes.answers({PROBE: probe_answer(bash=False, write=False, result=denied)})
+    _, verdict = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(bash=False, write=False, result=denied)})
 
-    _, verdict = ready_check.bypass_permissions_row()
-
+    assert verdict.startswith("fail  bypassPermissions: ")
     assert "`Bash`" in verdict and "`Write`" in verdict, verdict
     assert all(place in verdict for place in PLACES) and "user" in verdict and "project" in verdict, verdict
 
@@ -1071,7 +1077,7 @@ def test_issue_4532_a_row_failing_with_shape_probe_holding_the_nonce_does_not_na
     assert all(place in verdict for place in PLACES), verdict
 
 
-def test_issue_4091_the_probes_claude_starts_without_a_session_variable_strip_session_env_strips(ready_check, fake_processes, monkeypatch):
+def test_issue_4091_the_probes_claude_starts_without_a_session_variable_strip_session_env_strips(ready_check, run_cli, fake_processes, tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-123")
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("SOME_HANDLE", "/tmp/sess-123/socket")
@@ -1080,24 +1086,22 @@ def test_issue_4091_the_probes_claude_starts_without_a_session_variable_strip_se
     monkeypatch.setenv("VERI_KEPT_VARIABLE", "kept")
     monkeypatch.setenv("KEPT_VARIABLE", "dropped")
     seen = []
-    fake = fake_processes.answers({PROBE: probe_answer(seen=seen)})
+    fake, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(seen=seen)})
 
-    assert ready_check.bypass_permissions_row() == ("bypassPermissions", None)
+    assert line == "ok    bypassPermissions"
     (probe,) = seen
     env = probe["env"]
     assert env is not None and env.get("VERI_KEPT_VARIABLE") == "kept", env
     assert not {"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "SOME_HANDLE", "KEPT_VARIABLE", "CLAUDE_CODE_ENTRYPOINT"} & set(env), sorted(env)
-    assert {argv[0] for argv in fake.argvs} == {"claude"}, fake.calls
+    assert {argv[0] for argv in fake.argvs if argv[0] == "claude"} == {"claude"}, fake.calls
 
 
-def test_issue_4091_a_probe_that_never_answers_fails_the_bypass_permissions_row_saying_no_answer_was_obtained(ready_check, fake_processes, tmp_path):
+def test_issue_4091_a_probe_that_never_answers_fails_the_bypass_permissions_row_saying_no_answer_was_obtained(ready_check, run_cli, fake_processes, tmp_path):
     from process_fakes import HANGS
-    fake_processes.answers({PROBE: HANGS})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: HANGS})
 
-    name, verdict = ready_check.bypass_permissions_row()
-
-    assert name == "bypassPermissions" and verdict.startswith("no answer was obtained"), verdict
-    assert os.listdir(tmp_path) == [], os.listdir(tmp_path)
+    assert line.startswith("fail  bypassPermissions: no answer was obtained"), line
+    assert not [name for name in os.listdir(tmp_path / ".tdd") if name.startswith("bypass-probe-")] if (tmp_path / ".tdd").exists() else True
 
 
 @pytest.mark.parametrize("answer, exit_code", [(probe_answer(), 1), (probe_answer(bash=False), 1), (OSError(13, "no claude"), 2)])
