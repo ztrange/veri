@@ -1,0 +1,1 @@
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_whole_number_sites.py::test_supervise_takes_a_numeric_variable_only_of_ascii_digits: it calls `supervise.not_a_number` directly and no code in `veri/` calls it, so a rename or move breaks the case; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
