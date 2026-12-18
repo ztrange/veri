@@ -2062,14 +2062,25 @@ def test_done_bailed_and_stopped_in_a_run_with_no_journal_exit_2_naming_the_miss
         [])
 
 
-def test_render_metrics_relays_the_renderers_stderr_line_and_answers_its_code_and_report(monkeypatch, capsys):
+def test_stopped_relays_the_renderers_stderr_line_and_posts_the_failed_render_line_or_the_metrics_block(
+        monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
+    posted = _done_setup(monkeypatch, tmp_path, [{"event": "stop", "mode": "graceful", "at": "step-1"}])
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append((str(number), body)) or "https://x/1")
+    metrics = importlib.import_module("metrics")
 
-    assert comment.render_metrics("") == (2, "")
-    assert capsys.readouterr() == ("", "usage: metrics.sh <issue-number> [--json]\n")
-    monkeypatch.setattr(importlib.import_module("metrics"), "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
-    assert comment.render_metrics("7") == (0, "### 📊 Metrics\n")
-    assert capsys.readouterr() == ("", "")
+    monkeypatch.setattr(metrics, "rendered", lambda issue: (2, "", "usage: metrics.sh <issue-number> [--json]\n"))
+    code, out, err = run_cli(comment, ["7", "stopped"], cwd=tmp_path)
+    assert code == 0, err
+    assert "usage: metrics.sh <issue-number> [--json]\n" in err
+    assert "metrics could not be rendered: metrics.sh exited 2" in posted[-1][1].splitlines()
+
+    monkeypatch.setattr(metrics, "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
+    code, out, err = run_cli(comment, ["7", "stopped"], cwd=tmp_path)
+    assert code == 0, err
+    assert err == ""
+    assert "### 📊 Metrics" in posted[-1][1]
 
 
 def test_revise_posts_the_attempt_heading_over_revise_budget_then_the_reason_verbatim_and_a_revise_comment_event_4433(
