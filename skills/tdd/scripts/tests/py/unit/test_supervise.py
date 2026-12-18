@@ -269,7 +269,7 @@ def test_a_red_leafs_edit_to_the_pytest_leg_is_restored_with_a_production_file_r
 
 
 def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, marker_text, on_kill=lambda: None,
-                   started=None, rewrite=False):
+                   started=None, rewrite=False, log_text=None):
     """`supervise.sh develop-red` under a 600 s hard timeout, 30 s per poll, over a leaf that writes `marker_text` (none
     when None) to its lock-wait marker at launch and finishes 630 s in, so only a lock wait read as live lets it finish:
     (exit code, stderr's last line). Pid 4343 answers `kill 0` (after `on_kill` runs) and its start time reads as
@@ -295,6 +295,8 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
     def popen(*_a, **_k):
         if marker_text is not None:
             marker.write_text(marker_text)
+        if log_text is not None:
+            (tmp_path / ".tdd" / "develop-red.log").write_text(log_text)
         return Leaf()
 
     def pause(_poll):
@@ -358,91 +360,46 @@ def test_a_lock_wait_marker_rewritten_after_the_read_is_judged_by_the_pid_that_w
                           started="Mon Nov 16 10:00:00 2026", rewrite=True) == (0, "supervise[develop-red]: success")
 
 
-def test_a_stream_log_whose_last_tool_use_has_its_tool_result_names_no_in_flight_tool_call_so_the_kill_keeps_todays_reason_4627(
-        supervise):
-    log = ('{"type":"system","subtype":"init","session_id":"s"}\n'
-           '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
-           '"input":{"command":"make test"}}]},"session_id":"s"}\n'
-           '{"type":"tool_progress","tool_use_id":"toolu_X-heartbeat-3","tool_name":"Bash",'
-           '"parent_tool_use_id":"toolu_X","elapsed_time_seconds":870,"heartbeat":true,"session_id":"s","uuid":"u"}\n'
-           '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_X",'
-           '"content":"ok"}]},"session_id":"s"}\n')
-
-    assert supervise.in_flight_tool(log) is None
+def tool_use(call_id, command, name="Bash"):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": call_id, "name": name,
+                                                          "input": command}]}}
 
 
-def test_an_in_flight_tool_calls_multi_line_command_is_named_by_its_first_line_only_cut_to_120_characters_4627(supervise):
+def tool_progress(call_id, secs):
+    return {"type": "tool_progress", "tool_use_id": call_id + "-heartbeat", "tool_name": "Bash",
+            "parent_tool_use_id": call_id, "elapsed_time_seconds": secs, "heartbeat": True}
+
+
+def tool_result(call_id):
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": call_id, "content": "ok"}]}}
+
+
+LONG_FIRST = "make test TESTS=" + "x" * 200
+EXACT_FIRST = "make test TESTS=" + "x" * 104
+
+
+@pytest.mark.parametrize("lines, named", [
+    ([tool_use("toolu_X", {"command": "make test"}), tool_progress("toolu_X", 870), tool_result("toolu_X")],
+     None),
+    ([tool_use("toolu_X", {"command": LONG_FIRST + "\necho done"})], "Bash: " + LONG_FIRST[:120] + "… (0s)"),
+    ([tool_use("toolu_A", {"command": "git status"}), tool_progress("toolu_A", 4), tool_result("toolu_A"),
+      tool_use("toolu_B", {"command": "make test"}), tool_progress("toolu_B", 870), tool_progress("toolu_A", 5)],
+     "Bash: make test (870s)"),
+    ([tool_use("toolu_X", {"command": EXACT_FIRST})], "Bash: " + EXACT_FIRST + " (0s)"),
+    ([tool_use("toolu_X", ["make", "test"]), tool_progress("toolu_X", 870)], "Bash (870s)"),
+    ([tool_use("toolu_X", {"command": 7}), tool_progress("toolu_X", 870)], "Bash (870s)"),
+    ([tool_use("toolu_X", {"command": "make test\necho done"})], "Bash: make test (0s)"),
+    (["7", '"x"', "[]", tool_use("toolu_X", {"command": "make test"}), "[]", '"x"', "7"], "Bash: make test (0s)"),
+], ids=["answered", "long-multi-line", "second-unanswered", "exactly-120", "input-a-list", "command-a-number",
+        "short-multi-line", "non-object-lines"])
+def test_a_kill_names_the_unanswered_tool_call_in_the_stream_log_by_its_tool_and_first_command_line_cut_to_120_characters_4627(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes, lines, named):
     import json
-    first = "make test TESTS=" + "x" * 200
-    use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_X", "name": "Bash",
-                                                         "input": {"command": first + "\necho done"}}]}}
-    log = json.dumps(use) + "\n"
+    log = "".join((line if isinstance(line, str) else json.dumps(line)) + "\n" for line in lines)
 
-    assert supervise.in_flight_tool(log) == "Bash: " + first[:120] + "… (0s)"
+    code, last = marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, None, log_text=log)
 
-
-def test_an_answered_tool_call_followed_by_an_unanswered_one_names_the_second_with_its_own_heartbeats_seconds_4627(
-        supervise):
-    import json
-
-    def use(call_id, command):
-        return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": call_id, "name": "Bash",
-                                                              "input": {"command": command}}]}}
-
-    def progress(call_id, secs):
-        return {"type": "tool_progress", "tool_use_id": call_id + "-heartbeat", "tool_name": "Bash",
-                "parent_tool_use_id": call_id, "elapsed_time_seconds": secs, "heartbeat": True}
-
-    result = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_A", "content": ""}]}}
-    records = [use("toolu_A", "git status"), progress("toolu_A", 4), result,
-               use("toolu_B", "make test"), progress("toolu_B", 870), progress("toolu_A", 5)]
-    log = "".join(json.dumps(r) + "\n" for r in records)
-
-    assert supervise.in_flight_tool(log) == "Bash: make test (870s)"
-
-
-def test_an_in_flight_tool_calls_command_of_exactly_120_characters_is_named_whole_without_a_cut_4627(supervise):
-    import json
-    first = "make test TESTS=" + "x" * 104
-    use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_X", "name": "Bash",
-                                                         "input": {"command": first}}]}}
-
-    assert supervise.in_flight_tool(json.dumps(use) + "\n") == "Bash: " + first + " (0s)"
-
-
-@pytest.mark.parametrize("tool_input", [["make", "test"], {"command": 7}], ids=["input-a-list", "command-a-number"])
-def test_an_in_flight_tool_call_whose_input_is_not_an_object_or_command_not_a_string_is_named_by_its_tool_only_4627(
-        supervise, tool_input):
-    import json
-    use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_X", "name": "Bash",
-                                                         "input": tool_input}]}}
-    progress = {"type": "tool_progress", "tool_use_id": "toolu_X-heartbeat-3", "tool_name": "Bash",
-                "parent_tool_use_id": "toolu_X", "elapsed_time_seconds": 870, "heartbeat": True}
-    log = json.dumps(use) + "\n" + json.dumps(progress) + "\n"
-
-    assert supervise.in_flight_tool(log) == "Bash (870s)"
-
-
-def test_an_in_flight_tool_calls_short_multi_line_command_is_named_by_its_first_line_alone_never_its_later_lines_4627(
-        supervise):
-    import json
-    use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_X", "name": "Bash",
-                                                         "input": {"command": "make test\necho done"}}]}}
-
-    named = supervise.in_flight_tool(json.dumps(use) + "\n")
-
-    assert named == "Bash: make test (0s)"
-    assert "echo done" not in named
-
-
-def test_a_stream_log_holding_json_lines_that_are_not_objects_still_names_the_unanswered_tool_call_without_raising_4627(
-        supervise):
-    import json
-    use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_X", "name": "Bash",
-                                                         "input": {"command": "make test"}}]}}
-    log = '7\n"x"\n[]\n' + json.dumps(use) + "\n" + '[]\n"x"\n7\n'
-
-    assert supervise.in_flight_tool(log) == "Bash: make test (0s)"
+    assert (code, last) == (HARD_TIMEOUT[0], HARD_TIMEOUT[1] + (f"; in-flight tool call {named}" if named else ""))
 
 
 def test_signal_tree_signals_every_descendant_of_the_pid_before_its_group_5408(monkeypatch, supervise):
