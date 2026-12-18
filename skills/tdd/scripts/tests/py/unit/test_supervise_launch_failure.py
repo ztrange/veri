@@ -10,7 +10,7 @@ def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(t
     monkeypatch.setattr(supervise, "now", lambda: "1000")
     monkeypatch.setattr(supervise, "awake_seconds", lambda: 1000.0)
     killed = []
-    monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: killed.append(leaf))
+    monkeypatch.setattr(supervise.os, "killpg", lambda group, sig: killed.append((group, sig)))
 
     class Exited(BaseException):
         pass
@@ -27,7 +27,7 @@ def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(t
         killed_during_launch.extend(killed)
         return 0, "", ""
 
-    launched = fake_processes.answers({"": launching})
+    launched = fake_processes.answers({"": launching, "ps": (0, "", ""), "pgrep": (0, "", "")})
     exitfile = tmp_path / "exit"
     holder = supervise.LeafHolder()
     saved = {sig: signal.getsignal(sig) for sig in supervise.TRAPPED}
@@ -42,8 +42,9 @@ def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(t
             signal.signal(sig, handler)
 
     assert killed_during_launch == []
-    assert killed == launched.popens
     assert len(launched.popens) == 1
+    assert killed and {group for group, _sig in killed} == {launched.popens[0].pid}
+    assert killed[0] == (launched.popens[0].pid, signal.SIGTERM)
     assert raised.value.args == (2,)
     assert exitfile.read_text().strip() == "2"
 
