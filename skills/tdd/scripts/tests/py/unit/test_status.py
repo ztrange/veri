@@ -2,7 +2,9 @@
 import ast
 import importlib
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import time
 
@@ -441,11 +443,10 @@ def stack_module(status):
 
 
 def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=None):
-    """Injects the stack's two reads: git (stack_span answers <span>) and the scripts (stack_script answers
-    scripts[<name>], by default stack-green.sh at the third commit and stack-red.sh exit 3); a value that is an
-    exception is raised instead."""
-    scripts = {"stack-green.sh": (0, STACK[2][0] + "\n"), "stack-red.sh": (3, ""), **(scripts or {})}
-
+    """Injects the stack's two reads: git (stack_span answers <span>) and the scripts (the bounded run of
+    stack-green.sh and stack-red.sh answers scripts[<name>], by default stack-green.sh at the third commit and
+    stack-red.sh exit 3); a value that is an exception is raised instead. scripts=False leaves the runs to
+    fake_processes."""
     def answering(value):
         def read(*args):
             if isinstance(value, Exception):
@@ -453,8 +454,19 @@ def stack_reads(monkeypatch, status, span=("stacky", "main", STACK), scripts=Non
             return value
         return read
     monkeypatch.setattr(stack_module(status), "stack_span", answering(span), raising=False)
-    monkeypatch.setattr(stack_module(status), "stack_script", lambda root, name: answering(scripts[name])(),
-                        raising=False)
+    if scripts is False:
+        return
+    scripts = {"stack-green.sh": (0, STACK[2][0] + "\n"), "stack-red.sh": (3, ""), **(scripts or {})}
+    github = stack_module(status).github
+    bounded = github.bounded_group
+
+    def run(argv, **kw):
+        name = os.path.basename(argv[0])
+        if name not in scripts:
+            return bounded(argv, **kw)
+        code, said = answering(scripts[name])()
+        return subprocess.CompletedProcess(argv, code, said, "")
+    monkeypatch.setattr(github, "bounded_group", run)
 
 
 def test_report_prints_a_stack_section_between_landed_and_running_with_its_joined_tested_and_landed_counts_issue_4320(
@@ -583,9 +595,7 @@ def test_report_counts_tested_as_0_when_stack_green_finds_no_tested_issue_end_is
 def test_stack_figures_read_unknown_not_zero_or_unfrozen_when_a_stack_script_is_killed_at_its_bound_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status, mode):
     report_tree(tmp_path, monkeypatch, status, {})
-    script = stack_module(status).stack_script
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(stack_module(status), "stack_script", script)
     monkeypatch.setattr(status.github, "bounded_group", lambda argv, **kw: status.github.TimedOut(argv, 124, "", "said"))
     fake_processes.answers({"": logs_answer({})})
 
@@ -693,9 +703,7 @@ def test_status_json_under_watch_reads_no_stack_issue_4320(tmp_path, monkeypatch
 def test_report_passes_on_a_stack_scripts_reason_when_it_gives_no_answer_issue_4320(
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
-    read = stack_module(status).stack_script
-    stack_reads(monkeypatch, status)
-    monkeypatch.setattr(stack_module(status), "stack_script", read)
+    stack_reads(monkeypatch, status, scripts=False)
     log = logs_answer({})
 
     def answer(line, **kw):
