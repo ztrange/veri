@@ -164,11 +164,10 @@ def judge_mutated(ran):
     if ran.returncode == 4:
         sys.stderr.write(f"{MESSAGE_PREFIX}the mutated run exited 4, pytest's usage error\n")
         return NO_ANSWER
-    load_failure = re.search(
-        r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", ran.stdout + ran.stderr
-    )
-    if load_failure:
-        sys.stderr.write(f"{MESSAGE_PREFIX}the mutated file failed to load: {load_failure[0]}\n")
+    output = ran.stdout + ran.stderr
+    if re.search(r"ERROR collecting|errors? during collection", output):
+        named = re.search(r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", output)
+        sys.stderr.write(f"{MESSAGE_PREFIX}the mutated file failed to load: {named[0]}\n")
         return NO_ANSWER
     return 0
 
