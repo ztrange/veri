@@ -38,9 +38,17 @@ def test_run_affordable_takes_steps_remaining_only_of_ascii_digits(monkeypatch, 
 
 
 @probes
-def test_supervise_takes_a_numeric_variable_only_of_ascii_digits(capsys, probe, value):
-    refused = module("supervise").not_a_number("VERI_X", probe)
-    assert (refused, "is not a number" in capsys.readouterr().err) == ((None, False) if value is not None else (2, True))
+def test_supervise_takes_a_numeric_variable_only_of_ascii_digits(monkeypatch, tmp_path, capsys, probe, value):
+    supervise = module("supervise")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(supervise, "answered", lambda *args: None)
+    for var in ("VERI_ISSUE", "VERI_TIMEOUT", "VERI_HEARTBEAT", "VERI_STUCK_RETRIES"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("VERI_TOOL_IDLE", probe)
+    monkeypatch.setenv("VERI_STEP", "")
+    code = supervise.main(["develop-x", "true"])
+    err = capsys.readouterr().err
+    assert (code, "VERI_TOOL_IDLE is not a number" in err) == (2, value is None and probe != "")
 
 
 @probes
