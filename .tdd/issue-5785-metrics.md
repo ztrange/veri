@@ -1,17 +1,20 @@
 ### 📊 Metrics — issue 5785
 
-Wall time for the issue: 670 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 63 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 1 of 3 planned.
-Outcome: the run bailed — needs-user, a process failure.
+Steps done: 3 of 4 planned.
+Outcome: the run bailed — criterion-already-met, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $4.56 over 60 turns, in 4 sessions, on opus (estimate).
+Conductor own spending: $8.18 over 116 turns, in 7 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79627 tokens, largest 117777 tokens
 Conductor context: first turn 80256 tokens, largest 123068 tokens
 Conductor context: first turn 80257 tokens, largest 116331 tokens
-Conductor context: first turn 79632 tokens, largest 107561 tokens
+Conductor context: first turn 79632 tokens, largest 108593 tokens
+Conductor context: first turn 79631 tokens, largest 122430 tokens
+Conductor context: first turn 79632 tokens, largest 119457 tokens
+Conductor context: first turn 79631 tokens, largest 104178 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -68,16 +71,71 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 48 | $0.09 | 115215 |
 | 49 | $0.04 | 116126 |
 | 50 | $0.03 | 116331 |
-| 51 | $0.46 | 79632 |
-| 52 | $0.03 | 81034 |
-| 53 | $0.05 | 85074 |
-| 54 | $0.08 | 93390 |
-| 55 | $0.02 | 93791 |
-| 56 | $0.03 | 95215 |
-| 57 | $0.04 | 97600 |
-| 58 | $0.05 | 101801 |
-| 59 | $0.06 | 106526 |
-| 60 | $0.03 | 107561 |
+| 51 | $0.47 | 79632 |
+| 52 | $0.04 | 81034 |
+| 53 | $0.06 | 85074 |
+| 54 | $0.10 | 93390 |
+| 55 | $0.04 | 93791 |
+| 56 | $0.04 | 95215 |
+| 57 | $0.05 | 97600 |
+| 58 | $0.06 | 101801 |
+| 59 | $0.08 | 106526 |
+| 60 | $0.04 | 107561 |
+| 61 | $0.04 | 108593 |
+| 62 | $0.47 | 79631 |
+| 63 | $0.02 | 79888 |
+| 64 | $0.05 | 83429 |
+| 65 | $0.03 | 84120 |
+| 66 | $0.03 | 85085 |
+| 67 | $0.03 | 86264 |
+| 68 | $0.03 | 86847 |
+| 69 | $0.04 | 88950 |
+| 70 | $0.03 | 90191 |
+| 71 | $0.03 | 90540 |
+| 72 | $0.03 | 91283 |
+| 73 | $0.03 | 92702 |
+| 74 | $0.04 | 94079 |
+| 75 | $0.04 | 97082 |
+| 76 | $0.05 | 100363 |
+| 77 | $0.04 | 100996 |
+| 78 | $0.02 | 101413 |
+| 79 | $0.15 | 116075 |
+| 80 | $0.05 | 119195 |
+| 81 | $0.05 | 121797 |
+| 82 | $0.04 | 122430 |
+| 83 | $0.47 | 79632 |
+| 84 | $0.03 | 81068 |
+| 85 | $0.03 | 81458 |
+| 86 | $0.04 | 84738 |
+| 87 | $0.03 | 85457 |
+| 88 | $0.09 | 93312 |
+| 89 | $0.03 | 93727 |
+| 90 | $0.07 | 99579 |
+| 91 | $0.05 | 102443 |
+| 92 | $0.03 | 103187 |
+| 93 | $0.03 | 104232 |
+| 94 | $0.04 | 105204 |
+| 95 | $0.04 | 107493 |
+| 96 | $0.06 | 110745 |
+| 97 | $0.03 | 111280 |
+| 98 | $0.03 | 111591 |
+| 99 | $0.03 | 111973 |
+| 100 | $0.04 | 113700 |
+| 101 | $0.04 | 115340 |
+| 102 | $0.06 | 118855 |
+| 103 | $0.03 | 119457 |
+| 104 | $0.46 | 79631 |
+| 105 | $0.02 | 79881 |
+| 106 | $0.04 | 83414 |
+| 107 | $0.03 | 85681 |
+| 108 | $0.07 | 91802 |
+| 109 | $0.03 | 92824 |
+| 110 | $0.02 | 93349 |
+| 111 | $0.02 | 94081 |
+| 112 | $0.03 | 95064 |
+| 113 | $0.02 | 95765 |
+| 114 | $0.02 | 96028 |
+| 115 | $0.08 | 104178 |
 
 #### Conductor comments, by family
 
@@ -94,17 +152,21 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 🗺️ Plan | 0 | 0 | $0.00 |
 | 🗺️ verify-plan | 0 | 0 | $0.00 |
 | ▶️ Resuming | 0 | 0 | $0.00 |
-| ⛔ Bailed | 1 | 5 | $0.00 |
+| ⛔ Bailed | 1 | 630 | $0.01 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 1 | 5 | $0.00 |
+| Total | 1 | 630 | $0.01 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 54 | 4.29 |
-| preflight | 3 | 0.09 |
+| between | 102 | 7.68 |
+| preflight | 6 | 0.16 |
 | plan | 3 | 0.18 |
+| untimed | 1 | 0.00 |
+| push | 2 | 0.10 |
+| rebase | 1 | 0.03 |
+| develop-test-quality | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -112,26 +174,37 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 9 | 7 | 2 | 4 | 735 | 25622 | 15888 | 0.05 |
-| red | 4 | 1 | 0 | 0 | 119 | 42 | 24 | 44 | 6523 | 376079 | 58172 | 0.25 |
-| green | 2 | 1 | 0 | 0 | 160 | 18 | 11 | 22 | 2975 | 170966 | 25582 | 0.11 |
-| refactor | 1 | 0 | 0 | 0 | 4 | 1 | 2 | 4 | 163 | 23346 | 14010 | 0.04 |
+| plan | 4 | 3 | 1 | 0 | 33 | 26 | 5 | 10 | 3344 | 43583 | 56192 | 0.18 |
+| red | 9 | 3 | 0 | 0 | 323 | 88 | 47 | 90 | 13238 | 732464 | 127453 | 0.52 |
+| green | 6 | 3 | 0 | 0 | 451 | 52 | 32 | 62 | 8118 | 466242 | 75741 | 0.32 |
+| refactor | 4 | 1 | 0 | 0 | 135 | 22 | 13 | 26 | 3326 | 192567 | 56451 | 0.19 |
+| test-quality | 1 | 0 | 0 | 0 | 8 | 6 | 3 | 4 | 717 | 20570 | 12308 | 0.04 |
+| branch | 1 | 0 | 1 | 0 | 55 | 8 | 4 | 6 | 1089 | 36143 | 11328 | 0.04 |
+
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 3 | 3 | 0 | 0 | 99 | 21 | 11 | 20 | 2624 | 134820 | 38687 | 0.14 |
-| developer | claude-sonnet-5-5 | 5 | 0 | 0 | 0 | 193 | 47 | 28 | 54 | 7772 | 461193 | 74965 | 0.31 |
+| verifier | claude-sonnet-5-5 | 12 | 10 | 2 | 0 | 506 | 88 | 41 | 78 | 11963 | 517631 | 149655 | 0.55 |
+| developer | claude-sonnet-5-5 | 13 | 0 | 0 | 0 | 499 | 114 | 63 | 120 | 17869 | 973938 | 189818 | 0.75 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 33 | 0.10 |
+| red | 0 | 0.00 | 53 | 0.17 |
 | green | 0 | 0.00 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -139,6 +212,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
 | With `VERI_CI_ON_PR` unset in the environment and no `veri: ci on pr:` line in `<root>/CLAUDE.md`, `ci_on_pr.declared(root)` returns the `VERI_CI_ON_PR` value (`0` or `1`) of `<root>/.claude/settings.json`'s `env` object; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 49 | 30 | 56 | 7685 | 466895 | 69218 | 0.30 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | The environment still wins over the settings file: with `VERI_CI_ON_PR=1` in the environment and `<root>/.claude/settings.json`'s `env` holding `VERI_CI_ON_PR` `0`, `ci_on_pr.declared(root)` answers `1` (an already-holding pin: the environment is read first today); a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 2⟧ | 2 | 0 | 0 | 0 | 0 | 0 | 12 | 7 | 14 | 1976 | 103496 | 28546 | 0.10 | unknown | unknown | unknown | unknown |  |  | full |
+| With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 54 | 27 | 54 | 8119 | 410953 | 80522 | 0.32 | 505 | unknown | 1/5 | nothing-structural |  |  | full |
+| With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` that is not valid JSON makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 43 | 26 | 48 | 6279 | 343438 | 77085 | 0.29 | 491 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: with `VERI_CI_ON_PR=1` in the environment and `0` in `.claude/settings.json`, `ci_on_pr.declared(root)` answers `1` ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 10 | 5 | 10 | 1340 | 87061 | 16582 | 0.06 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -147,39 +223,47 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | step | pass | refactor | stopped | verdict | revise | wall s | $ |
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | With `VERI_CI_ON_PR` unset in the environment and no `veri: ci on pr:` line in `<root>/CLAUDE.md`, `ci_on_pr.declared(root)` returns the `VERI_CI_ON_PR` value (`0` or `1`) of `<root>/.claude/settings.json`'s `env` object; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.04 |
+| With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 128 | 0.12 |
+| With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` that is not valid JSON makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 3 | 0.04 |
+
+#### Structural pass
+
+Stopped: nothing-structural
 
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | With `VERI_CI_ON_PR` unset in the environment and no `veri: ci on pr:` line in `<root>/CLAUDE.md`, `ci_on_pr.declared(root)` returns the `VERI_CI_ON_PR` value (`0` or `1`) of `<root>/.claude/settings.json`'s `env` object; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 1 | 0 | 1 | nothing-left 1 |
+| With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` whose `env` holds a `VERI_CI_ON_PR` value other than `0` or `1` makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-structural 1 |
+| With `VERI_CI_ON_PR` unset and no `veri: ci on pr:` line, a `<root>/.claude/settings.json` that is not valid JSON makes `ci_on_pr.declared(root)` raise a `ValueError` whose message names the settings file; a small case in `skills/tdd/scripts/tests/py/unit/test_ci_on_pr.py` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 4 | ? | ? | nothing-left 2, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 2 | 7 | 7 | 0 | 19 | 23 | 9 | 8 |
-| fast | 85 | 54 | 0 |  |  |  |  |  |
-| target | 29 |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 2 | 7 | 7 | 0 | 19 | 23 | 9 | 8 | 9 | 40 | 19 | 18 | 44 | 18 | 49 | 7 | 7 | 56 | 48 | 20 | 7 |
+| fast | 85 | 54 | 0 | 64 | 33 | 0 | 32 | 35 | 33 | 0 |  |  |  |  |  |  |  |  |  |  |  |
+| target | 29 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 427 |
-| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 177 |
+| preflight | 7 | 7 | 0 | 0 | 0 | 0 | 787 |
+| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 282 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 14 |
-| push | 7 | 7 | 0 | 0 | 0 | 0 | 11 |
+| push | 15 | 15 | 0 | 0 | 0 | 0 | 24 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 2 | 1 | 0 | 0 | 1 | 0 | 2 |
-| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 25 |
+| rebase | 7 | 1 | 0 | 0 | 6 | 0 | 4 |
+| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 202 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 89 | 174 | 32821 | 5306645 | 403154 | 5.01 (estimate) |
+| total | 208 | 406 | 70968 | 11116335 | 911781 | 9.48 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -189,5 +273,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 3 | 32209 | 17961 | 6 |
-| developer | claude-sonnet-5-5 | 5 | 52793 | 29935 | 10 |
+| verifier | claude-sonnet-5-5 | 12 | 128397 | 71844 | 24 |
+| developer | claude-sonnet-5-5 | 13 | 135141 | 77831 | 26 |
