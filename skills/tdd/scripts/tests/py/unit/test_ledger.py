@@ -241,18 +241,14 @@ def test_items_at_raises_oserror_naming_rev_path_and_stderr_when_git_show_fails(
         raise AssertionError("items_at returned for a failed git show")
 
 
-def test_is_skill_edit_equals_the_inline_marker_expression_for_leading_trailing_and_unmarked_steps():
+def test_is_skill_edit_is_true_for_a_leading_or_trailing_mark_and_false_for_an_unmarked_step():
     ledger = importlib.import_module("veri.ledger")
-
-    def inline(step):
-        return step.startswith("⟦skill-edit⟧") or ledger.carries_mark(ledger.trailing_markers(step), "skill-edit")
 
     for step, expected in (
         ("⟦skill-edit⟧ edit `skills/tdd/SKILL.md`", True),
         ("edit the skill ⟦skill-edit⟧ ⟦criterion 1⟧", True),
         ("a cog turns ⟦criterion 1⟧", False),
     ):
-        assert inline(step) is expected
         assert ledger.is_skill_edit(step) is expected
 
 
