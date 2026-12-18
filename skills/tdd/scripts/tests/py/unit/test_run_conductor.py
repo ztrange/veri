@@ -314,16 +314,31 @@ def test_run_conductor_imports_no_leg_module_and_reads_the_directory_the_leg_pin
 REAL_RUN, REAL_POPEN = subprocess.run, subprocess.Popen
 
 
-def test_handle_verdict_exits_2_when_the_needs_user_bail_event_cannot_be_written(monkeypatch):
+def test_conduct_exits_2_and_sets_no_state_label_when_a_launch_ends_with_no_verdict_and_the_needs_user_bail_event_cannot_be_written(
+        tmp_path, monkeypatch, fake_processes):
+    import github
     import run_conductor
-    monkeypatch.setattr(run_conductor, "verdict_posted", lambda issue: False)
-    monkeypatch.setattr(run_conductor, "closed", lambda issue: False)
-    monkeypatch.setattr(run_conductor, "run_worktree", lambda issue: "wt")
-    monkeypatch.setattr(run_conductor.event, "context", lambda values: {})
-    monkeypatch.setattr(run_conductor.event, "mark_at", lambda *args: 2)
-    monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: pytest.fail("labels set"))
+    (tmp_path / ".git").mkdir()
+    run_wt = tmp_path / ".tdd" / "wt" / "7"
+    (run_wt / ".tdd" / "events.jsonl").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    labels = []
 
-    assert run_conductor.handle_verdict("7", "no verdict") == 2
+    def child(line, **kwargs):
+        kwargs["preexec_fn"]()
+        os.write(1, b'{"type": "result", "result": "no verdict"}\n')
+        return 0, "", ""
+
+    fake_processes.answers({"fake-claude": child, "git -C": (1, "", ""), "git for-each-ref": (0, "", "")})
+    monkeypatch.setattr(github, "gh_json_page", lambda *args: "[]")
+    monkeypatch.setattr(run_conductor.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
+    monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
+    monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: labels.append(args))
+
+    code = run_conductor.conduct("", "7", {})
+
+    assert (code, [label for label in labels if label[0] != b"start"]) == (2, [])
 
 
 def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(monkeypatch):
