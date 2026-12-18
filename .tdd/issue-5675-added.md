@@ -1,0 +1,1 @@
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_issue_decisions.py::test_issue_4073_bad_arguments_exit_2_with_the_usage: the expected stderr is `issue_decisions.USAGE`, read from the code under test rather than written out literally; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
