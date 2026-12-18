@@ -90,9 +90,9 @@ call is also kept, in order, in <log>: ("git", *args), (script, *args) and ("gh"
         monkeypatch.setattr(github, "run_gh", lambda *args, stderr=None: (
             self.gh.append(("gh",) + args) or self.log.append(("gh",) + args)
             or subprocess.CompletedProcess(["gh", *args], 0, "", "")))
-        monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: [github._pull(
-            {"number": number, "body": body, "state": "MERGED", "baseRefName": base, "isCrossRepository": False})
-            for number, body in merged])
+        monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps([
+            {"number": number, "body": body, "state": "MERGED", "baseRefName": base, "isCrossRepository": False}
+            for number, body in merged])))
 
         def answer(root):
             if isinstance(named, BaseException):
