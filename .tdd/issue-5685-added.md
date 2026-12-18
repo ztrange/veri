@@ -1,0 +1,1 @@
+- [ ] The branch's diff from the branch base deletes no top-level name and no module under `skills/tdd/scripts/veri/` that code still names, so the issue's criterion-3 check prints nothing; no production change is made for this step ⟦diff-checked⟧ ⟦criterion 3⟧
