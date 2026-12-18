@@ -1472,9 +1472,10 @@ def test_main_3618_stderr_states_the_uncommitted_step_is_not_durable_when_no_con
     assert "not durable" in err.lower(), err
 
 
-def test_spec_criteria_reads_the_section_as_tick_issue_criterion_does_last_heading_unfenced_crlf_tolerant(tmp_path, add_ledger_step):
+def test_spec_criteria_reads_the_section_as_tick_issue_criterion_does_last_heading_unfenced_crlf_tolerant(tmp_path, run_cli, add_ledger_step):
     fence = "`" * 3
     ledger = tmp_path / "issue-42.md"
+    ledger.write_bytes(LEDGER)
     spec = tmp_path / "issue-42-spec.md"
     got = {}
     for name, text in {
@@ -1484,8 +1485,17 @@ def test_spec_criteria_reads_the_section_as_tick_issue_criterion_does_last_headi
         "h1 ends": "## Acceptance criteria\n\n- [x] c1\n- [ ] c2\n\n# Other\n\n- [ ] stray\n",
     }.items():
         spec.write_text(text)
-        got[name] = add_ledger_step.spec_criteria(str(ledger))
-    assert got == {name: (2, {"1"}) for name in ("crlf", "fenced", "second heading", "h1 ends")}
+        got[name] = [
+            run_cli(add_ledger_step, ["--planned", "--criterion", k, str(ledger), "after", "b two", "d four"])[::2]
+            for k in ("1", "3")
+        ]
+    refusals = [
+        (2, "criterion 1 is already ticked in the issue body\n"),
+        (2, "criterion 3 is not in the issue body (2 criteria)\n"),
+    ]
+    assert {n: [(c, e.split("--planned: ", 1)[-1]) for c, e in v] for n, v in got.items()} == {
+        n: refusals for n in ("crlf", "fenced", "second heading", "h1 ends")}
+    assert ledger.read_bytes() == LEDGER
 
 
 def test_add_inserts_each_text_at_the_anchor_through_typed_parameters_like_main(tmp_path, monkeypatch, capsys, add_ledger_step):
