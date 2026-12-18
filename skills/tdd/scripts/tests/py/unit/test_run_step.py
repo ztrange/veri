@@ -246,15 +246,22 @@ def headings(path):
     return found
 
 
-def test_4343_every_next_value_run_step_can_print_is_a_script_or_an_anchor_naming_a_heading_in_its_file():
+def test_4343_every_next_value_run_step_can_print_is_a_script_or_an_anchor_naming_a_heading_in_its_file(step):
     run_step = importlib.import_module("veri.run_step")
     skill = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(run_step.__file__)), "..", ".."))
-    anchors = [anchor for anchor, _ in run_step.STAGES.values()] + [run_step.KINDS[k][0] for k in run_step.KINDS]
+    anchors = [anchor for anchor, _ in run_step.STAGES.values()]
+    for text, hand in ((DIFF_STEPS[0], "diff-step"), (GO_RED_STEP, "go-red-step"), (SKILL_EDIT_STEP, "skill-edit-half"),
+                       ("the interface moves ⟦phases: expand, migrate⟧ ⟦criterion 1⟧", None),
+                       ("repairs the fixture 'f' in tests/test_a.py ⟦fixture-repair⟧ ⟦criterion 1⟧", None)):
+        argv = ("12", "--hand", hand) if hand else ("12",)
+        code, out, err, _ = step(ledger=LEDGER % text, argv=argv)
+        assert code == 1, err
+        anchors.append(out.splitlines()[-1].rsplit(" next=", 1)[1])
     from pathlib import Path
 
     missing = [a for a in anchors if a.split("#", 1)[1] not in headings(Path(skill, a.split("#", 1)[0]))]
 
-    assert (sorted(run_step.KINDS), missing) == (sorted(importlib.import_module("veri.red_half").REFUSED), [])
+    assert missing == []
     assert all(os.path.isfile(os.path.join(skill, "scripts", s)) for s in run_step.NEXT_SCRIPTS)
 
 
@@ -817,14 +824,11 @@ SKILL_EDIT_STEP = "Edit the unit `skills/tdd/SKILL-EDIT.md` ⟦skill-edit⟧ ⟦
 
 
 def test_4450_a_skill_edit_step_runs_skill_edit_half_as_its_one_stage_never_passing_change(step):
-    run_step = importlib.import_module("veri.run_step")
     code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
                                   answers={"skill-edit-half.sh": (0, "step-tick.sh 12 exit 0\nnext=cycle\n")})
 
     assert (code, [(c[0], c[1]) for c in stages.calls], out.splitlines()[-1]) == (
         0, [("skill-edit-half.sh", ("12",))], "next=cycle"), err
-    assert "skill-edit-half" in run_step.STAGES and "skill-edit-half" not in run_step.PHASES
-    assert run_step.KINDS["⟦skill-edit⟧"] == ("SKILL-EDIT.md#The skill-edit step", "skill-edit-half")
 
 
 def test_4450_hand_skill_edit_half_stops_before_it_on_a_skill_edit_step_never_calling_it(step):
