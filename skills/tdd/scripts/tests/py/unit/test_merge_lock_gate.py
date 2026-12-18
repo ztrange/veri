@@ -31,22 +31,22 @@ def test_4373_gate_with_no_lock_exits_2_without_running_the_command(tmp_path, ca
 
 def test_4373_gate_with_a_lock_held_by_another_pid_or_owner_exits_2_without_running_the_command_naming_the_holder(
         tmp_path, capsys, monkeypatch, fake_processes):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
-    fake = fake_processes.answers({"true": (0, "", "")})
+    monkeypatch.chdir(tmp_path)
+    fake = fake_processes.answers({"git rev-parse --path-format=absolute --git-common-dir": (0, f"{tmp_path}/.git\n", ""),
+                                   "ps -o lstart=": (0, "t\n", ""), "true": (0, "", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
-    record = os.path.join(lock, "holder")
-    merge_lock._take(lock, record, ["--pid", me, "--owner", "token-a"])
+    merge_lock.main(["take", "--pid", me, "--owner", "token-a"])
     capsys.readouterr()
     outcomes = {}
     for name, caller in (("other pid", ["--pid", str(int(me) + 1), "--owner", "token-a"]),
                          ("other owner", ["--pid", me, "--owner", "token-b"]),
                          ("no owner", ["--pid", me])):
-        code = merge_lock._gate(lock, record, ["--keep", *caller, "--", "true"])
+        code = merge_lock.main(["gate", "--keep", *caller, "--", "true"])
         err = capsys.readouterr().err
         outcomes[name] = (code, f"{me} " in err and "token-a" in err, os.path.isdir(lock))
     assert outcomes == {n: (2, True, True) for n in outcomes}
-    assert fake.calls == []
+    assert [c for c in fake.calls if "true" in c] == []
 
 
 def test_4373_gate_with_a_lock_whose_holder_record_is_missing_or_empty_exits_2_without_running_the_command(
