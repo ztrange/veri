@@ -1273,8 +1273,18 @@ def test_4841_run_from_a_skill_snapshot_the_installed_skills_scripts_rule_alone_
     assert not [line for line in lines if line.startswith("fail  subagent permissions")], out
 
 
-def test_issue_4532_the_permissions_check_version_is_2_so_every_clones_permissions_checked_record_goes_stale(ready_check):
-    assert ready_check.PERMISSIONS_CHECK_VERSION == 2
+def test_issue_4532_a_permissions_checked_record_written_at_version_1_is_stale_while_one_at_the_current_version_holds(monkeypatch, tmp_path):
+    readiness = importlib.import_module("veri.preflight_readiness")
+    monkeypatch.setattr(readiness.preflight_support, "run_script", lambda *args, **kw: (0, "git@github.com:o/r.git\n", ""))
+    facts = readiness.permission_facts('{"login": "octo"}')
+    on = readiness.datetime.date(2026, 1, 2)
+    record = str(tmp_path / "permissions-checked")
+
+    readiness.write_record(record, {**facts, "version": "1"}, on)
+    assert readiness.recorded_date(record, facts, on) is None
+
+    readiness.write_record(record, facts, on)
+    assert readiness.recorded_date(record, facts, on) == "2026-01-02"
 
 
 def trigger_rows(ready_check, run_cli, fake_processes, tmp_path, workflow):
