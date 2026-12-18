@@ -4,7 +4,6 @@ fed_commits (PRD 017.8)."""
 import importlib
 
 import pytest
-
 from veri.case_identity import assertion_lines
 
 
