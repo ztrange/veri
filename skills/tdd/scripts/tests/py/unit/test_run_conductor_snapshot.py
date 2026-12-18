@@ -93,7 +93,7 @@ def test_main_on_a_snapshot_a_leaf_edited_says_so_logs_snapshot_changed_and_exit
 
     def edit(snapshot):
         script = os.path.join(snapshot, "scripts", "status.sh")
-        pinned_scripts.change_mode(script, lambda mode: mode | 0o200)
+        os.chmod(script, os.stat(script).st_mode | 0o200)
         with open(script, "a") as handle:
             handle.write("echo edited\n")
 
@@ -130,7 +130,7 @@ def test_main_at_exit_catches_an_edited_snapshot_whose_digest_file_a_leaf_rewrot
         tmp_path, monkeypatch, capfdbinary):
     def edit_and_relabel(snapshot):
         script = os.path.join(snapshot, "scripts", "status.sh")
-        pinned_scripts.change_mode(script, lambda mode: mode | 0o200)
+        os.chmod(script, os.stat(script).st_mode | 0o200)
         with open(script, "a") as handle:
             handle.write("echo edited\n")
         digest_file(tmp_path).write_text(pinned_scripts.digest_text(pinned_scripts.snapshot_digest(snapshot)))
@@ -156,8 +156,9 @@ def test_main_removes_the_snapshot_even_when_keeping_its_scripts_fails_on_a_fifo
     monkeypatch.setattr(run_conductor, "is_registered_worktree", lambda issue: True)
 
     def leave_a_fifo(snapshot):
-        pinned_scripts.change_mode(os.path.join(snapshot, "scripts"), lambda mode: mode | 0o200)
-        os.mkfifo(os.path.join(snapshot, "scripts", "pipe"))
+        scripts = os.path.join(snapshot, "scripts")
+        os.chmod(scripts, os.stat(scripts).st_mode | 0o200)
+        os.mkfifo(os.path.join(scripts, "pipe"))
 
     with pytest.raises(OSError):
         launched(tmp_path, monkeypatch, capfdbinary, leave_a_fifo)
