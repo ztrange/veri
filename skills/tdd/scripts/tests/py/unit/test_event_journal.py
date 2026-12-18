@@ -747,7 +747,7 @@ def test_5502_a_stage_end_in_a_run_worktree_with_no_replacement_recorded_replace
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -771,7 +771,7 @@ def test_5502_a_stage_end_in_a_linked_run_worktree_whose_git_is_a_file_replaces_
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     main = tmp_path / "main"
     gitdir = main / ".git" / "worktrees" / "42"
@@ -798,7 +798,7 @@ def test_5502_a_stage_end_59_seconds_after_the_recorded_replacement_with_the_kno
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.delenv("VERI_RUN_RECORDS_INTERVAL", raising=False)
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -820,7 +820,7 @@ def test_5502_a_step_start_in_a_run_worktree_with_no_replacement_recorded_makes_
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -840,7 +840,7 @@ def test_5502_a_stage_end_in_a_worktree_on_another_issues_branch_or_main_with_no
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     pushed = []
     monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
@@ -862,7 +862,7 @@ def test_5502_a_stage_end_in_a_run_worktree_with_no_origin_remote_makes_no_push_
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -884,7 +884,7 @@ def test_5502_a_stage_end_30_seconds_after_the_recorded_replacement_with_the_kno
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "30")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -907,7 +907,7 @@ def test_5502_a_bail_0_seconds_after_the_recorded_replacement_still_replaces_ori
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -930,7 +930,7 @@ def test_5502_a_done_0_seconds_after_the_recorded_replacement_still_replaces_ori
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -953,7 +953,7 @@ def test_5502_with_the_knob_0_neither_a_done_a_bail_nor_a_stage_end_with_no_repl
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "0")
     pushed = []
     monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
@@ -974,7 +974,7 @@ def test_5502_a_done_while_the_outage_file_names_git_operations_makes_no_push(tm
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -997,7 +997,7 @@ def test_5502_a_done_in_a_linked_run_worktree_while_the_main_trees_outage_file_n
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     main = tmp_path / "main"
     gitdir = main / ".git" / "worktrees" / "42"
@@ -1026,7 +1026,7 @@ def test_5502_a_done_while_the_outage_file_names_only_pull_requests_replaces_ori
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -1050,7 +1050,7 @@ def test_5502_a_failed_run_record_push_prints_one_stderr_line_and_leaves_the_exi
     git = importlib.import_module("veri.git")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -1078,7 +1078,7 @@ def test_5502_a_run_record_push_that_returns_leaves_stderr_empty_and_the_exit_co
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -1099,7 +1099,7 @@ def test_5502_a_run_records_interval_that_is_not_a_whole_number_of_at_least_0_is
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setattr(run_records, "push", lambda run, issue: None)
     seen = []
     for position, bad in enumerate(["abc", "-1", "1.5"]):
@@ -1125,7 +1125,7 @@ def test_5502_with_the_knob_abc_a_stage_end_10_seconds_after_the_recorded_replac
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "abc")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -1148,7 +1148,7 @@ def test_5502_a_run_records_interval_of_30_puts_no_line_naming_it_on_stderr_for_
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setattr(run_records, "push", lambda run, issue: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "30")
     clone = tmp_path / "clone"
@@ -1168,7 +1168,7 @@ def test_5502_with_the_knob_abc_a_stage_end_60_seconds_after_the_recorded_replac
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "abc")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -1191,7 +1191,7 @@ def test_5502_with_the_knob_abc_a_stage_end_59_seconds_after_the_recorded_replac
     event = importlib.import_module("veri.event")
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(event, "write_metrics", lambda *args, **kwargs: None)
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "abc")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
