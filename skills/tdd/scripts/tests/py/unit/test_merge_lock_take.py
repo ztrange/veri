@@ -227,9 +227,10 @@ def test_review_take_reads_a_live_holder_recorded_in_the_pinned_or_the_callers_l
         tmp_path, monkeypatch, fake_processes, recorded, expected):
     monkeypatch.setenv("TZ", "Asia/Tokyo")
     monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
-    fake_processes.answers({"ps -o lstart= -p": _ps_by_environment})
+    fake_processes.answers({"ps -o lstart= -p": _ps_by_environment, "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
     me = os.getpid()
-    lock = tmp_path / "tdd" / "merge.lock"
+    lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
     (lock / "holder").write_text(f"{me} h {recorded}\n")
     waits = []
@@ -240,14 +241,15 @@ def test_review_take_reads_a_live_holder_recorded_in_the_pinned_or_the_callers_l
 
     monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=release_on_wait))
 
-    code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(me)])
+    code = merge_lock.main(["take", "--pid", str(me)])
 
     assert (code, len(waits)) == expected
 
 
 def test_review_take_on_a_merge_lock_that_is_a_regular_file_exits_2_at_veri_merge_lock_wait_naming_what_it_found(
-        tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+        tmp_path, monkeypatch, capsys, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "100")
     now = [1000.0]
     polls = []
@@ -260,11 +262,11 @@ def test_review_take_on_a_merge_lock_that_is_a_regular_file_exits_2_at_veri_merg
 
     monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
     monkeypatch.setattr(merge_lock, "_clock", lambda: now[0])
-    lock = tmp_path / "tdd" / "merge.lock"
+    lock = tmp_path / ".tdd" / "merge.lock"
     lock.parent.mkdir(parents=True)
     lock.write_text("not a directory\n")
     try:
-        code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(os.getpid())])
+        code = merge_lock.main(["take", "--pid", str(os.getpid())])
     except _StillPolling:
         code = "still polling"
     err = capsys.readouterr().err
