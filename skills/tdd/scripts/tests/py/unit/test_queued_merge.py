@@ -1657,12 +1657,12 @@ def test_3500_queued_merge_whose_pr_read_fails_after_the_fetch_exits_2_naming_it
     assert (code, "could not read" in err, moved, len(released)) == (2, True, [], 1)
 
 
-def test_3500_scenario_fixture_answers_not_an_ancestor_for_a_strictly_behind_pr_head_against_origin_main(fake_processes):
+def test_3500_queued_merge_of_a_strictly_behind_pr_head_not_on_origin_main_is_not_refused_as_already_merged(fake_processes, run_cli):
     scenario(fake_processes, behind=True)
 
-    ran = queued_merge_read("_git")("/wt", "merge-base", "--is-ancestor", "9999999", "origin/main")
+    code, _, err = run_cli(queued_merge, ARGV)
 
-    assert ran.returncode == 1
+    assert (code, "is already on origin/main" in err) == (0, False)
 
 
 def test_3500_queued_merge_of_an_open_pr_whose_head_is_already_an_ancestor_of_origin_main_exits_2_naming_it_on_stderr_before_any_rebase_or_push(fake_processes, run_cli):
