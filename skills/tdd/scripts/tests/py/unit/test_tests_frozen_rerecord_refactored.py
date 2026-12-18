@@ -660,8 +660,9 @@ def test_rerecord_refactored_skips_a_go_case_whose_body_record_digest_is_neither
         record = _record_of(tmp_path)
         _body_line_reads(record, "f" * 64)
         with record.open("a") as handle:
-            handle.write("helpers: suite_test.go\tTestX\t%s\n" % tests_frozen._helper_digest(
-                suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "TestX")[0]))
+            identity = importlib.import_module("veri.case_identity")
+            handle.write("helpers: suite_test.go\tTestX\t%s\n" % identity.helper_digest(
+                suite.read_text(), identity.bodies_of(suite.read_text(), "TestX")[0]))
 
     green = _go_refactored(tmp_path, run_cli, tests_frozen, repo, recorded, recorded.replace("x := 1", "x := 1 // one"),
                            edit_record=foreign_digest)
@@ -1029,7 +1030,7 @@ def test_rerecord_refactored_refuses_a_case_with_no_assertion_lines_whose_helper
     repo.commit("refactor: extract _check", all=True)
     (tmp_path / VERDICT).write_text("0")
     a_code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, a_green], cwd=tmp_path)[0]
-    held_at_a = tests_frozen.body_line(ROOT_SUITE, "test_one", tests_frozen._bodies_of(suite.read_text(), "test_one")[0])
+    held_at_a = tests_frozen.body_line(ROOT_SUITE, "test_one", importlib.import_module("veri.case_identity").bodies_of(suite.read_text(), "test_one")[0])
     suite.write_text(suite.read_text() + "\n\n" + CASE % ("later", 9))
     run_cli(tests_frozen, ["record", "--step", STEPS[2], ROOT_SUITE], cwd=tmp_path)
     repo.commit("B red", all=True)
