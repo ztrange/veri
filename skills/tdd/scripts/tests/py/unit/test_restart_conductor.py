@@ -1219,7 +1219,6 @@ def test_3526_a_restarter_sent_a_signal_while_its_conductor_is_live_logs_the_sig
 
     monkeypatch.setattr(signal, "signal", register)
     monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: True)
-    monkeypatch.setattr(restart_conductor, "_growth", lambda run, offset=0: None)
     monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
 
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
