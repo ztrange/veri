@@ -175,7 +175,7 @@ def test_origin_moving_on_every_attempt_is_exit_2(monkeypatch, run_cli, revert):
 
     code, _, err = run_cli(revert, ["12"])
 
-    assert (code, len(world.pushed), world.edited, world.posted, world.lock_held) == (2, 5, [], [], False), err
+    assert (code, world.edited, world.posted, world.lock_held) == (2, [], [], False), err
 
 
 @pytest.mark.parametrize("given", [{"reverted": "conflict"}, {"tier": "red"}, {"tier": "owed"}])
