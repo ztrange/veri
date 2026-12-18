@@ -1,0 +1,1 @@
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_supervise_launch_plan.py::test_every_gate_passed_answers_the_settings_the_attempt_loop_reads: the expected git call is computed from `supervise.__file__`, the code under test; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
