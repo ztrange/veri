@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import subprocess
 
 import pytest
 
@@ -17,7 +18,19 @@ COMMIT = "1" * 40
 SKILL = {"SKILL.md": "# skill\n", "scripts/status.sh": "echo status\n"}
 
 
-def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKILL):
+def fake_registered_worktree(monkeypatch):
+    """git's `rev-parse --show-toplevel` in a run worktree answers that worktree's real path."""
+    faked = subprocess.run
+
+    def run(args, *a, **kwargs):
+        args = list(args)
+        if args[:1] == ["git"] and args[3:] == ["rev-parse", "--show-toplevel"]:
+            return subprocess.CompletedProcess(args, 0, os.path.realpath(args[2]) + "\n", "")
+        return faked(args, *a, **kwargs)
+    monkeypatch.setattr(subprocess, "run", run)
+
+
+def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKILL, registered=False):
     """run_conductor.main(<issue>) with git and tar faked, the launch replaced by <probe>(snapshot); answers
     (exit code, names left in the scratch TMPDIR)."""
     past_the_guards(monkeypatch)
@@ -27,6 +40,8 @@ def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKIL
     monkeypatch.chdir(tmp_path)
     calls = fake_pin(monkeypatch, COMMIT, {COMMIT + "^{commit}"})
     fake_snapshot(monkeypatch, calls, 0, 0, files=files)
+    if registered:
+        fake_registered_worktree(monkeypatch)
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setattr(run_conductor, "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
     code = run_conductor.main([issue])
@@ -41,14 +56,12 @@ def test_main_removes_a_snapshot_whose_files_and_directories_are_read_only_at_ex
 
 def test_main_replaces_a_read_only_pinned_scripts_copy_the_last_launch_left_on_the_next_launch_3963(
         tmp_path, monkeypatch, capfdbinary):
-    run_conductor = importlib.import_module("veri.run_conductor")
-    monkeypatch.setattr(run_conductor, "is_registered_worktree", lambda issue: True)
     kept = tmp_path / ".tdd" / "wt" / "4242" / ".tdd" / "pinned-scripts"
-    first = launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: None)
+    first = launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: None, registered=True)
     pinned_scripts.make_read_only(str(kept))
 
     second = launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: None,
-                      files={"SKILL.md": "# skill\n", "scripts/status.sh": "echo second\n"})
+                      registered=True, files={"SKILL.md": "# skill\n", "scripts/status.sh": "echo second\n"})
 
     assert (first, second, (kept / "status.sh").read_text(), (kept / ".gitignore").read_text()) == (
         (0, []), (0, []), "echo second\n", "*\n")
@@ -152,16 +165,13 @@ def test_main_at_exit_reports_a_digest_file_a_leaf_rewrote_naming_the_digest_fil
 
 def test_main_removes_the_snapshot_even_when_keeping_its_scripts_fails_on_a_fifo_a_leaf_left_3964(
         tmp_path, monkeypatch, capfdbinary):
-    run_conductor = importlib.import_module("veri.run_conductor")
-    monkeypatch.setattr(run_conductor, "is_registered_worktree", lambda issue: True)
-
     def leave_a_fifo(snapshot):
         scripts = os.path.join(snapshot, "scripts")
         os.chmod(scripts, os.stat(scripts).st_mode | 0o200)
         os.mkfifo(os.path.join(scripts, "pipe"))
 
     with pytest.raises(OSError):
-        launched(tmp_path, monkeypatch, capfdbinary, leave_a_fifo)
+        launched(tmp_path, monkeypatch, capfdbinary, leave_a_fifo, registered=True)
     assert os.listdir(tmp_path / "tmp") == []
 
 
