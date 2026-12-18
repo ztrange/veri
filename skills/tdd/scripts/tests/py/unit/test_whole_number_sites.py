@@ -60,8 +60,11 @@ def test_tunables_tokens_reads_ascii_digits_as_an_int_and_refuses_anything_else(
 
 
 @probes
-def test_leaf_timeout_is_whole_only_of_ascii_digits(probe, value):
-    assert module("leaf_timeout").is_whole(probe) is (value is not None)
+def test_leaf_timeout_takes_a_baseline_only_of_ascii_digits(monkeypatch, run_cli, probe, value):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    code, out, err = run_cli(module("leaf_timeout"), [probe])
+    assert code == (0 if value is not None else 2)
 
 
 @probes
