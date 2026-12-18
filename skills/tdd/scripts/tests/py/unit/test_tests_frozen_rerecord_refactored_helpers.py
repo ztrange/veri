@@ -9,6 +9,8 @@ import importlib
 
 import pytest
 
+case_identity = importlib.import_module("veri.case_identity")
+
 
 @pytest.fixture
 def tests_frozen():
@@ -309,8 +311,8 @@ def _append_helpers_line(tmp_path, tests_frozen):
     """As the process cases did after `record`: append TestX's helpers line, its digest over the suite as it reads."""
     suite = tmp_path / GO_SUITE
     with _record_of(tmp_path).open("a") as handle:
-        handle.write("helpers: suite_test.go\tTestX\t%s\n" % tests_frozen._helper_digest(
-            suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "TestX")[0]))
+        handle.write("helpers: suite_test.go\tTestX\t%s\n" % case_identity.helper_digest(
+            suite.read_text(), case_identity.bodies_of(suite.read_text(), "TestX")[0]))
 
 
 def test_rerecord_refactored_skips_a_go_case_at_heads_body_whose_refactor_lost_a_helper_assertion_line_2973(
@@ -367,13 +369,13 @@ def test_rerecord_refactored_re_records_a_go_case_at_heads_body_whose_helpers_di
                         REQUIRE_ALL, edit_record=lambda: _append_helpers_line(tmp_path, tests_frozen),
                         message="A refactor moves the assertions into a helper")
     record = _record_of(tmp_path)
-    head_body = tests_frozen._bodies_of(suite.read_text(), "TestX")[0]
+    head_body = case_identity.bodies_of(suite.read_text(), "TestX")[0]
     older = "helpers: suite_test.go\tTestX\t%s\n" % ("6" * 64)
     record.write_text("".join(
         tests_frozen.body_line("suite_test.go", "TestX", head_body) + "\n"
         if line.startswith("body: ") else older if line.startswith("helpers: ") else line
         for line in record.read_text().splitlines(keepends=True)))
-    held = tests_frozen._helper_digest(suite.read_text(), head_body)
+    held = case_identity.helper_digest(suite.read_text(), head_body)
 
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
@@ -387,13 +389,13 @@ def _heads_with_foreign_helpers(tmp_path, tests_frozen):
     """Rewrites each body line of the record to the case's body at HEAD, followed by a helpers line no tree holds;
     returns the TestX lines and TestY's helpers line as HEAD holds it."""
     suite, record = tmp_path / GO_SUITE, _record_of(tmp_path)
-    heads = {case: tests_frozen._bodies_of(suite.read_text(), case)[0] for case in ("TestX", "TestY")}
+    heads = {case: case_identity.bodies_of(suite.read_text(), case)[0] for case in ("TestX", "TestY")}
     record.write_text("".join(
         "%s\nhelpers: suite_test.go\t%s\t%s\n" % (tests_frozen.body_line(
             "suite_test.go", line.split("\t")[1], heads[line.split("\t")[1]]), line.split("\t")[1], "6" * 64)
         if line.startswith("body: ") else line for line in record.read_text().splitlines(keepends=True)))
     x_lines = [line for line in record.read_text().splitlines() if "\tTestX\t" in line]
-    held = "helpers: suite_test.go\tTestY\t%s" % tests_frozen._helper_digest(suite.read_text(), heads["TestY"])
+    held = "helpers: suite_test.go\tTestY\t%s" % case_identity.helper_digest(suite.read_text(), heads["TestY"])
     return x_lines, held
 
 
@@ -494,7 +496,7 @@ def test_rerecord_refactored_names_the_assertion_lines_guard_in_parentheses_on_t
                         "func TestX(t *testing.T) {\n\tx := 1\n\trequireTwo(t, x)\n}\n",
                         message="A refactor moves the assertions into a helper and loses one")
     record = _record_of(tmp_path)
-    head = tests_frozen._bodies_of(suite.read_text(), "TestX")[0]
+    head = case_identity.bodies_of(suite.read_text(), "TestX")[0]
     record.write_text("".join(
         "%s\nhelpers: suite_test.go\tTestX\t%s\n" % (tests_frozen.body_line("suite_test.go", "TestX", head), "6" * 64)
         if line.startswith("body: ") else line for line in record.read_text().splitlines(keepends=True)))
@@ -533,13 +535,13 @@ def test_rerecord_refactored_leaves_one_helpers_line_from_head_for_a_go_case_who
     green = _refactored(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, "func TestX(t *testing.T) {\n\tx := 1\n" + THREE + "}\n",
                         REQUIRE_ALL, message="A refactor moves the assertions into a helper")
     record = _record_of(tmp_path)
-    head_body = tests_frozen._bodies_of(suite.read_text(), "TestX")[0]
+    head_body = case_identity.bodies_of(suite.read_text(), "TestX")[0]
     stale = "".join("helpers: suite_test.go\tTestX\t%s\n" % (digit * 64) for digit in "67")
     record.write_text("".join(
         line for line in record.read_text().splitlines(keepends=True) if not line.startswith("body: ")
     ).replace("case: TestX\n", "case: TestX\n" + tests_frozen.body_line("suite_test.go", "TestX", head_body)
               + "\n" + stale))
-    held = tests_frozen._helper_digest(suite.read_text(), head_body)
+    held = case_identity.helper_digest(suite.read_text(), head_body)
 
     run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
@@ -1090,7 +1092,7 @@ def test_check_earlier_passes_silently_a_go_case_whose_helpers_record_covers_its
     helpers.write_text("func getPage(t *testing.T, url string) string {\n" + GUARDED_GET + "\treturn read(resp)\n}\n")
     repo.add(SIBLING_CASE, SIBLING_HELPERS)
     run_cli(tests_frozen, ["record", "--step", STEPS[1], SIBLING_CASE], cwd=tmp_path)
-    own = tests_frozen._helper_digest(case.read_text(), tests_frozen._bodies_of(case.read_text(), "TestPage")[0])
+    own = case_identity.helper_digest(case.read_text(), case_identity.bodies_of(case.read_text(), "TestPage")[0])
     with _record_of(tmp_path).open("a") as handle:
         handle.write("helpers: %s\tTestPage\t%s\n" % (SIBLING_CASE, own))
     before = _record_of(tmp_path).read_text()
@@ -1112,7 +1114,7 @@ def test_rerecord_refactored_re_records_a_go_case_calling_a_sibling_helper_whose
     helpers.write_text("func getPage(t *testing.T, url string) string {\n" + GUARDED_GET + "\treturn read(resp)\n}\n")
     repo.add(SIBLING_CASE, SIBLING_HELPERS)
     run_cli(tests_frozen, ["record", "--step", STEPS[1], SIBLING_CASE], cwd=tmp_path)
-    own = tests_frozen._helper_digest(case.read_text(), tests_frozen._bodies_of(case.read_text(), "TestPage")[0])
+    own = case_identity.helper_digest(case.read_text(), case_identity.bodies_of(case.read_text(), "TestPage")[0])
     with _record_of(tmp_path).open("a") as handle:
         handle.write("helpers: %s\tTestPage\t%s\n" % (SIBLING_CASE, own))
     repo.commit("A red", all=True)
@@ -1143,7 +1145,7 @@ def test_rerecord_refactored_writes_the_empty_helpers_digest_for_a_python_case_w
     a.write_text(a.read_text().replace("x = 1", "y = 1").replace("check(x)", "check(y)"))
     repo.commit("A refactor", all=True)
     (tmp_path / VERDICT).write_text("0")
-    nothing = tests_frozen._helper_digest("", "")
+    nothing = case_identity.helper_digest("", "")
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
@@ -1176,14 +1178,13 @@ def test_rerecord_refactored_re_records_a_case_whose_record_holds_the_non_transi
     repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
     nested = ("func inner(t *testing.T, x int) {\n" + THREE + "}\n\nfunc outer(t *testing.T, x int) {\n\tinner(t, x)\n}\n\n"
               "func TestX(t *testing.T) {\n\tx := 1\n\touter(t, x)\n" + OWN + "}\n")
-    identity = importlib.import_module("veri.case_identity")
-    body = "\n".join(identity.bodies_of(nested, "TestX"))
+    body = "\n".join(case_identity.bodies_of(nested, "TestX"))
 
     def as_written_before_the_transitive_walk():
         record = _record_of(tmp_path)
         kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
         record.write_text("".join(kept) + "helpers: %s\tTestX\t%s\n" % (
-            GO_SUITE, identity.helper_digest(nested, body, transitive=False)))
+            GO_SUITE, case_identity.helper_digest(nested, body, transitive=False)))
     green = _refactored(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, nested, nested.replace(
         "outer(t, x)\n" + OWN, "outer(t, x)\n\t// tidied\n" + OWN), edit_record=as_written_before_the_transitive_walk)
 
