@@ -93,8 +93,9 @@ def test_3134_forced_release_frees_a_lock_taken_with_an_owner_by_a_dead_pid(tmp_
     assert (stale, released, os.path.isdir(lock), merge_lock._holder(lock, record, [])) == (1, 0, False, 3)
 
 
-def test_3134_an_owner_flag_without_a_token_is_a_usage_error_that_changes_nothing(tmp_path, monkeypatch, capsys):
+def test_3134_an_owner_flag_without_a_token_is_a_usage_error_that_changes_nothing(tmp_path, monkeypatch, capsys, fake_processes):
     monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+    fake_processes.answers({"git rev-parse": (0, f"{tmp_path}/.git\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -103,11 +104,10 @@ def test_3134_an_owner_flag_without_a_token_is_a_usage_error_that_changes_nothin
     outcomes = {}
     for verb, args in (("release", ["--pid", me, "--owner"]), ("take", ["--pid", me, "--owner"]),
                        ("gate", ["--pid", me, "--owner", "--", "true"])):
-        code = merge_lock._HANDLERS[verb](lock, record, args)
+        code = merge_lock.main([verb, *args])
         outcomes[verb] = (code, "usage: merge-lock.sh" in capsys.readouterr().err)
     assert outcomes == {v: (2, True) for v in ("release", "take", "gate")}
     assert open(record).read().split()[3:] == ["token-a"]
-
 
 
 ORDERS = {"pid-first": lambda me: ["--pid", me, "--owner", "token-a"],
@@ -142,11 +142,11 @@ def test_3134_gate_uses_the_given_pid_and_owner_in_either_option_order(tmp_path,
     assert outcomes == {n: (1, False) for n in ORDERS}
 
 
-def test_3134_a_pid_flag_without_a_value_is_a_usage_error(tmp_path, capsys):
-    lock = str(tmp_path / ".tdd" / "merge.lock")
+def test_3134_a_pid_flag_without_a_value_is_a_usage_error(tmp_path, capsys, fake_processes):
+    fake_processes.answers({"git rev-parse": (0, f"{tmp_path}/.git\n", "")})
     outcomes = {}
     for verb in ("take", "release"):
-        code = merge_lock._HANDLERS[verb](lock, os.path.join(lock, "holder"), ["--pid"])
+        code = merge_lock.main([verb, "--pid"])
         outcomes[verb] = (code, "usage: merge-lock.sh" in capsys.readouterr().err)
     assert outcomes == {"take": (2, True), "release": (2, True)}
 
