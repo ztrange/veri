@@ -27,18 +27,6 @@ from preflight_support import (
 
 USAGE = "usage: preflight.sh <n> <slug>"
 
-
-STEPS = [
-    (1, "git repo and clean tree"),
-    (2, "gh and claude authenticated"),
-    (3, "suite green at baseline"),
-    (4, "default branch"),
-    (5, "tunables parse"),
-    (6, "leaf models parse"),
-    (7, "size the hard timeout"),
-]
-
-
 # The calls PREFLIGHT.md step 3 names for a worktree issue-worktree.sh handed back, in the order this script makes them
 HANDED_BACK = ("resume-clean.sh", "rebase-onto-default.sh", "event.sh resume-rebase",
                "tests-frozen.sh rerecord-rebased", "push-branch.sh --rebased-from")

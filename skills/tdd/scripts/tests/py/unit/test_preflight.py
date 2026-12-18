@@ -55,8 +55,6 @@ def test_3771_b_fresh_run_makes_front_calls_in_order_with_the_worktree_as_cwd(mo
     ]
     assert [str(c) for _, _, c in calls[7:9]] == [str(wt), str(wt)]
     assert not (wt / ".tdd" / "ci-conflict-rebased").exists()
-    assert [n for n, _ in preflight.STEPS] == [1, 2, 3, 4, 5, 6, 7]
-    assert all(isinstance(t, str) and t for _, t in preflight.STEPS)
 
 
 def test_3771_c_each_inner_call_prints_a_line_naming_it_and_its_exit_then_its_stdout_and_stderr(monkeypatch, run_cli, tmp_path):
