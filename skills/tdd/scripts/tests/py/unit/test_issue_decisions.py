@@ -89,4 +89,5 @@ def test_issue_4073_no_answer_from_gh_exits_2(decisions, run_cli, monkeypatch):
 def test_issue_4073_bad_arguments_exit_2_with_the_usage(decisions, run_cli, argv):
     issue_decisions, _ = decisions
 
-    assert run_cli(issue_decisions, argv) == (2, "", issue_decisions.USAGE)
+    assert run_cli(issue_decisions, argv) == (
+        2, "", "usage: issue-decisions.sh <issue-number>\n")
