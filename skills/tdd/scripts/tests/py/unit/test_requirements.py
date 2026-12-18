@@ -282,9 +282,8 @@ def test_units_lists_a_unit_once_when_a_fenced_block_holds_its_heading_line_1978
     assert run("units", str(path)) == (0, UNIT + "\n", "")
 
 
-def test_4336_a_list_read_inside_parsed_once_is_read_once_there_and_fresh_after_the_block_ends(tmp_path, monkeypatch):
+def test_4336_a_list_read_inside_parsed_once_is_read_once_there_and_fresh_after_the_block_ends(tmp_path):
     requirements = importlib.import_module("veri.requirements")
-    monkeypatch.setattr(requirements, "_parsed", None)
     path = tmp_path / "REQUIREMENTS.md"
 
     def listing(unit):
@@ -299,9 +298,8 @@ def test_4336_a_list_read_inside_parsed_once_is_read_once_there_and_fresh_after_
     assert (first, inside, after) == (["a.md"], ["a.md"], ["b.md"])
 
 
-def test_4336_two_lists_read_inside_one_parsed_once_block_each_answer_their_own_headings_and_claims(tmp_path, monkeypatch):
+def test_4336_two_lists_read_inside_one_parsed_once_block_each_answer_their_own_headings_and_claims(tmp_path):
     requirements = importlib.import_module("veri.requirements")
-    monkeypatch.setattr(requirements, "_parsed", None)
     first, second = tmp_path / "REQUIREMENTS.md", tmp_path / "docs" / "REQUIREMENTS.md"
     second.parent.mkdir()
     first.write_text("## a.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | Says blue. | because |\n")
