@@ -1,24 +1,33 @@
 """The `launch` event records a verifier's effort (PRD 024.8): an `effort` key only when VERI_EFFORT_VERIFIER is set."""
+import json
+
 import pytest
 from veri import event_table, supervise
 
-CMD = ["/s/run-leaf.sh", ".tdd/verify-green.prompt", "--effort", "low"]
 
-
-@pytest.mark.parametrize("name, effort, expected", [
-    ("verify-green", None, ["name=verify-green", "cmd=/s/run-leaf.sh .tdd/verify-green.prompt --effort low", "model=sonnet"]),
-    ("verify-green", "", ["name=verify-green", "cmd=/s/run-leaf.sh .tdd/verify-green.prompt --effort low", "model=sonnet"]),
-    ("verify-green", "low", ["name=verify-green", "cmd=/s/run-leaf.sh .tdd/verify-green.prompt --effort low",
-                             "model=sonnet", "effort=low"]),
-    ("develop-green", "low", ["name=develop-green", "cmd=/s/run-leaf.sh .tdd/verify-green.prompt --effort low",
-                              "model=sonnet"]),
+@pytest.mark.parametrize("name, effort, expected_effort", [
+    ("verify-refactor", None, None),
+    ("verify-refactor", "", None),
+    ("verify-refactor", "low", "low"),
+    ("develop-refactor", "low", None),
 ])
 def test_4013_a_verifier_launch_event_carries_effort_only_when_veri_effort_verifier_is_set(
-        name, effort, expected, monkeypatch):
+        name, effort, expected_effort, monkeypatch, tmp_path, run_cli, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "p.prompt").write_text("go\n")
+    fake_processes.answers({"sh -c": (0, "", "")}, default=(0, "", ""))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.delenv("VERI_EFFORT_VERIFIER", raising=False)
     if effort is not None:
         monkeypatch.setenv("VERI_EFFORT_VERIFIER", effort)
 
-    fields = supervise.launch_fields(name, CMD, "sonnet")
+    run_cli(supervise, [name, "/s/run-leaf.sh", ".tdd/p.prompt"], cwd=tmp_path)
 
-    assert fields == expected
-    assert all(event_table.valid("launch", key, value) for key, value in (f.split("=", 1) for f in fields))
+    lines = (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()
+    launches = [e for e in map(json.loads, lines) if e["event"] == "launch"]
+    assert len(launches) == 1
+    fields = launches[0]
+    assert (fields["name"], fields["cmd"], fields.get("effort")) == (name, "/s/run-leaf.sh .tdd/p.prompt", expected_effort)
+    assert all(event_table.valid("launch", key, str(fields[key])) for key in ("name", "cmd", "model", "effort") if key in fields)
