@@ -1,29 +1,17 @@
 """In-process cases for parallel-conductors' report line, read from the open PRs through main."""
 import importlib
 import json
-import subprocess
 
 import pytest
 
 
-class Finished:
-    pid = 424242
-
-    def poll(self):
-        return 0
-
-    def wait(self, timeout=None):
-        return 0
-
-
 @pytest.fixture
-def parallel_conductors(tmp_path, monkeypatch):
+def parallel_conductors(tmp_path, monkeypatch, fake_processes):
     module = importlib.import_module("veri.parallel_conductors")
     monkeypatch.setattr(module, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(module, "solvable_in_scope", lambda: (0, ["7"]))
-    monkeypatch.setattr(subprocess, "Popen", lambda *args, **kwargs: Finished())
-    monkeypatch.setattr(subprocess, "run", lambda args, **kwargs: subprocess.CompletedProcess(
-        args, 0, "%s\n" % (tmp_path / ".git"), ""))
+    fake_processes.answers({"git rev-parse --git-common-dir": (0, "%s\n" % (tmp_path / ".git"), "")},
+                           default=(0, "", ""))
     return module
 
 
