@@ -18,7 +18,7 @@ def test_2481_a_run_ending_in_a_preflight_refused_event_with_no_launch_is_refuse
     assert ((text or "").endswith("  refused full-tier baseline red"), obj.get("state")) == (True, "refused")
 
 
-def test_2545_a_run_whose_events_log_vanishes_between_the_check_and_the_read_is_absent_not_a_crash(tmp_path, monkeypatch):
+def test_2545_a_run_whose_events_log_vanishes_between_the_check_and_the_read_is_absent_not_a_crash(tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
@@ -31,7 +31,7 @@ def test_2545_a_run_whose_events_log_vanishes_between_the_check_and_the_read_is_
         return real_read_events(path, *args, **kwargs)
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
     monkeypatch.setattr(status, "read_events", read_after_removal)
 
     try:
@@ -42,7 +42,7 @@ def test_2545_a_run_whose_events_log_vanishes_between_the_check_and_the_read_is_
     assert code in (0, 3)
 
 
-def test_2545_a_run_whose_ledger_vanishes_between_the_check_and_the_read_is_absent_not_a_crash(tmp_path, monkeypatch):
+def test_2545_a_run_whose_ledger_vanishes_between_the_check_and_the_read_is_absent_not_a_crash(tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
@@ -57,7 +57,7 @@ def test_2545_a_run_whose_ledger_vanishes_between_the_check_and_the_read_is_abse
         return found
 
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
     monkeypatch.setattr(os.path, "isfile", isfile_then_removal)
 
     try:
@@ -68,7 +68,7 @@ def test_2545_a_run_whose_ledger_vanishes_between_the_check_and_the_read_is_abse
     assert code in (0, 3)
 
 
-def test_2700_text_lists_a_run_with_events_but_no_ledger_whose_only_event_is_preflight_refused_as_its_issue_and_refused_check(tmp_path, monkeypatch, capsys):
+def test_2700_text_lists_a_run_with_events_but_no_ledger_whose_only_event_is_preflight_refused_as_its_issue_and_refused_check(tmp_path, monkeypatch, capsys, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
@@ -76,7 +76,7 @@ def test_2700_text_lists_a_run_with_events_but_no_ledger_whose_only_event_is_pre
         {"ts": 100, "issue": "7", "event": "preflight-refused", "check": "baseline",
          "cause": "preflight-refused", "classification": "system"}) + "\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     status.render(False, "", False)
 
@@ -84,7 +84,7 @@ def test_2700_text_lists_a_run_with_events_but_no_ledger_whose_only_event_is_pre
     assert [line for line in lines if line.startswith("#7") and line.endswith("refused baseline")] != []
 
 
-def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_a_live_conductor_as_its_issue_and_running(tmp_path, monkeypatch, capsys):
+def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_a_live_conductor_as_its_issue_and_running(tmp_path, monkeypatch, capsys, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
@@ -93,7 +93,7 @@ def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_a_li
         {"ts": 100, "issue": "7", "event": "preflight-start"}) + "\n")
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     status.render(False, "", False)
 
@@ -101,13 +101,13 @@ def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_a_li
     assert [line for line in lines if line.startswith("#7") and line.endswith("running")] != []
 
 
-def test_2700_json_scope_totals_attempted_equals_the_runs_listed_when_a_ledgerless_run_has_an_empty_events_log_and_no_live_conductor(tmp_path, monkeypatch):
+def test_2700_json_scope_totals_attempted_equals_the_runs_listed_when_a_ledgerless_run_has_an_empty_events_log_and_no_live_conductor(tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
     (run / ".tdd" / "events.jsonl").write_text("")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
     monkeypatch.setattr(status, "solvable_count", lambda name: "0")
 
     _, out = status.json_document(scope="s", read_states=False)
@@ -116,7 +116,7 @@ def test_2700_json_scope_totals_attempted_equals_the_runs_listed_when_a_ledgerle
     assert document["scope"]["attempted"] == len(document["runs"])
 
 
-def test_2700_text_lists_a_run_with_no_ledger_and_a_live_conductor_whose_only_event_is_an_earlier_preflight_refused_as_running(tmp_path, monkeypatch, capsys):
+def test_2700_text_lists_a_run_with_no_ledger_and_a_live_conductor_whose_only_event_is_an_earlier_preflight_refused_as_running(tmp_path, monkeypatch, capsys, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
@@ -126,7 +126,7 @@ def test_2700_text_lists_a_run_with_no_ledger_and_a_live_conductor_whose_only_ev
          "cause": "preflight-refused", "classification": "system"}) + "\n")
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     status.render(False, "", False)
 
@@ -134,14 +134,14 @@ def test_2700_text_lists_a_run_with_no_ledger_and_a_live_conductor_whose_only_ev
     assert [line for line in lines if line.startswith("#7") and line.endswith("running")] != []
 
 
-def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_no_live_conductor_as_its_issue_and_stale(tmp_path, monkeypatch, capsys):
+def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_no_live_conductor_as_its_issue_and_stale(tmp_path, monkeypatch, capsys, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
     (run / ".tdd" / "events.jsonl").write_text(json.dumps(
         {"ts": 100, "issue": "7", "event": "preflight-start"}) + "\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     status.render(False, "", False)
 
@@ -149,7 +149,7 @@ def test_2700_text_lists_a_run_with_no_ledger_and_no_launch_or_end_mark_and_no_l
     assert [line for line in lines if line.startswith("#7") and line.endswith("stale")] != []
 
 
-def test_2700_text_lists_a_run_with_no_ledger_an_empty_events_log_and_a_live_conductor_as_its_issue_and_running(tmp_path, monkeypatch, capsys):
+def test_2700_text_lists_a_run_with_no_ledger_an_empty_events_log_and_a_live_conductor_as_its_issue_and_running(tmp_path, monkeypatch, capsys, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
@@ -157,7 +157,7 @@ def test_2700_text_lists_a_run_with_no_ledger_an_empty_events_log_and_a_live_con
     (run / ".tdd" / "events.jsonl").write_text("")
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     code = status.render(False, "", False)
 
@@ -165,7 +165,7 @@ def test_2700_text_lists_a_run_with_no_ledger_an_empty_events_log_and_a_live_con
     assert (code, [line for line in lines if line.startswith("#7") and line.endswith("running")] != []) == (0, True)
 
 
-def test_2700_json_lists_a_run_with_no_ledger_whose_only_event_is_preflight_refused_as_its_directory_name_refused_with_empty_step_and_title(tmp_path, monkeypatch):
+def test_2700_json_lists_a_run_with_no_ledger_whose_only_event_is_preflight_refused_as_its_directory_name_refused_with_empty_step_and_title(tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
@@ -173,7 +173,7 @@ def test_2700_json_lists_a_run_with_no_ledger_whose_only_event_is_preflight_refu
         {"ts": 100, "issue": "7", "event": "preflight-refused", "check": "baseline",
          "cause": "preflight-refused", "classification": "system"}) + "\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     _, out = status.json_document(read_states=False)
 
@@ -181,7 +181,7 @@ def test_2700_json_lists_a_run_with_no_ledger_whose_only_event_is_preflight_refu
     assert listed == [("7", "refused", "", "")]
 
 
-def test_2700_json_lists_a_run_with_no_ledger_no_launch_or_end_mark_and_a_live_conductor_as_its_directory_name_running_with_empty_step_and_title(tmp_path, monkeypatch):
+def test_2700_json_lists_a_run_with_no_ledger_no_launch_or_end_mark_and_a_live_conductor_as_its_directory_name_running_with_empty_step_and_title(tmp_path, monkeypatch, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
@@ -190,7 +190,7 @@ def test_2700_json_lists_a_run_with_no_ledger_no_launch_or_end_mark_and_a_live_c
         {"ts": 100, "issue": "7", "event": "preflight-start"}) + "\n")
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     _, out = status.json_document(read_states=False)
 
@@ -198,7 +198,7 @@ def test_2700_json_lists_a_run_with_no_ledger_no_launch_or_end_mark_and_a_live_c
     assert listed == [("7", "running", "", "")]
 
 
-def test_2700_json_scope_totals_attempted_counts_a_ledgerless_refused_run_once_beside_a_ledger_run_and_both_are_listed(tmp_path, monkeypatch):
+def test_2700_json_scope_totals_attempted_counts_a_ledgerless_refused_run_once_beside_a_ledger_run_and_both_are_listed(tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     ledgered = tmp_path / ".tdd" / "wt" / "6"
     (ledgered / ".tdd").mkdir(parents=True)
@@ -210,7 +210,7 @@ def test_2700_json_scope_totals_attempted_counts_a_ledgerless_refused_run_once_b
         {"ts": 100, "issue": "7", "event": "preflight-refused", "check": "baseline",
          "cause": "preflight-refused", "classification": "system"}) + "\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
     monkeypatch.setattr(status, "solvable_count", lambda name: "0")
 
     _, out = status.json_document(scope="s", read_states=False)
@@ -219,13 +219,13 @@ def test_2700_json_scope_totals_attempted_counts_a_ledgerless_refused_run_once_b
     assert (len(document["runs"]), document["scope"]["attempted"]) == (2, 2)
 
 
-def test_2700_json_scope_totals_attempted_counts_a_run_with_a_ledger_and_no_events_log_so_it_equals_the_runs_listed(tmp_path, monkeypatch):
+def test_2700_json_scope_totals_attempted_counts_a_run_with_a_ledger_and_no_events_log_so_it_equals_the_runs_listed(tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
     (run / ".tdd" / "issue-7.md").write_text("# Plan for #7 — t\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
     monkeypatch.setattr(status, "solvable_count", lambda name: "0")
 
     _, out = status.json_document(scope="s", read_states=False)
@@ -234,13 +234,13 @@ def test_2700_json_scope_totals_attempted_counts_a_run_with_a_ledger_and_no_even
     assert (len(document["runs"]), document["scope"]["attempted"]) == (1, 1)
 
 
-def test_2739_text_and_json_leave_unlisted_a_run_with_no_ledger_no_events_log_and_no_conductor_pid_or_a_dead_one(tmp_path, monkeypatch, capsys):
+def test_2739_text_and_json_leave_unlisted_a_run_with_no_ledger_no_events_log_and_no_conductor_pid_or_a_dead_one(tmp_path, monkeypatch, capsys, fake_processes):
     status = importlib.import_module("veri.status")
     for issue in ("7", "8"):
         (tmp_path / ".tdd" / "wt" / issue / ".tdd").mkdir(parents=True)
     (tmp_path / ".tdd" / "wt" / "8" / ".tdd" / "conductor.pid").write_text("99999999\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     status.render(False, "", False)
     text = capsys.readouterr().out
@@ -249,14 +249,14 @@ def test_2739_text_and_json_leave_unlisted_a_run_with_no_ledger_no_events_log_an
     assert (text.count("#7") + text.count("#8"), json.loads(out)["runs"]) == (0, [])
 
 
-def test_2739_text_lists_a_run_with_a_live_conductor_no_ledger_and_no_events_log_as_its_issue_and_running(tmp_path, monkeypatch, capsys):
+def test_2739_text_lists_a_run_with_a_live_conductor_no_ledger_and_no_events_log_as_its_issue_and_running(tmp_path, monkeypatch, capsys, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     code = status.render(False, "", False)
 
@@ -264,14 +264,14 @@ def test_2739_text_lists_a_run_with_a_live_conductor_no_ledger_and_no_events_log
     assert (code, [line for line in lines if line.startswith("#7") and line.endswith("running")] != []) == (0, True)
 
 
-def test_2739_json_lists_a_run_with_a_live_conductor_no_ledger_and_no_events_log_as_its_directory_name_running_with_empty_step_and_title(tmp_path, monkeypatch):
+def test_2739_json_lists_a_run_with_a_live_conductor_no_ledger_and_no_events_log_as_its_directory_name_running_with_empty_step_and_title(tmp_path, monkeypatch, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     _, out = status.json_document(read_states=False)
 
@@ -279,7 +279,7 @@ def test_2739_json_lists_a_run_with_a_live_conductor_no_ledger_and_no_events_log
     assert listed == [("7", "running", "", "")]
 
 
-def test_2739_json_lists_a_run_with_a_ledger_and_a_live_conductor_but_no_events_log_as_running_keeping_its_title_and_step_and_scope_counts_it_once(tmp_path, monkeypatch):
+def test_2739_json_lists_a_run_with_a_ledger_and_a_live_conductor_but_no_events_log_as_running_keeping_its_title_and_step_and_scope_counts_it_once(tmp_path, monkeypatch, fake_processes):
     from conftest import live_conductor
     status = importlib.import_module("veri.status")
     run = tmp_path / ".tdd" / "wt" / "7"
@@ -287,7 +287,7 @@ def test_2739_json_lists_a_run_with_a_ledger_and_a_live_conductor_but_no_events_
     (run / ".tdd" / "issue-7.md").write_text("# Plan for #7 — My title\n- [x] one\n- [ ] two\n")
     live_conductor(monkeypatch, run / ".tdd", 7)
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
     monkeypatch.setattr(status, "solvable_count", lambda name: "0")
 
     _, out = status.json_document(scope="s", read_states=False)
@@ -356,7 +356,7 @@ def test_3057_a_run_whose_events_end_in_a_bail_mark_with_no_live_conductor_still
 
 
 def test_5246_a_run_whose_launch_event_has_a_null_ts_is_named_on_stderr_and_the_other_run_is_still_returned(
-        tmp_path, monkeypatch, capsys):
+        tmp_path, monkeypatch, capsys, fake_processes):
     status = importlib.import_module("veri.status")
     for n, line in (("7", {"ts": 100, "issue": "7", "event": "launch", "step": "1"}),
                     ("8", {"event": "launch", "ts": None, "step": "1"})):
@@ -365,7 +365,7 @@ def test_5246_a_run_whose_launch_event_has_a_null_ts_is_named_on_stderr_and_the_
         (run / ".tdd" / ("issue-%s.md" % n)).write_text("# Plan for #%s — t\n" % n)
         (run / ".tdd" / "events.jsonl").write_text(json.dumps(line) + "\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     code, out = status.json_document(scope="", read_states=False)
 
@@ -374,7 +374,7 @@ def test_5246_a_run_whose_launch_event_has_a_null_ts_is_named_on_stderr_and_the_
 
 
 def test_5246_a_wt_directory_not_named_for_an_issue_is_absent_from_the_runs_while_a_numeric_one_is_listed(
-        tmp_path, monkeypatch):
+        tmp_path, monkeypatch, fake_processes):
     status = importlib.import_module("veri.status")
     for n in ("7", "rv5239"):
         run = tmp_path / ".tdd" / "wt" / n
@@ -383,7 +383,7 @@ def test_5246_a_wt_directory_not_named_for_an_issue_is_absent_from_the_runs_whil
             json.dumps({"ts": 100, "issue": n, "event": "launch", "step": "1"}) + "\n")
     (tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "issue-7.md").write_text("# Plan for #7 — t\n")
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(status, "branch_of", lambda run: "b")
+    fake_processes.answers({"git -C": (0, "b\n", "")})
 
     code, out = status.json_document(scope="", read_states=False)
 
