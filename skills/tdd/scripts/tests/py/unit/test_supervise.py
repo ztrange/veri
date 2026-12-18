@@ -90,19 +90,24 @@ def test_header_names_the_watchdogs_clock_source_and_why_it_pauses_while_the_mac
     assert [name for name, pattern in claims.items() if not re.search(pattern, text)] == []
 
 
-def test_red_awaits_pass_reads_an_events_log_holding_an_invalid_utf_8_byte_without_raising_and_still_reads_the_launch_and_verdict_lines_after_it(
-        supervise, tmp_path, monkeypatch):
+def test_cli_refuses_a_develop_green_launch_on_a_step_whose_red_launch_has_no_pass_verdict_after_it_reading_past_an_invalid_utf_8_byte_in_the_events_log(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
+    fake_processes()
+    monkeypatch.setattr(supervise, "captured", lambda *args: subprocess.CompletedProcess(list(args), 128, "", ""))
+    clean_env(monkeypatch, VERI_TIMEOUT="900", VERI_STEP="1")
     log = tmp_path / ".tdd" / "events.jsonl"
     launch = b'{"event": "launch", "phase": "red", "step": 1}\n'
     verdict = b'{"event": "verdict", "phase": "red", "step": 1, "verdict": "PASS"}\n'
 
     log.write_bytes(b'{"note": "bad \xff byte"}\n' + launch)
-    assert supervise.red_awaits_pass("1") is True
+    code, _, err = run_cli(supervise, ["develop-green", "true"], cwd=tmp_path)
+    assert (code, err) == (2, "supervise: refusing to launch develop-green: step 1 has no verify-red PASS after its latest red leaf\n")
 
     log.write_bytes(b'{"note": "bad \xff byte"}\n' + launch + verdict)
-    assert supervise.red_awaits_pass("1") is False
+    _, _, err = run_cli(supervise, ["develop-green", "true"], cwd=tmp_path)
+    assert "has no verify-red PASS" not in err
 
 
 def ps_answering(monkeypatch, supervise, rows):
