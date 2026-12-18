@@ -251,7 +251,11 @@ def test_4942_main_exits_2_naming_the_load_failure_when_the_mutated_run_fails_to
     def exit_code(line, **kwargs):
         if target.read_bytes() == original:
             return (0, "", "")
-        return (1, f"E   {load_error}: cannot load target\n", "collected 0 items / 1 error\n")
+        return (
+            1,
+            f"ERROR collecting target_test.py\nE   {load_error}: cannot load target\n",
+            "collected 0 items / 1 error\n!!!! Interrupted: 1 error during collection !!!!\n",
+        )
 
     fake_processes.answers({}, default=exit_code)
     code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
@@ -273,7 +277,11 @@ def test_4942_main_exits_2_naming_a_load_failure_carried_on_the_mutated_runs_std
     def exit_code(line, **kwargs):
         if target.read_bytes() == original:
             return (0, "", "")
-        return (1, "collected 0 items / 1 error\n", relayed)
+        return (
+            1,
+            "collected 0 items / 1 error\nERROR collecting target_test.py\n",
+            relayed + "!!!! Interrupted: 1 error during collection !!!!\n",
+        )
 
     fake_processes.answers({}, default=exit_code)
     code, out, err = run_cli(mutation_probe, [str(target), "alpha", "alpha_x", "--", "check"])
