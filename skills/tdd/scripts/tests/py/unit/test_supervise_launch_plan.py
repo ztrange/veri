@@ -2,23 +2,40 @@
 
 A refusal is returned, not performed: no case finds an `.exit` file or an event on disk after launch_plan.
 """
+import importlib.util
 import json
 import os
+import shutil
+import sys
 
 import pytest
 from veri import supervise
+
+THIS = sys.modules[__name__]
 
 HEAD = "git -C"
 TOP = "git rev-parse --show-toplevel"
 REFUSING = "supervise: refusing to launch {}: {}"
 
 
+def run_from(skill, monkeypatch):
+    """supervise as it runs from <skill>/scripts/veri/, this file's `supervise` for the case."""
+    (skill / "scripts" / "veri").mkdir(parents=True, exist_ok=True)
+    copy = skill / "scripts" / "veri" / "supervise.py"
+    shutil.copy(supervise.__file__, copy)
+    spec = importlib.util.spec_from_file_location("supervise_from_skill", copy)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(THIS, "supervise", module)
+    return module
+
+
 @pytest.fixture
-def work_tree(tmp_path, monkeypatch):
+def work_tree(tmp_path, monkeypatch, tmp_path_factory):
     """A work tree (a `.git` directory, never a real repository) the case runs in, the skill's checkout outside it."""
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(supervise, "HERE", "/skill")
+    run_from(tmp_path_factory.mktemp("skill"), monkeypatch)
     return tmp_path
 
 
@@ -253,7 +270,7 @@ def test_every_gate_passed_answers_the_settings_the_attempt_loop_reads(work_tree
         "develop-red", ["true", "x"], "3", ".tdd/develop-red.log", ".tdd/develop-red.exit", ".tdd/leaf.owner")
     assert (plan.watch.watched, plan.watch.timeout, plan.watch.heartbeat) == (True, "60", "30")
     assert plan.leaf_env["VERI_SKILL_COMMIT"] == "abc"
-    assert fake.calls == ["git -C /skill rev-parse HEAD"]
+    assert fake.calls == [f"git -C {os.path.dirname(os.path.dirname(supervise.__file__))} rev-parse HEAD"]
 
 
 def test_perform_writes_exit_then_the_event_then_stderr_and_returns_2(work_tree, monkeypatch, capsys, fake_processes):
@@ -309,7 +326,7 @@ def snapshot_serving(tmp_path, monkeypatch, work_tree, issue="7"):
     pinned_scripts.write_snapshot_marker(str(snapshot), str(work_tree))
     (work_tree / ".tdd").mkdir(exist_ok=True)
     run_pins.write_snapshot_digest(str(work_tree), issue, pinned_scripts.digest_text(pinned_scripts.snapshot_digest(str(snapshot))))
-    monkeypatch.setattr(supervise, "HERE", str(snapshot / "scripts"))
+    run_from(snapshot, monkeypatch)
     monkeypatch.setenv("VERI_ISSUE", issue)
     return snapshot
 
