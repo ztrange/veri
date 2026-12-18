@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+import process_fakes
+
 SCRIPTS = pathlib.Path(__file__).resolve().parents[3]
 USAGE = b"usage: supervise.sh <name> <cmd> [args...]\n"
 
@@ -117,33 +119,34 @@ def ps_answering(monkeypatch, supervise, rows):
     monkeypatch.setattr(supervise, "captured", captured)
 
 
+def leaf_launched(monkeypatch, fake_processes, table, on_launch=lambda: None):
+    """Installs `table` on fake_processes with the leaf's launch (`sh -c ...`) answered as a child that never ends by
+    itself, its `wait` returning 0; `on_launch()` runs as the leaf starts."""
+    def launch(line, **_):
+        on_launch()
+        return process_fakes.HANGS
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    return fake_processes.answers({**table, "sh -c": launch}, default=(0, "", ""))
+
+
 def watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at):
     """Runs `supervise.sh develop-green` over a leaf that ends 2000 s in, 30 s per poll, under VERI_TOOL_IDLE=600, `ps`
     answering `rows_at(clock)` for the CPU read; the leaf's tree is pid 4242. Returns (exit code, stderr)."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
     clock = {"t": 1000}
-    fake_processes.answers({
+    leaf_launched(monkeypatch, fake_processes, {
         "ps -A -o pid=,ppid=,time=,comm=": lambda line, **_: (0, "".join(f"{row}\n" for row in rows_at(clock["t"])), ""),
-    }, default=(0, "", ""))
+    })
     clean_env(monkeypatch, VERI_TIMEOUT="100000", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="600")
     rcfile = tmp_path / ".tdd" / "develop-green.rc"
-
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
 
     def pause(_poll):
         clock["t"] += 30
         if clock["t"] >= 3000:
             rcfile.write_text("0\n")
 
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
@@ -203,24 +206,14 @@ def test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_retu
     import errno
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
-    fake = fake_processes.answers({
+    fake = leaf_launched(monkeypatch, fake_processes, {
         "plain --at": OSError(errno.ENOEXEC, "Exec format error"),
         "sh plain --at": [(0, "1000\n", "")] + [(0, "1500\n", "")] * 20,
         "awake": [(0, "0\n", "")] * 2 + [(0, "500\n", "")] * 20,
-    }, default=(0, "", ""), exact=True)
+    })
     clean_env(monkeypatch, VERI_TIMEOUT="100000", VERI_HEARTBEAT="100", VERI_TOOL_IDLE="100000", VERI_STUCK_RETRIES="0",
               VERI_WALL_CLOCK="plain --at", VERI_AWAKE_CLOCK="awake")
 
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
-
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
     monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(os, "kill", lambda *_: None)
@@ -254,25 +247,17 @@ def test_a_red_leafs_edit_to_the_pytest_leg_is_restored_with_a_production_file_r
     for path in (leg, module):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_bytes(b"before\n")
-    fake_processes.answers({"git ls-files -m -z": (0, f"{leg}\0{module}\0", "")}, default=(0, "", ""))
+
+    def edit_and_finish():
+        for path in (leg, module):
+            (tmp_path / path).write_bytes(b"the red leaf's edit\n")
+        (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
+
+    leaf_launched(monkeypatch, fake_processes, {"git ls-files -m -z": (0, f"{leg}\0{module}\0", "")}, edit_and_finish)
     events = []
     monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: events.append(fields))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
     monkeypatch.setattr(supervise, "drop_records", lambda *_args: None)
-
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            for path in (leg, module):
-                (tmp_path / path).write_bytes(b"the red leaf's edit\n")
-            (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
-            return 0
-
-        def wait(self):
-            return 0
-
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(os, "kill", lambda *_: None)
     monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
@@ -294,27 +279,18 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
     another marker naming pid 0 renamed over it."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
-    fake_processes.answers({}, default=(0, "", ""))
     clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
               VERI_STUCK_RETRIES="0")
     marker = tmp_path / "wait"
     clock = {"t": 1000}
 
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
-
-    def popen(*_a, **_k):
+    def launched():
         if marker_text is not None:
             marker.write_text(marker_text)
         if log_text is not None:
             (tmp_path / ".tdd" / "develop-red.log").write_text(log_text)
-        return Leaf()
+
+    leaf_launched(monkeypatch, fake_processes, {}, launched)
 
     def pause(_poll):
         clock["t"] += 30
@@ -338,7 +314,6 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
         return handle
 
     pid_file = importlib.import_module("veri.pid_file")
-    monkeypatch.setattr(supervise.subprocess, "Popen", popen)
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
@@ -432,20 +407,11 @@ def killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, 
     (tmp_path / ".tdd").mkdir()
     clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
               VERI_STUCK_RETRIES="0")
-    fake_processes.answers({
+    leaf_launched(monkeypatch, fake_processes, {
         "ps -A -o pid=,ppid=,pgid=,lstart=": (0, "".join(f"{row}\n" for row in starts), ""),
         "ps -A -o pid=,ppid=": (0, "".join(f"{row}\n" for row in tree), ""),
-    }, default=(0, "", ""))
+    })
     clock, sent, handlers, alive, dies_on = {"t": 1000}, [], {}, alive or {}, dies_on or {}
-
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
 
     def pause(_poll):
         clock["t"] += 30
@@ -464,7 +430,6 @@ def killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, 
     def leave(code):
         raise SystemExit(code)
 
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
@@ -493,7 +458,9 @@ def test_a_killed_stuck_leaf_has_every_descendant_by_ancestry_and_never_an_unrel
     code, sent = killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, tree=tree,
                                   refuses=refuses)
 
-    one_round = lambda sig: [("kill", pid, sig) for pid in signalled] + [("killpg", 4242, sig)]
+    def one_round(sig):
+        return [("kill", pid, sig) for pid in signalled] + [("killpg", 4242, sig)]
+
     assert (code, sent) == (2, one_round(TERM) + one_round(KILL))
 
 
