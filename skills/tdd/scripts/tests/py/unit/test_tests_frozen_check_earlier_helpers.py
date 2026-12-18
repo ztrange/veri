@@ -450,7 +450,7 @@ def test_check_earlier_exits_1_naming_the_case_and_leaves_the_record_untouched_w
     suite.write_text(OLDER + "\n\n" + text)
     run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    legacy = tests_frozen.body_digest("\n".join(sorted(tests_frozen._assertion_lines(text))))
+    legacy = tests_frozen.body_digest("\n".join(sorted(importlib.import_module("veri.case_identity").assertion_lines(text))))
     kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
     record.write_text("".join(kept) + "helpers: %s\ttest_a\t%s\n" % (SUITE, legacy))
     suite.write_text(OLDER + "\n\n" + text.replace("    assert 1 == 1\n", "    pass\n"))
@@ -566,7 +566,7 @@ def test_check_earlier_exits_0_when_a_rebase_only_adds_a_sibling_case_below_the_
     run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     with record.open("a") as handle:
-        handle.write("helpers: %s\ta\t%s\n" % (TS_SUITE, tests_frozen._helper_digest(
+        handle.write("helpers: %s\ta\t%s\n" % (TS_SUITE, importlib.import_module("veri.case_identity").helper_digest(
             suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "a")[0])))
     ledger = tmp_path / ".tdd/ledger.md"
     ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
@@ -590,7 +590,7 @@ def test_check_earlier_exits_1_naming_the_case_when_an_expect_line_is_deleted_fr
     run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     with record.open("a") as handle:
-        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, tests_frozen._helper_digest(
+        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, importlib.import_module("veri.case_identity").helper_digest(
             suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "x")[0])))
     ledger = tmp_path / ".tdd/ledger.md"
     ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
@@ -649,7 +649,7 @@ def test_check_earlier_exits_0_when_a_sibling_case_is_added_below_a_frozen_case_
     run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     with record.open("a") as handle:
-        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, tests_frozen._helper_digest(
+        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, importlib.import_module("veri.case_identity").helper_digest(
             suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "x")[0])))
     ledger = tmp_path / ".tdd/ledger.md"
     ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
