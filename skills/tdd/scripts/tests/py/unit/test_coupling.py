@@ -118,12 +118,15 @@ def test_two_python_modules_each_importing_the_other_in_any_import_form_are_a_pa
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
 
 
-def test_a_file_naming_the_others_path_only_in_a_comment_makes_no_pair_5417(tmp_path, monkeypatch, coupling):
+def test_a_file_naming_the_others_path_only_in_a_comment_makes_no_pair_5417(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"infra/lib/backend-stack.ts": 'new URL("./health-handler.ts", import.meta.url)\n',
             "infra/lib/health-handler.ts": "// #2251: what X (infra/lib/backend-stack.ts) invokes the Lambda with\n"}
     write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
-    assert coupling.pairs(list(tree), list(tree)) == []
+    exit_and_output = (coupling.main(["base"]),) + tuple(capsys.readouterr())
+    assert exit_and_output == (3, "", "")
 
 
 @pytest.mark.parametrize("stem, ext, text, runs", [
