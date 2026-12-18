@@ -7,8 +7,10 @@ import sys
 import tempfile
 
 import case_reader
+import detect_test_command as detect
 import entry
 import git
+import worktree_setup
 
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
 DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "detect-test-command.sh")
@@ -42,6 +44,21 @@ def uncommitted_tests(top, wt):
         if path and case_reader.is_test_path(path) and os.path.isfile(source):
             os.makedirs(os.path.dirname(os.path.join(wt, path)), exist_ok=True)
             shutil.copyfile(source, os.path.join(wt, path))
+
+
+def run_setup(wt):
+    """Run the `veri: setup:` line of <wt>'s CLAUDE.md in <wt>: None when it ends 0 or there is none,
+    else the refusal's exit code."""
+    try:
+        detect.answer_from_file(os.path.join(wt, "CLAUDE.md"), worktree_setup.MARKER)
+    except detect.Answer as found:
+        code = subprocess.run(found.command.decode(), shell=True, cwd=wt, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+        if code != 0:
+            return entry.refuse("fails-at-base: the setup command ended with %d, no answer" % code)
+    except OSError:
+        pass
+    return None
 
 
 def read_branch_base(top, n):
@@ -81,6 +98,9 @@ def main(argv):
             return entry.refuse("fails-at-base: git worktree add failed")
         as_at_base(wt, base, [p for p in listed if p])
         uncommitted_tests(top, wt)
+        refusal = run_setup(wt)
+        if refusal:
+            return refusal
         code = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
     finally:
