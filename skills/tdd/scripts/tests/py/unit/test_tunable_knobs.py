@@ -21,9 +21,37 @@ def unlisted(tree, listed):
                    and isinstance(node.args[0], ast.Constant) and node.args[0].value not in listed})
 
 
+# The VERI_* names veri reads that are not knobs, each with why.
+READ_NOT_KNOBS = {
+    "VERI_AWAKE_CLOCK": "test stand-in",
+    "VERI_WALL_CLOCK": "test stand-in",
+    "VERI_BASH_MAJOR": "test stand-in",
+    "VERI_CI_ON_PR": "test stand-in",
+    "VERI_EVENT_STRICT": "test stand-in",
+    "VERI_GH_JSON": "test stand-in",
+    "VERI_POLL": "test stand-in",
+    "VERI_PYTHON_VERSION": "test stand-in",
+    "VERI_SELF_UPDATE_FILE": "test stand-in",
+    "VERI_ISSUE": "run state",
+    "VERI_LEAF_MODEL": "run state",
+    "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD": "run state",
+    "VERI_LEAF_TOOLS": "run state",
+    "VERI_CEILING_RECORD": "run state",
+    "VERI_SHIM_DEFAULT_SIGNALS": "run state",
+    "VERI_SHIM_SET_COERCE": "run state",
+    "VERI_SKILL_CLONE": "run state",
+    "VERI_SKILL_COMMIT": "run state",
+    "VERI_SKILL_REF": "run state",
+    "VERI_SKILL_UNPINNED": "run state",
+    "VERI_STATE_LABEL_ISSUE": "run state",
+    "VERI_STEP": "run state",
+    "VERI_TEST_CMD": "run state",
+}
+
+
 def listed_names():
     tunables = importlib.import_module("veri.tunables")
-    return set(tunables.TUNABLES) | set(tunables.NOT_KNOBS)
+    return set(tunables.TUNABLES) | set(READ_NOT_KNOBS)
 
 
 def test_4047_a_planted_read_of_a_name_in_neither_table_is_named_and_listed_ones_are_not():
