@@ -421,24 +421,34 @@ def test_5409_launch_with_the_issue_title_read_unanswered_writes_an_empty_title_
     assert (code, conductor_start_titles(tmp_path)) == (0, [""])
 
 
-def test_in_a_cloud_session_prepare_environment_sets_claude_code_oauth_token_from_veri_oauth_token():
-    import run_conductor
-    env = {"PATH": os.environ["PATH"], "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"}
+def token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes, given):
+    run_conductor = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    started = []
 
-    run_conductor.prepare_environment(env)
+    def child(line, **kwargs):
+        kwargs["preexec_fn"]()
+        started.append(kwargs["env"])
+        return 0, "", ""
 
-    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"
+    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
 
+    run_conductor.conduct("", "5409", {"PATH": os.environ["PATH"], **given})
+
+    return started[0].get("CLAUDE_CODE_OAUTH_TOKEN")
+
+
+def test_in_a_cloud_session_conduct_starts_claude_with_claude_code_oauth_token_from_veri_oauth_token(
+        tmp_path, monkeypatch, fake_processes):
+    given = {"CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"}
+
+    assert token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes, given) == "tok"
 
 
 @pytest.mark.parametrize("given", [
     {"CLAUDE_CODE_OAUTH_TOKEN": "own", "VERI_OAUTH_TOKEN": "tok"}, {"CLAUDE_CODE_OAUTH_TOKEN": "own", "VERI_OAUTH_TOKEN": ""},
     {"CLAUDE_CODE_OAUTH_TOKEN": "own"}, {"VERI_OAUTH_TOKEN": ""}, {}])
-def test_prepare_environment_sets_claude_code_oauth_token_only_from_a_non_empty_veri_oauth_token_with_none_of_its_own(
-        given):
-    import run_conductor
-    env = {"PATH": os.environ["PATH"], **given}
+def test_conduct_starts_claude_with_claude_code_oauth_token_only_from_a_non_empty_veri_oauth_token_with_none_of_its_own(
+        tmp_path, monkeypatch, fake_processes, given):
+    token = token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes, given)
 
-    run_conductor.prepare_environment(env)
-
-    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == given.get("CLAUDE_CODE_OAUTH_TOKEN")
+    assert token == given.get("CLAUDE_CODE_OAUTH_TOKEN")
