@@ -118,95 +118,6 @@ def test_two_python_modules_each_importing_the_other_in_any_import_form_are_a_pa
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
 
 
-def test_a_path_named_only_inside_a_line_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("backend-stack", ".ts",
-                             b"// what X (infra/lib/backend-stack.ts) invokes the Lambda with.\n") is False
-
-
-def test_a_path_named_only_inside_a_trailing_line_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("backend-stack", ".ts", b"const a = 1; // (infra/lib/backend-stack.ts)\n") is False
-
-
-def test_a_path_named_only_inside_a_multi_line_block_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"/**\n * what X (infra/lib/x.ts) does\n */\n") is False
-
-
-def test_a_quoted_path_named_only_inside_a_line_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"// see \"infra/lib/x.ts\"\n") is False
-
-
-def test_an_extensionless_module_path_named_only_inside_a_line_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"// see \"infra/lib/x\"\n") is False
-
-
-def test_a_quoted_path_after_a_double_quoted_string_holding_a_spaced_double_slash_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'run(["a //b", "infra/x.ts"])\n') is True
-
-
-def test_a_quoted_path_after_a_single_quoted_string_holding_a_spaced_double_slash_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"run(['a //b', 'infra/x.ts'])\n") is True
-
-
-def test_a_quoted_path_after_a_template_string_holding_a_spaced_double_slash_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"run([`a //b`, 'infra/x.ts'])\n") is True
-
-
-def test_a_hash_inside_a_single_quoted_shell_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
-    assert coupling.invoking("x", ".sh", b"x='a # b'; bash infra/x.sh\n") is True
-
-
-def test_a_spaced_double_slash_inside_a_template_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"const s = `a // b`; node infra/lib/x.ts\n") is True
-
-
-def test_a_path_named_only_inside_a_javascript_line_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".js", b"// see infra/lib/x.js\n") is False
-
-
-def test_a_path_inside_a_longer_single_quoted_message_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".sh", b"echo 'run infra/x.sh first'\n") is False
-
-
-def test_a_path_on_a_docstring_s_second_line_is_no_quoted_path_5417(coupling):
-    assert coupling.invoking("x", ".py", b'"""Run it.\nsee infra/x.py"""\n') is False
-
-
-def test_a_python_script_run_by_path_from_a_file_of_another_language_counts_5417(coupling):
-    assert coupling.invoking("x", ".sh", b"python3 infra/x.py\n") is True
-
-
-def test_a_quote_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'x = "a\n// see "infra/lib/x.ts"\n') is False
-
-
-def test_a_single_quote_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"x = 'a\n// see 'infra/lib/x.ts'\n") is False
-
-
-def test_a_backtick_left_open_on_one_line_does_not_hide_a_comment_on_the_next_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'x = `a\n// see "infra/lib/x.ts" `\n') is False
-
-
-def test_a_quoted_module_path_named_only_inside_a_block_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"/* from './lib/x' */\n") is False
-
-
-def test_a_by_path_invocation_between_two_closed_block_comments_on_one_line_still_counts_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"/* a */ node infra/lib/x.ts /* b */\n") is True
-
-
-def test_a_path_named_only_inside_a_hash_line_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"# see infra/lib/x.ts\n") is False
-
-
-def test_a_hash_inside_a_word_opens_no_comment_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"echo ${#a} && node infra/lib/x.ts\n") is True
-
-
-def test_a_url_double_slash_does_not_hide_a_by_path_invocation_later_on_its_line_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"curl http://h && node infra/lib/x.ts\n") is True
-
-
 def test_a_file_naming_the_others_path_only_in_a_comment_makes_no_pair_5417(tmp_path, monkeypatch, coupling):
     tree = {"infra/lib/backend-stack.ts": 'new URL("./health-handler.ts", import.meta.url)\n',
             "infra/lib/health-handler.ts": "// #2251: what X (infra/lib/backend-stack.ts) invokes the Lambda with\n"}
@@ -215,49 +126,47 @@ def test_a_file_naming_the_others_path_only_in_a_comment_makes_no_pair_5417(tmp_
     assert coupling.pairs(list(tree), list(tree)) == []
 
 
-def test_a_shell_parameter_expansion_slash_star_opens_no_block_comment_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"dir=${0%/*}\nnode infra/lib/x.ts\nname=${f##*/}\n") is True
-
-
-def test_a_shell_glob_slash_star_opens_no_block_comment_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"for f in lib/*; do :; done\nnode infra/lib/x.ts\nls a/*/b\n") is True
-
-
-def test_a_shell_substitution_double_slash_opens_no_line_comment_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"y=${x//a/b}; node infra/lib/x.ts\n") is True
-
-
-def test_a_python_floor_division_opens_no_line_comment_5417(coupling):
-    assert coupling.invoking("x", ".py", b'n = t // 2; subprocess.run(["node", "infra/lib/x.py"])\n') is True
-
-
-def test_a_file_url_triple_slash_opens_no_line_comment_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"curl file:///tmp/a && node infra/lib/x.ts\n") is True
-
-
-def test_a_hash_inside_a_quoted_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
-    assert coupling.invoking("x", ".sh", b'x="a # b"; bash infra/x.sh\n') is True
-
-
-def test_a_hash_inside_a_python_string_opens_no_comment_before_a_by_path_invocation_5417(coupling):
-    assert coupling.invoking("x", ".py", b'print("a # b"); subprocess.run(["node", "infra/lib/x.py"])\n') is True
-
-
-def test_a_path_named_only_inside_a_python_hash_comment_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".py", b"# see infra/lib/x.py\n") is False
-
-
-def test_a_path_in_a_line_comment_after_a_closed_string_runs_nothing_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'const s = "a"; // see infra/lib/x.ts\n') is False
-
-
-def test_an_empty_double_quoted_string_does_not_hide_a_line_comment_after_it_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'const s = ""; // see "infra/lib/x.ts"\n') is False
-
-
-def test_an_empty_single_quoted_string_does_not_hide_a_line_comment_after_it_5417(coupling):
-    assert coupling.invoking("x", ".ts", b"const s = ''; // see 'infra/lib/x.ts'\n") is False
-
-
-def test_an_empty_backtick_string_does_not_hide_a_line_comment_after_it_5417(coupling):
-    assert coupling.invoking("x", ".ts", b'const s = ``; // see ` "infra/lib/x.ts"\n') is False
+@pytest.mark.parametrize("stem, ext, text, runs", [
+    ('backend-stack', '.ts', b'// what X (infra/lib/backend-stack.ts) invokes the Lambda with.\n', False),
+    ('backend-stack', '.ts', b'const a = 1; // (infra/lib/backend-stack.ts)\n', False),
+    ('x', '.ts', b'/**\n * what X (infra/lib/x.ts) does\n */\n', False),
+    ('x', '.ts', b'// see "infra/lib/x.ts"\n', False),
+    ('x', '.ts', b'// see "infra/lib/x"\n', False),
+    ('x', '.ts', b'run(["a //b", "infra/x.ts"])\n', True),
+    ('x', '.ts', b"run(['a //b', 'infra/x.ts'])\n", True),
+    ('x', '.ts', b"run([`a //b`, 'infra/x.ts'])\n", True),
+    ('x', '.sh', b"x='a # b'; bash infra/x.sh\n", True),
+    ('x', '.ts', b'const s = `a // b`; node infra/lib/x.ts\n', True),
+    ('x', '.js', b'// see infra/lib/x.js\n', False),
+    ('x', '.sh', b"echo 'run infra/x.sh first'\n", False),
+    ('x', '.py', b'"""Run it.\nsee infra/x.py"""\n', False),
+    ('x', '.sh', b'python3 infra/x.py\n', True),
+    ('x', '.ts', b'x = "a\n// see "infra/lib/x.ts"\n', False),
+    ('x', '.ts', b"x = 'a\n// see 'infra/lib/x.ts'\n", False),
+    ('x', '.ts', b'x = `a\n// see "infra/lib/x.ts" `\n', False),
+    ('x', '.ts', b"/* from './lib/x' */\n", False),
+    ('x', '.ts', b'/* a */ node infra/lib/x.ts /* b */\n', True),
+    ('x', '.ts', b'# see infra/lib/x.ts\n', False),
+    ('x', '.ts', b'echo ${#a} && node infra/lib/x.ts\n', True),
+    ('x', '.ts', b'curl http://h && node infra/lib/x.ts\n', True),
+    ('x', '.ts', b'dir=${0%/*}\nnode infra/lib/x.ts\nname=${f##*/}\n', True),
+    ('x', '.ts', b'for f in lib/*; do :; done\nnode infra/lib/x.ts\nls a/*/b\n', True),
+    ('x', '.ts', b'y=${x//a/b}; node infra/lib/x.ts\n', True),
+    ('x', '.py', b'n = t // 2; subprocess.run(["node", "infra/lib/x.py"])\n', True),
+    ('x', '.ts', b'curl file:///tmp/a && node infra/lib/x.ts\n', True),
+    ('x', '.sh', b'x="a # b"; bash infra/x.sh\n', True),
+    ('x', '.py', b'print("a # b"); subprocess.run(["node", "infra/lib/x.py"])\n', True),
+    ('x', '.py', b'# see infra/lib/x.py\n', False),
+    ('x', '.ts', b'const s = "a"; // see infra/lib/x.ts\n', False),
+    ('x', '.ts', b'const s = ""; // see "infra/lib/x.ts"\n', False),
+    ('x', '.ts', b"const s = ''; // see 'infra/lib/x.ts'\n", False),
+    ('x', '.ts', b'const s = ``; // see ` "infra/lib/x.ts"\n', False),
+])
+def test_a_file_runs_the_others_script_by_path_only_outside_comments_and_longer_strings_5417(
+        stem, ext, text, runs, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"infra/%s%s" % (stem, ext): "node infra/other%s\n" % ext, "infra/other%s" % ext: text.decode()}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    expected = (0, "mutual: %s %s\n" % tuple(sorted(tree)), "") if runs else (3, "", "")
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == expected
