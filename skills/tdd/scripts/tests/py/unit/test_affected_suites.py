@@ -980,6 +980,12 @@ def affected_by(fake_processes, run_cli, affected, tmp_path, touched, files, ran
     return run_cli(affected, [range_], cwd=tmp_path)
 
 
+def selected_for(fake_processes, run_cli, affected, tmp_path, changed, files):
+    code, out, _ = affected_by(fake_processes, run_cli, affected, tmp_path, [changed], {changed: "", **files})
+    assert code == 0
+    return sorted(set(out.splitlines()))
+
+
 def test_malformed_range_exits_2_with_the_usage_line(fake_processes, run_cli, affected, tmp_path):
     results = []
     for range_ in ("abc..no-such-rev", "no-such-rev..abc"):
@@ -1295,38 +1301,35 @@ def test_a_changed_fixture_alone_places_without_widening_and_prints_no_suite(
 
 
 @pytest.mark.parametrize("name", ["pytest_leg", "network_guard", "small_case_guard", "serial_seen", "private_tmp_path"])
-def test_a_changed_leg_module_under_tests_leg_selects_what_it_selected_under_veri_4051(affected, tmp_path, monkeypatch,
-                                                                                         name):
+def test_a_changed_leg_module_under_tests_leg_selects_what_it_selected_under_veri_4051(
+        fake_processes, run_cli, affected, tmp_path, name):
     """The leg moved from veri/ to tests/leg/ (#4051); a changed leg module still selects its own test files."""
-    monkeypatch.chdir(tmp_path)
-    for test in ("skills/tdd/scripts/tests/py/test_%s.py" % name, "skills/tdd/scripts/tests/py/unit/test_%s.py" % name):
-        (tmp_path / test).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / test).write_text("def test_x():\n    pass\n")
+    tests = {"skills/tdd/scripts/tests/py/test_%s.py" % name: "def test_x():\n    pass\n",
+             "skills/tdd/scripts/tests/py/unit/test_%s.py" % name: "def test_x():\n    pass\n"}
+    expected = "".join(t + "\n" for t in tests)
 
-    selected = affected.suite_of("skills/tdd/scripts/tests/leg/%s.py" % name)
-
-    assert selected == affected.suite_of("skills/tdd/scripts/veri/%s.py" % name) == [
-        "skills/tdd/scripts/tests/py/test_%s.py" % name, "skills/tdd/scripts/tests/py/unit/test_%s.py" % name]
+    for changed in ("skills/tdd/scripts/tests/leg/%s.py" % name, "skills/tdd/scripts/veri/%s.py" % name):
+        assert affected_by(fake_processes, run_cli, affected, tmp_path, [changed], {changed: "", **tests}) == (
+            0, expected, "")
 
 
 PY = "skills/tdd/scripts/tests/py/"
 
 
-def test_a_changed_module_lists_its_process_test_file_beside_its_other_test_files_4425(affected, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    plant(tmp_path, {PY + "test_foo.py": "", PY + "unit/test_foo.py": "", PY + "test_foo_process.py": "",
-                     PY + "unit/test_foo_process.py": ""})
+def test_a_changed_module_lists_its_process_test_file_beside_its_other_test_files_4425(
+        fake_processes, run_cli, affected, tmp_path):
+    files = {PY + "test_foo.py": "", PY + "unit/test_foo.py": "", PY + "test_foo_process.py": "",
+             PY + "unit/test_foo_process.py": ""}
 
-    assert sorted(affected.suite_of("skills/tdd/scripts/veri/foo.py")) == [
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/foo.py", files) == [
         PY + "test_foo.py", PY + "test_foo_process.py", PY + "unit/test_foo.py"]
 
 
-def test_a_changed_shim_lists_the_process_test_file_of_its_name_with_underscores_4425(affected, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    plant(tmp_path, {PY + "unit/test_foo_bar.py": "", PY + "test_foo_bar_process.py": "",
-                     PY + "test_foo-bar_process.py": ""})
+def test_a_changed_shim_lists_the_process_test_file_of_its_name_with_underscores_4425(
+        fake_processes, run_cli, affected, tmp_path):
+    files = {PY + "unit/test_foo_bar.py": "", PY + "test_foo_bar_process.py": "", PY + "test_foo-bar_process.py": ""}
 
-    assert sorted(affected.suite_of("skills/tdd/scripts/foo-bar.sh")) == [
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/foo-bar.sh", files) == [
         PY + "test_foo_bar_process.py", PY + "unit/test_foo_bar.py"]
 
 
@@ -1344,11 +1347,8 @@ NAMED = [PY + "test_imports_it_process.py", PY + "test_runs_its_module_process.p
 
 @pytest.mark.parametrize("changed", ["skills/tdd/scripts/veri/foo_bar.py", "skills/tdd/scripts/foo-bar.sh"])
 def test_a_changed_module_or_shim_lists_every_process_test_file_importing_or_running_it_by_name_and_no_other_4425(
-        affected, tmp_path, monkeypatch, changed):
-    monkeypatch.chdir(tmp_path)
-    plant(tmp_path, NAMING)
-
-    assert sorted(set(affected.suite_of(changed))) == NAMED
+        fake_processes, run_cli, affected, tmp_path, changed):
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, changed, NAMING) == NAMED
 
 
 HOP = {
@@ -1364,31 +1364,28 @@ HOP = {
 
 
 def test_a_changed_module_no_process_file_names_lists_the_process_files_naming_a_module_importing_it_4425(
-        affected, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    plant(tmp_path, HOP)
-
-    assert sorted(set(affected.suite_of("skills/tdd/scripts/veri/helper.py"))) == [
+        fake_processes, run_cli, affected, tmp_path):
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/helper.py", HOP) == [
         PY + "test_halves_process.py", PY + "test_other_halves_process.py"]
 
 
 def test_a_changed_module_a_process_file_names_lists_no_process_file_of_its_importers_4425(
-        affected, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    plant(tmp_path, {**HOP, PY + "test_names_helper_process.py": 'importlib.import_module("veri.helper")\n'})
+        fake_processes, run_cli, affected, tmp_path):
+    files = {**HOP, PY + "test_names_helper_process.py": 'importlib.import_module("veri.helper")\n'}
 
-    assert sorted(set(affected.suite_of("skills/tdd/scripts/veri/helper.py"))) == [PY + "test_names_helper_process.py"]
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/helper.py", files) == [
+        PY + "test_names_helper_process.py"]
 
 
 def test_a_changed_module_lists_the_process_files_running_a_shim_of_another_name_that_execs_it_4425(
-        affected, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    plant(tmp_path, {
+        fake_processes, run_cli, affected, tmp_path):
+    files = {
         "skills/tdd/scripts/veri/prd_tally.py": "def main():\n    pass\n",
         "skills/tdd/scripts/tally-up.sh": '#!/bin/sh\n# tally-up.sh: a shim\nexec "$py" "$(dirname "$0")/veri/prd_tally.py" "$@"\n',
         "skills/tdd/scripts/mentions-tally.sh": '#!/bin/sh\n# reads what veri/prd_tally.py writes\nexec "$py" "$(dirname "$0")/veri/other.py"\n',
         PY + "test_tally_process.py": 'subprocess.run([str(SCRIPTS / "tally-up.sh")])\n',
         PY + "test_mentions_tally_process.py": 'subprocess.run([str(SCRIPTS / "mentions-tally.sh")])\n',
-    })
+    }
 
-    assert sorted(set(affected.suite_of("skills/tdd/scripts/veri/prd_tally.py"))) == [PY + "test_tally_process.py"]
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/prd_tally.py", files) == [
+        PY + "test_tally_process.py"]
