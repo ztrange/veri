@@ -610,7 +610,8 @@ def test_report_prints_the_tracking_pull_request_as_unknown_when_two_are_open_is
     read = stack_module(status).tracking_pull
     stack_reads(monkeypatch, status)
     monkeypatch.setattr(stack_module(status), "tracking_pull", read)
-    pulls = [status.github._pull({"html_url": "https://github.com/acme/widgets/pull/%d" % n}) for n in (500, 501)]
+    pulls = status.github.pulls_in(json.dumps(
+        [{"html_url": "https://github.com/acme/widgets/pull/%d" % n} for n in (500, 501)]))
     monkeypatch.setattr(status.github, "stack_pulls", lambda stack, default: pulls)
     fake_processes.answers({"": logs_answer({})})
 
