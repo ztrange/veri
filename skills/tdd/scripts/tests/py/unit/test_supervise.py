@@ -199,20 +199,37 @@ def test_a_ps_row_of_fewer_than_four_fields_is_skipped_and_the_idle_leaf_is_stil
 
 
 def test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_returns_its_stdout_through_bin_sh_when_it_is_not_executable_4129(
-        monkeypatch, supervise, fake_processes):
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     import errno
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
     fake = fake_processes.answers({
-        "clock --at 1000": (0, "1000\n", ""),
-        "plain --at 2000": OSError(errno.ENOEXEC, "Exec format error"),
-        "sh plain --at 2000": (0, "2000\n", ""),
-    }, exact=True)
+        "plain --at": OSError(errno.ENOEXEC, "Exec format error"),
+        "sh plain --at": [(0, "1000\n", "")] + [(0, "1500\n", "")] * 20,
+        "awake": [(0, "0\n", "")] * 2 + [(0, "500\n", "")] * 20,
+    }, default=(0, "", ""), exact=True)
+    clean_env(monkeypatch, VERI_TIMEOUT="100000", VERI_HEARTBEAT="100", VERI_TOOL_IDLE="100000", VERI_STUCK_RETRIES="0",
+              VERI_WALL_CLOCK="plain --at", VERI_AWAKE_CLOCK="awake")
 
-    readings = []
-    for command in ("clock --at 1000", "plain --at 2000"):
-        monkeypatch.setenv("VERI_WALL_CLOCK", command)
-        readings.append(supervise.now())
+    class Leaf:
+        pid = 4242
 
-    assert (readings, fake.calls) == (["1000", "2000"], ["clock --at 1000", "plain --at 2000", "sh plain --at 2000"])
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    code, _, err = run_cli(supervise, ["develop-green", "true"], cwd=tmp_path)
+
+    assert code == 2
+    assert "no heartbeat for 500s (window 100s)" in err, err
+    assert "plain --at" in fake.calls and "sh plain --at" in fake.calls
 
 
 def test_now_with_veri_wall_clock_unset_or_empty_returns_int_time_time_as_text_4129(monkeypatch, supervise, fake_processes):
