@@ -50,25 +50,16 @@ def test_3134_gate_under_another_owner_token_of_the_same_pid_is_refused_and_leav
 
 
 def test_3134_take_under_another_owner_token_of_the_same_pid_keeps_waiting_with_the_lock_held(tmp_path, monkeypatch, fake_processes):
-    fake_processes.answers({PS: (0, "t\n", "")})
-    polls = []
-
-    def poll():
-        polls.append(1)
-        if len(polls) > 3:
-            raise RuntimeError("still waiting")
-
-    monkeypatch.setattr(merge_lock, "_poll_wait", poll)
+    fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "0")
+    monkeypatch.setenv("VERI_MERGE_LOCK_POLL", "0")
     me = str(os.getpid())
-    lock = str(tmp_path / ".tdd" / "merge.lock")
-    record = os.path.join(lock, "holder")
-    merge_lock._take(lock, record, ["--pid", me, "--owner", "token-a"])
-    try:
-        code = merge_lock._take(lock, record, ["--pid", me, "--owner", "token-b"])
-    except RuntimeError:
-        code = "waiting"
-    held = merge_lock._holder(lock, record, [])
-    assert (code, held, open(record).read().split()[3:]) == ("waiting", 0, ["token-a"])
+    record = str(tmp_path / ".tdd" / "merge.lock" / "holder")
+    merge_lock.main(["take", "--pid", me, "--owner", "token-a"])
+    code = merge_lock.main(["take", "--pid", me, "--owner", "token-b"])
+    held = merge_lock.main(["holder"])
+    assert (code, held, open(record).read().split()[3:]) == (2, 0, ["token-a"])
 
 
 def test_3134_failed_gate_under_the_owner_token_that_took_the_lock_releases_it(tmp_path, monkeypatch, fake_processes):
