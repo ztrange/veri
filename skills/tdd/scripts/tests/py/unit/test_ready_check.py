@@ -973,7 +973,7 @@ def test_issue_4091_the_bypass_permissions_row_is_ok_when_a_haiku_probe_in_a_scr
     assert os.path.dirname(os.path.realpath(probe["cwd"])) == os.path.realpath(tmp_path / ".tdd"), probe
 
 
-def test_issue_4532_the_probes_one_claude_prompt_asks_for_a_multi_line_bash_command_with_ansi_c_quoting_and_a_pattern_substitution_writing_the_nonce_to_shape_probe(ready_check, fake_processes):
+def test_issue_4532_the_probes_one_claude_prompt_asks_for_a_multi_line_bash_command_with_ansi_c_quoting_and_a_pattern_substitution_writing_the_nonce_to_shape_probe(ready_check, run_cli, fake_processes, tmp_path):
     prompts = []
     inner = probe_answer()
 
@@ -981,11 +981,10 @@ def test_issue_4532_the_probes_one_claude_prompt_asks_for_a_multi_line_bash_comm
         prompts.append(line)
         return inner(line, cwd=cwd, env=env, **kwargs)
 
-    fake = fake_processes.answers({PROBE: answer})
+    fake, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: answer})
 
-    ready_check.bypass_permissions_row()
-
-    assert [argv[0] for argv in fake.argvs] == ["claude"], fake.calls
+    assert line == "ok    bypassPermissions"
+    assert [argv[0] for argv in fake.argvs if argv[0] == "claude"] == ["claude"], fake.calls
     (prompt,) = prompts
     nonce = re.search(r"nonce ([0-9a-f]+)", prompt).group(1)
     assert "shape-probe.txt" in prompt and nonce in prompt, prompt
@@ -1011,23 +1010,19 @@ def test_issue_4091_a_listed_permission_denial_fails_the_bypass_permissions_row_
     assert line.startswith("fail  bypassPermissions: "), line
 
 
-def test_issue_4532_the_bypass_permissions_row_fails_when_only_shape_probe_is_missing_though_the_other_nonce_files_hold_the_nonce_and_no_denial_is_listed(ready_check, fake_processes):
-    fake_processes.answers({PROBE: probe_answer(shape=False)})
+def test_issue_4532_the_bypass_permissions_row_fails_when_only_shape_probe_is_missing_though_the_other_nonce_files_hold_the_nonce_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape=False)})
 
-    name, verdict = ready_check.bypass_permissions_row()
-
-    assert name == "bypassPermissions" and verdict, verdict
+    assert line.startswith("fail  bypassPermissions: "), line
 
 
-def test_issue_4532_the_bypass_permissions_row_fails_when_shape_probe_holds_something_other_than_the_nonce_though_the_other_nonce_files_hold_it_and_no_denial_is_listed(ready_check, fake_processes):
-    fake_processes.answers({PROBE: probe_answer(shape="something else")})
+def test_issue_4532_the_bypass_permissions_row_fails_when_shape_probe_holds_something_other_than_the_nonce_though_the_other_nonce_files_hold_it_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape="something else")})
 
-    name, verdict = ready_check.bypass_permissions_row()
-
-    assert name == "bypassPermissions" and verdict, verdict
+    assert line.startswith("fail  bypassPermissions: "), line
 
 
-def test_issue_4532_the_bypass_permissions_row_is_ok_when_all_three_files_hold_the_nonce_with_shape_probe_having_further_lines_and_no_denial_is_listed(ready_check, fake_processes):
+def test_issue_4532_the_bypass_permissions_row_is_ok_when_all_three_files_hold_the_nonce_with_shape_probe_having_further_lines_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
     inner = probe_answer()
 
     def answer(line, cwd=None, env=None, **kwargs):
@@ -1036,9 +1031,9 @@ def test_issue_4532_the_bypass_permissions_row_is_ok_when_all_three_files_hold_t
             probe.write("\nfurther line after the nonce\n")
         return done
 
-    fake_processes.answers({PROBE: answer})
+    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: answer})
 
-    assert ready_check.bypass_permissions_row() == ("bypassPermissions", None)
+    assert line == "ok    bypassPermissions"
 
 
 PLACES = ("/Library/Application Support/ClaudeCode/managed-settings.json", "/etc/claude-code/managed-settings.json",
@@ -1055,11 +1050,10 @@ def test_issue_4091_a_failing_bypass_permissions_row_quotes_the_denied_tools_and
     assert all(place in verdict for place in PLACES) and "user" in verdict and "project" in verdict, verdict
 
 
-def test_issue_4532_a_row_failing_on_shape_probe_names_it_says_claude_code_could_not_statically_analyze_the_command_and_names_every_place_to_look(ready_check, fake_processes):
-    fake_processes.answers({PROBE: probe_answer(shape=False)})
+def test_issue_4532_a_row_failing_on_shape_probe_names_it_says_claude_code_could_not_statically_analyze_the_command_and_names_every_place_to_look(ready_check, run_cli, fake_processes, tmp_path):
+    _, verdict = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape=False)})
 
-    _, verdict = ready_check.bypass_permissions_row()
-
+    assert verdict.startswith("fail  bypassPermissions: "), verdict
     assert "shape-probe.txt" in verdict, verdict
     assert "refused or asked" in verdict and "statically analyze" in verdict, verdict
     for place in PLACES + ("permissions.ask", "permissions.blockReadsOutsideWorkingDirectories"):
@@ -1067,12 +1061,10 @@ def test_issue_4532_a_row_failing_on_shape_probe_names_it_says_claude_code_could
     assert "user" in verdict and "project" in verdict, verdict
 
 
-def test_issue_4532_a_row_failing_with_shape_probe_holding_the_nonce_does_not_name_permissions_ask_or_block_reads_and_still_names_the_managed_settings_files_and_permissions_deny(ready_check, fake_processes):
-    fake_processes.answers({PROBE: probe_answer(write=False)})
+def test_issue_4532_a_row_failing_with_shape_probe_holding_the_nonce_does_not_name_permissions_ask_or_block_reads_and_still_names_the_managed_settings_files_and_permissions_deny(ready_check, run_cli, fake_processes, tmp_path):
+    _, verdict = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(write=False)})
 
-    _, verdict = ready_check.bypass_permissions_row()
-
-    assert verdict, verdict
+    assert verdict.startswith("fail  bypassPermissions: "), verdict
     assert "permissions.ask" not in verdict and "permissions.blockReadsOutsideWorkingDirectories" not in verdict, verdict
     assert all(place in verdict for place in PLACES), verdict
 
