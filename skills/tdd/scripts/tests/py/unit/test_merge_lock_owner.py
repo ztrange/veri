@@ -4,9 +4,11 @@ import os
 import pytest
 from veri import merge_lock
 
+PS = "ps -o lstart="
 
-def test_3134_release_by_the_owner_token_that_took_the_lock_frees_it(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+
+def test_3134_release_by_the_owner_token_that_took_the_lock_frees_it(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -15,8 +17,8 @@ def test_3134_release_by_the_owner_token_that_took_the_lock_frees_it(tmp_path, m
     assert (taken, released, merge_lock._holder(lock, record, [])) == (0, 0, 3)
 
 
-def test_3134_release_by_another_owner_token_on_the_same_pid_is_refused(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3134_release_by_another_owner_token_on_the_same_pid_is_refused(tmp_path, monkeypatch, capsys, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -27,8 +29,8 @@ def test_3134_release_by_another_owner_token_on_the_same_pid_is_refused(tmp_path
     assert (refused, os.path.isdir(lock), held, named) == (1, True, 0, [me])
 
 
-def test_3134_release_without_an_owner_of_a_lock_taken_under_one_is_refused(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3134_release_without_an_owner_of_a_lock_taken_under_one_is_refused(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -38,8 +40,7 @@ def test_3134_release_without_an_owner_of_a_lock_taken_under_one_is_refused(tmp_
 
 
 def test_3134_gate_under_another_owner_token_of_the_same_pid_is_refused_and_leaves_the_lock_held(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
-    fake_processes.answers({"false": (1, "", "")})
+    fake_processes.answers({"false": (1, "", ""), PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -48,8 +49,8 @@ def test_3134_gate_under_another_owner_token_of_the_same_pid_is_refused_and_leav
     assert (code, os.path.isdir(lock), merge_lock._holder(lock, record, [])) == (2, True, 0)
 
 
-def test_3134_take_under_another_owner_token_of_the_same_pid_keeps_waiting_with_the_lock_held(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3134_take_under_another_owner_token_of_the_same_pid_keeps_waiting_with_the_lock_held(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     polls = []
 
     def poll():
@@ -71,8 +72,7 @@ def test_3134_take_under_another_owner_token_of_the_same_pid_keeps_waiting_with_
 
 
 def test_3134_failed_gate_under_the_owner_token_that_took_the_lock_releases_it(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
-    fake_processes.answers({"false": (1, "", "")})
+    fake_processes.answers({"false": (1, "", ""), PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -81,8 +81,8 @@ def test_3134_failed_gate_under_the_owner_token_that_took_the_lock_releases_it(t
     assert (code, os.path.isdir(lock)) == (1, False)
 
 
-def test_3134_forced_release_frees_a_lock_taken_with_an_owner_by_a_dead_pid(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3134_forced_release_frees_a_lock_taken_with_an_owner_by_a_dead_pid(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -94,8 +94,7 @@ def test_3134_forced_release_frees_a_lock_taken_with_an_owner_by_a_dead_pid(tmp_
 
 
 def test_3134_an_owner_flag_without_a_token_is_a_usage_error_that_changes_nothing(tmp_path, monkeypatch, capsys, fake_processes):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
-    fake_processes.answers({"git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
     monkeypatch.chdir(tmp_path)
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
@@ -115,8 +114,8 @@ ORDERS = {"pid-first": lambda me: ["--pid", me, "--owner", "token-a"],
           "owner-first": lambda me: ["--owner", "token-a", "--pid", me]}
 
 
-def test_3134_take_and_release_use_the_given_pid_and_owner_in_either_option_order(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3134_take_and_release_use_the_given_pid_and_owner_in_either_option_order(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     outcomes = {}
     for name, order in ORDERS.items():
@@ -130,8 +129,7 @@ def test_3134_take_and_release_use_the_given_pid_and_owner_in_either_option_orde
 
 
 def test_3134_gate_uses_the_given_pid_and_owner_in_either_option_order(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
-    fake_processes.answers({"false": (1, "", "")})
+    fake_processes.answers({"false": (1, "", ""), PS: (0, "t\n", "")})
     me = str(os.getpid())
     outcomes = {}
     for name, order in ORDERS.items():
@@ -153,24 +151,24 @@ def test_3134_a_pid_flag_without_a_value_is_a_usage_error(tmp_path, monkeypatch,
     assert outcomes == {"take": (2, True), "release": (2, True)}
 
 
-def test_3134_holder_reads_the_start_time_not_the_owner_of_an_owner_bearing_record(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3134_holder_reads_the_start_time_not_the_owner_of_an_owner_bearing_record(tmp_path, monkeypatch, capsys, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
     merge_lock._take(lock, record, ["--pid", me, "--owner", "token-a"])
     capsys.readouterr()
     live = merge_lock._holder(lock, record, [])
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "other")
+    fake_processes.answers({PS: (0, "other\n", "")})
     reused = merge_lock._holder(lock, record, [])
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+    fake_processes.answers({PS: (0, "t\n", "")})
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: False)
     dead = merge_lock._holder(lock, record, [])
     assert (live, reused, dead) == (0, 1, 1)
 
 
-def test_3579_release_by_the_owner_removes_the_token_file_holding_its_token(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3579_release_by_the_owner_removes_the_token_file_holding_its_token(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -182,8 +180,8 @@ def test_3579_release_by_the_owner_removes_the_token_file_holding_its_token(tmp_
     assert (released, token_file.exists()) == (0, False)
 
 
-def test_3579_forced_release_removes_the_token_file_holding_the_token_the_freed_record_named(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3579_forced_release_removes_the_token_file_holding_the_token_the_freed_record_named(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -199,8 +197,7 @@ def test_3579_forced_release_removes_the_token_file_holding_the_token_the_freed_
 
 
 def test_3579_failed_gate_removes_the_token_file_holding_its_owner_token(tmp_path, monkeypatch, fake_processes):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
-    fake_processes.answers({"false": (1, "", "")})
+    fake_processes.answers({"false": (1, "", ""), PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -212,8 +209,8 @@ def test_3579_failed_gate_removes_the_token_file_holding_its_owner_token(tmp_pat
     assert (code, os.path.isdir(lock), token_file.exists()) == (1, False, False)
 
 
-def test_3579_release_by_a_different_owner_token_leaves_the_holders_token_file_untouched(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3579_release_by_a_different_owner_token_leaves_the_holders_token_file_untouched(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -225,8 +222,8 @@ def test_3579_release_by_a_different_owner_token_leaves_the_holders_token_file_u
     assert (refused, os.path.isdir(lock), token_file.read_text()) == (1, True, "token-a\n")
 
 
-def test_4372_a_successful_take_leaves_the_token_file_of_a_merge_still_waiting_on_the_lock(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_4372_a_successful_take_leaves_the_token_file_of_a_merge_still_waiting_on_the_lock(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -239,8 +236,8 @@ def test_4372_a_successful_take_leaves_the_token_file_of_a_merge_still_waiting_o
     assert (taken, mine.read_text(), waiting.read_text()) == (0, "token-a\n", "token-b\n")
 
 
-def test_3793_release_with_no_other_holder_removes_every_token_of_its_owner_and_frees_the_lock(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3793_release_with_no_other_holder_removes_every_token_of_its_owner_and_frees_the_lock(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -254,8 +251,8 @@ def test_3793_release_with_no_other_holder_removes_every_token_of_its_owner_and_
     assert (released, os.path.isdir(lock), left) == (0, False, [])
 
 
-def test_3793_release_leaves_the_token_of_an_owner_that_took_the_lock_while_it_ran(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3793_release_leaves_the_token_of_an_owner_that_took_the_lock_while_it_ran(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -279,8 +276,8 @@ def test_3793_release_leaves_the_token_of_an_owner_that_took_the_lock_while_it_r
     assert (released, (git_dir / "veri-merge-2.token").exists(), holder[3]) == (0, True, "B")
 
 
-def test_3793_second_release_by_the_previous_owner_leaves_the_token_of_the_holder_that_took_over_mid_release(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3793_second_release_by_the_previous_owner_leaves_the_token_of_the_holder_that_took_over_mid_release(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
     me = str(os.getpid())
     lock = str(tmp_path / ".tdd" / "merge.lock")
     record = os.path.join(lock, "holder")
@@ -307,9 +304,8 @@ def test_3793_second_release_by_the_previous_owner_leaves_the_token_of_the_holde
 @pytest.mark.parametrize("holder_pid, alive, recorded", [("99999", False, "t"), (str(os.getpid()), True, "earlier")],
                          ids=["dead", "reused"])
 def test_4372_take_on_a_dead_or_reused_holder_removes_only_the_token_file_holding_that_holders_owner(
-        tmp_path, monkeypatch, holder_pid, alive, recorded):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t" if pid == str(os.getpid()) else "")
-    monkeypatch.setattr(merge_lock, "_lstart", lambda pid, env=None: "t")
+        tmp_path, monkeypatch, holder_pid, alive, recorded, fake_processes):
+    fake_processes.answers({PS: lambda line, **_: (0, "t\n" if line.endswith(f" {os.getpid()}") else "", "")})
     me = str(os.getpid())
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: str(pid) == me or alive)
     lock = tmp_path / ".tdd" / "merge.lock"
@@ -324,9 +320,8 @@ def test_4372_take_on_a_dead_or_reused_holder_removes_only_the_token_file_holdin
     assert (code, left) == (2, ["veri-merge-43.token"])
 
 
-def test_4372_take_on_a_holder_whose_start_time_cannot_be_read_removes_no_token_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "")
-    monkeypatch.setattr(merge_lock, "_lstart", lambda pid, env=None: "")
+def test_4372_take_on_a_holder_whose_start_time_cannot_be_read_removes_no_token_file(tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "", "")})
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: True)
     me = str(os.getpid())
     lock = tmp_path / ".tdd" / "merge.lock"
