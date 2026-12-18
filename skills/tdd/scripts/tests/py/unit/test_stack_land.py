@@ -770,66 +770,47 @@ def test_5211_a_landing_records_one_merged_per_run_pull_request_through_record_m
     assert (code, sorted(seen)) == (0, [("11", pulls[101][1]), ("12", pulls[102][1])]), err
 
 
-def test_5340_record_merged_records_one_merged_per_run_pull_request_without_a_landing(monkeypatch, stack_land):
-    github = importlib.import_module("veri.github")
-    pulls = {101: ("Closes #11", "https://github.com/owner/repo/pull/101"),
-             102: ("Closes #12", "https://github.com/owner/repo/pull/102"),
-             103: ("Closes #99", "https://github.com/owner/repo/pull/103")}
-    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
-        [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base,
-          "isCrossRepository": False, "url": u, "html_url": u} for n, (body, u) in pulls.items()])))
-    seen = []
-    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
-                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
-
-    stack_land._record_merged("stack", {"11", "12"})
-
-    assert sorted(seen) == [("11", pulls[101][1]), ("12", pulls[102][1])]
-
-
-def _5340_record_merged_seen(monkeypatch, pulls):
-    github = importlib.import_module("veri.github")
-    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
-        [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base, "isCrossRepository": False,
-          "url": url, "html_url": html_url} for n, (body, url, html_url) in pulls.items()])))
-    seen = []
-    monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
-                        lambda directory, issue, pr, tag, message: seen.append((str(issue), pr)) or 0, raising=False)
-    return seen
+def _5340_pulls(pulls):
+    return lambda github: github.pulls_in(json.dumps(
+        [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": "stack", "isCrossRepository": False,
+          "url": url, "html_url": html_url} for n, (body, url, html_url) in pulls.items()]))
 
 
 def test_5340_record_merged_skips_a_pull_request_whose_urls_match_no_pull_url_and_names_it_on_stderr(
-        monkeypatch, stack_land, capsys):
+        monkeypatch, run_cli, stack_land):
     good = "https://github.com/owner/repo/pull/102"
-    seen = _5340_record_merged_seen(monkeypatch, {
+    world, cut, url, seen = _landing(monkeypatch, _5340_pulls({
         101: ("Closes #11", "https://example.com/owner/repo/issues/101", "not a url"),
-        102: ("Closes #12", good, good)})
+        102: ("Closes #12", good, good)}), subjects="feat: one (#11)\nfeat: two (#12)\n",
+        merged=((101, "Closes #11\n"), (102, "Closes #12\n")))
 
-    stack_land._record_merged("stack", {"11", "12"})
+    code, out, err = run_cli(stack_land, ["--now"])
 
-    assert (seen, "run pull request #101 names no pull request url; no merged event recorded for #11"
-            in capsys.readouterr().err) == ([("12", good)], True)
+    assert (code, seen, "run pull request #101 names no pull request url; no merged event recorded for #11"
+            in err) == (0, [("12", good)], True), err
 
 
 def test_5340_record_merged_prefers_html_url_and_falls_back_to_url_when_html_url_is_malformed(
-        monkeypatch, stack_land):
+        monkeypatch, run_cli, stack_land):
     api, html = "https://github.com/owner/repo/pull/101", "https://github.com/owner/repo/pull/201"
-    seen = _5340_record_merged_seen(monkeypatch, {
+    world, cut, url, seen = _landing(monkeypatch, _5340_pulls({
         101: ("Closes #11", api, html),
-        102: ("Closes #12", "https://github.com/owner/repo/pull/102", "https://github.com/owner/repo")})
+        102: ("Closes #12", "https://github.com/owner/repo/pull/102", "https://github.com/owner/repo")}),
+        subjects="feat: one (#11)\nfeat: two (#12)\n",
+        merged=((101, "Closes #11\n"), (102, "Closes #12\n")))
 
-    stack_land._record_merged("stack", {"11", "12"})
+    code, out, err = run_cli(stack_land, ["--now"])
 
-    assert sorted(seen) == [("11", html), ("12", "https://github.com/owner/repo/pull/102")]
+    assert (code, sorted(seen)) == (0, [("11", html), ("12", "https://github.com/owner/repo/pull/102")]), err
 
 
 def test_5340_record_merged_says_nothing_on_stderr_for_a_pull_request_closing_no_issue_of_the_slice(
-        monkeypatch, stack_land, capsys):
-    seen = _5340_record_merged_seen(monkeypatch, {101: ("Closes #99", "bad", "bad")})
+        monkeypatch, run_cli, stack_land):
+    world, cut, url, seen = _landing(monkeypatch, _5340_pulls({101: ("Closes #99", "bad", "bad")}))
 
-    stack_land._record_merged("stack", {"11"})
+    code, out, err = run_cli(stack_land, ["--now"])
 
-    assert (seen, capsys.readouterr().err) == ([], "")
+    assert (code, seen, err) == (0, [], "")
 
 
 @pytest.mark.parametrize("tagged, code", [((0, "v0.2 #11 c1\n"), 0), ((3, ""), 0), ((2, ""), 2), ((1, ""), 2)])
@@ -1258,12 +1239,12 @@ def test_5211_a_landing_whose_merge_does_not_read_merged_by_the_end_of_the_settl
     assert (code, seen) == (2, []), err
 
 
-def _landing(monkeypatch, merged_pulls):
+def _landing(monkeypatch, merged_pulls, subjects="feat: one (#11)\n", merged=((101, "Closes #11\n"),)):
     """A World whose slice pull request 90 lands at the cut; github.merged_pulls answers <merged_pulls>(read), <read>
     True once the landed merge has been read, so a fake can fail only the listing made after the merge."""
     cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
     world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
-                  opens=url, subjects="feat: one (#11)\n", merged=[(101, "Closes #11\n")])
+                  opens=url, subjects=subjects, merged=list(merged))
     github = importlib.import_module("veri.github")
     listing, before, read = github.gh_api, github.merged_pulls, []
 
