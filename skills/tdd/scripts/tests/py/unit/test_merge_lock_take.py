@@ -7,17 +7,27 @@ import pytest
 from veri import merge_lock
 
 
-def test_2361_take_waiting_on_a_held_lock_exits_0_holding_it_wherever_release_force_lands_in_its_wait_loop(
-        tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+PS = "ps -o lstart="
+
+
+def _take_via_main(root, monkeypatch, fake_processes, pid, sleep):
+    """`merge_lock.main(["take", "--pid", pid])` in a repository whose git dir is <root>/.git, ps reporting "t"."""
+    fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{root}/.git\n", "")})
+    monkeypatch.chdir(root)
     monkeypatch.setenv("VERI_MERGE_LOCK_POLL", "0")
+    monkeypatch.setattr(merge_lock.time, "sleep", sleep)
+    return merge_lock.main(["take", "--pid", str(pid)])
+
+
+def test_2361_take_waiting_on_a_held_lock_exits_0_holding_it_wherever_release_force_lands_in_its_wait_loop(
+        tmp_path, monkeypatch, fake_processes):
     me = str(os.getpid())
     outcomes = {}
     for point in ("before the read", "holder removed, directory still there", "during the sleep"):
-        lock = tmp_path / point.replace(", ", "-").replace(" ", "-") / "merge.lock"
+        root = tmp_path / point.replace(", ", "-").replace(" ", "-")
+        lock = root / ".tdd" / "merge.lock"
         lock.mkdir(parents=True)
         (lock / "holder").write_text(f"{me} h t\n")
-        record = str(lock / "holder")
         state = {"landed": False, "sleeps": 0}
         real_read = merge_lock._read_pid
 
@@ -39,14 +49,13 @@ def test_2361_take_waiting_on_a_held_lock_exits_0_holding_it_wherever_release_fo
                 shutil.rmtree(lock)
 
         monkeypatch.setattr(merge_lock, "_read_pid", read)
-        monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
-        code = merge_lock._take(str(lock), record, ["--pid", me])
+        code = _take_via_main(root, monkeypatch, fake_processes, me, sleep)
         outcomes[point] = (code, (lock / "holder").read_text().split()[0] if (lock / "holder").is_file() else None)
     assert outcomes == {point: (0, me) for point in outcomes}
 
 
-def test_3027_take_with_no_lock_dir_and_a_failing_rename_polls_once_before_its_next_pass(tmp_path, monkeypatch):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+def test_3027_take_with_no_lock_dir_and_a_failing_rename_polls_once_before_its_next_pass(
+        tmp_path, monkeypatch, fake_processes):
     events = []
 
     def rename(src, dst):
@@ -56,68 +65,60 @@ def test_3027_take_with_no_lock_dir_and_a_failing_rename_polls_once_before_its_n
         raise OSError("staged dir gone")
 
     monkeypatch.setattr(merge_lock.os, "rename", rename)
-    monkeypatch.setattr(merge_lock, "_poll_wait", lambda: events.append("poll"))
-    lock = tmp_path / "tdd" / "merge.lock"
     try:
-        merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(os.getpid())])
+        _take_via_main(tmp_path, monkeypatch, fake_processes, os.getpid(), lambda _s: events.append("poll"))
     except RuntimeError:
         pass
     assert events[:3] == ["pass", "poll", "pass"]
 
 
 def test_3027_take_with_no_lock_dir_and_its_staged_dir_gone_exits_2_with_a_line_on_stderr(
-        tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
+        tmp_path, monkeypatch, capsys, fake_processes):
     polls = []
 
     def rename(src, dst):
         shutil.rmtree(src, ignore_errors=True)
         raise FileNotFoundError(src)
 
-    def poll():
+    def poll(_seconds):
         polls.append(1)
         if len(polls) > 5:
             raise RuntimeError("still trying")
 
     monkeypatch.setattr(merge_lock.os, "rename", rename)
-    monkeypatch.setattr(merge_lock, "_poll_wait", poll)
-    lock = tmp_path / "tdd" / "merge.lock"
     try:
-        code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(os.getpid())])
+        code = _take_via_main(tmp_path, monkeypatch, fake_processes, os.getpid(), poll)
     except RuntimeError:
         code = "retried"
     assert (code, bool(capsys.readouterr().err.strip())) == (2, True)
 
 
 def test_3027_take_waiting_on_a_live_holder_exits_2_naming_its_own_dead_pid_on_stderr(
-        tmp_path, monkeypatch, capsys):
+        tmp_path, monkeypatch, capsys, fake_processes):
     me = os.getpid()
     dead = 4242424
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     polls = []
 
-    def poll():
+    def poll(_seconds):
         polls.append(1)
         if len(polls) > 5:
             raise RuntimeError("still waiting")
 
-    monkeypatch.setattr(merge_lock, "_poll_wait", poll)
-    lock = tmp_path / "tdd" / "merge.lock"
+    lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
     (lock / "holder").write_text(f"{me} h t\n")
     try:
-        code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(dead)])
+        code = _take_via_main(tmp_path, monkeypatch, fake_processes, dead, poll)
     except RuntimeError:
         code = "retried"
     assert (code, str(dead) in capsys.readouterr().err) == (2, True)
 
 
 def test_3027_take_whose_own_pid_dies_after_three_polls_of_a_live_holder_exits_2_leaving_the_lock(
-        tmp_path, monkeypatch, capsys):
+        tmp_path, monkeypatch, capsys, fake_processes):
     me = os.getpid()
     mine = 4242424
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
     checks = []
 
     def alive(pid):
@@ -128,18 +129,17 @@ def test_3027_take_whose_own_pid_dies_after_three_polls_of_a_live_holder_exits_2
 
     polls = []
 
-    def poll():
+    def poll(_seconds):
         polls.append(1)
         if len(polls) > 10:
             raise RuntimeError("still waiting")
 
     monkeypatch.setattr(merge_lock, "_alive", alive)
-    monkeypatch.setattr(merge_lock, "_poll_wait", poll)
-    lock = tmp_path / "tdd" / "merge.lock"
+    lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
     (lock / "holder").write_text(f"{me} h t\n")
     try:
-        code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(mine)])
+        code = _take_via_main(tmp_path, monkeypatch, fake_processes, mine, poll)
     except RuntimeError:
         code = "retried"
     assert (code, str(mine) in capsys.readouterr().err, (lock / "holder").read_text()) == (2, True, f"{me} h t\n")
