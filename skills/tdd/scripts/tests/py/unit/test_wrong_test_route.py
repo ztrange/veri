@@ -4131,12 +4131,19 @@ def test_main_5344_prints_revise_and_exits_3_for_a_missing_test_claim_whatever_l
     assert results == [("plain", 3, "revise\n"), ("later-step", 3, "revise\n"), ("exhausted", 3, "revise\n")]
 
 
-def test_exists_5425_returns_the_title_that_keeps_its_backslash_when_a_title_without_it_comes_first(tmp_path, monkeypatch):
+def test_main_5425_prints_red_for_the_title_that_keeps_its_backslash_when_a_title_without_it_comes_first(
+        run_cli, tmp_path, monkeypatch):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    (tmp_path / "a.test.js").write_text("it('d matches', () => {});\nit('\\\\d matches', () => {});\n")
-    monkeypatch.setattr(wrong_test_route, "test_files", lambda: [(str(tmp_path), "a.test.js", False, False, True)])
+    (tmp_path / "a.test.js").write_text(
+        "it('d matches', () => {});\nit('\\\\d matches', () => {});\nit('own new case', () => {});\n")
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_STEP", "backslash title superseded")
+    report = tmp_path / "green-report.txt"
+    report.write_text("SUITE: make test\nSUPERSEDED: \\d matches\n")
 
-    assert wrong_test_route._exists("\\d matches") == "\\\\d matches"
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "a.test.js::own new case"], cwd=tmp_path)
+
+    assert (code, stdout) == (0, "red a.test.js::\\\\d matches\n")
 
 
 def test_main_5471_prints_supersede_for_two_describe_then_separator_then_title_lines_whose_describe_has_several_words(
