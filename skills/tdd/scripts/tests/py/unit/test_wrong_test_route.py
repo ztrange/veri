@@ -2529,44 +2529,42 @@ def test_main_2254_prints_red_over_the_older_case_a_revise_green_report_names_on
     assert (code, bare_route(stdout)) == (0, "red %s\n" % older)
 
 
-def test_superseded_2453_writes_no_unresolved_line_for_a_case_the_step_itself_records(
-        monkeypatch, capsys, tmp_path):
+def _main_2453(run_cli, tmp_path, monkeypatch, superseded, record=None):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    monkeypatch.setattr(wrong_test_route, "_recorded_cases", lambda step: {"the_steps_own_case"})
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    (tmp_path / "test_own.py").write_text("def test_own():\n    pass\n")
+    (tmp_path / ".tdd").mkdir()
+    step = "a step whose report carries one superseded line"
+    monkeypatch.setenv("VERI_STEP", step)
+    if record is not None:
+        _, record_path, _ = run_cli(tests_frozen, ["path", step], cwd=tmp_path)
+        (tmp_path / record_path.rstrip("\n")).write_text("case: %s\n" % record)
     report = tmp_path / "report.txt"
-    report.write_text('SUPERSEDED: "the_steps_own_case"\n')
-
-    cases = wrong_test_route._superseded(str(report), "step")
-
-    assert (cases, capsys.readouterr().err) == ([], "")
+    report.write_text("SUPERSEDED:%s\n" % superseded)
+    return run_cli(wrong_test_route, SPEC + [str(report), "test_own.py::test_own"], cwd=tmp_path)
 
 
-def test_superseded_2453_says_the_line_carried_no_case_name_when_the_body_yields_none(
-        monkeypatch, capsys, tmp_path):
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    monkeypatch.setattr(wrong_test_route, "_recorded_cases", lambda step: set())
-    monkeypatch.setattr(wrong_test_route, "_exists", lambda case: None)
-    report = tmp_path / "report.txt"
-    report.write_text("SUPERSEDED:   \n")
+def test_main_2453_writes_no_unresolved_line_for_a_superseded_case_the_step_itself_records(
+        run_cli, tmp_path, monkeypatch):
+    code, stdout, stderr = _main_2453(
+        run_cli, tmp_path, monkeypatch, ' "the_steps_own_case"', record="the_steps_own_case")
 
-    cases = wrong_test_route._superseded(str(report), "step")
-    err = capsys.readouterr().err
-
-    assert (cases, "no case name" in err, "no defined test case resolves" in err) == ([], True, False)
+    assert (code, stdout, "no defined test case resolves" in stderr) == (3, "revise\n", False)
 
 
-def test_superseded_2453_still_writes_the_unresolved_line_for_a_case_name_that_resolves_to_nothing(
-        monkeypatch, capsys, tmp_path):
-    wrong_test_route = importlib.import_module("veri.wrong_test_route")
-    monkeypatch.setattr(wrong_test_route, "_recorded_cases", lambda step: set())
-    monkeypatch.setattr(wrong_test_route, "_exists", lambda case: None)
-    report = tmp_path / "report.txt"
-    report.write_text('SUPERSEDED: "a_case_nobody_defines"\n')
+def test_main_2453_says_the_line_carried_no_case_name_when_the_superseded_body_yields_none(
+        run_cli, tmp_path, monkeypatch):
+    code, stdout, stderr = _main_2453(run_cli, tmp_path, monkeypatch, "   ")
 
-    cases = wrong_test_route._superseded(str(report), "step")
+    assert (code, stdout, "no case name" in stderr, "no defined test case resolves" in stderr) == (
+        3, "revise\n", True, False)
 
-    assert (cases, capsys.readouterr().err) == (
-        [], 'no defined test case resolves: SUPERSEDED: "a_case_nobody_defines"\n')
+
+def test_main_2453_still_writes_the_unresolved_line_for_a_superseded_case_name_that_resolves_to_nothing(
+        run_cli, tmp_path, monkeypatch):
+    code, stdout, stderr = _main_2453(run_cli, tmp_path, monkeypatch, ' "a_case_nobody_defines"')
+
+    assert (code, "no defined test case resolves: SUPERSEDED: \"a_case_nobody_defines\"" in stderr) == (2, True)
 
 
 def test_main_2596_prints_repair_for_a_wrong_test_naming_the_own_vitest_case_with_a_describe_prefix_when_the_record_names_it_by_title(
