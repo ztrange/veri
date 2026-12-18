@@ -1283,7 +1283,7 @@ def test_issue_4532_a_permissions_checked_record_written_at_version_1_is_stale_w
     readiness.write_record(record, {**facts, "version": "1"}, on)
     assert readiness.recorded_date(record, facts, on) is None
 
-    readiness.write_record(record, facts, on)
+    readiness.write_record(record, {**facts, "version": "2"}, on)
     assert readiness.recorded_date(record, facts, on) == "2026-01-02"
 
 
