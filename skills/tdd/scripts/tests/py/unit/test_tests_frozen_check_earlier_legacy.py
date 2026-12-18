@@ -5,6 +5,8 @@ import importlib
 
 import pytest
 
+from veri.case_identity import assertion_lines
+
 
 @pytest.fixture
 def tests_frozen():
@@ -42,7 +44,7 @@ def _legacy_recorded(root, run_cli, tests_frozen, text, edited=None):
     now = text if edited is None else edited
     suite.write_text(OLDER + "\n\n" + now)
     (record,) = (root / ".tdd").glob("tests-frozen-*.record")
-    legacy = tests_frozen.body_digest("\n".join(sorted(tests_frozen._assertion_lines(now))))
+    legacy = tests_frozen.body_digest("\n".join(sorted(assertion_lines(now))))
     kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
     record.write_text("".join(kept) + "helpers: %s\ttest_a\t%s\n" % (SUITE, legacy))
     ledger = root / ".tdd/ledger.md"
