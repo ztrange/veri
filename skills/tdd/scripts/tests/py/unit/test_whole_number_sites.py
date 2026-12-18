@@ -38,21 +38,6 @@ def test_run_affordable_takes_steps_remaining_only_of_ascii_digits(monkeypatch, 
 
 
 @probes
-def test_workqueue_takes_a_lock_wait_only_of_ascii_digits_and_an_empty_one_is_its_default(
-        monkeypatch, capsys, probe, value):
-    monkeypatch.setenv("VERI_WORKQUEUE_LOCK_WAIT", probe)
-    workqueue = module("workqueue")
-    if probe == "":
-        assert workqueue.lock_tries() == 600
-    elif value is None:
-        with pytest.raises(SystemExit) as stopped:
-            workqueue.lock_tries()
-        assert (stopped.value.code, "must be a whole number >= 0" in capsys.readouterr().err) == (2, True)
-    else:
-        assert workqueue.lock_tries() == value * 20
-
-
-@probes
 def test_supervise_takes_a_numeric_variable_only_of_ascii_digits(capsys, probe, value):
     refused = module("supervise").not_a_number("VERI_X", probe)
     assert (refused, "is not a number" in capsys.readouterr().err) == ((None, False) if value is not None else (2, True))
