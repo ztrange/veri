@@ -565,16 +565,17 @@ def test_check_earlier_exits_0_when_a_rebase_only_adds_a_sibling_case_below_the_
     suite.write_text(TS_HELPER + "describe(\"d\", () => {\n" + TS_CASE + "});\n")
     run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    identity = importlib.import_module("veri.case_identity")
     with record.open("a") as handle:
-        handle.write("helpers: %s\ta\t%s\n" % (TS_SUITE, importlib.import_module("veri.case_identity").helper_digest(
-            suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "a")[0])))
+        handle.write("helpers: %s\ta\t%s\n" % (TS_SUITE, identity.helper_digest(
+            suite.read_text(), identity.bodies_of(suite.read_text(), "a")[0])))
     ledger = tmp_path / ".tdd/ledger.md"
     ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
     suite.write_text(TS_HELPER + "describe(\"d\", () => {\n" + TS_CASE + TS_SIBLING + "});\n")
 
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
-    assert (code, out) == (0, "")
+    assert (out, code) == ("", 0)
 
 
 IND_HEAD = "describe(\"d\", () => {\n  function check(r) {\n"
