@@ -150,3 +150,8 @@ def test_every_exempt_name_is_one_tunables_does_not_define(veri_modules_index):
     from veri import tunables
 
     assert {name for _, name in EXEMPT} & set(tunables.TUNABLES) == set()
+
+
+@pytest.mark.tree_audit("skills/tdd/scripts/veri/ci_on_pr.py")
+def test_ci_on_pr_writes_no_literal_default_for_veri_ci_on_pr_5785(veri_modules_index):
+    assert literal_defaults_in(veri_modules_index.tree("ci_on_pr"), {"VERI_CI_ON_PR"}) == []
