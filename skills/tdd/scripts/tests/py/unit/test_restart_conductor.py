@@ -729,13 +729,21 @@ def test_3384_a_conductor_asked_to_stop_whose_run_reads_stopped_and_stays_not_li
     assert (code, out.splitlines()[-1:], calls) == (0, ["restarts 7 1"], [("stop", "at-ledger", "7"), ("launch", "7", 5)])
 
 
+def _write_growth_log(tmp_path):
+    """A conductor log for run 7 under tmp_path/.tdd: an init record and usage records over 85% of the default knob."""
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
+    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+
+
 def test_3382_with_growth_over_the_threshold_and_a_conductor_alive_for_several_passes_stop_run_is_called_once_not_once_per_pass(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
     alive = iter([True] * 5 + [False])
     calls = []
     monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "_growth", lambda run, offset=0: 60500, raising=False)
+    _write_growth_log(tmp_path)
     monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
     monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: calls.append(("stop", mode, run)), raising=False)
     monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: calls.append(("launch", run)), raising=False)
@@ -793,11 +801,10 @@ def test_3382_a_stop_holding_now_that_the_watcher_did_not_write_is_left_in_place
 def test_3382_with_the_conductor_alive_for_several_passes_after_the_ask_and_the_run_stopped_at_its_exit_the_watcher_asks_once_and_relaunches_once(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "conductor-7.log").write_text("")
+    _write_growth_log(tmp_path)
     alive = iter([True] * 5 + [False])
     calls = []
     monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "_growth", lambda run, offset=0: 60500, raising=False)
     monkeypatch.setattr(restart_conductor, "run_state", lambda run: "stopped", raising=False)
     monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: calls.append(("stop", mode, run)), raising=False)
     monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: calls.append(("launch", run)), raising=False)
