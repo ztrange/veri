@@ -1,0 +1,215 @@
+### 📊 Metrics — issue 5778
+
+Wall time for the issue: 327 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 3 of 4 planned.
+Outcome: the run bailed — no-verdict, a system failure.
+Lane: ready-for-agent
+Cost is every leaf of the run, and the conductor own spending.
+Conductor own spending: $3.22 over 44 turns, in 3 sessions, on opus (estimate).
+The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
+Conductor context: first turn 79626 tokens, largest 115941 tokens
+Conductor context: first turn 79627 tokens, largest 108926 tokens
+Conductor context: first turn 79628 tokens, largest 126099 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
+
+#### Conductor per turn
+
+| turn | dollars | context |
+| --- | ---: | ---: |
+| 1 | $0.47 | 79626 |
+| 2 | $0.04 | 80681 |
+| 3 | $0.05 | 83917 |
+| 4 | $0.03 | 84597 |
+| 5 | $0.07 | 90614 |
+| 6 | $0.05 | 92396 |
+| 7 | $0.05 | 94934 |
+| 8 | $0.04 | 96399 |
+| 9 | $0.06 | 100916 |
+| 10 | $0.07 | 105397 |
+| 11 | $0.09 | 112444 |
+| 12 | $0.05 | 115201 |
+| 13 | $0.04 | 115941 |
+| 14 | $0.46 | 79627 |
+| 15 | $0.02 | 79879 |
+| 16 | $0.04 | 82742 |
+| 17 | $0.03 | 84750 |
+| 18 | $0.07 | 90835 |
+| 19 | $0.02 | 91294 |
+| 20 | $0.07 | 97165 |
+| 21 | $0.07 | 102983 |
+| 22 | $0.03 | 104193 |
+| 23 | $0.06 | 108926 |
+| 24 | $0.46 | 79628 |
+| 25 | $0.02 | 80644 |
+| 26 | $0.02 | 81124 |
+| 27 | $0.04 | 84255 |
+| 28 | $0.07 | 90968 |
+| 29 | $0.04 | 93611 |
+| 30 | $0.10 | 103231 |
+| 31 | $0.03 | 104650 |
+| 32 | $0.03 | 105684 |
+| 33 | $0.03 | 106812 |
+| 34 | $0.03 | 108388 |
+| 35 | $0.05 | 111952 |
+| 36 | $0.03 | 112458 |
+| 37 | $0.02 | 112643 |
+| 38 | $0.03 | 113296 |
+| 39 | $0.03 | 114834 |
+| 40 | $0.03 | 116074 |
+| 41 | $0.03 | 117064 |
+| 42 | $0.03 | 117548 |
+| 43 | $0.06 | 122136 |
+| 44 | $0.06 | 126099 |
+
+#### Conductor comments, by family
+
+| family | turns | output tokens | dollars |
+| --- | ---: | ---: | ---: |
+| ✅ Step done | 0 | 0 | $0.00 |
+| ✅ Done | 0 | 0 | $0.00 |
+| 🔴 Red | 0 | 0 | $0.00 |
+| 🟢 Green | 0 | 0 | $0.00 |
+| 🛠️ Refactor | 0 | 0 | $0.00 |
+| 🔎 verify-green | 0 | 0 | $0.00 |
+| 🔎 verify-refactor | 0 | 0 | $0.00 |
+| 🔎 verify-<phase> (revised) | 0 | 0 | $0.00 |
+| 🗺️ Plan | 0 | 0 | $0.00 |
+| 🗺️ verify-plan | 0 | 0 | $0.00 |
+| ▶️ Resuming | 0 | 0 | $0.00 |
+| ⛔ Bailed | 0 | 0 | $0.00 |
+| ⏹️ Stopped | 0 | 0 | $0.00 |
+| Total | 0 | 0 | $0.00 |
+
+#### Conductor by phase (estimated: each turn placed by its timestamp)
+
+| phase | turns | $ |
+| --- | ---: | ---: |
+| between | 35 | 2.83 |
+| plan | 5 | 0.27 |
+| push | 1 | 0.05 |
+| preflight | 2 | 0.04 |
+| develop-test-quality | 1 | 0.03 |
+
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
+
+#### By phase
+
+| phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| plan | 1 | 1 | 0 | 0 | 9 | 7 | 1 | 2 | 830 | 5987 | 28307 | 0.08 |
+| red | 5 | 2 | 0 | 0 | 261 | 57 | 25 | 48 | 8695 | 394265 | 73059 | 0.31 |
+| green | 6 | 2 | 1 | 0 | 267 | 91 | 50 | 84 | 12268 | 724795 | 83569 | 0.54 |
+| refactor | 2 | 0 | 0 | 0 | 10 | 4 | 4 | 8 | 447 | 46465 | 24685 | 0.07 |
+| diff | 5 | 1 | 1 | 0 | 168 | 38 | 17 | 32 | 4832 | 220557 | 54571 | 0.27 |
+| test-quality | 1 | 0 | 0 | 0 | 8 | 6 | 2 | 4 | 747 | 20199 | 12833 | 0.04 |
+| branch | 1 | 0 | 1 | 0 | 137 | 12 | 6 | 12 | 1144 | 100002 | 15507 | 0.06 |
+
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+
+#### By model
+
+| role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| verifier | claude-sonnet-5-5 | 10 | 6 | 3 | 0 | 391 | 77 | 39 | 76 | 9971 | 549283 | 122350 | 0.46 |
+| developer | claude-sonnet-5-5 | 7 | 0 | 0 | 0 | 171 | 65 | 28 | 54 | 9388 | 429417 | 101806 | 0.39 |
+| developer | claude-opus-5-5 | 4 | 0 | 0 | 0 | 298 | 73 | 38 | 60 | 9604 | 533570 | 68375 | 0.52 |
+
+#### Revise-green, by model
+
+| model | leaves | PASS | REJECT |
+| --- | ---: | ---: | ---: |
+| claude-opus-5-5 | 1 | 1 | 0 |
+
+#### Rework and waste, by phase
+
+| phase | rework wall s | rework $ | waste wall s | waste $ |
+| --- | ---: | ---: | ---: | ---: |
+| plan | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 29 | 0.06 |
+| green | 181 | 0.42 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
+| diff | 168 | 0.27 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
+
+#### By step
+
+| step | attempts | PASS | REJECT | kills | retries | no-verdict | API s | turns | input | output | cache read | cache creation | $ | wall s | revise | refactor | stopped | crossed at | split | kind |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
+| Run from a linked run worktree whose own `.tdd/` holds no `issue-<n>-branch-base` record, `fails-at-base.sh <n> '<case-id>'` reads the main working tree's `.tdd/issue-<n>-branch-base` record and answers (exit 0 for a case failing at that base) instead of refusing with exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, driving the real script, git worktree and one-test-file command in a throwaway repository (the existing cases already pin the record read from the cwd's own tree and the refusal when no tree holds it) | 5 | 2 | 0 | 0 | 0 | 0 | 44 | 23 | 46 | 6293 | 340418 | 65540 | 0.26 | 455 | unknown | 0/5 | nothing-left |  |  | full |
+| When the repository's CLAUDE.md carries a `veri: setup: <cmd>` line, `fails-at-base.sh` runs that command in its scratch worktree root before running the case, so a case whose one-test-file run needs what setup makes (a file the setup command writes into the worktree) gets its answer (exit 0 or 1) instead of ending 127 and exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, real script, git worktree and commands in a throwaway repository (the existing cases, whose CLAUDE.md has no setup line, already pin the run with no setup) | 7 | 2 | 1 | 0 | 0 | 0 | 96 | 51 | 84 | 13401 | 745591 | 100985 | 0.59 | 454 | 1/2 | 0/5 | nothing-left |  |  | full |
+| The `fails-at-base.sh` entry in `skills/tdd/SCRIPTS.md` states that the branch-base record is read from the main working tree when the run worktree holds none, and that the scratch worktree runs the `veri: setup:` line before the case; no other entry changes ⟦diff-checked⟧ | 6 | 1 | 1 | 0 | 0 | 0 | 44 | 19 | 36 | 5579 | 240756 | 67404 | 0.31 | -11530 | 1/2 | unknown | unknown |  |  | full |
+| fix what verify-branch rejected: UNPINNED: a `veri: setup:` command ending non-zero makes `fails-at-base.sh` exit 2 with the stderr line "the setup command ended with N". The `run_setup` refusal is new and `SCRIPTS.md` documents it, but neither new case reaches it. ⟦branch-repair⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 12 | 5 | 10 | 1716 | 79516 | 14788 | 0.06 | unknown | unknown | unknown | unknown |  |  | full |
+
+The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
+
+#### By refactor pass
+
+| step | pass | refactor | stopped | verdict | revise | wall s | $ |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| Run from a linked run worktree whose own `.tdd/` holds no `issue-<n>-branch-base` record, `fails-at-base.sh <n> '<case-id>'` reads the main working tree's `.tdd/issue-<n>-branch-base` record and answers (exit 0 for a case failing at that base) instead of refusing with exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, driving the real script, git worktree and one-test-file command in a throwaway repository (the existing cases already pin the record read from the cwd's own tree and the refusal when no tree holds it) | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.03 |
+| When the repository's CLAUDE.md carries a `veri: setup: <cmd>` line, `fails-at-base.sh` runs that command in its scratch worktree root before running the case, so a case whose one-test-file run needs what setup makes (a file the setup command writes into the worktree) gets its answer (exit 0 or 1) instead of ending 127 and exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, real script, git worktree and commands in a throwaway repository (the existing cases, whose CLAUDE.md has no setup line, already pin the run with no setup) | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.04 |
+
+#### Structural pass
+
+Stopped: nothing-structural
+
+#### Refactor totals
+
+| step | passes | transforms | landed nothing | stopped |
+| --- | ---: | ---: | ---: | --- |
+| Run from a linked run worktree whose own `.tdd/` holds no `issue-<n>-branch-base` record, `fails-at-base.sh <n> '<case-id>'` reads the main working tree's `.tdd/issue-<n>-branch-base` record and answers (exit 0 for a case failing at that base) instead of refusing with exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, driving the real script, git worktree and one-test-file command in a throwaway repository (the existing cases already pin the record read from the cwd's own tree and the refusal when no tree holds it) | 1 | 0 | 1 | nothing-left 1 |
+| When the repository's CLAUDE.md carries a `veri: setup: <cmd>` line, `fails-at-base.sh` runs that command in its scratch worktree root before running the case, so a case whose one-test-file run needs what setup makes (a file the setup command writes into the worktree) gets its answer (exit 0 or 1) instead of ending 127 and exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, real script, git worktree and commands in a throwaway repository (the existing cases, whose CLAUDE.md has no setup line, already pin the run with no setup) | 1 | 0 | 1 | nothing-left 1 |
+| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
+
+#### Test-command seconds, by tier
+
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 43 | 10 | 9 | 0 | 10 | 9 | 9 | 9 | 8 | 8 | 0 | 23 | 23 | 13 |
+| fast | 39 | 41 | 0 | 39 | 39 | 35 | 36 | 0 | 35 | 33 | 34 | 0 |  |  |  |
+| target | 3 | 4 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Stages
+
+| stage | runs | ok | failed | no answer | nothing | unended | wall s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 269 |
+| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 47 |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 35 |
+| push | 8 | 8 | 0 | 0 | 0 | 0 | 15 |
+| draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| rebase | 3 | 1 | 0 | 0 | 2 | 0 | 4 |
+| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 51 |
+
+#### Total
+
+| run | turns | input | output | cache read | cache creation | $ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| total | 118 | 216 | 35489 | 2671924 | 385914 | 4.60 (estimate) |
+
+Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
+
+#### Green rejects
+
+| step | attempt | route | check | reason |
+| --- | ---: | --- | ---: | --- |
+| When the repository's CLAUDE.md carries a `veri: setup: <cmd>` line, `fails-at-base.sh` runs that command in its scratch worktree root before running the case, so a case whose one-test-file run needs what setup makes (a file the setup command writes into the worktree) gets its answer (exit 0 or 1) instead of ending 127 and exit 2 — one medium case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py` marked `process`, real script, git worktree and commands in a throwaway repository (the existing cases, whose CLAUDE.md has no setup line, already pin the run with no setup) | 1 | revise |  | The target test passes (9 passed), but `discarded-exit.sh` exits 1 on `skills/tdd/scripts/veri/fails_at_base.py:54`, where `run_setup` ignores the setup command's return code. The spec doesn't say a setup failure is ignored. |
+
+Green rejects by route: revise 1
+Green rejects by check: unnamed 1
+
+#### Launch cost, by role
+
+| role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
+| --- | --- | ---: | ---: | ---: | ---: |
+| verifier | claude-sonnet-5-5 | 9 | 88354 | 62684 | 18 |
+| developer | claude-sonnet-5-5 | 9 | 88071 | 53883 | 18 |
+| developer | claude-opus-5-5 | 2 | 24152 | 5938 | 4 |
