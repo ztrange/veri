@@ -107,10 +107,19 @@ def test_rerecord_refactored_whose_closing_check_earlier_exits_1_leaves_every_fr
 
 def test_rerecord_refactored_whose_closing_check_earlier_exits_2_leaves_every_frozen_record_byte_identical_4554(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    green = _tidied_and_stale(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
+    suite, step = tmp_path / JS_SUITE, STEPS[1]
+    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
+    suite.write_text("it('one', () => {\n  const x = 1;\n  expect(x).toBe(1);\n});\n")
+    repo.add(JS_SUITE)
+    run_cli(tests_frozen, ["record", "--step", step, JS_SUITE], cwd=tmp_path)
+    repo.commit("A red", all=True)
+    _ledger(tmp_path, A="done")
+    green = repo.commit("A green", all=True)
+    suite.write_text("it('one', () => {\n  const x = 1;\n  expect(x).toBe(1);\n")
+    repo.commit("A refactor", all=True)
+    (tmp_path / VERDICT).write_text("0")
     records = _records(tmp_path)
     before = [r.read_bytes() for r in records]
-    monkeypatch.setattr(tests_frozen, "_check_earlier", lambda *args, **kwargs: 2)
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
@@ -740,24 +749,6 @@ def test_rerecord_refactored_exits_1_naming_a_case_whose_assertion_line_the_refa
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[0]
 
     assert (code, _skip_lines(err, "test_suite.py test_one"), checked) == (1, 1, 1), err
-
-
-def test_rerecord_refactored_exits_2_not_1_when_check_earlier_cannot_obtain_an_answer_after_the_re_record_3051(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    suite, step = tmp_path / ROOT_SUITE, STEPS[1]
-    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
-    suite.write_text("\n\n".join([CASE % ("base", 0), BODY % ("one", 1)]))
-    run_cli(tests_frozen, ["record", "--step", step, ROOT_SUITE], cwd=tmp_path)
-    repo.commit("A red", all=True)
-    _ledger(tmp_path, A="done")
-    green = repo.commit("A green", all=True)
-    suite.write_text(suite.read_text().replace("x = 1\n", "x = 2 - 1\n"))
-    repo.commit("A refactor", all=True)
-    (tmp_path / VERDICT).write_text("0")
-    monkeypatch.setattr(tests_frozen, "_check_earlier", lambda ledger, step, exempt=(), sanctioned=(): 2)
-    monkeypatch.chdir(tmp_path)
-
-    assert tests_frozen.rerecord_refactored(PLAN_LEDGER, green, tests_frozen._check_earlier) == 2
 
 
 def _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
