@@ -9,11 +9,11 @@ from veri import merge_lock
 PS = "ps -o lstart="
 
 
-def _take_via_main(root, monkeypatch, fake_processes, pid, sleep):
+def _take_via_main(root, monkeypatch, fake_processes, pid, sleep, poll="0"):
     """`merge_lock.main(["take", "--pid", pid])` in a repository whose git dir is <root>/.git, ps reporting "t"."""
     fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{root}/.git\n", "")})
     monkeypatch.chdir(root)
-    monkeypatch.setenv("VERI_MERGE_LOCK_POLL", "0")
+    monkeypatch.setenv("VERI_MERGE_LOCK_POLL", poll)
     monkeypatch.setattr(merge_lock.time, "sleep", sleep)
     return merge_lock.main(["take", "--pid", str(pid)])
 
@@ -144,12 +144,15 @@ def test_3027_take_whose_own_pid_dies_after_three_polls_of_a_live_holder_exits_2
     assert (code, str(mine) in capsys.readouterr().err, (lock / "holder").read_text()) == (2, True, f"{me} h t\n")
 
 
-def test_the_poll_wait_reads_an_empty_veri_merge_lock_poll_as_empty_and_fails_not_as_the_default_30(monkeypatch):
-    monkeypatch.setattr(merge_lock.time, "sleep", lambda seconds: pytest.fail("slept %r" % seconds))
-    monkeypatch.setenv("VERI_MERGE_LOCK_POLL", "")
+def test_the_poll_wait_reads_an_empty_veri_merge_lock_poll_as_empty_and_fails_not_as_the_default_30(
+        tmp_path, monkeypatch, fake_processes):
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    (lock / "holder").write_text(f"{os.getpid()} h t\n")
 
     with pytest.raises(ValueError):
-        merge_lock._poll_wait()
+        _take_via_main(tmp_path, monkeypatch, fake_processes, os.getpid(),
+                       lambda seconds: pytest.fail("slept %r" % seconds), poll="")
 
 
 class _StillPolling(Exception):
@@ -157,9 +160,8 @@ class _StillPolling(Exception):
 
 
 def test_3995_take_on_a_lock_held_past_veri_merge_lock_wait_exits_2_naming_the_holder_and_the_limit_with_the_lock_in_place(
-        tmp_path, monkeypatch, capsys):
+        tmp_path, monkeypatch, capsys, fake_processes):
     me = os.getpid()
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
     monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "100")
     now = [1000.0]
     polls = []
@@ -170,13 +172,12 @@ def test_3995_take_on_a_lock_held_past_veri_merge_lock_wait_exits_2_naming_the_h
             raise _StillPolling
         now[0] += 30
 
-    monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
     monkeypatch.setattr(merge_lock, "_clock", lambda: now[0])
-    lock = tmp_path / "tdd" / "merge.lock"
+    lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
     (lock / "holder").write_text(f"{me} h t\n")
     try:
-        code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(me)])
+        code = _take_via_main(tmp_path, monkeypatch, fake_processes, me, sleep)
     except _StillPolling:
         code = "still polling"
     err = capsys.readouterr().err
@@ -185,9 +186,8 @@ def test_3995_take_on_a_lock_held_past_veri_merge_lock_wait_exits_2_naming_the_h
 
 
 def test_3995_take_with_veri_merge_lock_wait_0_gives_up_at_the_first_poll_that_finds_the_lock_held(
-        tmp_path, monkeypatch, capsys):
+        tmp_path, monkeypatch, capsys, fake_processes):
     me = os.getpid()
-    monkeypatch.setattr(merge_lock, "_start_time", lambda pid: "t")
     monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "0")
     monkeypatch.setattr(merge_lock, "_clock", lambda: 1000.0)
     polls = []
@@ -197,12 +197,11 @@ def test_3995_take_with_veri_merge_lock_wait_0_gives_up_at_the_first_poll_that_f
         if len(polls) > 3:
             raise _StillPolling
 
-    monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
-    lock = tmp_path / "tdd" / "merge.lock"
+    lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
     (lock / "holder").write_text(f"{me} h t\n")
     try:
-        code = merge_lock._take(str(lock), str(lock / "holder"), ["--pid", str(me)])
+        code = _take_via_main(tmp_path, monkeypatch, fake_processes, me, sleep)
     except _StillPolling:
         code = "still polling"
     assert (code, polls, (lock / "holder").read_text()) == (2, [], f"{me} h t\n")
