@@ -5,3 +5,4 @@
 - [x] Outside `skills/tdd/scripts/tests/` (and `.tdd/`) the branch's diff adds no line save import lines: production code is untouched ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] No top-level name or module under `skills/tdd/scripts/veri/` is deleted by the branch, so none is left named by code ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] No case is deleted from `skills/tdd/scripts/tests/py/unit/test_case_identity.py` (each rename-coupled case is rewritten through `as_recorded` or `moved_path`), so the PR body owes no deleted-case list ⟦diff-checked⟧ ⟦criterion 4⟧
+- [ ] fix the weak-assertion case `skills/tdd/scripts/tests/py/unit/test_case_identity.py::test_moved_path_finds_a_file_of_the_same_basename_in_another_directory_that_holds_the_recorded_case`: only one candidate file exists, so a moved_path that dropped the same-basename preference over other files would still pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
