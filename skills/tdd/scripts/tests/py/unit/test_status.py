@@ -595,7 +595,7 @@ def test_no_stack_section_nor_key_where_the_cwd_is_no_main_tree_though_its_claud
     monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: "")
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    (elsewhere / "CLAUDE.md").write_text("%s`stacky`\n" % status.stack_branch.MARKER)
+    (elsewhere / "CLAUDE.md").write_text("veri: stack branch: `stacky`\n")
     monkeypatch.chdir(elsewhere)
     fake_processes.answers({"": logs_answer({})})
 
