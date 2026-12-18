@@ -117,14 +117,17 @@ def test_main_remembers_at_its_start_the_runs_it_saw_live_when_it_reports_an_exi
     monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(watch_runs, "run_state", lambda issue: "done")
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
-    watch_runs._remember(["5"])
+    clock = iter([0, 10])
+    monkeypatch.setattr(watch_runs, "clock", lambda: next(clock))
+    monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
+    assert (watch_runs.main(["--max-wait", "1"]), capsys.readouterr().out) == (3, "timeout\n")
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["7"])
     assert (watch_runs.main([]), capsys.readouterr().out) == (0, "exited 5 done\n")
 
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: [])
-    code = watch_runs.main([])
+    after_exit = watch_runs.main([])
 
-    assert (code, capsys.readouterr().out) == (0, "exited 7 done\n")
+    assert (after_exit, capsys.readouterr().out) == (0, "exited 7 done\n")
 
 
 def test_main_with_target_prints_slot_free_with_the_first_solvable_issue_when_fewer_than_target_are_live(
