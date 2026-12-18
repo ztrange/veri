@@ -1,0 +1,7 @@
+# Plan for #5698 — PRD 052.3: prune test_pinned_scripts.py's rename-coupled cases
+
+- [ ] In `skills/tdd/scripts/tests/py/unit/test_pinned_scripts.py`, the three cases that call `pinned_scripts.take_bits` only to set up a mode (`test_remove_tree_refuses_a_symlinked_tree_leaving_the_modes_under_its_target_as_they_were_3963`, `test_remove_tree_removes_a_tree_holding_a_directory_set_to_mode_000_3963`, `test_copy_writable_raises_on_a_directory_it_cannot_list_rather_than_leave_the_copy_incomplete_3963`) set that mode with `os.chmod` instead, keeping each case's name, the mode it sets and its assertions; no production change, no case deleted or added ⟦diff-checked⟧ ⟦criterion 1⟧
+- [ ] In `skills/tdd/scripts/tests/py/unit/test_pinned_scripts.py`, `test_snapshot_digest_changes_with_a_files_executable_bit_3964` flips the executable bit with `os.chmod` instead of `pinned_scripts.change_mode`, keeping its name, both parameters and its assertion, so the file no longer names `change_mode` or `take_bits`; no production change, no case deleted or added ⟦diff-checked⟧ ⟦criterion 1⟧
+- [ ] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff adds no line save an import line ⟦diff-checked⟧ ⟦criterion 2⟧
+- [ ] No top-level name or module the branch deletes from `skills/tdd/scripts/veri/*.py` is still named by code ⟦diff-checked⟧ ⟦criterion 3⟧
+- [ ] No case is deleted from `skills/tdd/scripts/tests/py/unit/test_pinned_scripts.py`, so no deleted case owes a named entry-point case or deleted production code in the PR body ⟦diff-checked⟧ ⟦criterion 4⟧
