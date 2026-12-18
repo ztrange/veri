@@ -592,7 +592,7 @@ STRANGER = {"author_association": "NONE", "user": {"login": "someone"}}
 def test_issue_4100_the_sixth_field_says_question_while_the_newest_parks_question_has_no_trusted_answer(
         monkeypatch, parked_issues, run_cli, comments, sixth):
     listing = [{"number": 42, "title": "An issue"}]
-    monkeypatch.setattr(parked_issues.github, "_trusting_login", lambda: "veri-operator")
+    monkeypatch.setattr(parked_issues.github, "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list",
                         lambda path, *args: json.dumps(comments if "/comments" in path else listing))
 
