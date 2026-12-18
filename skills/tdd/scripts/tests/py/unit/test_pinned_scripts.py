@@ -51,9 +51,17 @@ def test_snapshot_digest_changes_with_one_files_content_and_with_the_marker_3964
     assert (marker_only == before, edited == marker_only, "scripts/status.sh" in dict(before)) == (False, False, True)
 
 
+def set_mode_through_descriptor(path, bits):
+    handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        os.fchmod(handle, os.fstat(handle).st_mode & 0o7777 & ~bits)
+    finally:
+        os.close(handle)
+
+
 def test_remove_tree_refuses_a_symlinked_tree_leaving_the_modes_under_its_target_as_they_were_3963(tmp_path):
     outside = skill_tree(tmp_path / "outside")
-    pinned_scripts.take_bits(str(outside / "scripts"), 0o222)
+    set_mode_through_descriptor(outside / "scripts", 0o222)
     before = (outside / "scripts").stat().st_mode
     link = tmp_path / "pinned-scripts"
     link.symlink_to(outside)
@@ -193,7 +201,7 @@ def test_remove_tree_removes_a_tree_holding_a_directory_set_to_mode_000_3963(tmp
     (tree / "scripts" / "locked").mkdir()
     (tree / "scripts" / "locked" / "inside.sh").write_text("echo in\n")
     pinned_scripts.make_read_only(str(tree))
-    pinned_scripts.take_bits(str(tree / "scripts" / "locked"), 0o777)
+    set_mode_through_descriptor(tree / "scripts" / "locked", 0o777)
 
     pinned_scripts.remove_tree(str(tree))
 
@@ -204,7 +212,7 @@ def test_remove_tree_removes_a_tree_holding_a_directory_set_to_mode_000_3963(tmp
 def test_copy_writable_raises_on_a_directory_it_cannot_list_rather_than_leave_the_copy_incomplete_3963(tmp_path):
     tree = skill_tree(tmp_path / "veri-snapshot-x")
     (tree / "scripts" / "locked").mkdir()
-    pinned_scripts.take_bits(str(tree / "scripts" / "locked"), 0o777)
+    set_mode_through_descriptor(tree / "scripts" / "locked", 0o777)
 
     with pytest.raises(OSError):
         pinned_scripts.copy_writable(str(tree / "scripts"), str(tmp_path / "pinned-scripts"))
