@@ -121,3 +121,20 @@ def test_5382_a_case_run_that_exits_127_exits_2_naming_the_exit_code_and_is_not_
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert (result.returncode, "127" in result.stderr, git(repo, "worktree", "list")) == (2, True, before), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5778_run_from_a_linked_worktree_it_reads_the_main_trees_branch_base_record(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"calc.py": "def old():\n    return 1\n\n\ndef new():\n    return 2\n",
+                               "tests/test_new.py": "import calc\nassert calc.new() == 2\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    run_wt = tmp_path / "run-wt"
+    git(repo, "worktree", "add", "--detach", str(run_wt), "HEAD")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_new.py"], cwd=run_wt,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
