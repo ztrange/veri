@@ -150,7 +150,7 @@ def test_five_modules_resolve_the_symlinked_scripts_directory_to_its_target(tmp_
                       "leaf_timeout": True, "preserve_attempt": True, "stop_run": True}
 
 
-def test_launch_floor_and_suite_reported_derive_their_paths_under_the_symlinked_scripts_directory(tmp_path):
+def test_launch_floor_and_suite_reported_derive_their_paths_under_the_symlinked_scripts_directory(tmp_path, run_cli):
     farm = tmp_path.resolve() / "farm"
     (farm / "scripts" / "veri").mkdir(parents=True)
     (farm / "scripts" / "lib").mkdir()
@@ -163,5 +163,8 @@ def test_launch_floor_and_suite_reported_derive_their_paths_under_the_symlinked_
         spec = importlib.util.spec_from_file_location(f"symlinked_{module}", farm / "scripts" / "veri" / f"{module}.py")
         loaded[module] = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(loaded[module])
-    assert (loaded["launch_floor"].python_floor(), loaded["suite_reported"]._exempt_keys("probe")) == (
-        "9.9", [["PROBE:"]])
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".tdd" / "probe.out").write_text("PROBE: ok\n")
+    code, _, _ = run_cli(loaded["suite_reported"], ["probe"], cwd=work)
+    assert (loaded["launch_floor"].python_floor(), code) == ("9.9", 0)
