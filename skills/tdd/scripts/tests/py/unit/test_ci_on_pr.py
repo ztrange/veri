@@ -130,3 +130,14 @@ def test_issue_5785_declared_raises_a_value_error_naming_the_settings_file_for_a
 
     with pytest.raises(ValueError, match="settings.json"):
         ci_on_pr.declared(str(tmp_path))
+
+
+def test_issue_5785_declared_raises_a_value_error_naming_the_settings_file_when_it_is_not_valid_json(
+        tmp_path, monkeypatch, ci_on_pr):
+    (tmp_path / "CLAUDE.md").write_text("# notes\n")
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text('{"env": ')
+    monkeypatch.delenv("VERI_CI_ON_PR", raising=False)
+
+    with pytest.raises(ValueError, match="settings.json"):
+        ci_on_pr.declared(str(tmp_path))
