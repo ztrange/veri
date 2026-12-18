@@ -18,16 +18,15 @@ COMMIT = "1" * 40
 SKILL = {"SKILL.md": "# skill\n", "scripts/status.sh": "echo status\n"}
 
 
-def fake_registered_worktree(monkeypatch):
+def fake_registered_worktree(monkeypatch, run_conductor):
     """git's `rev-parse --show-toplevel` in a run worktree answers that worktree's real path."""
-    faked = subprocess.run
+    faked = run_conductor.git
 
-    def run(args, *a, **kwargs):
-        args = list(args)
-        if args[:1] == ["git"] and args[3:] == ["rev-parse", "--show-toplevel"]:
-            return subprocess.CompletedProcess(args, 0, os.path.realpath(args[2]) + "\n", "")
-        return faked(args, *a, **kwargs)
-    monkeypatch.setattr(subprocess, "run", run)
+    def git(base, *args, **kwargs):
+        if args == ("rev-parse", "--show-toplevel"):
+            return subprocess.CompletedProcess(args, 0, os.path.realpath(base) + "\n", "")
+        return faked(base, *args, **kwargs)
+    monkeypatch.setattr(run_conductor, "git", git)
 
 
 def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKILL, registered=False):
@@ -40,9 +39,9 @@ def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKIL
     monkeypatch.chdir(tmp_path)
     calls = fake_pin(monkeypatch, COMMIT, {COMMIT + "^{commit}"})
     fake_snapshot(monkeypatch, calls, 0, 0, files=files)
-    if registered:
-        fake_registered_worktree(monkeypatch)
     run_conductor = importlib.import_module("veri.run_conductor")
+    if registered:
+        fake_registered_worktree(monkeypatch, run_conductor)
     monkeypatch.setattr(run_conductor, "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
     code = run_conductor.main([issue])
     capfdbinary.readouterr()
