@@ -1,5 +1,8 @@
 """A signal reaching the supervisor while a leaf launches is held until the leaf exists; one after a launch that
 failed is not (#3771, #4303)."""
+import os
+import subprocess
+
 import pytest
 from veri import supervise
 
@@ -7,18 +10,12 @@ from veri import supervise
 def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(tmp_path, monkeypatch, fake_processes):
     import signal
 
-    monkeypatch.setattr(supervise, "now", lambda: "1000")
-    monkeypatch.setattr(supervise, "awake_seconds", lambda: 1000.0)
-    killed = []
-    monkeypatch.setattr(supervise.os, "killpg", lambda group, sig: killed.append((group, sig)))
-
-    class Exited(BaseException):
-        pass
-
-    def fake_exit(code):
-        raise Exited(code)
-
-    monkeypatch.setattr(supervise.os, "_exit", fake_exit)
+    monkeypatch.chdir(tmp_path)
+    for key in [k for k in os.environ if k.startswith("VERI_")]:
+        monkeypatch.delenv(key)
+    monkeypatch.setenv("VERI_TIMEOUT", "900")
+    monkeypatch.setattr(supervise, "captured", lambda *args: subprocess.CompletedProcess(list(args), 128, "", ""))
+    killed = trapped_exits(monkeypatch)
     killed_during_launch = []
 
     def launching(_line, **_kwargs):
@@ -28,15 +25,10 @@ def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(t
         return 0, "", ""
 
     launched = fake_processes.answers({"": launching, "ps": (0, "", ""), "pgrep": (0, "", "")})
-    exitfile = tmp_path / "exit"
-    holder = supervise.LeafHolder()
     saved = {sig: signal.getsignal(sig) for sig in supervise.TRAPPED}
     try:
-        supervise.trap(holder, str(exitfile), 1, set())
         with pytest.raises(Exited) as raised:
-            supervise.attempt_once(holder, "exp-leaf", ["true"], str(tmp_path / "log"), str(tmp_path / "rc"),
-                                   {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}, None,
-                                   (False, 1, 1, 1, 1, None))
+            supervise.main(["develop-x", "true"])
     finally:
         for sig, handler in saved.items():
             signal.signal(sig, handler)
@@ -46,7 +38,7 @@ def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(t
     assert killed and {group for group, _sig in killed} == {launched.popens[0].pid}
     assert killed[0] == (launched.popens[0].pid, signal.SIGTERM)
     assert raised.value.args == (2,)
-    assert exitfile.read_text().strip() == "2"
+    assert (tmp_path / ".tdd" / "develop-x.exit").read_text().strip() == "2"
 
 
 class Exited(BaseException):
