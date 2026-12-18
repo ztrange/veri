@@ -1344,6 +1344,18 @@ def test_comment_sh_posts_every_heading_of_the_green_refactor_and_revised_kinds_
         for phase in ("green", "refactor"):
             (tdd / f"verdict-{phase}.exit").write_text((verdict or "0") + "\n")
         assert run_cli(comment, ["7", *argv], cwd=tmp_path)[0] == 0
+    assert posted == [
+        "### 🟢 Green\n\nImplementation: src/widget.py\n\nSuite: GREEN 42 passed\n",
+        "### 🔎 verify-green — PASS\n\nfine\n",
+        "### 🔎 verify-green — REJECT\n\nfine\n",
+        posted[3],
+        "### 🔎 verify-refactor — PASS\n\nfine\n",
+        "### 🔎 verify-refactor — REJECT\n\nfine\n",
+        "### 🔎 verify-refactor — SKIPPED (nothing landed)",
+        "### 🔎 verify-green (revised) — PASS\n\nfine\n",
+    ]
+    assert posted[3].startswith("### 🛠️ Refactor\n\n")
+    assert "extracted spin_once" in posted[3]
 
 
 def test_plan_posts_the_plan_heading_listing_every_ledger_step_and_the_detected_test_command_and_appends_a_comment_event(
