@@ -188,8 +188,7 @@ def test_adopt_reclaims_only_urls_whose_claimer_is_dead_or_is_the_caller_from_be
     world = Fake(live={("20", "start-20"), ("30", "start-30")})
 
     assert outage.adopt(str(tmp_path), 30, world) == (0, [U % 1, U % 3])
-    assert outage.merging_of(str(tmp_path)) == [(U % 1, "30", "start-30"), (U % 2, "20", "start-20"),
-                                                 (U % 3, "30", "start-30")]
+    assert text(tmp_path, outage.MERGING) == "%s\t30\tstart-30\n%s\t20\tstart-20\n%s\t30\tstart-30\n" % (U % 1, U % 2, U % 3)
     assert outage.adopt(str(tmp_path), 40, world) == (3, [])
 
 
@@ -306,7 +305,7 @@ def test_take_drops_a_held_url_already_merging_so_a_crash_left_in_both_lists_is_
 
     assert [line for line in shown if line.split()[1:2] == [U % 1]] == ["merging %s orphan" % (U % 1)]
     assert taken == (0, [U % 10])
-    assert [e[0] for e in outage.merging_of(str(tmp_path))] == [U % 1, U % 10]
+    assert [line.split()[1] for line in outage.status(str(tmp_path), world)[1] if line.startswith("merging ")] == [U % 1, U % 10]
     assert outage.held(outage.lines_of(str(tmp_path / outage.FILE))) == []
 
 
