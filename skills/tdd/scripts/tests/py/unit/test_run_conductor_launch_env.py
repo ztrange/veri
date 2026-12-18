@@ -17,7 +17,14 @@ def fake_the_boundaries(run_conductor, tmp_path, monkeypatch):
 def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_holding_veri_step_growth_18(tmp_path, monkeypatch):
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setenv("VERI_STEP_GROWTH", "18")
-    fake_the_boundaries(run_conductor, tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "SKILL.md").write_text("skill\n")
+    for module, name, fake in (
+            (importlib.import_module("event"), "toplevel", lambda: str(tmp_path)),
+            (importlib.import_module("event"), "state_labels", lambda event, issue: None),
+            (importlib.import_module("github"), "gh_issue_view", lambda issue, field: ""),
+            (subprocess, "run", lambda argv, **kw: types.SimpleNamespace(returncode=0, stdout="", stderr=""))):
+        monkeypatch.setattr(module, name, fake)
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
