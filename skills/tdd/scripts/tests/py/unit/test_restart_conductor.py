@@ -1307,56 +1307,46 @@ def test_3633_a_missing_pid_file_while_a_run_conductor_process_for_the_run_is_li
     assert calls == [("stop", "at-ledger", "7")]
 
 
-def test_3712_cleaning_up_an_unstopped_exit_removes_restart_pending_when_the_run_has_no_stop_file(tmp_path, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    monkeypatch.chdir(tmp_path)
+def _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, stop_text, on_sleep=lambda n, stop: None):
+    """Watches run 7 over the threshold, the conductor then exiting with the run not stopped; the faked stop_run
+    writes `stop_text` (none: no stop file) as the stop file."""
     run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
-    run_tdd.mkdir(parents=True)
-    (run_tdd / "restart-pending").write_text("123")
+    stop = run_tdd / "stop"
+    restart_conductor, launches = _growth_stop_setup(tmp_path, monkeypatch, [True, True], lambda n: on_sleep(n, stop))
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "running", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: stop.write_text(stop_text) if stop_text is not None else None, raising=False)
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+    return code, out, launches, run_tdd
 
-    restart_conductor._clean_up_unstopped_exit("7", None)
+
+def test_3712_cleaning_up_an_unstopped_exit_removes_restart_pending_when_the_run_has_no_stop_file(tmp_path, run_cli, monkeypatch):
+    code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, None)
 
     assert ((run_tdd / "restart-pending").exists(), (run_tdd / "stop").exists()) == (False, False)
 
 
-def test_3712_cleaning_up_an_unstopped_exit_removes_the_stop_file_the_watcher_itself_wrote(tmp_path, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    monkeypatch.chdir(tmp_path)
-    run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
-    run_tdd.mkdir(parents=True)
-    (run_tdd / "restart-pending").write_text("123")
-    (run_tdd / "stop").write_text("at-ledger")
-    mark = restart_conductor._stop_mark("7")
-
-    restart_conductor._clean_up_unstopped_exit("7", mark)
+def test_3712_cleaning_up_an_unstopped_exit_removes_the_stop_file_the_watcher_itself_wrote(tmp_path, run_cli, monkeypatch):
+    code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, "at-ledger")
 
     assert ((run_tdd / "restart-pending").exists(), (run_tdd / "stop").exists()) == (False, False)
 
 
-def test_3712_cleaning_up_an_unstopped_exit_leaves_a_foreign_stop_file_in_place_with_its_content_unchanged(tmp_path, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    monkeypatch.chdir(tmp_path)
-    run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
-    run_tdd.mkdir(parents=True)
-    (run_tdd / "restart-pending").write_text("123")
-    (run_tdd / "stop").write_text("now")
-    mark = restart_conductor._stop_mark("7") - 1_000_000_000
+def test_3712_cleaning_up_an_unstopped_exit_leaves_a_foreign_stop_file_in_place_with_its_content_unchanged(tmp_path, run_cli, monkeypatch):
+    def on_sleep(n, stop):
+        if n == 1:
+            stop.write_text("now")
+            before = stop.stat().st_mtime_ns
+            os.utime(stop, ns=(before + 1_000_000_000, before + 1_000_000_000))
 
-    restart_conductor._clean_up_unstopped_exit("7", mark)
+    code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, "at-ledger", on_sleep)
 
     assert ((run_tdd / "restart-pending").exists(), (run_tdd / "stop").read_text() if (run_tdd / "stop").exists() else None) == (False, "now")
 
 
-def test_3712_cleaning_up_an_unstopped_exit_returns_without_raising_and_leaves_the_stop_file_absent_when_the_run_has_none(tmp_path, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    monkeypatch.chdir(tmp_path)
-    run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
-    run_tdd.mkdir(parents=True)
-    (run_tdd / "restart-pending").write_text("123")
+def test_3712_cleaning_up_an_unstopped_exit_returns_without_raising_and_leaves_the_stop_file_absent_when_the_run_has_none(tmp_path, run_cli, monkeypatch):
+    code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, None)
 
-    result = restart_conductor._clean_up_unstopped_exit("7", restart_conductor._stop_mark("7"))
-
-    assert (result, (run_tdd / "stop").exists()) == (None, False)
+    assert (code, out.splitlines()[-1:], launches, (run_tdd / "stop").exists()) == (0, ["restarts 7 0"], [], False)
 
 
 def _growth_stop_setup(tmp_path, monkeypatch, alive_script, on_sleep):
