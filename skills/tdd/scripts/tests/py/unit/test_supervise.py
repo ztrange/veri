@@ -229,25 +229,43 @@ def test_now_with_veri_wall_clock_unset_or_empty_returns_int_time_time_as_text_4
 
 
 def test_a_red_leafs_edit_to_the_pytest_leg_is_restored_with_a_production_file_restored_event_like_a_veri_module_in_veris_own_tree_4262(
-        monkeypatch, tmp_path, supervise, fake_processes):
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
     (tmp_path / "skills/tdd/scripts/tests/py").mkdir(parents=True)
     leg, module = "skills/tdd/scripts/tests/leg/pytest_leg.py", "skills/tdd/scripts/veri/full_run_lock.py"
     for path in (leg, module):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_bytes(b"before\n")
-    fake_processes.answers({"git ls-files -m -z": (0, f"{leg}\0{module}\0", "")})
+    fake_processes.answers({"git ls-files -m -z": (0, f"{leg}\0{module}\0", "")}, default=(0, "", ""))
     events = []
     monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: events.append(fields))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "drop_records", lambda *_args: None)
 
-    before = supervise.production_files()
-    for path in (leg, module):
-        (tmp_path / path).write_bytes(b"the red leaf's edit\n")
-    supervise.restore_production_files(before, "phase=develop-red", {}, "develop-red-1")
+    class Leaf:
+        pid = 4242
+
+        def poll(self):
+            for path in (leg, module):
+                (tmp_path / path).write_bytes(b"the red leaf's edit\n")
+            (tmp_path / ".tdd" / "develop-red.rc").write_text("0\n")
+            return 0
+
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+
+    run_cli(supervise, ["develop-red", "true"], cwd=tmp_path)
 
     assert [(tmp_path / path).read_bytes() for path in (leg, module)] == [b"before\n", b"before\n"]
-    assert events == [("production-file-restored", "name=develop-red-1", f"file={leg}"),
-                      ("production-file-restored", "name=develop-red-1", f"file={module}")]
+    assert [e for e in events if e[0] == "production-file-restored"] == [
+        ("production-file-restored", "name=develop-red", f"file={leg}"),
+        ("production-file-restored", "name=develop-red", f"file={module}")]
 
 
 def marker_judged(monkeypatch, supervise, marker, on_kill=lambda: None, started=None):
