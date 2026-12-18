@@ -229,35 +229,35 @@ def test_issue_4089_token_scopes_row_says_what_github_answered_when_gh_api_user_
 NOT_FOUND = (1,'{"message": "Not Found", "status": "404"}', "gh: Not Found (HTTP 404)\n")
 
 
-def test_issue_4089_the_label_row_for_veri_priority_label_is_ok_when_it_answers_and_fails_on_404_with_gh_label_create(ready_check, fake_processes, monkeypatch):
+def label_line(ready_check, run_cli, fake_processes, tmp_path, name, answer):
+    path = "gh api repos/{owner}/{repo}/labels/" + name.replace(" ", "%20").replace("/", "%2F")
+    _, lines = check(ready_check, run_cli, fake_processes, tmp_path, **{path: answer})
+    return next(line for line in lines if line.startswith(("ok    label %s" % name, "fail  label %s:" % name)))
+
+
+def test_issue_4089_the_label_row_for_veri_priority_label_is_ok_when_it_answers_and_fails_on_404_with_gh_label_create(ready_check, run_cli, fake_processes, tmp_path, monkeypatch):
     monkeypatch.setenv("VERI_PRIORITY_LABEL", "urgent")
-    fake_processes.answers({"gh api repos/{owner}/{repo}/labels/urgent": [(0, '{"name": "urgent"}', ""), NOT_FOUND]}, exact=True)
 
-    assert ready_check.priority_label_row() == ("label urgent", None)
-    assert ready_check.priority_label_row() == ("label urgent", "gh label create urgent")
-
-
-def test_issue_4089_the_label_bug_row_is_ok_when_it_answers_and_fails_on_404_with_gh_label_create_bug(ready_check, fake_processes):
-    fake_processes.answers({"gh api repos/{owner}/{repo}/labels/bug": [(0, '{"name": "bug"}', ""), NOT_FOUND]}, exact=True)
-
-    assert ready_check.bug_label_row() == ("label bug", None)
-    assert ready_check.bug_label_row() == ("label bug", "gh label create bug")
+    assert label_line(ready_check, run_cli, fake_processes, tmp_path, "urgent", (0, '{"name": "urgent"}', "")) == "ok    label urgent"
+    assert label_line(ready_check, run_cli, fake_processes, tmp_path, "urgent", NOT_FOUND) == "fail  label urgent: gh label create urgent"
 
 
-def test_issue_4089_a_label_row_whose_call_fails_other_than_404_says_no_answer_was_obtained_not_gh_label_create(ready_check, fake_processes):
-    fake_processes.answers({"gh api repos/{owner}/{repo}/labels/bug": (1, "", "gh: Bad Gateway (HTTP 502)\n")}, exact=True)
-
-    name, fix = ready_check.bug_label_row()
-
-    assert name == "label bug" and fix.startswith("no answer was obtained") and "gh label create" not in fix, fix
+def test_issue_4089_the_label_bug_row_is_ok_when_it_answers_and_fails_on_404_with_gh_label_create_bug(ready_check, run_cli, fake_processes, tmp_path):
+    assert label_line(ready_check, run_cli, fake_processes, tmp_path, "bug", (0, '{"name": "bug"}', "")) == "ok    label bug"
+    assert label_line(ready_check, run_cli, fake_processes, tmp_path, "bug", NOT_FOUND) == "fail  label bug: gh label create bug"
 
 
-def test_issue_4089_a_label_row_encodes_the_name_in_the_api_path_and_quotes_it_in_the_fix(ready_check, fake_processes, monkeypatch):
+def test_issue_4089_a_label_row_whose_call_fails_other_than_404_says_no_answer_was_obtained_not_gh_label_create(ready_check, run_cli, fake_processes, tmp_path):
+    line = label_line(ready_check, run_cli, fake_processes, tmp_path, "bug", (1, "", "gh: Bad Gateway (HTTP 502)\n"))
+
+    assert line.startswith("fail  label bug: no answer was obtained") and "gh label create" not in line, line
+
+
+def test_issue_4089_a_label_row_encodes_the_name_in_the_api_path_and_quotes_it_in_the_fix(ready_check, run_cli, fake_processes, tmp_path, monkeypatch):
     monkeypatch.setenv("VERI_PRIORITY_LABEL", "needs triage/a")
-    fake_processes.answers({"gh api repos/{owner}/{repo}/labels/needs%20triage%2Fa": [(0, "{}", ""), NOT_FOUND]}, exact=True)
 
-    assert ready_check.priority_label_row() == ("label needs triage/a", None)
-    assert ready_check.priority_label_row() == ("label needs triage/a", "gh label create 'needs triage/a'")
+    assert label_line(ready_check, run_cli, fake_processes, tmp_path, "needs triage/a", (0, "{}", "")) == "ok    label needs triage/a"
+    assert label_line(ready_check, run_cli, fake_processes, tmp_path, "needs triage/a", NOT_FOUND) == "fail  label needs triage/a: gh label create 'needs triage/a'"
 
 
 ACTIONS_RUNS = "gh api repos/{owner}/{repo}/actions/runs?per_page=1"
