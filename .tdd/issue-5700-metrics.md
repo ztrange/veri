@@ -1,16 +1,17 @@
 ### 📊 Metrics — issue 5700
 
-Wall time for the issue: 469 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 112 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 6 of 6 planned.
+Steps done: 7 of 7 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5825.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $3.62 over 54 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $5.34 over 81 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79633 tokens, largest 115757 tokens
 Conductor context: first turn 79634 tokens, largest 116137 tokens
-Conductor context: first turn 79634 tokens, largest 127469 tokens
+Conductor context: first turn 79634 tokens, largest 150750 tokens
+Conductor context: first turn 79633 tokens, largest 104658 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -52,25 +53,52 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 33 | $0.04 | 114240 |
 | 34 | $0.04 | 115346 |
 | 35 | $0.04 | 116137 |
-| 36 | $0.46 | 79634 |
-| 37 | $0.03 | 81512 |
-| 38 | $0.02 | 82450 |
+| 36 | $0.47 | 79634 |
+| 37 | $0.04 | 81512 |
+| 38 | $0.03 | 82450 |
 | 39 | $0.05 | 86454 |
-| 40 | $0.04 | 89778 |
-| 41 | $0.07 | 95909 |
+| 40 | $0.05 | 89778 |
+| 41 | $0.08 | 95909 |
 | 42 | $0.02 | 96082 |
-| 43 | $0.03 | 97338 |
+| 43 | $0.04 | 97338 |
 | 44 | $0.06 | 102146 |
-| 45 | $0.04 | 104069 |
-| 46 | $0.04 | 106728 |
+| 45 | $0.05 | 104069 |
+| 46 | $0.05 | 106728 |
 | 47 | $0.03 | 107804 |
-| 48 | $0.03 | 108775 |
-| 49 | $0.04 | 111570 |
-| 50 | $0.03 | 112713 |
-| 51 | $0.04 | 115417 |
-| 52 | $0.10 | 124908 |
-| 53 | $0.04 | 127166 |
+| 48 | $0.04 | 108775 |
+| 49 | $0.05 | 111570 |
+| 50 | $0.04 | 112713 |
+| 51 | $0.05 | 115417 |
+| 52 | $0.11 | 124908 |
+| 53 | $0.05 | 127166 |
 | 54 | $0.03 | 127469 |
+| 55 | $0.04 | 128454 |
+| 56 | $0.07 | 132568 |
+| 57 | $0.06 | 136763 |
+| 58 | $0.05 | 137926 |
+| 59 | $0.04 | 139396 |
+| 60 | $0.05 | 141191 |
+| 61 | $0.05 | 142701 |
+| 62 | $0.04 | 143510 |
+| 63 | $0.04 | 143687 |
+| 64 | $0.04 | 144439 |
+| 65 | $0.04 | 145040 |
+| 66 | $0.04 | 145617 |
+| 67 | $0.06 | 148804 |
+| 68 | $0.04 | 149367 |
+| 69 | $0.05 | 150046 |
+| 70 | $0.04 | 150750 |
+| 71 | $0.46 | 79633 |
+| 72 | $0.03 | 81511 |
+| 73 | $0.05 | 85603 |
+| 74 | $0.09 | 94625 |
+| 75 | $0.02 | 95064 |
+| 76 | $0.03 | 96224 |
+| 77 | $0.04 | 98711 |
+| 78 | $0.03 | 99946 |
+| 79 | $0.03 | 101107 |
+| 80 | $0.03 | 102419 |
+| 81 | $0.04 | 104658 |
 
 #### Conductor comments, by family
 
@@ -95,9 +123,10 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 52 | 3.53 |
+| between | 78 | 5.21 |
 | push | 1 | 0.05 |
 | rebase | 1 | 0.04 |
+| develop-green | 1 | 0.04 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -105,17 +134,20 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 2 | 2 | 0 | 0 | 16 | 14 | 3 | 6 | 1917 | 33779 | 51518 | 0.15 |
+| plan | 3 | 3 | 0 | 0 | 22 | 18 | 4 | 8 | 2537 | 39766 | 73808 | 0.21 |
 | diff | 12 | 6 | 0 | 0 | 768 | 123 | 63 | 114 | 17065 | 843158 | 138597 | 0.60 |
 | test-quality | 1 | 0 | 0 | 0 | 9 | 8 | 2 | 4 | 988 | 20938 | 12797 | 0.04 |
-| branch | 1 | 1 | 0 | 0 | 59 | 12 | 4 | 8 | 1523 | 49526 | 9607 | 0.04 |
+| branch | 2 | 2 | 0 | 0 | 126 | 21 | 10 | 20 | 2693 | 129138 | 19217 | 0.09 |
+| red | 2 | 1 | 0 | 0 | 90 | 21 | 8 | 16 | 2796 | 107537 | 30669 | 0.12 |
+| green | 2 | 1 | 0 | 0 | 148 | 31 | 19 | 28 | 4919 | 280559 | 34760 | 0.16 |
+| refactor | 1 | 0 | 0 | 0 | 5 | 3 | 3 | 6 | 292 | 42809 | 13788 | 0.04 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 9 | 9 | 0 | 0 | 356 | 69 | 28 | 54 | 8759 | 334898 | 122885 | 0.43 |
-| developer | claude-sonnet-5-5 | 7 | 0 | 0 | 0 | 496 | 88 | 44 | 78 | 12734 | 612503 | 89634 | 0.41 |
+| verifier | claude-sonnet-5-5 | 13 | 13 | 0 | 0 | 553 | 99 | 43 | 84 | 13022 | 530683 | 177808 | 0.63 |
+| developer | claude-sonnet-5-5 | 10 | 0 | 0 | 0 | 615 | 126 | 66 | 112 | 18268 | 933222 | 145828 | 0.64 |
 
 #### Rework and waste, by phase
 
@@ -125,6 +157,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | diff | 0 | 0.00 | 140 | 0.09 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 0 | 0.00 |
+| green | 0 | 0.00 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -136,8 +171,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | No top-level name or module the branch deletes from `skills/tdd/scripts/veri/*.py` is still named by code (the issue's criterion 3 check prints nothing) ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 20 | 10 | 18 | 2742 | 118523 | 20391 | 0.09 | unknown | n/a | n/a | n/a |  |  | full |
 | Every case the branch deletes from `skills/tdd/scripts/tests/py/unit/test_run_conductor_snapshot.py` is named in the PR body with the entry-point case pinning its behaviour or the production code deleted with it; a branch deleting no case owes no such list ⟦diff-checked⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 19 | 8 | 16 | 2284 | 91868 | 31063 | 0.11 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_run_conductor_snapshot.py::test_main_writes_the_digest_of_the_extracted_snapshot_to_the_main_trees_issue_snapshot_digest_file_3964: its expected digest text is computed with `pinned_scripts.digest_text`/`snapshot_digest`, the code under test, instead of a literal; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 20 | 34 | 5234 | 303613 | 29005 | 0.16 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py — FAILED test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_run_conductor_snapshot.py'] install their own fake on subprocess: use fake_processes.answers instead. FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it ⟦ci-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 55 | 30 | 50 | 8007 | 430905 | 79217 | 0.32 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
+
+#### By refactor pass
+
+| step | pass | refactor | stopped | verdict | revise | wall s | $ |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py — FAILED test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_run_conductor_snapshot.py'] install their own fake on subprocess: use fake_processes.answers instead. FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.04 |
 
 #### Structural pass
 
@@ -147,31 +189,36 @@ Stopped: nothing-structural
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
-| issue | 1 | ? | ? | nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py — FAILED test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_run_conductor_snapshot.py'] install their own fake on subprocess: use fake_processes.answers instead. FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 63 | 49 | 39 | 45 | 46 | 39 | 40 | 38 |
-| changed | 4 | 4 | 2 | 10 | 3 | 3 | 2 | 9 |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 63 | 49 | 39 | 45 | 46 | 39 | 40 | 38 | 40 | 42 |  |  |
+| changed | 4 | 4 | 2 | 10 | 3 | 3 | 2 | 9 | 9 | 9 | 6 | 7 |
+| target | 6 |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 339 |
-| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 126 |
+| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 490 |
+| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 181 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| push | 11 | 11 | 0 | 0 | 0 | 0 | 21 |
+| push | 15 | 15 | 0 | 0 | 0 | 0 | 27 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 4 | 2 | 0 | 0 | 2 | 0 | 10 |
+| rebase | 6 | 2 | 0 | 0 | 4 | 0 | 14 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 317 |
+| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 28 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 107 | 204 | 34287 | 4218033 | 399297 | 4.46 (estimate) |
+| total | 179 | 338 | 56083 | 8844456 | 638606 | 6.61 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -181,5 +228,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 9 | 111116 | 47896 | 18 |
-| developer | claude-sonnet-5-5 | 7 | 57777 | 41909 | 14 |
+| verifier | claude-sonnet-5-5 | 13 | 160404 | 71844 | 26 |
+| developer | claude-sonnet-5-5 | 10 | 96230 | 53883 | 20 |
