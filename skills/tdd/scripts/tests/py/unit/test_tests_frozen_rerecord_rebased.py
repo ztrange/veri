@@ -505,7 +505,7 @@ def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_helpers_digest_d
     run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
     (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
     body = "def test_config_5365():\n    check_5365(1)\n    assert f() == 1"
-    digest = tests_frozen._helper_digest(HELPED_5365 % 1, body)
+    digest = importlib.import_module("veri.case_identity").helper_digest(HELPED_5365 % 1, body)
     lines = record.read_text().splitlines(keepends=True)
     at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_5365")) + 1
     record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_5365\t%s\n" % (SUITE, digest)] + lines[at + 1:]))
@@ -531,7 +531,7 @@ def test_rerecord_rebased_re_records_the_helpers_line_and_exits_0_when_the_helpe
     run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
     (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
     body = "def test_config_5365():\n    check_5365(1)\n    assert f() == 1"
-    digest = tests_frozen._helper_digest(HELPED_5365 % 1, body)
+    digest = importlib.import_module("veri.case_identity").helper_digest(HELPED_5365 % 1, body)
     lines = record.read_text().splitlines(keepends=True)
     at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_5365")) + 1
     record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_5365\t%s\n" % (SUITE, digest)] + lines[at + 1:]))
@@ -634,7 +634,7 @@ def _helped(root, run_cli, tests_frozen, fed_commits, origin, recorded, branch, 
     (root / SUITE).write_text(recorded)
     run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=root)
     (record,) = (root / ".tdd").glob("tests-frozen-*.record")
-    digest = tests_frozen._helper_digest(recorded, "def test_config_5365():\n    check_5365(1)\n    assert f() == 1")
+    digest = importlib.import_module("veri.case_identity").helper_digest(recorded, "def test_config_5365():\n    check_5365(1)\n    assert f() == 1")
     lines = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers: ")]
     at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_5365")) + 1
     record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_5365\t%s\n" % (SUITE, digest)]
