@@ -177,53 +177,53 @@ def user_headers(scopes=None):
     return 0, "HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n%s\r\n{\"login\": \"o\"}" % scope_line, ""
 
 
-def test_issue_4089_token_scopes_row_is_ok_when_the_header_lists_repo_and_origin_is_not_https(ready_check, fake_processes):
-    fake_processes.answers({"gh api -i user": user_headers("gist, repo"), "git remote get-url --push origin": SSH_ORIGIN}, exact=True)
-
-    assert ready_check.token_scopes_row() == ("token scopes", None)
-
-
-def test_issue_4089_token_scopes_row_over_an_https_origin_fails_without_workflow_its_fix_refreshing_that_scope(ready_check, fake_processes):
-    fake_processes.answers({"gh api -i user": user_headers("repo"), "git remote get-url --push origin": HTTPS_ORIGIN}, exact=True)
-
-    assert ready_check.token_scopes_row() == ("token scopes", "gh auth refresh -s workflow")
+def token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **overrides):
+    _, lines = check(ready_check, run_cli, fake_processes, tmp_path, **overrides)
+    return next(line for line in lines if "token scopes" in line)
 
 
-def test_issue_4089_token_scopes_row_over_an_https_origin_lacking_both_scopes_names_each_in_its_fix(ready_check, fake_processes):
-    fake_processes.answers({"gh api -i user": user_headers("gist"), "git remote get-url --push origin": HTTPS_ORIGIN}, exact=True)
+def test_issue_4089_token_scopes_row_is_ok_when_the_header_lists_repo_and_origin_is_not_https(ready_check, run_cli, fake_processes, tmp_path):
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": user_headers("gist, repo"), "git remote get-url --push origin": SSH_ORIGIN})
 
-    assert ready_check.token_scopes_row() == ("token scopes", "gh auth refresh -s repo,workflow")
-
-
-def test_issue_4089_token_scopes_row_reads_https_from_origins_push_url_not_its_fetch_url(ready_check, fake_processes):
-    fake_processes.answers({"gh api -i user": user_headers("repo"), "git remote get-url --push origin": HTTPS_ORIGIN,
-                            "git remote get-url origin": SSH_ORIGIN}, exact=True)
-
-    assert ready_check.token_scopes_row() == ("token scopes", "gh auth refresh -s workflow")
+    assert line == "ok    token scopes"
 
 
-def test_issue_4089_token_scopes_row_with_no_x_oauth_scopes_header_reads_not_verifiable(ready_check, fake_processes):
-    fake_processes.answers({"gh api -i user": user_headers(None), "git remote get-url --push origin": SSH_ORIGIN}, exact=True)
+def test_issue_4089_token_scopes_row_over_an_https_origin_fails_without_workflow_its_fix_refreshing_that_scope(ready_check, run_cli, fake_processes, tmp_path):
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": user_headers("repo"), "git remote get-url --push origin": HTTPS_ORIGIN})
 
-    name, verdict = ready_check.token_scopes_row()
-
-    assert (name, verdict) == ("token scopes", "not verifiable")
-    assert verdict is ready_check.NOT_VERIFIABLE
+    assert line == "fail  token scopes: gh auth refresh -s workflow"
 
 
-def test_issue_4089_token_scopes_row_fails_saying_no_answer_was_obtained_when_gh_api_user_itself_fails(ready_check, fake_processes):
-    fake_processes.answers({"gh api -i user": (1, "", "error connecting to api.github.com\n"), "git remote get-url": SSH_ORIGIN})
+def test_issue_4089_token_scopes_row_over_an_https_origin_lacking_both_scopes_names_each_in_its_fix(ready_check, run_cli, fake_processes, tmp_path):
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": user_headers("gist"), "git remote get-url --push origin": HTTPS_ORIGIN})
 
-    assert ready_check.token_scopes_row() == ("token scopes", "no answer was obtained (gh api -i user exited 1)")
+    assert line == "fail  token scopes: gh auth refresh -s repo,workflow"
 
 
-def test_issue_4089_token_scopes_row_says_what_github_answered_when_gh_api_user_gets_a_non_2xx_status(ready_check, fake_processes):
+def test_issue_4089_token_scopes_row_reads_https_from_origins_push_url_not_its_fetch_url(ready_check, run_cli, fake_processes, tmp_path):
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": user_headers("repo"), "git remote get-url --push origin": HTTPS_ORIGIN,
+                                                                                 "git remote get-url origin": SSH_ORIGIN})
+
+    assert line == "fail  token scopes: gh auth refresh -s workflow"
+
+
+def test_issue_4089_token_scopes_row_with_no_x_oauth_scopes_header_reads_not_verifiable(ready_check, run_cli, fake_processes, tmp_path):
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": user_headers(None), "git remote get-url --push origin": SSH_ORIGIN})
+
+    assert line == "not verifiable  token scopes"
+
+
+def test_issue_4089_token_scopes_row_fails_saying_no_answer_was_obtained_when_gh_api_user_itself_fails(ready_check, run_cli, fake_processes, tmp_path):
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": (1, "", "error connecting to api.github.com\n"), "git remote get-url": SSH_ORIGIN})
+
+    assert line == "fail  token scopes: no answer was obtained (gh api -i user exited 1)"
+
+
+def test_issue_4089_token_scopes_row_says_what_github_answered_when_gh_api_user_gets_a_non_2xx_status(ready_check, run_cli, fake_processes, tmp_path):
     unauthorized = "HTTP/2.0 401 Unauthorized\r\nContent-Type: application/json\r\n\r\n{\"message\": \"Bad credentials\"}"
-    fake_processes.answers({"gh api -i user": (1, unauthorized, "gh: Bad credentials (HTTP 401)\n"), "git remote get-url": SSH_ORIGIN})
+    line = token_scopes_line(ready_check, run_cli, fake_processes, tmp_path, **{"gh api -i user": (1, unauthorized, "gh: Bad credentials (HTTP 401)\n"), "git remote get-url": SSH_ORIGIN})
 
-    name, fix = ready_check.token_scopes_row()
-
-    assert name == "token scopes" and "HTTP/2.0 401 Unauthorized" in fix and "no answer" not in fix, fix
+    assert line.startswith("fail  token scopes:") and "HTTP/2.0 401 Unauthorized" in line and "no answer" not in line, line
 
 
 NOT_FOUND = (1,'{"message": "Not Found", "status": "404"}', "gh: Not Found (HTTP 404)\n")
