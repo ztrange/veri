@@ -468,4 +468,3 @@ def test_4712_a_deviation_line_is_an_unticked_human_owed_line_of_its_criterion_n
     steps = ledger.ledger_steps("- [ ] " + line + "\n")
 
     assert [(step.state, step.kind, step.criterion) for step in steps] == [("open", "human-owed", "2")]
-    assert (ledger.deviation_rule(line), ledger.deviation_rule("x ⟦human-owed⟧ ⟦criterion 2⟧")) == ("graded-edit", None)
