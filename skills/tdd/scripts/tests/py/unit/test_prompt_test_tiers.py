@@ -2,6 +2,7 @@
 import importlib
 import os
 import re
+import shutil
 
 import pytest
 
@@ -72,24 +73,32 @@ def runs_issue_number(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def branch_base_is_veris_own_tree(monkeypatch):
-    """git refuses in this tier: a verify-pin's or verify-diff's --branch-base reads as a commit holding the working
-    tree's own CLAUDE.md and layout (#4263, #4376)."""
-    run_line = importlib.import_module("veri.build_verify_prompt").run_line
-
-    def at_base(branch_base, root):
-        claude = os.path.join(root, "CLAUDE.md")
-        held = open(claude, "rb").read() if os.path.isfile(claude) else b""
-        return (held, run_line.own_tree(root)) if branch_base else None
-
-    monkeypatch.setattr(run_line, "_at_base", at_base)
-
-
-@pytest.fixture(autouse=True)
-def tracked_test_file(fake_processes):
+def tracked_test_file(fake_processes, tmp_path_factory, monkeypatch):
     """git ls-files lists the test file every roster prompt names, the pin's test id among them (the pin renders from the
-    spec's scratch directory, since no unmarked case starts git in the repository the tests live in)."""
-    return fake_processes.answers({"git ls-files": (0, "tests/zorblat.test.sh\0", "")})
+    spec's scratch directory, since no unmarked case starts git in the repository the tests live in). A verify-pin's or
+    verify-diff's --branch-base reads as a commit holding the working tree's own CLAUDE.md and layout (#4263, #4376): the
+    case works in a scratch tree that carries both."""
+    run_line = importlib.import_module("veri.build_verify_prompt").run_line
+    own = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..", ".."))
+    scratch = tmp_path_factory.mktemp("own-tree")
+    (scratch / ".git").mkdir()
+    (scratch / run_line.PYTEST_DIR).mkdir(parents=True)
+    shutil.copy(os.path.join(own, "CLAUDE.md"), scratch / "CLAUDE.md")
+    monkeypatch.chdir(scratch)
+
+    def claude_md(line, cwd=None, **kwargs):
+        claude = os.path.join(cwd or ".", "CLAUDE.md")
+        return (0, open(claude).read(), "") if os.path.isfile(claude) else (128, "", "")
+
+    def tree_kind(line, cwd=None, **kwargs):
+        return 0, "tree\n" if run_line.own_tree(cwd or ".") else "blob\n", ""
+
+    return fake_processes.answers({
+        "git ls-files": (0, "tests/zorblat.test.sh\0", ""),
+        "git rev-parse --verify --quiet": (0, "", ""),
+        "git show": claude_md,
+        "git cat-file -t": tree_kind,
+    })
 
 
 @pytest.fixture
