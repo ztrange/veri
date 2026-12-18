@@ -501,7 +501,7 @@ def fake_lstart(monkeypatch, stop_run, started="T0"):
     monkeypatch.setattr(stop_run.pid_file, "ps_field", lambda field, pid: started if field == "lstart" else real(field, pid))
 
 
-def test_a_symlink_beside_no_scripts_still_finds_the_real_scripts_directory(tmp_path, monkeypatch, stop_run):
+def test_a_symlink_beside_no_scripts_still_finds_the_real_scripts_directory(tmp_path, monkeypatch, capsys, stop_run):
     import importlib.util
     real = Path(stop_run.__file__).resolve()
     farm = tmp_path.resolve() / "farm" / "veri"
@@ -512,7 +512,8 @@ def test_a_symlink_beside_no_scripts_still_finds_the_real_scripts_directory(tmp_
     spec.loader.exec_module(loaded)
     monkeypatch.chdir(real.parent.parent)
 
-    assert loaded.inside_own_scripts() is True
+    assert loaded.main(["5"]) == 2
+    assert "not from the skill's own scripts directory" in capsys.readouterr().err
 
 
 def test_3375_stop_leaves_waits_the_kill_grace_the_env_names_between_the_term_and_the_kill_of_a_detached_group_and_by_default_waits_a_positive_time(
