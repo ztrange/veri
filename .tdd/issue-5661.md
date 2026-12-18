@@ -1,6 +1,6 @@
 # Plan for #5661 — PRD 052.3: prune test_tests_frozen.py's rename-coupled cases
 
 - [x] `skills/tdd/scripts/tests/py/unit/test_tests_frozen.py` names none of `_refused_outside_repository` or `_toplevel` on `veri.tests_frozen`: its cases fake the repository root through the public seam those helpers call (`tests_frozen.case_history.toplevel`, answering the case's `tmp_path`) instead of monkeypatching `tests_frozen._refused_outside_repository` and `tests_frozen._toplevel`, and the fixture's docstring stops naming `_toplevel`; every case keeps what it asserts, no case is deleted, so the file passes with `tests_frozen._refused_outside_repository` and `tests_frozen._toplevel` renamed in their module only; a test-only change, no production change ⟦diff-checked⟧ ⟦criterion 1⟧
-- [ ] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff from the branch base adds no line save import lines (the run changes no production code) ⟦diff-checked⟧ ⟦criterion 2⟧
+- [x] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff from the branch base adds no line save import lines (the run changes no production code) ⟦diff-checked⟧ ⟦criterion 2⟧
 - [ ] No top-level name or module under `skills/tdd/scripts/veri/` is deleted by the branch's diff while code still names it ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] The branch's diff deletes no case from `skills/tdd/scripts/tests/py/unit/test_tests_frozen.py`, so no deleted case is owed a line in the PR body naming its pinning entry-point case or the production code deleted with it ⟦diff-checked⟧ ⟦criterion 4⟧
