@@ -257,7 +257,9 @@ def test_a_stop_and_an_empty_prompt_report_the_earlier_gate(work_tree, fake_proc
         REFUSING.format("develop-red", "run-leaf.sh was given no prompt argument"),)
 
 
-def test_every_gate_passed_answers_the_settings_the_attempt_loop_reads(work_tree, monkeypatch, fake_processes):
+def test_every_gate_passed_answers_the_settings_the_attempt_loop_reads(work_tree, monkeypatch, fake_processes, tmp_path_factory):
+    skill = tmp_path_factory.mktemp("skill_checkout")
+    run_from(skill, monkeypatch)
     monkeypatch.setenv("VERI_TIMEOUT", "60")
     monkeypatch.setenv("VERI_HEARTBEAT", "30")
     monkeypatch.setenv("VERI_STUCK_RETRIES", "3")
@@ -270,7 +272,7 @@ def test_every_gate_passed_answers_the_settings_the_attempt_loop_reads(work_tree
         "develop-red", ["true", "x"], "3", ".tdd/develop-red.log", ".tdd/develop-red.exit", ".tdd/leaf.owner")
     assert (plan.watch.watched, plan.watch.timeout, plan.watch.heartbeat) == (True, "60", "30")
     assert plan.leaf_env["VERI_SKILL_COMMIT"] == "abc"
-    assert fake.calls == [f"git -C {os.path.dirname(os.path.dirname(supervise.__file__))} rev-parse HEAD"]
+    assert fake.calls == [f"git -C {skill / 'scripts'} rev-parse HEAD"]
 
 
 def test_perform_writes_exit_then_the_event_then_stderr_and_returns_2(work_tree, monkeypatch, capsys, fake_processes):
