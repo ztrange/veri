@@ -3097,7 +3097,7 @@ def test_main_at_target_3_launches_nothing_with_three_live_pid_files_one_hand_la
         raise _StopWaiting
 
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(importlib.import_module("veri.status").subprocess, "run", _no_branch(subprocess.run))
+    monkeypatch.setattr(importlib.import_module("veri.watch_runs"), "_runs", lambda: [])
     monkeypatch.setattr(pid_file.os, "kill", lambda pid, sig: None)
     monkeypatch.setattr(pid_file, "ps_field", ps)
     monkeypatch.setattr(pid_file, "conductors", lambda: [])
