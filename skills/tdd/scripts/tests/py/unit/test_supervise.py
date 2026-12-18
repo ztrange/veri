@@ -402,80 +402,107 @@ def test_a_kill_names_the_unanswered_tool_call_in_the_stream_log_by_its_tool_and
     assert (code, last) == (HARD_TIMEOUT[0], HARD_TIMEOUT[1] + (f"; in-flight tool call {named}" if named else ""))
 
 
-def test_signal_tree_signals_every_descendant_of_the_pid_before_its_group_5408(monkeypatch, supervise):
-    sent = []
-    monkeypatch.setattr(supervise, "descendants", lambda pid: [11, 12] if pid == 10 else [])
-    monkeypatch.setattr(os, "kill", lambda pid, sig: sent.append(("kill", pid, sig)))
-    monkeypatch.setattr(os, "killpg", lambda pid, sig: sent.append(("killpg", pid, sig)))
-    supervise.signal_tree(10, 15)
-    assert sent == [("kill", 11, 15), ("kill", 12, 15), ("killpg", 10, 15)]
+STARTED = "Mon Dec  7 10:00:00 2026"
 
 
-def test_end_seen_terminates_a_seen_descendant_still_at_its_start_time_and_never_a_recycled_pid_5408(
-        monkeypatch, supervise):
-    sent = []
-    alive = {21: "Mon Dec  7 10:00:00 2026", 22: "Tue Dec  8 09:00:00 2026"}
-    monkeypatch.setattr(supervise, "same_start", lambda started, pid: alive.get(pid) == started)
-    monkeypatch.setattr(os, "kill", lambda pid, sig: (sent.append((pid, sig)), alive.pop(pid)))
-    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
-    seen = {21: "Mon Dec  7 10:00:00 2026", 22: "Mon Dec  7 10:00:00 2026"}
-    supervise.end_seen(seen, 0)
-    assert sent == [(21, supervise.signal.SIGTERM)]
+def killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, tree=(), starts=(), alive=None,
+                     dies_on=None, refuses=(), during_pause=None):
+    """`supervise.sh develop-red` under a 600 s hard timeout over a leaf (pid 4242) that never ends: the signals sent,
+    in order, as (call, pid, signal). `ps` answers `tree` (pid/ppid rows) and `starts` (pid/ppid/pgid/lstart rows);
+    a pid in `dies_on` leaves `alive` when it gets that signal; a pid in `refuses` raises PermissionError.
+    `during_pause(handlers)` runs at the second poll with the handlers installed for signals."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
+              VERI_STUCK_RETRIES="0")
+    fake_processes.answers({
+        "ps -A -o pid=,ppid=,pgid=,lstart=": (0, "".join(f"{row}\n" for row in starts), ""),
+        "ps -A -o pid=,ppid=": (0, "".join(f"{row}\n" for row in tree), ""),
+    }, default=(0, "", ""))
+    clock, sent, handlers, alive, dies_on = {"t": 1000}, [], {}, alive or {}, dies_on or {}
 
+    class Leaf:
+        pid = 4242
 
-def test_a_signal_to_the_supervisor_kills_the_leaf_tree_then_ends_the_descendants_it_saw_5408(
-        monkeypatch, tmp_path, supervise):
-    handlers, calls = {}, []
-    monkeypatch.setattr(supervise.signal, "signal", lambda sig, handler: handlers.__setitem__(sig, handler))
-    monkeypatch.setattr(supervise, "kill_tree", lambda leaf, poll: calls.append(("kill_tree", leaf)))
-    monkeypatch.setattr(supervise, "end_seen", lambda seen, poll: calls.append(("end_seen", dict(seen))))
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+    def pause(_poll):
+        clock["t"] += 30
+        if during_pause and clock["t"] == 1060:
+            during_pause(handlers)
+
+    def kill(pid, sig):
+        if sig == 0:
+            raise ProcessLookupError(pid)
+        if pid in refuses:
+            raise PermissionError(1, "Operation not permitted")
+        sent.append(("kill", pid, sig))
+        if dies_on.get(pid) == sig:
+            alive.pop(pid)
 
     def leave(code):
         raise SystemExit(code)
 
-    monkeypatch.setattr(os, "_exit", leave)
-    holder = supervise.LeafHolder()
-    holder.leaf, holder.seen = "the-leaf", {31: "Mon Dec  7 10:00:00 2026"}
-    supervise.trap(holder, str(tmp_path / "exit"), 0, ())
-    with pytest.raises(SystemExit):
-        handlers[supervise.signal.SIGTERM](supervise.signal.SIGTERM, None)
-    assert calls == [("kill_tree", "the-leaf"), ("end_seen", {31: "Mon Dec  7 10:00:00 2026"})]
-
-
-def test_descendants_returns_children_and_grandchildren_by_ancestry_and_never_an_unrelated_pid_5408(
-        monkeypatch, supervise):
-    ps_answering(monkeypatch, supervise, ["  10     1", "  11    10", "  12    11", "  13     1", "  14    13"])
-    assert sorted(supervise.descendants(10)) == [11, 12]
-
-
-def test_end_seen_sends_sigkill_to_a_seen_pid_that_outlives_sigterm_and_still_has_its_start_time_5408(
-        monkeypatch, supervise):
-    sent = []
-    alive = {41: "Mon Dec  7 10:00:00 2026", 42: "Mon Dec  7 10:00:00 2026"}
-
-    def kill(pid, sig):
-        sent.append((pid, sig))
-        if sig == supervise.signal.SIGKILL or pid == 42:
-            alive.pop(pid)
-
-    monkeypatch.setattr(supervise, "same_start", lambda started, pid: alive.get(pid) == started)
-    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
     monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
-    supervise.end_seen({41: "Mon Dec  7 10:00:00 2026", 42: "Mon Dec  7 10:00:00 2026"}, 0)
-    assert sent == [(41, supervise.signal.SIGTERM), (42, supervise.signal.SIGTERM), (41, supervise.signal.SIGKILL)]
-
-
-def test_signal_tree_keeps_signalling_the_other_descendants_and_the_group_when_one_refuses_the_signal_5408(
-        monkeypatch, supervise):
-    sent = []
-
-    def kill(pid, sig):
-        if pid == 11:
-            raise PermissionError(1, "Operation not permitted")
-        sent.append(("kill", pid, sig))
-
-    monkeypatch.setattr(supervise, "descendants", lambda pid: [11, 12])
+    monkeypatch.setattr(supervise, "same_start", lambda started, pid: alive.get(pid) == started)
+    monkeypatch.setattr(supervise.signal, "signal", lambda sig, handler: handlers.__setitem__(sig, handler))
     monkeypatch.setattr(os, "kill", kill)
     monkeypatch.setattr(os, "killpg", lambda pid, sig: sent.append(("killpg", pid, sig)))
-    supervise.signal_tree(10, 15)
-    assert sent == [("kill", 12, 15), ("killpg", 10, 15)]
+    monkeypatch.setattr(os, "_exit", leave)
+    code, _, _ = run_cli(supervise, ["develop-red", "true"], cwd=tmp_path)
+    return code, sent
+
+
+TERM, KILL = 15, 9
+
+
+@pytest.mark.parametrize("refuses, signalled", [
+    ((), [11, 12]),
+    ((11,), [12]),
+], ids=["all-signalled", "one-refuses"])
+def test_a_killed_stuck_leaf_has_every_descendant_by_ancestry_and_never_an_unrelated_pid_signalled_before_its_group_even_when_one_refuses_5408(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes, refuses, signalled):
+    tree = ["4242     1", "  11  4242", "  12    11", "  13     1", "  14    13"]
+
+    code, sent = killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, tree=tree,
+                                  refuses=refuses)
+
+    one_round = lambda sig: [("kill", pid, sig) for pid in signalled] + [("killpg", 4242, sig)]
+    assert (code, sent) == (2, one_round(TERM) + one_round(KILL))
+
+
+@pytest.mark.parametrize("alive, dies_on, signalled", [
+    ({21: STARTED, 22: "Tue Dec  8 09:00:00 2026"}, {21: TERM}, [("kill", 21, TERM)]),
+    ({41: STARTED, 42: STARTED}, {42: TERM, 41: KILL},
+     [("kill", 41, TERM), ("kill", 42, TERM), ("kill", 41, KILL)]),
+], ids=["recycled-pid-spared", "sigkill-for-a-survivor"])
+def test_a_killed_stuck_leaf_ends_the_descendants_it_saw_outside_its_group_by_sigterm_then_sigkill_never_a_recycled_pid_5408(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes, alive, dies_on, signalled):
+    starts = [f" {pid} 4242 9999 {STARTED}" for pid in alive]
+
+    code, sent = killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, starts=starts,
+                                  alive=dict(alive), dies_on=dies_on)
+
+    assert (code, sent) == (2, [("killpg", 4242, TERM), ("killpg", 4242, KILL)] + signalled)
+
+
+def test_a_signal_to_the_supervisor_kills_the_leaf_tree_then_ends_the_descendants_it_saw_5408(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    def signal_supervisor(handlers):
+        handlers[supervise.signal.SIGTERM](supervise.signal.SIGTERM, None)
+
+    code, sent = killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes,
+                                  starts=[f" 31 4242 9999 {STARTED}"], alive={31: STARTED}, dies_on={31: TERM},
+                                  during_pause=signal_supervisor)
+
+    assert (code, sent) == (2, [("killpg", 4242, TERM), ("killpg", 4242, KILL), ("kill", 31, TERM)])
+
