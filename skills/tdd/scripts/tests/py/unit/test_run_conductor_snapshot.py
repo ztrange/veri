@@ -85,11 +85,17 @@ def test_main_makes_a_write_into_a_file_of_the_fresh_snapshot_fail_with_a_permis
 
 def test_main_writes_the_digest_of_the_extracted_snapshot_to_the_main_trees_issue_snapshot_digest_file_3964(
         tmp_path, monkeypatch, capfdbinary):
-    seen = []
+    expected = [
+        ["SKILL.md", "9f3e90986d4afe4339ef1a289d85724cb514fa37e2944f20f92d4b930badd9e3"],
+        ["scripts", "directory"],
+        ["scripts/status.sh", "4a85525c2371e34e24cfa9b50c74af733d19351c5325e0d15f057988b83c5071"]]
 
-    assert launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: seen.append(
-        pinned_scripts.snapshot_digest(snapshot))) == (0, [])
-    assert (tmp_path / ".tdd" / "issue-4242-snapshot-digest").read_text() == pinned_scripts.digest_text(seen[0]) != "[]\n"
+    assert launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: None) == (0, [])
+    written = (tmp_path / ".tdd" / "issue-4242-snapshot-digest").read_text()
+    entries = json.loads(written)
+    assert written.endswith("\n")
+    assert [entry[0] for entry in entries if entry[0] == ".veri-snapshot"] == [".veri-snapshot"]
+    assert [entry for entry in entries if entry[0] != ".veri-snapshot"] == expected
 
 
 def test_main_on_a_snapshot_a_leaf_edited_says_so_logs_snapshot_changed_and_exits_2_removing_the_snapshot_3964(
