@@ -463,13 +463,15 @@ def test_5377_forget_lowering_called_without_main_and_no_load_file_is_silent(mon
     assert (code, out, err) == (0, "", "")
 
 
-def test_5377_loading_the_timeouts_module_twice_puts_the_leg_dir_on_sys_path_once(monkeypatch):
-    monkeypatch.setattr(ceiling.sys, "path", list(ceiling.sys.path))
+def test_5377_forgetting_twice_leaves_the_leg_dir_on_sys_path_once(run_cli, tmp_path, monkeypatch):
+    leg = ceiling.os.path.realpath(ceiling.LEG)
+    monkeypatch.setattr(ceiling.sys, "path", [p for p in ceiling.sys.path if ceiling.os.path.realpath(p) != leg])
+    monkeypatch.delitem(ceiling.sys.modules, "load_timeouts", raising=False)
+    monkeypatch.setenv("VERI_TEST_LOAD_FILE", str(tmp_path / "load"))
 
-    ceiling.load_timeouts_module()
-    ceiling.load_timeouts_module()
+    codes = [run_cli(ceiling, ["--forget"])[0], run_cli(ceiling, ["--forget"])[0]]
 
-    assert ceiling.sys.path.count(ceiling.LEG) == 1
+    assert (codes, [ceiling.os.path.realpath(p) for p in ceiling.sys.path].count(leg)) == ([0, 0], 1)
 
 
 def test_5387_forget_removes_the_load_file_and_exits_0_running_no_suite(make, run_cli, tmp_path, monkeypatch):
