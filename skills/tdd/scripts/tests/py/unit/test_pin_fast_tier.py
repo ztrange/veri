@@ -167,7 +167,7 @@ def test_output_of_many_fail_lines_over_the_bound_leaves_a_reason_file_under_the
 
     reason = (tmp_path / ".tdd" / "verify-pin.reason").read_bytes()
     assert code == 1
-    assert len(reason) < 2 * pin_fast_tier.BOUND_BYTES
+    assert len(reason) < 2 * 128 * 1024
     assert b"error: unique-final-tail-marker" in reason
 
 
@@ -184,4 +184,4 @@ def test_a_single_line_longer_than_the_bound_leaves_a_reason_file_of_at_most_the
     run_cli(pin_fast_tier, [fast["fast-long-plain-line"]], cwd=tmp_path)
     sizes["plain line"] = len(reason_file.read_bytes())
 
-    assert {name: size <= pin_fast_tier.BOUND_BYTES for name, size in sizes.items()} == {"fail line": True, "plain line": True}, sizes
+    assert {name: size <= 128 * 1024 for name, size in sizes.items()} == {"fail line": True, "plain line": True}, sizes
