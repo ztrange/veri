@@ -4,3 +4,4 @@
 - [x] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff from the branch base adds no line save import lines (the run changes no production code) ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] No top-level name or module under `skills/tdd/scripts/veri/` is deleted by the branch's diff while code still names it ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] The branch's diff deletes no case from `skills/tdd/scripts/tests/py/unit/test_stack_fix.py`, so no deleted case is owed a line in the PR body naming its pinning entry-point case or the production code deleted with it ⟦diff-checked⟧ ⟦criterion 4⟧
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_stack_fix.py::test_the_module_names_no_repository_issue_branch_label_person_or_ci_job: it greps the module's own source file text instead of exercising behaviour through an entry point; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
