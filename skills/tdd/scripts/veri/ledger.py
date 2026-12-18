@@ -34,14 +34,6 @@ TRAILING_RUN_RE = re.compile(r"((?:(?:^| |(?<=⟧))⟦[^⟦⟧]*⟧)+)(?: ⟂ [^
 HEADING_UNIT_RE = re.compile(r"(?:[^`]*(?<=\s)`(?=\S)[^`]*`)*+[^`]*(?=`)")
 
 
-# A clause (cut at , ; . or a newline) that names the before-state and says green or pass, and says
-# nothing of failing, being red, negating or "after": "fails on the before-state and passes after" is not it.
-_CLAUSE = r"(?:(?!\bfail|\bred\b|\bnot\b|n't|\bafter\b)[^,;.\n])*"
-BEFORE_STATE_GREEN = re.compile(
-    r"(?:^|(?<=[,;.\n]))" + _CLAUSE
-    + r"(?:before-state" + _CLAUSE + r"\b(?:green|pass)|\b(?:green|pass)" + _CLAUSE + r"before-state)")
-
-
 def ledger_path(run_dir, issue):
     """One-line delegate of run_dir.ledger. Its only caller is later_owner.py;
     delete it, and its tests (test_ledger.py, test_wrong_test_route.py), once that module calls run_dir.ledger."""
