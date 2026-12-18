@@ -1987,12 +1987,16 @@ def test_main_refuses_a_fixture_repair_step_in_green_with_exit_2_naming_the_fixt
 
 def test_main_accepts_exactly_the_phases_in_phases_and_want_has_exactly_their_keys_1890(capsysbinary, build_develop_prompt):
     unknown = {}
+    counts = {}
     for phase in (*build_develop_prompt.PHASES, "bogus"):
         build_develop_prompt.main([phase])
-        unknown[phase] = b"unknown phase" in capsysbinary.readouterr().err
+        err = capsysbinary.readouterr().err
+        unknown[phase] = b"unknown phase" in err
+        counted = re.search(rb"%s needs (\d+) arguments" % phase.encode(), err)
+        counts[phase] = counted is not None
 
     assert unknown == {**dict.fromkeys(build_develop_prompt.PHASES, False), "bogus": True}
-    assert set(build_develop_prompt.WANT) == set(build_develop_prompt.PHASES)
+    assert counts == {**dict.fromkeys(build_develop_prompt.PHASES, True), "bogus": False}
     assert len(build_develop_prompt.PHASES) == len(set(build_develop_prompt.PHASES))
 
 
@@ -2347,6 +2351,8 @@ def test_4111_renders_develop_break_md_for_the_break_phase_and_a_revise_of_break
     out, err = capsysbinary.readouterr()
     short = build_develop_prompt.main(["break", str(spec), step])
     short_err = capsysbinary.readouterr().err
+    build_develop_prompt.main(["break"])
+    wanted = int(re.search(rb"break needs (\d+) arguments", capsysbinary.readouterr().err).group(1))
     revised = build_develop_prompt.main(["revise", "break", str(spec), step, "make test", str(reason)])
     revise_out, revise_err = capsysbinary.readouterr()
 
@@ -2354,7 +2360,7 @@ def test_4111_renders_develop_break_md_for_the_break_phase_and_a_revise_of_break
     assert (short, b"break needs 4 arguments" in short_err) == (2, True)
     assert (revised, revise_err, b"(redoing break)" in revise_out, b"renamed a parameter" in revise_out,
             none in revise_out) == (0, b"", True, True, True)
-    assert ("break" in build_develop_prompt.PHASES, build_develop_prompt.WANT.get("break"),
+    assert ("break" in build_develop_prompt.PHASES, wanted,
             "break" in revisable_phases(build_develop_prompt, capsysbinary)) == (True, 4, True)
 
 
