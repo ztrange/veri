@@ -766,6 +766,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
+- `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
 - `holds-step.sh`: an already-holding step's gate: refuse a worktree that differs from the step's start, then run each named covering case.
 - `production-frozen.sh`: whether production code changed in a range.
 - `restore-production.sh`: restore production files changed against the frozen record.

@@ -8,13 +8,14 @@ import tempfile
 
 import case_reader
 import entry
+import git
 
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
-DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "detect-test-command.sh")
+DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "detect-test-command.sh")
 
 
-def git(*args, cwd=None):
-    return subprocess.run(("git",) + args, cwd=cwd, capture_output=True)
+def run_git(*args, cwd=None):
+    return git.git(*args, cwd=cwd, capture_output=True)
 
 
 def as_at_base(wt, base, listed):
@@ -23,7 +24,7 @@ def as_at_base(wt, base, listed):
         if case_reader.is_test_path(path):
             continue
         target = os.path.join(wt, path)
-        shown = git("show", "%s:%s" % (base, path), cwd=wt)
+        shown = run_git("show", "%s:%s" % (base, path), cwd=wt)
         if shown.returncode == 0:
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(target, "wb") as f:
@@ -34,8 +35,8 @@ def as_at_base(wt, base, listed):
 
 def uncommitted_tests(top, wt):
     """Each test file the tree holds changed or untracked since HEAD, copied into <wt> as on disk."""
-    changed = git("diff", "--name-only", "-z", "--no-renames", "HEAD", cwd=top).stdout.decode().split("\0")
-    untracked = git("ls-files", "-z", "--others", "--exclude-standard", cwd=top).stdout.decode().split("\0")
+    changed = run_git("diff", "--name-only", "-z", "--no-renames", "HEAD", cwd=top).stdout.decode().split("\0")
+    untracked = run_git("ls-files", "-z", "--others", "--exclude-standard", cwd=top).stdout.decode().split("\0")
     for path in changed + untracked:
         source = os.path.join(top, path)
         if path and case_reader.is_test_path(path) and os.path.isfile(source):
@@ -50,7 +51,7 @@ def read_branch_base(top, n):
             base = f.read().strip()
     except OSError:
         return None, entry.refuse("fails-at-base: no .tdd/issue-%s-branch-base record" % n)
-    if not base or git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
+    if not base or run_git("rev-parse", "--verify", "--quiet", base + "^{commit}", cwd=top).returncode != 0:
         return None, entry.refuse(
             "fails-at-base: .tdd/issue-%s-branch-base holds '%s', which names no commit" % (n, base))
     return base, None
@@ -60,26 +61,26 @@ def main(argv):
     if len(argv) != 2:
         return entry.refuse(usage=USAGE)
     n, case = argv
-    top = git("rev-parse", "--show-toplevel").stdout.decode().strip()
+    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
     base, refusal = read_branch_base(top, n)
     if refusal:
         return refusal
-    listed = git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
+    listed = run_git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
     detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
     if detected.returncode != 0:
         return entry.refuse("fails-at-base: detect-test-command.sh --tier one test file exit %d" % detected.returncode)
     scratch = tempfile.mkdtemp(prefix="fails-at-base-")
     wt = os.path.join(scratch, "wt")
     try:
-        if git("worktree", "add", "--detach", wt, "HEAD", cwd=top).returncode != 0:
+        if run_git("worktree", "add", "--detach", wt, "HEAD", cwd=top).returncode != 0:
             return entry.refuse("fails-at-base: git worktree add failed")
         as_at_base(wt, base, [p for p in listed if p])
         uncommitted_tests(top, wt)
         code = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
     finally:
-        git("worktree", "remove", "--force", wt, cwd=top)
-        git("worktree", "prune", cwd=top)
+        run_git("worktree", "remove", "--force", wt, cwd=top)
+        run_git("worktree", "prune", cwd=top)
         shutil.rmtree(scratch, ignore_errors=True)
     if code == 0:
         return 1
