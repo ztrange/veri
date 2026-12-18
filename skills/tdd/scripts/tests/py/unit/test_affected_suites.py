@@ -933,9 +933,9 @@ def spelled_suites_missing(source, tests):
 
 
 @pytest.mark.tree_audit("the real test files a veri module and a prompt select")
-def test_every_suite_path_affected_suites_names_exists(fake_processes, run_cli, affected, tmp_path):
+def test_every_suite_path_affected_suites_names_exists(fake_processes, run_cli, affected, tmp_path, tests_py_index):
     py = "skills/tdd/scripts/tests/py/"
-    real = [p.relative_to(SCRIPTS.parents[2]).as_posix() for p in (SCRIPTS / "tests" / "py").rglob("test_*.py")]
+    real = [e.path.relative_to(SCRIPTS.parents[2]).as_posix() for e in tests_py_index if e.path.name.startswith("test_")]
     veri, prompt = SCRIPTS_REL + "veri/affected_suites.py", SCRIPTS_REL + "prompts/developer.md"
     code, out, _ = affected_by(fake_processes, run_cli, affected, tmp_path, [veri, prompt],
                                {veri: "", prompt: "", **{p: "" for p in real}})
