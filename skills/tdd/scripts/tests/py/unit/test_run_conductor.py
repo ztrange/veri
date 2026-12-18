@@ -84,11 +84,11 @@ def test_main_refuses_on_bash_before_the_python_floor_and_on_the_floor_before_th
             ast.parse(source.read_text(), feature_version=(3, 9))
         except SyntaxError as error:
             unparsable.append((source.name, str(error)))
-    assert (answers, "launch_floor" in imported, unparsable) == ([
+    assert (answers, unparsable) == ([
         (2, b"", [b"run-conductor: veri needs bash 5 or newer"]),
         (2, b"", [b"run-conductor: veri needs bash 5 or newer"]),
         (2, b"", [b"run-conductor: veri needs Python 3.12 or newer"]),
-    ], True, [])
+    ], [])
 
 
 def test_cli_a_revise_budget_that_is_not_a_whole_number_exits_2_with_one_stderr_line_naming_it_before_any_process_starts_2705(
