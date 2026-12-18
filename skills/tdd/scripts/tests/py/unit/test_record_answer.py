@@ -27,7 +27,7 @@ def world(monkeypatch, tmp_path):
     def post(number, body):
         posted.append((number, body))
         comments.append({**ME, "body": body})
-    monkeypatch.setattr(github, "_trusting_login", lambda: "veri-bot")
+    monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
     monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
     monkeypatch.setattr(github, "gh_comment_post", post)
 
@@ -224,9 +224,9 @@ def test_issue_4252_a_long_question_is_redacted_before_it_is_cut_so_no_part_of_a
         world, run_cli, monkeypatch, home):
     record_answer, comments, posted, write_file = world
     monkeypatch.setenv("HOME", home)
-    filler = "q" * (record_answer.LIMIT - len("~/x"))
+    filler = "q" * (2000 - len("~/x"))
     question = filler + home + "/x"
-    assert len(question) > record_answer.LIMIT
+    assert len(question) > 2000
 
     assert run_cli(record_answer, ["42", write_file("#### Question\n\n%s\n\n## Answer\n\nYes.\n" % question)])[0] == 0
     assert home not in posted[0][1]
