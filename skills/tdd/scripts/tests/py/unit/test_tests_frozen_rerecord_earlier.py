@@ -293,7 +293,7 @@ def test_rerecord_earlier_leaves_one_helpers_line_from_head_for_a_go_case_whose_
                      "func TestX(t *testing.T) {\n\tx := 1\n\trequireAll(t, x)\n}\n")
     repo.add(GO_SUITE)
     repo.commit("edit moves the assertions into a helper")
-    held = tests_frozen._helper_digest(suite.read_text(), tests_frozen._bodies_of(suite.read_text(), "TestX")[0])
+    held = importlib.import_module("case_identity").helper_digest(suite.read_text(), importlib.import_module("case_identity").bodies_of(suite.read_text(), "TestX")[0])
 
     run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
@@ -321,7 +321,7 @@ def test_rerecord_earlier_rewrites_body_and_helpers_lines_together_from_head_whe
     repo.add("tests")
     repo.commit("edit makes the case call a new helper")
     text = suite.read_text()
-    head = tests_frozen._helper_digest(text, tests_frozen._bodies_of(text, "test_pinned_3052")[0])
+    head = importlib.import_module("case_identity").helper_digest(text, importlib.import_module("case_identity").bodies_of(text, "test_pinned_3052")[0])
 
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
@@ -374,7 +374,7 @@ def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_che
     record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
     renamed = (PINNED % "1 == 2").replace("test_pinned_2199", "test_renamed_5534")
     head_lines = [importlib.import_module("frozen_record").body_line(
-        SUITE, "test_renamed_5534", "\n".join(tests_frozen._bodies_of(renamed, "test_renamed_5534")))]
+        SUITE, "test_renamed_5534", "\n".join(importlib.import_module("case_identity").bodies_of(renamed, "test_renamed_5534")))]
 
     code = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     lines = record.read_text().splitlines()
