@@ -81,7 +81,7 @@ def test_rerecord_committed_restores_the_working_directory_after_it_returns(rere
     here.mkdir()
     there.mkdir()
     monkeypatch.chdir(here)
-    monkeypatch.setattr(rerecord, "_rerecord_committed", lambda step: 0)
+    monkeypatch.setattr(rerecord, "record_path", lambda step: str(tmp_path / "no-such.record"))
 
     code = rerecord.rerecord_committed("step", str(there))
 
@@ -98,7 +98,7 @@ def test_rerecord_committed_restores_the_working_directory_when_the_rerecord_rai
     def failing(step):
         raise OSError("boom")
 
-    monkeypatch.setattr(rerecord, "_rerecord_committed", failing)
+    monkeypatch.setattr(rerecord, "record_path", failing)
 
     with pytest.raises(OSError):
         rerecord.rerecord_committed("step", str(there))
