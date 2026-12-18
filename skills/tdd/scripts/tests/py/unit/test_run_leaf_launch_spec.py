@@ -6,6 +6,7 @@ import shlex
 import sys
 
 import pytest
+import veri.paths
 
 
 @pytest.fixture
@@ -95,8 +96,9 @@ def test_launch_spec_raises_value_error_for_a_cap_that_is_not_a_whole_number(run
 
 
 def test_launch_spec_puts_the_guard_first_on_path_whether_the_caller_held_one_or_not(run_leaf):
-    assert spec(run_leaf, {"PATH": "/usr/bin"})[1]["PATH"] == run_leaf.GUARD + os.pathsep + "/usr/bin"
-    assert spec(run_leaf, {})[1]["PATH"] == run_leaf.GUARD + os.pathsep
+    guard = os.path.join(veri.paths.scripts_of(run_leaf.__file__), "leaf-guard")
+    assert spec(run_leaf, {"PATH": "/usr/bin"})[1]["PATH"] == guard + os.pathsep + "/usr/bin"
+    assert spec(run_leaf, {})[1]["PATH"] == guard + os.pathsep
 
 
 def test_launch_spec_drops_the_shims_locale_marker_and_pythoncoerceclocale_only_when_the_marker_is_1(run_leaf):
