@@ -363,7 +363,7 @@ def test_3729_detach_leaf_launches_one_process_on_the_detach_and_run_conductor_s
     (start / ".git").write_text(f"gitdir: {gitdir}\n")
     fake = fake_processes.answers({"": (0, "", "")})
     monkeypatch.chdir(start)
-    monkeypatch.setattr(restart_conductor, "_launch_env", lambda run: {})
+    monkeypatch.setattr(importlib.import_module("run_pins"), "launch_env", lambda issue, root: {})
 
     restart_conductor.detach_leaf("7")
 
