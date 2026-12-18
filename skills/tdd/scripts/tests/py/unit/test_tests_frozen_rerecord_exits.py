@@ -106,15 +106,33 @@ def test_rerecord_committed_restores_the_working_directory_when_the_rerecord_rai
     assert os.getcwd() == str(here.resolve())
 
 
-def test_suite_repair_green_refuses_when_the_green_commit_cannot_be_resolved(rerecord, monkeypatch):
+def test_suite_repair_green_refuses_when_the_green_commit_cannot_be_resolved(rerecord, monkeypatch, tmp_path, capfd):
+    case_text = "def test_x():\n    assert %d\n"
+    texts = {"green": case_text % 2, "HEAD": case_text % 2, "green^": case_text % 1}
+    record = tmp_path / "step.record"
+    record.write_text(rerecord.body_line(CASE_FILE, "test_x", (case_text % 1).strip()) + "\n")
+    before = record.read_text()
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("- [x] repair the suite ⟦suite-repair⟧\n- [x] frozen step\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "9")
+    monkeypatch.setattr(rerecord, "record_path",
+                        lambda step: str(record) if step == "frozen step" else str(tmp_path / "none.record"))
+    monkeypatch.setattr(rerecord.case_history, "toplevel", lambda: str(tmp_path))
+    monkeypatch.setattr(rerecord.case_history, "text_at", lambda rev, name, quiet=False: texts[rev])
+    monkeypatch.setattr(rerecord.case_history, "step_commits", lambda step, issue: ["abc"])
+
     def unresolvable(rev):
         raise OSError("git failed")
 
     monkeypatch.setattr(rerecord.case_history, "commit_of", unresolvable)
-    ticked_repair = ["- [x] repair the suite ⟦suite-repair⟧"]
-    monkeypatch.setattr(rerecord.case_history, "step_commits", lambda step, issue: ["abc"])
 
-    assert rerecord._is_suite_repair_green(ticked_repair, "green") is False
+    code = rerecord.rerecord_refactored(str(ledger), "green", lambda *args, **kwargs: 0)
+
+    skipped = "skipped: %s test_x (body digest matches neither green nor HEAD)" % CASE_FILE
+    assert (code, record.read_text(), skipped in capfd.readouterr().err) == (0, before, True)
 
 
 def test_rerecord_earlier_exits_3_for_a_step_that_is_not_diff_checked(rerecord):
