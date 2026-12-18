@@ -75,23 +75,23 @@ def settings_answer(root="."):
         return ""
 
 
-def declared(root="."):
-    """VERI_CI_ON_PR as set, else the `veri: ci on pr:` line of root's CLAUDE.md: `0`, `1`, or the empty string when
-    neither says; a ValueError carrying the one-line refusal on anything else."""
-    raw = tunables.read("VERI_CI_ON_PR")
+def zero_or_one(raw, refusal):
     if raw not in ("", "0", "1"):
-        raise ValueError("VERI_CI_ON_PR '%s' is not 0 or 1" % raw)
-    if raw:
-        return raw
-    raw = line_answer(root)
-    if raw not in ("", "0", "1"):
-        raise ValueError("'veri: ci on pr: %s' in CLAUDE.md is not 0 or 1" % raw)
-    if raw:
-        return raw
-    raw = settings_answer(root)
-    if raw not in ("", "0", "1"):
-        raise ValueError("VERI_CI_ON_PR '%s' in %s is not 0 or 1" % (raw, SETTINGS))
+        raise ValueError(refusal % raw)
     return raw
+
+
+def declared(root="."):
+    """VERI_CI_ON_PR as set, else the `veri: ci on pr:` line of root's CLAUDE.md, else the VERI_CI_ON_PR of root's
+    `.claude/settings.json` env: `0`, `1`, or the empty string when none says; a ValueError carrying the one-line
+    refusal on anything else."""
+    raw = zero_or_one(tunables.read("VERI_CI_ON_PR"), "VERI_CI_ON_PR '%s' is not 0 or 1")
+    if raw:
+        return raw
+    raw = zero_or_one(line_answer(root), "'veri: ci on pr: %s' in CLAUDE.md is not 0 or 1")
+    if raw:
+        return raw
+    return zero_or_one(settings_answer(root), "VERI_CI_ON_PR '%s' in " + SETTINGS + " is not 0 or 1")
 
 
 def triggers_on_pull_request():
