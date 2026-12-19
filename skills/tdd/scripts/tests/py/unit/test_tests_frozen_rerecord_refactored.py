@@ -1101,7 +1101,7 @@ def test_rerecord_refactored_refuses_a_case_with_no_assertion_lines_whose_helper
     repo.commit("refactor: extract _check", all=True)
     (tmp_path / VERDICT).write_text("0")
     a_code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, a_green], cwd=tmp_path)[0]
-    held_at_a = tests_frozen.body_line(ROOT_SUITE, "test_one", importlib.import_module("veri.case_identity").bodies_of(suite.read_text(), "test_one")[0])
+    held_at_a = "body: test_suite.py\ttest_one\tca20c102dfc19daa9a9d1660f6f9666b046a2cd03bcf3703af499884030f41c6"
     suite.write_text(suite.read_text() + "\n\n" + CASE % ("later", 9))
     run_cli(tests_frozen, ["record", "--step", STEPS[2], ROOT_SUITE], cwd=tmp_path)
     repo.commit("B red", all=True)
