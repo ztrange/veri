@@ -29,7 +29,10 @@ def main(argv):
     if code:
         return code
     if os.geteuid() == 0:
-        subprocess.run(["useradd", "--non-unique", "--create-home", "--uid", "1000", "veri"], check=True)
+        try:
+            pwd.getpwnam("veri")
+        except KeyError:
+            subprocess.run(["useradd", "--non-unique", "--create-home", "--uid", "1000", "veri"], check=True)
         _write_git_config("veri", 1000)
         _share_credentials("veri")
     env_file = os.environ.get("CLAUDE_ENV_FILE")

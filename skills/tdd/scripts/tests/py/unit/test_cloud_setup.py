@@ -294,3 +294,28 @@ def test_5923_with_uid_1000_taken_it_still_exits_0_writing_the_user_git_config_a
     assert code == 0
     assert (user_home / ".gitconfig").read_text() == "[commit]\n\tgpgsign = false\n"
     assert (user_home / ".git-credentials").read_text() == "https://x:tok@github.com\n"
+
+
+def test_5923_with_the_veri_user_already_existing_it_exits_0_calling_no_useradd_and_still_writes_its_git_config_and_shares_the_credentials(
+        tmp_path, run_cli, cloud_setup, monkeypatch, fake_processes):
+    import pwd
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cloud_setup.shutil, "which", lambda name: "/fake/" + name if name in {"python3", "useradd"} else None)
+    user_home = tmp_path / "userhome"
+    user_home.mkdir()
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
+        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
+    root_home = tmp_path / "roothome"
+    root_home.mkdir()
+    (root_home / ".git-credentials").write_text("https://x:tok@github.com\n")
+    processes = fake_processes.answers({"useradd": (9, "", "useradd: user 'veri' already exists\n")},
+                                       default=(0, "3.12.7\n", ""))
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv"),
+                                                   "HOME": str(root_home)})
+
+    assert code == 0
+    assert [argv for argv, kwargs in processes.seen if os.path.basename(argv[0]) == "useradd"] == []
+    assert (user_home / ".gitconfig").read_text() == "[commit]\n\tgpgsign = false\n"
+    assert (user_home / ".git-credentials").read_text() == "https://x:tok@github.com\n"
