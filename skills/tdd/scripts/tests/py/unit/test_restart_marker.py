@@ -94,3 +94,14 @@ def test_in_flight_applies_the_policy_when_the_marker_cannot_be_opened(tmp_path,
 def test_in_flight_requires_the_policy_to_be_named(tmp_path):
     with pytest.raises(TypeError):
         marker().in_flight(str(tmp_path))
+
+
+def test_in_flight_reads_the_pid_from_the_first_line_when_a_second_line_follows(tmp_path):
+    sha = b"0123456789abcdef0123456789abcdef01234567\n"
+
+    write(tmp_path, b"%d\n" % os.getpid() + sha)
+    live = marker().in_flight(str(tmp_path), unreadable=False)
+    write(tmp_path, DEAD_PID.encode() + b"\n" + sha)
+    dead = marker().in_flight(str(tmp_path), unreadable=True)
+
+    assert (live, dead) == (True, False)
