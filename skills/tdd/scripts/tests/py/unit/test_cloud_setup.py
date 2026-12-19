@@ -209,3 +209,32 @@ def test_5866_in_a_cloud_session_run_as_root_it_creates_the_uid_1000_user_with_a
     useradds = [args for args, env in processes.calls if os.path.basename(args[0]) == "useradd"]
     assert len(useradds) == 1
     assert "1000" in useradds[0] and ({"-m", "--create-home"} & set(useradds[0]))
+
+
+def test_5866_in_a_cloud_session_run_as_root_it_writes_the_user_a_git_config_with_signing_off_and_no_signing_helper(
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    import configparser
+    import pwd
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
+    user_home = tmp_path / "userhome"
+    user_home.mkdir()
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
+        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
+    root_home = tmp_path / "roothome"
+    root_home.mkdir()
+    (root_home / ".gitconfig").write_text(
+        "[gpg]\n\tformat = ssh\n[gpg \"ssh\"]\n\tprogram = /bin/signer\n[user]\n\tsigningkey = key\n"
+        "[commit]\n\tgpgsign = true\n")
+    boundary({"python3", "useradd"}, [(PROBE, (0, "3.12.7\n"))])
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv"),
+                                                   "HOME": str(root_home)})
+
+    assert (code, err) == (0, "")
+    config = configparser.ConfigParser(strict=False)
+    config.read(user_home / ".gitconfig")
+    assert config.get("commit", "gpgsign", fallback=None) == "false"
+    assert not config.has_option("gpg", "format")
+    assert not config.has_section('gpg "ssh"') and not config.has_option('gpg "ssh"', "program")
+    assert not config.has_option("user", "signingkey")
