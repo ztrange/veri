@@ -236,6 +236,16 @@ def test_5872_a_flip_whose_mutant_fails_to_load_is_a_verify_diff_reject_with_a_r
     assert "step-tick.sh" not in fake.names()
 
 
+def test_5872_a_flip_probe_exit_2_for_another_reason_stays_exit_2_with_no_tick_and_no_rejected_record(diff):
+    """A probe exit 2 whose stderr is not the load failure is no answer, never a REJECT."""
+    control = "mutation-probe.sh: the control run failed on the unmutated file\n"
+    code, out, err, fake = _verified(diff, report=FLIP, answers={("mutation-probe.sh", None): (2, "", control)})
+
+    assert code == 2
+    assert "step-tick.sh" not in fake.names()
+    assert _rejected(diff) is None
+
+
 def _rejected(diff):
     path = diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait"
     return json.loads(path.read_text()) if path.exists() else None
