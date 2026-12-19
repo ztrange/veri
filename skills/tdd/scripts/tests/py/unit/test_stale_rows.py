@@ -222,12 +222,14 @@ def test_main_through_the_real_grade_unit_on_a_pass_prints_nothing_caches_an_emp
 
 
 def test_main_2462_regrades_only_when_the_marked_rows_or_the_units_default_branch_text_change(
-        tmp_path, monkeypatch, run_cli):
+        tmp_path, monkeypatch, run_cli, fake_processes):
     stale_rows = importlib.import_module("veri.stale_rows")
     issue = [ISSUE]
     unit_text = ["The marked unit says green.\n"]
     monkeypatch.setattr(stale_rows.github, "gh_issue_view", lambda number, field: issue[0])
-    monkeypatch.setattr(stale_rows, "default_branch_text", lambda unit: unit_text[0], raising=False)
+    fake_processes.answers({
+        "git symbolic-ref --quiet --short refs/remotes/origin/HEAD": (0, "origin/main\n", ""),
+        "git show origin/main:skills/marked.md": lambda line, **kwargs: (0, unit_text[0], "")})
     asked = []
 
     def fake_grade(unit, rows):
@@ -251,10 +253,12 @@ def test_main_2462_regrades_only_when_the_marked_rows_or_the_units_default_branc
 
 
 def test_main_2462_regrades_after_a_no_verdict_result_rather_than_caching_it(
-        tmp_path, monkeypatch, run_cli):
+        tmp_path, monkeypatch, run_cli, fake_processes):
     stale_rows = importlib.import_module("veri.stale_rows")
     monkeypatch.setattr(stale_rows.github, "gh_issue_view", lambda number, field: ISSUE)
-    monkeypatch.setattr(stale_rows, "default_branch_text", lambda unit: "The marked unit says blue.\n")
+    fake_processes.answers({
+        "git symbolic-ref --quiet --short refs/remotes/origin/HEAD": (0, "origin/main\n", ""),
+        "git show origin/main:skills/marked.md": (0, "The marked unit says blue.\n", "")})
     answers = [(2, ""), (0, "")]
     asked = []
 
@@ -272,17 +276,14 @@ def test_main_2462_regrades_after_a_no_verdict_result_rather_than_caching_it(
 
 
 def test_main_2462_caches_a_file_heading_unit_so_a_second_call_on_an_unchanged_issue_makes_no_grader_call(
-        tmp_path, monkeypatch, run_cli):
+        tmp_path, monkeypatch, run_cli, fake_processes):
     stale_rows = importlib.import_module("veri.stale_rows")
     issue = ISSUE.replace("### skills/marked.md\n", "### skills/marked.md#Some heading\n")
 
-    def default_text(file):
-        if "#" in file:
-            raise RuntimeError("git show cannot read %s" % file)
-        return "The marked unit says green.\n"
-
     monkeypatch.setattr(stale_rows.github, "gh_issue_view", lambda number, field: issue)
-    monkeypatch.setattr(stale_rows, "default_branch_text", default_text)
+    fake_processes.answers({
+        "git symbolic-ref --quiet --short refs/remotes/origin/HEAD": (0, "origin/main\n", ""),
+        "git show origin/main:skills/marked.md": (0, "The marked unit says green.\n", "")}, exact=True)
     asked = []
 
     def fake_grade(unit, rows):
