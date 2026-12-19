@@ -1,0 +1,5 @@
+# Plan for #5923 — cloud-setup.sh dies when uid 1000 or the veri user already exists
+
+- [ ] Run as root in a cloud session with uid 1000 taken — a faked `useradd` that exits 4 on a plain `--uid 1000` but accepts a non-unique one (`-o`/`--non-unique`) — cloud setup exits 0, writes the `veri` user's git config with signing off and shares the git and gh credentials (a small unit case in `tests/py/unit/test_cloud_setup.py`, run in-process with `run_cli`) ⟦criterion 1⟧
+- [ ] Run as root in a cloud session with a `veri` user that already exists, cloud setup exits 0, calls no `useradd`, and still writes the `veri` user's git config with signing off and shares the git and gh credentials (a small unit case in `tests/py/unit/test_cloud_setup.py`, run in-process with `run_cli`) ⟦criterion 2⟧
+- [ ] `skills/tdd/SCRIPTS.md`'s `cloud-setup.sh` entry says that, run as root, setup creates the `veri` user at uid 1000 and succeeds when uid 1000 is already taken by another account or the `veri` user already exists ⟦diff-checked⟧ ⟦criterion 3⟧
