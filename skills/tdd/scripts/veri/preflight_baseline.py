@@ -5,7 +5,9 @@ import os
 import sys
 import time
 
+import event
 import github_outage
+import restart_marker
 import run_dir
 import tunables
 from ci_on_pr import WORKFLOWS, trigger_lines, workflow_files, workflow_reference
@@ -155,9 +157,37 @@ def finish(n, wt, baseline, full, fast, alone, reused, full_secs):
     return 0
 
 
+def verified_relaunch(n, wt):
+    """The marked sha when it is HEAD and the journal holds a verify-green PASS on HEAD's tree, else None."""
+    marked = restart_marker.sha(wt)
+    if not marked or call("git", "rev-parse", "HEAD", cwd=wt)[1].strip() != marked:
+        return None
+    tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
+    journal = event.journal_path(run_dir.main_tree_from_files(wt), n)
+    try:
+        with open(journal) as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        seen = json.loads(line)
+        if (seen.get("event"), seen.get("verdict"), seen.get("name"), seen.get("tree")) == (
+                "verdict", "PASS", "verify-green", tree):
+            return marked
+    return None
+
+
 def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
     """Stage `baseline`: the fast tier, then the full tier (or its reused time), from wherever a waiting preflight left
     them; 0 with `got` filled once both passed, else the exit code preflight stops with (3: still waiting)."""
+    marked = verified_relaunch(n, wt) if saved is None else None
+    if marked:
+        sys.stdout.write("baseline: skip (relaunch at %s)\n" % marked)
+        body_file = body_file or issue_body(n, wt)
+        full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
+        alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
+        got.update(baseline=0, full=full, fast=fast, alone=alone, reused=None, full_secs=0)
+        return 0
     if saved is not None:
         tiers = resumed_tiers(n, wt, saved, detect, env)
     else:

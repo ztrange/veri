@@ -27,6 +27,16 @@ def claim(run, pid, sha=""):
             f.write(f"{sha}\n")
 
 
+def sha(run):
+    """The sha on the marker's second line; "" when there is none or the marker cannot be read."""
+    try:
+        with open(path(run)) as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return ""
+    return lines[1].strip() if len(lines) > 1 else ""
+
+
 def clear(run):
     """Remove the marker; raises FileNotFoundError when there is none."""
     os.remove(path(run))
