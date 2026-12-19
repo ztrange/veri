@@ -25,9 +25,9 @@ class Fake:
         base = os.path.basename(name)
         self.calls.append((base, args, cwd, env, kw))
         self.paths.append(name)
-        for (script, first), (code, out) in self.answers.items():
+        for (script, first), (code, out, *err) in self.answers.items():
             if base == script and (first is None or args[:1] == (first,)):
-                return code, out, ""
+                return code, out, "".join(err)
         if base == "git" and args[:2] == ("log", "-1"):
             return 0, STEP_BASE + "\n", ""
         if base == "extract-result.sh":
@@ -222,6 +222,18 @@ def test_4435_a_probe_or_detect_test_command_exit_2_is_exit_2(diff, answers):
     assert code == 2
     assert "step-tick.sh" not in fake.names()
     assert not (diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+
+
+def test_5872_a_flip_whose_mutant_fails_to_load_is_a_verify_diff_reject_with_a_rejected_record_and_no_tick(diff):
+    """The probe's exit 2 with `the mutated file failed to load` is the leaf's malformed FLIP, not a no-answer."""
+    load = "mutation-probe.sh: the mutated file failed to load: SyntaxError\n"
+    code, out, err, fake = _verified(diff, report=FLIP, answers={("mutation-probe.sh", None): (2, "", load)})
+
+    assert code == 1, err
+    reason = (diff.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert all(part in reason for part in ("assert x == 1", "assert x == 2", "tests/test_a.py"))
+    assert _rejected(diff)["step"] == QUALITY
+    assert "step-tick.sh" not in fake.names()
 
 
 def _rejected(diff):
