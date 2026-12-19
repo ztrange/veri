@@ -69,8 +69,19 @@ def stages_of(marks):
     that stage before its next start or the journal's end (`unended`: killed), and its ends' seconds summed. A stage no
     line names is absent, never zero; a line naming no stage is skipped."""
     stages, open_starts = {}, {}
+    window, baselines = None, {"baseline_skipped": 0, "baseline_ran": 0}
     for line in marks:
         event, name = line.get("event"), line.get("stage")
+        if event == "baseline-skipped" and window is not None:
+            window["skipped"] = True
+        if event == "stage-start" and name == "baseline" and window is not None:
+            window["ran"] = True
+        if event == "stage-start" and name == "preflight":
+            window = {}
+        if event == "stage-end" and name == "preflight" and window is not None:
+            baselines["baseline_skipped"] += "skipped" in window
+            baselines["baseline_ran"] += "ran" in window
+            window = None
         if event not in ("stage-start", "stage-end") or not isinstance(name, str) or not name:
             continue
         counts = stages.setdefault(name, dict.fromkeys(STAGE_KEYS, 0))
@@ -85,6 +96,8 @@ def stages_of(marks):
         counts["wall_seconds"] += whole(line.get("secs")) or 0
     for name, unended in open_starts.items():
         stages[name]["unended"] += unended
+    if baselines["baseline_skipped"]:
+        stages["preflight"].update(baselines)
     return stages
 
 

@@ -540,3 +540,16 @@ def test_4237_a_run_with_no_stage_marked_prints_no_stages_table(tmp_path, monkey
     assert code == 0, err
     assert "#### By phase" in out
     assert "#### Stages" not in out
+
+
+def test_5912_the_preflight_figure_counts_the_relaunches_that_skipped_the_baseline_apart_from_those_that_ran_it(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [stage(100, "stage-start", "preflight"), stage(101, "stage-start", "baseline"),
+                         stage(131, "stage-end", "baseline", "0", "30"), stage(140, "stage-end", "preflight", "0", "40"),
+                         stage(200, "stage-start", "preflight"), mark(201, "baseline-skipped", sha="b" * 40),
+                         stage(205, "stage-end", "preflight", "0", "5")])
+    monkeypatch.chdir(tmp_path)
+
+    preflight = as_json(metrics, capsys)["stages"]["preflight"]
+
+    assert (preflight.get("baseline_skipped"), preflight.get("baseline_ran")) == (1, 1)
