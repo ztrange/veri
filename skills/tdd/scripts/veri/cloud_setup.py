@@ -57,7 +57,7 @@ def _share_credentials(user):
         entry_ = pwd.getpwnam(user)
     except KeyError:
         return
-    for rel in (".git-credentials", os.path.join(".config", "gh", "hosts.yml")):
+    for rel in (".git-credentials", ".config/gh/hosts.yml"):
         source = os.path.join(os.path.expanduser("~"), rel)
         if not os.path.isfile(source):
             continue
