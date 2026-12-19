@@ -14,17 +14,23 @@ USAGE = "usage: release-issue.sh [--session <id>] <issue-number>\n"
 MARKERS = ("parked", "bailed")
 
 
+def _comments(number):
+    """The issue's comments as a list; None when gh gives no answer or an answer that is not a list."""
+    try:
+        comments = github.issue_comments(number)
+    except (github.NoAnswer, ValueError):
+        return None
+    return comments if isinstance(comments, list) else None
+
+
 def _preflight_refused(number, labels, opt_in):
     """Whether the issue is preflight-refused: claimed, not opted in, and bearing veri's own refusal comment, one
     github.trusted_comment trusts (a running issue carries the same labels, so a stranger's comment cannot count)
     and the heading starts. None when the comments cannot be read (no answer, or an answer that is not a list)."""
     if opt_in in labels or not any(name.startswith("taken:") for name in labels):
         return False
-    try:
-        comments = github.issue_comments(number)
-    except (github.NoAnswer, ValueError):
-        return None
-    if not isinstance(comments, list):
+    comments = _comments(number)
+    if comments is None:
         return None
     return any(github.trusted_comment(c) and (c.get("body") or "").startswith("### ⛔ Preflight refused")
                for c in comments)
@@ -55,11 +61,8 @@ def main(argv):
 
 def _pointer_names(number, session):
     """Whether a trusted `### 📍 Run state` comment on the issue has a `session: <session>` line."""
-    try:
-        comments = github.issue_comments(number)
-    except (github.NoAnswer, ValueError):
-        return False
-    if not isinstance(comments, list):
+    comments = _comments(number)
+    if comments is None:
         return False
     return any(github.trusted_comment(c) and (c.get("body") or "").startswith("### 📍 Run state")
                and ("session: %s" % session) in (c.get("body") or "").splitlines() for c in comments)
