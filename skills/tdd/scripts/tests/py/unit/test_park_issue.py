@@ -552,8 +552,8 @@ def test_a_question_dense_with_local_paths_is_cut_on_its_redacted_text_and_the_p
 
     assert (code, err) == (0, "")
     [comment] = comments
-    assert (len(comment) <= park_issue.COMMENT_LIMIT - park_issue.MARGIN,
-            len(comment.encode("utf-8")) <= park_issue.BYTE_LIMIT - park_issue.MARGIN) == (True, True), len(comment)
+    assert (len(comment) <= 65536 - 256,
+            len(comment.encode("utf-8")) <= 120000 - 256) == (True, True), len(comment)
     assert "characters of the question file cut here" in comment
 
 
