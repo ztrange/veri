@@ -42,3 +42,20 @@ def test_5331_a_gained_value_writes_a_record_refreshed_event_whose_new_is_exactl
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     refreshed = [e for e in events if e["event"] == "record-refreshed"]
     assert [e["new"] for e in refreshed] == ["a flag"]
+
+
+def test_5861_a_fused_loaded_under_one_fake_table_answers_from_the_table_installed_when_it_is_called(fake_processes):
+    import importlib.util
+    import os
+
+    fake_processes.answers({"git": (0, "", "")})
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "veri", "fused.py")
+    spec = importlib.util.spec_from_file_location("fused_5861_copy", path)
+    own = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(own)
+
+    second = fake_processes.answers({"stop-requested.sh": (3, "", "")})
+    code, _, _ = own.call(own.script("stop-requested.sh"))
+
+    assert code == 3
+    assert [os.path.basename(c) for c in second.calls] == ["stop-requested.sh"]
