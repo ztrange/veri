@@ -6562,3 +6562,39 @@ def test_run_conductor_sh_hands_its_arguments_to_main(tmp_path, monkeypatch):
 
     assert (ran.returncode, ran.stdout) == (2, "")
     assert ran.stderr == "run-conductor: VERI_MIN_FREE_GB must be a whole number >= 0, got 'x'\n"
+
+
+@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+def test_conduct_puts_the_first_assistant_records_cache_read_and_creation_tokens_on_the_conductor_usage_event_058_2(
+        tmp_path, monkeypatch):
+    def assistant(read, creation):
+        return {"type": "assistant", "message": {"usage": {"input_tokens": 3, "cache_read_input_tokens": read,
+                                                           "cache_creation_input_tokens": creation,
+                                                           "output_tokens": 9}}}
+    result = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 1,
+              "duration_api_ms": 1, "num_turns": 2, "total_cost_usd": 0.5,
+              "usage": {"input_tokens": 31, "output_tokens": 4200, "cache_read_input_tokens": 90000,
+                        "cache_creation_input_tokens": 1500},
+              "modelUsage": {"claude-opus": {"costUSD": 0.5}}}
+    (tmp_path / ".git").mkdir()
+    worktree = tmp_path / ".tdd" / "wt" / "5913"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (tmp_path / "stream").write_text("".join(json.dumps(r) + "\n"
+                                             for r in (assistant(18600, 65000), assistant(70000, 40), result)))
+    stub = tmp_path / "stub-claude"
+    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
+    stub.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+
+    run_conductor.conduct("", "5913", dict(os.environ))
+
+    rows = [json.loads(row) for row in (worktree / ".tdd" / "events.jsonl").read_text().splitlines()]
+    usage = [row for row in rows if row["event"] == "usage"]
+    assert [(row.get("first_turn_cache_read_input_tokens"), row.get("first_turn_cache_creation_input_tokens"))
+            for row in usage] == [("18600", "65000")]

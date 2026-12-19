@@ -410,7 +410,7 @@ def sweep_dead_runs(run_state):
                 shutil.rmtree(directory, ignore_errors=True)
 
 
-Collectors = collections.namedtuple("Collectors", "unread results records")
+Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
 
 
 def prepare_environment(env):
@@ -503,14 +503,14 @@ def conduct(text, issue, env, claim=None, title=""):
     prepare_environment(env)
     binary = tunables.claude_bin()
     event.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
-    collectors = Collectors([], [], [])
+    collectors = Collectors([], [], [], [])
     result = None
     terminated = []
     previous = install_handlers(collectors, terminated)
     try:
         code = launch_and_relay(text, issue, env, claim, binary, collectors, title)
         result = collectors.results[-1] if collectors.results else None
-        record_conductor_usage(issue, collectors.records)
+        record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
         code = 127
@@ -533,12 +533,16 @@ def conduct(text, issue, env, claim=None, title=""):
     return 141 if code == 0 and collectors.unread else code
 
 
-def record_conductor_usage(issue, records):
+def record_conductor_usage(issue, records, first_turn=()):
     if records and "usage" in records[-1]:
         with contextlib.suppress(SystemExit):
             place = event.RunPlace(run_worktree(issue),
                                    event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
-            event.mark_at(place, "usage", harvest_usage.usage_pairs(records[-1]))
+            pairs = harvest_usage.usage_pairs(records[-1])
+            for key in ("cache_read_input_tokens", "cache_creation_input_tokens"):
+                if first_turn and key in first_turn[0]:
+                    pairs.append("first_turn_%s=%s" % (key, first_turn[0][key]))
+            event.mark_at(place, "usage", pairs)
 
 
 def record_path(issue):
