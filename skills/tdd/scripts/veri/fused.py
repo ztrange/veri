@@ -14,7 +14,7 @@ def script(name):
     return os.path.join(SCRIPTS, name)
 
 
-def run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, run=subprocess.run):
+def run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, run=None):
     """(code, stdout, stderr) of one process. <stdin> is text fed to it; <out> and <err>, paths under <cwd>, take its
     stdout and stderr as `> <out>` and `2> <err>` would, a process it leaves running included, and come back as "".
     <run> starts it, subprocess.run's signature (github.bounded for gh)."""
@@ -22,7 +22,8 @@ def run_script(name, *args, cwd=None, env=None, stdin=None, out=None, err=None, 
         return open(os.path.join(cwd or ".", path), "w") if path is not None else subprocess.PIPE
     with contextlib.ExitStack() as files:
         stdout, stderr = (files.enter_context(f) if f is not subprocess.PIPE else f for f in map(opened, (out, err)))
-        proc = run([name, *args], input=stdin, stdout=stdout, stderr=stderr, text=True, cwd=cwd, env=env)
+        start = run or subprocess.run
+        proc = start([name, *args], input=stdin, stdout=stdout, stderr=stderr, text=True, cwd=cwd, env=env)
     return proc.returncode, proc.stdout or "", proc.stderr or ""
 
 
