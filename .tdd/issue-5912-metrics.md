@@ -1,17 +1,17 @@
 ### 📊 Metrics — issue 5912
 
-Wall time for the issue: 1350 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 10 of 10 planned.
+Wall time for the issue: 2712 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 11 of 11 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5916.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $6.44 over 125 turns, in 4 sessions, on opus (estimate).
+Conductor own spending: $7.04 over 140 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79554 tokens, largest 140729 tokens
 Conductor context: first turn 79555 tokens, largest 115219 tokens
 Conductor context: first turn 79555 tokens, largest 105787 tokens
-Conductor context: first turn 79618 tokens, largest 137884 tokens
+Conductor context: first turn 79618 tokens, largest 156454 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -142,6 +142,21 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 122 | $0.03 | 135245 |
 | 123 | $0.03 | 136050 |
 | 124 | $0.04 | 137884 |
+| 125 | $0.03 | 138702 |
+| 126 | $0.05 | 141556 |
+| 127 | $0.08 | 147834 |
+| 128 | $0.03 | 148164 |
+| 129 | $0.04 | 149263 |
+| 130 | $0.04 | 150492 |
+| 131 | $0.04 | 151296 |
+| 132 | $0.04 | 151999 |
+| 133 | $0.04 | 152784 |
+| 134 | $0.04 | 153501 |
+| 135 | $0.03 | 153848 |
+| 136 | $0.04 | 154425 |
+| 137 | $0.03 | 154755 |
+| 138 | $0.04 | 155653 |
+| 139 | $0.04 | 156454 |
 
 #### Conductor comments, by family
 
@@ -166,7 +181,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 100 | 5.51 |
+| between | 115 | 6.11 |
 | plan | 2 | 0.11 |
 | push | 2 | 0.11 |
 | untimed | 1 | 0.00 |
@@ -181,15 +196,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 2 | 1 | 1 | 0 | 34 | 32 | 7 | 14 | 4103 | 149583 | 48050 | 0.18 |
-| red | 15 | 5 | 0 | 0 | 577 | 237 | 118 | 204 | 35272 | 2154869 | 303919 | 1.33 |
-| green | 10 | 5 | 0 | 0 | 638 | 160 | 79 | 144 | 24357 | 1396537 | 165379 | 0.80 |
-| refactor | 6 | 1 | 0 | 0 | 82 | 27 | 17 | 32 | 3599 | 211433 | 80112 | 0.26 |
+| red | 17 | 6 | 0 | 0 | 646 | 253 | 125 | 218 | 37543 | 2237570 | 330456 | 1.43 |
+| green | 12 | 6 | 0 | 0 | 786 | 185 | 92 | 168 | 28142 | 1575326 | 191741 | 0.92 |
+| refactor | 7 | 1 | 0 | 0 | 88 | 30 | 20 | 38 | 3881 | 245396 | 97650 | 0.31 |
 | diff | 2 | 1 | 0 | 0 | 119 | 22 | 13 | 24 | 3005 | 184674 | 26218 | 0.11 |
 | pin | 4 | 4 | 0 | 0 | 42 | 25 | 14 | 26 | 3422 | 157840 | 41948 | 0.15 |
 | cover | 1 | 0 | 0 | 0 | 14 | 8 | 6 | 10 | 1217 | 60579 | 8757 | 0.04 |
 | structural | 1 | 0 | 0 | 0 | 23 | 13 | 7 | 14 | 2121 | 102921 | 12216 | 0.06 |
 | test-quality | 1 | 0 | 0 | 0 | 11 | 9 | 2 | 4 | 1167 | 19757 | 13019 | 0.05 |
-| branch | 1 | 1 | 0 | 0 | 136 | 12 | 7 | 14 | 1384 | 89351 | 12907 | 0.06 |
+| branch | 2 | 2 | 0 | 0 | 207 | 22 | 12 | 22 | 2801 | 135730 | 25893 | 0.11 |
 
 #### REJECT outcomes
 
@@ -201,8 +216,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 19 | 18 | 1 | 0 | 730 | 180 | 85 | 164 | 24893 | 1169308 | 250991 | 0.99 |
-| developer | claude-sonnet-5-5 | 24 | 0 | 0 | 0 | 946 | 365 | 185 | 322 | 54754 | 3358236 | 461534 | 2.04 |
+| verifier | claude-sonnet-5-5 | 22 | 21 | 1 | 0 | 948 | 216 | 102 | 194 | 30072 | 1369721 | 286303 | 1.15 |
+| developer | claude-sonnet-5-5 | 27 | 0 | 0 | 0 | 1022 | 383 | 196 | 344 | 57330 | 3499655 | 509645 | 2.20 |
 
 #### Rework and waste, by phase
 
@@ -233,6 +248,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | With `.tdd/restart-pending` recording `HEAD`'s sha and the journal holding a verify-green PASS only on another sha, `preflight.sh` runs the fast-tier baseline as before (RL3; a small in-process case) ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 19 | 10 | 20 | 2876 | 154903 | 26690 | 0.11 | unknown | unknown | unknown | unknown |  |  | pin |
 | A preflight that skips the baseline on a relaunch records the skip, with the sha, in the run's journal, so a skipped baseline can be told from one that ran (a small in-process case) ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 56 | 31 | 60 | 8054 | 524549 | 82191 | 0.34 | 404 | unknown | 0/5 | nothing-left |  |  | full |
 | The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧ | 9 | 3 | 0 | 0 | 0 | 0 | 103 | 55 | 92 | 15062 | 820832 | 145210 | 0.60 | 434 | unknown | 1/5 | nothing-left |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_git_callers.py — FAILED test_no_module_outside_the_list_starts_git_itself: restart_conductor starts git itself; run it through veri/git.py (git.git, git.out, git.ok) instead ⟦ci-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 44 | 23 | 44 | 6338 | 295453 | 70437 | 0.27 | 766 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -245,6 +261,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `preflight.sh` skips the fast-tier baseline and `ready-check.sh`'s suite rows, printing `baseline: skip (relaunch at <sha>)`, when `.tdd/restart-pending` is present, `HEAD` equals the sha it records, and the run's journal holds a verify-green PASS event on that sha, while the auth and push checks still run (RL2; a small in-process case) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 8 | 0.04 |
 | A preflight that skips the baseline on a relaunch records the skip, with the sha, in the run's journal, so a skipped baseline can be told from one that ran (a small in-process case) ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.05 |
 | The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 61 | 0.09 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_git_callers.py — FAILED test_no_module_outside_the_list_starts_git_itself: restart_conductor starts git itself; run it through veri/git.py (git.git, git.out, git.ok) instead ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.05 |
 
 #### Structural pass
 
@@ -259,15 +276,16 @@ Stopped: nothing-structural
 | `preflight.sh` skips the fast-tier baseline and `ready-check.sh`'s suite rows, printing `baseline: skip (relaunch at <sha>)`, when `.tdd/restart-pending` is present, `HEAD` equals the sha it records, and the run's journal holds a verify-green PASS event on that sha, while the auth and push checks still run (RL2; a small in-process case) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A preflight that skips the baseline on a relaunch records the skip, with the sha, in the run's journal, so a skipped baseline can be told from one that ran (a small in-process case) ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
 | The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧ | 1 | 1 | 0 | nothing-left 1 |
-| issue | 6 | ? | ? | nothing-left 5, nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_git_callers.py — FAILED test_no_module_outside_the_list_starts_git_itself: restart_conductor starts git itself; run it through veri/git.py (git.git, git.out, git.ok) instead ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 7 | ? | ? | nothing-left 6, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 7 | 10 | 11 | 0 | 2 | 7 | 2 | 7 | 7 | 12 | 11 | 10 | 10 | 5 | 13 | 13 | 12 | 0 | 7 | 5 | 5 | 5 | 7 | 8 | 21 | 20 | 20 | 5 | 8 | 7 | 8 | 8 | 6 | 8 |
-| fast | 34 | 35 | 0 | 44 | 35 | 0 | 33 | 35 | 0 | 33 | 33 | 35 | 0 | 34 | 33 | 35 | 0 | 33 | 32 | 0 | 32 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 7 | 10 | 11 | 0 | 2 | 7 | 2 | 7 | 7 | 12 | 11 | 10 | 10 | 5 | 13 | 13 | 12 | 0 | 7 | 5 | 5 | 5 | 7 | 8 | 21 | 20 | 20 | 5 | 8 | 7 | 8 | 8 | 6 | 8 | 4 | 5 | 5 |
+| fast | 34 | 35 | 0 | 44 | 35 | 0 | 33 | 35 | 0 | 33 | 33 | 35 | 0 | 34 | 33 | 35 | 0 | 33 | 32 | 0 | 32 | 0 | 33 | 33 | 33 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -276,16 +294,18 @@ Stopped: nothing-structural
 | preflight | 4 | 4 | 0 | 0 | 0 | 0 | 498 |
 | baseline | 4 | 4 | 0 | 0 | 0 | 0 | 96 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 8 |
-| push | 20 | 20 | 0 | 0 | 0 | 0 | 24 |
+| push | 25 | 25 | 0 | 0 | 0 | 0 | 31 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 4 | 1 | 0 | 0 | 3 | 0 | 4 |
-| refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 287 |
+| rebase | 5 | 2 | 0 | 0 | 3 | 0 | 8 |
+| refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 317 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 903 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 344 | 634 | 107983 | 11911794 | 1006841 | 9.47 (estimate) |
+| total | 372 | 686 | 115738 | 12253626 | 1090264 | 10.39 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -295,5 +315,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 19 | 182464 | 113753 | 38 |
-| developer | claude-sonnet-5-5 | 24 | 230225 | 137701 | 48 |
+| verifier | claude-sonnet-5-5 | 22 | 205925 | 131714 | 44 |
+| developer | claude-sonnet-5-5 | 27 | 271216 | 143688 | 54 |
