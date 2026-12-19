@@ -564,6 +564,30 @@ def test_a_child_session_whose_case_writes_a_journal_under_the_shell_veri_homes_
     assert "acme-widgets" in output, output
 
 
+@pytest.mark.process("a child pytest session with a scratch HOME and no VERI_HOME whose session fixture writes a journal under ~/.veri/runs at teardown")
+def test_5919_a_child_session_with_veri_home_unset_whose_session_teardown_writes_under_home_veri_runs_fails_naming_the_entry(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import pathlib, pytest\n"
+        "@pytest.fixture(scope='session')\n"
+        "def late_writer():\n"
+        "    yield\n"
+        "    path = pathlib.Path('~/.veri/runs/acme-widgets/1.jsonl').expanduser()\n"
+        "    path.parent.mkdir(parents=True)\n"
+        "    path.write_text('{}')\n"
+        "def test_passes(late_writer):\n"
+        "    pass\n")
+    env = {k: v for k, v in os.environ.items() if k != "VERI_HOME"}
+
+    ran = child_pytest(tmp_path, probe, {**env, "HOME": str(home)})
+
+    output = ran.stdout + ran.stderr
+    assert ran.returncode != 0, output
+    assert "acme-widgets" in output, output
+
+
 @pytest.mark.process("a child pytest session started with VERI_HOME naming a scratch directory whose runs/<slug>/ exists and a case adds a journal there")
 def test_5919_a_journal_written_into_a_runs_entry_already_present_at_session_start_does_not_fail_the_session(tmp_path):
     shell_home = tmp_path / "shell-veri-home"
