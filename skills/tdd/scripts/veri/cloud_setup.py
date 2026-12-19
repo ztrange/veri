@@ -29,12 +29,24 @@ def main(argv):
         return code
     if os.geteuid() == 0:
         subprocess.run(["useradd", "--create-home", "--uid", "1000", "veri"], check=True)
+        _write_git_config("veri", 1000)
     env_file = os.environ.get("CLAUDE_ENV_FILE")
     line = 'export PATH="' + venv + '/bin:$PATH"\n'
     if env_file and line not in _read(env_file).splitlines(True):
         with open(env_file, "a") as out:
             out.write(line)
     return 0
+
+
+def _write_git_config(user, uid):
+    """Give user a git config with commit signing off, when its home directory exists."""
+    home = os.path.expanduser("~" + user)
+    if not os.path.isdir(home):
+        return
+    path = os.path.join(home, ".gitconfig")
+    with open(path, "w") as out:
+        out.write("[commit]\n\tgpgsign = false\n")
+    os.chown(path, uid, uid)
 
 
 def _build(venv):
