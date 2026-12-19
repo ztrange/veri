@@ -46,6 +46,8 @@ SET_NAMES = frozenset(("GIT_CONFIG_GLOBAL", "PYTHONDONTWRITEBYTECODE", "FORCE_PR
                        "BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"))
 
 
+CLOUD_UID = 1000
+
 def leaf_passes(name, added=()):
     """Whether the allow-list, the names `added` (VERI_LEAF_ENV's) or launch_spec's own names let `name` into a
     leaf's environment."""
@@ -182,9 +184,8 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
         env.pop("PYTHONCOERCECLOCALE", None)
     own = [] if own_dir is None else claude_mds(own_dir)
     argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
-    cloud_uid = 1000
     if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
-        argv = ["setpriv", f"--reuid={cloud_uid}", f"--regid={cloud_uid}", "--clear-groups"] + argv
+        argv = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
         with contextlib.suppress(KeyError):
             env["HOME"] = pwd.getpwnam("veri").pw_dir
         venv = environ.get("VERI_VENV")

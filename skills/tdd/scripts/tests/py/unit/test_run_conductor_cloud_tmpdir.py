@@ -1,0 +1,19 @@
+"""run_conductor.launch hands a cloud root session's scratch directory to the leaf's uid and gid."""
+import importlib
+
+from test_run_conductor_launch_env import fake_the_boundaries
+
+
+def test_5922_a_root_cloud_launch_chowns_the_tmpdir_it_hands_conduct_to_1000_1000(tmp_path, monkeypatch, fake_processes):
+    run_conductor = importlib.import_module("veri.run_conductor")
+    fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(run_conductor.os, "geteuid", lambda: 0)
+    chowned = []
+    monkeypatch.setattr(run_conductor.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
+    handed = []
+    monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": handed.append(env["TMPDIR"]) or 0)
+
+    code = run_conductor.launch(str(tmp_path), "7", None)
+
+    assert (code, chowned) == (0, [(handed[0], 1000, 1000)])

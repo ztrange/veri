@@ -378,6 +378,8 @@ def launch(base, issue, commit, claim=None, **exports):
     os.makedirs(run_state, exist_ok=True)
     sweep_dead_runs(run_state)
     run_tmp = tempfile.mkdtemp(prefix="veri-run-%s-" % issue)
+    if os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        os.chown(run_tmp, run_leaf.CLOUD_UID, run_leaf.CLOUD_UID)
     try:
         with open(run_dir.issue_file(event.toplevel(), issue, "-tmpdir-skill-commit"), "w") as record:
             record.write("%s %d\n" % (run_tmp, os.getpid()))
