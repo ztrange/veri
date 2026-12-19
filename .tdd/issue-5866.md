@@ -12,4 +12,4 @@
 - [x] CL3: in a cloud session, `cloud-setup.sh` leaves the session's `git` credentials readable by that user, so it can `git push` the run's branch ⟦criterion 3⟧
 - [x] CL3: in a cloud session, `cloud-setup.sh` leaves the session's `gh` credentials readable by that user, so it can call `gh api` on the repository ⟦criterion 3⟧ ⟂ retired already holds
 - [x] CL3: a cloud-root launch's `GIT_CONFIG_GLOBAL` names a git config the non-root user can read, holding `commit.gpgsign=false` and none of `gpg.format`, `gpg.ssh.program` or `user.signingkey`, never a root-only copy of root's `~/.gitconfig` ⟦criterion 3⟧
-- [x] CL3: a cloud-root launch's `HOME` is the non-root user's home, where the setup left its `gh` credentials ⟦criterion 3⟧ ⟂ refactor pending
+- [x] CL3: a cloud-root launch's `HOME` is the non-root user's home, where the setup left its `gh` credentials ⟦criterion 3⟧
