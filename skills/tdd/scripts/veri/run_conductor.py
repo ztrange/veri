@@ -533,7 +533,7 @@ def conduct(text, issue, env, claim=None, title=""):
     return 141 if code == 0 and collectors.unread else code
 
 
-def record_conductor_usage(issue, records, first_turn=()):
+def record_conductor_usage(issue, records, first_turn):
     if records and "usage" in records[-1]:
         with contextlib.suppress(SystemExit):
             place = event.RunPlace(run_worktree(issue),
