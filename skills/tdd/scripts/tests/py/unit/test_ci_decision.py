@@ -190,8 +190,8 @@ def test_a_mismatched_head_first_seen_records_a_head_mark_and_one_seen_differing
     later = run(obs(), dataclasses.replace(NO_MARKS, head=NOW - 600), want=OTHER, head_wait=600)
     younger = run(obs(), dataclasses.replace(NO_MARKS, head=NOW - 599), want=OTHER, head_wait=600)
 
-    assert (first.outcome, Record("head", OTHER, str(NOW)) in first.effects, later.outcome, younger.outcome) == (
-        Sleep("10"), True,
+    assert ((first.outcome, first.effects, first.loop), later.outcome, younger.outcome) == (
+        (Sleep("10"), (Remove("none", HEAD), Record("head", OTHER, str(NOW))), Loop(slice_end=NOW + 540)),
         Exit(2, "", f"wait-ci.sh: {PR} still reports head {HEAD}, not the expected {OTHER}, 600 s after it was first seen differing\n"),
         Sleep("10"))
 
