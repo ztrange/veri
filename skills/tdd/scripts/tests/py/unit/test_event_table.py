@@ -1,5 +1,6 @@
 """veri/event_table.py is the one table of every event veri emits and its keys (PRD 030.1)."""
 import ast
+import re
 
 import pytest
 
@@ -128,7 +129,7 @@ def test_no_list_in_journal_md_ends_with_an_ellipsis():
         keys = journal_schema.fields(page, kind) or ()
         text = line.split("|", 2)[2].rstrip().removesuffix("|")
         for at in [i for i, char in enumerate(text) if char == "…"]:
-            named = [name for name in journal_schema.NAME.findall(text[:at]) if name in keys]
+            named = [name for name in re.findall(r"`([A-Za-z_][A-Za-z0-9_]*)`", text[:at]) if name in keys]
             open_ended.append(f"{kind} key {named[-1] if named else '(none)'}: its list ends with …; write out"
                               " every value, as veri/event_table.py declares them")
 
