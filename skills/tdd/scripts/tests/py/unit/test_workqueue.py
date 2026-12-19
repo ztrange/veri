@@ -1093,7 +1093,8 @@ def test_a_take_that_gives_up_while_the_holder_file_vanishes_after_its_pid_is_re
 
 def test_a_take_whose_holder_write_fails_leaves_no_lock_directory_behind_and_the_error_propagates_3993(
         tmp_path, fake_processes, monkeypatch, workqueue):
-    queue_tree(tmp_path, fake_processes)
+    queue = queue_tree(tmp_path, fake_processes)
+    queue.write_bytes(b"alpha\t12\tqueued\t\n")
     lock = tmp_path / ".tdd" / "workqueue.lock"
 
     def full_disk(path, pid, atomic=False):
@@ -1102,6 +1103,6 @@ def test_a_take_whose_holder_write_fails_leaves_no_lock_directory_behind_and_the
     monkeypatch.setattr(workqueue.pid_file, "record", full_disk)
 
     with pytest.raises(OSError):
-        workqueue.take_lock(str(lock))
+        workqueue.main(["start", "alpha", "12"])
 
     assert not lock.exists()
