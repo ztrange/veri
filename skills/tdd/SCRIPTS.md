@@ -1298,6 +1298,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   above `VENV_FLOOR`; with none, and `uv` on PATH, it installs one with `uv python install` and takes `uv python find`'s.
   It creates the venv with that interpreter when it has no `bin/python3`, runs `make install-dev` into it and writes the
   stamp. Then it appends `export PATH="$VERI_VENV/bin:$PATH"` to `$CLAUDE_ENV_FILE` unless the line is there already.
+  Run as root, it creates the `veri` user at uid 1000 with a home directory, writes its git config with signing off and
+  shares the git and gh credentials; it succeeds when uid 1000 is already taken by another account (it creates `veri`
+  with a non-unique uid) or when the `veri` user already exists (it calls no `useradd`).
   Its shim does no floor check: a cloud session's `python3` is below the floor until this runs, so the module runs on
   the venv's `python3` when it exists, else PATH's, and needs only Python 3.9. **Exit 0** set up, or not a cloud
   session; **2** no interpreter at or above the floor and no `uv`, stderr naming each interpreter tried and its version
