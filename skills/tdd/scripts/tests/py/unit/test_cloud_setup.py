@@ -238,3 +238,31 @@ def test_5866_in_a_cloud_session_run_as_root_it_writes_the_user_a_git_config_wit
     assert not config.has_option("gpg", "format")
     assert not config.has_section('gpg "ssh"') and not config.has_option('gpg "ssh"', "program")
     assert not config.has_option("user", "signingkey")
+
+
+def test_5866_in_a_cloud_session_run_as_root_it_leaves_the_session_git_and_gh_credentials_readable_by_the_user(
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    import pwd
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    chowned = {}
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid, **kwargs: chowned.__setitem__(str(path), (uid, gid)))
+    user_home = tmp_path / "userhome"
+    user_home.mkdir()
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
+        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
+    root_home = tmp_path / "roothome"
+    (root_home / ".config" / "gh").mkdir(parents=True)
+    (root_home / ".git-credentials").write_text("https://x:tok@github.com\n")
+    (root_home / ".config" / "gh" / "hosts.yml").write_text("github.com:\n  oauth_token: tok\n")
+    boundary({"python3", "useradd"}, [(PROBE, (0, "3.12.7\n"))])
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv"),
+                                                   "HOME": str(root_home)})
+
+    assert (code, err) == (0, "")
+    git_credentials = user_home / ".git-credentials"
+    gh_hosts = user_home / ".config" / "gh" / "hosts.yml"
+    assert git_credentials.read_text() == "https://x:tok@github.com\n"
+    assert gh_hosts.read_text() == "github.com:\n  oauth_token: tok\n"
+    assert chowned.get(str(git_credentials)) == (1000, 1000)
+    assert chowned.get(str(gh_hosts)) == (1000, 1000)

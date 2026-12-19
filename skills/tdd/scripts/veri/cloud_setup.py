@@ -3,6 +3,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import hashlib
 import os
+import pwd
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,7 @@ def main(argv):
     if os.geteuid() == 0:
         subprocess.run(["useradd", "--create-home", "--uid", "1000", "veri"], check=True)
         _write_git_config("veri", 1000)
+        _share_credentials("veri")
     env_file = os.environ.get("CLAUDE_ENV_FILE")
     line = 'export PATH="' + venv + '/bin:$PATH"\n'
     if env_file and line not in _read(env_file).splitlines(True):
@@ -47,6 +49,23 @@ def _write_git_config(user, uid):
     with open(path, "w") as out:
         out.write("[commit]\n\tgpgsign = false\n")
     os.chown(path, uid, uid)
+
+
+def _share_credentials(user):
+    """Copy root's git and gh credentials into user's home, owned by user."""
+    try:
+        entry_ = pwd.getpwnam(user)
+    except KeyError:
+        return
+    for rel in (".git-credentials", os.path.join(".config", "gh", "hosts.yml")):
+        source = os.path.join(os.path.expanduser("~"), rel)
+        if not os.path.isfile(source):
+            continue
+        target = os.path.join(entry_.pw_dir, rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(source, target)
+        os.chmod(target, 0o600)
+        os.chown(target, entry_.pw_uid, entry_.pw_gid)
 
 
 def _build(venv):
