@@ -15,8 +15,9 @@ def runs_issue_number(monkeypatch):
 
 def develop_argvs(bdp, spec, extra):
     for phase in (p for p in bdp.PHASES if p != "revise"):
-        tail = ["1", "2"] if phase == "over-budget" else [extra] * (bdp.WANT[phase] - 4)
-        yield [phase, spec, "the step", "make test", *tail]
+        tails = [["1", "2"]] if phase == "over-budget" else [[extra] * n for n in range(20)]
+        yield next(argv for argv in ([phase, spec, "the step", "make test", *tail] for tail in tails)
+                   if isinstance(bdp.arguments(argv), bdp.Arguments))
     for revised in bdp.REVISE_PHASES:
         yield ["revise", revised, spec, "the step", "make test", extra, *([extra] if revised == "diff" else [])]
 
