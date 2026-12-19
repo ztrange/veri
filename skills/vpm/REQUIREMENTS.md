@@ -10,3 +10,5 @@
 | VP6 | Lowering the max stops no live dev session; the next that ends is not replaced until the live count is at the max. | P8. |
 | VP7 | On each turn vpm reads each `taken:<lane>` issue's `### 📍 Run state` pointer comment; a claim whose `session:` names a session the host lists and no longer reports working is a dead session's claim. | PRD 057 D4, D7. |
 | VP8 | For a dead session's claim whose `tdd/<n>-*` branch exists on origin, vpm starts the replacement dev session with the prompt `/vdev 1 --take <n>`; it counts toward the max as any dev session does. | PRD 057 D4, D8. |
+| VP9 | For a dead session's claim with no `tdd/<n>-*` branch on origin, vpm runs `$S/release-issue.sh --session <id> <n>`, `<id>` the dead session, and counts the issue as unclaimed in that turn's count. | PRD 057 D4, D9. |
+| VP10 | When no live dev session is due to report, vpm schedules its own next turn through the host's scheduling tool; it sets up no recurring trigger. | PRD 057 D2, D4: a scheduled job is spend the judge must surface. |

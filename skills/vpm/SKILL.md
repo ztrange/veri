@@ -34,4 +34,6 @@ A dead session's claim: read each `taken:<lane>` issue's `### 📍 Run state` po
 1. Re-read the host's session list and run `$S/solvable-issues.sh`; trust neither from an earlier turn.
 2. Count the live dev sessions, and the unclaimed issues the script lists. Read each `taken:<lane>` issue's `### 📍 Run state` pointer comment to find the dead sessions' claims.
 3. For each dead session's claim whose `tdd/<n>-*` branch exists on origin, start the replacement with the prompt `/vdev 1 --take <n>`. It counts toward the max as any dev session does.
-4. Start dev sessions until the live ones number the smaller of the max and the count of unclaimed issues listed. Start none when that number is already met, so no session starts with nothing to take.
+4. For each dead session's claim with no `tdd/<n>-*` branch on origin, run `$S/release-issue.sh --session <id> <n>`, `<id>` being the dead session. Count that issue as unclaimed in this turn's count.
+5. Start dev sessions until the live ones number the smaller of the max and the count of unclaimed issues (those listed, plus those released in step 4). Start none when that number is already met, so no session starts with nothing to take.
+6. When no live dev session is due to report, schedule your own next turn through the host's scheduling tool. Set up no recurring trigger.
