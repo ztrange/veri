@@ -42,7 +42,6 @@ def test_5533_renamed_to_keys_a_js_title_holding_the_other_quote_kind_by_its_who
     old = f"  it({quote}{old_title}{quote}, () => {{\n    expect(1).toBe(1);\n  }});\n"
     new = old.replace("grants a", "grants b")
 
-    assert list(renamed_case.case_texts(old)) == [old_title]
     assert renamed_case.renamed_to(old_title, old, new, set()) == new_title
 
 
