@@ -592,9 +592,10 @@ def test_show_next_and_assign_with_an_empty_toplevel_exit_2_and_read_lock_and_wr
         out, err = capsys.readouterr()
         return code, out, err
 
-    assert run(["show"])[:2] == (2, "")
-    assert run(["next", "beta"])[:2] == (2, "")
-    assert run(["assign", "beta", "8"])[:2] == (2, "")
+    outside = (2, "", "workqueue.sh: outside a repository\n")
+    assert run(["show"]) == outside
+    assert run(["next", "beta"]) == outside
+    assert run(["assign", "beta", "8"]) == outside
     assert touched == []
     assert planted.read_bytes() == b"beta\t7\tqueued\t\n"
     assert sorted(p.name for p in (root / ".tdd").iterdir()) == ["workqueue"]
