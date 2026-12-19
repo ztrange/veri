@@ -6,4 +6,5 @@
 - [ ] each conductor start's `usage` event (`record_conductor_usage`) carries `first_turn_cache_read_input_tokens` and `first_turn_cache_creation_input_tokens`, read from the first assistant record of that start's stream carrying a usage; pinned by a case ⟦criterion 4⟧
 - [ ] the metrics file lists, for each conductor start of the run, that start's first-turn cache-read and cache-write tokens from its conductor `usage` event; pinned by a case ⟦criterion 4⟧
 - [ ] the metrics file reports the median first-turn cache-read and the median first-turn cache-write tokens over the run's conductor starts; pinned by a case ⟦criterion 4⟧
-- [ ] a conductor start whose `usage` event carries no first-turn figures is shown in the metrics file as lacking them and is left out of both medians; pinned by a case ⟦criterion 4⟧
+- [ ] a conductor start whose `usage` event carries no first-turn figures is shown in the metrics file's per-start list as lacking them; pinned by a case ⟦criterion 4⟧
+- [ ] a conductor start whose `usage` event carries no first-turn figures is left out of both first-turn medians, which are taken over the starts that carry them; pinned by a case ⟦criterion 4⟧
