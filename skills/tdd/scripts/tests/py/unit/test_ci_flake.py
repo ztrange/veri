@@ -205,13 +205,13 @@ def test_4018_a_colour_coded_failed_line_names_its_target(tmp_path, run_cli, fak
 
 def test_4018_exits_2_running_no_alone_run_when_the_log_names_more_targets_than_its_cap(
         tmp_path, run_cli, fake_processes, ci_flake):
-    many = "".join(PREFIX % 0 + "FAILED skills/a/test_x.py::test_%d\n" % i for i in range(ci_flake.MAX_TARGETS + 1))
+    many = "".join(PREFIX % 0 + "FAILED skills/a/test_x.py::test_%d\n" % i for i in range(6))
     fake = answered(fake_processes, {"sh -c": (0, "", ""), "gh": (0, "", "")})
 
     code, out, err = run_cli(ci_flake, ["4018", HEAD, "12345", ALONE, _log(tmp_path, many)], cwd=tmp_path)
 
     assert (code, out, len(err.splitlines()), alone_runs(fake)) == (2, "", 1, [])
-    assert ci_flake.MAX_TARGETS == 5
+    assert "names 6 targets, more than the 5" in err
 
 
 @pytest.mark.parametrize("head, status, git_fails", [
