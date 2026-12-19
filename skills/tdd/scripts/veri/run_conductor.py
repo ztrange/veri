@@ -271,7 +271,7 @@ def snapshot_run_stage(issue, claim, pinned):
     """Launch, <pinned> exported, from a read-only snapshot of its commit, removed afterwards; 2 when the snapshot
     changed during the run."""
     base, commit = pinned["VERI_SKILL_CLONE"], pinned["VERI_SKILL_COMMIT"]
-    snapshot = pinned_scripts.make_snapshot()
+    snapshot = pinned_scripts.make_snapshot(run_worktree(issue))
     try:
         status = extract(base, commit, snapshot)
         if status != 0:
