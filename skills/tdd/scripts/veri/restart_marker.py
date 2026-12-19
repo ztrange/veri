@@ -17,12 +17,14 @@ def path(run):
     return run_dir.run_file(run, "restart-pending")
 
 
-def claim(run, pid):
-    """Write `<pid>\\n` into the marker, creating `.tdd/` first; not atomic (a reader may see it empty)."""
+def claim(run, pid, sha=""):
+    """Write `<pid>\\n`, then `<sha>\\n` when given; creates `.tdd/`; not atomic."""
     marker = path(run)
     os.makedirs(os.path.dirname(marker), exist_ok=True)
     with open(marker, "w") as f:
         f.write(f"{pid}\n")
+        if sha:
+            f.write(f"{sha}\n")
 
 
 def clear(run):
