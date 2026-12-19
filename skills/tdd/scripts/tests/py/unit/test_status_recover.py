@@ -712,35 +712,44 @@ def test_3604_recover_names_the_journal_file_and_line_number_of_a_torn_line_on_s
     assert (code, len(named)) == (0, 1), (code, err)
 
 
-def test_recover_prs_raises_the_single_pr_refusal_with_its_stderr_when_the_single_read_fails(monkeypatch, fake_processes):
-    import pytest
+def _recover_world(tmp_path, monkeypatch, status):
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:acme/widgets.git\n')
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    (tmp_path / "home" / "runs" / "acme-widgets").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+
+
+def test_recover_prs_raises_the_single_pr_refusal_with_its_stderr_when_the_single_read_fails(tmp_path, monkeypatch, run_cli, fake_processes):
     status = importlib.import_module("veri.status")
+    _recover_world(tmp_path, monkeypatch, status)
     listed = [{"number": 4730, "draft": False, "body": "Closes #3602\n"}]
 
     def run(args, *a, **k):
         if args and args[0] == "gh" and args[-1].endswith("pulls/4730"):
             return 1, "", "boom\n"
-        return 0, json.dumps(listed), ""
+        return 0, json.dumps(listed) if args and args[0] == "gh" else "", ""
     _serve(fake_processes, run)
 
-    with pytest.raises(OSError) as raised:
-        sys.modules[status.recover.__module__].recover_prs()
+    code, out, err = run_cli(status, ["--recover", "dev"])
 
-    assert str(raised.value) == "status.sh --recover: GitHub refused the single pull request read for #4730: boom"
+    assert (code, err.strip()) == (2, "status.sh --recover: GitHub refused the single pull request read for #4730: boom")
 
 
-def test_recover_prs_raises_the_open_pr_refusal_with_its_stderr_when_the_list_read_fails(monkeypatch, fake_processes):
-    import pytest
+def test_recover_prs_raises_the_open_pr_refusal_with_its_stderr_when_the_list_read_fails(tmp_path, monkeypatch, run_cli, fake_processes):
     status = importlib.import_module("veri.status")
+    _recover_world(tmp_path, monkeypatch, status)
 
     def run(args, *a, **k):
-        return 1, "", "boom\n"
+        if args and args[0] == "gh":
+            return 1, "", "boom\n"
+        return 0, "", ""
     _serve(fake_processes, run)
 
-    with pytest.raises(OSError) as raised:
-        sys.modules[status.recover.__module__].recover_prs()
+    code, out, err = run_cli(status, ["--recover", "dev"])
 
-    assert str(raised.value) == "status.sh --recover: GitHub refused the open pull request read: boom"
+    assert (code, err.strip()) == (2, "status.sh --recover: GitHub refused the open pull request read: boom")
 
 
 def _questions(out, heading="Questions"):
