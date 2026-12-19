@@ -56,7 +56,7 @@ def launch(issue):
 LSOF_TIMEOUT = 30
 
 
-def occupants(directory, run=subprocess.run):
+def occupants(directory, run=None):
     """The `<pid> <command>` holders with a file or working directory under <directory> (`lsof -F pc +D`), save this
     process and the Virtualization framework's VM (Docker Desktop's, by its exact command name), [] when <directory>
     does not exist; None when lsof could not say, so a caller fails closed. lsof exits 1 when it finds nothing, when a
@@ -64,8 +64,8 @@ def occupants(directory, run=subprocess.run):
     if not os.path.isdir(directory):
         return []
     try:
-        done = run(["lsof", "-F", "pc", "+D", directory], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                   timeout=LSOF_TIMEOUT)
+        done = (run or subprocess.run)(["lsof", "-F", "pc", "+D", directory], stdin=subprocess.DEVNULL,
+                                       capture_output=True, text=True, timeout=LSOF_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired):
         return None
     if done.returncode not in (0, 1) or (done.returncode == 1 and done.stderr):
