@@ -588,3 +588,16 @@ def test_outside_a_cloud_session_a_refused_branch_delete_is_one_stderr_line_nami
 
     owed = [w for w in writes_made if w[0] == "comment" or "veri-owed" in w]
     assert (code, owed, len(err.splitlines()), "veri-runs/3284" in err) == (0, [], 1, True)
+
+
+def test_session_flag_releases_a_claimed_issue_whose_pointer_comment_names_that_session(release, run_cli, monkeypatch):
+    release_issue, calls, labels = release
+    labels[:] = ["bug", "taken:main"]
+    pointer = "### 📍 Run state\n\nbranch: tdd/7-x\nsession: sess-abc\n"
+    serve_comments(monkeypatch, release_issue, labels, [authored("OWNER", pointer, login="veri-operator")])
+
+    code, out, err = run_cli(release_issue, ["--session", "sess-abc", "7"])
+
+    assert code == 0
+    assert ("label", "7", "ready-for-agent") in writes(calls)
+    assert ("unlabel", "7", "taken:main") in writes(calls)
