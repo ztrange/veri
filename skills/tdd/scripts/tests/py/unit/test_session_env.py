@@ -6,12 +6,24 @@ import shutil
 def test_the_strip_removes_the_session_vars_and_only_with_an_id_every_value_carrying_it():
     session_env = importlib.import_module("veri.session_env")
 
+    session_vars = (
+        "CLAUDECODE",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_CODE_HOST_SESSION_ID",
+        "CLAUDE_CODE_REMOTE_SESSION_ID",
+        "CLAUDE_CODE_MESSAGING_SOCKET",
+        "CLAUDE_CODE_MESSAGING_TOKEN",
+        "CLAUDE_PID",
+        "CLAUDE_CODE_CHILD_SESSION",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_AUTO_BACKGROUND_TASKS",
+    )
     session_id = "a.b*c"
-    with_id = {name: "x" for name in session_env.SESSION_VARS}
+    with_id = {name: "x" for name in session_vars}
     with_id.update(CLAUDE_CODE_SESSION_ID=session_id, CARRIES="pre-a.b*c-post", PATTERN_ONLY="aXb_c", KEPT="v")
     session_env.strip_session_env(with_id)
 
-    without_id = {name: "x" for name in session_env.SESSION_VARS}
+    without_id = {name: "x" for name in session_vars}
     without_id.update(CLAUDE_CODE_SESSION_ID="", CARRIES="pre-a.b*c-post", KEPT="v")
     session_env.strip_session_env(without_id)
 
