@@ -258,7 +258,7 @@ def conductor_figures(sessions, lines):
     figures = {"conductor_spend": sum(r.get(COST_KEY) or 0 for r in billed),
                "conductor_turns": sum(int(r.get("num_turns") or 0) for r in billed),
                "conductor_session_count": len(billed),
-               "conductor_starts": [{key: int(r[key]) for key in START_KEYS if key in r} for r in lines],
+               "conductor_starts": [{key: int(r[key]) if key in r else None for key in START_KEYS} for r in lines],
                "conductor_priced": bool(billed) and not any(r.get(COST_KEY, 0) is None for r in billed),
                "conductor_some_priced": any(r.get(COST_KEY) is not None for r in billed),
                "conductor_estimated": any(r.get("open") for r in unlined)}

@@ -122,6 +122,22 @@ def test_conductor_lists_for_each_start_its_first_turn_cache_read_and_cache_writ
             for s in starts] == [(18600, 65000), (85000, 700)]
 
 
+def test_a_conductor_start_whose_usage_event_has_no_first_turn_figures_is_listed_as_lacking_them(
+        tmp_path, monkeypatch, capsys, metrics):
+    figured = {"event": "usage", "actor": "conductor", "ts": 100, "model": "claude-opus-5-5", "num_turns": "3",
+               "total_cost_usd": "0.5", "first_turn_cache_read_input_tokens": "18600",
+               "first_turn_cache_creation_input_tokens": "65000"}
+    bare = {"event": "usage", "actor": "conductor", "ts": 200, "model": "claude-opus-5-5", "num_turns": "3",
+            "total_cost_usd": "0.5"}
+    write_log(tmp_path, [figured, bare])
+    monkeypatch.chdir(tmp_path)
+
+    starts = as_json(metrics, capsys)["conductor"]["starts"]
+
+    assert len(starts) == 2
+    assert starts[1] == {"first_turn_cache_read_input_tokens": None, "first_turn_cache_creation_input_tokens": None}
+
+
 def test_the_object_is_built_from_the_fold_alone_opening_no_file_and_reading_no_mark(folded, metrics, monkeypatch):
     expected = metrics.as_json(folded)
 
