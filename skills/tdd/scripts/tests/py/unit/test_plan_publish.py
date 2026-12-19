@@ -482,5 +482,7 @@ def test_4879_an_outage_not_naming_pull_requests_still_reads_the_pr_list_and_ope
 
     assert [c[1][1] for c in fake.calls if c[0] == "gh" and c[1][1].startswith("repos/{owner}/{repo}/pulls")] == [
         "repos/{owner}/{repo}/pulls?head={owner}:tdd/12-a-thing", "repos/{owner}/{repo}/pulls"]
+    assert next(c[1] for c in fake.calls if c[0] == "gh" and "pulls?head=" in c[1][1]) == (
+        "api", "repos/{owner}/{repo}/pulls?head={owner}:tdd/12-a-thing", "-q", ".[0].html_url // empty")
     settled = (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines()
     assert (code, [line for line in settled if line.startswith("pr_url=")]) == (0, ["pr_url=" + PR_URL])

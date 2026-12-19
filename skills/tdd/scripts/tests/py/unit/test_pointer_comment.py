@@ -176,9 +176,12 @@ def test_the_comment_states_the_branch_the_pr_url_or_none_and_the_resume_command
     without = FakeIssue(fake_processes)
     _module().main(["7"])
     bare = without.bodies()[0].splitlines()
+    listed = [str(a) for argv in with_pr.fake.argvs for a in argv if "/pulls?" in str(a)]
 
     assert ("Branch: tdd/7-pointer" in stated, "PR: " + url in stated, "PR: none" in bare,
             "Resume: $S/run-conductor.sh 7" in stated) == (True, True, True, True)
+    assert listed == ["repos/{owner}/{repo}/pulls?state=all&per_page=100&head={owner}:tdd/7-pointer&page=%d" % page
+                      for page in (1, 2)]
 
 
 def test_the_comment_states_the_current_step_as_k_of_n_and_the_phase_of_the_issues_last_event_naming_one(tmp_path, monkeypatch, fake_processes):
