@@ -322,8 +322,9 @@ def test_install_links_sh_on_a_repo_with_none_of_the_links_prints_one_stdout_lin
     done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     reported = done.stdout.splitlines()
-    assert (done.returncode, len(reported), sorted(n for n in LINKED if sum(n in line for line in reported) == 1)) == (
-        0, 5, sorted(LINKED))
+    six = ["vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm"]
+    assert (done.returncode, len(reported), sorted(n for n in six if sum(n in line for line in reported) == 1)) == (
+        0, 6, six)
 
 
 @pytest.mark.process("git init on a scratch project, then install-links.sh run twice against it")
@@ -340,7 +341,7 @@ def test_install_links_sh_second_run_on_a_repo_already_holding_all_five_links_pr
 
     first = run()
     second = run()
-    assert (first.returncode, len(first.stdout.splitlines()), second.returncode, second.stdout) == (0, 5, 0, "")
+    assert (first.returncode, len(first.stdout.splitlines()), second.returncode, second.stdout) == (0, 6, 0, "")
 
 
 @pytest.mark.process("git init on a scratch project, then install-links.sh run twice against it around a dangling veri link")
@@ -396,8 +397,8 @@ def test_install_links_sh_on_a_fresh_repo_links_and_excludes_exactly_the_five_op
     exclude = project / ".git" / "info" / "exclude"
     listed = sorted(line.strip().strip("/")[len(".claude/skills/"):] for line in exclude.read_text().splitlines()
                     if line.strip().strip("/").startswith(".claude/skills/")) if exclude.exists() else []
-    five = ["vdev", "vfile", "vgroom", "vhandoff", "vplan"]
-    assert (done.returncode, links, listed) == (0, five, five)
+    six = ["vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm"]
+    assert (done.returncode, links, listed) == (0, six, six)
 
 
 @pytest.mark.process("git init on a scratch project, then install-links.sh run against it holding the retired veri links")
@@ -475,4 +476,19 @@ def test_install_links_sh_removes_an_existing_veri_vcoord_link_names_it_and_link
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     links = sorted(p.name for p in skills.iterdir())
     assert (done.returncode, links, "removed vcoord" in done.stdout.splitlines()) == (
-        0, ["vdev", "vfile", "vgroom", "vhandoff", "vplan"], True)
+        0, ["vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm"], True)
+
+
+@pytest.mark.process("git init of a scratch clone holding a skills/vpm directory, then install-links.sh run as the /bin/sh shim")
+@pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
+def test_install_links_sh_links_vpm_into_a_project_beside_the_other_linked_skills(tmp_path):
+    clone, shim = _clone(tmp_path)
+    (clone / "skills" / "vpm").mkdir(exist_ok=True)
+    project = (tmp_path / "project").resolve()
+    project.mkdir()
+    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    skills = project / ".claude" / "skills"
+    target = os.readlink(skills / "vpm") if (skills / "vpm").is_symlink() else None
+    assert (done.returncode, target) == (0, str(clone / "skills" / "vpm"))
