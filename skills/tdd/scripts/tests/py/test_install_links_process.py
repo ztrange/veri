@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from veri.install_links import LINKED as _LINKED
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 ROOT = SCRIPTS.parents[2]
-LINKED = ["vdev", "vfile", "vgroom", "vhandoff", "vplan"]
+LINKED = list(_LINKED)
 
 
 def _clone(tmp_path):
