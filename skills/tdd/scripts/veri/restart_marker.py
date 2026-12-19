@@ -38,7 +38,7 @@ def in_flight(run, *, unreadable):
     is denied) answers `unreadable`, which every caller must name."""
     try:
         with open(path(run)) as f:
-            text = f.read().strip()
+            text = f.readline().strip()
     except FileNotFoundError:
         return False
     except (OSError, ValueError):
