@@ -4,7 +4,9 @@
 |---|---|---|
 | VP1 | Says near its top that it obeys `operator/PRINCIPLES.md`, read first. | D1: vpm is an operator skill; P1–P22 apply. |
 | VP2 | Invoked as `/vpm [max]`; max defaults to 1 and is recorded with `$S/role-state.sh pm set max <n>`. | D5: the max survives a reset (P2). |
-| VP3 | A dev session is a cloud session in the repository's cloud environment whose prompt is `/vdev 1`; vpm starts one through the host's start-a-session tool, and with no such tool prints that prompt once per missing session for the human to start. | D2: one container per dev session; no scheduled trigger starts one. |
+| VP3 | A dev session is a cloud session in the repository's cloud environment whose prompt is `/vdev 1`, or `/vdev 1 --take <n>` when it replaces a dead dev session whose run's `tdd/<n>-*` branch exists on origin; vpm starts one through the host's start-a-session tool, and with no such tool prints that prompt once per missing session for the human to start. | D2: one container per dev session; no scheduled trigger starts one. D8: a replacement resumes the dead session's run. |
 | VP4 | On each turn it re-reads the host's session list and `$S/solvable-issues.sh`, and starts dev sessions until the live ones number the smaller of the max and the count of unclaimed issues listed. | D4, P1: no session starts with nothing to take. |
 | VP5 | A max above 5 is asked of the human as a decision before `role-state.sh pm set max` records it; up to 5 is recorded without asking. | D5; vjudge's *Always surface* lists a conductor count above 5. |
 | VP6 | Lowering the max stops no live dev session; the next that ends is not replaced until the live count is at the max. | P8. |
+| VP7 | On each turn vpm reads each `taken:<lane>` issue's `### 📍 Run state` pointer comment; a claim whose `session:` names a session the host lists and no longer reports working is a dead session's claim. | PRD 057 D4, D7. |
+| VP8 | For a dead session's claim whose `tdd/<n>-*` branch exists on origin, vpm starts the replacement dev session with the prompt `/vdev 1 --take <n>`; it counts toward the max as any dev session does. | PRD 057 D4, D8. |
