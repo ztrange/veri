@@ -122,12 +122,14 @@ def test_no_list_in_journal_md_ends_with_an_ellipsis():
 
     page = (SCRIPTS.parent / "JOURNAL.md").read_text(encoding="utf-8")
     open_ended = []
-    for row in journal_schema.ROW.finditer(page):
-        keys = journal_schema.fields(page, row.group(1)) or ()
-        text = row.group(2) + "|" + row.group(3)
+    lines = page.splitlines()
+    for kind in sorted(journal_schema.kinds(page)):
+        line = next(line for line in lines if line.lstrip("| ").startswith(f"`{kind}`") and line.startswith("|"))
+        keys = journal_schema.fields(page, kind) or ()
+        text = line.split("|", 2)[2].rstrip().removesuffix("|")
         for at in [i for i, char in enumerate(text) if char == "…"]:
             named = [name for name in journal_schema.NAME.findall(text[:at]) if name in keys]
-            open_ended.append(f"{row.group(1)} key {named[-1] if named else '(none)'}: its list ends with …; write out"
+            open_ended.append(f"{kind} key {named[-1] if named else '(none)'}: its list ends with …; write out"
                               " every value, as veri/event_table.py declares them")
 
     assert not open_ended, "skills/tdd/JOURNAL.md lists that end with …:\n" + "\n".join(open_ended)
