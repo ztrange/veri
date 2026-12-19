@@ -265,7 +265,7 @@ def gh_probe(*args):
     return bounded(["gh", *args], capture_output=True, text=True)
 
 
-def rate_limit_reset(run=subprocess.run):
+def rate_limit_reset(run=None):
     done = bounded(["gh", "api", "rate_limit", "--jq", ".resources.core.reset"], run=run,
                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
