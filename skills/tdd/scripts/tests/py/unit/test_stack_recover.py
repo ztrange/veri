@@ -1065,8 +1065,8 @@ def test_a_not_joined_run_whose_conductor_is_live_is_named_live_on_stderr_and_no
         name = os.path.basename(os.path.normpath(str(cwd))) if cwd is not None else None
         return name if name in tips else None
 
-    def reading(path):
-        return ("4242", None) if run_of(path) == "7" else (None, "no conductor.pid")
+    def live_conductor(path):
+        return "4242" if run_of(path) == "7" else None
 
     def out(*args, cwd=None):
         issue = run_of(cwd)
@@ -1091,7 +1091,7 @@ def test_a_not_joined_run_whose_conductor_is_live_is_named_live_on_stderr_and_no
             rebases.append(run_of(cwd))
         return faked_script(name, *args, limit=limit, cwd=cwd)
 
-    monkeypatch.setattr(pid_file, "_reading", reading)
+    monkeypatch.setattr(pid_file, "live_conductor", live_conductor)
     monkeypatch.setattr(git, "out", out)
     monkeypatch.setattr(git, "network", network)
     monkeypatch.setattr(stack_fix, "script", script)
