@@ -92,6 +92,8 @@ def release(number, session=None):
     refused = False if marked else _preflight_refused(number, labels, opt_in)
     if session and not marked and not refused and opt_in not in labels and taken in labels:
         refused = _pointer_names(number, session)
+        if not refused:
+            return 1
     if refused is None:
         sys.stderr.write("release-issue.sh: no answer from gh reading the comments of #%s\n" % number)
         return 2
