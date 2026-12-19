@@ -136,10 +136,13 @@ def flip(n, wt, step, values):
                                              cwd=wt).strip())
     else:
         raise fused.Stop("flip", "detect-test-command.sh --tier one test file exit %d" % code, 2)
-    code = fused.call(fused.script("mutation-probe.sh"), path, old, new, "--", *command, cwd=wt,
-                      out=".tdd/flip-probe.out")[0]
+    code, _, probe_err = fused.call(fused.script("mutation-probe.sh"), path, old, new, "--", *command, cwd=wt,
+                                    out=".tdd/flip-probe.out")
     if code == 1:
         reject(n, wt, step, values, "flip", "REJECT: flipping %s→%s in %s left %s green\n" % (old, new, path, path))
+    if code == 2 and "the mutated file failed to load" in probe_err:
+        reject(n, wt, step, values, "flip", "REJECT: flipping %s→%s in %s left the test file unloadable\n"
+               "Make <old> and <new> differ only in the text meant to change.\n" % (old, new, path))
     if code != 0:
         raise fused.Stop("flip", "mutation-probe.sh exit %d" % code, 2)
 
