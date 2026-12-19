@@ -310,3 +310,13 @@ def test_issue_4935_set_ended_since_groom_refuses_anything_but_a_whole_number_wr
     results = [run_cli(role_state, ["dev", "set", "ended-since-groom", v]) for v in ("-1", "", "two", "auto", "²")]
 
     assert (results, list(tmp_path.iterdir())) == ([(2, "", role_state.USAGE)] * 5, [])
+
+
+def test_issue_5867_pm_set_max_is_recorded_and_pm_show_prints_a_max_line(tmp_path, monkeypatch, run_cli):
+    role_state = importlib.import_module("veri.role_state")
+    monkeypatch.setattr(role_state.run_dir, "main_tree_from_files", lambda cwd: str(tmp_path))
+
+    set_code = run_cli(role_state, ["pm", "set", "max", "3"])[0]
+    show = run_cli(role_state, ["pm", "show"])
+
+    assert (set_code, show[:2]) == (0, (0, "max=3\n"))
