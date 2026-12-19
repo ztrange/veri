@@ -1222,6 +1222,8 @@ def test_gh_pr_ready_with_a_negative_veri_gh_refusal_retries_is_a_no_answer_nami
 def test_a_failed_graphql_gh_call_carries_gh_stderr_in_the_no_answer_detail_only_when_the_call_asked_for_it_piped_3651(fake_processes, monkeypatch, github):
     """The fake honours the stderr argument like the real subprocess: no text unless PIPE was passed, so a
     caller that stops capturing stderr loses the 'HTTP 503' that dispatch.sh's retry reads from the detail."""
+    monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
+
     def fake_run(line, **kwargs):
         said = "gh: Service Unavailable (HTTP 503)\n" if kwargs.get("stderr") == subprocess.PIPE else None
         return (1, "", said)
@@ -1229,7 +1231,7 @@ def test_a_failed_graphql_gh_call_carries_gh_stderr_in_the_no_answer_detail_only
     fake_processes.answers({}, default=fake_run)
 
     with pytest.raises(github.NoAnswer) as no_answer:
-        github.GraphQLAdapter().list("pr", "list", "--json", "number")
+        github.gh_list("repos/{owner}/{repo}/pulls", "pr", "list", "--json", "number")
 
     assert no_answer.value.detail == "gh: Service Unavailable (HTTP 503)\n"
 
