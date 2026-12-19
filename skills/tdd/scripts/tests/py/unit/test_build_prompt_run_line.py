@@ -85,7 +85,7 @@ def test_issue_4335_veris_own_tree_declaring_a_quiet_line_gets_no_quiet_prefix_a
         tree.mkdir()
         (tree / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n'
                                         "veri: quiet test files: `pytest -q`\n")
-    (own / run_line.PYTEST_DIR).mkdir(parents=True)
+    (own / "skills/tdd/scripts/tests/py").mkdir(parents=True)
 
     assert (run_line.quiet_prefix(str(own)), run_line.run_lines(str(own))[0], run_line.quiet_prefix(str(foreign))) == (
         None, b'make test TESTS="<those paths>"', ["sh", "-c", 'pytest -q "$@"', "sh"])
