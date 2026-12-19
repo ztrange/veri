@@ -178,6 +178,14 @@ def test_4621_an_ordinary_open_step_under_a_refactor_spec_calls_no_stage_and_sto
     assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=REFACTOR-KIND.md\n"), err
 
 
+def test_5280_a_phases_step_under_a_refactor_spec_prints_the_phased_next_not_refactor_kind(step):
+    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
+
+    code, out, err, stages = step(ledger=LEDGER % "the interface moves ⟦phases: expand, migrate⟧ ⟦criterion 1⟧")
+
+    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier\n"), err
+
+
 def test_5053_a_ci_repair_step_under_a_refactor_spec_runs_the_cycle_from_red_half_not_the_refactor_kind_seam(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
 
