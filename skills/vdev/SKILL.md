@@ -47,6 +47,9 @@ Invoked as `/vdev [<lane>] [N] [--auto] [--resume <file>]`.
   auto on` when the invocation carries `--auto`, and `set auto off` when it does not, so autonomy
   never carries over from an earlier session; a recovery turn keeps the recorded value (*Role
   state*).
+- **`--take <n>`** launches issue `<n>`'s conductor first, which reuses the run's `tdd/<n>-*`
+  branch. The session records that override with `$S/role-state.sh dev [--lane <lane>]` (P9), then
+  fills N from `$S/solvable-issues.sh` as before.
 - **MCP servers:** when this session has tools from any MCP server, send once, as a notice
   (*Speaking*), the launch line that starts the session without them:
   `claude --strict-mcp-config --mcp-config '{"mcpServers":{}}'`. Change no setting yourself.
