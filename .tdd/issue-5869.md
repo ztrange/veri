@@ -1,6 +1,6 @@
 # Plan for #5869 — PRD 057.3: vpm resumes a dead dev session's run through /vdev 1 --take
 
-- [ ] `pointer-comment.sh`'s `### 📍 Run state` comment carries a `session: <id>` line naming `CLAUDE_CODE_SESSION_ID` when that is set and non-empty: one small in-process case in `skills/tdd/scripts/tests/py/unit/test_pointer_comment.py` ⟦criterion 1⟧
+- [x] `pointer-comment.sh`'s `### 📍 Run state` comment carries a `session: <id>` line naming `CLAUDE_CODE_SESSION_ID` when that is set and non-empty: one small in-process case in `skills/tdd/scripts/tests/py/unit/test_pointer_comment.py` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `pointer-comment.sh`'s `### 📍 Run state` comment carries no `session:` line when `CLAUDE_CODE_SESSION_ID` is unset or empty (the counter-case of the step before): one small in-process case in `skills/tdd/scripts/tests/py/unit/test_pointer_comment.py` ⟦criterion 1⟧
 - [ ] a second `pointer-comment.sh` write that edits the `### 📍 Run state` comment in place under a different `CLAUDE_CODE_SESSION_ID` leaves exactly one `session:` line, naming the new id: one small in-process case in `skills/tdd/scripts/tests/py/unit/test_pointer_comment.py` ⟦criterion 1⟧
 - [ ] `skills/vdev/SKILL.md`'s *Starting* documents `/vdev 1 --take <n>`: the session launches issue `<n>`'s conductor first, reusing the run's `tdd/<n>-*` branch, records the override with `$S/role-state.sh dev [--lane <lane>]`, then fills N from `solvable-issues.sh` as before, graded by the issue's `## Requirements` rows for that unit ⟦skill-edit⟧ ⟦criterion 2⟧

@@ -89,6 +89,16 @@ def test_a_step_whose_refactor_is_still_pending_is_the_current_step_not_a_done_o
     assert "Step: 2/3" in issue.bodies()[0].splitlines()
 
 
+def test_the_comment_carries_a_session_line_naming_claude_code_session_id_when_it_is_set(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-abc123")
+    issue = FakeIssue(fake_processes)
+
+    _module().main(["7"])
+
+    assert "session: sess-abc123" in issue.bodies()[0].splitlines()
+
+
 def test_veri_machine_name_is_a_tunable_parsed_as_text_with_an_empty_default():
     tunables = importlib.import_module("veri.tunables")
     entry = tunables.TUNABLES.get("VERI_MACHINE_NAME")

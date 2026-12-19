@@ -2,6 +2,7 @@
 place otherwise, saying where the issue's run is."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import datetime
+import os
 import sys
 
 import entry
@@ -75,6 +76,7 @@ def render(issue, pushed_at):
         "Phase: %s" % phase(issue),
         LAST_PUSH + pushed_at,
         "Machine: %s" % machine(),
+        *(["session: %s" % os.environ["CLAUDE_CODE_SESSION_ID"]] if os.environ.get("CLAUDE_CODE_SESSION_ID") else []),
         "Resume: $S/run-conductor.sh %s" % issue,
     ]) + "\n"
 
