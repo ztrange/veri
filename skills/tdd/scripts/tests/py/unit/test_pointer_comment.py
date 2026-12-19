@@ -3,6 +3,8 @@ import importlib
 import json
 import re
 
+import pytest
+
 HEADING = "### 📍 Run state"
 LOGIN = "veri-bot"
 
@@ -97,6 +99,20 @@ def test_the_comment_carries_a_session_line_naming_claude_code_session_id_when_i
     _module().main(["7"])
 
     assert "session: sess-abc123" in issue.bodies()[0].splitlines()
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_the_comment_carries_no_session_line_when_claude_code_session_id_is_unset_or_empty(tmp_path, monkeypatch, fake_processes, value):
+    monkeypatch.chdir(tmp_path)
+    if value is None:
+        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    else:
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", value)
+    issue = FakeIssue(fake_processes)
+
+    _module().main(["7"])
+
+    assert not [x for x in issue.bodies()[0].splitlines() if x.startswith("session:")]
 
 
 def test_veri_machine_name_is_a_tunable_parsed_as_text_with_an_empty_default():
