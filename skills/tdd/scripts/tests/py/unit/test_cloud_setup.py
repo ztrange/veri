@@ -196,3 +196,16 @@ def test_with_veri_venv_unset_it_hands_make_the_default_venv_as_veri_venv(tmp_pa
     assert (code, err) == (0, "")
     make = [env for args, env in processes.calls if args[0] == "make"]
     assert [env.get("VERI_VENV") for env in make] == [str(home / ".veri-tools" / "venv")]
+
+
+def test_5866_in_a_cloud_session_run_as_root_it_creates_the_uid_1000_user_with_a_home_directory(
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    processes = boundary({"python3", "useradd"}, [(PROBE, (0, "3.12.7\n"))])
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv")})
+
+    assert (code, err) == (0, "")
+    useradds = [args for args, env in processes.calls if os.path.basename(args[0]) == "useradd"]
+    assert len(useradds) == 1
+    assert "1000" in useradds[0] and ({"-m", "--create-home"} & set(useradds[0]))

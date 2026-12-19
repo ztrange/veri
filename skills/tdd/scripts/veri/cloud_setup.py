@@ -27,6 +27,8 @@ def main(argv):
     code = _build(venv)
     if code:
         return code
+    if os.geteuid() == 0:
+        subprocess.run(["useradd", "--create-home", "--uid", "1000", "veri"], check=True)
     env_file = os.environ.get("CLAUDE_ENV_FILE")
     line = 'export PATH="' + venv + '/bin:$PATH"\n'
     if env_file and line not in _read(env_file).splitlines(True):
