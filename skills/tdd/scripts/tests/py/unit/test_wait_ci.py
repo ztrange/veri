@@ -1946,7 +1946,6 @@ def test_main_exits_2_with_one_stderr_line_naming_a_claude_md_ci_on_pr_line_that
 
 def test_4332_a_no_checks_pr_under_ci_on_pr_0_exits_0_with_stderr_naming_has_no_checks_the_text_pr_ready_wait_reads(
         tmp_path, wait_ci, fake_processes, run_cli):
-    pr_ready_wait = importlib.import_module("veri.pr_ready_wait")
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     bodies = sha_bodies([], [], "pending")
@@ -1957,7 +1956,7 @@ def test_4332_a_no_checks_pr_under_ci_on_pr_0_exits_0_with_stderr_naming_has_no_
     code, out, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env={"VERI_POLL": "0", "VERI_CI_ON_PR": "0"},
                              cwd=work)
 
-    assert (code, pr_ready_wait.NO_CHECKS in err) == (0, True)
+    assert (code, "has no checks" in err) == (0, True)
 
 
 @pytest.mark.parametrize("ci_on_pr", [None, "1"])
