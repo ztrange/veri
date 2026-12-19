@@ -63,6 +63,23 @@ def runs_of(marks):
 STAGE_ENDS = {"0": "ok", "1": "failed", "2": "no_answer", "3": "nothing"}
 
 
+def baseline_window(line, window, baselines):
+    """The preflight window after `line`: opened by a preflight `stage-start`, noted `skipped` or `ran` by the baseline
+    lines inside it, and closed by the preflight `stage-end`, which tallies it into `baselines`."""
+    event, name = line.get("event"), line.get("stage")
+    if event == "baseline-skipped" and window is not None:
+        window["skipped"] = True
+    if event == "stage-start" and name == "baseline" and window is not None:
+        window["ran"] = True
+    if event == "stage-start" and name == "preflight":
+        window = {}
+    if event == "stage-end" and name == "preflight" and window is not None:
+        baselines["baseline_skipped"] += "skipped" in window
+        baselines["baseline_ran"] += "ran" in window
+        window = None
+    return window
+
+
 def stages_of(marks):
     """Per stage a journal marked (PRD 035.5a, D13): its `stage-start` lines (`runs`), its `stage-end` lines by exit
     code (`ok`, `failed`, `no_answer`, `nothing` for 0 to 3, any other status `no_answer`), its starts with no end of
@@ -72,16 +89,7 @@ def stages_of(marks):
     window, baselines = None, {"baseline_skipped": 0, "baseline_ran": 0}
     for line in marks:
         event, name = line.get("event"), line.get("stage")
-        if event == "baseline-skipped" and window is not None:
-            window["skipped"] = True
-        if event == "stage-start" and name == "baseline" and window is not None:
-            window["ran"] = True
-        if event == "stage-start" and name == "preflight":
-            window = {}
-        if event == "stage-end" and name == "preflight" and window is not None:
-            baselines["baseline_skipped"] += "skipped" in window
-            baselines["baseline_ran"] += "ran" in window
-            window = None
+        window = baseline_window(line, window, baselines)
         if event not in ("stage-start", "stage-end") or not isinstance(name, str) or not name:
             continue
         counts = stages.setdefault(name, dict.fromkeys(STAGE_KEYS, 0))
