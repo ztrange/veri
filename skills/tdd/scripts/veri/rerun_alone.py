@@ -18,6 +18,7 @@ def named_targets(text):
                or re.findall(r"^\s*FAIL\s+([\w./-]+\.test\.\w+)", text, re.M)
                or re.findall(r"[\w./-]+\.test\.\w+", text)
                or re.findall(r"^[\w./-]*test_\w+\.py$", text, re.M))
+    targets = [t.partition("::")[0] if re.search(r"\s", t) else t for t in targets]
     return list(dict.fromkeys(targets))
 
 

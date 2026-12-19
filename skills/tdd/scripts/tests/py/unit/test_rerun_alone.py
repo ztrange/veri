@@ -326,6 +326,17 @@ def test_pytest_failed_node_id_with_a_param_holding_no_whitespace_reruns_alone_w
     assert '"files": "tests/test_x.py::test_y[a-b]"' in event
 
 
+def test_pytest_failed_node_id_with_a_param_holding_a_space_reruns_alone_its_file_not_the_whole_node_id_5824(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+    alone_cmd = f'{tmp_path / "alone-cmd.sh"} "$1"'
+
+    code, out, err = rerun_in(run_cli, tmp_path, alone_cmd, "FAILED tests/test_x.py::test_y[a b] - assert 0\n1 failed\n")
+
+    assert code == 0
+    assert fake.argvs == [["sh", "-c", alone_cmd, "sh", "tests/test_x.py"]]
+
+
 def test_a_target_existing_only_under_a_subdirectory_is_run_alone_by_that_path_and_flakes_5156(run_cli, tmp_path, fake_processes):
     (tmp_path / ".git").mkdir()
     (tmp_path / "web" / "src" / "store").mkdir(parents=True)
