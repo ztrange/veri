@@ -1,5 +1,5 @@
 """The ratchet over a leaf's allow-list (PRD 022.5): every environment variable a script a leaf may run reads by
-literal name passes `run_leaf.leaf_passes`, or is named in NOT_A_LEAFS_INPUT with the reason it needs not.
+literal name reaches a leaf through `run_leaf.launch_spec`, or is named in NOT_A_LEAFS_INPUT with the reason it needs not.
 
 How the reads are found: a leaf runs veri's modules (its scripts are shims onto them) and the Makefile's `test` and
 `unit` recipes, so the sweep reads every module under `veri/` for `environ`/`env`/`environment()` subscripts and
@@ -35,7 +35,11 @@ NOT_A_LEAFS_INPUT = {
 
 
 def unpassed(names, run_leaf):
-    return sorted(name for name in set(names) if not run_leaf.leaf_passes(name) and name not in NOT_A_LEAFS_INPUT)
+    def passes(name):
+        _, env = run_leaf.launch_spec({name: "x", "VERI_LEAF_ENV": ""}, "/tmp/gitcfg", "/bin/bash", "900", "claude", "", [])
+        return name in env
+
+    return sorted(name for name in set(names) if not passes(name) and name not in NOT_A_LEAFS_INPUT)
 
 
 @pytest.mark.tree_audit("every module under veri/ and the Makefile")
