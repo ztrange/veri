@@ -508,7 +508,9 @@ def test_insert_appends_a_step_that_ledger_steps_has_mark_skill_edit_finds_so_gr
     branch.write_text(f"test_prd_015_prose_signed.py — FAIL {unit} synopsis\n")
 
     run_cli(module, ["insert", str(ledger), str(branch)])
-    code, _, _ = run_cli(importlib.import_module("veri.ledger_steps"), ["has-mark", "skill-edit"], stdin=ledger.read_text())
+    steps = importlib.import_module("veri.ledger_steps")
+    monkeypatch.setattr(steps, "read_ledger_stdin", lambda: ledger.read_text())
+    code, _, _ = run_cli(steps, ["has-mark", "skill-edit"])
 
     assert code == 0
 
