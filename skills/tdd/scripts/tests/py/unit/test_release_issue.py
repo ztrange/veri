@@ -601,3 +601,14 @@ def test_session_flag_releases_a_claimed_issue_whose_pointer_comment_names_that_
     assert code == 0
     assert ("label", "7", "ready-for-agent") in writes(calls)
     assert ("unlabel", "7", "taken:main") in writes(calls)
+
+
+def test_session_flag_naming_another_session_than_the_pointer_comments_exits_1_and_writes_nothing(release, run_cli, monkeypatch):
+    release_issue, calls, labels = release
+    labels[:] = ["bug", "taken:main"]
+    pointer = "### 📍 Run state\n\nbranch: tdd/7-x\nsession: sess-abc\n"
+    serve_comments(monkeypatch, release_issue, labels, [authored("OWNER", pointer, login="veri-operator")])
+
+    code, out, err = run_cli(release_issue, ["--session", "sess-other", "7"])
+
+    assert (code, writes(calls)) == (1, [])
