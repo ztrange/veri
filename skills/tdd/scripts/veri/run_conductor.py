@@ -455,6 +455,7 @@ def launch_and_relay(text, issue, env, claim, binary, collectors, title=""):
                                            "title=%s" % title])
         return subprocess.run([binary, "-p", "--output-format", "stream-json",
                                "--verbose"] + context_limits() + [
+                               "--tools", "Bash,Read,Edit,Write",
                                "--permission-mode", "bypassPermissions", "--model",
                                conductor_model()],
                               input=text, env=env, preexec_fn=record_pid).returncode
