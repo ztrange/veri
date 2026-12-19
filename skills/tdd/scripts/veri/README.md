@@ -377,6 +377,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 ## restart_marker
 A run's `.tdd/restart-pending` marker, which says a conductor restart is in flight.
 - `claim(run, pid, sha="")`: write `<pid>\n`, then `<sha>\n` when given (not atomic). `clear(run)`: remove it, `FileNotFoundError` when absent.
+- `sha(run)`: the sha on the marker's second line, `""` when none or unreadable.
 - `in_flight(run, *, unreadable)`: whether a live restarter holds the marker. Missing, a dead pid or an impossibly large one: `False`; a live pid: `True`. A marker that cannot say (empty, non-digit, undecodable, unopenable, probe denied) answers `unreadable`, which every caller names: dispatch passes `True`, comment and watch_runs `False`.
 
 ## run_activity

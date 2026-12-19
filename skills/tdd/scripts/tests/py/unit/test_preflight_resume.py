@@ -603,3 +603,26 @@ def test_5586_a_relaunch_with_restart_pending_makes_no_rebase_call_and_writes_no
     assert code == 0
     assert "rebase-onto-default.sh" not in fake.names()
     assert not [c for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("resume-rebase",)]
+
+
+class TreeFake(Fake):
+    def __call__(self, name, *args, cwd=None, env=None):
+        if os.path.basename(name) == "git" and args == ("rev-parse", "HEAD^{tree}"):
+            self.calls.append(("git", args, cwd, env))
+            return 0, "d" * 40 + "\n", ""
+        return super().__call__(name, *args, cwd=cwd, env=env)
+
+
+def test_5912_a_relaunch_at_the_marked_sha_with_a_verify_green_pass_on_it_skips_the_baseline_but_checks_auth_and_push(
+        drive, monkeypatch, tmp_path):
+    journal = tmp_path / "12.jsonl"
+    journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
+                                   "tree": "d" * 40}) + "\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
+
+    code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
+
+    started = [c for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)]
+    assert (code, "baseline: skip (relaunch at %s)\n" % POST in out, started, "gh" in fake.names()) == (
+        0, True, [], True)
