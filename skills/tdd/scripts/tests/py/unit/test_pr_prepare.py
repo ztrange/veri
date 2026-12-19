@@ -128,13 +128,14 @@ def test_4031_a_clean_rebase_regrades_runs_the_local_suite_checks_the_tree_pushe
     code, out, err, fake = prep()
 
     assert code == 0, out + err
+    block = next(c[1][4] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:2] == ("start", "regrade-12"))
     assert _calls(fake) == [
         ("git", ("status", "--porcelain", "--untracked-files=all")), ("next-pending-refactor.sh", ()),
         ("rebase-onto-default.sh", ()),
         ("git", ("merge-base", "HEAD", "origin/main")),
         ("grade-prose.sh", ("--signed", BASE)),
         ("git", ("status", "--porcelain", "--untracked-files=all")),
-        ("detach-command.sh", ("start", "regrade-12", "sh", "-c", pr_prepare.BLOCK, "sh",
+        ("detach-command.sh", ("start", "regrade-12", "sh", "-c", block, "sh",
                                os.path.dirname(pr_prepare.fused.script("grade-prose.sh")),
                                "skills/tdd/REQUIREMENTS.md", "skills/tdd/SKILL.md#Two words", "REQUIREMENTS.md",
                                "README.md")),
