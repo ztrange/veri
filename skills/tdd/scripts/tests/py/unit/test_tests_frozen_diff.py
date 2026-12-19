@@ -1,6 +1,5 @@
 """In-process `diff --step` cases for veri/tests_frozen.py."""
 import importlib
-import pathlib
 
 import pytest
 
@@ -225,9 +224,10 @@ def test_diff_step_exits_2_and_prints_nothing_when_an_edited_recorded_files_kept
     (tmp_path / NEW).write_text("one\ntwo\n")
     assert run_cli(tests_frozen, ["record", "--step", STEP, NEW], cwd=tmp_path)[0] == 0
     record = tests_frozen.record_path(STEP)
-    kept = tests_frozen._kept_path(str(tmp_path / record), NEW)
     (tmp_path / NEW).write_text("one\ntwo, changed\n")
-    pathlib.Path(kept).unlink()
+    for kept in (tmp_path / (record + ".content")).rglob("*"):
+        if kept.is_file():
+            kept.unlink()
 
     code, out, err = run_cli(tests_frozen, ["diff", "--step", STEP], cwd=tmp_path)
 
