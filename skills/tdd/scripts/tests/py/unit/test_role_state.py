@@ -75,7 +75,7 @@ def test_issue_3241_usage_names_every_set_field(run_cli):
 
     code, _, err = run_cli(role_state, [])
 
-    missing = [w for w in role_state.SET_FIELDS if w not in err]
+    missing = [w for w in ("n", "lane", "auto", "ended-since-groom") if w not in err]
     assert (code, missing) == (2, [])
 
 
