@@ -229,7 +229,7 @@ def test_3223_before_it_stops_the_conductor_it_writes_restart_pending_holding_it
     seen = []
     monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
     monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: seen.append(pending.read_text().strip() if pending.exists() else None), raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: seen.append(pending.read_text().splitlines()[0] if pending.exists() else None), raising=False)
     monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
     monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
 
