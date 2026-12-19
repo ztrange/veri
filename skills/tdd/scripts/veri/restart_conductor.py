@@ -9,6 +9,7 @@ import time
 
 import entry
 import event
+import git
 import growth
 import paths
 import pid_file
@@ -48,9 +49,8 @@ def _head_sha(run):
         with open(os.path.join(git_dir, "HEAD")) as f:
             head = f.read().strip()
         if head.startswith("ref: "):
-            done = subprocess.run(["git", "rev-parse", "HEAD"], cwd=_run_dir(run), capture_output=True, text=True)
-            return done.stdout.strip() if done.returncode == 0 else ""
-    except OSError:
+            return git.out("rev-parse", "HEAD", cwd=_run_dir(run))
+    except (OSError, git.GitFailed):
         return ""
     return head
 
