@@ -6,6 +6,7 @@ case_history answers the green's and HEAD's cases, the step's own commits and th
 """
 import hashlib
 import importlib
+import json
 
 import pytest
 
@@ -802,6 +803,26 @@ def test_rerecord_refactored_re_records_a_case_a_ci_repair_green_rewrote_with_th
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", "step C"], cwd=tmp_path)[:2]
 
     assert (code, _skip_lines(err, "test_suite.py test_one"), checked) == (0, 0, (0, ""))
+
+
+def test_rerecord_refactored_logs_one_tests_frozen_rerecorded_event_naming_the_case_and_the_ci_repair_green_5918(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    suite, step = tmp_path / ROOT_SUITE, STEPS[1]
+    repo = _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
+    repo.commit("A red", all=True)
+    repair = STEPS[2] + " ⟦ci-repair⟧"
+    (tmp_path / PLAN_LEDGER).write_text("- [x] %s\n- [x] %s\n- [x] %s ⟂ refactor pending\n" % (STEPS[0], step, repair))
+    suite.write_text(suite.read_text().replace("x = 1\n", "x = 2 - 1\n"))
+    green = repo.commit("B green", all=True)
+    (tmp_path / VERDICT).write_text("0")
+
+    code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    lines = journal.read_text().splitlines() if journal.exists() else []
+    logged = [(e["case"], e["file"], e["commit"]) for e in map(json.loads, filter(str.strip, lines))
+              if e["event"] == "tests-frozen-rerecorded"]
+
+    assert (code, logged) == (0, [("test_one", ROOT_SUITE, green)])
 
 
 def test_rerecord_refactored_suite_repair_guard_skips_a_ledgers_header_and_blank_lines_3541(
