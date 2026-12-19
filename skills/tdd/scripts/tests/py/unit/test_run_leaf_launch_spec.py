@@ -371,3 +371,38 @@ def test_5866_a_root_cloud_launch_hands_the_token_to_the_dropped_claude_through_
     assert (kwargs["env"].get("CLAUDE_CODE_OAUTH_TOKEN"), argv[0],
             any(token in element for element in argv), token in out, token in err,
             any(token in text for text in logs)) == (token, "setpriv", False, False, False, False)
+
+
+def test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_signing_off_and_no_signing_helper(
+        run_leaf, tmp_path, monkeypatch, run_cli):
+    import configparser
+    import stat
+    import subprocess
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    (tmp_path / ".gitconfig").write_text(
+        "[gpg]\n\tformat = ssh\n[gpg \"ssh\"]\n\tprogram = /bin/signer\n[user]\n\tsigningkey = key\n"
+        "[commit]\n\tgpgsign = true\n")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    seen = []
+
+    def launch(argv, *args, **kwargs):
+        path = kwargs["env"]["GIT_CONFIG_GLOBAL"]
+        seen.append((os.stat(path), open(path).read()))
+        raise FileNotFoundError(2, "No such file or directory")
+
+    monkeypatch.setattr(subprocess, "Popen", launch)
+
+    run_cli(run_leaf, [str(prompt)])
+
+    [(info, text)] = seen
+    config = configparser.ConfigParser(strict=False)
+    config.read_string(text)
+    assert info.st_uid == 1000 or info.st_mode & stat.S_IROTH
+    assert config.get("commit", "gpgsign", fallback=None) == "false"
+    assert not config.has_option("gpg", "format")
+    assert not config.has_option('gpg "ssh"', "program")
+    assert not config.has_option("user", "signingkey")
