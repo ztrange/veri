@@ -424,14 +424,14 @@ def test_4029_an_exception_after_the_push_is_a_stop_at_6_with_exit_2_naming_it(c
 
 
 def test_4029_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(close):
-    step_close = importlib.import_module("veri.step_close")
     code, out, err, fake = close()
 
     made = [c[0] for c in fake.calls if c[0] not in ("git", "gh")]
+    first_made = list(dict.fromkeys(made))
     assert code == 0
-    assert set(made) == set(step_close.CALLS)
-    firsts = [made.index(name) for name in step_close.CALLS]
-    assert firsts == sorted(firsts)
+    assert first_made == ["graded-changed.sh", "tests-frozen.sh", "clear-refactor-pending.sh", "push-branch.sh",
+                          "event.sh", "stop-requested.sh", "comment.sh", "criterion-finished.sh",
+                          "ledger-steps.sh", "tick-issue-criterion.sh", "next-unchecked.sh", "run-affordable.sh"]
 
 
 def test_4029_it_writes_no_bail_classifies_nothing_resets_nothing_and_grows_no_plan(close):
