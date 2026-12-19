@@ -36,7 +36,7 @@ def test_load_reads_each_mark_as_its_kind_wants_it(run):
     ci_marks.record(run, "queued", SHA, 7)
     ci_marks.record(run, "none", "d" * 40, 8)
 
-    assert ci_marks.load(run, SHA, "d" * 40) == Marks("99\n", ci_marks.path(run, "deadline", SHA), 7, 8)
+    assert ci_marks.load(run, SHA, "d" * 40) == Marks("99\n", f"{run}/.tdd/ci-deadline-{SHA}", 7, 8)
 
 
 def test_load_of_a_head_with_no_marks_is_all_absent(run):
