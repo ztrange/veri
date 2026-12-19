@@ -10,3 +10,4 @@
 - [x] With `.tdd/restart-pending` recording `HEAD`'s sha and the journal holding a verify-green PASS only on another sha, `preflight.sh` runs the fast-tier baseline as before (RL3; a small in-process case) ⟦criterion 3⟧
 - [x] A preflight that skips the baseline on a relaunch records the skip, with the sha, in the run's journal, so a skipped baseline can be told from one that ran (a small in-process case) ⟦criterion 4⟧
 - [x] The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_git_callers.py — FAILED test_no_module_outside_the_list_starts_git_itself: restart_conductor starts git itself; run it through veri/git.py (git.git, git.out, git.ok) instead ⟦ci-repair⟧ ⟦criterion 4⟧
