@@ -313,7 +313,7 @@ def test_node_id_still_red_alone_with_a_test_string_in_the_body_exits_1_and_writ
     assert not (tmp_path / ".tdd" / "events.jsonl").exists()
 
 
-def test_pytest_failed_node_id_with_a_space_reruns_alone_whole_as_one_argument_and_names_it_in_the_event_3537(run_cli, tmp_path, fake_processes):
+def test_pytest_failed_node_id_with_a_param_holding_no_whitespace_reruns_alone_whole_as_one_argument_and_names_it_in_the_event_5824(run_cli, tmp_path, fake_processes):
     (tmp_path / ".git").mkdir()
     fake = alone(fake_processes)
     alone_cmd = f'{tmp_path / "alone-cmd.sh"} "$1"'
