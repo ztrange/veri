@@ -11,8 +11,9 @@ apply to the steps tagged with a criterion; the first three only to a step that 
 - REJECT a step that leaves a no-op in place for a later step to delete — one that makes code
   dead by passing a no-op (`onChange={() => {}}`) while another step deletes it; the deletion
   belongs in the step that makes the code dead.
-- REJECT a refactor-kind plan that holds a ⟦phases: …⟧ step — a rename that tests call is an
-  interface change, filed without the `refactor` label.
+- REJECT a refactor-kind plan that plans a refactoring whose changed interface has a caller in
+  a test file as anything but one ⟦phases: …⟧ step; a ⟦phases: …⟧ step in a refactor-kind plan
+  is judged by the first three bullets as any refactoring step is.
 - REJECT a refactor-kind plan that holds a step that only edits tests, unless that step is
   planned as ⟦diff-checked⟧ or a pin step; a test-only criterion has no production code to
   transform.
