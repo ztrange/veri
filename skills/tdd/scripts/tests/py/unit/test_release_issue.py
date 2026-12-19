@@ -653,3 +653,15 @@ def test_session_flag_on_an_issue_carrying_the_opt_in_label_though_its_pointer_c
     code, out, err = run_cli(release_issue, ["--session", "sess-abc", "7"])
 
     assert (code, writes(calls)) == (3, [])
+
+
+def test_session_flag_on_an_issue_carrying_no_taken_label_though_its_pointer_comment_names_that_session_exits_3_and_writes_nothing(
+        release, run_cli, monkeypatch):
+    release_issue, calls, labels = release
+    labels[:] = ["bug"]
+    pointer = "### 📍 Run state\n\nbranch: tdd/7-x\nsession: sess-abc\n"
+    serve_comments(monkeypatch, release_issue, labels, [authored("OWNER", pointer, login="veri-operator")])
+
+    code, out, err = run_cli(release_issue, ["--session", "sess-abc", "7"])
+
+    assert (code, writes(calls)) == (3, [])
