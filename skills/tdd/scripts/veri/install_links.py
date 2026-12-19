@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 
-LINKED = ("vdev", "vfile", "vgroom", "vhandoff", "vplan")
+LINKED = ("vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm")
 RETIRED = ("vcoord", "vready", "vreport", "vstatus", "vstop")
 SKILLS = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
 
