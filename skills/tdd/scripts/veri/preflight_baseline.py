@@ -183,6 +183,8 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
     marked = verified_relaunch(n, wt) if saved is None else None
     if marked:
         sys.stdout.write("baseline: skip (relaunch at %s)\n" % marked)
+        checked(3, script("event.sh"), "baseline-skipped", "sha=" + marked, cwd=wt,
+                env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
         body_file = body_file or issue_body(n, wt)
         full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
         alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
