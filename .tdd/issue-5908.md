@@ -1,0 +1,11 @@
+# Plan for #5908 — PRD 057.3: vpm releases a dead session's claim with no branch, and schedules its own check
+
+- [ ] `release-issue.sh --session <id> <n>` on an issue carrying this lane's `taken:` label and lacking the opt-in label, whose trusted `### 📍 Run state` pointer comment has a `session: <id>` line, exits 0 with the opt-in label added and this lane's claim removed (a small in-process case in `tests/py/unit/test_release_issue.py`) ⟦criterion 1⟧
+- [ ] `release-issue.sh --session <id> <n>` on such an issue whose pointer comment's `session:` line names another session exits 1 and writes nothing to the issue (no label added or removed) ⟦criterion 1⟧
+- [ ] `release-issue.sh --session <id> <n>` on such an issue whose pointer comment has no `session:` line, or that has no pointer comment, exits 1 and writes nothing to the issue ⟦criterion 1⟧
+- [ ] `release-issue.sh --session <id> <n>` on such an issue whose only `### 📍 Run state` comment naming `session: <id>` is untrusted (by `github.trusted_comment`'s rule) exits 1 and writes nothing to the issue ⟦criterion 1⟧
+- [ ] `release-issue.sh --session <id> <n>` on an issue that carries the opt-in label, though its pointer comment names `<id>`, exits 3 (nothing to release) and writes nothing to the issue ⟦criterion 1⟧
+- [ ] `release-issue.sh --session <id> <n>` on an issue that carries no `taken:` label, though its pointer comment names `<id>`, exits 3 (nothing to release) and writes nothing to the issue ⟦criterion 1⟧
+- [ ] release-issue.sh's `SCRIPTS.md` entry and its shim's header comment document the `--session <id> <issue-number>` form: what it releases, its exit 1 when the pointer comment's session line names another session or none, and its exit 3 on an issue not claimed by this lane or carrying the opt-in label ⟦diff-checked⟧ ⟦criterion 1⟧
+- [ ] ⟦skill-edit⟧ `skills/vpm/SKILL.md` says that for a dead session's claim with no tdd/<n>-* branch on origin, vpm runs release-issue.sh --session with the dead session's id and the issue, and counts the issue as unclaimed in that turn's count; graded by the issue's Requirements rows ⟦criterion 2⟧
+- [ ] ⟦skill-edit⟧ `skills/vpm/SKILL.md` says that when no live dev session is due to report, vpm schedules its own next turn through the host's scheduling tool and sets up no recurring trigger; graded by the issue's Requirements rows ⟦criterion 3⟧
