@@ -1,0 +1,1 @@
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_ci_marks.py::test_load_reads_each_mark_as_its_kind_wants_it: the expected `Marks` takes its deadline path from `ci_marks.path(...)` instead of a literal, so a bug in `path` would pass the case; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
