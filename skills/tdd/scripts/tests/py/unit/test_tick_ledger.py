@@ -1232,8 +1232,16 @@ def test_cli_refuses_any_argument_after_the_matcher_with_exit_2_and_the_usage_li
 
 def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_event_write_when_it_fails(
         tmp_path, tick_ledger, monkeypatch):
-    ledger = tmp_path / ".tdd" / "issue-7.md"
-    mark = types.SimpleNamespace(reason_file=str(tmp_path / "reason.txt"), reason="it already holds", pending=False)
-    monkeypatch.setattr(tick_ledger.event, "append_at", lambda place, name, pairs: 2)
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    ledger = tdd / "issue-7.md"
+    ledger.write_text("# Plan for #7\n\n- [ ] Pin the thing \u27e6criterion 1\u27e7\n")
+    reason = tmp_path / "reason.txt"
+    reason.write_text("REASON: it already holds\n")
+    monkeypatch.setenv("VERI_AWAKE_CLOCK", str(tmp_path / "no-such-clock"))
+    monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
 
-    assert tick_ledger.after_write(str(ledger), "- [x] Pin the thing ⟦criterion 1⟧", mark) == 2
+    code = tick_ledger.main(["--already-holds", str(reason), "--case", "tests/py/test_x.py::test_holds",
+                             str(ledger), "Pin the thing"])
+
+    assert code == 2
