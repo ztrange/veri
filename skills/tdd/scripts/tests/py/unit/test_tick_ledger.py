@@ -1234,7 +1234,6 @@ def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_
         tmp_path, tick_ledger, monkeypatch):
     ledger = tmp_path / ".tdd" / "issue-7.md"
     mark = types.SimpleNamespace(reason_file=str(tmp_path / "reason.txt"), reason="it already holds", pending=False)
-    monkeypatch.setattr(tick_ledger, "tick_added", lambda path, step_line: None)
     monkeypatch.setattr(tick_ledger.event, "append_at", lambda place, name, pairs: 2)
 
     assert tick_ledger.after_write(str(ledger), "- [x] Pin the thing ⟦criterion 1⟧", mark) == 2
