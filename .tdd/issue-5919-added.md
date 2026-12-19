@@ -1,1 +1,2 @@
 - [x] The session-level guard broken on purpose is seen to go red, probe `skills/tdd/scripts/tests/py/conftest.py` `appeared = sorted(names() - before)` → `appeared = []` on `test_a_child_session_whose_case_writes_a_journal_under_the_shell_veri_homes_runs_fails_at_session_end_naming_the_entry` ⟦go-red⟧ ⟦criterion 1⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `make test` passes with the guard on (the README fixture-listing audit fails on the new fixture) ⟦branch-repair⟧ ⟦criterion 2⟧
