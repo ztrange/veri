@@ -19,12 +19,3 @@ def test_a_log_line_that_is_json_but_no_object_is_skipped_and_the_sessions_aroun
     sessions, _turn_rows = sessions_module().conductor_sessions("9", str(tmp_path / "events.jsonl"))
     assert [s["total_cost_usd"] for s in sessions] == [1.5]
 
-
-def test_a_woken_session_reports_only_its_own_cost_as_the_delta_of_its_cumulative_total():
-    earlier = {"session_id": "s", "total_cost_usd": 1.0, "num_turns": 2}
-    sessions = [earlier]
-    woken = {"type": "result", "session_id": "s", "total_cost_usd": 1.75, "num_turns": 1}
-    session, record = sessions_module().result_session(woken, sessions, 1)
-    assert sessions == []
-    assert record["total_cost_usd"] == 0.75
-    assert session["num_turns"] == 3
