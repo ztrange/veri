@@ -1,6 +1,7 @@
 """In-process cases for veri/ci_flake.py, the module ci-flake.sh is a shim over."""
 import importlib
 import json
+import os
 import pathlib
 
 import pytest
@@ -124,12 +125,13 @@ def test_4018_exits_2_when_an_alone_run_gets_no_answer_the_log_holds_a_line_with
         tmp_path, run_cli, fake_processes, ci_flake, events, monkeypatch, case):
     from process_fakes import HANGS
     started = []
-    monkeypatch.setattr(ci_flake.github.os, "killpg",
+    monkeypatch.setattr(os, "killpg",
                         lambda pid, sig: [p.send_signal(sig) for p in started[0].popens if p.pid == pid])
     log = {"unprefixed-line": RED_LOG + "FAILED skills/a/test_z.py::test_three\n",
            "glued-line": RED_LOG.replace("\n", " ", 1)}.get(case, RED_LOG)
     if case == "event-unwritable":
-        monkeypatch.setattr(ci_flake.event, "mark_at", lambda *args, **kwargs: 2)
+        (tmp_path / ".tdd").mkdir()
+        (tmp_path / ".tdd" / "events.jsonl").symlink_to(tmp_path / "absent" / "events.jsonl")
     fake = answered(fake_processes, {"sh -c": HANGS if case == "alone-run-hangs" else
                                    [(0, "", ""), (-9, "", "")] if case == "alone-run-killed-by-a-signal" else
                                    [(0, "", ""), (137, "", "")] if case == "alone-run-child-killed-137" else (0, "", ""),
