@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import re
 
 import pytest
 from veri import run_dir
@@ -378,6 +379,61 @@ def test_4023_a_red_tier_on_a_resume_stops_with_the_waits_code_and_runs_no_red_s
 BOTH = pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
+EXPECTED_EXIT_LINES = {
+    True: {
+        4: 'leaf-launchable.sh exit 0',
+        6: 'ready-check.sh --no-suites exit 0',
+        8: 'stop-requested.sh --clear exit 0',
+        9: 'worktree-setup.sh 12 exit 0',
+        10: 'resume-clean.sh exit 0',
+        13: 'event.sh resume-rebase from=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa rebased=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb exit 0',
+        14: 'tests-frozen.sh rerecord-rebased .tdd/issue-12.md aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa exit 0',
+        16: 'requirements-preflight.sh <body> .tdd/issue-12.md exit 0',
+        17: 'git merge-base --is-ancestor cccccccccccccccccccccccccccccccccccccccc HEAD exit 0',
+        24: 'detach-command.sh start preflight-fast-12 sh -c make unit exit 0',
+        25: 'detach-command.sh wait preflight-fast-12 --alone make test TESTS=$1 exit 0',
+        27: 'push-branch.sh --rebased-from=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa exit 0',
+        30: 'detach-command.sh start preflight-full-12 sh -c make test exit 0',
+        31: 'detach-command.sh wait preflight-full-12 --alone make test TESTS=$1 exit 0',
+        32: 'full-tier-time.sh --record 0 make test exit 0',
+        36: 'refactor-budget.sh 0 exit 0',
+        37: 'refactor-budget.sh --issue 0 exit 0',
+        38: 'step-budget.sh exit 0',
+        39: 'adjudicate.sh --check-budget exit 0',
+        40: 'leaf-model.sh develop-red exit 0',
+        41: 'leaf-model.sh revise-green exit 0',
+        42: 'leaf-model.sh verify-green exit 0',
+        43: 'leaf-timeout.sh 1 --full 1 exit 0',
+    },
+    False: {
+        4: 'leaf-launchable.sh exit 0',
+        6: 'ready-check.sh --no-suites exit 0',
+        8: 'stop-requested.sh --clear exit 0',
+        9: 'unlabel-issue.sh 12 exit 0',
+        10: 'worktree-setup.sh 12 exit 0',
+        11: 'resume-clean.sh exit 0',
+        14: 'event.sh resume-rebase from=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa rebased=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb exit 0',
+        15: 'tests-frozen.sh rerecord-rebased .tdd/issue-12.md aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa exit 0',
+        17: 'requirements-preflight.sh <body> exit 0',
+        18: 'git merge-base HEAD origin/HEAD exit 0',
+        25: 'detach-command.sh start preflight-fast-12 sh -c make unit exit 0',
+        26: 'detach-command.sh wait preflight-fast-12 --alone make test TESTS=$1 exit 0',
+        28: 'push-branch.sh --rebased-from=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa exit 0',
+        31: 'detach-command.sh start preflight-full-12 sh -c make test exit 0',
+        32: 'detach-command.sh wait preflight-full-12 --alone make test TESTS=$1 exit 0',
+        33: 'full-tier-time.sh --record 0 make test exit 0',
+        37: 'refactor-budget.sh 0 exit 0',
+        38: 'refactor-budget.sh --issue 0 exit 0',
+        39: 'step-budget.sh exit 0',
+        40: 'adjudicate.sh --check-budget exit 0',
+        41: 'leaf-model.sh develop-red exit 0',
+        42: 'leaf-model.sh revise-green exit 0',
+        43: 'leaf-model.sh verify-green exit 0',
+        44: 'leaf-timeout.sh 1 --full 1 exit 0',
+    },
+}
+
+
 @BOTH
 def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_stderr_on_both_paths(
         drive, ledger):
@@ -392,7 +448,6 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
             return code, "OUT<%d>\n" % len(self.calls), "ERR<%d>\n" % len(self.calls)
 
     fake = Marked(drive.wt)
-    support = importlib.import_module("veri.preflight_support")
     code, out, _ = drive(ledger=ledger, handed_back=True, fake=fake)
 
     lines = out.splitlines()
@@ -404,9 +459,9 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
     assert code == 0
     assert heads == sorted(heads)
     for k, i in enumerate(marked):
-        base, args = fake.calls[i - 1][:2]
         between = lines[(heads[k - 1] + 1 if k else 0):heads[k]]
-        assert support.label(base, *args) + " exit 0" == [line for line in between if line.endswith(" exit 0")][-1]
+        shown = [line for line in between if line.endswith(" exit 0")][-1]
+        assert EXPECTED_EXIT_LINES[ledger][i] == re.sub(r"\S*veri-preflight-body-\w+", "<body>", shown)
     assert all("ERR<%d>" % i in drive.err for i in marked)
 
 
