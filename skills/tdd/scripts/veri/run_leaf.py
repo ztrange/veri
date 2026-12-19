@@ -195,6 +195,24 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     return argv, env
 
 
+SIGNING_OPTIONS = {("gpg", "format"), ("gpg.ssh", "program"), ("user", "signingkey"), ("commit", "gpgsign")}
+
+
+def without_signing(text):
+    """`text`, a git config, with signing off for any user: its signing options dropped, `commit.gpgsign=false` last."""
+    kept = []
+    section = ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            head = stripped[1:stripped.find("]")].split(None, 1)
+            section = head[0].lower() + ("." + head[1].strip('"').lower() if len(head) > 1 else "")
+        elif (section, stripped.split("=")[0].strip().lower()) in SIGNING_OPTIONS:
+            continue
+        kept.append(line)
+    return "\n".join(kept) + "\n[commit]\n\tgpgsign = false\n"
+
+
 def read_prompt(path):
     if path == "-":
         data = sys.stdin.buffer.read()
@@ -244,6 +262,12 @@ def main(argv):
         try:
             if os.path.isfile(gitconfig):
                 shutil.copyfile(gitconfig, git_path)
+            if os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+                with open(git_path) as handle:
+                    text = handle.read()
+                with open(git_path, "w") as handle:
+                    handle.write(without_signing(text))
+                os.chmod(git_path, 0o644)
         except OSError as error:
             complain(git_path, error)
             return 2
