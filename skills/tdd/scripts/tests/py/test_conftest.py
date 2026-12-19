@@ -545,6 +545,25 @@ def test_5150_a_case_that_writes_a_new_file_into_a_slug_directory_under_the_star
     assert "1 passed" in output, output
 
 
+@pytest.mark.process("a child pytest session started with VERI_HOME naming a scratch directory whose runs/ a case writes a journal under")
+def test_a_child_session_whose_case_writes_a_journal_under_the_shell_veri_homes_runs_fails_at_session_end_naming_the_entry(tmp_path):
+    shell_home = tmp_path / "shell-veri-home"
+    shell_home.mkdir()
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import pathlib\n"
+        "def test_leaks():\n"
+        "    path = pathlib.Path(%r) / 'runs' / 'acme-widgets' / '1.jsonl'\n"
+        "    path.parent.mkdir(parents=True)\n"
+        "    path.write_text('{}')\n" % str(shell_home))
+
+    ran = child_pytest(tmp_path, probe, {**os.environ, "VERI_HOME": str(shell_home)})
+
+    output = ran.stdout + ran.stderr
+    assert ran.returncode != 0, output
+    assert "acme-widgets" in output, output
+
+
 @pytest.mark.process("a child pytest session with a scratch HOME whose case writes a run journal under ~/.veri/runs")
 def test_5150_the_leaked_run_file_guards_own_teardown_failure_message_names_the_leaking_cases_node_id(tmp_path):
     probe = tmp_path / "test_probe.py"
