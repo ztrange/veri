@@ -2653,6 +2653,36 @@ def test_main_conductor_launch_limits_what_the_harness_loads_beside_its_permissi
          "claudeMdExcludes": [os.path.join(os.path.expanduser("~"), ".claude", "CLAUDE.md")]}, False)
 
 
+def test_main_conductor_launch_names_exactly_bash_read_edit_and_write_as_its_tools_ahead_of_the_permission_mode(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    for name in ("VERI_NEW_SKILL", "VERI_MODEL", "VERI_MODEL_DEVELOPER", "VERI_MODEL_VERIFIER", "VERI_MODEL_REVISE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CLAUDE_BIN", "fake-claude")
+    scratch_tmpdir(tmp_path, monkeypatch)
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    launches = fake_claude_exiting(monkeypatch, 0, 0)
+
+    code = run_conductor.main(["4242"])
+
+    capfdbinary.readouterr()
+    argv = launches[0][0]
+    at = argv.index("--tools") if "--tools" in argv else -1
+    named = []
+    if at >= 0:
+        for item in argv[at + 1:]:
+            if item.startswith("--"):
+                break
+            named += [part for part in item.replace(",", " ").split() if part]
+    assert (code, sorted(named), argv.count("--tools"), 0 <= at < argv.index("--permission-mode"),
+            argv[-4:], "--tools" in run_conductor.context_limits()) == (
+        0, ["Bash", "Edit", "Read", "Write"], 1, True,
+        ["--permission-mode", "bypassPermissions", "--model", "opus"], False)
+
+
 def test_4009_a_conductor_launched_inside_a_git_working_tree_still_excludes_the_global_claude_md_alone(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
