@@ -42,7 +42,7 @@ def test_install_links_sh_links_exactly_the_five_skills_into_the_main_tree_and_i
     assert (done.returncode, entries, all(resolved), text.startswith("#!/bin/sh"),
             (shim.parent / "veri" / "install_links.py").exists(),
             any("[repo-root]" in line for line in usage)) == (
-        0, LINKED, True, True, True, True)
+        0, ["vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm"], True, True, True, True)
 
 
 @pytest.mark.process("git init of a scratch repository, then install-links.sh run as the /bin/sh shim it is")
