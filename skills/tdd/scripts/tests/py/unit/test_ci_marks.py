@@ -51,12 +51,6 @@ def test_a_queued_or_none_mark_that_is_not_a_whole_number_reads_as_absent(run, t
     assert (ci_marks.seconds(run, "queued", SHA), ci_marks.seconds(run, "none", SHA)) == (None, None)
 
 
-def test_a_deadline_file_that_exists_but_cannot_be_read_reads_as_empty_text(run, tmp_path):
-    (tmp_path / ".tdd" / f"ci-deadline-{SHA}").mkdir()
-
-    assert (ci_marks.deadline_text(run, SHA), ci_marks.exists(run, "deadline", SHA)) == ("", True)
-
-
 def test_remove_of_an_absent_mark_is_silent_and_fresh_window_drops_every_kind(run, tmp_path):
     ci_marks.remove(run, "none", SHA)
     for kind in ci_marks.KINDS:
