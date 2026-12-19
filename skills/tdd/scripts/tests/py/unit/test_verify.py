@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -198,11 +199,15 @@ def test_main_launches_the_verifier_leaf_through_supervise_with_the_default_flag
     verify.main([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", "tests/x.test.sh"])
     assert_prompt_rendered()
 
+    write_ban_hooks = {"PreToolUse": [{"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [
+        {"type": "command",
+         "command": shlex.join([sys.executable, os.path.join(scripts, "veri", "verifier_write_ban.py")])
+         + " || exit 2"}]}]}
     supervised = [call for call in started if os.path.basename(call[0][0]) == "supervise.sh"]
     assert supervised == [([os.path.join(scripts, "supervise.sh"), "verify-green",
                             os.path.join(scripts, "run-leaf.sh"), ".tdd/verify-green.prompt",
                             "--permission-mode", "bypassPermissions",
-                            "--settings", json.dumps({"hooks": verify.WRITE_BAN})],
+                            "--settings", json.dumps({"hooks": write_ban_hooks})],
                            None, subprocess.PIPE)]
     forbidden = {"parse-verdict.sh", "leaf-role.sh", "leaf-model.sh"}
     assert [words for words, _, _ in started
