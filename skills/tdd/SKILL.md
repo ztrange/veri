@@ -386,7 +386,7 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
 
 **A step names exactly one observable outcome.** A behaviour and each distinct refusal, exit code or fail-closed branch its criterion names are planned as separate steps, one outcome per step: Red allows a step one new case ("One criterion, one case") and verify-green rejects a guard no case pins, so a step naming two outcomes cannot go green. The rule is keyed on the count of named outcomes, never on the mere presence of a guard: a step naming one outcome alone, a behaviour or one guard, is not split (#2553).
 
-**Before the ledger is written, each candidate step is checked against the before-state.** A step planned as a Red/Green behaviour change whose test would already pass there is never written as its own Red/Green step: it is dropped when the behaviour already holds before the run, or folded into the earlier step that makes it hold (below). This does not cover a deliberate already-holding step (below) or a `⟦replaces-case⟧` step, whose new case passes on the before-state by design.
+**Before the ledger is written, each candidate step is checked against the before-state.** A step planned as a Red/Green behaviour change whose test would already pass there is never written as its own Red/Green step: it is dropped when the behaviour already holds before the run, or folded into the earlier step that makes it hold (below). This does not cover a deliberate already-holding step (below) or a `⟦replaces-case⟧` or `⟦passes-at-base⟧` step, whose new case passes on the before-state by design.
 
 **Each candidate step is checked against the earlier steps' tests too.** A step whose behaviour an earlier step's test already covers is folded into that earlier step, never kept as a separate step.
 
@@ -437,7 +437,7 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
 
    On a `⟦skill-edit⟧` step, in place of Red, Green and Refactor, `Read` and run `<base directory>/SKILL-EDIT.md`.
 
-   A criterion that needs `⟦replaces-case⟧`, `⟦guard-subject: <path>⟧`, a `⟦phases: …⟧` shape or `⟦fixture-repair⟧`: `Read` `<base directory>/PLAN-MARKS.md` and plan by it.
+   A criterion that needs `⟦replaces-case⟧`, `⟦guard-subject: <path>⟧`, a `⟦phases: …⟧` shape, `⟦fixture-repair⟧` or `⟦passes-at-base⟧`: `Read` `<base directory>/PLAN-MARKS.md` and plan by it.
 
    Each step's text carries every constraint the issue attaches to the cases that step covers,
    since leaves work from the step text, not the issue: the case size it must
