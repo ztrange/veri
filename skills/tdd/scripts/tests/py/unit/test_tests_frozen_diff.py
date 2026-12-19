@@ -250,7 +250,12 @@ def test_diff_without_step_exits_2_with_the_usage_line_4730(tmp_path, run_cli, t
 
     assert code == 2
     assert out == ""
-    assert tests_frozen.USAGE in err
+    assert ("usage: tests-frozen.sh record <record-file>|--step <step-text> [--red-case <red-test-id>] <test-file>... | "
+            "check <record-file>|--step <step-text> | diff --step <step-text> | snapshot --step <step-text> | "
+            "restore --step <step-text> | check-earlier <ledger> --step <step-text> [--except <case>]... | "
+            "rerecord-earlier <ledger> --step <step-text> | rerecord-refactored <ledger> <green-sha> | "
+            "rerecord-rebased <ledger> <pre-rebase-sha> | rerecord-approved <ledger> --approval <text> <case>... | "
+            "path <step-text>") in err
 
 
 def test_diff_step_diffs_each_of_two_edited_recorded_files_from_its_own_recorded_content_4730(
