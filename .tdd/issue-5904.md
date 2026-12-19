@@ -1,7 +1,7 @@
 # Plan for #5904 — PRD 050.6: a step the plan marks ⟦passes-at-base⟧ is pinned without a criterion-already-met bail
 
 - [x] regrade `skills/tdd/PLAN-MARKS.md` against this issue's rows PL275 (its read condition names the fifth mark, passes-at-base) and PL<next> (a new section defining the passes-at-base mark: when a counter-case or regression guard carries it, its PASSES Red takes the pin path with no bail, and never on a step whose criterion the run builds or changes) ⟦skill-edit⟧ ⟦criterion 1⟧
-- [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦suite-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦suite-repair⟧ ⟦criterion 1⟧
 - [ ] regrade `skills/tdd/SKILL.md#2. Scope & plan → the ledger` against this issue's row PL283 (the one PLAN-MARKS.md pointer names all five marks, passes-at-base among them, and PL68's before-state exemption covers a passes-at-base step beside a replaces-case one) ⟦skill-edit⟧ ⟦criterion 1⟧
 - [ ] regrade `skills/tdd/SKILL.md#Red — one failing test (developer leaf), then verify-red (blind)` against this issue's row CY27 (on fails-at-base.sh exit 1 the conductor runs verify-pin for a step carrying the passes-at-base mark, and still bails criterion-already-met for an unmarked step the accepted record does not list) ⟦skill-edit⟧ ⟦criterion 2⟧
 - [ ] regrade `skills/tdd/PIN.md` against this issue's row PN1 (the intro's PASSES sentence exempts a step carrying the passes-at-base mark from the criterion-already-met bail, beside the accepted record) ⟦skill-edit⟧ ⟦criterion 2⟧
