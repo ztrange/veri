@@ -323,3 +323,12 @@ def test_5866_launch_spec_returns_the_same_argv_and_env_for_uid_0_as_for_another
     root = run_leaf.launch_spec(environ, "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=0)
     other = run_leaf.launch_spec(environ, "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=1234)
     assert root == other
+
+
+def test_5866_launch_spec_returns_the_same_argv_and_env_for_a_non_root_uid_with_the_remote_flag_as_without_it(
+        run_leaf):
+    base = {"PATH": "/usr/bin", "HOME": "/home/u", "VERI_OAUTH_TOKEN": "tok"}
+    remote = run_leaf.launch_spec({**base, "CLAUDE_CODE_REMOTE": "true"}, "/tmp/gitcfg", "/opt/bash", "900",
+                                  "claude", "", [], euid=1234)
+    plain = run_leaf.launch_spec(base, "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=1234)
+    assert remote == plain
