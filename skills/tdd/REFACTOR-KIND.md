@@ -8,7 +8,12 @@
    `⟦diff-checked⟧` or pin steps for its test-only criteria. In a
    refactor-kind plan, fold a deletion into the step that makes the code dead: never leave a
    no-op in place for a later step to delete, whose Cover would run on code nothing reaches.
-   A step whose named refactoring is Move runs its transform first, launched as Transform below,
+   A refactoring whose changed interface has a caller in a test file (by
+   `transform-touches-tests.sh`'s rule) is planned as one `⟦phases: …⟧` step shaped as
+   `<base directory>/PLAN-MARKS.md` sets out (`Read` it), a Move included, still naming its one
+   refactoring with a shell-predicate criterion; that step runs `SKILL.md`'s `⟦phases: …⟧` path
+   and never Cover or Transform.
+   A step not listing `⟦phases: …⟧` whose named refactoring is Move runs its transform first, launched as Transform below,
    with no cover leaf before it. After `transform-touches-tests.sh` and before the transform
    verifier, the conductor runs
    `git -c color.diff.old=red -c color.diff.new=green -c color.diff.oldMoved=blue -c color.diff.newMoved=blue -c color.diff.oldMovedAlternative=blue -c color.diff.newMovedAlternative=blue diff --color=always --color-moved <base-sha>..HEAD`,
@@ -17,7 +22,7 @@
    import lines and references to the moved name at its call sites. A Move then runs Transform → Verify and
    never Cover. Otherwise the conductor resets the transform with `git reset --hard <base-sha>`
    and the step runs Cover → Transform → Verify as every other refactoring step does.
-   Each refactoring step but a Move opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
+   Each refactoring step but a Move, or a `⟦phases: …⟧` step, opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
    expects red, restores and reports `COVERED:` and `CAUGHT_BY:`:
 
    ```
@@ -53,7 +58,8 @@
    Transform, or a `⟦branch-repair⟧` step not marked `⟦diff-checked⟧`, the one an `UNPINNED:`
    reason appends (`<base directory>/DRAFT-PR.md`), which runs Red → Green → Refactor, since the
    test it owes would trip the transform's test freeze, and never Cover or Transform, or a Move,
-   which runs Transform → Verify, as above, and never Cover. After Cover, or first for a Move, a transform leaf, launched as below, applies the step's one named refactoring and
+   which runs Transform → Verify, as above, and never Cover, or a `⟦phases: …⟧` step, which runs `SKILL.md`'s `⟦phases: …⟧` path and never
+   Cover or Transform. After Cover, or first for a Move, a transform leaf, launched as below, applies the step's one named refactoring and
    commits it:
 
    ```
