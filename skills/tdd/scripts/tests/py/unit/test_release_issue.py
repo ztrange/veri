@@ -629,3 +629,15 @@ def test_session_flag_on_a_claimed_issue_whose_pointer_comment_has_no_session_li
         outcomes[name] = (code, writes(calls))
 
     assert outcomes == {"no session line": (1, []), "no pointer comment": (1, [])}
+
+
+def test_session_flag_on_a_claimed_issue_whose_only_pointer_comment_naming_that_session_is_untrusted_exits_1_and_writes_nothing(
+        release, run_cli, monkeypatch):
+    release_issue, calls, labels = release
+    labels[:] = ["bug", "taken:main"]
+    pointer = "### 📍 Run state\n\nbranch: tdd/7-x\nsession: sess-abc\n"
+    serve_comments(monkeypatch, release_issue, labels, [authored("NONE", pointer, login="stranger")])
+
+    code, out, err = run_cli(release_issue, ["--session", "sess-abc", "7"])
+
+    assert (code, writes(calls)) == (1, [])
