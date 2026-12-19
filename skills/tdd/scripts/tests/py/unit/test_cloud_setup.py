@@ -266,3 +266,31 @@ def test_5866_in_a_cloud_session_run_as_root_it_leaves_the_session_git_and_gh_cr
     assert gh_hosts.read_text() == "github.com:\n  oauth_token: tok\n"
     assert chowned.get(str(git_credentials)) == (1000, 1000)
     assert chowned.get(str(gh_hosts)) == (1000, 1000)
+
+
+def test_5923_with_uid_1000_taken_it_still_exits_0_writing_the_user_git_config_and_sharing_the_credentials(
+        tmp_path, run_cli, cloud_setup, monkeypatch, fake_processes):
+    import pwd
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cloud_setup.shutil, "which", lambda name: "/fake/" + name if name in {"python3", "useradd"} else None)
+    user_home = tmp_path / "userhome"
+    user_home.mkdir()
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
+        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
+    root_home = tmp_path / "roothome"
+    root_home.mkdir()
+    (root_home / ".git-credentials").write_text("https://x:tok@github.com\n")
+
+    def useradd(line, **kwargs):
+        words = line.split()
+        return (0, "", "") if "-o" in words or "--non-unique" in words else (4, "", "useradd: UID 1000 is not unique\n")
+
+    fake_processes.answers({"useradd": useradd}, default=(0, "3.12.7\n", ""))
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv"),
+                                                   "HOME": str(root_home)})
+
+    assert code == 0
+    assert (user_home / ".gitconfig").read_text() == "[commit]\n\tgpgsign = false\n"
+    assert (user_home / ".git-credentials").read_text() == "https://x:tok@github.com\n"
