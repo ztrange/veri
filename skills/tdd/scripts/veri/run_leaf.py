@@ -155,7 +155,7 @@ def leaf_environment(environ):
 
 
 def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
-                own_dir=None):
+                own_dir=None, euid=None):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
 
     `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes (`leaf_passes`), stripped
@@ -180,7 +180,11 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
         env.pop("VERI_SHIM_SET_COERCE", None)
         env.pop("PYTHONCOERCECLOCALE", None)
     own = [] if own_dir is None else claude_mds(own_dir)
-    return leaf_argv(binary, model, extra, own + above_top_level(toplevel)), env
+    argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
+    cloud_uid = 1000
+    if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
+        argv = ["setpriv", f"--reuid={cloud_uid}", f"--regid={cloud_uid}", "--clear-groups"] + argv
+    return argv, env
 
 
 def read_prompt(path):
@@ -248,7 +252,7 @@ def main(argv):
             return 2
         try:
             command, env = launch_spec(tunables.environment(), git_path, shell, seconds, binary, model, argv[1:],
-                                      coerce_marker, top_level(os.getcwd()), own_dir)
+                                      coerce_marker, top_level(os.getcwd()), own_dir, os.geteuid())
         except UnmergeableSettings as bad:
             print(f"run-leaf.sh: --settings {bad.value!r} is not a JSON object, so it cannot be merged into the"
                   " leaf's one --settings", file=sys.stderr)

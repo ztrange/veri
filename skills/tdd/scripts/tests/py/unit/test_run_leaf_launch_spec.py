@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import re
 import shlex
 import sys
 
@@ -306,3 +307,19 @@ def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_
 def test_5581_launch_spec_invents_no_is_sandbox_when_the_parent_environment_has_none(run_leaf):
     _, env = spec(run_leaf, {"PATH": "/usr/bin"})
     assert "IS_SANDBOX" not in env
+
+
+def test_5866_launch_spec_drops_to_a_non_root_uid_ahead_of_claude_in_a_remote_session_run_as_root(run_leaf):
+    argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, "/tmp/gitcfg", "/opt/bash",
+                                   "900", "claude", "", [], euid=0)
+    prefix = argv[:argv.index("claude")]
+    uids = [int(n) for n in re.findall(r"\d+", " ".join(prefix))]
+    assert prefix and any(uid != 0 for uid in uids)
+
+
+def test_5866_launch_spec_returns_the_same_argv_and_env_for_uid_0_as_for_another_uid_when_the_remote_flag_is_unset(
+        run_leaf):
+    environ = {"PATH": "/usr/bin", "HOME": "/root"}
+    root = run_leaf.launch_spec(environ, "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=0)
+    other = run_leaf.launch_spec(environ, "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=1234)
+    assert root == other
