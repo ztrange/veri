@@ -4,7 +4,6 @@ import dataclasses
 import pytest
 from veri.ci_decision import (
     Crash,
-    Decision,
     Exit,
     Loop,
     Need,
@@ -35,7 +34,7 @@ def obs(state="pending", **fields):
 
 
 def decision(outcome, *effects, loop=FRESH):
-    return Decision(outcome, tuple(effects), loop)
+    return (outcome, tuple(effects), loop)
 
 
 def pending_loop(**fields):
@@ -175,6 +174,8 @@ ROWS = {
 @pytest.mark.parametrize("name", ROWS)
 def test_decide_row(name):
     got, expected = ROWS[name]
+    if hasattr(got, "outcome"):
+        got = (got.outcome, got.effects, got.loop)
     assert got == expected
 
 
