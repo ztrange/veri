@@ -2,7 +2,6 @@
 import importlib
 import json
 import os
-import re
 import shlex
 import sys
 
@@ -374,10 +373,9 @@ def test_5866_a_root_cloud_launch_hands_the_token_to_the_dropped_claude_through_
 
 
 def test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_signing_off_and_no_signing_helper(
-        run_leaf, tmp_path, monkeypatch, run_cli):
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
     import configparser
     import stat
-    import subprocess
     prompt = tmp_path / "leaf.prompt"
     prompt.write_text("hello")
     (tmp_path / ".gitconfig").write_text(
@@ -389,12 +387,12 @@ def test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_sign
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     seen = []
 
-    def launch(argv, *args, **kwargs):
+    def launch(line, **kwargs):
         path = kwargs["env"]["GIT_CONFIG_GLOBAL"]
         seen.append((os.stat(path), open(path).read()))
         raise FileNotFoundError(2, "No such file or directory")
 
-    monkeypatch.setattr(subprocess, "Popen", launch)
+    fake_processes.answers({"setpriv": launch})
 
     run_cli(run_leaf, [str(prompt)])
 
