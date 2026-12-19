@@ -276,15 +276,24 @@ def test_5923_with_uid_1000_taken_it_still_exits_0_writing_the_user_git_config_a
     monkeypatch.setattr(cloud_setup.shutil, "which", lambda name: "/fake/" + name if name in {"python3", "useradd"} else None)
     user_home = tmp_path / "userhome"
     user_home.mkdir()
-    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
-        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
+    created = []
+
+    def getpwnam(name):
+        if not created:
+            raise KeyError(name)
+        return pwd.struct_passwd((name, "x", 1000, 1000, "", str(user_home), "/bin/sh"))
+
+    monkeypatch.setattr(pwd, "getpwnam", getpwnam)
     root_home = tmp_path / "roothome"
     root_home.mkdir()
     (root_home / ".git-credentials").write_text("https://x:tok@github.com\n")
 
     def useradd(line, **kwargs):
         words = line.split()
-        return (0, "", "") if "-o" in words or "--non-unique" in words else (4, "", "useradd: UID 1000 is not unique\n")
+        if "-o" in words or "--non-unique" in words:
+            created.append(line)
+            return (0, "", "")
+        return (4, "", "useradd: UID 1000 is not unique\n")
 
     fake_processes.answers({"useradd": useradd}, default=(0, "3.12.7\n", ""))
 
@@ -292,6 +301,7 @@ def test_5923_with_uid_1000_taken_it_still_exits_0_writing_the_user_git_config_a
                                                    "HOME": str(root_home)})
 
     assert code == 0
+    assert len(created) == 1
     assert (user_home / ".gitconfig").read_text() == "[commit]\n\tgpgsign = false\n"
     assert (user_home / ".git-credentials").read_text() == "https://x:tok@github.com\n"
 
