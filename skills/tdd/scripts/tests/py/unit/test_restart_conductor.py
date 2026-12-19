@@ -238,6 +238,32 @@ def test_3223_before_it_stops_the_conductor_it_writes_restart_pending_holding_it
     assert seen == [str(os.getpid())]
 
 
+def test_5912_before_it_stops_the_conductor_restart_pending_records_the_run_heads_sha_on_the_line_after_its_pid(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    (tmp_path / ".tdd").mkdir()
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
+    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    sha = "1234567890abcdef1234567890abcdef12345678"
+    wt = tmp_path / ".tdd" / "wt" / "7"
+    (wt / ".git" / "objects").mkdir(parents=True)
+    (wt / ".git" / "refs" / "heads").mkdir(parents=True)
+    (wt / ".git" / "HEAD").write_text(sha + "\n")
+    pending = wt / ".tdd" / "restart-pending"
+    alive = iter([True, True, False])
+    seen = []
+    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: seen.append(pending.read_text().splitlines() if pending.exists() else None), raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
+
+    run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert seen == [[str(os.getpid()), sha]]
+
+
 def test_3223_after_the_stop_once_the_conductor_has_exited_and_the_run_is_stopped_it_relaunches_the_conductor_exactly_once(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()

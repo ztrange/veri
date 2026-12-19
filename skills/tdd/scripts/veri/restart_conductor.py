@@ -39,6 +39,22 @@ def _run_file(run, name):
     return run_dir.run_file(_run_dir(run), name)
 
 
+def _head_sha(run):
+    git_dir = os.path.join(_run_dir(run), ".git")
+    try:
+        if os.path.isfile(git_dir):
+            with open(git_dir) as f:
+                git_dir = f.read().strip().removeprefix("gitdir:").strip()
+        with open(os.path.join(git_dir, "HEAD")) as f:
+            head = f.read().strip()
+        if head.startswith("ref: "):
+            done = subprocess.run(["git", "rev-parse", "HEAD"], cwd=_run_dir(run), capture_output=True, text=True)
+            return done.stdout.strip() if done.returncode == 0 else ""
+    except OSError:
+        return ""
+    return head
+
+
 def _log_path(run):
     return run_dir.main_file(_main_tree(), f"conductor-{run}.log")
 
@@ -170,7 +186,7 @@ def main(argv):
             if not asked and not foreign and g is not None and g >= 0.85 * int(knob):
                 foreign = _stop_mark(run) is not None
                 if not foreign:
-                    restart_marker.claim(_run_dir(run), os.getpid())
+                    restart_marker.claim(_run_dir(run), os.getpid(), _head_sha(run))
                     stop_run("at-ledger", run)
                     asked = True
                     asked_growth = g
