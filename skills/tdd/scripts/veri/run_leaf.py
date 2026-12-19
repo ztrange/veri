@@ -154,9 +154,6 @@ def leaf_environment(environ):
     return env
 
 
-CLOUD_UID = 1000
-
-
 def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
                 own_dir=None, euid=None):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
@@ -184,8 +181,9 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
         env.pop("PYTHONCOERCECLOCALE", None)
     own = [] if own_dir is None else claude_mds(own_dir)
     argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
+    cloud_uid = 1000
     if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
-        argv = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
+        argv = ["setpriv", f"--reuid={cloud_uid}", f"--regid={cloud_uid}", "--clear-groups"] + argv
     return argv, env
 
 
