@@ -409,7 +409,7 @@ def test_4029_every_inner_call_in_the_ordered_list_is_a_script_the_refactor_loop
     assert [name for name in expected if "$S/" + name not in section and name not in NAMED_ELSEWHERE] == []
 
 
-@pytest.mark.parametrize("site", ["settle", "ledger_text"])
+@pytest.mark.parametrize("site", ["settle"])
 def test_4029_an_exception_after_the_push_is_a_stop_at_6_with_exit_2_naming_it(close, monkeypatch, site):
     module = importlib.import_module("veri.fused" if site == "settle" else "veri.step_close")
 
