@@ -2730,6 +2730,28 @@ def test_main_conductor_launch_names_exactly_bash_read_edit_and_write_as_its_too
         ["--permission-mode", "bypassPermissions", "--model", "opus"], False)
 
 
+def test_main_conductor_launch_names_the_exclude_dynamic_system_prompt_sections_switch_ahead_of_the_permission_mode(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    for name in ("VERI_NEW_SKILL", "VERI_MODEL", "VERI_MODEL_DEVELOPER", "VERI_MODEL_VERIFIER", "VERI_MODEL_REVISE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CLAUDE_BIN", "fake-claude")
+    scratch_tmpdir(tmp_path, monkeypatch)
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    launches = fake_claude_exiting(monkeypatch, 0, 0)
+
+    code = run_conductor.main(["4242"])
+
+    capfdbinary.readouterr()
+    argv = launches[0][0]
+    switch = "--exclude-dynamic-system-prompt-sections"
+    at = argv.index(switch) if switch in argv else -1
+    assert (code, argv.count(switch), 0 <= at < argv.index("--permission-mode")) == (0, 1, True)
+
+
 def test_4009_a_conductor_launched_inside_a_git_working_tree_still_excludes_the_global_claude_md_alone(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
