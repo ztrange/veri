@@ -126,6 +126,11 @@ REJECT a plan holding an unchecked already-holding step that names existing case
 criterion, when a named case is not in the repository or does not cover the step's criterion as
 written. Your reason names the step and each such case.
 
+REJECT a plan holding an unchecked `⟦passes-at-base⟧` step whose criterion is behaviour the issue
+asks the run to build or change, or that is neither a predicate step's counter-case nor a
+regression guard on behaviour the issue says must stay. Your reason names the step. A counter-case
+the predicate-step rule below requires may carry the mark.
+
 REJECT a plan whose `⟦diff-checked⟧` step text asks for a test to be added (a case, a pinning case, a process case): verify-diff rejects every `⟦diff-checked⟧` step whose own commits add a test, so such a step can never pass. Your reason names the step and the test it asks for.
 
 The exception is a well-formed `⟦fixture-repair⟧` step, for a defect in a test's own fixture,
