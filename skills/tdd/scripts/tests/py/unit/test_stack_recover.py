@@ -1255,3 +1255,4 @@ def test_a_run_whose_push_draft_and_listing_answer_gets_its_opened_line_and_its_
 
     assert (code, out_.splitlines()[-1], len(_rebased(world))) == (0, "opened %s issue#7" % PR7, 1), (
         out_, err, world.log)
+    assert ("gh", "api", "repos/{owner}/{repo}/pulls?head={owner}:tdd/7-x") in world.log
