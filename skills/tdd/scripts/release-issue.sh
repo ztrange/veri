@@ -6,7 +6,7 @@
 # re-run finishes the job. Removing `parked` by hand left the issue claimed and unlabelled:
 # solvable-issues.sh skips every `taken:*` issue, so nothing ever took it back.
 #
-# Usage: release-issue.sh <issue-number>
+# Usage: release-issue.sh [--session <id>] <issue-number>
 # Exit:  0 released | 2 bad arguments, another lane's claim, or no answer from gh | 3 neither parked, bailed nor preflight-refused
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/release_issue.py" "$@"

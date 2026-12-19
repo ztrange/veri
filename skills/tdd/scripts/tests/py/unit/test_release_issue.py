@@ -244,7 +244,7 @@ def test_bad_arguments_exit_2_and_call_nothing(release, run_cli, argv):
 
     assert code == 2
     assert calls == []
-    assert "usage: release-issue.sh <issue-number>" in err
+    assert "usage: release-issue.sh [--session <id>] <issue-number>" in err
 
 
 def test_a_refusal_comment_alone_does_not_make_an_issue_preflight_refused_3627(release, run_cli, monkeypatch):

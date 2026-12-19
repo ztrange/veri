@@ -10,7 +10,7 @@ import run_dir
 import run_records
 import tunables
 
-USAGE = "usage: release-issue.sh <issue-number>\n"
+USAGE = "usage: release-issue.sh [--session <id>] <issue-number>\n"
 MARKERS = ("parked", "bailed")
 
 
