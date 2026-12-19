@@ -110,10 +110,12 @@ def test_5039_held_green_skips_a_record_key_not_of_the_tier_command_lock_shape_w
     assert green_record.held_green(str(tmp_path), ["t"], None) is False
 
 
-def test_issue_5256_a_run_key_gives_the_same_key_string_as_the_three_separate_values(green_record):
+def test_issue_5256_a_run_key_gives_the_same_key_string_as_the_three_separate_values(tmp_path, green_record):
     key = green_record.RunKey("changed", ("make", "test", "TESTS=t"), "f" * 64)
 
-    assert green_record._key(key) == json.dumps(["changed", ["make", "test", "TESTS=t"], "f" * 64])
+    green_record.write(str(tmp_path), key, "a" * 40, "x\n")
+
+    assert list(_held(tmp_path)["records"]) == [json.dumps(["changed", ["make", "test", "TESTS=t"], "f" * 64])]
 
 
 def test_issue_5256_writing_a_record_keeps_the_before_trees_records_beside_the_new_one(tmp_path, green_record):
