@@ -17,7 +17,7 @@ def test_every_directory_under_skills_other_than_vinstall_carries_an_on_demand_m
     assert missing == [], missing
 
 
-LINKED = ("vdev", "vfile", "vgroom", "vhandoff", "vplan")
+LINKED = ("vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm")
 RETIRED = ("vready", "vreport", "vstatus", "vstop")
 
 
