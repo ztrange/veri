@@ -313,8 +313,8 @@ def test_5866_launch_spec_drops_to_a_non_root_uid_ahead_of_claude_in_a_remote_se
     argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, "/tmp/gitcfg", "/opt/bash",
                                    "900", "claude", "", [], euid=0)
     prefix = argv[:argv.index("claude")]
-    uids = [int(n) for n in re.findall(r"\d+", " ".join(prefix))]
-    assert prefix and any(uid != 0 for uid in uids)
+    reuids = [arg.split("=", 1)[1] for arg in prefix if arg.startswith("--reuid=")]
+    assert len(reuids) == 1 and int(reuids[0]) != 0
 
 
 def test_5866_launch_spec_returns_the_same_argv_and_env_for_uid_0_as_for_another_uid_when_the_remote_flag_is_unset(
