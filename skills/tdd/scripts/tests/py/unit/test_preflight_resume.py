@@ -640,3 +640,17 @@ def test_5912_a_relaunch_whose_head_moved_off_the_marked_sha_runs_the_baseline_d
 
     started = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)]
     assert (code, "baseline: skip" in out, started) == (0, False, ["preflight-fast-12", "preflight-full-12"])
+
+
+def test_5912_a_relaunch_at_the_marked_sha_whose_journal_holds_only_verify_green_skipped_runs_the_baseline(
+        drive, monkeypatch, tmp_path):
+    journal = tmp_path / "12.jsonl"
+    journal.write_text(json.dumps({"event": "verify-green-skipped", "name": "verify-green",
+                                   "tree": "d" * 40}) + "\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
+
+    code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
+
+    started = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)]
+    assert (code, "baseline: skip" in out, started) == (0, False, ["preflight-fast-12", "preflight-full-12"])
