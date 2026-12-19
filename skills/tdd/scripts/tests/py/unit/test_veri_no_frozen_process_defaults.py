@@ -3,8 +3,6 @@ import ast
 
 import pytest
 
-from conftest import SCRIPTS
-
 STARTERS = {"run", "Popen", "call", "check_call", "check_output"}
 
 
@@ -18,10 +16,11 @@ def _is_starter(node):
 
 
 @pytest.mark.tree_audit("reads every skills/tdd/scripts/veri/*.py")
-def test_5861_no_function_defaults_a_parameter_to_a_subprocess_starter():
+def test_5861_no_function_defaults_a_parameter_to_a_subprocess_starter(veri_modules_index):
     offenders = []
-    for path in sorted((SCRIPTS / "veri").glob("*.py")):
-        for fn in ast.walk(ast.parse(path.read_text())):
+    for name in veri_modules_index.names:
+        path = veri_modules_index.path(name)
+        for fn in ast.walk(veri_modules_index.tree(name)):
             if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 defaults = fn.args.defaults + fn.args.kw_defaults
                 if any(d is not None and _is_starter(d) for d in defaults):
