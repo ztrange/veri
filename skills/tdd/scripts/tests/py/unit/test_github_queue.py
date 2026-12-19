@@ -2,6 +2,7 @@
 import fcntl
 import importlib
 import json
+import threading
 
 import pytest
 
@@ -185,19 +186,19 @@ def test_4803_replay_holds_the_queue_lock_while_it_posts(hub, run_cli):
     assert lock_is_free(hub.root)
 
 
-def test_4803_an_append_holds_the_queue_lock_while_it_writes(hub, monkeypatch):
-    seen = []
-    real_fsync = hub.queue.os.fsync
+def test_4803_an_append_waits_for_the_queue_lock_before_it_writes(hub):
+    appender = threading.Thread(target=hub.queue.queue_tick, args=(str(hub.root), "7", 2))
+    with open(hub.root / ".tdd" / "github-queue.lock", "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        appender.start()
+        appender.join(0.2)
+        waiting = appender.is_alive()
+        written_while_held = hub.left()
+        fcntl.flock(handle, fcntl.LOCK_UN)
+    appender.join(10)
 
-    def fsync(fd):
-        seen.append(lock_is_free(hub.root))
-        return real_fsync(fd)
-
-    monkeypatch.setattr(hub.queue.os, "fsync", fsync)
-
-    hub.queue.queue_tick(str(hub.root), "7", 2)
-
-    assert seen == [False]
+    assert waiting and not written_while_held
+    assert not appender.is_alive()
     assert hub.left() is not None and len(hub.left()) == 1
 
 
