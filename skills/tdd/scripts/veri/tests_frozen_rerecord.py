@@ -189,7 +189,8 @@ def _is_suite_repair_green(lines, green):
         return False
     for line in lines:
         match = ledger.ITEM_RE.match(line)
-        if not match or match.group(1) == " " or not carries_mark(trailing_markers(match.group(2)), "suite-repair"):
+        if not match or match.group(1) == " " or not any(
+                carries_mark(trailing_markers(match.group(2)), mark) for mark in ("suite-repair", "ci-repair")):
             continue
         try:
             if sha in case_history.step_commits(match.group(2), issue()):
