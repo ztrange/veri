@@ -249,7 +249,6 @@ def test_main_on_the_author_leaf_author_skill_edit_1_appends_a_usage_record_with
 
 def test_main_gives_every_leaf_name_the_actor_phase_and_attempt_leaf_role_gives_it_1949(
         tmp_path, monkeypatch, harvest_usage, events):
-    leaf_role = importlib.import_module("veri.leaf_role")
     names = ["develop-red", "develop-red-2", "develop-red\n-2", "revise-green-3", "verify-refactor",
              "grade-prose\n-4", "author-skill-edit-1", "conductor-plan", "develop-exhausted"]
     monkeypatch.chdir(tmp_path)
@@ -258,9 +257,9 @@ def test_main_gives_every_leaf_name_the_actor_phase_and_attempt_leaf_role_gives_
         _closing_log_named(tmp_path, name)
         assert harvest_usage.main([name]) == 0, name
     got = [(r["actor"], r["phase"], r["attempt"]) for r in events.records()]
-    want = [(role["VERI_ACTOR"], role["VERI_PHASE"], role["VERI_ATTEMPT"])
-            for role in map(leaf_role.leaf_role, names)]
-    assert got == want
+    assert got == [("developer", "red", "1"), ("developer", "red", "2"), ("developer", "red\n", "2"),
+                   ("developer", "green", "3"), ("verifier", "refactor", "1"), ("grader", "prose\n", "4"),
+                   ("author", "skill-edit", "1"), ("conductor", "plan", "1"), ("developer", "exhausted", "1")]
 
 
 def _closing_log_named(tmp_path, name):
