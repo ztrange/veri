@@ -9,4 +9,4 @@
 - [x] With `.tdd/restart-pending` recording `HEAD`'s sha but the journal holding no verify-green PASS event, as for a run whose `.tdd/issue-<n>-skip-verify` lists `green` and journals only `verify-green-skipped`, `preflight.sh` runs the fast-tier baseline as before (RL3; a small in-process case) ⟦criterion 3⟧
 - [x] With `.tdd/restart-pending` recording `HEAD`'s sha and the journal holding a verify-green PASS only on another sha, `preflight.sh` runs the fast-tier baseline as before (RL3; a small in-process case) ⟦criterion 3⟧
 - [x] A preflight that skips the baseline on a relaunch records the skip, with the sha, in the run's journal, so a skipped baseline can be told from one that ran (a small in-process case) ⟦criterion 4⟧
-- [x] The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧ ⟂ refactor pending
+- [x] The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧
