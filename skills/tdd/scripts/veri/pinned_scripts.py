@@ -16,9 +16,15 @@ SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
 
 
-def make_snapshot():
-    """A new, empty snapshot directory; write_snapshot_marker names its worktree once it is extracted."""
-    return tempfile.mkdtemp(prefix=SNAPSHOT_PREFIX)
+def make_snapshot(worktree):
+    """A new, empty snapshot directory, its name fixed by <worktree>; write_snapshot_marker names the worktree once
+    it is extracted."""
+    name = SNAPSHOT_PREFIX + hashlib.sha256(os.path.realpath(worktree).encode()).hexdigest()[:16]
+    path = os.path.join(tempfile.gettempdir(), name)
+    if os.path.lexists(path):
+        remove_tree(path)
+    os.mkdir(path, 0o700)
+    return path
 
 
 def write_snapshot_marker(snapshot, worktree):

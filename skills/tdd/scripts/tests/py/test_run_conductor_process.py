@@ -2285,6 +2285,53 @@ def test_main_hands_claude_skill_md_stripped_of_trailing_newlines_then_the_base_
     }
 
 
+def test_main_two_launches_of_one_run_with_the_same_pinned_commit_pipe_claude_byte_identical_prompts_each_from_its_own_removed_veri_snapshot(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    for name in ("VERI_NEW_SKILL", "VERI_SKILL_COMMIT", "VERI_SKILL_CLONE", "VERI_SKILL_REF", "VERI_SKILL_UNPINNED"):
+        monkeypatch.delenv(name, raising=False)
+    scratch = scratch_tmpdir(tmp_path, monkeypatch)
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    commit = "1111111111111111111111111111111111111111"
+    launched, extracted, faked = [], [], {}
+
+    def tar_is_noted(args, *a, **kwargs):
+        if list(args)[:1] == ["tar"]:
+            extracted.append(args[-1])
+        return faked["popen"](args, *a, **kwargs)
+
+    def launch_is_watched(args, *a, **kwargs):
+        if list(args)[:1] == ["fake-claude"]:
+            data = kwargs.get("input")
+            marker = os.path.join(extracted[-1], ".veri-snapshot")
+            launched.append((data.encode() if isinstance(data, str) else (data or b""),
+                             os.path.dirname(extracted[-1]), os.path.basename(extracted[-1]).startswith("veri-snapshot-"),
+                             open(marker).read() if os.path.isfile(marker) else None))
+        return faked["run"](args, *a, **kwargs)
+
+    codes = []
+    for _ in range(2):
+        calls = fake_pin(monkeypatch, commit, {commit + "^{commit}"})
+        fake_snapshot(monkeypatch, calls, 0, 0)
+        faked.update(popen=subprocess.Popen, run=subprocess.run)
+        monkeypatch.setattr(subprocess, "Popen", tar_is_noted)
+        monkeypatch.setattr(subprocess, "run", launch_is_watched)
+        codes.append(run_conductor.main(["4242"]))
+
+    capfdbinary.readouterr()
+    prompts = [entry[0] for entry in launched]
+    base_lines = [[line for line in prompt.decode().splitlines() if line.startswith("Base directory for this skill:")]
+                  for prompt in prompts]
+    assert (codes, len(prompts), prompts[0] == prompts[-1], [len(lines) for lines in base_lines]) == (
+        [0, 0], 2, True, [1, 1])
+    assert [entry[1:] for entry in launched] == [
+        (str(scratch), True, os.path.realpath(cwd) + "/.tdd/wt/4242\n")] * 2
+    assert [path for path in extracted if os.path.exists(path)] == []
+
+
 def test_main_strips_claudes_environment_through_veri_session_env_so_a_name_added_to_its_session_vars_is_absent_from_the_launch(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
