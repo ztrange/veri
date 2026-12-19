@@ -508,8 +508,7 @@ def test_insert_appends_a_step_that_ledger_steps_has_mark_skill_edit_finds_so_gr
     branch.write_text(f"test_prd_015_prose_signed.py — FAIL {unit} synopsis\n")
 
     run_cli(module, ["insert", str(ledger), str(branch)])
-    records = importlib.import_module("veri.ledger").ledger_steps(ledger.read_text())
-    code = importlib.import_module("veri.ledger_steps").has_mark(records, "skill-edit")
+    code, _, _ = run_cli(importlib.import_module("veri.ledger_steps"), ["has-mark", "skill-edit"], stdin=ledger.read_text())
 
     assert code == 0
 
