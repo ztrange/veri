@@ -1,6 +1,6 @@
 # Plan marks
 
-Read this file when a criterion needs `⟦replaces-case⟧`, `⟦guard-subject: <path>⟧`, a `⟦phases: …⟧` shape or `⟦fixture-repair⟧`; not before.
+Read this file when a criterion needs `⟦replaces-case⟧`, `⟦guard-subject: <path>⟧`, a `⟦phases: …⟧` shape, `⟦fixture-repair⟧` or `⟦passes-at-base⟧`; not before.
 
 ## ⟦fixture-repair⟧
 
@@ -39,3 +39,11 @@ Beside the interface-change shape: a change that supersedes existing frozen case
 `- [ ] <criterion> ⟦phases: beside, cover-new, dual-stub, migrate, contract-a, contract-b⟧ ⟦criterion k⟧`
 
 This shape applies in place of `expand`, and is distinct from `⟦replaces-case⟧`, which swaps a bash case for a pytest case asserting the same behaviour and supersedes no frozen pytest case.
+
+## ⟦passes-at-base⟧
+
+A Red/Green step whose new case passes at the branch base by design (a predicate step's counter-case whose outcome the code already gives, or a regression guard on behaviour the issue says must stay) is planned as:
+
+`- [ ] <criterion> ⟦passes-at-base⟧ ⟦criterion k⟧`
+
+Its Red reports `AGAINST_UNMODIFIED: PASSES`, and the step takes the pin path (`PIN.md`) with no bail when `fails-at-base.sh` finds the case passing at the base. The mark never goes on a step whose criterion the run is to build or change.
