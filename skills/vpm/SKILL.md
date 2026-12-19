@@ -1,7 +1,7 @@
 ---
 name: vpm
 description: >-
-  Keep dev sessions running: start cloud dev sessions, each running `/vdev 1`, up to a
+  Keep dev sessions running: start cloud dev sessions, each running `/vdev 1` (or `/vdev 1 --take <n>` to replace a dead one), up to a
   max and never more than there are unclaimed issues. Invoke as `/vpm [max]`.
 ---
 
@@ -22,13 +22,16 @@ Lowering the max stops no live dev session. The next one that ends is not replac
 
 ## Dev session
 
-A dev session is a cloud session in the repository's cloud environment whose prompt is `/vdev 1`.
+A dev session is a cloud session in the repository's cloud environment whose prompt is `/vdev 1`, or `/vdev 1 --take <n>` when it replaces a dead dev session whose run's `tdd/<n>-*` branch exists on origin.
 
-Start one through the host's start-a-session tool. With no such tool, print the prompt
-`/vdev 1` once per missing session, for the human to start.
+Start one through the host's start-a-session tool. With no such tool, print that prompt
+(`/vdev 1` or `/vdev 1 --take <n>`) once per missing session, for the human to start.
+
+A dead session's claim: read each `taken:<lane>` issue's `### 📍 Run state` pointer comment. A claim whose `session:` names a session the host lists and no longer reports working is a dead session's claim.
 
 ## Each turn
 
 1. Re-read the host's session list and run `$S/solvable-issues.sh`; trust neither from an earlier turn.
-2. Count the live dev sessions, and the unclaimed issues the script lists.
-3. Start dev sessions until the live ones number the smaller of the max and the count of unclaimed issues listed. Start none when that number is already met, so no session starts with nothing to take.
+2. Count the live dev sessions, and the unclaimed issues the script lists. Read each `taken:<lane>` issue's `### 📍 Run state` pointer comment to find the dead sessions' claims.
+3. For each dead session's claim whose `tdd/<n>-*` branch exists on origin, start the replacement with the prompt `/vdev 1 --take <n>`. It counts toward the max as any dev session does.
+4. Start dev sessions until the live ones number the smaller of the max and the count of unclaimed issues listed. Start none when that number is already met, so no session starts with nothing to take.
