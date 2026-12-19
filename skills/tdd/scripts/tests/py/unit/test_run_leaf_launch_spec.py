@@ -406,3 +406,14 @@ def test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_sign
     assert not config.has_option("gpg", "format")
     assert not config.has_option('gpg "ssh"', "program")
     assert not config.has_option("user", "signingkey")
+
+
+def test_5866_a_root_cloud_launch_has_the_non_root_users_home_as_home_where_setup_left_its_gh_credentials(
+        run_leaf, tmp_path, monkeypatch):
+    import pwd
+    user_home = tmp_path / "userhome"
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
+        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
+    _, env = run_leaf.launch_spec({"PATH": "/usr/bin", "HOME": "/root", "CLAUDE_CODE_REMOTE": "true"},
+                                  "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=0)
+    assert env["HOME"] == str(user_home)

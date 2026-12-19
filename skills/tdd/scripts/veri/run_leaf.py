@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import contextlib
 import json
 import os
+import pwd
 import re
 import shlex
 import shutil
@@ -184,6 +185,8 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     cloud_uid = 1000
     if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
         argv = ["setpriv", f"--reuid={cloud_uid}", f"--regid={cloud_uid}", "--clear-groups"] + argv
+        with contextlib.suppress(KeyError):
+            env["HOME"] = pwd.getpwnam("veri").pw_dir
         venv = environ.get("VERI_VENV")
         if venv:
             env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
