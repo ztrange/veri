@@ -44,15 +44,30 @@ def accept_unwired(run, number):
 
 
 def main(argv):
+    session = None
+    if len(argv) == 3 and argv[0] == "--session":
+        session, argv = argv[1], argv[2:]
     if len(argv) != 1 or not re.fullmatch(r"[1-9][0-9]*", argv[0]):
         sys.stderr.write(USAGE)
         return 2
-    return released(argv[0])
+    return released(argv[0], session)
 
 
-def released(number):
+def _pointer_names(number, session):
+    """Whether a trusted `### 📍 Run state` comment on the issue has a `session: <session>` line."""
+    try:
+        comments = github.issue_comments(number)
+    except (github.NoAnswer, ValueError):
+        return False
+    if not isinstance(comments, list):
+        return False
+    return any(github.trusted_comment(c) and (c.get("body") or "").startswith("### 📍 Run state")
+               and ("session: %s" % session) in (c.get("body") or "").splitlines() for c in comments)
+
+
+def released(number, session=None):
     """release(<number>) run as stage `release` carrying the issue: the exit code release-issue.sh <number> gives."""
-    return event.stage("release", lambda: release(number), "",
+    return event.stage("release", lambda: release(number, session), "",
                        event.context(tunables.with_values(VERI_ISSUE=number)), journal_only_on_main=True)
 
 
@@ -62,7 +77,7 @@ def _owe_delete(number):
     github.gh_issue_add_label(number, "veri-owed")
 
 
-def release(number):
+def release(number, session=None):
     opt_in = tunables.get("VERI_LABEL")
     taken = tunables.taken_label(opt_in)
     try:
@@ -72,6 +87,8 @@ def release(number):
         return 2
     marked = any(marker in labels for marker in MARKERS)
     refused = False if marked else _preflight_refused(number, labels, opt_in)
+    if session and not marked and not refused and opt_in not in labels and taken in labels:
+        refused = _pointer_names(number, session)
     if refused is None:
         sys.stderr.write("release-issue.sh: no answer from gh reading the comments of #%s\n" % number)
         return 2
