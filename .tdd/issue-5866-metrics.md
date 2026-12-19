@@ -1,13 +1,13 @@
 ### 📊 Metrics — issue 5866
 
-Wall time for the issue: 130 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 112 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 14 of 14 planned.
+Steps done: 16 of 16 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5901.
 Lane: ready-for-agent
 Suite flakes: skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py, skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py::test_an_asked_claim_answered_with_two_different_claim_words_exits_2_naming_it_answered_with_two_verdicts_5594, skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py::test_an_asked_claim_answered_by_untraced_lines_is_read_once_from_its_first_well_formed_line_with_no_relaunch_5594.
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $13.26 over 207 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $17.19 over 283 turns, in 12 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79554 tokens, largest 148119 tokens
 Conductor context: first turn 79554 tokens, largest 127407 tokens
@@ -18,7 +18,9 @@ Conductor context: first turn 79553 tokens, largest 129137 tokens
 Conductor context: first turn 79555 tokens, largest 114828 tokens
 Conductor context: first turn 79554 tokens, largest 113192 tokens
 Conductor context: first turn 79553 tokens, largest 113099 tokens
-Conductor context: first turn 79555 tokens, largest 99298 tokens
+Conductor context: first turn 79555 tokens, largest 154776 tokens
+Conductor context: first turn 79556 tokens, largest 109184 tokens
+Conductor context: first turn 79555 tokens, largest 112147 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -221,15 +223,90 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 194 | $0.04 | 109378 |
 | 195 | $0.06 | 112361 |
 | 196 | $0.03 | 113099 |
-| 197 | $0.46 | 79555 |
+| 197 | $0.47 | 79555 |
 | 198 | $0.03 | 80759 |
-| 199 | $0.04 | 84174 |
-| 200 | $0.09 | 93813 |
-| 201 | $0.02 | 94201 |
+| 199 | $0.05 | 84174 |
+| 200 | $0.10 | 93813 |
+| 201 | $0.03 | 94201 |
 | 202 | $0.03 | 95116 |
 | 203 | $0.03 | 96143 |
-| 204 | $0.03 | 97491 |
-| 205 | $0.03 | 99298 |
+| 204 | $0.04 | 97491 |
+| 205 | $0.04 | 99298 |
+| 206 | $0.03 | 100401 |
+| 207 | $0.06 | 104395 |
+| 208 | $0.08 | 110745 |
+| 209 | $0.04 | 112112 |
+| 210 | $0.05 | 115686 |
+| 211 | $0.03 | 115900 |
+| 212 | $0.04 | 117169 |
+| 213 | $0.03 | 117536 |
+| 214 | $0.06 | 121185 |
+| 215 | $0.04 | 122065 |
+| 216 | $0.04 | 123167 |
+| 217 | $0.03 | 123693 |
+| 218 | $0.04 | 123842 |
+| 219 | $0.03 | 124592 |
+| 220 | $0.05 | 126169 |
+| 221 | $0.04 | 127795 |
+| 222 | $0.04 | 128199 |
+| 223 | $0.04 | 130077 |
+| 224 | $0.04 | 130793 |
+| 225 | $0.09 | 138383 |
+| 226 | $0.05 | 139929 |
+| 227 | $0.05 | 141975 |
+| 228 | $0.05 | 143856 |
+| 229 | $0.04 | 144268 |
+| 230 | $0.04 | 144878 |
+| 231 | $0.04 | 145900 |
+| 232 | $0.04 | 146424 |
+| 233 | $0.04 | 146971 |
+| 234 | $0.04 | 147684 |
+| 235 | $0.04 | 147894 |
+| 236 | $0.03 | 148179 |
+| 237 | $0.04 | 148536 |
+| 238 | $0.06 | 151034 |
+| 239 | $0.06 | 154070 |
+| 240 | $0.04 | 154776 |
+| 241 | $0.47 | 79556 |
+| 242 | $0.03 | 80819 |
+| 243 | $0.03 | 81353 |
+| 244 | $0.05 | 84851 |
+| 245 | $0.10 | 94832 |
+| 246 | $0.04 | 96430 |
+| 247 | $0.03 | 96675 |
+| 248 | $0.05 | 99743 |
+| 249 | $0.03 | 100151 |
+| 250 | $0.04 | 101429 |
+| 251 | $0.03 | 102101 |
+| 252 | $0.03 | 102285 |
+| 253 | $0.03 | 102969 |
+| 254 | $0.03 | 103769 |
+| 255 | $0.03 | 104276 |
+| 256 | $0.03 | 104461 |
+| 257 | $0.03 | 104869 |
+| 258 | $0.04 | 105665 |
+| 259 | $0.03 | 106053 |
+| 260 | $0.05 | 108616 |
+| 261 | $0.03 | 109184 |
+| 262 | $0.46 | 79555 |
+| 263 | $0.03 | 80805 |
+| 264 | $0.02 | 81301 |
+| 265 | $0.04 | 84761 |
+| 266 | $0.10 | 94701 |
+| 267 | $0.02 | 95226 |
+| 268 | $0.07 | 101138 |
+| 269 | $0.03 | 102944 |
+| 270 | $0.02 | 103147 |
+| 271 | $0.02 | 103549 |
+| 272 | $0.02 | 103850 |
+| 273 | $0.02 | 104136 |
+| 274 | $0.02 | 104401 |
+| 275 | $0.03 | 106076 |
+| 276 | $0.04 | 108171 |
+| 277 | $0.03 | 108769 |
+| 278 | $0.03 | 109798 |
+| 279 | $0.03 | 111019 |
+| 280 | $0.03 | 112147 |
 
 #### Conductor comments, by family
 
@@ -243,24 +320,26 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 🔎 verify-green | 0 | 0 | $0.00 |
 | 🔎 verify-refactor | 0 | 0 | $0.00 |
 | 🔎 verify-<phase> (revised) | 0 | 0 | $0.00 |
-| 🗺️ Plan | 0 | 0 | $0.00 |
+| 🗺️ Plan | 1 | 295 | $0.01 |
 | 🗺️ verify-plan | 0 | 0 | $0.00 |
 | ▶️ Resuming | 0 | 0 | $0.00 |
 | ⛔ Bailed | 0 | 0 | $0.00 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 0 | 0 | $0.00 |
+| Total | 1 | 295 | $0.01 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 161 | 11.22 |
+| between | 229 | 14.87 |
 | preflight | 4 | 0.13 |
 | plan | 11 | 0.76 |
 | refactor-loop | 20 | 0.77 |
 | develop-cover | 1 | 0.03 |
-| push | 8 | 0.35 |
-| untimed | 2 | 0.00 |
+| push | 11 | 0.49 |
+| untimed | 3 | 0.00 |
+| develop-green | 3 | 0.11 |
+| verify-green | 1 | 0.03 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -268,17 +347,17 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 4 | 2 | 2 | 0 | 58 | 49 | 8 | 16 | 6547 | 105150 | 94053 | 0.31 |
-| red | 23 | 9 | 1 | 0 | 1240 | 317 | 143 | 264 | 45123 | 2347889 | 419009 | 1.83 |
-| green | 17 | 8 | 0 | 0 | 1467 | 214 | 107 | 192 | 31847 | 1545547 | 251009 | 1.10 |
-| refactor | 9 | 1 | 0 | 0 | 150 | 29 | 21 | 40 | 3345 | 246213 | 115474 | 0.35 |
+| plan | 6 | 4 | 2 | 0 | 79 | 66 | 10 | 20 | 8729 | 111137 | 143033 | 0.46 |
+| red | 27 | 11 | 1 | 0 | 1468 | 367 | 162 | 300 | 51977 | 2608307 | 480275 | 2.08 |
+| green | 21 | 9 | 0 | 0 | 1809 | 284 | 135 | 248 | 40584 | 2028477 | 320993 | 1.50 |
+| refactor | 10 | 1 | 0 | 0 | 154 | 31 | 23 | 44 | 3516 | 263523 | 134793 | 0.40 |
 | cover | 1 | 0 | 0 | 0 | 64 | 8 | 5 | 10 | 1132 | 61914 | 9614 | 0.04 |
 | transform | 1 | 0 | 0 | 0 | 63 | 12 | 8 | 16 | 1703 | 106649 | 9879 | 0.05 |
 | pin | 4 | 4 | 0 | 0 | 42 | 19 | 10 | 20 | 2725 | 112397 | 39543 | 0.14 |
-| diff | 4 | 2 | 0 | 0 | 298 | 40 | 19 | 36 | 5538 | 233142 | 56309 | 0.22 |
+| diff | 6 | 3 | 0 | 0 | 437 | 60 | 30 | 54 | 8338 | 367877 | 81966 | 0.33 |
 | red-contradicted | 1 | 0 | 0 | 0 | 27 | 15 | 4 | 8 | 2497 | 59567 | 14943 | 0.07 |
 | test-quality | 1 | 0 | 0 | 0 | 12 | 10 | 3 | 4 | 1248 | 14234 | 31584 | 0.09 |
-| branch | 1 | 1 | 0 | 0 | 88 | 11 | 5 | 8 | 1601 | 50403 | 14334 | 0.06 |
+| branch | 2 | 2 | 0 | 0 | 173 | 21 | 10 | 18 | 2973 | 120467 | 29335 | 0.12 |
 
 #### REJECT outcomes
 
@@ -291,9 +370,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 30 | 27 | 3 | 0 | 1607 | 288 | 129 | 238 | 40332 | 1651923 | 404546 | 1.58 |
-| developer | claude-sonnet-5-5 | 34 | 0 | 0 | 0 | 1779 | 394 | 190 | 348 | 57759 | 2988248 | 611908 | 2.41 |
+| verifier | claude-sonnet-5-5 | 37 | 34 | 3 | 0 | 2047 | 357 | 154 | 288 | 49396 | 1978317 | 515281 | 1.98 |
+| developer | claude-sonnet-5-5 | 41 | 0 | 0 | 0 | 2158 | 494 | 232 | 426 | 70811 | 3633298 | 741380 | 3.01 |
 | developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 123 | 42 | 14 | 28 | 5215 | 242934 | 39297 | 0.27 |
+
+#### Revise-green, by model
+
+| model | leaves | PASS | REJECT |
+| --- | ---: | ---: | ---: |
+| claude-sonnet-5-5 | 1 | 1 | 0 |
 
 #### Rework and waste, by phase
 
@@ -306,7 +391,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | cover | 0 | 0.00 | 64 | 0.04 |
 | transform | 0 | 0.00 | 63 | 0.05 |
 | pin | 0 | 0.00 | 30 | 0.10 |
-| diff | 0 | 0.00 | 115 | 0.10 |
+| diff | 0 | 0.00 | 254 | 0.21 |
 | red-contradicted | 0 | 0.00 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
@@ -329,6 +414,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | CL3: a cloud-root launch's `GIT_CONFIG_GLOBAL` names a git config the non-root user can read, holding `commit.gpgsign=false` and none of `gpg.format`, `gpg.ssh.program` or `user.signingkey`, never a root-only copy of root's `~/.gitconfig` ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 79 | 35 | 66 | 11427 | 626706 | 93463 | 0.41 | 482 | unknown | 0/5 | nothing-left |  |  | full |
 | CL3: a cloud-root launch's `HOME` is the non-root user's home, where the setup left its `gh` credentials ⟦criterion 3⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 73 | 36 | 68 | 10126 | 565178 | 112745 | 0.44 | 614 | unknown | 0/5 | nothing-left |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_run_leaf_launch_spec.py::test_5866_launch_spec_drops_to_a_non_root_uid_ahead_of_claude_in_a_remote_session_run_as_root: it passes if any digit run in the prefix is non-zero, so a drop like `setpriv --reuid=0 --regid=1000` still passes while `claude` runs as root; assert the user id the drop sets is non-zero; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 18 | 8 | 16 | 2440 | 96833 | 26323 | 0.10 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: make test — FAILED unit/test_github_redaction.py::test_every_gh_command_line_a_veri_module_names_goes_through_github_bounded_or_carries_no_body_issue_3960 - a gh call outside github.bounded would post unredacted: cloud_setup.py:60 (_share_credentials); FAILED unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - ['unit/test_run_leaf_launch_spec.py'] install their own fake on subprocess: use fake_processes.answers instead; FAILED test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config - F401 `re` imported but unused in unit/test_run_leaf_launch_spec.py:5 ⟦ci-repair⟧ ⟦criterion 3⟧ | 9 | 3 | 0 | 0 | 0 | 0 | 122 | 49 | 96 | 15762 | 760658 | 150569 | 0.70 | 1718 | 1/2 | 0/5 | nothing-left |  |  | full |
+| CI prep: in `skills/tdd/scripts/tests/py/unit/test_run_leaf_launch_spec.py`, the case `test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_signing_off_and_no_signing_helper` fakes the dropped launch through the `fake_processes` fixture's `answers` instead of patching `subprocess.Popen` itself, keeping every assertion it makes, and the file's unused `import re` is removed, so the file installs no fake of its own on subprocess and passes ruff; test-only, no production change ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 20 | 11 | 18 | 2800 | 134735 | 25657 | 0.11 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -344,6 +431,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | CL3: in a cloud session, `cloud-setup.sh` leaves the session's `git` credentials readable by that user, so it can `git push` the run's branch ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.04 |
 | CL3: a cloud-root launch's `GIT_CONFIG_GLOBAL` names a git config the non-root user can read, holding `commit.gpgsign=false` and none of `gpg.format`, `gpg.ssh.program` or `user.signingkey`, never a root-only copy of root's `~/.gitconfig` ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.04 |
 | CL3: a cloud-root launch's `HOME` is the non-root user's home, where the setup left its `gh` credentials ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.04 |
+| fix the CI failure: make test — FAILED unit/test_github_redaction.py::test_every_gh_command_line_a_veri_module_names_goes_through_github_bounded_or_carries_no_body_issue_3960 - a gh call outside github.bounded would post unredacted: cloud_setup.py:60 (_share_credentials); FAILED unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - ['unit/test_run_leaf_launch_spec.py'] install their own fake on subprocess: use fake_processes.answers instead; FAILED test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config - F401 `re` imported but unused in unit/test_run_leaf_launch_spec.py:5 ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.05 |
 
 #### Structural pass
 
@@ -361,33 +449,36 @@ Stopped: nothing-structural
 | CL3: in a cloud session, `cloud-setup.sh` leaves the session's `git` credentials readable by that user, so it can `git push` the run's branch ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | CL3: a cloud-root launch's `GIT_CONFIG_GLOBAL` names a git config the non-root user can read, holding `commit.gpgsign=false` and none of `gpg.format`, `gpg.ssh.program` or `user.signingkey`, never a root-only copy of root's `~/.gitconfig` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | CL3: a cloud-root launch's `HOME` is the non-root user's home, where the setup left its `gh` credentials ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 9 | ? | ? | nothing-left 8, nothing-structural 1 |
+| fix the CI failure: make test — FAILED unit/test_github_redaction.py::test_every_gh_command_line_a_veri_module_names_goes_through_github_bounded_or_carries_no_body_issue_3960 - a gh call outside github.bounded would post unredacted: cloud_setup.py:60 (_share_credentials); FAILED unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - ['unit/test_run_leaf_launch_spec.py'] install their own fake on subprocess: use fake_processes.answers instead; FAILED test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config - F401 `re` imported but unused in unit/test_run_leaf_launch_spec.py:5 ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 10 | ? | ? | nothing-left 9, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 9 | 51 | 49 | 57 | 49 | 44 | 46 | 10 | 10 | 9 | 12 | 54 | 56 | 55 | 11 | 11 | 54 | 55 | 0 | 12 | 4 | 4 | 9 | 9 | 12 | 10 | 9 | 18 | 10 | 9 | 12 | 10 | 9 | 10 | 9 | 10 | 15 | 11 | 11 | 13 | 0 | 14 | 13 | 57 | 58 | 0 | 13 | 8 | 60 | 65 | 62 | 3 | 3 |
-| fast | 41 | 48 | 0 | 52 | 45 | 50 | 0 | 47 | 47 | 0 | 48 | 45 | 48 | 44 | 52 | 39 | 46 | 44 | 43 | 42 | 44 | 0 | 45 | 53 | 57 | 0 | 44 | 50 | 0 | 49 | 47 | 61 | 0 | 43 | 43 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 5 | 4 | 4 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 9 | 51 | 49 | 57 | 49 | 44 | 46 | 10 | 10 | 9 | 12 | 54 | 56 | 55 | 11 | 11 | 54 | 55 | 0 | 12 | 4 | 4 | 9 | 9 | 12 | 10 | 9 | 18 | 10 | 9 | 12 | 10 | 9 | 10 | 9 | 10 | 15 | 11 | 11 | 13 | 0 | 14 | 13 | 57 | 58 | 0 | 13 | 8 | 60 | 65 | 62 | 3 | 3 | 12 | 15 | 11 | 7 | 12 | 8 | 55 |
+| fast | 41 | 48 | 0 | 52 | 45 | 50 | 0 | 47 | 47 | 0 | 48 | 45 | 48 | 44 | 52 | 39 | 46 | 44 | 43 | 42 | 44 | 0 | 45 | 53 | 57 | 0 | 44 | 50 | 0 | 49 | 47 | 61 | 0 | 43 | 43 | 53 | 52 | 53 | 43 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 5 | 4 | 4 | 5 | 7 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 10 | 10 | 0 | 0 | 0 | 0 | 2036 |
-| baseline | 10 | 10 | 0 | 0 | 0 | 0 | 460 |
+| preflight | 12 | 12 | 0 | 0 | 0 | 0 | 2533 |
+| baseline | 12 | 12 | 0 | 0 | 0 | 0 | 590 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 136 |
-| push | 35 | 35 | 0 | 0 | 0 | 0 | 45 |
+| push | 41 | 41 | 0 | 0 | 0 | 0 | 53 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 12 | 2 | 0 | 0 | 10 | 0 | 11 |
-| refactor-loop | 8 | 8 | 0 | 0 | 0 | 0 | 604 |
+| rebase | 15 | 2 | 0 | 0 | 13 | 0 | 11 |
+| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 639 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 333 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 531 | 1010 | 178564 | 24620732 | 1935570 | 17.51 (estimate) |
+| total | 664 | 1268 | 220659 | 32883947 | 2394791 | 22.45 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -397,6 +488,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 30 | 316774 | 167636 | 60 |
-| developer | claude-sonnet-5-5 | 35 | 380629 | 173623 | 70 |
-| developer | claude-opus-5-5 | 1 | 15767 | 0 | 2 |
+| verifier | claude-sonnet-5-5 | 37 | 409004 | 203558 | 74 |
+| developer | claude-sonnet-5-5 | 41 | 451133 | 197571 | 82 |
+| developer | claude-opus-5-5 | 2 | 31714 | 0 | 4 |
