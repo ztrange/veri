@@ -1231,7 +1231,7 @@ def test_cli_refuses_any_argument_after_the_matcher_with_exit_2_and_the_usage_li
 
 
 def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_event_write_when_it_fails(
-        tmp_path, tick_ledger, monkeypatch):
+        tmp_path, tick_ledger, monkeypatch, fake_processes):
     tdd = tmp_path / ".tdd"
     tdd.mkdir()
     ledger = tdd / "issue-7.md"
@@ -1239,7 +1239,9 @@ def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_
     reason = tmp_path / "reason.txt"
     reason.write_text("REASON: it already holds\n")
     monkeypatch.setenv("VERI_AWAKE_CLOCK", str(tmp_path / "no-such-clock"))
-    monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"detect-test-command.sh": (0, "stub-case-command\n", ""), "git": (0, "", ""),
+                            "no-such-clock": FileNotFoundError(2, "no clock"), "": (0, "1 passed\n", "")})
 
     code = tick_ledger.main(["--already-holds", str(reason), "--case", "tests/py/test_x.py::test_holds",
                              str(ledger), "Pin the thing"])
