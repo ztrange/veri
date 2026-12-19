@@ -752,7 +752,7 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
    passing test can only be `REJECT`; both continue at the pin (`Read` `<base directory>/PIN.md`).
    On `PASSES` of a step carrying neither `⟦replaces-case⟧` nor `⟦ci-repair⟧`, first run `$S/fails-at-base.sh <n> '<target-test-id>'`:
    exit 0 (the case fails at the branch base) goes on to verify-pin below; exit 1 (it passes at the branch base too) goes on to
-   verify-pin only when the run's `.tdd/issue-<n>-already-met-accepted` record lists the step's ledger text (`vjudge` let the run continue),
+   verify-pin only when the step carries `⟦passes-at-base⟧` (verify-plan saw it planned so) or the run's `.tdd/issue-<n>-already-met-accepted` record lists the step's ledger text (`vjudge` let the run continue),
    and otherwise **bails** at once with cause `criterion-already-met`, a **process** failure whose reason names the step, the case id and the
    branch base, with no verify-pin, no Green and no revise; exit 2 also **bails** (`Read` `<base directory>/BAIL.md`).
    On `HOLDS` first run `$S/holds-step.sh <n> <step-start-sha> <id>…` over the report's `COVERING_TESTS:` ids (split
