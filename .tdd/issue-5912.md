@@ -1,0 +1,11 @@
+# Plan for #5912 — PRD 058.1: a relaunch skips the baseline on a tree verify-green just passed
+
+- [ ] The live-restarter check on `.tdd/restart-pending` (`restart_marker.in_flight`) reads the pid from the marker's first line only, so a marker carrying a second line after the pid still answers live or dead by that pid for dispatch, comment and watch-runs (small in-process cases)
+- [ ] The at-ledger stop that `restart-conductor.sh` requests records `HEAD`'s sha in the run's `.tdd/restart-pending` marker, beside the restarter's pid (RL1; a small in-process case) ⟦criterion 1⟧
+- [ ] `preflight.sh` skips the fast-tier baseline and `ready-check.sh`'s suite rows, printing `baseline: skip (relaunch at <sha>)`, when `.tdd/restart-pending` is present, `HEAD` equals the sha it records, and the run's journal holds a verify-green PASS event on that sha, while the auth and push checks still run (RL2; a small in-process case) ⟦criterion 2⟧
+- [ ] With no `.tdd/restart-pending` marker, `preflight.sh` runs the fast-tier baseline as before (RL3; an already-holding step: existing preflight cases already pin it, so Red names them) ⟦criterion 3⟧
+- [ ] With `.tdd/restart-pending` present but `HEAD` moved off the sha it records, `preflight.sh` runs the fast-tier baseline as before, even with a verify-green PASS on the recorded sha (RL3; a small in-process case) ⟦criterion 3⟧
+- [ ] With `.tdd/restart-pending` recording `HEAD`'s sha but the journal holding no verify-green PASS event, as for a run whose `.tdd/issue-<n>-skip-verify` lists `green` and journals only `verify-green-skipped`, `preflight.sh` runs the fast-tier baseline as before (RL3; a small in-process case) ⟦criterion 3⟧
+- [ ] With `.tdd/restart-pending` recording `HEAD`'s sha and the journal holding a verify-green PASS only on another sha, `preflight.sh` runs the fast-tier baseline as before (RL3; a small in-process case) ⟦criterion 3⟧
+- [ ] A preflight that skips the baseline on a relaunch records the skip, with the sha, in the run's journal, so a skipped baseline can be told from one that ran (a small in-process case) ⟦criterion 4⟧
+- [ ] The metrics file's preflight figure counts the relaunches that skipped the baseline separately from those that ran it (RL4; a small in-process case) ⟦criterion 4⟧
