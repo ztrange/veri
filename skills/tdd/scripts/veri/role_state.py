@@ -149,7 +149,7 @@ def run_verbs(argv, after_set_n=None):
     if len(argv) < 2:
         return usage()
     name = argv[0]
-    if name != "dev":
+    if name not in ("dev", "pm"):
         return usage()
     lane = None
     if argv[1] == "--lane":
@@ -174,7 +174,8 @@ def do_recovered(path, argv):
 
 
 def do_set(path, argv):
-    if len(argv) != 4 or argv[2] not in SET_FIELDS:
+    fields = PM_SET_FIELDS if os.path.basename(path).startswith("role-pm") else SET_FIELDS
+    if len(argv) != 4 or argv[2] not in fields:
         return usage()
     if argv[2] == "n" and argv[3] != AUTO_N and entry.whole_number(argv[3], minimum=0) is None:
         return usage()
@@ -229,6 +230,7 @@ def do_show(path, argv):
 
 
 SET_FIELDS = ("n", "lane", "auto", "ended-since-groom")
+PM_SET_FIELDS = ("max",)
 LISTS = ("decision", "message", "override", "timed-n")
 VERBS = {"recovered": do_recovered, "set": do_set, "add": do_add, "drop": do_drop, "show": do_show}
 
