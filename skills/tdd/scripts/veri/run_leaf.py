@@ -184,6 +184,11 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     cloud_uid = 1000
     if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
         argv = ["setpriv", f"--reuid={cloud_uid}", f"--regid={cloud_uid}", "--clear-groups"] + argv
+        bundle = environ.get("NODE_EXTRA_CA_CERTS")
+        if bundle:
+            for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE",
+                         "REQUESTS_CA_BUNDLE"):
+                env[name] = bundle
     return argv, env
 
 

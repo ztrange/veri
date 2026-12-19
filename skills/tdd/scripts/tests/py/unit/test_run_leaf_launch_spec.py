@@ -332,3 +332,11 @@ def test_5866_launch_spec_returns_the_same_argv_and_env_for_a_non_root_uid_with_
                                   "claude", "", [], euid=1234)
     plain = run_leaf.launch_spec(base, "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=1234)
     assert remote == plain
+
+
+def test_5866_launch_spec_sets_all_five_ca_bundle_variables_to_the_session_bundle_for_a_root_cloud_launch(run_leaf):
+    bundle = "/etc/session-ca.pem"
+    _, env = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true", "NODE_EXTRA_CA_CERTS": bundle},
+                                  "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=0)
+    names = ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")
+    assert {name: env.get(name) for name in names} == dict.fromkeys(names, bundle)
