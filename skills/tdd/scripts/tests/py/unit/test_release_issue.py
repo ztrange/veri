@@ -612,3 +612,20 @@ def test_session_flag_naming_another_session_than_the_pointer_comments_exits_1_a
     code, out, err = run_cli(release_issue, ["--session", "sess-other", "7"])
 
     assert (code, writes(calls)) == (1, [])
+
+
+def test_session_flag_on_a_claimed_issue_whose_pointer_comment_has_no_session_line_or_that_has_no_pointer_comment_exits_1_and_writes_nothing(
+        release, run_cli, monkeypatch):
+    release_issue, calls, labels = release
+    labels[:] = ["bug", "taken:main"]
+    outcomes = {}
+    for name, comments in [
+        ("no session line", [authored("OWNER", "### 📍 Run state\n\nbranch: tdd/7-x\n", login="veri-operator")]),
+        ("no pointer comment", [authored("OWNER", "### Plan\nstep 1", login="veri-operator")]),
+    ]:
+        serve_comments(monkeypatch, release_issue, labels, comments)
+        calls.clear()
+        code, out, err = run_cli(release_issue, ["--session", "sess-abc", "7"])
+        outcomes[name] = (code, writes(calls))
+
+    assert outcomes == {"no session line": (1, []), "no pointer comment": (1, [])}
