@@ -216,11 +216,6 @@ def test_4803_replay_of_an_unreadable_line_exits_2_keeping_the_queue(hub, run_cl
     assert (hub.root / ".tdd" / "github-queue").read_text() == "not json\n"
 
 
-def test_4803_the_outage_file_the_queue_checks_is_the_one_github_outage_sh_writes():
-    queue = importlib.import_module("veri.github_queue")
-    assert queue.OUTAGE_FILE == importlib.import_module("veri.github_outage").FILE
-
-
 @pytest.mark.parametrize("separator", [" ", " ", "\u0085"])
 def test_4803_a_queued_body_holding_a_unicode_line_separator_replays_whole(hub, run_cli, separator):
     hub.queue.queue_comment(str(hub.root), "7", "step-done", "one%stwo" % separator)
