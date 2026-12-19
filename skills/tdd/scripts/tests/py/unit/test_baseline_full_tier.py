@@ -346,7 +346,8 @@ def test_4337_a_green_entry_under_an_empty_tree_still_answers_run(tmp_path, run_
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     monkeypatch.chdir(tmp_path)
-    key = baseline_full_tier.green_key("4337", "", "make unit", "make test")
+    import hashlib
+    key = hashlib.sha256(json.dumps(["", "make unit", "make test", None, None]).encode()).hexdigest()
     (tmp_path / ".tdd" / "baseline-green.json").write_text(json.dumps({key: "green"}))
 
     code, out, err = _green_4337(run_cli, baseline_full_tier, "--green", tmp_path, tree="")
