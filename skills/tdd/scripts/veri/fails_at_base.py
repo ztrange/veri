@@ -101,8 +101,10 @@ def main(argv):
         refusal = run_setup(wt)
         if refusal:
             return refusal
-        code = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+        ran = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        code = ran.returncode
+        name = case.rsplit("::", 1)[-1]
     finally:
         run_git("worktree", "remove", "--force", wt, cwd=top)
         run_git("worktree", "prune", cwd=top)
@@ -110,6 +112,8 @@ def main(argv):
     if code == 0:
         return 1
     if 1 <= code <= 125:
+        if name.encode() not in ran.stdout:
+            return entry.refuse("fails-at-base: the run never named the case %s, no answer" % name)
         return 0
     return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
 
