@@ -17,3 +17,17 @@ def test_5922_a_root_cloud_launch_chowns_the_tmpdir_it_hands_conduct_to_1000_100
     code = run_conductor.launch(str(tmp_path), "7", None)
 
     assert (code, chowned) == (0, [(handed[0], 1000, 1000)])
+
+
+def test_5922_a_root_launch_outside_a_cloud_session_leaves_the_tmpdir_ownership_alone(tmp_path, monkeypatch, fake_processes):
+    run_conductor = importlib.import_module("veri.run_conductor")
+    fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.setattr(run_conductor.os, "geteuid", lambda: 0)
+    chowned = []
+    monkeypatch.setattr(run_conductor.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
+    monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": 0)
+
+    code = run_conductor.launch(str(tmp_path), "7", None)
+
+    assert (code, chowned) == (0, [])
