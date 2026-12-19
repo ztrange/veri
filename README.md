@@ -77,8 +77,8 @@ ln -s "$(pwd)/skills/vinstall" ~/.claude/skills/vinstall
 ln -s "$(pwd)/skills/vish" ~/.claude/skills/vish
 ```
 
-`/vinstall` links five skills, the ones `LINKED` holds in
-`skills/tdd/scripts/veri/install_links.py`: `vdev`, `vfile`, `vgroom`, `vhandoff` and `vplan`. The
+`/vinstall` links six skills, the ones `LINKED` holds in
+`skills/tdd/scripts/veri/install_links.py`: `vdev`, `vfile`, `vgroom`, `vhandoff`, `vplan` and `vpm`. The
 rest are not linked: the operator skills read them by path when they need them, and a link an
 earlier install left to a skill `RETIRED` holds in the same file — `vcoord`, `vready`, `vreport`,
 `vstatus` or `vstop` — is removed, reported as `removed <name>`. To type one of the rest yourself, link it
