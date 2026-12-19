@@ -215,8 +215,13 @@ def test_issue_4465_dev_set_refuses_each_role_growth_only_field_as_unknown_and_t
 
     results = [run_cli(role_state, ["dev", "set", f, "v"]) for f in fields]
 
-    named = [f for f in fields if f in role_state.USAGE.split(" set ")[1].split(">")[0].split("|")]
-    assert (results, named, list(tmp_path.iterdir())) == ([(2, "", role_state.USAGE)] * 6, [], [])
+    usage = ("usage: role-state.sh dev [--lane <lane>] set <n|lane|auto|ended-since-groom> <value>"
+             "  (n: a whole number or auto; ended-since-groom: a whole number)"
+             " | add <decision|message|override|timed-n> <text>"
+             " | drop <decision|message|override|timed-n> <id> | show | recovered\n")
+    set_fields_named = usage.split(" set <")[1].split("> <value>")[0].split("|")
+    assert (results, set_fields_named, list(tmp_path.iterdir())) == (
+        [(2, "", usage)] * 6, ["n", "lane", "auto", "ended-since-groom"], [])
 
 
 def test_issue_4465_status_recover_dev_reads_a_state_file_holding_a_resetter_line_ignoring_it(
