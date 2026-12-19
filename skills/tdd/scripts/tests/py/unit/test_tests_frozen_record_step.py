@@ -151,7 +151,7 @@ def test_record_step_run_outside_any_git_repository_exits_2_with_stderr_naming_t
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "tests").mkdir()
     (tmp_path / NEW).write_text("one\n")
-    monkeypatch.setattr(tests_frozen, "_toplevel", lambda: None)
+    monkeypatch.setattr(importlib.import_module("case_history"), "toplevel", lambda: None)
     step = "step one adds a case"
 
     code, out, err = run_cli(tests_frozen, ["record", "--step", step, NEW], cwd=tmp_path)
