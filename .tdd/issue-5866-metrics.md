@@ -1,13 +1,13 @@
 ### 📊 Metrics — issue 5866
 
-Wall time for the issue: 112 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 474 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 16 of 16 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5901.
 Lane: ready-for-agent
 Suite flakes: skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py, skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py::test_an_asked_claim_answered_with_two_different_claim_words_exits_2_naming_it_answered_with_two_verdicts_5594, skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py::test_an_asked_claim_answered_by_untraced_lines_is_read_once_from_its_first_well_formed_line_with_no_relaunch_5594.
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $17.19 over 283 turns, in 12 sessions, on opus (estimate).
+Conductor own spending: $17.35 over 286 turns, in 12 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 79554 tokens, largest 148119 tokens
 Conductor context: first turn 79554 tokens, largest 127407 tokens
@@ -20,7 +20,7 @@ Conductor context: first turn 79554 tokens, largest 113192 tokens
 Conductor context: first turn 79553 tokens, largest 113099 tokens
 Conductor context: first turn 79555 tokens, largest 154776 tokens
 Conductor context: first turn 79556 tokens, largest 109184 tokens
-Conductor context: first turn 79555 tokens, largest 112147 tokens
+Conductor context: first turn 79555 tokens, largest 123397 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -307,6 +307,9 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 278 | $0.03 | 109798 |
 | 279 | $0.03 | 111019 |
 | 280 | $0.03 | 112147 |
+| 281 | $0.03 | 113081 |
+| 282 | $0.06 | 117903 |
+| 283 | $0.07 | 123397 |
 
 #### Conductor comments, by family
 
@@ -331,7 +334,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 229 | 14.87 |
+| between | 232 | 15.03 |
 | preflight | 4 | 0.13 |
 | plan | 11 | 0.76 |
 | refactor-loop | 20 | 0.77 |
@@ -467,18 +470,18 @@ Stopped: nothing-structural
 | preflight | 12 | 12 | 0 | 0 | 0 | 0 | 2533 |
 | baseline | 12 | 12 | 0 | 0 | 0 | 0 | 590 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 136 |
-| push | 41 | 41 | 0 | 0 | 0 | 0 | 53 |
+| push | 42 | 42 | 0 | 0 | 0 | 0 | 54 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 15 | 2 | 0 | 0 | 13 | 0 | 11 |
 | refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 639 |
-| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 333 |
+| ready | 2 | 2 | 0 | 0 | 0 | 0 | 3 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 666 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 664 | 1268 | 220659 | 32883947 | 2394791 | 22.45 (estimate) |
+| total | 664 | 1268 | 220659 | 32883947 | 2394791 | 22.61 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
