@@ -106,6 +106,22 @@ def test_conductor_holds_its_cost_turns_session_count_model_and_whether_it_is_es
     assert (conductor["model"], conductor["estimated"], conductor["priced"]) == ("opus", True, True)
 
 
+def test_conductor_lists_for_each_start_its_first_turn_cache_read_and_cache_write_tokens(
+        tmp_path, monkeypatch, capsys, metrics):
+    def start(ts, read, creation):
+        return {"event": "usage", "actor": "conductor", "ts": ts, "model": "claude-opus-5-5", "num_turns": "3",
+                "total_cost_usd": "0.5", "first_turn_cache_read_input_tokens": str(read),
+                "first_turn_cache_creation_input_tokens": str(creation)}
+
+    write_log(tmp_path, [start(100, 18600, 65000), start(200, 85000, 700)])
+    monkeypatch.chdir(tmp_path)
+
+    starts = as_json(metrics, capsys)["conductor"]["starts"]
+
+    assert [(s["first_turn_cache_read_input_tokens"], s["first_turn_cache_creation_input_tokens"])
+            for s in starts] == [(18600, 65000), (85000, 700)]
+
+
 def test_the_object_is_built_from_the_fold_alone_opening_no_file_and_reading_no_mark(folded, metrics, monkeypatch):
     expected = metrics.as_json(folded)
 

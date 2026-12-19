@@ -324,6 +324,7 @@ class Fold:
     conductor_spend: float      # dollars over every usage line and unmatched session, already added into `total`
     conductor_turns: int
     conductor_session_count: int     # the conductor's usage lines plus the `sessions` none of them matches
+    conductor_starts: list      # per conductor usage line, its first-turn cache read and write tokens
     conductor_model: str        # the conductor model the launcher recorded, "" when none
     conductor_priced: bool      # every session carries a price
     conductor_some_priced: bool
@@ -585,7 +586,7 @@ def conductor_json(f):
     priced = True if f.conductor_priced else "partial" if f.conductor_some_priced else False
     return {"cost_usd": f.conductor_spend if priced else None,
             "turns": f.conductor_turns if f.conductor_session_count else None,
-            "sessions": f.conductor_session_count, "model": f.conductor_model or None,
+            "sessions": f.conductor_session_count, "starts": f.conductor_starts, "model": f.conductor_model or None,
             "estimated": f.conductor_estimated, "priced": priced, "by_phase": f.conductor_by_phase}
 
 

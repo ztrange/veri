@@ -247,6 +247,9 @@ def closed_turns(seen, result, priced):
     return turns
 
 
+START_KEYS = ("first_turn_cache_read_input_tokens", "first_turn_cache_creation_input_tokens")
+
+
 def conductor_figures(sessions, lines):
     """The conductor's `Fold` spend fields over its `usage` `lines` and the `sessions` none of them matches, and those
     unmatched sessions' dollars, which no line has put in the total."""
@@ -255,6 +258,7 @@ def conductor_figures(sessions, lines):
     figures = {"conductor_spend": sum(r.get(COST_KEY) or 0 for r in billed),
                "conductor_turns": sum(int(r.get("num_turns") or 0) for r in billed),
                "conductor_session_count": len(billed),
+               "conductor_starts": [{key: int(r[key]) for key in START_KEYS if key in r} for r in lines],
                "conductor_priced": bool(billed) and not any(r.get(COST_KEY, 0) is None for r in billed),
                "conductor_some_priced": any(r.get(COST_KEY) is not None for r in billed),
                "conductor_estimated": any(r.get("open") for r in unlined)}
