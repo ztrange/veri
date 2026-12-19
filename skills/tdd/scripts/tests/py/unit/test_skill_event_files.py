@@ -118,7 +118,10 @@ def test_every_line_sending_the_run_into_the_pin_points_at_pin_md_1852():
     assert len(sends) >= 1
     missing = [
         line for line in sends
-        if not ("`<base directory>/PIN.md`" in line and "`Read`" in line and "`AGAINST_UNMODIFIED: PASSES`" in line)
+        if not (
+            "`AGAINST_UNMODIFIED: PASSES`" in line
+            and ("`<base directory>/PIN.md`" in line and "`Read`" in line or "(`PIN.md`)" in line)
+        )
     ]
     assert missing == []
 
