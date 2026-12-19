@@ -27,10 +27,6 @@ from preflight_support import (
 
 USAGE = "usage: preflight.sh <n> <slug>"
 
-# The calls PREFLIGHT.md step 3 names for a worktree issue-worktree.sh handed back, in the order this script makes them
-HANDED_BACK = ("resume-clean.sh", "rebase-onto-default.sh", "event.sh resume-rebase",
-               "tests-frozen.sh rerecord-rebased", "push-branch.sh --rebased-from")
-
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
     rebase onto the default branch and, when that moved the branch, mark it and re-record the frozen tests (RP4)."""
