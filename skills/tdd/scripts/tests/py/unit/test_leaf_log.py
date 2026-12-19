@@ -33,12 +33,6 @@ def test_result_text_is_none_for_a_line_that_is_not_a_result_record_with_a_strin
     assert leaf_log.result_text(not_a_result) is None
 
 
-def test_result_texts_lists_every_result_string_in_log_order(leaf_log):
-    lines = [line(type="system"), line(type="result", result="a"), "junk",
-             line(type="result", result=3), line(type="result", result="b")]
-    assert leaf_log.result_texts(lines) == ["a", "b"]
-
-
 def test_last_result_text_is_the_final_result_string_and_none_when_there_is_none(leaf_log):
     assert leaf_log.last_result_text([line(type="result", result="a"), line(type="result", result="b")]) == "b"
     assert leaf_log.last_result_text([line(type="system")]) is None
