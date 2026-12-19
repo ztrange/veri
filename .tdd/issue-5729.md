@@ -2,5 +2,5 @@
 
 - [x] The two `recover_prs` cases in `skills/tdd/scripts/tests/py/unit/test_status_recover.py` (`test_recover_prs_raises_the_single_pr_refusal_with_its_stderr_when_the_single_read_fails`, `test_recover_prs_raises_the_open_pr_refusal_with_its_stderr_when_the_list_read_fails`) drive `veri.status` through its entry point, `run_cli(status, ["--recover", "dev"])`, asserting exit 2 and the same refusal text with GitHub's stderr on stderr, so the file passes with `status_recover.recover_prs` renamed in its module only; test-only, no production change, both stay small unit cases ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] Outside `skills/tdd/scripts/tests/` the branch's diff only deletes lines, save import lines (the run changes no production line) ⟦diff-checked⟧ ⟦criterion 2⟧
-- [ ] No top-level name or module the run deletes from `skills/tdd/scripts/veri/*.py` is still named by code (the run deletes none) ⟦diff-checked⟧ ⟦criterion 3⟧
+- [x] No top-level name or module the run deletes from `skills/tdd/scripts/veri/*.py` is still named by code (the run deletes none) ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] Every case deleted from `skills/tdd/scripts/tests/py/unit/test_status_recover.py` is named in the PR body with its entry-point case or the production code deleted with it (the run rewrites both cases and deletes none) ⟦diff-checked⟧ ⟦criterion 4⟧
