@@ -5,7 +5,6 @@ import io
 import os
 import resource
 import sys
-import types
 
 import pytest
 
