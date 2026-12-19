@@ -101,6 +101,19 @@ def test_the_comment_carries_a_session_line_naming_claude_code_session_id_when_i
     assert "session: sess-abc123" in issue.bodies()[0].splitlines()
 
 
+def test_a_second_write_under_a_different_session_id_edits_in_place_leaving_one_session_line_naming_the_new_id(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    issue = FakeIssue(fake_processes)
+
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-old")
+    _module().main(["7"])
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-new")
+    _module().main(["7"])
+
+    lines = [x for x in issue.bodies()[0].splitlines() if x.startswith("session:")]
+    assert (len(issue.bodies()), lines) == (1, ["session: sess-new"])
+
+
 @pytest.mark.parametrize("value", [None, ""])
 def test_the_comment_carries_no_session_line_when_claude_code_session_id_is_unset_or_empty(tmp_path, monkeypatch, fake_processes, value):
     monkeypatch.chdir(tmp_path)
