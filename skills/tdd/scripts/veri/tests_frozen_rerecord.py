@@ -250,7 +250,7 @@ def _assertion_lines_skip_reason(green, where, verified, head):
     return None
 
 
-def _refactored_rewrite(lines, green, exempt, recorded_helpers):
+def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded):
     def skip(name, case, record, reason):
         write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
         return record
@@ -277,6 +277,8 @@ def _refactored_rewrite(lines, green, exempt, recorded_helpers):
         if reason:
             return skip(name, case, record, reason)
         head_text = case_history.text_at("HEAD", at, quiet=True)
+        if repaired and digest != body_digest(head):
+            rerecorded.append((case, at))
         return body_line(at, case, head) + "\n" + frozen_record.helpers_line(
             at, case,
             case_identity.helper_digest_beside(at, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
@@ -304,7 +306,8 @@ def rerecord_refactored(ledger, green, check_earlier):
         parsed = item and replaces_case.is_replaces_case_step(item.group(2)) and replaces_case.parse(item.group(2))
         if parsed:
             exempt.update((parsed[1], c) for c in parsed[0])
-    rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers)
+    rerecorded = []
+    rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded)
     snapshot = _snapshot(lines)
     if not rewrite_records(earlier_records(lines, ""), rewrite):
         return 2
@@ -315,6 +318,10 @@ def rerecord_refactored(ledger, green, check_earlier):
         for path, text in snapshot.items():
             if not write_record(path, [text]):
                 return 2
+    else:
+        for case, at in rerecorded:
+            event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                          ["case=" + case, "file=" + at, "commit=" + green])
     return code
 
 
