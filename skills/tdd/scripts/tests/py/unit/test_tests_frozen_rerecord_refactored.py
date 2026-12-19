@@ -825,6 +825,19 @@ def test_rerecord_refactored_logs_one_tests_frozen_rerecorded_event_naming_the_c
     assert (code, logged) == (0, [("test_one", ROOT_SUITE, green)])
 
 
+def test_rerecord_refactored_logs_no_tests_frozen_rerecorded_event_for_an_ordinary_verified_refactor_5918(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
+    green = _go_refactored(tmp_path, run_cli, tests_frozen, repo, GO_X, GO_X.replace("x := 1", "x := 1 // one"))
+
+    code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    lines = journal.read_text().splitlines() if journal.exists() else []
+    logged = [e for e in map(json.loads, filter(str.strip, lines)) if e["event"] == "tests-frozen-rerecorded"]
+
+    assert (code, logged) == (0, [])
+
+
 def test_rerecord_refactored_suite_repair_guard_skips_a_ledgers_header_and_blank_lines_3541(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     suite, step = tmp_path / ROOT_SUITE, STEPS[1]
