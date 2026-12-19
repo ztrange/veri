@@ -564,6 +564,23 @@ def test_a_child_session_whose_case_writes_a_journal_under_the_shell_veri_homes_
     assert "acme-widgets" in output, output
 
 
+@pytest.mark.process("a child pytest session started with VERI_HOME naming a scratch directory whose runs/<slug>/ exists and a case adds a journal there")
+def test_5919_a_journal_written_into_a_runs_entry_already_present_at_session_start_does_not_fail_the_session(tmp_path):
+    shell_home = tmp_path / "shell-veri-home"
+    (shell_home / "runs" / "acme-widgets").mkdir(parents=True)
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "import pathlib\n"
+        "def test_adds():\n"
+        "    (pathlib.Path(%r) / 'runs' / 'acme-widgets' / '2.jsonl').write_text('{}')\n" % str(shell_home))
+
+    ran = child_pytest(tmp_path, probe, {**os.environ, "VERI_HOME": str(shell_home)})
+
+    output = ran.stdout + ran.stderr
+    assert ran.returncode == 0, output
+    assert "1 passed" in output, output
+
+
 @pytest.mark.process("a child pytest session with a scratch HOME whose case writes a run journal under ~/.veri/runs")
 def test_5150_the_leaked_run_file_guards_own_teardown_failure_message_names_the_leaking_cases_node_id(tmp_path):
     probe = tmp_path / "test_probe.py"
