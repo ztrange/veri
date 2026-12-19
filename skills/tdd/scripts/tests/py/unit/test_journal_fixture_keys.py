@@ -23,7 +23,7 @@ def undeclared(lines, name):
             problems.append("%s:%d event %r is not declared; add  %s" % (name, n, event, event_table.declaring(event, None)))
             continue
         for key in record:
-            if key not in event_table.COMMON and key not in event_table.keys(event):
+            if key not in ("ts", "awake") and key not in event_table.CONTEXT_KEYS and key not in event_table.keys(event):
                 problems.append("%s:%d key %r of event %r is not declared; make its line  %s"
                                 % (name, n, key, event, event_table.declaring(event, key)))
     return problems
