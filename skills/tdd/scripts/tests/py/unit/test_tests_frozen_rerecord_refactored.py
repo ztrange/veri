@@ -961,6 +961,25 @@ def test_rerecord_refactored_refuses_a_case_a_later_commit_rewrote_again_after_a
     assert (code, _skip_lines(err, "test_suite.py test_one"), kept) == (1, 1, 1)
 
 
+def test_rerecord_refactored_refuses_a_case_whose_body_a_later_commit_changed_after_a_ci_repair_green_5918(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    suite, step = tmp_path / ROOT_SUITE, STEPS[1]
+    repo = _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
+    repo.commit("A red", all=True)
+    repair = STEPS[2] + " ⟦ci-repair⟧"
+    (tmp_path / PLAN_LEDGER).write_text("- [x] %s\n- [x] %s\n- [x] %s ⟂ refactor pending\n" % (STEPS[0], step, repair))
+    suite.write_text(suite.read_text().replace("x = 1\n", "x = 2 - 1\n"))
+    green = repo.commit("B green", all=True)
+    (tmp_path / VERDICT).write_text("0")
+    suite.write_text(suite.read_text().replace("    assert x\n", "    assert x == 1\n"))
+    repo.commit("C later rewrite that changes the assertion", all=True)
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
+    kept = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", "step C"], cwd=tmp_path)[0]
+
+    assert (code, _skip_lines(err, "test_suite.py test_one"), kept) == (1, 1, 1)
+
+
 def test_rerecord_refactored_exits_0_for_a_case_a_later_replaces_case_step_names_in_a_pytest_suite_3624(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     suite, step = tmp_path / ROOT_SUITE, STEPS[1]
