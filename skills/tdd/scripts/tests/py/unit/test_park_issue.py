@@ -130,8 +130,7 @@ def test_issue_3683_a_comma_separated_blocker_list_names_every_blocker_under_blo
 
     assert (code, err) == (0, "")
     assert len(edited) == 1
-    assert park_issue.blocked_by.blockers(edited[0], "") == [9, 10]
-    assert "None." not in edited[0]
+    assert edited == ["## What happened\n\nIt broke.\n\n## Blocked by\n\n- #9\n- #10\n\nTest command: make test\n"]
 
 
 def test_issue_3683_a_comma_separated_blocker_list_is_one_blocked_by_line_in_the_parked_comment(park, run_cli, monkeypatch):
