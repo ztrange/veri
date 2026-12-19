@@ -350,3 +350,24 @@ def test_5866_launch_spec_puts_veri_venv_bin_ahead_of_every_session_path_entry_f
     entries = env["PATH"].split(os.pathsep)
     venv_bin = "/opt/veri-venv/bin"
     assert venv_bin in entries and all(entries.index(venv_bin) < entries.index(p) for p in session_path)
+
+
+def test_5866_a_root_cloud_launch_hands_the_token_to_the_dropped_claude_through_its_env_alone(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    token = "oauth-secret-5866"
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true"), ("VERI_OAUTH_TOKEN", token)):
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    launched = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
+
+    _, out, err = run_cli(run_leaf, [str(prompt)])
+
+    [(argv, kwargs)] = launched.seen
+    logs = [p.read_text(errors="replace") for p in tmp_path.rglob("*") if p.is_file()]
+    assert (kwargs["env"].get("CLAUDE_CODE_OAUTH_TOKEN"), argv[0],
+            any(token in element for element in argv), token in out, token in err,
+            any(token in text for text in logs)) == (token, "setpriv", False, False, False, False)
