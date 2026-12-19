@@ -139,6 +139,23 @@ def repo_templates_under_basetemp(tmp_path_factory):
     repo_builder.TEMPLATE_ROOT = tmp_path_factory.getbasetemp() / "repo-templates"
 
 
+@pytest.fixture(autouse=True, scope="session")
+def shell_veri_home_runs_gains_no_entry():
+    runs = os.path.join(os.environ.get("VERI_HOME") or os.path.expanduser("~/.veri"), "runs")
+
+    def names():
+        try:
+            return set(os.listdir(runs))
+        except FileNotFoundError:
+            return set()
+
+    before = names()
+    yield
+    appeared = sorted(names() - before)
+    if appeared:
+        raise AssertionError("the session left new entries under %s: %s" % (runs, ", ".join(appeared)))
+
+
 @pytest.fixture(scope="session")
 def tests_py_index():
     return tests_py_index_of(pathlib.Path(__file__).resolve().parent)
