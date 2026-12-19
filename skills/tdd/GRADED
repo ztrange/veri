@@ -39,7 +39,6 @@ skills/tdd/scripts/prompts/_replaces-case-lead.md 2e5431592527641c7766c5ab036278
 skills/tdd/scripts/prompts/_verify-green-suite-repair.md 771728aaf394da20b2f7c0ee42afd7725e4d5567fd77c840c940ec1f0c4f4d8a 2026-11-18 69493ad2366440d3b5b26908de1bfa8c 748391c71624
 skills/tdd/scripts/prompts/_verify-green-ci-repair.md 713e26ab081e27ece99a7bbabeca21610cdeec4b2707b1aa7690f122eed10235 2026-10-31 9f3d0371fcb14c5fa9953cce56773810 d560f939aa92
 skills/tdd/scripts/prompts/_verify-green-fixture-repair.md 427bbd0ece61d68a7a8003745781b438060079788ec0833a7058ec15e2ece966 2026-10-31 faf273438f094d03942afb48a15d56f1 d560f939aa92
-skills/tdd/scripts/prompts/_verify-plan-refactor.md 5a3135dfdb4c49e0a11167d8be5cca36db0f19382ecf94cf570b692fe50e7f5b 2026-10-31 0c157c45bca4471da5b260be645ac669 d560f939aa92
 skills/tdd/scripts/prompts/_verify-comments-never-reject.md 3b6bb0c98d647a5845075c959f116cf7f3c68b5f34fb3d142105d12f8616f50f 2026-10-31 e8ff2a40b8ad46dfaa27c9e1667f5ee4 d560f939aa92
 skills/tdd/scripts/prompts/_verify-red-fast.md 217059dc4380649bea1e38a0d7b9058fcdce6978941824e4d253bf8a60e0af0f 2026-10-31 dc3f7c545389480c813b84aa40ac27d3 d560f939aa92
 skills/tdd/scripts/prompts/verify-expand.md f6500218dc91ba7251276a2689d2cbb77fc5c67438f6ca4c6f83f75242f40fde 2026-10-31 5ac98b7d9ae84c19b5dabe3023364ca4 d560f939aa92
@@ -166,3 +165,4 @@ skills/tdd/DIFF-CHECKED.md 5279042b6f12927774bcde8f49db01108e9e4b17e06df588bca1f
 skills/tdd/PIN.md 58db5b045db37ecff5e31126c3b39b17ad7f41d34edba9ee393d85e49bfaa589 2026-12-17 ee7245883afc4f1ababa2a72744cd1ce 748391c71624
 skills/tdd/BAIL.md 8965f09afc7b9dc952a84f5589007128ffc5e5d245faf437ad9f0d9a8e17f530 2026-12-17 99d4e46f2a794eaba7d9d5570191d17f 748391c71624
 skills/tdd/SKILL.md#Red%20—%20one%20failing%20test%20(developer%20leaf),%20then%20verify-red%20(blind) c791a6b4ef39e57c9e228320139cbb943306e15968b6abc42134286172fb1d97 2026-12-17 4fc973c052fc4cc6a7a0d3e416efe93c 748391c71624
+skills/tdd/scripts/prompts/_verify-plan-refactor.md 3b59fe2654cb1bb42f1114f593c580f7ae0e536eca06b611f20f13c50d7b5cb6 2026-12-19 320cc6af3f974b9f9f88ec3a9c650798 748391c71624
