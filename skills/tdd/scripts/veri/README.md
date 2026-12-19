@@ -557,6 +557,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `is_revise(name)`: True for `revise-*` and `develop-exhausted`.
 
 ## run_leaf
+- `CLOUD_UID`: the uid and gid a leaf runs as in a cloud session run as root; `launch_spec` hands it to `setpriv` and `run_conductor` hands the scratch directory to it.
 - `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `launch_spec` builds on it and `permission_probe` hands it to its probe.
 
