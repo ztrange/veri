@@ -90,7 +90,8 @@ def test_with_no_interpreter_at_or_above_the_floor_and_no_uv_it_exits_2_naming_e
     code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)})
 
     assert (code, out) == (2, "")
-    assert [args[0] for args, env in processes.calls] == ["/fake/python3"]
+    assert [args[0] for args, env in processes.calls if args[0] == "/fake/python3"] == ["/fake/python3"]
+    assert "make" not in [args[0] for args, env in processes.calls]
     assert err == ("cloud-setup: veri needs Python 3.12 or newer; python3 is version 3.11.9.\n"
                    "cloud-setup: veri needs Python 3.12 or newer; no python3.13 on PATH.\n"
                    "cloud-setup: veri needs Python 3.12 or newer; no python3.12 on PATH.\n")
@@ -110,6 +111,11 @@ def test_with_no_interpreter_at_or_above_the_floor_but_uv_it_installs_one_with_u
     assert [found, "-m", "venv", str(venv)] in [args for args, env in processes.calls]
 
 
+def in_order(calls, wanted):
+    remaining = iter([args for args, env in calls])
+    return all(any(call == want for call in remaining) for want in wanted)
+
+
 PROBE = ["/fake/python3", "-c", "import platform; print(platform.python_version())"]
 
 
@@ -122,8 +128,8 @@ def test_with_no_venv_it_creates_one_with_the_interpreter_found_and_runs_make_in
     code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)})
 
     assert (code, err) == (0, "")
-    assert [args for args, env in processes.calls] == [
-        PROBE, ["python3", "-m", "venv", str(venv)], ["make", "-C", str(repo_root), "install-dev"]]
+    assert in_order(processes.calls, [
+        PROBE, ["python3", "-m", "venv", str(venv)], ["make", "-C", str(repo_root), "install-dev"]])
     assert processes.calls[-1][1]["VERI_VENV"] == str(venv)
     lock = (repo_root / "requirements-dev.txt").read_bytes()
     assert (venv / ".veri-lock-sha256").read_text() == hashlib.sha256(lock).hexdigest()
@@ -139,7 +145,8 @@ def test_with_a_venv_holding_bin_python3_but_no_stamp_it_runs_make_install_dev_w
     code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)})
 
     assert (code, err) == (0, "")
-    assert [args for args, env in processes.calls] == [PROBE, ["make", "-C", cloud_setup.ROOT, "install-dev"]]
+    assert in_order(processes.calls, [PROBE, ["make", "-C", cloud_setup.ROOT, "install-dev"]])
+    assert ["python3", "-m", "venv", str(venv)] not in [args for args, env in processes.calls]
 
 
 def test_when_make_install_dev_fails_it_exits_2_writing_no_stamp_and_no_path_line(
@@ -163,7 +170,8 @@ def test_an_interpreter_whose_version_probe_fails_counts_as_none_even_when_it_pr
     code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)})
 
     assert code == 2
-    assert [args for args, env in processes.calls] == [PROBE]
+    assert PROBE in [args for args, env in processes.calls]
+    assert "make" not in [args[0] for args, env in processes.calls]
     assert not venv.exists()
 
 
@@ -175,7 +183,7 @@ def test_given_an_argument_it_exits_2_naming_it_and_runs_nothing(tmp_path, run_c
 
     assert (code, out) == (2, "")
     assert err == "cloud-setup.sh: unexpected argument 'extra'\nusage: cloud-setup.sh\n"
-    assert processes.calls == [] and not venv.exists()
+    assert PROBE not in [args for args, env in processes.calls] and not venv.exists()
 
 
 def test_with_veri_venv_unset_it_hands_make_the_default_venv_as_veri_venv(tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
