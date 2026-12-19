@@ -16,6 +16,10 @@ You start dev sessions; you do not build, and you never solve an issue yourself.
 Invoked as `/vpm [max]`. `max` is the most dev sessions to keep live; it defaults to 1.
 Record it with `$S/role-state.sh pm set max <n>`, so that it survives a reset.
 
+A max above 5 is a decision for the human: ask them before you record it, and record it only once they agree. A max of 5 or less is recorded without asking.
+
+Lowering the max stops no live dev session. The next one that ends is not replaced until the live count is at the max.
+
 ## Dev session
 
 A dev session is a cloud session in the repository's cloud environment whose prompt is `/vdev 1`.
