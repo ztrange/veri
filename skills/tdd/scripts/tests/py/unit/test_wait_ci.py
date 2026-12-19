@@ -1946,7 +1946,6 @@ def test_main_exits_2_with_one_stderr_line_naming_a_claude_md_ci_on_pr_line_that
 
 def test_4332_a_no_checks_pr_under_ci_on_pr_0_exits_0_with_stderr_naming_has_no_checks_the_text_pr_ready_wait_reads(
         tmp_path, wait_ci, fake_processes, run_cli):
-    pr_ready_wait = importlib.import_module("veri.pr_ready_wait")
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     bodies = sha_bodies([], [], "pending")
@@ -1957,7 +1956,7 @@ def test_4332_a_no_checks_pr_under_ci_on_pr_0_exits_0_with_stderr_naming_has_no_
     code, out, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env={"VERI_POLL": "0", "VERI_CI_ON_PR": "0"},
                              cwd=work)
 
-    assert (code, pr_ready_wait.NO_CHECKS in err) == (0, True)
+    assert (code, "has no checks" in err) == (0, True)
 
 
 @pytest.mark.parametrize("ci_on_pr", [None, "1"])
@@ -3397,7 +3396,7 @@ def test_4992_a_ready_prs_head_whose_checks_stay_skipped_is_re_readied_no_more_t
     work = ready_pr_checks(fake_processes, tmp_path, {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]})
     _, calls, _ = call_until_settled(run_cli, wait_ci, work)
 
-    assert (calls > 1, len(re_readied) <= wait_ci.REREADY_BOUND) == (True, True)
+    assert (calls > 1, len(re_readied) <= 2) == (True, True)
 
 
 def test_4992_a_ready_prs_head_with_no_run_for_the_no_run_wait_is_re_readied_and_exits_0_once_a_green_run_answers(
