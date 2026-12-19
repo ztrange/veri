@@ -892,14 +892,34 @@ def test_a_digits_reword_row_id_new_to_the_unit_but_held_by_another_section_of_t
     assert (code, "EV183" in err) == (2, True), (code, out, err)
 
 
-def test_the_contradiction_grader_prompt_says_it_has_no_tools_and_judges_from_the_given_rows_alone_5193():
+def test_the_contradiction_grader_prompt_says_it_has_no_tools_and_judges_from_the_given_rows_alone_5193(tmp_path, run_cli, monkeypatch):
     requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    prompts = []
 
-    prompt = requirements_preflight.contradiction_prompt("unit.md", ["A1: x"], ["| A2 | y | z |"])
+    def launch(name, prompt, *args, env=None):
+        with open(prompt, encoding="utf-8") as f:
+            prompts.append(f.read())
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
 
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F7 | The widget is blue. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| F9 | The widget is round. | shape |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    prompt = prompts[0] if prompts else ""
     said = (re.search(r"\bno tools\b", prompt, re.I) is not None,
             re.search(r"\bjudge\b[^.]*\brows\b[^.]*\balone\b", prompt, re.I) is not None)
-    assert said == (True, True), prompt
+    assert (code, said) == (0, (True, True)), (code, out, err, prompt)
 
 
 def test_a_grader_reply_that_is_a_tool_call_written_as_text_is_a_miss_on_every_launch_and_exits_2_as_no_answer_5193(
