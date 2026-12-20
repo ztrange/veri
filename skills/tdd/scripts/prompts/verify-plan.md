@@ -110,6 +110,13 @@ for a test case are a `⟦phases: …⟧` step: the case must be its own Red/Gre
 the same `⟦criterion k⟧`, because a case that exists only inside the phased step is never
 checked by a verifier. Your reason names the criterion and the test case it asks for.
 
+REJECT a plan holding an unchecked `⟦phases: …⟧` step whose criterion needs the old interface's
+name gone from a range that holds a test file naming it at the base (search the range in the
+repository), when the step lists no `contract-a` or `dual-stub` phase after `migrate`: `migrate`
+moves product callers only and leaves test files frozen, so a frozen test still naming the old
+interface contradicts the criterion and the run bails `revise-impossible` with nothing wrong in
+the code. Your reason names the step and the test file.
+
 REJECT a plan whose step drops a constraint the issue attaches to the cases that step covers:
 the case size it must keep (medium, with a real process), "no production change", or an
 end-to-end path through real processes that must stay covered. Your reason names the step and
