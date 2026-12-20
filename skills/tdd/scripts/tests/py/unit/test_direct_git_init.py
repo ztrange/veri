@@ -59,6 +59,7 @@ FILES_RUNNING_GIT_INIT = (
     "test_ready_check_process.py",
     "test_rebase_graded_only_process.py",
     "test_rebase_onto_default_process.py",
+    "test_replan_process.py",
     "test_report_process.py",
     "test_requirements_tracked_process.py",
     "test_restore_production_process.py",
