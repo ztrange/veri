@@ -100,3 +100,21 @@ def test_5935_empty_legacy_marker_runs_the_current_setup_line_once_then_exits_3(
         third.returncode,
         (tmp_path / "setup-marker").read_text(),
     ) == (0, 3, "ran\n")
+
+
+@pytest.mark.process("worktree-setup.sh called after the setup line was edited to a failing command")
+def test_5935_edited_setup_line_that_fails_exits_1_and_runs_again_on_the_next_call(tmp_path):
+    claude = tmp_path / "CLAUDE.md"
+    claude.write_text("# notes\n\nveri: setup: `echo old >> setup-marker`\n")
+    run_shim(tmp_path, "5935")
+    claude.write_text("# notes\n\nveri: setup: `echo bad >> setup-marker; exit 5`\n")
+
+    second = run_shim(tmp_path, "5935")
+    third = run_shim(tmp_path, "5935")
+
+    assert (
+        second.returncode,
+        "setup failed: echo bad >> setup-marker; exit 5 exit 5" in second.stderr,
+        third.returncode,
+        (tmp_path / "setup-marker").read_text(),
+    ) == (1, True, 1, "old\nbad\nbad\n")
