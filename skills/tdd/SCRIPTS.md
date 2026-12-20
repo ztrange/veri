@@ -925,7 +925,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   it opens the pull request, **exit 0**, so a pull request refused after the push is recovered by running it again;
   else **exit 2**, nothing written, saying whether it holds other commands or these commands cut from an older tip of
   the default branch, and what to do: open a pull request from that branch, or delete it, then re-run.
-- `$S/worktree-setup.sh <n>` — run from inside a run worktree: runs the `veri: setup: <cmd>` line of its CLAUDE.md (read like `veri: all tests:`) once in the worktree root; exit 2 with no argument. Called by preflight.
+- `$S/worktree-setup.sh <n>` — run from inside a run worktree: runs the `veri: setup: <cmd>` line of its CLAUDE.md (read like `veri: all tests:`) in the worktree root once per distinct setup line, re-running it when the line differs from the one the marker records; exit 2 with no argument, exit 3 when there is no such line or this setup line is already done. Called by preflight.
 - `$S/solvable-issues.sh [--repo <owner/name>] [--not-running]` — the **selection layer**: prints the
   numbers of the issues veri may take right now — open, labelled `ready-for-agent`, every
   issue under their `## Blocked by` heading closed, and not already claimed by an open PR
