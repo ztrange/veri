@@ -4,7 +4,9 @@
 # Prints, one per line, each path the range <branch-base>..HEAD adds that is not a test file and not under .tdd/,
 # whose stem (basename without its last extension) no other non-test file git does not ignore holds as a whole
 # word, `-` and `_` counted alike (PRD 031.4's walk); prose, config and data files and paths under .github/ are not
-# checked, and a file the --accepted record lists (one path per line) is not printed. The Draft PR step's gate before
+# checked, an added .go file is not printed when another non-test file imports its package (module path from the nearest
+# go.mod plus the file's directory, under its own name or an alias) and names through that import an exported identifier
+# the file declares, and a file the --accepted record lists (one path per line) is not printed. The Draft PR step's gate before
 # the PR is readied (PRD 032.6).
 #
 # Usage:   unwired.sh [--accepted <record>] <branch-base>
