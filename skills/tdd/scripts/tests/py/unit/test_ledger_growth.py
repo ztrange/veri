@@ -466,7 +466,7 @@ def test_4953_no_arguments_prints_a_usage_line_naming_every_form_but_no_split(ru
 
 def test_5944_no_arguments_usage_names_plan_sha_with_the_issue_number_and_the_other_forms(run_cli, ledger_growth):
     code, out, err = run_cli(ledger_growth, [])
-    usage_line = next((l for l in err.splitlines() if l.startswith("usage:")), "")
+    usage_line = next((ln for ln in err.splitlines() if ln.startswith("usage:")), "")
     assert (code, out, "plan-sha <n>" in usage_line, [w in err for w in ("record-existing", "record-rewrite", "reopen")]) == (
         2, "", True, [True] * 3), err
 
