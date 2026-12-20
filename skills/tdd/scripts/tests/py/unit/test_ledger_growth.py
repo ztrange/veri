@@ -126,6 +126,16 @@ def test_2130_plan_sha_prints_the_newest_plan_scope_or_rewrite_commit_and_exits_
     assert (newest, none[0]) == ((0, "c" * 40 + "\n", ""), 2)
 
 
+def test_5944_plan_sha_skips_a_newer_plan_commit_naming_another_issue(run_cli, ledger_growth):
+    log = (
+        f"{'c' * 40} plan: scope #7 into 3 steps (#7)\n"
+        f"{'b' * 40} plan: scope #42 into 2 steps (#42)\n"
+        f"{'a' * 40} chore: unrelated\n"
+    )
+    code, out, _ = run_cli(ledger_growth, ["plan-sha", "42"], stdin=log)
+    assert (code, out) == (0, "b" * 40 + "\n")
+
+
 def test_2130_an_unreadable_ledger_exits_2_naming_the_file_on_stderr(tmp_path, run_cli, ledger_growth):
     plan = tmp_path / "plan.md"
     plan.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")

@@ -60,9 +60,10 @@ def recorded_steps(ledger):
 PLAN_BASELINE_RE = re.compile(r"[0-9a-f]+ plan: (scope|rewrite)\b")
 
 
-def plan_sha(log):
+def plan_sha(log, issue=None):
     for line in log.split("\n"):
-        if PLAN_BASELINE_RE.match(line):
+        subject = line.split(" ", 1)[-1].split(" (")[0] + " "
+        if PLAN_BASELINE_RE.match(line) and (issue is None or f"#{issue} " in subject):
             return line.split(" ", 1)[0]
     return None
 
@@ -176,8 +177,8 @@ def main(argv):
         return record_rewrite(argv[1], argv[2])
     if len(argv) == 4 and argv[0] == "reopen":
         return reopen(*argv[1:])
-    if argv == ["plan-sha"]:
-        sha = plan_sha(sys.stdin.read())
+    if argv[:1] == ["plan-sha"] and len(argv) <= 2:
+        sha = plan_sha(sys.stdin.read(), argv[1] if len(argv) == 2 else None)
         if sha is None:
             print("ledger-growth.sh: no plan commit in the log", file=sys.stderr)
             return 2
