@@ -23,7 +23,7 @@ from ledger import (
     replace_ledger,
 )
 
-USAGE = ("usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha"
+USAGE = ("usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha <n>"
          " | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file>"
          " | reopen <ledger-file> <needle> <change>")
 

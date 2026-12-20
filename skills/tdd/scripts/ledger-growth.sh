@@ -1,7 +1,7 @@
 #!/bin/sh
 # ledger-growth.sh — check a ledger's growth against the plan commit's: a shim over veri/ledger_growth.py.
 #
-# usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha | record-existing <ledger-file>
+# usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha <n> | record-existing <ledger-file>
 #        | record-rewrite <pre-rewrite-ledger-file> <ledger-file> | reopen <ledger-file> <needle> <change>
 #        plan-sha reads the git log on stdin, one "<sha> <subject>" line per commit.
 #
