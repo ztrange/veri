@@ -8,10 +8,12 @@ import entry
 import event_log
 import tunables
 
-USAGE = "usage: replan.sh left <n>"
+USAGE = "usage: replan.sh left <n> | phased-base <n> <STEP>"
 
 
 def phased_base(n, step):
+    if "⟦phases:" not in step:
+        return entry.refuse(usage=USAGE)
     path = f".tdd/issue-{n}.md"
     log = subprocess.run(["git", "log", "--format=%H", "--", path], capture_output=True, text=True)
     if log.returncode != 0:
