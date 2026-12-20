@@ -208,7 +208,7 @@ def test_2209_no_arguments_exits_2_and_the_usage_line_names_the_plan_sha_subcomm
 def test_2351_a_step_reworded_in_a_plan_rewrite_commit_is_the_baseline_and_passes_the_growth_check(
         tmp_path, run_cli, ledger_growth):
     log = (
-        f"{'c' * 40} plan: rewrite step 2 on the coordinator's ruling (#42)\n"
+        f"{'c' * 40} plan: rewrite #42 step 2 on the coordinator's ruling (#42)\n"
         f"{'b' * 40} plan: scope #42\n"
     )
     plan = tmp_path / "plan.md"
@@ -216,7 +216,7 @@ def test_2351_a_step_reworded_in_a_plan_rewrite_commit_is_the_baseline_and_passe
     reworded = "- [ ] step 2's red cases leak through mkdir, so every guard is pinned ⟦criterion 2⟧"
     plan.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n" + reworded + "\n")
     ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧ ⟂ refactor pending\n" + reworded + "\n")
-    baseline = run_cli(ledger_growth, ["plan-sha"], stdin=log)
+    baseline = run_cli(ledger_growth, ["plan-sha", "42"], stdin=log)
     growth = run_cli(ledger_growth, [str(plan), str(ledger)])
     assert (baseline, growth) == ((0, "c" * 40 + "\n", ""), (0, "", ""))
 
