@@ -1,17 +1,17 @@
 ### 📊 Metrics — issue 5938
 
-Wall time for the issue: 368 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1767 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 6 of 6 planned.
+Steps done: 7 of 7 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5940.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $3.87 over 90 turns, in 4 sessions, on opus (estimate).
+Conductor own spending: $4.92 over 116 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60786 tokens, largest 99124 tokens
 Conductor context: first turn 60786 tokens, largest 94369 tokens
 Conductor context: first turn 60786 tokens, largest 89914 tokens
-Conductor context: first turn 60786 tokens, largest 136629 tokens
+Conductor context: first turn 60786 tokens, largest 168627 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -108,6 +108,32 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 88 | $0.05 | 132855 |
 | 89 | $0.03 | 133204 |
 | 90 | $0.05 | 136629 |
+| 91 | $0.03 | 137458 |
+| 92 | $0.03 | 137737 |
+| 93 | $0.03 | 138403 |
+| 94 | $0.04 | 140146 |
+| 95 | $0.05 | 142419 |
+| 96 | $0.04 | 143601 |
+| 97 | $0.04 | 144703 |
+| 98 | $0.03 | 145022 |
+| 99 | $0.04 | 145819 |
+| 100 | $0.04 | 146704 |
+| 101 | $0.03 | 147057 |
+| 102 | $0.03 | 147664 |
+| 103 | $0.03 | 148288 |
+| 104 | $0.05 | 150254 |
+| 105 | $0.05 | 152953 |
+| 106 | $0.08 | 158869 |
+| 107 | $0.05 | 160590 |
+| 108 | $0.04 | 161900 |
+| 109 | $0.04 | 162854 |
+| 110 | $0.04 | 164331 |
+| 111 | $0.04 | 165117 |
+| 112 | $0.04 | 165667 |
+| 113 | $0.04 | 166430 |
+| 114 | $0.04 | 166886 |
+| 115 | $0.04 | 167986 |
+| 116 | $0.04 | 168627 |
 
 #### Conductor comments, by family
 
@@ -132,7 +158,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 68 | 3.04 |
+| between | 94 | 4.09 |
 | preflight | 1 | 0.02 |
 | plan | 12 | 0.55 |
 | structural | 7 | 0.19 |
@@ -147,9 +173,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | contradiction | 4 | 0 | 0 | 0 | 34 | 26 | 4 | 8 | 3771 | 3501 | 60349 | 0.19 |
 | plan | 2 | 2 | 0 | 0 | 26 | 21 | 5 | 10 | 2812 | 107635 | 74316 | 0.22 |
-| red | 6 | 3 | 0 | 0 | 241 | 66 | 36 | 70 | 9967 | 600922 | 92142 | 0.39 |
-| green | 8 | 3 | 1 | 0 | 331 | 93 | 50 | 98 | 12737 | 826694 | 113196 | 0.59 |
-| refactor | 3 | 0 | 0 | 0 | 17 | 11 | 8 | 16 | 1068 | 113085 | 43003 | 0.13 |
+| red | 8 | 4 | 0 | 0 | 352 | 86 | 44 | 84 | 12744 | 697632 | 125404 | 0.51 |
+| green | 11 | 4 | 1 | 0 | 612 | 167 | 80 | 158 | 22015 | 1474472 | 181470 | 1.07 |
+| refactor | 4 | 0 | 0 | 0 | 22 | 13 | 10 | 20 | 1353 | 131845 | 63351 | 0.19 |
 | diff | 2 | 1 | 0 | 0 | 220 | 24 | 14 | 26 | 3423 | 221443 | 31655 | 0.14 |
 | prose | 8 | 0 | 0 | 0 | 157 | 141 | 8 | 16 | 24475 | 48353 | 159796 | 0.65 |
 | skill-edit | 4 | 0 | 0 | 0 | 41 | 32 | 14 | 28 | 5000 | 456929 | 108441 | 0.37 |
@@ -157,7 +183,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | predicate | 1 | 0 | 0 | 0 | 5 | 3 | 3 | 6 | 373 | 36399 | 9821 | 0.03 |
 | cover | 1 | 0 | 0 | 0 | 17 | 9 | 7 | 12 | 1193 | 88852 | 11951 | 0.05 |
 | test-quality | 1 | 0 | 0 | 0 | 7 | 5 | 3 | 6 | 647 | 38332 | 12240 | 0.04 |
-| branch | 1 | 1 | 0 | 0 | 47 | 9 | 4 | 6 | 1305 | 41076 | 17024 | 0.06 |
+| branch | 2 | 2 | 0 | 0 | 107 | 21 | 9 | 14 | 2871 | 99573 | 33762 | 0.12 |
 
 #### REJECT outcomes
 
@@ -169,15 +195,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 12 | 10 | 1 | 0 | 396 | 114 | 58 | 110 | 15675 | 886607 | 200618 | 0.75 |
-| developer | claude-sonnet-5-5 | 12 | 0 | 0 | 0 | 384 | 104 | 64 | 124 | 15012 | 1027083 | 176990 | 0.70 |
-| developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 140 | 30 | 12 | 24 | 3828 | 206349 | 38764 | 0.25 |
+| verifier | claude-sonnet-5-5 | 15 | 13 | 1 | 0 | 549 | 147 | 74 | 138 | 20155 | 1099589 | 243789 | 0.92 |
+| developer | claude-sonnet-5-5 | 14 | 0 | 0 | 0 | 437 | 115 | 69 | 134 | 16681 | 1083363 | 217359 | 0.82 |
+| developer | claude-opus-5-5 | 4 | 0 | 0 | 0 | 391 | 94 | 36 | 72 | 11585 | 758832 | 93846 | 0.68 |
 
 #### Revise-green, by model
 
 | model | leaves | PASS | REJECT |
 | --- | ---: | ---: | ---: |
-| claude-opus-5-5 | 1 | 1 | 0 |
+| claude-opus-5-5 | 2 | 2 | 0 |
 
 #### Rework and waste, by phase
 
@@ -206,6 +232,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `replan.sh phased-base <n> "<STEP>"` exits 2 with that same usage line when no step of `.tdd/issue-<n>.md` matches `<STEP>` ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 47 | 28 | 56 | 6650 | 470885 | 75483 | 0.30 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | `skills/tdd/SCRIPTS.md`'s `replan.sh` entry, and the usage comment at the head of `skills/tdd/scripts/replan.sh`, name the `phased-base <n> "<STEP>"` subcommand and what it prints ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 14 | 26 | 3423 | 221443 | 31655 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
 | `skills/tdd/REVISE.md`'s re-plan discard for an interface phase writes `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard` to the base `replan.sh phased-base` prints, dropping every phase commit and phase mark of the step, so a kept phased step starts again from its first listed phase with its full `REVISE_BUDGET`; its requirements list and `GRADED` signature carry RV<next> and RV136 as reworded ⟦skill-edit⟧ ⟦criterion 2⟧ | 3 | 0 | 0 | 0 | 0 | 0 | 17 | 13 | 24 | 2213 | 163583 | 34012 | 0.12 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the CI failure: the repo-wide audits in skills/tdd/scripts/tests/py/unit/ — FAILED test_direct_git_init.py::test_no_test_file_outside_the_list_runs_git_init_directly (`test_replan_process.py` runs git init directly: build the repository with repo_builder.new_repo instead); FAILED test_git_callers.py::test_no_module_outside_the_list_starts_git_itself (`replan` starts git itself: run it through veri/git.py instead); FAILED test_ledger_path_single_source.py::test_no_module_but_ledger_spells_the_ledger_file_name (assert [replan.py] == []) ⟦ci-repair⟧ ⟦criterion 2⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 96 | 40 | 78 | 12340 | 763248 | 121884 | 0.66 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -216,6 +243,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `replan.sh phased-base <n> "<STEP>"` prints the sha of the newest commit that changed `.tdd/issue-<n>.md` while that step carried no `⟂ <phase> done` mark, and exits 0: a medium case in a new `skills/tdd/scripts/tests/py/test_replan_process.py` (marked `@pytest.mark.process`, it runs git) builds a repo whose ledger commits are the plan (step unmarked), a code-only commit, then an expand tick and a cover-new tick, and asserts the plan commit's sha is printed ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.04 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2, printing on stderr one usage line that names the `phased-base` subcommand, when the matched ledger step carries no `⟦phases: …⟧` mark ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.05 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2 with that same usage line when no step of `.tdd/issue-<n>.md` matches `<STEP>` ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.04 |
+| fix the CI failure: the repo-wide audits in skills/tdd/scripts/tests/py/unit/ — FAILED test_direct_git_init.py::test_no_test_file_outside_the_list_runs_git_init_directly (`test_replan_process.py` runs git init directly: build the repository with repo_builder.new_repo instead); FAILED test_git_callers.py::test_no_module_outside_the_list_starts_git_itself (`replan` starts git itself: run it through veri/git.py instead); FAILED test_ledger_path_single_source.py::test_no_module_but_ledger_spells_the_ledger_file_name (assert [replan.py] == []) ⟦ci-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.06 |
 
 #### Structural pass
 
@@ -228,15 +256,16 @@ Stopped: nothing-structural
 | `replan.sh phased-base <n> "<STEP>"` prints the sha of the newest commit that changed `.tdd/issue-<n>.md` while that step carried no `⟂ <phase> done` mark, and exits 0: a medium case in a new `skills/tdd/scripts/tests/py/test_replan_process.py` (marked `@pytest.mark.process`, it runs git) builds a repo whose ledger commits are the plan (step unmarked), a code-only commit, then an expand tick and a cover-new tick, and asserts the plan commit's sha is printed ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2, printing on stderr one usage line that names the `phased-base` subcommand, when the matched ledger step carries no `⟦phases: …⟧` mark ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2 with that same usage line when no step of `.tdd/issue-<n>.md` matches `<STEP>` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 4 | ? | ? | nothing-left 3, nothing-structural 1 |
+| fix the CI failure: the repo-wide audits in skills/tdd/scripts/tests/py/unit/ — FAILED test_direct_git_init.py::test_no_test_file_outside_the_list_runs_git_init_directly (`test_replan_process.py` runs git init directly: build the repository with repo_builder.new_repo instead); FAILED test_git_callers.py::test_no_module_outside_the_list_starts_git_itself (`replan` starts git itself: run it through veri/git.py instead); FAILED test_ledger_path_single_source.py::test_no_module_but_ledger_spells_the_ledger_file_name (assert [replan.py] == []) ⟦ci-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 5 | ? | ? | nothing-left 4, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 8 | 9 | 8 | 8 | 9 | 8 | 6 | 8 | 7 | 8 | 0 | 7 | 9 | 9 | 0 | 3 | 22 |
-| fast | 40 | 40 | 0 | 42 | 39 | 0 | 33 | 36 | 0 | 38 | 0 | 41 | 0 | 40 | 43 | 44 |  |  |
-| target | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 8 | 9 | 8 | 8 | 9 | 8 | 6 | 8 | 7 | 8 | 0 | 7 | 9 | 9 | 0 | 3 | 22 | 7 | 9 | 9 | 12 | 12 |
+| fast | 40 | 40 | 0 | 42 | 39 | 0 | 33 | 36 | 0 | 38 | 0 | 41 | 0 | 40 | 43 | 44 | 41 | 35 | 38 | 0 |  |  |  |
+| target | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -245,17 +274,19 @@ Stopped: nothing-structural
 | preflight | 4 | 4 | 0 | 0 | 0 | 0 | 722 |
 | baseline | 4 | 4 | 0 | 0 | 0 | 0 | 197 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 66 |
-| push | 13 | 13 | 0 | 0 | 0 | 0 | 15 |
+| push | 16 | 16 | 0 | 0 | 0 | 0 | 19 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
-| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 81 |
+| rebase | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
+| refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 115 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 51 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 651 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 208 | 408 | 86831 | 6248187 | 902273 | 6.77 (estimate) |
+| total | 253 | 494 | 100737 | 7069932 | 1040895 | 8.55 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -273,9 +304,9 @@ Green rejects by check: unnamed 1
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
 | grader | claude-sonnet-5-5 | 12 | 220145 | 51854 | 24 |
-| verifier | claude-sonnet-5-5 | 12 | 160089 | 70166 | 24 |
-| developer | claude-sonnet-5-5 | 13 | 145455 | 77831 | 26 |
-| developer | claude-opus-5-5 | 1 | 17338 | 0 | 2 |
+| verifier | claude-sonnet-5-5 | 15 | 190304 | 88127 | 30 |
+| developer | claude-sonnet-5-5 | 16 | 193389 | 83818 | 32 |
+| developer | claude-opus-5-5 | 2 | 34979 | 0 | 4 |
 | author | claude-sonnet-5-5 | 4 | 99979 | 57189 | 8 |
 
 Gradings: 4, PASS 2, REJECT 2, cost $0.51, efforts default
