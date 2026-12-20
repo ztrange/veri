@@ -63,15 +63,20 @@ def at_base(base, directory):
     return set(git.out("ls-tree", "--name-only", "-z", base, "--", *spec).split("\0"))
 
 
+def go_text(path):
+    """The source of <path> when it is a `.go` file, else None."""
+    if not path.endswith(".go"):
+        return None
+    return dict(stem_walk.texts([path])).get(path, b"")
+
+
 def package_called(path, sources, base):
     """Whether <path> is a `.go` file some other `.go` file among <sources>, in its directory, declaring its
     `package` and already in <base>, references by a symbol <path> declares, as a whole word: Go files of one package
     compile together and never name each other, so a stem walk cannot see them wired (#5015); files of a package new
     in the range wire none of each other, or a new unimported package would pass."""
-    if not path.endswith(".go"):
-        return False
-    text = dict(stem_walk.texts([path])).get(path, b"")
-    package = package_of(text)
+    text = go_text(path)
+    package = None if text is None else package_of(text)
     if package is None:
         return False
     symbols = declared(text)
@@ -104,9 +109,9 @@ def import_path(path):
 def imported_called(path, sources):
     """Whether <path> is a `.go` file some other `.go` file among <sources> imports by its directory's import path
     and names, through that import, an exported identifier <path> declares."""
-    if not path.endswith(".go"):
+    text = go_text(path)
+    if text is None:
         return False
-    text = dict(stem_walk.texts([path])).get(path, b"")
     target = import_path(path)
     package = package_of(text)
     exported = [n for n in declared(text) if n[:1].isupper()]
