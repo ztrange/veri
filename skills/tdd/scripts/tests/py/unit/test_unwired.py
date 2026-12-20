@@ -260,3 +260,13 @@ def test_issue_5914_a_go_file_whose_exported_function_a_file_of_another_package_
             "a/b.go": "package a\n\nfunc F() {}\n",
             "main.go": "package main\n\nimport \"example.com/m/a\"\n\nfunc main() { a.F() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["a/b.go"]) == (0, "", "")
+
+
+def test_issue_5914_a_go_file_whose_declared_names_a_caller_importing_its_package_does_not_name_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
+            "a/b.go": "package a\n\nfunc F() {}\n",
+            "a/c.go": "package a\n\nfunc G() {}\n",
+            "main.go": "package main\n\nimport \"example.com/m/a\"\n\nfunc main() { a.G() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["a/b.go"]) == (1, "a/b.go\n", "")
