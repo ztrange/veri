@@ -674,3 +674,18 @@ def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebas
 
     assert (code, fake.launched(), fake.bails()) == (2, [], [])
     assert out.splitlines()[-1].startswith("stopped at 4 ")
+
+
+def test_5944_the_ledger_baseline_is_read_from_this_issues_plan_commit_not_another_issues_newer_one(resume):
+    own, other = "a" * 40, "7" * 40
+
+    class TwoIssues(Fake):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "ledger-growth.sh" and args[:1] == ("plan-sha",):
+                self.calls.append(("ledger-growth.sh", args, kw.get("cwd"), kw.get("env"), kw))
+                return 0, (own if args[1:] == ("12",) else other) + "\n", ""
+            return super().__call__(name, *args, **kw)
+
+    code, out, err, fake = resume(fake=TwoIssues())
+
+    assert fake.call("git", "show")[1] == ("show", own + ":.tdd/issue-12.md")
