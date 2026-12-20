@@ -510,6 +510,18 @@ def test_5336_verify_rebase_is_launched_blind_through_supervise_before_the_next_
     assert code == 0
 
 
+def test_5945_verify_rebase_carries_the_last_done_step_while_the_rebase_prompts_keep_the_current_one(resume):
+    _carry(resume)
+    fake = Rebase({("ledger-steps.sh", "last-done"): (0, "one ⟦criterion 1⟧\n"),
+                   ("ledger-steps.sh", "current-or-last-done"): (0, "two ⟦criterion 2⟧\n")})
+    code, out, err, fake = resume(fake=fake)
+
+    verify = next(c[1] for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-rebase")
+    prompt = fake.call("build-develop-prompt.sh", "rebase")[1]
+    assert (verify[verify.index("--step") + 1], "two ⟦criterion 2⟧" in prompt, code) == (
+        "one ⟦criterion 1⟧", True, 0)
+
+
 @pytest.mark.parametrize("answers, waits", [
     ({("extract-result.sh", None): (0, "REBASE: FAILED\n")}, {}),
     ({}, {"develop-rebase": [1]}),
