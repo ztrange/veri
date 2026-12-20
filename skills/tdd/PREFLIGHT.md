@@ -75,8 +75,8 @@ by the steps below. Steps 1 to 7 stay stated here.
    declares `veri: setup: <cmd>`, run `$S/worktree-setup.sh <n>` inside the run worktree on every
    start and every resume, with no condition on the ledger or on the last bail: a fresh worktree
    holds no installed dependencies of a nested package, so a suite can pass in it while the merge
-   gate fails on a missing module, and the script itself runs `<cmd>` at most once per worktree.
-   **Exit 3** means there is no such line, or setup is already done in this worktree: preflight is
+   gate fails on a missing module, and the script itself runs `<cmd>` at most once per worktree for each distinct setup line, and runs it again when the line differs from the one the worktree's setup marker records.
+   **Exit 3** means there is no such line, or this setup line is already done in this worktree: preflight is
    unchanged.
    A run that `issue-worktree.sh` handed back an existing worktree — which it marks by leaving
    the file `.tdd/handed-back` in that worktree; a freshly cut worktree has no such file, and
