@@ -118,8 +118,10 @@ def carried_rebase(n, wt, settled, preflight, text):
     else:
         step = fused.checked("4", fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
                              stdin=text).strip()
+        done = fused.checked("4", fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
+                             ok=(0, 3)).strip()
         onto = pr_finish.answered("4", "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
-        state = {"onto": onto, "step": step, "rejected": 0, "leaf": "develop-rebase"}
+        state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
         conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
         prompt = ".tdd/develop-rebase.prompt"
         fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
@@ -152,8 +154,8 @@ def carried_rebase(n, wt, settled, preflight, text):
         else:
             return _unresolved(n, wt, preflight, state, "rebase-unresolved" if code == 1 else "no-verdict")
         state["leaf"] = "verdict-rebase"
-        fused.launch("4", wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"], "--step",
-                     state["step"], "rebase", SPEC % n, state["onto"], pre,
+        fused.launch("4", wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
+                     *(["--step", state["done"]] if state.get("done") else []), "rebase", SPEC % n, state["onto"], pre,
                      env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=REBASE_REASON,
                      err=".tdd/verify-rebase.err")
         fused.save_wait(wt, n, REBASE_OWNER, "4", state)
