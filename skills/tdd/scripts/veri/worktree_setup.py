@@ -23,13 +23,14 @@ def main(argv):
         detect.answer_from_file("CLAUDE.md", MARKER)
     except detect.Answer as found:
         done = run_dir.issue_file(".", argv[0], "-setup-done")
-        if os.path.exists(done):
-            return 3
         command = found.command.decode()
+        if os.path.exists(done) and open(done).read() == command:
+            return 3
         code = subprocess.run(command, shell=True).returncode
         if code == 0:
             os.makedirs(".tdd", exist_ok=True)
-            open(done, "w").close()
+            with open(done, "w") as marker:
+                marker.write(command)
             return 0
         sys.stderr.write(f"setup failed: {command} exit {code}\n")
         return 1
