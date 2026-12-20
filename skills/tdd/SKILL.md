@@ -473,12 +473,12 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
    **Every ledger commit after this plan commit is checked for growth.** Before it is made, run
    `$S/ledger-growth.sh <plan-ledger-file> .tdd/issue-<n>.md`, the plan-ledger being the ledger as the
    plan commit holds it (`git show <plan-sha>:.tdd/issue-<n>.md` into a temp file). `<plan-sha>` is the
-   newest plan commit, as `git log --format='%H %s' | $S/ledger-growth.sh plan-sha` prints it: after a
-   verify-plan REJECT, the `plan: rewrite` commit is that baseline, so a rewritten plan's own lines
-   are never checked as added. A plan step the conductor rewords after the plan commit and before
-   verify-plan is committed the same way, as `plan: rewrite #<n> …` (the form step 2c gives), never under
-   another subject: `plan-sha` takes only `plan: scope` and `plan: rewrite` as a baseline, so the
-   reworded plan becomes the baseline. Such a rewrite saves the ledger as the last commit holds it
+   newest plan commit naming the issue, as `git log --format='%H %s' | $S/ledger-growth.sh plan-sha <n>`
+   prints it: after a verify-plan REJECT, the `plan: rewrite` commit is that baseline, never another
+   issue's plan commit merged in. A plan step the conductor rewords after the plan commit and before
+   verify-plan is committed as `plan: rewrite #<n> …` (the form step 2c gives), never under
+   another subject: `plan-sha <n>` takes only `plan: scope` and `plan: rewrite` commits naming `#<n>` as a baseline, so it
+   becomes the baseline. Such a rewrite saves the ledger as the last commit holds it
    to a temp file first (`git show HEAD:.tdd/issue-<n>.md`), runs
    `$S/ledger-growth.sh record-rewrite <that file> .tdd/issue-<n>.md` after the rewrite, and stages
    `.tdd/issue-<n>-added.md` with the ledger in that same `plan: rewrite` commit
