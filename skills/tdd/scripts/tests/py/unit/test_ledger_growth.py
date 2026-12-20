@@ -136,6 +136,12 @@ def test_5944_plan_sha_skips_a_newer_plan_commit_naming_another_issue(run_cli, l
     assert (code, out) == (0, "b" * 40 + "\n")
 
 
+def test_5944_plan_sha_given_no_issue_number_exits_2_with_a_usage_line_and_prints_no_baseline(run_cli, ledger_growth):
+    log = f"{'c' * 40} plan: scope #7 into 3 steps (#7)\n"
+    code, out, err = run_cli(ledger_growth, ["plan-sha"], stdin=log)
+    assert (code, out, "usage" in err) == (2, "", True)
+
+
 def test_5944_plan_sha_skips_a_newer_plan_commit_naming_only_a_longer_issue_number_starting_with_the_issue(run_cli, ledger_growth):
     log = (
         f"{'c' * 40} plan: scope #420 into 2 steps (#420)\n"

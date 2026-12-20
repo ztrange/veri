@@ -178,8 +178,8 @@ def main(argv):
         return record_rewrite(argv[1], argv[2])
     if len(argv) == 4 and argv[0] == "reopen":
         return reopen(*argv[1:])
-    if argv[:1] == ["plan-sha"] and len(argv) <= 2:
-        sha = plan_sha(sys.stdin.read(), argv[1] if len(argv) == 2 else None)
+    if argv[:1] == ["plan-sha"] and len(argv) == 2:
+        sha = plan_sha(sys.stdin.read(), argv[1])
         if sha is None:
             print("ledger-growth.sh: no plan commit in the log", file=sys.stderr)
             return 2
