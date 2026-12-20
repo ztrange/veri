@@ -279,3 +279,12 @@ def test_issue_5914_a_go_file_whose_function_a_caller_qualifies_by_a_different_i
             "main.go": "package main\n\nimport \"example.com/other/a\"\n\nfunc main() { a.F() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["a/b.go"]) == (1, "a/b.go\n", "")
+
+
+def test_issue_5914_a_go_file_whose_function_a_caller_calls_without_importing_its_package_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
+            "a/b.go": "package a\n\nfunc F() {}\n",
+            "main.go": "package main\n\nfunc main() { a.F() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["a/b.go"]) == (1, "a/b.go\n", "")
