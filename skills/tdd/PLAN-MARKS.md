@@ -32,7 +32,7 @@ An interface change, a production interface replaced by a new one with its calle
 
 `- [ ] <criterion> ⟦phases: expand, cover-new, migrate, contract-a, contract-b⟧ ⟦criterion k⟧`
 
-`cover-new` is listed for every interface change that adds a new interface, and a phase with nothing to do is left out. When the criterion also asks for a test case (one refusing a sibling script's start at the process boundary, say), that case is planned as a separate Red/Green step tagged with the same `⟦criterion k⟧`, never only inside the phased step.
+`cover-new` is listed for every interface change that adds a new interface, and a phase with nothing to do is left out. When the step's criterion needs the old interface's name gone from test files, the step lists `contract-a` after `migrate`: `migrate` moves product callers only and leaves test files frozen, and `contract-a` removes the tests' routing to the old interface. Without `contract-a`, a `migrate` cannot meet a criterion that a frozen test contradicts, and the run bails `revise-impossible` with nothing wrong in the code (#5931). When the criterion also asks for a test case (one refusing a sibling script's start at the process boundary, say), that case is planned as a separate Red/Green step tagged with the same `⟦criterion k⟧`, never only inside the phased step.
 
 Beside the interface-change shape: a change that supersedes existing frozen cases, and whose proxy over the new interface would itself change pinned behaviour, is planned as one step listing:
 
