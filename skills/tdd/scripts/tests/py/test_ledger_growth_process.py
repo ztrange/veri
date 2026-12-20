@@ -116,3 +116,25 @@ def test_2213_record_existing_takes_its_baseline_from_the_newest_of_two_plan_com
 
     assert (code, (repo / ".tdd" / "issue-42-added.md").read_text()) == (
         0, "- [ ] a gear meshes ⟦added⟧ ⟦criterion 2⟧\n"), err
+
+
+@pytest.mark.process("git")
+def test_5944_record_existing_takes_its_baseline_from_its_own_issues_plan_commit_not_another_issues_newer_one(
+        tmp_path, run_cli):
+    ledger_growth = importlib.import_module("veri.ledger_growth")
+    repo = tmp_path / "repo"
+    (repo / ".tdd").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    ledger = repo / ".tdd" / "issue-42.md"
+    ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "plan: scope #42 into 1 steps (#42)")
+    added_line = "- [ ] a wheel turns ⟦added⟧ ⟦criterion 1⟧"
+    ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n" + added_line + "\n")
+    git(repo, "commit", "-q", "-am", "chore: step added (#42)")
+    (repo / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [ ] a gear meshes ⟦criterion 1⟧\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "plan: scope #7 into 1 steps (#7)")
+    code, _, _ = run_cli(ledger_growth, ["record-existing", str(ledger)], cwd=repo)
+    added = repo / ".tdd" / "issue-42-added.md"
+    assert (code, added.read_text() if added.exists() else None) == (0, added_line + "\n")

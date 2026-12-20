@@ -62,8 +62,8 @@ PLAN_BASELINE_RE = re.compile(r"[0-9a-f]+ plan: (scope|rewrite)\b")
 
 def plan_sha(log, issue=None):
     for line in log.split("\n"):
-        subject = line.split(" ", 1)[-1].split(" (")[0] + " "
-        if PLAN_BASELINE_RE.match(line) and (issue is None or f"#{issue} " in subject):
+        subject = line.split(" ", 1)[-1].split(" (")[0]
+        if PLAN_BASELINE_RE.match(line) and (issue is None or re.search(rf"#{issue}\b", subject)):
             return line.split(" ", 1)[0]
     return None
 
@@ -84,7 +84,8 @@ def record_existing(ledger):
         return 2
     directory = os.path.dirname(os.path.abspath(ledger))
     try:
-        sha = plan_sha(git_out(directory, "log", "--format=%H %s"))
+        named = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(ledger))
+        sha = plan_sha(git_out(directory, "log", "--format=%H %s"), named and named.group(1))
         if sha is None:
             print("ledger-growth.sh: no plan commit in the ledger's history", file=sys.stderr)
             return 2
