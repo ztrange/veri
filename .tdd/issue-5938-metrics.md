@@ -1,16 +1,17 @@
 ### 📊 Metrics — issue 5938
 
-Wall time for the issue: 106 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 368 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 4 of 6 planned.
-Outcome: the run bailed — revise-exhausted, a process failure.
+Steps done: 6 of 6 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5940.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $2.20 over 45 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $3.87 over 90 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60786 tokens, largest 99124 tokens
 Conductor context: first turn 60786 tokens, largest 94369 tokens
-Conductor context: first turn 60786 tokens, largest 88086 tokens
+Conductor context: first turn 60786 tokens, largest 89914 tokens
+Conductor context: first turn 60786 tokens, largest 136629 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -51,17 +52,62 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 32 | $0.04 | 90989 |
 | 33 | $0.04 | 93727 |
 | 34 | $0.03 | 94369 |
-| 35 | $0.01 | 60786 |
-| 36 | $0.01 | 61051 |
-| 37 | $0.05 | 66101 |
-| 38 | $0.02 | 66825 |
+| 35 | $0.02 | 60786 |
+| 36 | $0.02 | 61051 |
+| 37 | $0.06 | 66101 |
+| 38 | $0.03 | 66825 |
 | 39 | $0.08 | 75191 |
-| 40 | $0.02 | 76297 |
+| 40 | $0.04 | 76297 |
 | 41 | $0.03 | 78143 |
-| 42 | $0.02 | 78749 |
-| 43 | $0.02 | 79421 |
+| 42 | $0.03 | 78749 |
+| 43 | $0.03 | 79421 |
 | 44 | $0.02 | 79869 |
-| 45 | $0.08 | 88086 |
+| 45 | $0.09 | 88086 |
+| 46 | $0.04 | 89244 |
+| 47 | $0.03 | 89583 |
+| 48 | $0.02 | 89914 |
+| 49 | $0.01 | 60786 |
+| 50 | $0.04 | 63675 |
+| 51 | $0.05 | 68679 |
+| 52 | $0.03 | 70318 |
+| 53 | $0.09 | 79665 |
+| 54 | $0.07 | 85821 |
+| 55 | $0.02 | 86243 |
+| 56 | $0.04 | 88647 |
+| 57 | $0.04 | 90846 |
+| 58 | $0.04 | 93894 |
+| 59 | $0.03 | 95889 |
+| 60 | $0.04 | 97929 |
+| 61 | $0.03 | 99225 |
+| 62 | $0.03 | 100967 |
+| 63 | $0.05 | 104285 |
+| 64 | $0.04 | 106729 |
+| 65 | $0.03 | 107481 |
+| 66 | $0.03 | 108520 |
+| 67 | $0.03 | 109376 |
+| 68 | $0.03 | 110621 |
+| 69 | $0.03 | 112129 |
+| 70 | $0.06 | 116479 |
+| 71 | $0.03 | 117105 |
+| 72 | $0.03 | 117341 |
+| 73 | $0.03 | 117657 |
+| 74 | $0.03 | 118177 |
+| 75 | $0.03 | 118779 |
+| 76 | $0.03 | 119198 |
+| 77 | $0.03 | 120515 |
+| 78 | $0.03 | 121008 |
+| 79 | $0.03 | 121402 |
+| 80 | $0.03 | 122187 |
+| 81 | $0.03 | 122923 |
+| 82 | $0.04 | 124691 |
+| 83 | $0.03 | 125307 |
+| 84 | $0.03 | 125541 |
+| 85 | $0.03 | 126126 |
+| 86 | $0.03 | 126386 |
+| 87 | $0.05 | 129322 |
+| 88 | $0.05 | 132855 |
+| 89 | $0.03 | 133204 |
+| 90 | $0.05 | 136629 |
 
 #### Conductor comments, by family
 
@@ -78,17 +124,20 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 🗺️ Plan | 0 | 0 | $0.00 |
 | 🗺️ verify-plan | 0 | 0 | $0.00 |
 | ▶️ Resuming | 0 | 0 | $0.00 |
-| ⛔ Bailed | 0 | 0 | $0.00 |
+| ⛔ Bailed | 1 | 357 | $0.01 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 0 | 0 | $0.00 |
+| Total | 1 | 357 | $0.01 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 32 | 1.63 |
+| between | 68 | 3.04 |
 | preflight | 1 | 0.02 |
 | plan | 12 | 0.55 |
+| structural | 7 | 0.19 |
+| develop-cover | 1 | 0.03 |
+| develop-test-quality | 1 | 0.04 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -96,14 +145,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 3 | 0 | 0 | 0 | 25 | 19 | 3 | 6 | 2846 | 1947 | 46001 | 0.14 |
-| plan | 1 | 1 | 0 | 0 | 13 | 10 | 2 | 4 | 1446 | 35248 | 36010 | 0.11 |
+| contradiction | 4 | 0 | 0 | 0 | 34 | 26 | 4 | 8 | 3771 | 3501 | 60349 | 0.19 |
+| plan | 2 | 2 | 0 | 0 | 26 | 21 | 5 | 10 | 2812 | 107635 | 74316 | 0.22 |
 | red | 6 | 3 | 0 | 0 | 241 | 66 | 36 | 70 | 9967 | 600922 | 92142 | 0.39 |
 | green | 8 | 3 | 1 | 0 | 331 | 93 | 50 | 98 | 12737 | 826694 | 113196 | 0.59 |
 | refactor | 3 | 0 | 0 | 0 | 17 | 11 | 8 | 16 | 1068 | 113085 | 43003 | 0.13 |
 | diff | 2 | 1 | 0 | 0 | 220 | 24 | 14 | 26 | 3423 | 221443 | 31655 | 0.14 |
-| prose | 3 | 0 | 0 | 0 | 46 | 41 | 3 | 6 | 7021 | 22638 | 48799 | 0.19 |
-| skill-edit | 3 | 0 | 0 | 0 | 29 | 22 | 9 | 18 | 3492 | 289518 | 72273 | 0.24 |
+| prose | 8 | 0 | 0 | 0 | 157 | 141 | 8 | 16 | 24475 | 48353 | 159796 | 0.65 |
+| skill-edit | 4 | 0 | 0 | 0 | 41 | 32 | 14 | 28 | 5000 | 456929 | 108441 | 0.37 |
+| trace-rows | 1 | 0 | 0 | 0 | 9 | 7 | 4 | 8 | 990 | 45601 | 11024 | 0.04 |
+| predicate | 1 | 0 | 0 | 0 | 5 | 3 | 3 | 6 | 373 | 36399 | 9821 | 0.03 |
+| cover | 1 | 0 | 0 | 0 | 17 | 9 | 7 | 12 | 1193 | 88852 | 11951 | 0.05 |
+| test-quality | 1 | 0 | 0 | 0 | 7 | 5 | 3 | 6 | 647 | 38332 | 12240 | 0.04 |
+| branch | 1 | 1 | 0 | 0 | 47 | 9 | 4 | 6 | 1305 | 41076 | 17024 | 0.06 |
 
 #### REJECT outcomes
 
@@ -115,8 +169,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 9 | 8 | 1 | 0 | 327 | 87 | 47 | 90 | 12014 | 727543 | 134264 | 0.53 |
-| developer | claude-sonnet-5-5 | 9 | 0 | 0 | 0 | 355 | 87 | 51 | 100 | 12799 | 863500 | 142978 | 0.57 |
+| verifier | claude-sonnet-5-5 | 12 | 10 | 1 | 0 | 396 | 114 | 58 | 110 | 15675 | 886607 | 200618 | 0.75 |
+| developer | claude-sonnet-5-5 | 12 | 0 | 0 | 0 | 384 | 104 | 64 | 124 | 15012 | 1027083 | 176990 | 0.70 |
 | developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 140 | 30 | 12 | 24 | 3828 | 206349 | 38764 | 0.25 |
 
 #### Revise-green, by model
@@ -137,6 +191,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | diff | 0 | 0.00 | 220 | 0.14 |
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
+| trace-rows | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -146,6 +205,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `replan.sh phased-base <n> "<STEP>"` exits 2, printing on stderr one usage line that names the `phased-base` subcommand, when the matched ledger step carries no `⟦phases: …⟧` mark ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 49 | 30 | 60 | 6913 | 502682 | 73656 | 0.30 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | `replan.sh phased-base <n> "<STEP>"` exits 2 with that same usage line when no step of `.tdd/issue-<n>.md` matches `<STEP>` ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 47 | 28 | 56 | 6650 | 470885 | 75483 | 0.30 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | `skills/tdd/SCRIPTS.md`'s `replan.sh` entry, and the usage comment at the head of `skills/tdd/scripts/replan.sh`, name the `phased-base <n> "<STEP>"` subcommand and what it prints ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 14 | 26 | 3423 | 221443 | 31655 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
+| `skills/tdd/REVISE.md`'s re-plan discard for an interface phase writes `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard` to the base `replan.sh phased-base` prints, dropping every phase commit and phase mark of the step, so a kept phased step starts again from its first listed phase with its full `REVISE_BUDGET`; its requirements list and `GRADED` signature carry RV<next> and RV136 as reworded ⟦skill-edit⟧ ⟦criterion 2⟧ | 3 | 0 | 0 | 0 | 0 | 0 | 17 | 13 | 24 | 2213 | 163583 | 34012 | 0.12 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -157,6 +217,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `replan.sh phased-base <n> "<STEP>"` exits 2, printing on stderr one usage line that names the `phased-base` subcommand, when the matched ledger step carries no `⟦phases: …⟧` mark ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.05 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2 with that same usage line when no step of `.tdd/issue-<n>.md` matches `<STEP>` ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.04 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -164,7 +228,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `replan.sh phased-base <n> "<STEP>"` prints the sha of the newest commit that changed `.tdd/issue-<n>.md` while that step carried no `⟂ <phase> done` mark, and exits 0: a medium case in a new `skills/tdd/scripts/tests/py/test_replan_process.py` (marked `@pytest.mark.process`, it runs git) builds a repo whose ledger commits are the plan (step unmarked), a code-only commit, then an expand tick and a cover-new tick, and asserts the plan commit's sha is printed ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2, printing on stderr one usage line that names the `phased-base` subcommand, when the matched ledger step carries no `⟦phases: …⟧` mark ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `replan.sh phased-base <n> "<STEP>"` exits 2 with that same usage line when no step of `.tdd/issue-<n>.md` matches `<STEP>` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 3 | 0 | 3 | nothing-left 3 |
+| issue | 4 | ? | ? | nothing-left 3, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
@@ -178,19 +242,20 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 511 |
-| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 148 |
+| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 722 |
+| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 197 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 66 |
-| push | 10 | 10 | 0 | 0 | 0 | 0 | 11 |
+| push | 13 | 13 | 0 | 0 | 0 | 0 | 15 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| rebase | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
 | refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 81 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 51 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 159 | 314 | 56063 | 4680756 | 611266 | 4.13 (estimate) |
+| total | 208 | 408 | 86831 | 6248187 | 902273 | 6.77 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -207,10 +272,10 @@ Green rejects by check: unnamed 1
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 6 | 94800 | 24585 | 12 |
-| verifier | claude-sonnet-5-5 | 9 | 109370 | 58195 | 18 |
-| developer | claude-sonnet-5-5 | 10 | 117580 | 59870 | 20 |
+| grader | claude-sonnet-5-5 | 12 | 220145 | 51854 | 24 |
+| verifier | claude-sonnet-5-5 | 12 | 160089 | 70166 | 24 |
+| developer | claude-sonnet-5-5 | 13 | 145455 | 77831 | 26 |
 | developer | claude-opus-5-5 | 1 | 17338 | 0 | 2 |
-| author | claude-sonnet-5-5 | 3 | 66625 | 51205 | 6 |
+| author | claude-sonnet-5-5 | 4 | 99979 | 57189 | 8 |
 
-Gradings: 1, PASS 0, REJECT 1, cost $0.13, efforts default
+Gradings: 4, PASS 2, REJECT 2, cost $0.51, efforts default
