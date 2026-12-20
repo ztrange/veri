@@ -15,6 +15,7 @@ NOT_CODE_NAMES = frozenset(("GRADED",))
 GO_PACKAGE = re.compile(rb"^package\s+(\w+)", re.M)
 GO_DECLARED = re.compile(rb"^(?:func\s+(?:\([^)]*\)\s*)?|(?:type|var|const)\s+)(\w+)", re.M)
 GO_GROUP = re.compile(rb"^(?:type|var|const)\s*\((.*?)^\)", re.M | re.S)
+GO_MODULE = re.compile(rb"^module\s+(\S+)", re.M)
 GO_GROUPED = re.compile(rb"^[ \t]+(\w+)", re.M)
 
 
@@ -82,12 +83,51 @@ def package_called(path, sources, base):
                                               if package_of(t) == package]))
 
 
+def import_path(path):
+    """The import path of the directory of Go file <path>: the module path of the nearest `go.mod` plus the
+    directory, or None without a `go.mod` declaring a module."""
+    directory = os.path.dirname(path)
+    while True:
+        try:
+            with open(os.path.join(directory, "go.mod"), "rb") as handle:
+                found = GO_MODULE.search(handle.read())
+        except OSError:
+            found = None
+        if found:
+            rest = os.path.relpath(os.path.dirname(path), directory or ".")
+            return found.group(1).decode() + ("" if rest == "." else "/" + rest)
+        if not directory:
+            return None
+        directory = os.path.dirname(directory)
+
+
+def imported_called(path, sources):
+    """Whether <path> is a `.go` file some other `.go` file among <sources> imports by its directory's import path
+    and names, through that import, an exported identifier <path> declares."""
+    if not path.endswith(".go"):
+        return False
+    text = dict(stem_walk.texts([path])).get(path, b"")
+    target = import_path(path)
+    package = package_of(text)
+    exported = [n for n in declared(text) if n[:1].isupper()]
+    if target is None or package is None or not exported:
+        return False
+    quoted = re.compile(rb'(?:(?<!\w)(?!import\b)(\w+)\s+)?"' + re.escape(target.replace("-", "_").encode()) + rb'"')
+    names = b"|".join(re.escape(n.encode()) for n in exported)
+    for _, body in stem_walk.texts([s for s in sources if s.endswith(".go") and s != path]):
+        for imported in quoted.finditer(body):
+            alias = imported.group(1) or package
+            if re.search(rb"(?<!\w)" + re.escape(alias) + rb"\.(?:" + names + rb")(?!\w)", body):
+                return True
+    return False
+
+
 def unnamed(paths, base):
     """The paths among <paths> whose stem no other non-test file git does not ignore holds as a whole word, and no
     Go file of their package already in <base> references by a symbol they declare."""
     sources = [p for p in stem_walk.tree_files() if not case_reader.is_test_path(p)]
     return [p for p in paths if not stem_walk.naming(stem_walk.stem(p), [s for s in sources if s != p])
-            and not package_called(p, sources, base)]
+            and not package_called(p, sources, base) and not imported_called(p, sources)]
 
 
 def work_tree():

@@ -252,3 +252,11 @@ def test_issue_5207_a_skills_graded_file_beside_an_unnamed_code_file_prints_only
     range_git(fake_processes, [".claude/skills/x/GRADED", "x.py"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (unwired.main(["base"]),) + tuple(capsys.readouterr()) == (1, "x.py\n", "")
+
+
+def test_issue_5914_a_go_file_whose_exported_function_a_file_of_another_package_calls_through_its_import_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
+            "a/b.go": "package a\n\nfunc F() {}\n",
+            "main.go": "package main\n\nimport \"example.com/m/a\"\n\nfunc main() { a.F() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["a/b.go"]) == (0, "", "")
