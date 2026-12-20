@@ -174,6 +174,8 @@ REJECT a plan holding a step whose text names more than one observable outcome: 
 
 REJECT a plan in which a `⟦skill-edit⟧` step precedes a step that builds behaviour (what a script, a leaf or a run does) that a row of that step's unit states in the issue's `## Requirements`: the prose would describe behaviour not yet built, and it is graded against rows the code does not yet meet. Your reason names the skill-edit step and the later step it must follow. No other check makes a skill-edit-first order acceptable: a plan, or your own reading, that calls the order forced by another check (the report-reader-keys audit wanting a key declared before its reader exists, say) is still the REJECT, and your reason names the code-first order instead; for that audit, the code steps list the key in `OWED` in `test_report_reader_keys.py`, and the skill-edit step that follows them removes it.
 
+REJECT a plan holding two or more unchecked `⟦skill-edit⟧` steps that name the same unit, whatever criterion each carries: one step per unit carries all of that unit's criteria and rows. Your reason names the steps and the unit.
+
 {{REFACTOR_PLAN}}
 
 {{LEGACY_PLAN}}
