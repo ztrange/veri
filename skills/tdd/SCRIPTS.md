@@ -276,11 +276,12 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `next-unchecked.sh` hands the loop and the tick wrappers match on. **Exit 0** when it
   printed one; **exit 3** with empty stdout when no step carries the mark — every green step
   has been tidied, so a resume has no refactor loop to re-enter.
-- `$S/ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file> | reopen <ledger-file> <needle> <change>` — called by the conductor at each ledger
+- `$S/ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha <n> | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file> | reopen <ledger-file> <needle> <change>` — called by the conductor at each ledger
   commit: compares the ledger with the plan commit's. The plan commit, `<plan-sha>`, is the newest
-  `plan: scope` or `plan: rewrite` commit, so after a verify-plan REJECT the rewrite is the
-  baseline: `git log --format='%H %s' | $S/ledger-growth.sh plan-sha` prints its sha (**exit 2**
-  when the log holds none). Each step line the plan did not hold must match, by equal step text, a
+  `plan: scope` or `plan: rewrite` commit naming `#<n>`, skipping other issues' plan commits, so
+  after a verify-plan REJECT the rewrite is the baseline:
+  `git log --format='%H %s' | $S/ledger-growth.sh plan-sha <n>` prints its sha (**exit 2** when
+  the log holds none naming `#<n>`). Each step line the plan did not hold must match, by equal step text, a
   record `add-ledger-step.sh` wrote: a line of the tracked `.tdd/issue-<n>-added.md` beside the
   ledger (committed with it, so it survives a resume in a fresh worktree) or a `step-added` event
   of actor `add-ledger-step` in `events.jsonl`; and it must carry `⟦added⟧` unless it is a
