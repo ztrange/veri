@@ -54,3 +54,20 @@ def test_issue_5938_phased_base_refuses_a_step_with_no_phases_mark(tmp_path):
 
     assert ran.returncode == 2
     assert len(ran.stderr.strip().splitlines()) == 1 and "phased-base" in ran.stderr
+
+
+@pytest.mark.process("replan.sh phased-base run on a ledger committed in a scratch git repository")
+def test_issue_5938_phased_base_refuses_a_step_absent_from_the_ledger(tmp_path):
+    env = {**os.environ, **IDENT}
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    ledger.write_text("# Plan for #42\n\n- [ ] a gear turns ⟦phases: expand, migrate⟧ ⟦criterion 1⟧\n")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, env=env)
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True, env=env)
+    subprocess.run(["git", "commit", "-q", "-m", "plan"], cwd=tmp_path, check=True, env=env)
+
+    ran = subprocess.run([str(SCRIPTS / "replan.sh"), "phased-base", "42", STEP], cwd=tmp_path,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    assert ran.returncode == 2
+    assert len(ran.stderr.strip().splitlines()) == 1 and "phased-base" in ran.stderr
