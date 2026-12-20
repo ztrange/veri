@@ -26,7 +26,7 @@ def phased_base(n, step):
             if line.startswith("- [ ] " + step) and not re.search(r" ⟂ \S+ done", line):
                 print(sha)
                 return 0
-    return 2
+    return entry.refuse(usage=USAGE)
 
 
 def main(argv):
