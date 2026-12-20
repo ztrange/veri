@@ -115,14 +115,14 @@ def test_2130_an_added_line_recorded_in_the_tracked_added_file_still_exits_0_wit
 
 def test_2130_plan_sha_prints_the_newest_plan_scope_or_rewrite_commit_and_exits_2_when_there_is_none(run_cli, ledger_growth):
     log = (
-        f"{'e' * 40} plan: replace step 2\n"
-        f"{'d' * 40} plan: split step 1\n"
-        f"{'c' * 40} plan: rewrite after verify-plan REJECT\n"
-        f"{'b' * 40} plan: scope #42\n"
+        f"{'e' * 40} plan: replace #42 step 2 (#42)\n"
+        f"{'d' * 40} plan: split #42 step 1 (#42)\n"
+        f"{'c' * 40} plan: rewrite #42 after verify-plan REJECT (#42)\n"
+        f"{'b' * 40} plan: scope #42 into 2 steps (#42)\n"
         f"{'a' * 40} chore: unrelated\n"
     )
-    newest = run_cli(ledger_growth, ["plan-sha"], stdin=log)
-    none = run_cli(ledger_growth, ["plan-sha"], stdin=f"{'a' * 40} plan: split step 1\n")
+    newest = run_cli(ledger_growth, ["plan-sha", "42"], stdin=log)
+    none = run_cli(ledger_growth, ["plan-sha", "42"], stdin=f"{'a' * 40} plan: scope #7 into 3 steps (#7)\n")
     assert (newest, none[0]) == ((0, "c" * 40 + "\n", ""), 2)
 
 
