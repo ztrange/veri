@@ -67,7 +67,7 @@ def run(n):
         text = f.read()
     carried_rebase(n, wt, settled, preflight, text)
     no_pending_refactor(wt, text)
-    if not os.path.exists(os.path.join(wt, added(n))) and grown(wt, ledger):
+    if not os.path.exists(os.path.join(wt, added(n))) and grown(wt, ledger, n):
         record_existing(n, wt, ledger)
     unserved(n, wt, text)
     step = fused.checked("3", fused.script("next-unchecked.sh"), cwd=wt, stdin=text, ok=(0, 3)).strip()
@@ -250,11 +250,11 @@ def added(n):
     return os.path.relpath(run_dir.issue_file(".", n, "-added.md"))
 
 
-def grown(wt, ledger):
+def grown(wt, ledger, n):
     """Whether the ledger holds step lines its newest plan commit did not."""
     import ledger as ledger_module
     log = quiet("1", "log", "-E", "--grep=^plan: (scope|rewrite)", "--format=%H %s", wt=wt)
-    sha = fused.checked("1", fused.script("ledger-growth.sh"), "plan-sha", cwd=wt, stdin=log).strip()
+    sha = fused.checked("1", fused.script("ledger-growth.sh"), "plan-sha", str(n), cwd=wt, stdin=log).strip()
 
     def texts(text):
         return [ledger_module.body(step.text) for step in ledger_module.ledger_steps(text)]
