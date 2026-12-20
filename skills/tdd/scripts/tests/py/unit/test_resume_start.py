@@ -522,6 +522,17 @@ def test_5945_verify_rebase_carries_the_last_done_step_while_the_rebase_prompts_
         "one ⟦criterion 1⟧", True, 0)
 
 
+def test_5945_verify_rebase_carries_no_step_when_no_step_is_done_while_the_rebase_prompts_keep_the_current_one(resume):
+    _carry(resume)
+    fake = Rebase({("ledger-steps.sh", "last-done"): (3, ""),
+                   ("ledger-steps.sh", "current-or-last-done"): (0, "two ⟦criterion 2⟧\n")})
+    code, out, err, fake = resume(fake=fake)
+
+    verify = next(c[1] for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-rebase")
+    prompt = fake.call("build-develop-prompt.sh", "rebase")[1]
+    assert ("--step" in verify, "two ⟦criterion 2⟧" in prompt, code) == (False, True, 0)
+
+
 @pytest.mark.parametrize("answers, waits", [
     ({("extract-result.sh", None): (0, "REBASE: FAILED\n")}, {}),
     ({}, {"develop-rebase": [1]}),
