@@ -84,3 +84,19 @@ def test_5935_edited_setup_line_runs_the_new_command_once_then_exits_3(tmp_path)
         third.returncode,
         (tmp_path / "setup-marker").read_text(),
     ) == (0, 3, "old\nnew\n")
+
+
+@pytest.mark.process("worktree-setup.sh called with a marker left empty by an older setup")
+def test_5935_empty_legacy_marker_runs_the_current_setup_line_once_then_exits_3(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("# notes\n\nveri: setup: `echo ran >> setup-marker`\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-5935-setup-done").write_text("")
+
+    second = run_shim(tmp_path, "5935")
+    third = run_shim(tmp_path, "5935")
+
+    assert (
+        second.returncode,
+        third.returncode,
+        (tmp_path / "setup-marker").read_text(),
+    ) == (0, 3, "ran\n")
