@@ -67,3 +67,20 @@ def test_2231_second_call_after_a_failed_setup_runs_the_command_again_and_exits_
         second.returncode,
         (tmp_path / "setup-marker").read_text(),
     ) == (1, True, 1, "ran\nran\n")
+
+
+@pytest.mark.process("worktree-setup.sh called after the CLAUDE.md setup line was edited")
+def test_5935_edited_setup_line_runs_the_new_command_once_then_exits_3(tmp_path):
+    claude = tmp_path / "CLAUDE.md"
+    claude.write_text("# notes\n\nveri: setup: `echo old >> setup-marker`\n")
+    run_shim(tmp_path, "5935")
+    claude.write_text("# notes\n\nveri: setup: `echo new >> setup-marker`\n")
+
+    second = run_shim(tmp_path, "5935")
+    third = run_shim(tmp_path, "5935")
+
+    assert (
+        second.returncode,
+        third.returncode,
+        (tmp_path / "setup-marker").read_text(),
+    ) == (0, 3, "old\nnew\n")
