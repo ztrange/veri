@@ -1,0 +1,4 @@
+# Plan for #5931 — verify-plan passes an interface-change step whose migrate a frozen test contradicts, so the run bails revise-impossible
+
+- [ ] PLAN-MARKS's phases section says that when the step's criterion needs the old interface's name gone from test files, the step lists contract-a after migrate, since migrate moves product callers only and leaves test files frozen, and contract-a removes the tests' routing to the old interface: skill-edit of `skills/tdd/PLAN-MARKS.md` ⟦skill-edit⟧ ⟦criterion 1⟧
+- [ ] verify-plan REJECTs a plan holding a phases step whose criterion needs a name gone from a range that holds a test file naming it at the base, when the step lists no contract-a or dual-stub phase after migrate, its reason naming the step and the test file: skill-edit of `skills/tdd/scripts/prompts/verify-plan.md` ⟦skill-edit⟧ ⟦criterion 2⟧
