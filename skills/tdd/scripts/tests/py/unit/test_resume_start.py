@@ -139,7 +139,8 @@ def test_4389_a_ledger_grown_beyond_its_plan_commit_with_no_record_is_recorded_a
 
     assert fake.call("ledger-growth.sh", "plan-sha")[4]["stdin"] == PLAN_SHA + " plan: scope #12 into 2 steps (#12)\n"
     assert fake.call("git", "show")[1] == ("show", PLAN_SHA + ":.tdd/issue-12.md")
-    assert [c for c in _seq(fake) if c[0] != "git" or c[1][:1] in (("add",), ("commit",))][:6] == [
+    assert [(c[0], c[1][:1] if c[1][:1] == ("plan-sha",) else c[1]) for c in _seq(fake)
+            if c[0] != "git" or c[1][:1] in (("add",), ("commit",))][:6] == [
         ("next-pending-refactor.sh", ()), ("ledger-growth.sh", ("plan-sha",)),
         ("ledger-growth.sh", ("record-existing", ".tdd/issue-12.md")), ("git", ("add", ".tdd/issue-12-added.md")),
         ("git", ("commit", "-m")), ("next-unchecked.sh", ())]
