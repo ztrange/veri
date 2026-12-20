@@ -65,6 +65,9 @@ Invoked as `/vdev [<lane>] [N] [--auto] [--resume <file>]`.
   root `CLAUDE.md`, in its `## Merging` section. In a repo lacking that section, a merge auto mode
   blocks is reported to the human once, naming the `## Merging` section to add, never asked again
   per run.
+- **A docs or spec pull request is merged at will** in the project repo, once its checks are
+  green and its review is OK: never with `--admin`, never past a red check. A finished run still
+  merges only through `vmerge`, once `run-finished.sh` exits 0.
 - **Force-pushing a run branch is granted** for the working branches this session's own runs
   created (a run's `tdd/<n>-<slug>` branch), only with `--force-with-lease=<branch>:<sha>` pinned
   to a sha it read and naming the destination ref; never the default branch, never a bare `--force`
@@ -387,7 +390,8 @@ page, never `gh issue view` and never the whole comment thread), the committed l
   join, rerun or judgment.
   Where a stack is named, the standing merge permission in the project repo (*Starting*) covers
   `$S/stack-land.sh` for the stack's slices, and a pull request based on the default branch
-  is still merged through `vmerge` as before; nothing else reaches the default branch: no other
+  is still merged through `vmerge` as before, and a docs or spec pull request is merged as
+  *Starting* says (checks green, review OK, never `--admin`, never past a red check); nothing else reaches the default branch: no other
   push, merge or rebase onto it. `--now` is run only when the human asks for it.
   You never rebase a live run's branch across a landing: the run carries itself at its own join,
   whose rebase onto the stack is the run's, so its branch keeps one writer.
