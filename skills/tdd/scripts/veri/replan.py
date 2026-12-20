@@ -1,11 +1,12 @@
 """replan.sh's check, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import re
-import subprocess
 import sys
 
 import entry
 import event_log
+import git
+import run_dir
 import tunables
 
 USAGE = "usage: replan.sh left <n> | phased-base <n> <STEP>"
@@ -14,12 +15,12 @@ USAGE = "usage: replan.sh left <n> | phased-base <n> <STEP>"
 def phased_base(n, step):
     if "⟦phases:" not in step:
         return entry.refuse(usage=USAGE)
-    path = f".tdd/issue-{n}.md"
-    log = subprocess.run(["git", "log", "--format=%H", "--", path], capture_output=True, text=True)
+    path = run_dir.ledger(".", n)
+    log = git.git("log", "--format=%H", "--", path, capture_output=True, text=True)
     if log.returncode != 0:
         return 2
     for sha in log.stdout.split():
-        shown = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True, text=True)
+        shown = git.git("show", f"{sha}:{path}", capture_output=True, text=True)
         if shown.returncode != 0:
             return 2
         for line in shown.stdout.splitlines():
