@@ -56,7 +56,7 @@ the run has bailed, so end it.
    `resume-start.sh` makes this record only when no refactor is pending, as its own commit; after its stop at 2
    with a refactor pending the record is still owed here, and the conductor runs `record-existing` after
    verify-refactor's PASS, immediately before sub-step 2's cleared-ledger commit, and stages it in that commit
-   (made earlier, the untracked file would make the Refactor loop's step-2 `git status --porcelain` check refuse the dirty tree).
+   (made earlier, the untracked file would make the Refactor loop's (`<base directory>/REFACTOR-LOOP.md`) step-2 `git status --porcelain` check refuse the dirty tree).
    A passed `⟦skill-edit⟧` step that a post-review change must redo is reopened with
    `$S/ledger-growth.sh reopen .tdd/issue-<n>.md <needle> <change>`, which records the step itself (exit 3: no ticked step matches; exit 2: ambiguous needle or not a `⟦skill-edit⟧` step).
 2. **Use the reset preflight already made, then ask for a pending refactor.** Whatever killed
@@ -96,7 +96,7 @@ the run has bailed, so end it.
    that would follow never happened. So `$touched`
    — that commit's `git diff --name-only`, through the same script the cycle loop calls —
    is the same bounds the interrupted loop had, and `$count` the transforms it already
-   committed. Run the **Refactor loop** (the cycle loop's sub-section) with `$touched` as
+   committed. Run the **Refactor loop** (`<base directory>/REFACTOR-LOOP.md`) with `$touched` as
    its bounds and **`VERI_REFACTOR_BUDGET=$left`** in the environment of every call that
    reads it — `refactor-budget.sh`, `build-develop-prompt.sh refactor` and
    `leaf-timeout.sh`. One leaf is handed the budget as a number and spends it, so the
@@ -110,7 +110,7 @@ the run has bailed, so end it.
    PASS clears the mark and commits the cleared ledger exactly as in the cycle loop; then
    come back here and ask sub-step 2 again.
    **Unless `refactor` is listed in `.tdd/issue-<n>-skip-verify`:** then no verify-refactor
-   launches, and the cycle loop's *Refactor loop* step 5 **Switched off** branch is taken
+   launches, and `<base directory>/REFACTOR-LOOP.md`'s *Refactor loop* step 5 **Switched off** branch is taken
    instead — the `verify-refactor-skipped reason=switched-off` event with `VERI_STEP` this
    step, `skipped` in `.tdd/verdict-refactor.exit`, the `SKIPPED (switched off)` comment
    (`$S/comment.sh <n> verify-refactor`), then the pending-mark clear and
