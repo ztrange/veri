@@ -70,3 +70,19 @@ def test_left_exits_3_with_the_step_budget_at_0_and_no_replanned_event_of_the_is
     monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
     code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
     assert code == 3
+
+
+def test_left_exits_3_when_the_issues_replans_reach_the_run_budget_though_the_current_step_has_none(run_cli, tmp_path, monkeypatch):
+    monkeypatch.delenv("VERI_REPLAN_STEP_BUDGET", raising=False)
+    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event": "replanned", "issue": 5604, "verdict": "pass"}\n'
+        '{"event": "replanned", "issue": 5604, "verdict": "reject"}\n'
+        '{"event": "step-done", "issue": 5604}\n'
+        '{"event": "replanned", "issue": 5604, "verdict": "pass"}\n'
+        '{"event": "replanned", "issue": 5604, "verdict": "reject"}\n'
+        '{"event": "step-done", "issue": 5604}\n'
+    )
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
+    assert code == 3
