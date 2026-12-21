@@ -6,3 +6,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the published session file has local paths, host names and account names redacted, as the run record does ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] When the push of the session record gets no answer within `VERI_GIT_NETWORK_TIMEOUT` seconds, the push is ended at that limit: the line stays in the local session file, the hook writes exactly one line to stderr and exits 0 ⟦added⟧ ⟦criterion 1⟧
