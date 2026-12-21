@@ -11,7 +11,9 @@ import time
 
 import entry
 import event
+import github_outage
 import redaction
+import run_dir
 from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
@@ -85,6 +87,8 @@ def append_line():
 
 
 def publish(payload, path):
+    if github_outage.git_operations_down(run_dir.main_tree_from_files(payload["cwd"])):
+        return
     name = f"{payload['session_id']}.jsonl"
 
     def git(*args, data=None):
