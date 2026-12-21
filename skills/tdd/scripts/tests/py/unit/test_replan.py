@@ -63,3 +63,10 @@ def test_left_exits_0_when_the_replans_before_the_last_step_done_do_not_count_to
     )
     code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
     assert code == 0
+
+
+def test_left_exits_3_with_the_step_budget_at_0_and_no_replanned_event_of_the_issue(run_cli, tmp_path, monkeypatch):
+    monkeypatch.setenv("VERI_REPLAN_STEP_BUDGET", "0")
+    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
+    assert code == 3
