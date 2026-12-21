@@ -10,7 +10,7 @@ import paths
 import tunables
 
 USAGE = "usage: surround-mutants.sh <report-file>… -- <command…>"
-MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
+MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$((?:\n(?![ \t\r]*$)(?![A-Z][A-Za-z_]*:).*)*)", re.MULTILINE)
 RESULTS = {0: "red", 1: "survived"}
 
 
@@ -22,7 +22,8 @@ def rows(text):
     """The (file, old, new) of every `MUTANT: <file> | <old> | <new>` line of a report's text; Malformed names the
     first line without three non-empty fields."""
     found = []
-    for line in MUTANT.findall(text):
+    for head, rest in MUTANT.findall(text):
+        line = (head + rest).replace("\r", "")
         fields = tuple(field.strip() for field in line.split(" | "))
         if len(fields) != 3 or not all(fields):
             raise Malformed(f"MUTANT: {line}")

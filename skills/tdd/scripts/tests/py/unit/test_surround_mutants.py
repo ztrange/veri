@@ -123,3 +123,11 @@ def test_main_refuses_a_veri_surround_mutants_that_is_not_a_whole_number_of_at_l
         (1, "src/parse.py | return tree | return None red\nsrc/parse.py | if strict: | if not strict: red\n"
             "src/parse.py | depth + 1 | depth red\nshort 3 of 5\n", 0, False, probes.calls)
         if value == "" else (2, "", 1, True, []))
+
+
+def test_rows_reads_a_mutant_row_continuing_onto_following_lines_as_one_row_with_old_and_new_joined_by_newlines_5929(
+        surround_mutants):
+    text = ("MUTANT: src/a.py | x = 1\ny = 2 | x = 2\ny = 3\n\n"
+            "MUTANT: src/b.py | z | w\nSUITE: GREEN — 1 passed\n")
+
+    assert surround_mutants.rows(text) == [("src/a.py", "x = 1\ny = 2", "x = 2\ny = 3"), ("src/b.py", "z", "w")]
