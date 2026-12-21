@@ -154,3 +154,31 @@ def test_5934_a_coverage_pr_adding_only_test_files_the_test_command_already_name
     code, out, err = run_cli(module, ["77"])
 
     assert (code, out, edits) == (0, "released #60\n", [])
+
+
+def test_5934_added_test_files_with_no_declared_one_test_file_command_exit_2_naming_them_writing_no_label_and_no_edit(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="Extract.\n\nTest command: make unit\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/characterization/a.test.ts", "status": "added"},
+             {"filename": "tests/characterization/b.test.ts", "status": "added"}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    assert code == 2
+    assert "tests/characterization/a.test.ts" in err and "tests/characterization/b.test.ts" in err
+    assert (out, writes, edits) == ("", [], [])
