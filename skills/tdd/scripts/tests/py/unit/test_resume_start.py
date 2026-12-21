@@ -533,6 +533,15 @@ def test_5945_verify_rebase_carries_no_step_when_no_step_is_done_while_the_rebas
     assert ("--step" in verify, "two ⟦criterion 2⟧" in prompt, code) == (False, True, 0)
 
 
+def test_5945_the_revise_rebase_prompt_build_after_a_verify_rebase_reject_carries_veri_issue(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase(waits={"verdict-rebase": [1, 0]}))
+
+    env = fake.call("build-develop-prompt.sh", "revise")[3]
+    assert str((env or {}).get("VERI_ISSUE")) == "12"
+    assert "revise-rebase" in fake.launched()
+
+
 @pytest.mark.parametrize("answers, waits", [
     ({("extract-result.sh", None): (0, "REBASE: FAILED\n")}, {}),
     ({}, {"develop-rebase": [1]}),

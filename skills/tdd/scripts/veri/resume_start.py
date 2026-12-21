@@ -148,7 +148,8 @@ def carried_rebase(n, wt, settled, preflight, text):
             state["rejected"] += 1
             prompt = ".tdd/revise-rebase.prompt"
             fused.checked("4", fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n, state["step"],
-                          settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt)
+                          settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt,
+                          env=tunables.with_values(VERI_ISSUE=n))
             _develop(n, wt, settled, state, "revise-rebase", prompt)
             continue
         else:
