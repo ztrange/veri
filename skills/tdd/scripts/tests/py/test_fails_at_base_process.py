@@ -202,3 +202,19 @@ def test_5845_a_one_file_run_exiting_1_that_names_the_case_still_exits_0(tmp_pat
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_5967_a_case_that_passes_only_through_the_runs_change_to_a_conftest_fails_at_base(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE,
+                                       "tests/conftest.py": "GUARD = False\n"})
+    commit_all(repo, "run", **{"tests/conftest.py": "GUARD = True\n",
+                               "tests/test_guard.py": "import conftest\nassert conftest.GUARD\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_guard.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
