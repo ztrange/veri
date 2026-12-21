@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5968
 
-Wall time for the issue: 2199 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 587 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 12 of 13 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Steps done: 14 of 14 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/5975.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $15.69 over 366 turns, in 11 sessions, on opus (estimate).
+Conductor own spending: $17.28 over 404 turns, in 12 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60893 tokens, largest 107112 tokens
 Conductor context: first turn 60893 tokens, largest 72330 tokens
@@ -18,7 +18,8 @@ Conductor context: first turn 60893 tokens, largest 112948 tokens
 Conductor context: first turn 60894 tokens, largest 108491 tokens
 Conductor context: first turn 60894 tokens, largest 127548 tokens
 Conductor context: first turn 60894 tokens, largest 159282 tokens
-Conductor context: first turn 60894 tokens, largest 160791 tokens
+Conductor context: first turn 60894 tokens, largest 162129 tokens
+Conductor context: first turn 60894 tokens, largest 114324 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -321,76 +322,110 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 294 | $0.06 | 157925 |
 | 295 | $0.05 | 158993 |
 | 296 | $0.04 | 159282 |
-| 297 | $0.01 | 60894 |
-| 298 | $0.01 | 61169 |
-| 299 | $0.02 | 62575 |
-| 300 | $0.04 | 65665 |
+| 297 | $0.02 | 60894 |
+| 298 | $0.02 | 61169 |
+| 299 | $0.03 | 62575 |
+| 300 | $0.05 | 65665 |
 | 301 | $0.04 | 68929 |
-| 302 | $0.02 | 69577 |
-| 303 | $0.02 | 69887 |
+| 302 | $0.03 | 69577 |
+| 303 | $0.03 | 69887 |
 | 304 | $0.02 | 70264 |
-| 305 | $0.04 | 73274 |
+| 305 | $0.05 | 73274 |
 | 306 | $0.04 | 76465 |
-| 307 | $0.06 | 81588 |
+| 307 | $0.07 | 81588 |
 | 308 | $0.03 | 83234 |
-| 309 | $0.04 | 86176 |
-| 310 | $0.02 | 86770 |
-| 311 | $0.02 | 87045 |
-| 312 | $0.02 | 87704 |
-| 313 | $0.07 | 94506 |
-| 314 | $0.04 | 97524 |
-| 315 | $0.02 | 98144 |
-| 316 | $0.02 | 98500 |
-| 317 | $0.02 | 98715 |
-| 318 | $0.03 | 100027 |
-| 319 | $0.02 | 100390 |
-| 320 | $0.04 | 102964 |
-| 321 | $0.03 | 104386 |
+| 309 | $0.05 | 86176 |
+| 310 | $0.03 | 86770 |
+| 311 | $0.03 | 87045 |
+| 312 | $0.03 | 87704 |
+| 313 | $0.08 | 94506 |
+| 314 | $0.05 | 97524 |
+| 315 | $0.03 | 98144 |
+| 316 | $0.03 | 98500 |
+| 317 | $0.03 | 98715 |
+| 318 | $0.04 | 100027 |
+| 319 | $0.03 | 100390 |
+| 320 | $0.05 | 102964 |
+| 321 | $0.04 | 104386 |
 | 322 | $0.03 | 105045 |
 | 323 | $0.04 | 106825 |
-| 324 | $0.03 | 107343 |
-| 325 | $0.02 | 107619 |
+| 324 | $0.04 | 107343 |
+| 325 | $0.03 | 107619 |
 | 326 | $0.03 | 108094 |
-| 327 | $0.03 | 108763 |
-| 328 | $0.05 | 112548 |
+| 327 | $0.04 | 108763 |
+| 328 | $0.06 | 112548 |
 | 329 | $0.03 | 112938 |
 | 330 | $0.03 | 113456 |
-| 331 | $0.06 | 117724 |
-| 332 | $0.04 | 119888 |
+| 331 | $0.07 | 117724 |
+| 332 | $0.05 | 119888 |
 | 333 | $0.03 | 120375 |
-| 334 | $0.03 | 121699 |
-| 335 | $0.03 | 122364 |
-| 336 | $0.03 | 123271 |
-| 337 | $0.03 | 123876 |
-| 338 | $0.06 | 128427 |
-| 339 | $0.03 | 129136 |
+| 334 | $0.04 | 121699 |
+| 335 | $0.04 | 122364 |
+| 336 | $0.04 | 123271 |
+| 337 | $0.04 | 123876 |
+| 338 | $0.07 | 128427 |
+| 339 | $0.04 | 129136 |
 | 340 | $0.03 | 129426 |
-| 341 | $0.04 | 131248 |
+| 341 | $0.05 | 131248 |
 | 342 | $0.04 | 132465 |
-| 343 | $0.04 | 133669 |
+| 343 | $0.05 | 133669 |
 | 344 | $0.03 | 133985 |
-| 345 | $0.03 | 134273 |
-| 346 | $0.03 | 134830 |
+| 345 | $0.04 | 134273 |
+| 346 | $0.04 | 134830 |
 | 347 | $0.04 | 136182 |
-| 348 | $0.04 | 137752 |
-| 349 | $0.04 | 138978 |
+| 348 | $0.05 | 137752 |
+| 349 | $0.05 | 138978 |
 | 350 | $0.04 | 140096 |
-| 351 | $0.03 | 140739 |
-| 352 | $0.05 | 142859 |
-| 353 | $0.03 | 143471 |
+| 351 | $0.04 | 140739 |
+| 352 | $0.06 | 142859 |
+| 353 | $0.04 | 143471 |
 | 354 | $0.04 | 144565 |
-| 355 | $0.03 | 145049 |
-| 356 | $0.03 | 145450 |
-| 357 | $0.05 | 148002 |
-| 358 | $0.03 | 148524 |
-| 359 | $0.04 | 149961 |
-| 360 | $0.04 | 151231 |
-| 361 | $0.05 | 154265 |
+| 355 | $0.04 | 145049 |
+| 356 | $0.04 | 145450 |
+| 357 | $0.06 | 148002 |
+| 358 | $0.04 | 148524 |
+| 359 | $0.05 | 149961 |
+| 360 | $0.05 | 151231 |
+| 361 | $0.06 | 154265 |
 | 362 | $0.04 | 154821 |
-| 363 | $0.04 | 155550 |
+| 363 | $0.05 | 155550 |
 | 364 | $0.06 | 158547 |
 | 365 | $0.04 | 159291 |
-| 366 | $0.04 | 160791 |
+| 366 | $0.06 | 160791 |
+| 367 | $0.05 | 162129 |
+| 368 | $0.01 | 60894 |
+| 369 | $0.02 | 62131 |
+| 370 | $0.01 | 62361 |
+| 371 | $0.02 | 63532 |
+| 372 | $0.02 | 64290 |
+| 373 | $0.02 | 65024 |
+| 374 | $0.10 | 76477 |
+| 375 | $0.02 | 77233 |
+| 376 | $0.03 | 78505 |
+| 377 | $0.06 | 84118 |
+| 378 | $0.03 | 85478 |
+| 379 | $0.02 | 86193 |
+| 380 | $0.02 | 86921 |
+| 381 | $0.02 | 87377 |
+| 382 | $0.03 | 88464 |
+| 383 | $0.03 | 89453 |
+| 384 | $0.03 | 91512 |
+| 385 | $0.05 | 95180 |
+| 386 | $0.03 | 96161 |
+| 387 | $0.02 | 96783 |
+| 388 | $0.02 | 96948 |
+| 389 | $0.03 | 97749 |
+| 390 | $0.02 | 98286 |
+| 391 | $0.03 | 99086 |
+| 392 | $0.02 | 99585 |
+| 393 | $0.05 | 103280 |
+| 394 | $0.03 | 104606 |
+| 395 | $0.04 | 106982 |
+| 396 | $0.03 | 108036 |
+| 397 | $0.02 | 108331 |
+| 398 | $0.03 | 109353 |
+| 399 | $0.06 | 113980 |
+| 400 | $0.03 | 114324 |
 
 #### Conductor comments, by family
 
@@ -415,17 +450,19 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 333 | 14.34 |
-| preflight | 7 | 0.15 |
+| between | 365 | 15.85 |
+| preflight | 8 | 0.17 |
 | plan | 16 | 0.83 |
 | push | 2 | 0.09 |
 | refactor-loop | 1 | 0.03 |
 | develop-green | 1 | 0.04 |
 | revise-green | 2 | 0.07 |
 | verify-green | 1 | 0.03 |
-| grade-prose | 1 | 0.03 |
-| verify-pin | 1 | 0.03 |
-| rebase | 1 | 0.05 |
+| grade-prose | 1 | 0.04 |
+| verify-pin | 1 | 0.04 |
+| rebase | 1 | 0.06 |
+| untimed | 4 | 0.00 |
+| develop-test-quality | 1 | 0.02 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -433,18 +470,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 13 | 0 | 0 | 0 | 70 | 44 | 13 | 26 | 6307 | 16932 | 29591 | 0.14 |
+| contradiction | 14 | 0 | 0 | 0 | 73 | 45 | 14 | 28 | 6502 | 17581 | 32763 | 0.15 |
 | plan | 7 | 6 | 1 | 0 | 119 | 107 | 18 | 36 | 13884 | 603037 | 352675 | 1.08 |
 | skill-edit | 11 | 0 | 0 | 0 | 106 | 82 | 44 | 82 | 10670 | 1917260 | 442573 | 1.41 |
 | trace-rows | 4 | 0 | 0 | 0 | 69 | 61 | 18 | 30 | 9469 | 373548 | 69443 | 0.31 |
 | prose | 18 | 0 | 0 | 0 | 247 | 210 | 18 | 36 | 36383 | 55774 | 174827 | 0.81 |
-| diff | 6 | 3 | 0 | 0 | 575 | 164 | 72 | 120 | 23780 | 2760393 | 252980 | 1.15 |
+| diff | 8 | 4 | 0 | 0 | 693 | 176 | 80 | 136 | 25369 | 2969187 | 308301 | 1.32 |
 | red | 11 | 4 | 1 | 0 | 568 | 258 | 87 | 156 | 31317 | 3002082 | 429391 | 2.29 |
 | green | 9 | 3 | 1 | 0 | 1282 | 207 | 83 | 154 | 26625 | 2742098 | 359748 | 1.76 |
 | red-contradicted | 1 | 0 | 0 | 0 | 26 | 14 | 5 | 10 | 2064 | 151756 | 32522 | 0.12 |
 | refactor | 4 | 1 | 0 | 0 | 69 | 16 | 12 | 22 | 2031 | 271391 | 130818 | 0.37 |
 | pin | 1 | 1 | 0 | 0 | 8 | 3 | 2 | 4 | 428 | 38783 | 27723 | 0.08 |
-| test-quality | 1 | 0 | 0 | 0 | 13 | 10 | 3 | 6 | 1154 | 77676 | 33358 | 0.10 |
+| test-quality | 2 | 0 | 0 | 0 | 26 | 20 | 7 | 14 | 2396 | 188736 | 74114 | 0.23 |
+| branch | 1 | 1 | 0 | 0 | 158 | 14 | 7 | 14 | 1805 | 206589 | 29652 | 0.11 |
 
 #### REJECT outcomes
 
@@ -458,8 +496,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 25 | 18 | 3 | 0 | 1553 | 309 | 104 | 198 | 41227 | 2813240 | 922114 | 3.00 |
-| developer | claude-sonnet-5-5 | 14 | 0 | 0 | 0 | 713 | 263 | 119 | 194 | 38753 | 3914418 | 510200 | 2.05 |
+| verifier | claude-sonnet-5-5 | 27 | 20 | 3 | 0 | 1772 | 329 | 115 | 220 | 43692 | 3124892 | 979476 | 3.20 |
+| developer | claude-sonnet-5-5 | 16 | 0 | 0 | 0 | 783 | 279 | 127 | 210 | 40924 | 4129209 | 578567 | 2.27 |
 | developer | claude-opus-5-5 | 5 | 0 | 0 | 0 | 463 | 268 | 77 | 146 | 30772 | 3293106 | 256344 | 2.20 |
 
 #### Revise-green, by model
@@ -484,6 +522,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | refactor | 0 | 0.00 | 5 | 0.10 |
 | pin | 0 | 0.00 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -496,7 +535,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the full-suite failure: skills/tdd/SKILL.md#Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once); skills/tdd/scripts/tests/py/test_bash_version_guard_process.py; skills/tdd/scripts/tests/py/test_stack_culprit_process.py ⟦suite-repair⟧ ⟦criterion 1⟧ | 8 | 1 | 2 | 0 | 0 | 0 | 307 | 95 | 182 | 35740 | 3795855 | 383639 | 2.62 | unknown | red 2/2, green 1/2 | unknown | unknown |  |  | full |
 | fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_leaf_launch.py — its 431-guard cases plant a single-quoted step line on the SKILL.md line carrying `"$touched" < `, a fragment that moved with the Refactor loop section to REFACTOR-LOOP.md, so the cases find no carrier in SKILL.md; test-only, no production change ⟦suite-repair⟧ ⟦criterion 3⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 77 | 32 | 58 | 10612 | 860182 | 242954 | 0.80 | 1120 | unknown | 1/5 | nothing-structural |  |  | full |
 | `skills/tdd/SKILL.md` stays under a ceiling of 108,000 bytes, pinned by one new small case `test_skill_md_stays_under_its_108000_byte_ceiling_058` in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` asserting `SKILL.stat().st_size < SKILL_CEILING_058` with a module constant `SKILL_CEILING_058 = 108_000`, no production change; the step's green deletes the replaced case and the `SKILL_CEILING_3174` constant only it reads: replaces 'test_skill_md_is_at_least_30000_bytes_smaller_than_before_draft_pr_moved_3174' in skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦replaces-case⟧ ⟦criterion 4⟧ | 4 | 2 | 0 | 0 | 0 | 0 | 28 | 16 | 28 | 3788 | 364315 | 123734 | 0.38 | unknown | unknown | 0/5 | nothing-left |  |  | already-satisfied |
-| The SKILL.md ceiling case goes red when the ceiling is set below the file's size, probe `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` `SKILL_CEILING_058 = 108_000` → `SKILL_CEILING_058 = 1_000` on `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py::test_skill_md_stays_under_its_108000_byte_ceiling_058` ⟦go-red⟧ ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 6 | 1154 | 77676 | 33358 | 0.10 | unknown | unknown | unknown | unknown |  |  | full |
+| The SKILL.md ceiling case goes red when the ceiling is set below the file's size, probe `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` `SKILL_CEILING_058 = 108_000` → `SKILL_CEILING_058 = 1_000` on `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py::test_skill_md_stays_under_its_108000_byte_ceiling_058` ⟦go-red⟧ ⟦criterion 4⟧ | 2 | 0 | 0 | 0 | 0 | 0 | 20 | 7 | 14 | 2396 | 188736 | 74114 | 0.23 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_run_step.py::test_4343_hand_repeated_stops_before_each_named_stage_without_calling_it_exit_1: its step-close row expects next= built from REFACTOR, which is read from veri.run_step.REFACTOR in the code under test, so a wrong constant still passes; make that row expect the literal REFACTOR-LOOP.md; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 12 | 8 | 16 | 1589 | 208794 | 55321 | 0.18 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -534,11 +574,11 @@ Stopped: nothing-structural
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 11 | 7 | 3 | 1 | 0 | 0 | 2293 |
-| baseline | 12 | 7 | 7 | 0 | 0 | 0 | 1122 |
+| preflight | 12 | 8 | 3 | 1 | 0 | 0 | 2522 |
+| baseline | 13 | 8 | 7 | 0 | 0 | 0 | 1175 |
 | plan | 2 | 1 | 0 | 1 | 0 | 0 | 133 |
-| push | 31 | 31 | 0 | 0 | 0 | 0 | 41 |
-| rebase | 12 | 3 | 0 | 6 | 3 | 0 | 16 |
+| push | 34 | 34 | 0 | 0 | 0 | 0 | 44 |
+| rebase | 14 | 3 | 0 | 6 | 5 | 0 | 17 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 143 |
 
@@ -546,7 +586,7 @@ Stopped: nothing-structural
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 671 | 1280 | 285989 | 40397829 | 2981439 | 25.30 (estimate) |
+| total | 766 | 1462 | 317888 | 49047456 | 3211575 | 27.30 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -563,10 +603,10 @@ Green rejects by check: 4 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 31 | 204418 | 72706 | 62 |
-| verifier | claude-sonnet-5-5 | 25 | 763522 | 125715 | 50 |
+| grader | claude-sonnet-5-5 | 32 | 207590 | 73355 | 64 |
+| verifier | claude-sonnet-5-5 | 27 | 815394 | 137689 | 54 |
 | author | claude-sonnet-5-5 | 11 | 418172 | 176029 | 22 |
-| developer | claude-sonnet-5-5 | 16 | 454552 | 87753 | 32 |
+| developer | claude-sonnet-5-5 | 18 | 513558 | 93740 | 36 |
 | developer | claude-opus-5-5 | 3 | 94935 | 5938 | 6 |
 
 Gradings: 12, PASS 9, REJECT 3, cost $0.68, efforts default
