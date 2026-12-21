@@ -430,3 +430,14 @@ def test_5345_the_retired_missing_reroute_budget_is_no_tunable_and_no_row_of_the
     assert "VERI_MISSING_REROUTE_BUDGET" not in tunables.TUNABLES
     assert "| `VERI_MISSING_REROUTE_BUDGET` |" not in table
 
+
+
+def test_5948_replan_step_budget_unset_reads_2_and_its_entry_states_no_refusal_and_the_readme_table_has_its_row(
+        monkeypatch):
+    tunables = importlib.import_module("veri.tunables")
+    monkeypatch.delenv("VERI_REPLAN_STEP_BUDGET", raising=False)
+    readme = (Path(tunables.__file__).parent / "README.md").read_text()
+    table = readme.split("\n## tunables\n", 1)[1].split("\n## ", 1)[0]
+
+    assert (tunables.get("VERI_REPLAN_STEP_BUDGET"), tunables.TUNABLES["VERI_REPLAN_STEP_BUDGET"].refusal,
+            "| `VERI_REPLAN_STEP_BUDGET` | `2` |" in table) == ("2", None, True)
