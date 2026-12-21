@@ -333,11 +333,6 @@
 | CY431 | Where the section describes `wrong-test-route.sh`'s `fixture <path> <name>` answer, it says a helper the `WRONG_TEST` text cites as the correct pattern to follow is not taken as the defective fixture, and that a `⟦fixture-repair⟧` step's own `WRONG_TEST` never gets a `fixture` answer. | Run #4992 bailed after the route took the cited correct helper as the defect and then answered `fixture` again from the inserted fixture-repair step, a loop only the growth cap ended. |
 | CY434 | In the Green "PASS — check off the ledger step" item, on a step marked `⟦graded-twin: <unit>⟧` whose graded-units check printed its named unit, the conductor grades that unit with `$S/grade-prose.sh <requirements-file> <unit>` before `tick-ledger.sh` and commits the `GRADED` line it writes in the step's one tick commit; a REJECT goes round the revise loop as a verify-green REJECT of the step, and a grader exit 2 bails with cause `no-verdict`, ticking nothing. | The unit is signed where it changed, so `prose-owed.sh` stays green for every later step and at Done with no skip that could hide a regrade that never ran (#5308). |
 
-## skills/tdd/SKILL.md#Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)
-
-| ID | Requirement | Why |
-|---|---|---|
-
 ## skills/tdd/SKILL.md#A `⟦diff-checked⟧` step — develop-diff, then verify-diff (blind)
 
 | ID | Requirement | Why |
