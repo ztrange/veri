@@ -26,7 +26,7 @@ LEDGER = run_dir.ledger("", "%s")
 RED = "SKILL.md#Red — one failing test (developer leaf), then verify-red (blind)"
 GREEN = "SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
 REVISE = "REVISE.md#Revising on a REJECT"
-REFACTOR = "SKILL.md#Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)"
+REFACTOR = "REFACTOR-LOOP.md"
 DIFF = "DIFF-CHECKED.md#A `⟦diff-checked⟧` step — develop-diff, then verify-diff (blind)"
 GO_RED = "GO-RED.md#A `⟦go-red⟧` step — a mutation probe on its named case"
 # A refactor-kind run's procedure: the whole file, which has no heading of its own (#4621).
