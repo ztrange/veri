@@ -282,8 +282,6 @@ def planted_skill(tmp_path, text):
 def step_line_planted_single_quoted(tmp_path):
     text = launch_doc(SKILL)
     step_line = carrier_of(text, STEP_ANCHOR)
-    for name in ("SCRIPTS.md",):
-        (tmp_path / name).write_text(SKILL.with_name(name).read_text())
     for name in ("REVISE.md", "REFACTOR-LOOP.md"):
         (tmp_path / name).write_text("")
     return step_line, planted_skill(tmp_path, plant_in_line(text, step_line, DOUBLE_QUOTED_STEP, SINGLE_QUOTED_STEP))
