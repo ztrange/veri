@@ -66,7 +66,7 @@ def test_4343_a_cycle_step_runs_the_four_stages_in_order_and_ends_on_step_closes
 
 RED = "SKILL.md#Red — one failing test (developer leaf), then verify-red (blind)"
 GREEN = "SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
-REFACTOR = "SKILL.md#Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)"
+REFACTOR = importlib.import_module("veri.run_step").REFACTOR
 
 
 @pytest.mark.parametrize("code, next_", [(1, GREEN), (2, GREEN), (3, "run-step.sh 12")])
