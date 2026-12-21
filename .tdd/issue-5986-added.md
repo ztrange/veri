@@ -1,0 +1,1 @@
+- [ ] In a real git clone with no `origin` remote, an appended line is pushed nowhere: the line is appended locally, the hook writes nothing to stderr and exits 0 (a medium case with real git, in `test_session_cost_process.py`) ⟦passes-at-base⟧ ⟦criterion 1⟧
