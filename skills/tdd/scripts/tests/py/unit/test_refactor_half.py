@@ -622,8 +622,8 @@ NAMED_ELSEWHERE = {
 def test_4028_every_inner_call_in_the_ordered_list_is_a_script_the_refactor_loop_section_names():
     from pathlib import Path
     refactor_half = importlib.import_module("veri.refactor_half")
-    skill = (Path(refactor_half.__file__).resolve().parents[2] / "SKILL.md").read_text()
-    section = skill[skill.index("#### Refactor loop — one leaf"):skill.index("#### A `⟦diff-checked⟧` step")]
+    skill = (Path(refactor_half.__file__).resolve().parents[2] / "REFACTOR-LOOP.md").read_text()
+    section = skill[skill.index("## Refactor loop — one leaf"):]
 
     assert [name for name in refactor_half.CALLS if "$S/" + name not in section and name not in NAMED_ELSEWHERE] == []
 

@@ -33,7 +33,7 @@ def test_skill_md_computes_the_refactor_touched_files_list_through_refactor_touc
     expected = ["lib/alpha.test.sh", "src/zeta.sh"]
     green = git(repo, "rev-parse", "HEAD").strip()
 
-    lines = [line.strip() for line in (SKILL.read_text() + SKILL.with_name('RESUME.md').read_text()).splitlines() if re.match(r'^\s*touched="\$\(', line)]
+    lines = [line.strip() for line in (SKILL.with_name('REFACTOR-LOOP.md').read_text() + SKILL.with_name('RESUME.md').read_text()).splitlines() if re.match(r'^\s*touched="\$\(', line)]
 
     problems = []
     if len(lines) != 2:
