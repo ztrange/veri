@@ -23,6 +23,7 @@ CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VE
 # the events that end a phase, after which the issue's metrics file is rewritten (PRD 035.2, D5), as it is after a
 # conductor's `usage` line
 METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
+DOT_GIT = ".git"
 
 
 def run_program(path):
@@ -46,7 +47,7 @@ def run_clock(clock):
 def toplevel():
     here = os.getcwd()
     while True:
-        if os.path.exists(os.path.join(here, ".git")):
+        if os.path.exists(os.path.join(here, DOT_GIT)):
             return here
         parent = os.path.dirname(here)
         if parent == here:
@@ -78,7 +79,7 @@ def awake_reading():
 
 
 def common_dir(clone):
-    git = os.path.join(clone, ".git")
+    git = os.path.join(clone, DOT_GIT)
     if os.path.isdir(git):
         return git
     with open(git, "rb") as handle:
@@ -252,7 +253,7 @@ def arguments_refused(args, context):
 
 def main_working_tree(top):
     """Whether `top` is a main working tree: its `.git` a directory, where a linked run worktree's is a file."""
-    return os.path.isdir(os.path.join(top, ".git"))
+    return os.path.isdir(os.path.join(top, DOT_GIT))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -298,7 +299,7 @@ def append_at(place, event, fields=(), ts=None):
 def branch_name(top):
     """The branch checked out at <top>, read from its HEAD file; a linked worktree's `.git` is a file
     naming its gitdir. "" when unreadable."""
-    dot_git = os.path.join(top, ".git")
+    dot_git = os.path.join(top, DOT_GIT)
     try:
         if os.path.isfile(dot_git):
             with open(dot_git) as handle:
