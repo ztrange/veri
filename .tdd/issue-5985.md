@@ -13,3 +13,4 @@
 - [x] `metrics.sh` ignores `run-alive` events in every figure: a journal with `run-alive` lines interleaved renders the same metrics as the journal without them; an in-process case ⟦criterion 3⟧
 - [x] `skills/tdd/PUBLISHED.md` says the run record's newest `ts` is at most `VERI_RUN_ALIVE_INTERVAL` plus `VERI_RUN_RECORDS_INTERVAL` seconds old while the run's conductor lives ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py — FAILED test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_supervise.py'] install their own fake on subprocess: use fake_processes.answers instead ⟦ci-repair⟧ ⟦criterion 3⟧
