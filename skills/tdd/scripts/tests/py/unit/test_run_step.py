@@ -128,7 +128,7 @@ def test_4343_from_starts_at_the_named_stage_and_an_unknown_stage_or_bad_argumen
     (("12", "--hand", "green-half", "--hand", "step-close"), ["red-half.sh"],
      "seam=green-half code=1 reason=hand next=" + GREEN),
     (("12", "--hand", "step-close", "--from", "refactor-half", "--hand", "green-half"), ["refactor-half.sh"],
-     "seam=step-close code=1 reason=hand next=" + REFACTOR),
+     "seam=step-close code=1 reason=hand next=" + "REFACTOR-LOOP.md"),
     (("12", "--hand", "red-half"), [], "seam=red-half code=1 reason=hand next=" + RED),
 ])
 def test_4343_hand_repeated_stops_before_each_named_stage_without_calling_it_exit_1(step, argv, called, last):
