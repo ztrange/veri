@@ -141,7 +141,7 @@ For attempt `k = 1 … REVISE_BUDGET`:
    run it once and REJECT a red that fails it for any reason other than the target test's expected
    failure, and the pin, plan and rebase prompts name no fast command, so it changes nothing there.
    For `refactor` alone, add `--step-green "$step_green"` before `<phase>`: `$step_green` is the step's own green
-   tick, the one the *Refactor loop* computed for its bounds (`SKILL.md` sub-step 2; on a resume as
+   tick, the one the *Refactor loop* computed for its bounds (`REFACTOR-LOOP.md` under `<base directory>`, sub-step 2; on a resume as
    `RESUME.md` sub-step 2 reads it off the ledger), and a refactor re-verify without it exits 2, as
    does any other phase given it (#4544). Both `rm
    -f`s matter in this loop: every attempt re-verifies the **same** phase, so the previous
