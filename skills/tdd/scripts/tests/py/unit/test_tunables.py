@@ -441,3 +441,12 @@ def test_5948_replan_step_budget_unset_reads_2_and_its_entry_states_no_refusal_a
 
     assert (tunables.get("VERI_REPLAN_STEP_BUDGET"), tunables.TUNABLES["VERI_REPLAN_STEP_BUDGET"].refusal,
             "| `VERI_REPLAN_STEP_BUDGET` | `2` |" in table) == ("2", None, True)
+
+
+def test_5948_replan_budget_unset_reads_4_and_the_readme_table_row_says_4(monkeypatch):
+    tunables = importlib.import_module("veri.tunables")
+    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
+    readme = (Path(tunables.__file__).parent / "README.md").read_text()
+    table = readme.split("\n## tunables\n", 1)[1].split("\n## ", 1)[0]
+
+    assert (tunables.get("VERI_REPLAN_BUDGET"), "| `VERI_REPLAN_BUDGET` | `4` |" in table) == ("4", True)
