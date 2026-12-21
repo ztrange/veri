@@ -31,7 +31,7 @@ def test_a_stop_hook_appending_a_line_in_a_clone_with_a_reachable_origin_publish
     payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
     env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CODE_REMOTE"}
     env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
-    env.update(VERI_HOME=str(home), HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1",
+    env.update(VERI_HOME=str(home), HOME=str(home), GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
 
@@ -92,7 +92,7 @@ def test_a_second_appended_line_replaces_origins_session_ref_with_a_new_parentle
     payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
     env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CODE_REMOTE"}
     env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
-    env.update(VERI_HOME=str(home), HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1",
+    env.update(VERI_HOME=str(home), HOME=str(home), GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
 
@@ -208,7 +208,7 @@ def test_in_a_cloud_session_the_appended_line_goes_to_origins_veri_sessions_bran
     payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
     env = dict(os.environ)
     env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
-    env.update(CLAUDE_CODE_REMOTE="true", VERI_HOME=str(home), HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1",
+    env.update(CLAUDE_CODE_REMOTE="true", VERI_HOME=str(home), HOME=str(home), GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
 
@@ -335,7 +335,7 @@ def test_a_stop_hook_appending_a_line_with_its_cwd_in_a_subdirectory_of_a_clone_
     payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(subdirectory)}
     env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CODE_REMOTE"}
     env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
-    env.update(VERI_HOME=str(home), HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1",
+    env.update(VERI_HOME=str(home), HOME=str(home), GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
 
