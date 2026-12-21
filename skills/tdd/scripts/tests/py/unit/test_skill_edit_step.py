@@ -3304,3 +3304,18 @@ def test_a_step_dropping_only_some_rows_of_a_claimed_section_keeps_the_rest_list
     graded = [ln for ln in (tmp_path / "GRADED").read_text().splitlines() if ln.startswith("unit.md ")]
     assert (code, len(commits), "A1 |" in listing, "A2 |" in listing, len(graded)) == (0, 1, False, True, 1), \
         (code, out, err, case.commands, listing, graded)
+
+
+def test_a_step_listing_only_dropped_rows_for_a_unit_file_that_does_not_exist_exits_3_leaving_the_tree_as_it_was_5984(tmp_path, skill_edit, run_cli):
+    other = "## other.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| B1 | The gadget is red. | because |\n"
+    case = skill_edit(
+        unit=None, listing=other,
+        issue="## Requirements\n\n### unit.md (new)\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | (dropped) | Gone. |\n")
+    (tmp_path / "GRADED").write_text("other.md sig 2026-01-01 id1 tpl\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    assert (code, (tmp_path / "unit.md").exists(), (tmp_path / "REQUIREMENTS.md").read_text(),
+            (tmp_path / "GRADED").read_text(), len(commits)) == \
+        (3, False, other, "other.md sig 2026-01-01 id1 tpl\n", 0), (code, out, err, case.commands)
