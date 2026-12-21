@@ -94,7 +94,7 @@ def title_guard(text, exempt=None):
 
 def launch_doc(path):
     text = path.read_text()
-    return text.rstrip("\n") + "\n" + SKILL.with_name("REVISE.md").read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
+    return text.rstrip("\n") + "\n" + path.with_name("REVISE.md").read_text() + "\n" + path.with_name("REFACTOR-LOOP.md").read_text()
 
 
 def detach_problems(path, exempt=None):
@@ -162,7 +162,7 @@ def step_title_problems(path, exempt=None):
 
 
 def fragment_problems(path, exempt=None):
-    lines = (launch_doc(path) + SKILL.with_name("SCRIPTS.md").read_text()).splitlines()
+    lines = (launch_doc(path) + path.with_name("SCRIPTS.md").read_text()).splitlines()
     fragments = [(n, line) for n, line in enumerate(lines, 1)
                  if re.search(FRAGMENT_PH, line)
                  and re.search(r"\$S/|" + SINGLE_QUOTED_FRAGMENT + "|" + DOUBLE_QUOTED_FRAGMENT, line)]
@@ -273,12 +273,19 @@ def carrier_of(text, fragment):
 def planted_skill(tmp_path, text):
     path = tmp_path / "SKILL.md"
     path.write_text(text)
+    for name in ("SCRIPTS.md", "REVISE.md", "REFACTOR-LOOP.md"):
+        if not (tmp_path / name).exists():
+            (tmp_path / name).write_text(SKILL.with_name(name).read_text())
     return path
 
 
 def step_line_planted_single_quoted(tmp_path):
-    text = SKILL.read_text()
+    text = launch_doc(SKILL)
     step_line = carrier_of(text, STEP_ANCHOR)
+    for name in ("SCRIPTS.md",):
+        (tmp_path / name).write_text(SKILL.with_name(name).read_text())
+    for name in ("REVISE.md", "REFACTOR-LOOP.md"):
+        (tmp_path / name).write_text("")
     return step_line, planted_skill(tmp_path, plant_in_line(text, step_line, DOUBLE_QUOTED_STEP, SINGLE_QUOTED_STEP))
 
 
