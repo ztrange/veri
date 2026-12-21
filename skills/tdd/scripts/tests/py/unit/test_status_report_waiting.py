@@ -29,7 +29,7 @@ def test_2750_report_waiting_lists_each_bail_since_status_last_with_its_cause(tm
 
     code, out, _ = run_cli(status, ["--report"])
 
-    lines = [line.strip() for line in out.splitlines()]
+    lines = [line.strip() for line in out.splitlines() if not line.strip().startswith("preflight refusals:")]
     waiting = lines[lines.index("Waiting") + 1:]
     assert (code, [line.split()[:2] for line in waiting if line]) == (0, [["#2750", "needs-user"]]), waiting
 
@@ -56,7 +56,7 @@ def test_2750_report_waiting_lists_every_bail_when_there_is_no_status_last(tmp_p
 
     assert code == 0, err
 
-    lines = [line.strip() for line in out.splitlines()]
+    lines = [line.strip() for line in out.splitlines() if not line.strip().startswith("preflight refusals:")]
     waiting = lines[lines.index("Waiting") + 1:]
     assert (code, [line.split()[:2] for line in waiting if line]) == (0, [["#2750", "needs-user"], ["#2751", "stuck"]]), waiting
 

@@ -33,6 +33,6 @@ def test_3250_report_waiting_drops_a_pr_whose_issue_subject_is_on_real_main(tmp_
 
     code, out, err = run_cli(status, ["--report"], cwd=str(repo))
 
-    lines = [line.strip() for line in out.splitlines()]
+    lines = [line.strip() for line in out.splitlines() if not line.strip().startswith("preflight refusals:")]
     waiting = lines[lines.index("Waiting") + 1:]
     assert (code, [line.split()[:3] for line in waiting if line]) == (0, [["#2750", "PR", "99"]]), (waiting, err)

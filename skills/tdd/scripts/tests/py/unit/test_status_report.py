@@ -95,7 +95,7 @@ def test_2750_report_empty_landed_running_and_waiting_keep_their_heading_and_say
 
     code, out, _ = run_cli(status, ["--report"])
 
-    lines = [line.strip() for line in out.splitlines()]
+    lines = [line.strip() for line in out.splitlines() if not line.strip().startswith("preflight refusals:")]
     first_after = {h: ([x for x in lines[lines.index(h) + 1:] if x] or [""])[0]
                    for h in ("Landed", "Running", "Waiting")}
     assert (code, first_after) == (0, {"Landed": "none", "Running": "none", "Waiting": "none"})
