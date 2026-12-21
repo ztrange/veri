@@ -598,6 +598,10 @@ starts. Every mark below is spelled the same way, with the run's context riding 
 in the environment as `SCRIPTS.md` sets out, so one instruction carries the whole
 call.
 
+When `run-step.sh` ends on a `seam=<stage>` line, or a run is made with `--hand <stage>`, `Read`
+`<base directory>/` plus the file its `next=` (or the stage) names, then and not before, and
+take the prose from the sub-step that file's `stopped at` line names.
+
 Run the Red, Green, and Refactor phases below **against STEP's criterion** (use STEP's
 wording as the criterion the leaves pin, and as the `<substring>` for ticking). When a
 step's cycle completes (refactor verified), loop back to `next-unchecked.sh` for the
