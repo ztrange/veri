@@ -142,6 +142,7 @@ TUNABLES = {
     "VERI_ADJUDICATE_BUDGET": Tunable(tokens, "2"),
     "VERI_DEVIATION_BUDGET": Tunable(tokens, "1"),
     "VERI_REPLAN_BUDGET": Tunable(tokens, "1", "a whole number"),
+    "VERI_REPLAN_STEP_BUDGET": Tunable(tokens, "2"),
     "VERI_TRANSIENT_RETRIES": Tunable(tokens, "3"),
     "VERI_SURROUND_MUTANTS": Tunable(positive_tokens, "5", "a whole number >= 1"),
     "VERI_STUCK_RETRIES": Tunable(tokens, "1"),
