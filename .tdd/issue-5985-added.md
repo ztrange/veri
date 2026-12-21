@@ -2,3 +2,4 @@
 - [x] A `run-alive` event written less than `VERI_RUN_RECORDS_INTERVAL` seconds after the last replacement does not replace the run record again; pinned by an in-process case with the push faked ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] When the replacement a `run-alive` event triggers fails, `event.sh` prints exactly one stderr line naming the failed replacement and still exits 0; pinned by an in-process case with the push faked to fail ⟦criterion 2⟧
 - [x] `metrics.sh` ignores `run-alive` events in every figure: a journal with `run-alive` lines interleaved renders the same metrics as the journal without them; an in-process case ⟦criterion 3⟧
+- [ ] fix the CI failure: skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py — FAILED test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess - AssertionError: ['unit/test_supervise.py'] install their own fake on subprocess: use fake_processes.answers instead ⟦ci-repair⟧ ⟦criterion 3⟧
