@@ -1,4 +1,4 @@
 # Plan for #5961 — Cover the behaviour #5947 refactors
 
-- [ ] `replan.sh phased-base <n> <STEP>` exits 2 when its `git log` of the ledger fails (a case in `skills/tdd/scripts/tests/py/unit/test_replan.py`, the `git log` call faked to return a non-zero returncode; goes red when `if log.returncode != 0:` in `phased_base` is replaced with `if False:`), no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [x] `replan.sh phased-base <n> <STEP>` exits 2 when its `git log` of the ledger fails (a case in `skills/tdd/scripts/tests/py/unit/test_replan.py`, the `git log` call faked to return a non-zero returncode; goes red when `if log.returncode != 0:` in `phased_base` is replaced with `if False:`), no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] `replan.sh phased-base <n> <STEP>` exits 2 when its `git show <sha>:<ledger>` of a commit `git log` listed fails (a case in `skills/tdd/scripts/tests/py/unit/test_replan.py`, the `git show` call faked to return a non-zero returncode while `git log` succeeds; goes red when `if shown.returncode != 0:` in `phased_base` is replaced with `if False:`), no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
