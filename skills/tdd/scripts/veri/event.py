@@ -305,16 +305,22 @@ def branch_name(top):
         return ""
 
 
+def run_record_interval():
+    """VERI_RUN_RECORDS_INTERVAL's digits; "60", said on stderr, when it holds anything else."""
+    interval = tunables.get("VERI_RUN_RECORDS_INTERVAL")
+    if not interval.isdigit():
+        print("event: VERI_RUN_RECORDS_INTERVAL=%s is not a whole number of at least 0; using 60" % interval,
+              file=sys.stderr)
+        return "60"
+    return interval
+
+
 def replace_run_record(top, issue, ts, event=b""):
     """Replace origin's run record on a `tdd/<issue>-<slug>` branch, recording the time in the worktree."""
     recorded = os.path.join(top, ".tdd", "issue-%s-run-record-replaced" % issue)
     if not branch_name(top).startswith("tdd/%s-" % issue):
         return
-    interval = tunables.get("VERI_RUN_RECORDS_INTERVAL")
-    if not interval.isdigit():
-        print("event: VERI_RUN_RECORDS_INTERVAL=%s is not a whole number of at least 0; using 60" % interval,
-              file=sys.stderr)
-        interval = "60"
+    interval = run_record_interval()
     if interval == "0":
         return
     import git
