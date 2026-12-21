@@ -347,7 +347,8 @@ def test_the_refusing_table_is_exactly_the_entries_that_state_a_refusal():
         "VERI_KILL_POLL", "REVISE_BUDGET", "VERI_COMMENT_CHUNK", "VERI_REBASED_TIP_SUITE",
         "VERI_BRANCH_SUITE", "VERI_BASELINE_FULL_TIER", "VERI_FULL_TIER_MAX_AGE_DAYS",
         "VERI_CI_FLAKE_RERUNS", "VERI_TEST_QUALITY_FIXES", "VERI_SURROUND_MUTANTS",
-        "VERI_BRANCH_REPAIRS", "VERI_REPLAN_BUDGET"}
+        "VERI_BRANCH_REPAIRS", "VERI_REPLAN_BUDGET",
+        "VERI_REPLAN_STEP_BUDGET"}
 
 
 def test_resolve_refuses_nothing_for_a_name_that_states_no_refusal_and_get_reads_it(monkeypatch):
@@ -441,7 +442,7 @@ def test_5948_replan_step_budget_unset_reads_2_and_its_entry_states_no_refusal_a
     table = readme.split("\n## tunables\n", 1)[1].split("\n## ", 1)[0]
 
     assert (tunables.get("VERI_REPLAN_STEP_BUDGET"), tunables.TUNABLES["VERI_REPLAN_STEP_BUDGET"].refusal,
-            "| `VERI_REPLAN_STEP_BUDGET` | `2` |" in table) == ("2", None, True)
+            "| `VERI_REPLAN_STEP_BUDGET` | `2` | a whole number |" in table) == ("2", "a whole number", True)
 
 
 def test_5948_replan_budget_unset_reads_4_and_the_readme_table_row_says_4(monkeypatch):
