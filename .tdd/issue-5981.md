@@ -1,7 +1,7 @@
 # Plan for #5981 — PRD 059.5: /vstatus counts preflight refusals
 
 - [x] The older cases that pin `status.sh --report`'s Waiting section exactly (in `unit/test_status_report_waiting.py`, `test_status_report_waiting_process.py`, `unit/test_status_report_decisions.py` and `unit/test_status_report.py`'s empty-report case) drop every line beginning `preflight refusals:` before they compare, so they pass both before and after Waiting gains its refusal line; test files only, no production change ⟦diff-checked⟧
-- [x] With `preflight-refused` events newer than status-last in two runs' journals, `status.sh --report`'s Waiting section prints, after its other lines, one line `preflight refusals: 2` that lists each refusal with its issue (the run's name, as a bail line names it), its `check` and its cause (the event's `detail`), apart from the bail lines ⟦criterion 1⟧ ⟂ refactor pending
+- [x] With `preflight-refused` events newer than status-last in two runs' journals, `status.sh --report`'s Waiting section prints, after its other lines, one line `preflight refusals: 2` that lists each refusal with its issue (the run's name, as a bail line names it), its `check` and its cause (the event's `detail`), apart from the bail lines ⟦criterion 1⟧
 - [ ] A `preflight-refused` event that carries no `detail` is listed in Waiting's refusal line with its `cause` field as its cause ⟦criterion 1⟧
 - [ ] A `preflight-refused` event at or before status-last is not counted or listed in Waiting's refusal line ⟦criterion 1⟧
 - [ ] With no `preflight-refused` event newer than status-last, Waiting's refusal line reads `preflight refusals: 0` ⟦criterion 1⟧
