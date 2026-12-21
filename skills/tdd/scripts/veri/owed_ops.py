@@ -65,7 +65,7 @@ def _replay_ref(number, ref):
     return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
 
 
-def _drain(number, mover):
+def _unanswered(number):
     pending, moves, deletes, tags = [], [], [], []
     for comment in github.issue_comments(number):
         body = comment.get("body") or ""
@@ -88,6 +88,11 @@ def _drain(number, mover):
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
             deletes = [d for d in deletes if d[0] != "delete " + answered.group(1)]
+    return pending, moves, deletes, tags
+
+
+def _drain(number, mover):
+    pending, moves, deletes, tags = _unanswered(number)
     results = [_replay_ref(number, ref) for ref in pending]
     results += [_replay(number, operation, mover, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
