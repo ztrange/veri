@@ -593,7 +593,7 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
             if tool:
                 reason += f"; in-flight tool call {tool}"
             break
-        if a - alive_at >= alive_every:
+        if alive_every and a - alive_at >= alive_every:
             alive_at += alive_every
             event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive", (f"name={name}",))
         if a != scanned_at:
