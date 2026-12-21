@@ -3269,3 +3269,16 @@ def test_an_asked_claim_answered_by_untraced_lines_is_read_once_from_its_first_w
     reasons = [a[2] for a in case.launched]
     assert (code, "no-verdict" in err, len(reasons)) == (0, False, 2), (code, out, err, reasons)
     assert reasons[1].count("UNTRACED S1 no code paints it") == 1, reasons
+
+
+def test_a_step_dropping_every_row_of_a_claimed_section_exits_0_committing_the_list_without_its_rows_and_leaving_no_graded_line_5984(tmp_path, skill_edit, run_cli):
+    case = skill_edit(
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1<reword> | (dropped) | Gone. |\n")
+    (tmp_path / "GRADED").write_text("unit.md sig 2026-01-01 id1 tpl\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    graded = [ln for ln in (tmp_path / "GRADED").read_text().splitlines() if ln.startswith("unit.md ")]
+    assert (code, len(commits), "A1" in (tmp_path / "REQUIREMENTS.md").read_text(), graded) == (0, 1, False, []), \
+        (code, out, err, case.commands)

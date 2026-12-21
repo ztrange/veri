@@ -339,6 +339,18 @@ def _complaints(argv):
             for r in skill_edit_rows.clashes(issue_rows, path, unit)]
 
 
+def _commit_emptied(path, graded_target, unit):
+    if os.path.exists(graded_target):
+        with open(graded_target, encoding="utf-8") as f:
+            kept = [ln for ln in f.read().splitlines() if graded_file.graded_fields(ln)[0] != unit]
+        with open(graded_target, "w", encoding="utf-8") as f:
+            f.write("".join(ln + "\n" for ln in kept))
+    files = [path] + [graded_target] * os.path.exists(graded_target)
+    subprocess.run(["git", "add", *files], check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "docs: requirements for %s, graded" % unit, *files], check=True)
+    return 0
+
+
 def _before_author(issue, unit, flags, undo):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
@@ -349,8 +361,11 @@ def _before_author(issue, unit, flags, undo):
     fresh = any(skill_edit_rows.row_id(r) not in listed
                 or skill_edit_rows.row_text(r) != texts.get(skill_edit_rows.row_id(r))
                 for r in skill_edit_rows.unit_rows(issue, unit))
+    held = skill_edit_rows.claimed(path, unit)
     moved = skill_edit_rows.apply(issue, unit)
     rows = [(i, t) for i, t in skill_edit_rows.listed_texts(path, unit).items() if texts.get(i) != t]
+    if held and not skill_edit_rows.claimed(path, unit):
+        return _commit_emptied(path, graded_target, unit), None
     if not skill_edit_rows.claimed(path, unit):
         if added is not None:
             print("added step names a unit no requirements list claims, so nothing would change: " + added,
@@ -434,7 +449,7 @@ def main(argv):
         _restore(snapshot, path, file, graded_target)
 
     stop, applied = _before_author(issue, unit, flags, undo)
-    if stop:
+    if stop is not None:
         return stop
     _, rows, graded, said = applied
 
