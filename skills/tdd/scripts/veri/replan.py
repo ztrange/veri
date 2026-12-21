@@ -12,18 +12,23 @@ import tunables
 USAGE = "usage: replan.sh left <n> | phased-base <n> <STEP>"
 
 
+def git_stdout(*args):
+    result = git.git(*args, capture_output=True, text=True)
+    return result.stdout if result.returncode == 0 else None
+
+
 def phased_base(n, step):
     if "⟦phases:" not in step:
         return entry.refuse(usage=USAGE)
     path = run_dir.ledger(".", n)
-    log = git.git("log", "--format=%H", "--", path, capture_output=True, text=True)
-    if log.returncode != 0:
+    log = git_stdout("log", "--format=%H", "--", path)
+    if log is None:
         return 2
-    for sha in log.stdout.split():
-        shown = git.git("show", f"{sha}:{path}", capture_output=True, text=True)
-        if shown.returncode != 0:
+    for sha in log.split():
+        shown = git_stdout("show", f"{sha}:{path}")
+        if shown is None:
             return 2
-        for line in shown.stdout.splitlines():
+        for line in shown.splitlines():
             if line.startswith("- [ ] " + step) and not re.search(r" ⟂ \S+ done", line):
                 print(sha)
                 return 0
