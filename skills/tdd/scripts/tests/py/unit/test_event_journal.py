@@ -224,6 +224,22 @@ def test_linked_worktree_names_the_journal_from_the_common_dirs_config(tmp_path)
     assert (code, journal.read_bytes() if journal.exists() else None) == (0, per_run)
 
 
+def test_origin_slug_names_owner_and_repo_for_a_linked_worktree_of_a_bare_repository(tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    bare = tmp_path / "widgets.git"
+    admin = bare / "worktrees" / "wt"
+    admin.mkdir(parents=True)
+    (admin / "commondir").write_text("../..\n")
+    (bare / "config").write_text(
+        '[core]\n\tbare = true\n[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: " + str(admin) + "\n")
+
+    assert event.origin_slug(str(linked)) == ("acme", "widgets")
+
+
 def test_scp_form_origin_names_the_same_journal_path_as_its_https_form(tmp_path):
     import importlib
     event = importlib.import_module("veri.event")
