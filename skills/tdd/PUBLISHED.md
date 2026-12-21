@@ -238,7 +238,7 @@ default branch's history). Its tree holds these files:
 
 It is replaced after each `push-branch.sh` push that exits 0, and after an event that rewrites the
 metrics file, at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60); a `done` or `bail`
-always replaces it. It may therefore be up to that long behind the journal. It is deleted when the
+always replaces it. It may therefore be up to that long behind the journal. A `run-alive` event also replaces it, so while the run's conductor lives the record's newest `ts` is at most `VERI_RUN_ALIVE_INTERVAL` plus `VERI_RUN_RECORDS_INTERVAL` seconds old. It is deleted when the
 run's branch is merged. A default clone or fetch does not fetch it, so a reader on another machine fetches it with the
 refspec `+refs/veri/runs/*:refs/veri/runs/*`. Its files are only ever added, never renamed or removed:
 this is veri's promise to a reader, as the append-only rule below is.
