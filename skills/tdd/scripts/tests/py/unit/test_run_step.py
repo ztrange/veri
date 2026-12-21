@@ -229,6 +229,12 @@ def test_4343_every_designed_stop_hand_unmodelled_record_kind_exits_1_never_2(st
     assert " reason=%s " % reason in last
 
 
+def test_5968_hand_refactor_half_stops_on_a_seam_line_whose_next_names_refactor_loop_md(step):
+    code, out, err, stages = step(argv=("12", "--hand", "refactor-half"))
+
+    assert (code, out.splitlines()[-1]) == (1, "seam=refactor-half code=1 reason=hand next=REFACTOR-LOOP.md"), err
+
+
 @pytest.mark.parametrize("answers", [{}, {"refactor-half.sh": (2, "stopped at 5 wait-leaf.sh verdict-refactor exit 2\n")}])
 def test_4343_it_prints_each_stages_call_line_with_its_exit_code_and_never_a_leaf_or_suite_output_file(step, answers):
     for name in ("develop-red.out", "develop-green.out", "verify-refactor.log", "test-runs/make-unit.out"):
@@ -272,9 +278,11 @@ def test_4343_every_next_value_run_step_can_print_is_a_script_or_an_anchor_namin
         anchors.append(out.splitlines()[-1].rsplit(" next=", 1)[1])
     from pathlib import Path
 
-    missing = [a for a in anchors if a.split("#", 1)[1] not in headings(Path(skill, a.split("#", 1)[0]))]
+    missing = [a for a in anchors if "#" in a and a.split("#", 1)[1] not in headings(Path(skill, a.split("#", 1)[0]))]
+    absent = [a for a in anchors if "#" not in a and not Path(skill, a).is_file()]
 
-    assert missing == []
+    assert missing == [] and absent == []
+    assert "REFACTOR-LOOP.md" in anchors and not [a for a in anchors if a.startswith("SKILL.md#Refactor loop")]
     assert scripts and all(os.path.isfile(os.path.join(skill, "scripts", s.split(" ")[0])) for s in scripts)
 
 
