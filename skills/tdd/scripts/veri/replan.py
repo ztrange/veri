@@ -36,8 +36,12 @@ def main(argv):
     if argv[:1] == ["left"]:
         if not tunables.parses("VERI_REPLAN_BUDGET", tunables.get("VERI_REPLAN_BUDGET")):
             return entry.refuse("VERI_REPLAN_BUDGET must be a whole number >= 0")
-        replanned = [e for e in event_log.events(".", "replanned") if [str(e.get("issue"))] == argv[1:]]
-        if len(replanned) < int(tunables.get("VERI_REPLAN_BUDGET")):
+        mine = [e for e in event_log.events(".", "replanned", "step-done") if [str(e.get("issue"))] == argv[1:]]
+        replanned = [e for e in mine if e["event"] == "replanned"]
+        last_done = max((i for i, e in enumerate(mine) if e["event"] == "step-done"), default=-1)
+        this_step = [e for e in mine[last_done + 1:] if e["event"] == "replanned"]
+        run_budget = int(tunables.get("VERI_REPLAN_BUDGET"))
+        if len(replanned) < run_budget and len(this_step) < int(tunables.get("VERI_REPLAN_STEP_BUDGET")):
             return 0
         return 3
     return entry.refuse(usage=USAGE)
