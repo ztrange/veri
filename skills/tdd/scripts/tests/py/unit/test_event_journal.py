@@ -1260,3 +1260,25 @@ def test_5985_a_run_alive_written_after_the_records_interval_replaces_origins_ru
                            ["name=developer"], ts=1700000030)
 
     assert (code, pushed) == (0, [(str(clone), "42")])
+
+
+def test_5985_a_run_alive_written_within_the_records_interval_does_not_replace_the_run_record_again(tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "30")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "issue-42-run-record-replaced").write_text("1700000000\n")
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "run-alive",
+                           ["name=developer"], ts=1700000029)
+
+    assert (code, pushed) == (0, [])
