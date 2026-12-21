@@ -699,6 +699,14 @@ def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebas
     assert out.splitlines()[-1].startswith("stopped at 4 ")
 
 
+def test_5945_a_last_done_call_that_exits_other_than_0_or_3_stops_exit_2_launching_no_rebase_leaf(resume):
+    _carry(resume)
+    code, out, err, fake = resume(fake=Rebase({("ledger-steps.sh", "last-done"): (2, "")}))
+
+    assert (code, fake.launched(), fake.bails()) == (2, [], [])
+    assert out.splitlines()[-1].startswith("stopped at 4 ")
+
+
 def test_5944_the_ledger_baseline_is_read_from_this_issues_plan_commit_not_another_issues_newer_one(resume):
     own, other = "a" * 40, "7" * 40
 
