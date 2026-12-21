@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5968
 
-Wall time for the issue: 1733 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 2199 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 7 of 12 planned.
-Outcome: the run bailed — needs-user, a process failure.
+Steps done: 12 of 13 planned.
+Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $12.66 over 294 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $15.69 over 366 turns, in 11 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60893 tokens, largest 107112 tokens
 Conductor context: first turn 60893 tokens, largest 72330 tokens
@@ -17,7 +17,8 @@ Conductor context: first turn 60893 tokens, largest 91915 tokens
 Conductor context: first turn 60893 tokens, largest 112948 tokens
 Conductor context: first turn 60894 tokens, largest 108491 tokens
 Conductor context: first turn 60894 tokens, largest 127548 tokens
-Conductor context: first turn 60894 tokens, largest 157925 tokens
+Conductor context: first turn 60894 tokens, largest 159282 tokens
+Conductor context: first turn 60894 tokens, largest 160791 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -245,79 +246,151 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 219 | $0.04 | 125362 |
 | 220 | $0.04 | 126409 |
 | 221 | $0.04 | 127548 |
-| 222 | $0.01 | 60894 |
-| 223 | $0.01 | 61170 |
-| 224 | $0.02 | 62341 |
-| 225 | $0.02 | 63843 |
-| 226 | $0.02 | 64747 |
-| 227 | $0.03 | 66540 |
-| 228 | $0.03 | 69091 |
-| 229 | $0.02 | 70200 |
+| 222 | $0.02 | 60894 |
+| 223 | $0.02 | 61170 |
+| 224 | $0.03 | 62341 |
+| 225 | $0.03 | 63843 |
+| 226 | $0.03 | 64747 |
+| 227 | $0.04 | 66540 |
+| 228 | $0.04 | 69091 |
+| 229 | $0.03 | 70200 |
 | 230 | $0.07 | 76619 |
-| 231 | $0.02 | 76909 |
-| 232 | $0.02 | 78088 |
-| 233 | $0.02 | 78887 |
+| 231 | $0.03 | 76909 |
+| 232 | $0.03 | 78088 |
+| 233 | $0.03 | 78887 |
 | 234 | $0.04 | 81321 |
 | 235 | $0.05 | 85106 |
-| 236 | $0.02 | 85545 |
-| 237 | $0.02 | 85904 |
+| 236 | $0.03 | 85545 |
+| 237 | $0.03 | 85904 |
 | 238 | $0.04 | 88193 |
-| 239 | $0.03 | 89701 |
-| 240 | $0.02 | 90236 |
-| 241 | $0.02 | 90560 |
+| 239 | $0.04 | 89701 |
+| 240 | $0.03 | 90236 |
+| 241 | $0.03 | 90560 |
 | 242 | $0.05 | 94028 |
-| 243 | $0.02 | 94551 |
-| 244 | $0.03 | 96299 |
-| 245 | $0.02 | 96728 |
-| 246 | $0.02 | 97256 |
-| 247 | $0.02 | 97655 |
-| 248 | $0.02 | 98138 |
+| 243 | $0.03 | 94551 |
+| 244 | $0.04 | 96299 |
+| 245 | $0.03 | 96728 |
+| 246 | $0.03 | 97256 |
+| 247 | $0.03 | 97655 |
+| 248 | $0.04 | 98138 |
 | 249 | $0.02 | 98350 |
-| 250 | $0.04 | 100746 |
-| 251 | $0.02 | 101123 |
-| 252 | $0.03 | 102163 |
+| 250 | $0.05 | 100746 |
+| 251 | $0.03 | 101123 |
+| 252 | $0.04 | 102163 |
 | 253 | $0.05 | 105236 |
-| 254 | $0.03 | 106291 |
+| 254 | $0.04 | 106291 |
 | 255 | $0.03 | 107137 |
-| 256 | $0.03 | 108009 |
-| 257 | $0.02 | 108431 |
-| 258 | $0.03 | 109305 |
-| 259 | $0.03 | 110285 |
+| 256 | $0.04 | 108009 |
+| 257 | $0.03 | 108431 |
+| 258 | $0.04 | 109305 |
+| 259 | $0.04 | 110285 |
 | 260 | $0.03 | 111032 |
-| 261 | $0.03 | 112006 |
-| 262 | $0.07 | 118237 |
-| 263 | $0.03 | 119590 |
-| 264 | $0.03 | 120776 |
-| 265 | $0.03 | 122120 |
-| 266 | $0.03 | 123077 |
-| 267 | $0.03 | 123570 |
-| 268 | $0.03 | 124302 |
-| 269 | $0.03 | 125456 |
-| 270 | $0.05 | 128478 |
-| 271 | $0.03 | 129349 |
+| 261 | $0.04 | 112006 |
+| 262 | $0.08 | 118237 |
+| 263 | $0.04 | 119590 |
+| 264 | $0.04 | 120776 |
+| 265 | $0.04 | 122120 |
+| 266 | $0.04 | 123077 |
+| 267 | $0.04 | 123570 |
+| 268 | $0.04 | 124302 |
+| 269 | $0.04 | 125456 |
+| 270 | $0.06 | 128478 |
+| 271 | $0.04 | 129349 |
 | 272 | $0.03 | 129742 |
-| 273 | $0.03 | 130784 |
+| 273 | $0.05 | 130784 |
 | 274 | $0.03 | 131349 |
-| 275 | $0.03 | 131820 |
-| 276 | $0.03 | 132233 |
-| 277 | $0.04 | 133926 |
+| 275 | $0.04 | 131820 |
+| 276 | $0.04 | 132233 |
+| 277 | $0.05 | 133926 |
 | 278 | $0.04 | 135129 |
-| 279 | $0.03 | 135980 |
-| 280 | $0.05 | 138868 |
+| 279 | $0.04 | 135980 |
+| 280 | $0.06 | 138868 |
 | 281 | $0.05 | 141354 |
-| 282 | $0.04 | 142621 |
-| 283 | $0.03 | 142797 |
+| 282 | $0.05 | 142621 |
+| 283 | $0.04 | 142797 |
 | 284 | $0.04 | 144127 |
-| 285 | $0.03 | 144848 |
-| 286 | $0.03 | 145415 |
-| 287 | $0.04 | 146712 |
-| 288 | $0.03 | 147328 |
+| 285 | $0.05 | 144848 |
+| 286 | $0.04 | 145415 |
+| 287 | $0.05 | 146712 |
+| 288 | $0.04 | 147328 |
 | 289 | $0.04 | 148273 |
-| 290 | $0.05 | 150441 |
+| 290 | $0.06 | 150441 |
 | 291 | $0.04 | 151655 |
-| 292 | $0.05 | 154583 |
-| 293 | $0.03 | 155083 |
-| 294 | $0.05 | 157925 |
+| 292 | $0.07 | 154583 |
+| 293 | $0.04 | 155083 |
+| 294 | $0.06 | 157925 |
+| 295 | $0.05 | 158993 |
+| 296 | $0.04 | 159282 |
+| 297 | $0.01 | 60894 |
+| 298 | $0.01 | 61169 |
+| 299 | $0.02 | 62575 |
+| 300 | $0.04 | 65665 |
+| 301 | $0.04 | 68929 |
+| 302 | $0.02 | 69577 |
+| 303 | $0.02 | 69887 |
+| 304 | $0.02 | 70264 |
+| 305 | $0.04 | 73274 |
+| 306 | $0.04 | 76465 |
+| 307 | $0.06 | 81588 |
+| 308 | $0.03 | 83234 |
+| 309 | $0.04 | 86176 |
+| 310 | $0.02 | 86770 |
+| 311 | $0.02 | 87045 |
+| 312 | $0.02 | 87704 |
+| 313 | $0.07 | 94506 |
+| 314 | $0.04 | 97524 |
+| 315 | $0.02 | 98144 |
+| 316 | $0.02 | 98500 |
+| 317 | $0.02 | 98715 |
+| 318 | $0.03 | 100027 |
+| 319 | $0.02 | 100390 |
+| 320 | $0.04 | 102964 |
+| 321 | $0.03 | 104386 |
+| 322 | $0.03 | 105045 |
+| 323 | $0.04 | 106825 |
+| 324 | $0.03 | 107343 |
+| 325 | $0.02 | 107619 |
+| 326 | $0.03 | 108094 |
+| 327 | $0.03 | 108763 |
+| 328 | $0.05 | 112548 |
+| 329 | $0.03 | 112938 |
+| 330 | $0.03 | 113456 |
+| 331 | $0.06 | 117724 |
+| 332 | $0.04 | 119888 |
+| 333 | $0.03 | 120375 |
+| 334 | $0.03 | 121699 |
+| 335 | $0.03 | 122364 |
+| 336 | $0.03 | 123271 |
+| 337 | $0.03 | 123876 |
+| 338 | $0.06 | 128427 |
+| 339 | $0.03 | 129136 |
+| 340 | $0.03 | 129426 |
+| 341 | $0.04 | 131248 |
+| 342 | $0.04 | 132465 |
+| 343 | $0.04 | 133669 |
+| 344 | $0.03 | 133985 |
+| 345 | $0.03 | 134273 |
+| 346 | $0.03 | 134830 |
+| 347 | $0.04 | 136182 |
+| 348 | $0.04 | 137752 |
+| 349 | $0.04 | 138978 |
+| 350 | $0.04 | 140096 |
+| 351 | $0.03 | 140739 |
+| 352 | $0.05 | 142859 |
+| 353 | $0.03 | 143471 |
+| 354 | $0.04 | 144565 |
+| 355 | $0.03 | 145049 |
+| 356 | $0.03 | 145450 |
+| 357 | $0.05 | 148002 |
+| 358 | $0.03 | 148524 |
+| 359 | $0.04 | 149961 |
+| 360 | $0.04 | 151231 |
+| 361 | $0.05 | 154265 |
+| 362 | $0.04 | 154821 |
+| 363 | $0.04 | 155550 |
+| 364 | $0.06 | 158547 |
+| 365 | $0.04 | 159291 |
+| 366 | $0.04 | 160791 |
 
 #### Conductor comments, by family
 
@@ -342,13 +415,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 266 | 11.48 |
-| preflight | 6 | 0.13 |
+| between | 333 | 14.34 |
+| preflight | 7 | 0.15 |
 | plan | 16 | 0.83 |
 | push | 2 | 0.09 |
 | refactor-loop | 1 | 0.03 |
-| develop-green | 1 | 0.03 |
-| revise-green | 2 | 0.06 |
+| develop-green | 1 | 0.04 |
+| revise-green | 2 | 0.07 |
+| verify-green | 1 | 0.03 |
+| grade-prose | 1 | 0.03 |
+| verify-pin | 1 | 0.03 |
+| rebase | 1 | 0.05 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
 
@@ -356,16 +433,18 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 11 | 0 | 0 | 0 | 62 | 40 | 11 | 22 | 5660 | 12404 | 26361 | 0.12 |
-| plan | 5 | 4 | 1 | 0 | 91 | 82 | 16 | 32 | 10695 | 597050 | 254845 | 0.80 |
-| skill-edit | 9 | 0 | 0 | 0 | 91 | 71 | 36 | 70 | 9049 | 1786045 | 383152 | 1.23 |
-| trace-rows | 2 | 0 | 0 | 0 | 57 | 52 | 12 | 18 | 8286 | 313932 | 54391 | 0.25 |
-| prose | 10 | 0 | 0 | 0 | 112 | 91 | 10 | 20 | 15962 | 17732 | 56902 | 0.30 |
+| contradiction | 13 | 0 | 0 | 0 | 70 | 44 | 13 | 26 | 6307 | 16932 | 29591 | 0.14 |
+| plan | 7 | 6 | 1 | 0 | 119 | 107 | 18 | 36 | 13884 | 603037 | 352675 | 1.08 |
+| skill-edit | 11 | 0 | 0 | 0 | 106 | 82 | 44 | 82 | 10670 | 1917260 | 442573 | 1.41 |
+| trace-rows | 4 | 0 | 0 | 0 | 69 | 61 | 18 | 30 | 9469 | 373548 | 69443 | 0.31 |
+| prose | 18 | 0 | 0 | 0 | 247 | 210 | 18 | 36 | 36383 | 55774 | 174827 | 0.81 |
 | diff | 6 | 3 | 0 | 0 | 575 | 164 | 72 | 120 | 23780 | 2760393 | 252980 | 1.15 |
-| red | 8 | 3 | 1 | 0 | 465 | 220 | 70 | 126 | 26341 | 2563719 | 318933 | 1.92 |
-| green | 6 | 1 | 1 | 0 | 738 | 156 | 64 | 120 | 19319 | 2230520 | 224544 | 1.30 |
+| red | 11 | 4 | 1 | 0 | 568 | 258 | 87 | 156 | 31317 | 3002082 | 429391 | 2.29 |
+| green | 9 | 3 | 1 | 0 | 1282 | 207 | 83 | 154 | 26625 | 2742098 | 359748 | 1.76 |
 | red-contradicted | 1 | 0 | 0 | 0 | 26 | 14 | 5 | 10 | 2064 | 151756 | 32522 | 0.12 |
-| refactor | 1 | 0 | 0 | 0 | 5 | 3 | 2 | 4 | 341 | 35618 | 37515 | 0.10 |
+| refactor | 4 | 1 | 0 | 0 | 69 | 16 | 12 | 22 | 2031 | 271391 | 130818 | 0.37 |
+| pin | 1 | 1 | 0 | 0 | 8 | 3 | 2 | 4 | 428 | 38783 | 27723 | 0.08 |
+| test-quality | 1 | 0 | 0 | 0 | 13 | 10 | 3 | 6 | 1154 | 77676 | 33358 | 0.10 |
 
 #### REJECT outcomes
 
@@ -379,8 +458,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 16 | 11 | 3 | 0 | 955 | 240 | 78 | 146 | 32339 | 2299936 | 623254 | 2.11 |
-| developer | claude-sonnet-5-5 | 8 | 0 | 0 | 0 | 539 | 183 | 86 | 138 | 27715 | 3059946 | 296132 | 1.32 |
+| verifier | claude-sonnet-5-5 | 25 | 18 | 3 | 0 | 1553 | 309 | 104 | 198 | 41227 | 2813240 | 922114 | 3.00 |
+| developer | claude-sonnet-5-5 | 14 | 0 | 0 | 0 | 713 | 263 | 119 | 194 | 38753 | 3914418 | 510200 | 2.05 |
 | developer | claude-opus-5-5 | 5 | 0 | 0 | 0 | 463 | 268 | 77 | 146 | 30772 | 3293106 | 256344 | 2.20 |
 
 #### Revise-green, by model
@@ -403,6 +482,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | green | 0 | 0.00 | 738 | 1.30 |
 | red-contradicted | 0 | 0.00 | 26 | 0.12 |
 | refactor | 0 | 0.00 | 5 | 0.10 |
+| pin | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -413,6 +494,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | test-only, no production change: every suite that reads the Refactor loop section out of `skills/tdd/SKILL.md` by its heading or its sub-steps reads it from `skills/tdd/REFACTOR-LOOP.md` instead, slicing from that file's `## Refactor loop — one leaf` heading to its end, and keeps its outcome, none passing by finding nothing to check: `unit/test_step_close.py` (case 4029), `unit/test_refactor_half.py` (case 4028), `unit/test_skill_refactor_footer.py`, `unit/test_skill_revise_exhausted.py` (the develop-refactor and verify-refactor step-cost case), `unit/test_skill_green_split.py` (case 1281's uncovered-spec call), `unit/test_readers_tree_index.py` (case 2170), `test_skill_refactor_readers.py` (the readers guard, its sweep case 2220 and its allow-list) and `test_skill_refactor_touched.py`; each stays green both while SKILL.md still holds the section and once it no longer does ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 108 | 44 | 68 | 15848 | 1862389 | 110093 | 0.62 | unknown | n/a | n/a | n/a |  |  | full |
 | test-only, no production change: every suite that sweeps `skills/tdd/SKILL.md`'s whole text for a phrase or a line the Refactor loop section holds also sweeps `skills/tdd/REFACTOR-LOOP.md`, and keeps its outcome, none passing by finding nothing to check: `unit/test_skill_event_files.py` (the RECONCILE.md pointer case 1716 and the REVISE.md pointer case 1855), `unit/test_skill_leaf_launch.py` (the step-title rule, the 431 guard and its exemption table), `unit/test_resume_start.py` (case 4389's named inner calls), `unit/test_skill_preflight.py` (its mechanical-fact reader case), `test_skill_leaf_env.py` (the develop-refactor launch after the tick) and `test_skill_event_marks_process.py` (the refactor mark); each stays green both while SKILL.md still holds the section and once it no longer does ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 42 | 19 | 38 | 6101 | 728887 | 80492 | 0.34 | unknown | n/a | n/a | n/a |  |  | full |
 | fix the full-suite failure: skills/tdd/SKILL.md#Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once); skills/tdd/scripts/tests/py/test_bash_version_guard_process.py; skills/tdd/scripts/tests/py/test_stack_culprit_process.py ⟦suite-repair⟧ ⟦criterion 1⟧ | 8 | 1 | 2 | 0 | 0 | 0 | 307 | 95 | 182 | 35740 | 3795855 | 383639 | 2.62 | unknown | red 2/2, green 1/2 | unknown | unknown |  |  | full |
+| fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_leaf_launch.py — its 431-guard cases plant a single-quoted step line on the SKILL.md line carrying `"$touched" < `, a fragment that moved with the Refactor loop section to REFACTOR-LOOP.md, so the cases find no carrier in SKILL.md; test-only, no production change ⟦suite-repair⟧ ⟦criterion 3⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 77 | 32 | 58 | 10612 | 860182 | 242954 | 0.80 | 1120 | unknown | 1/5 | nothing-structural |  |  | full |
+| `skills/tdd/SKILL.md` stays under a ceiling of 108,000 bytes, pinned by one new small case `test_skill_md_stays_under_its_108000_byte_ceiling_058` in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` asserting `SKILL.stat().st_size < SKILL_CEILING_058` with a module constant `SKILL_CEILING_058 = 108_000`, no production change; the step's green deletes the replaced case and the `SKILL_CEILING_3174` constant only it reads: replaces 'test_skill_md_is_at_least_30000_bytes_smaller_than_before_draft_pr_moved_3174' in skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦replaces-case⟧ ⟦criterion 4⟧ | 4 | 2 | 0 | 0 | 0 | 0 | 28 | 16 | 28 | 3788 | 364315 | 123734 | 0.38 | unknown | unknown | 0/5 | nothing-left |  |  | already-satisfied |
+| The SKILL.md ceiling case goes red when the ceiling is set below the file's size, probe `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` `SKILL_CEILING_058 = 108_000` → `SKILL_CEILING_058 = 1_000` on `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py::test_skill_md_stays_under_its_108000_byte_ceiling_058` ⟦go-red⟧ ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 10 | 3 | 6 | 1154 | 77676 | 33358 | 0.10 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -421,40 +505,48 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | step | pass | refactor | stopped | verdict | revise | wall s | $ |
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | `run-step.sh 12 --hand refactor-half` prints `seam=refactor-half code=1 reason=hand next=REFACTOR-LOOP.md`, because `run_step.py`'s `REFACTOR` constant names `REFACTOR-LOOP.md` in place of the SKILL.md anchor, so every refactor seam's `next=` (refactor-half and step-close) names the new file; one new small in-process case in `skills/tdd/scripts/tests/py/unit/test_run_step.py` asserting that literal line ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.10 |
+| fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_leaf_launch.py — its 431-guard cases plant a single-quoted step line on the SKILL.md line carrying `"$touched" < `, a fragment that moved with the Refactor loop section to REFACTOR-LOOP.md, so the cases find no carrier in SKILL.md; test-only, no production change ⟦suite-repair⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 60 | 0.19 |
+| `skills/tdd/SKILL.md` stays under a ceiling of 108,000 bytes, pinned by one new small case `test_skill_md_stays_under_its_108000_byte_ceiling_058` in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` asserting `SKILL.stat().st_size < SKILL_CEILING_058` with a module constant `SKILL_CEILING_058 = 108_000`, no production change; the step's green deletes the replaced case and the `SKILL_CEILING_3174` constant only it reads: replaces 'test_skill_md_is_at_least_30000_bytes_smaller_than_before_draft_pr_moved_3174' in skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦replaces-case⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.08 |
+
+#### Structural pass
+
+Stopped: nothing-structural
 
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | `run-step.sh 12 --hand refactor-half` prints `seam=refactor-half code=1 reason=hand next=REFACTOR-LOOP.md`, because `run_step.py`'s `REFACTOR` constant names `REFACTOR-LOOP.md` in place of the SKILL.md anchor, so every refactor seam's `next=` (refactor-half and step-close) names the new file; one new small in-process case in `skills/tdd/scripts/tests/py/unit/test_run_step.py` asserting that literal line ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 1 | 0 | 1 | nothing-left 1 |
+| fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_skill_leaf_launch.py — its 431-guard cases plant a single-quoted step line on the SKILL.md line carrying `"$touched" < `, a fragment that moved with the Refactor loop section to REFACTOR-LOOP.md, so the cases find no carrier in SKILL.md; test-only, no production change ⟦suite-repair⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-structural 1 |
+| `skills/tdd/SKILL.md` stays under a ceiling of 108,000 bytes, pinned by one new small case `test_skill_md_stays_under_its_108000_byte_ceiling_058` in `skills/tdd/scripts/tests/py/unit/test_skill_event_files.py` asserting `SKILL.stat().st_size < SKILL_CEILING_058` with a module constant `SKILL_CEILING_058 = 108_000`, no production change; the step's green deletes the replaced case and the `SKILL_CEILING_3174` constant only it reads: replaces 'test_skill_md_is_at_least_30000_bytes_smaller_than_before_draft_pr_moved_3174' in skills/tdd/scripts/tests/py/unit/test_skill_event_files.py ⟦replaces-case⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 4 | ? | ? | nothing-left 2, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 41 | 37 | 37 | 37 | 0 | 39 | 42 | 41 | 44 | 41 | 42 | 0 |  |  |  |  |  |  |  |  |
-| changed | 3 | 9 | 9 | 8 | 9 | 7 | 7 | 0 | 9 | 10 | 0 | 11 | 21 | 21 | 10 | 10 | 10 | 10 | 9 | 9 |
-| target | 0 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 330 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 41 | 37 | 37 | 37 | 0 | 39 | 42 | 41 | 44 | 41 | 42 | 0 | 45 | 50 | 0 | 42 |  |  |  |  |  |  |  |  |  |
+| changed | 3 | 9 | 9 | 8 | 9 | 7 | 7 | 0 | 9 | 10 | 0 | 11 | 21 | 21 | 10 | 10 | 10 | 10 | 9 | 9 | 3 | 10 | 10 | 10 | 9 |
+| target | 0 | 2 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 330 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 10 | 7 | 2 | 1 | 0 | 0 | 2058 |
-| baseline | 9 | 7 | 4 | 0 | 0 | 0 | 971 |
+| preflight | 11 | 7 | 3 | 1 | 0 | 0 | 2293 |
+| baseline | 12 | 7 | 7 | 0 | 0 | 0 | 1122 |
 | plan | 2 | 1 | 0 | 1 | 0 | 0 | 133 |
-| push | 22 | 22 | 0 | 0 | 0 | 0 | 28 |
-| rebase | 9 | 2 | 0 | 4 | 3 | 0 | 11 |
+| push | 31 | 31 | 0 | 0 | 0 | 0 | 41 |
+| rebase | 12 | 3 | 0 | 6 | 3 | 0 | 16 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 24 |
+| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 143 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 519 | 988 | 214928 | 30547921 | 2189547 | 19.94 (estimate) |
+| total | 671 | 1280 | 285989 | 40397829 | 2981439 | 25.30 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -471,10 +563,10 @@ Green rejects by check: 4 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 21 | 83263 | 30136 | 42 |
-| verifier | claude-sonnet-5-5 | 16 | 516203 | 77825 | 32 |
-| author | claude-sonnet-5-5 | 9 | 361851 | 170045 | 18 |
-| developer | claude-sonnet-5-5 | 10 | 271342 | 63805 | 20 |
+| grader | claude-sonnet-5-5 | 31 | 204418 | 72706 | 62 |
+| verifier | claude-sonnet-5-5 | 25 | 763522 | 125715 | 50 |
+| author | claude-sonnet-5-5 | 11 | 418172 | 176029 | 22 |
+| developer | claude-sonnet-5-5 | 16 | 454552 | 87753 | 32 |
 | developer | claude-opus-5-5 | 3 | 94935 | 5938 | 6 |
 
-Gradings: 8, PASS 7, REJECT 1, cost $0.28, efforts default
+Gradings: 12, PASS 9, REJECT 3, cost $0.68, efforts default
