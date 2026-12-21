@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 import time
 
@@ -77,7 +78,24 @@ def append_line():
               "issues": ",".join(map(str, sorted(issues))), "repo": repo, "checkpoint": "stop"}
     with open(path, "a") as out:
         out.write(json.dumps(record) + "\n")
+    if repo:
+        publish(payload, path)
     return 0
+
+
+def publish(payload, path):
+    name = f"{payload['session_id']}.jsonl"
+
+    def git(*args, data=None):
+        return subprocess.run(["git", *args], cwd=payload["cwd"], input=data, capture_output=True, text=True,
+                              check=True).stdout.strip()
+
+    with open(path) as recorded:
+        blob = git("hash-object", "-w", "--stdin", data=recorded.read())
+    inner = git("mktree", data=f"100644 blob {blob}\t{name}\n")
+    tree = git("mktree", data=f"040000 tree {inner}\tsessions\n")
+    commit = git("commit-tree", tree, "-m", f"session {payload['session_id']}")
+    git("push", "--force", "origin", f"{commit}:refs/veri/sessions/{payload['session_id']}")
 
 
 if __name__ == "__main__":
