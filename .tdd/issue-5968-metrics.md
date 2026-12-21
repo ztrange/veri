@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5968
 
-Wall time for the issue: 167 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 199 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 6 of 12 planned.
 Outcome: the run bailed — revise-exhausted, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $8.39 over 176 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $9.92 over 220 turns, in 9 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60893 tokens, largest 107112 tokens
 Conductor context: first turn 60893 tokens, largest 72330 tokens
@@ -15,7 +15,8 @@ Conductor context: first turn 60893 tokens, largest 94652 tokens
 Conductor context: first turn 60893 tokens, largest 99310 tokens
 Conductor context: first turn 60893 tokens, largest 91915 tokens
 Conductor context: first turn 60893 tokens, largest 112948 tokens
-Conductor context: first turn 60894 tokens, largest 107397 tokens
+Conductor context: first turn 60894 tokens, largest 108491 tokens
+Conductor context: first turn 60894 tokens, largest 126409 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -179,25 +180,69 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 155 | $0.06 | 111062 |
 | 156 | $0.04 | 112510 |
 | 157 | $0.03 | 112948 |
-| 158 | $0.45 | 60894 |
-| 159 | $0.02 | 62157 |
+| 158 | $0.46 | 60894 |
+| 159 | $0.03 | 62157 |
 | 160 | $0.06 | 67561 |
-| 161 | $0.02 | 68524 |
-| 162 | $0.06 | 73888 |
-| 163 | $0.06 | 80045 |
+| 161 | $0.03 | 68524 |
+| 162 | $0.07 | 73888 |
+| 163 | $0.07 | 80045 |
 | 164 | $0.03 | 81233 |
-| 165 | $0.05 | 84948 |
-| 166 | $0.02 | 85365 |
+| 165 | $0.06 | 84948 |
+| 166 | $0.03 | 85365 |
 | 167 | $0.05 | 89195 |
-| 168 | $0.03 | 90804 |
-| 169 | $0.02 | 91290 |
-| 170 | $0.03 | 92669 |
+| 168 | $0.04 | 90804 |
+| 169 | $0.03 | 91290 |
+| 170 | $0.04 | 92669 |
 | 171 | $0.05 | 96104 |
-| 172 | $0.03 | 97684 |
-| 173 | $0.02 | 98270 |
-| 174 | $0.02 | 98823 |
-| 175 | $0.02 | 99179 |
+| 172 | $0.04 | 97684 |
+| 173 | $0.04 | 98270 |
+| 174 | $0.03 | 98823 |
+| 175 | $0.03 | 99179 |
 | 176 | $0.09 | 107397 |
+| 177 | $0.04 | 108491 |
+| 178 | $0.01 | 60894 |
+| 179 | $0.01 | 61176 |
+| 180 | $0.02 | 62352 |
+| 181 | $0.02 | 63872 |
+| 182 | $0.02 | 64579 |
+| 183 | $0.03 | 66103 |
+| 184 | $0.02 | 66334 |
+| 185 | $0.02 | 67322 |
+| 186 | $0.03 | 68856 |
+| 187 | $0.03 | 70541 |
+| 188 | $0.05 | 75455 |
+| 189 | $0.06 | 81473 |
+| 190 | $0.02 | 82351 |
+| 191 | $0.02 | 83328 |
+| 192 | $0.02 | 83650 |
+| 193 | $0.02 | 83982 |
+| 194 | $0.04 | 86267 |
+| 195 | $0.06 | 91241 |
+| 196 | $0.02 | 91825 |
+| 197 | $0.05 | 95372 |
+| 198 | $0.03 | 96268 |
+| 199 | $0.02 | 96780 |
+| 200 | $0.03 | 98529 |
+| 201 | $0.02 | 99150 |
+| 202 | $0.02 | 99461 |
+| 203 | $0.04 | 101597 |
+| 204 | $0.07 | 107438 |
+| 205 | $0.04 | 109368 |
+| 206 | $0.03 | 110613 |
+| 207 | $0.03 | 111157 |
+| 208 | $0.03 | 111648 |
+| 209 | $0.03 | 112870 |
+| 210 | $0.03 | 113352 |
+| 211 | $0.02 | 113634 |
+| 212 | $0.04 | 115484 |
+| 213 | $0.03 | 116664 |
+| 214 | $0.03 | 117977 |
+| 215 | $0.03 | 118440 |
+| 216 | $0.03 | 118999 |
+| 217 | $0.04 | 120937 |
+| 218 | $0.05 | 124609 |
+| 219 | $0.03 | 125362 |
+| 220 | $0.03 | 126409 |
 
 #### Conductor comments, by family
 
@@ -222,8 +267,8 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 153 | 7.35 |
-| preflight | 4 | 0.09 |
+| between | 196 | 8.86 |
+| preflight | 5 | 0.11 |
 | plan | 16 | 0.83 |
 | push | 2 | 0.09 |
 | refactor-loop | 1 | 0.03 |
@@ -234,22 +279,28 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 9 | 0 | 0 | 0 | 53 | 36 | 9 | 18 | 5170 | 11106 | 20776 | 0.10 |
-| plan | 1 | 1 | 0 | 0 | 21 | 18 | 3 | 6 | 2343 | 102758 | 52485 | 0.16 |
-| skill-edit | 5 | 0 | 0 | 0 | 44 | 34 | 18 | 34 | 4329 | 778807 | 196806 | 0.61 |
+| contradiction | 10 | 0 | 0 | 0 | 57 | 37 | 10 | 20 | 5347 | 11755 | 23693 | 0.11 |
+| plan | 3 | 2 | 1 | 0 | 51 | 45 | 8 | 16 | 5865 | 265254 | 151418 | 0.46 |
+| skill-edit | 8 | 0 | 0 | 0 | 82 | 64 | 32 | 62 | 8172 | 1586699 | 323850 | 1.05 |
 | trace-rows | 2 | 0 | 0 | 0 | 57 | 52 | 12 | 18 | 8286 | 313932 | 54391 | 0.25 |
-| prose | 6 | 0 | 0 | 0 | 75 | 62 | 6 | 12 | 10785 | 13326 | 38155 | 0.20 |
+| prose | 7 | 0 | 0 | 0 | 85 | 70 | 7 | 14 | 12174 | 13975 | 43280 | 0.23 |
 | diff | 6 | 3 | 0 | 0 | 575 | 164 | 72 | 120 | 23780 | 2760393 | 252980 | 1.15 |
 | red | 3 | 2 | 0 | 0 | 155 | 40 | 21 | 34 | 5717 | 536360 | 97072 | 0.35 |
 | green | 3 | 1 | 0 | 0 | 123 | 29 | 18 | 30 | 4203 | 462024 | 62766 | 0.25 |
 | red-contradicted | 1 | 0 | 0 | 0 | 26 | 14 | 5 | 10 | 2064 | 151756 | 32522 | 0.12 |
 | refactor | 1 | 0 | 0 | 0 | 5 | 3 | 2 | 4 | 341 | 35618 | 37515 | 0.10 |
 
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 9 | 7 | 0 | 0 | 423 | 137 | 47 | 84 | 19019 | 1302895 | 293599 | 1.05 |
+| verifier | claude-sonnet-5-5 | 11 | 8 | 1 | 0 | 453 | 164 | 52 | 94 | 22541 | 1465391 | 392532 | 1.35 |
 | developer | claude-sonnet-5-5 | 8 | 0 | 0 | 0 | 539 | 183 | 86 | 138 | 27715 | 3059946 | 296132 | 1.32 |
 
 #### Rework and waste, by phase
@@ -303,11 +354,11 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 8 | 7 | 0 | 1 | 0 | 0 | 1626 |
-| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 396 |
+| preflight | 9 | 7 | 1 | 1 | 0 | 0 | 1825 |
+| baseline | 8 | 7 | 2 | 0 | 0 | 0 | 490 |
 | plan | 2 | 1 | 0 | 1 | 0 | 0 | 133 |
-| push | 17 | 17 | 0 | 0 | 0 | 0 | 22 |
-| rebase | 5 | 2 | 0 | 0 | 3 | 0 | 11 |
+| push | 19 | 19 | 0 | 0 | 0 | 0 | 25 |
+| rebase | 6 | 2 | 0 | 1 | 3 | 0 | 11 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 24 |
 
@@ -315,7 +366,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 323 | 604 | 136199 | 19479797 | 1222245 | 11.69 (estimate) |
+| total | 364 | 686 | 153357 | 22081993 | 1560235 | 13.99 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -325,9 +376,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 15 | 58931 | 24432 | 30 |
-| verifier | claude-sonnet-5-5 | 9 | 242448 | 47890 | 18 |
-| author | claude-sonnet-5-5 | 5 | 187761 | 88084 | 10 |
+| grader | claude-sonnet-5-5 | 17 | 66973 | 25730 | 34 |
+| verifier | claude-sonnet-5-5 | 11 | 338995 | 53877 | 22 |
+| author | claude-sonnet-5-5 | 8 | 303738 | 164061 | 16 |
 | developer | claude-sonnet-5-5 | 8 | 209863 | 57818 | 16 |
 
-Gradings: 4, PASS 3, REJECT 1, cost $0.19, efforts default
+Gradings: 5, PASS 4, REJECT 1, cost $0.21, efforts default
