@@ -20,9 +20,6 @@ USAGE = "usage: event.sh <event> [key=value …]\n".encode()
 CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
            (b"step", b"VERI_STEP"), (b"event", None), (b"attempt", b"VERI_ATTEMPT"),
            (b"skill_commit", b"VERI_SKILL_COMMIT"))
-# the events that end a phase, after which the issue's metrics file is rewritten (PRD 035.2, D5), as it is after a
-# conductor's `usage` line
-METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
 DOT_GIT = ".git"
 
 
@@ -287,6 +284,7 @@ def append_at(place, event, fields=(), ts=None):
     if local:
         append_once(tdd + "/events.jsonl", text)
     journal = write_journal(top, context, text)
+    METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
     if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
         write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
         replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
