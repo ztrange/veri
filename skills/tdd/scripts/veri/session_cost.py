@@ -96,7 +96,9 @@ def publish(payload, path):
     inner = git("mktree", data=f"100644 blob {blob}\t{name}\n")
     tree = git("mktree", data=f"040000 tree {inner}\tsessions\n")
     commit = git("commit-tree", tree, "-m", f"session {payload['session_id']}")
-    git("push", "--force", "origin", f"{commit}:refs/veri/sessions/{payload['session_id']}")
+    cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+    target = ("refs/heads/veri-sessions/" if cloud else "refs/veri/sessions/") + payload["session_id"]
+    git("push", "--force", "origin", f"{commit}:{target}")
 
 
 if __name__ == "__main__":
