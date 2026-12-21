@@ -228,7 +228,7 @@ def apply(issue, unit):
     rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
     kept = [r for r in rows if row_text(r) != DROPPED]
-    if rows and not os.path.exists(unit_file(unit)):
+    if kept and not os.path.exists(unit_file(unit)):
         _create(unit, path, kept)
         return True
     if not claimed(path, unit):
