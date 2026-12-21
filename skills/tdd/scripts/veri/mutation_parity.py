@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 
+import detect_test_command
 import tunables
 
 USAGE = "usage: mutation-parity.sh <pairs-table>"
@@ -86,6 +87,27 @@ def unmutated_failures(suite, old, fate, kept):
     return bad
 
 
+def runner_passes(command, suite):
+    return subprocess.run(["sh", "-c", command, "sh", suite], stdin=subprocess.DEVNULL,
+                          env=no_bytecode_env()).returncode == 0
+
+
+def file_level(suite, patch):
+    one = detect_test_command.resolved("one test file", None, os.getcwd())
+    if one is None or not suite.endswith(".py"):
+        return "owed"
+    command = os.fsdecode(one)
+    if not runner_passes(command, suite):
+        print(f"already failing unmutated: {suite}", file=sys.stderr)
+        return "unproven"
+    subprocess.run(["git", "apply", patch], check=True)
+    try:
+        passes = runner_passes(command, suite)
+    finally:
+        subprocess.run(["git", "apply", "-R", patch], check=True)
+    return "owed" if passes else "proven"
+
+
 def check(row):
     suite, old, fate, kept, patch = row
     bad = unmutated_failures(suite, old, fate, kept)
@@ -112,7 +134,7 @@ def check(row):
             return "proven"
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
         return "unproven"
-    return "owed"
+    return file_level(suite, patch)
 
 
 def main(argv):
