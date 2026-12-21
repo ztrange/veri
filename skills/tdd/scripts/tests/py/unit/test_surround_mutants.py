@@ -131,3 +131,17 @@ def test_rows_reads_a_mutant_row_continuing_onto_following_lines_as_one_row_with
             "MUTANT: src/b.py | z | w\nSUITE: GREEN — 1 passed\n")
 
     assert surround_mutants.rows(text) == [("src/a.py", "x = 1\ny = 2", "x = 2\ny = 3"), ("src/b.py", "z", "w")]
+
+
+def test_main_probes_a_mutant_row_spanning_several_lines_with_its_joined_old_and_new_and_answers_by_the_probe_5929(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    probes = fake_processes.answers({
+        probe("src/a.py", "x = 1\ny = 2", "x = 2\ny = 3"): (0, "", ""),
+    }, exact=True)
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: src/a.py | x = 1\ny = 2 | x = 2\ny = 3\nSUITE: GREEN — 1 passed\n")
+
+    code, out, err = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"})
+
+    assert (code, [argv[1:4] for argv in probes.argvs]) == (0, [["src/a.py", "x = 1\ny = 2", "x = 2\ny = 3"]])
+    assert out == "src/a.py | x = 1\ny = 2 | x = 2\ny = 3 red\n"
