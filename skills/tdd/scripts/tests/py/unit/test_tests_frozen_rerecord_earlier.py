@@ -437,3 +437,29 @@ def test_rerecord_earlier_re_records_same_titled_twins_by_order_when_the_step_ed
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
     assert (rerecorded, held, code, out) == (0, [first, second], 0, "")
+
+
+def test_rerecord_earlier_leaves_a_case_moved_to_another_file_with_changed_assertions_recorded_at_the_deleted_file_and_check_earlier_names_it_5990(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    moved = "tests/test_moved.py"
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(PINNED % "2 == 2")
+    repo.add("tests")
+    repo.commit("move with a changed assertion")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+    before = record.read_bytes()
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, record.read_bytes() == before, code, "test_pinned_2199" in out) == (0, True, 1, True)
