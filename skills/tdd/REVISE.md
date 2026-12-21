@@ -340,9 +340,12 @@ A red, green, diff or interface-phase (expand, beside, cover-new, dual-stub, mig
 - **exit 3** — no re-plan left: **bail** at once with cause `revise-impossible`, carrying the leaf's stated reason, as before.
 - **exit 2** — **bail** as a system failure (see `<base directory>/BAIL.md`).
 
-`VERI_REPLAN_BUDGET` (re-plans per run, default 1) is a budget axis of its own, independent of
-`REVISE_BUDGET` and of every other budget: a re-plan spends no revise attempt, and a revise attempt
-spends no re-plan. `replan.sh left <n>` counts every `replanned` event of the issue, a resumed run's included.
+Two re-plan budgets, each a budget axis of its own, independent of `REVISE_BUDGET`, of each other and of
+every other budget: `VERI_REPLAN_STEP_BUDGET` (re-plans per step, default 2) and `VERI_REPLAN_BUDGET`
+(re-plans per run, default 4). A re-plan spends no revise attempt, and a revise attempt spends no re-plan.
+`replan.sh left <n>` counts the step's re-plans as the issue's `replanned` events written after its last
+`step-done` event, and the run's as every `replanned` event of the issue, a resumed run's included; a
+re-plan is left only while both counts are under their budgets.
 
 **Do not re-plan** when the revise leaf's reason says the step cannot be met as the issue's acceptance
 criteria are written, or when the re-plan's steps would have to drop, narrow or reword an acceptance
