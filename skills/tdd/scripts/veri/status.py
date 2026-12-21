@@ -296,7 +296,7 @@ def sum_since(events, since, value=lambda e: 1):
 
 def refusal_lines():
     since = status_last_time() or 0
-    refusals = ["  %s %s: %s" % (run_name(path), e["check"], e.get("detail", ""))
+    refusals = ["  %s %s: %s" % (run_name(path), e["check"], e.get("detail", e.get("cause", "")))
                 for path, events in journals() for e in events
                 if e.get("event") == "preflight-refused" and e["ts"] > since]
     return "\n".join(["preflight refusals: %d" % len(refusals)] + refusals)
