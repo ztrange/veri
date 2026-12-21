@@ -1,7 +1,7 @@
 # Plan for #5985 — A run's published record is replaced at least every 5 minutes while its conductor lives
 
 - [x] `veri/event_table.py` declares the event `run-alive` with one required `name` text key (the leaf or command name), and `skills/tdd/JOURNAL.md` has its row listing that key, so `VERI_EVENT_STRICT=1` accepts `event.sh run-alive name=<leaf>` ⟦criterion 3⟧
-- [x] The tunable `VERI_RUN_ALIVE_INTERVAL` reads as 300 when unset and as the given whole number (at least 0) when set, declared in `veri/tunables.py` with its row in `veri/README.md`'s `## tunables` table; an in-process unit case ⟦criterion 1⟧ ⟂ refactor pending
+- [x] The tunable `VERI_RUN_ALIVE_INTERVAL` reads as 300 when unset and as the given whole number (at least 0) when set, declared in `veri/tunables.py` with its row in `veri/README.md`'s `## tunables` table; an in-process unit case ⟦criterion 1⟧
 - [ ] A `VERI_RUN_ALIVE_INTERVAL` that is not a whole number of at least 0 (e.g. `-5`, `abc`) is read as 300 with exactly one stderr line naming the variable; an in-process unit case ⟦criterion 1⟧
 - [ ] While a leaf it supervises lives, `supervise.sh` writes one `run-alive` event (with the run's `VERI_ISSUE` and `name=<leaf name>`) each time `VERI_RUN_ALIVE_INTERVAL` seconds have passed since the leaf's start or the last `run-alive`, so a leaf living 2.5 intervals leaves exactly two; pinned by an in-process case with a fake clock, no real waits ⟦criterion 1⟧
 - [ ] With `VERI_RUN_ALIVE_INTERVAL=0`, `supervise.sh` writes no `run-alive` event however long its leaf lives; pinned by an in-process case with a fake clock, no real waits ⟦criterion 1⟧
