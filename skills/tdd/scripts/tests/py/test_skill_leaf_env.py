@@ -404,8 +404,12 @@ def flat(err):
     return err.replace("\n", "")
 
 
+def skill_and_refactor_text():
+    return SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
+
+
 def numbered_lines(pattern, text=None):
-    text = SKILL.read_text() if text is None else text
+    text = skill_and_refactor_text() if text is None else text
     return [(n, line) for n, line in enumerate(text.split("\n"), 1) if re.search(pattern, line)]
 
 
@@ -577,7 +581,7 @@ def beside_every_ledger(probe, counter, tag, stage, script, title, launch, check
 
 def scan_conductor_titles(probe):
     title = EXPANDING_STEP
-    md_lines = SKILL.read_text().split("\n")
+    md_lines = skill_and_refactor_text().split("\n")
     hits = [(n, line) for n, line in numbered_lines(CONDUCTOR_CALLEE.pattern) if not line.startswith("- `")]
     if not hits:
         probe.problems.append(f"{SKILL_MD} has no line launching the conductor's own marks, preserve-attempt.sh or tick calls — the launch this case is about could not be found")
@@ -619,7 +623,7 @@ def scan_conductor_titles(probe):
 
 def scan_prompt_titles(probe):
     title = EXPANDING_STEP
-    md_lines = SKILL.read_text().split("\n")
+    md_lines = skill_and_refactor_text().split("\n")
     hits = [(n, line) for n, line in numbered_lines(PROMPT_CALLEE.pattern) if not line.startswith("- `")]
     if not hits:
         probe.problems.append(f"{SKILL_MD} has no line launching build-develop-prompt.sh or add-ledger-step.sh — the launch this case is about could not be found")
