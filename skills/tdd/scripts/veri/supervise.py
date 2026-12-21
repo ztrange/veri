@@ -549,6 +549,8 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
     tool_idle = int(watch.tool_idle, 10)
     idle_since, last_cpu, log_offset = a0, None, 0
     scanned_at = None
+    alive_every = tunables.run_alive_interval()
+    alive_at = a0
     if watched:
         last_m = mtime_of(log)
     while True:
@@ -591,6 +593,9 @@ def attempt_once(holder, name, cmd, log, rcfile, leaf_env, preexec, watch):
             if tool:
                 reason += f"; in-flight tool call {tool}"
             break
+        if a - alive_at >= alive_every:
+            alive_at += alive_every
+            event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive", (f"name={name}",))
         if a != scanned_at:
             holder.seen.update(descendant_starts(leaf.pid))
             scanned_at = a

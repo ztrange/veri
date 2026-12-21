@@ -490,3 +490,42 @@ def test_a_signal_to_the_supervisor_kills_the_leaf_tree_then_ends_the_descendant
 
     assert (code, sent) == (2, [("killpg", 4242, TERM), ("killpg", 4242, KILL), ("kill", 31, TERM)])
 
+
+
+def test_a_leaf_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_events_5985(monkeypatch, tmp_path, supervise):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "10")
+    monkeypatch.setenv("VERI_ISSUE", "42")
+    clock = {"t": 1000}
+    rcfile = tmp_path / ".tdd" / "develop-red.rc"
+
+    class Leaf:
+        pid = 4242
+
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+    def pause(_poll):
+        clock["t"] += 1
+        if clock["t"] >= 1025:
+            rcfile.write_text("0\n")
+
+    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
+    watch = supervise.Watch(False, "100000", "180", "1", 0.0)
+
+    status, _reason, _rc, _a0 = supervise.attempt_once(
+        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", str(rcfile), env, None, watch)
+
+    events = tmp_path / ".tdd" / "events.jsonl"
+    lines = events.read_text().splitlines() if events.exists() else []
+    alive = [line for line in lines if '"event":"run-alive"' in line.replace(" ", "")]
+    assert (status, len(alive), all('"develop-red"' in line and '"42"' in line for line in alive)) == ("success", 2, True)
