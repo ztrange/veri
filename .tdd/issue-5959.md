@@ -1,0 +1,3 @@
+# Plan for #5959 — Cover the behaviour #5947 refactors
+
+- [ ] `replan.sh phased-base <n> <STEP>` exits 2 and prints no sha when one of its git calls fails: a case in `skills/tdd/scripts/tests/py/test_replan_process.py` commits a ledger holding the phased step, then commits that ledger's deletion, so the newest commit `git log` lists cannot `git show` the ledger; it asserts exit 2 and an empty stdout, and goes red when both `if log.returncode != 0:` and `if shown.returncode != 0:` in `phased_base` are replaced with `if False:` (the older plan commit's sha is then printed, exit 0); no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
