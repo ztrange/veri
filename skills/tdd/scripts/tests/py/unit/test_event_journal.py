@@ -1225,3 +1225,16 @@ def test_5985_run_alive_interval_reads_300_when_unset_and_the_given_number_when_
     given = tunables.get("VERI_RUN_ALIVE_INTERVAL")
 
     assert (unset, zero, given) == ("300", "0", "45")
+
+
+def test_5985_run_alive_interval_that_is_no_whole_number_reads_as_300_with_one_stderr_line(monkeypatch, capsys):
+    import importlib
+    tunables = importlib.import_module("veri.tunables")
+    seen = []
+    for bad in ("-5", "abc"):
+        monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", bad)
+        value = tunables.run_alive_interval()
+        err = capsys.readouterr().err
+        seen.append((value, len(err.splitlines()), "VERI_RUN_ALIVE_INTERVAL" in err))
+
+    assert seen == [(300, 1, True), (300, 1, True)]
