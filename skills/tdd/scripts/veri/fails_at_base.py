@@ -20,10 +20,14 @@ def run_git(*args, cwd=None):
     return git.git(*args, cwd=cwd, capture_output=True)
 
 
+def keeps_head(path):
+    return case_reader.is_test_path(path) and os.path.basename(path) != "conftest.py"
+
+
 def as_at_base(wt, base, listed):
     """Each non-test file of <listed> as it is at <base> in <wt>, removed when <base> lacks it."""
     for path in listed:
-        if case_reader.is_test_path(path):
+        if keeps_head(path):
             continue
         target = os.path.join(wt, path)
         shown = run_git("show", "%s:%s" % (base, path), cwd=wt)
@@ -41,7 +45,7 @@ def uncommitted_tests(top, wt):
     untracked = run_git("ls-files", "-z", "--others", "--exclude-standard", cwd=top).stdout.decode().split("\0")
     for path in changed + untracked:
         source = os.path.join(top, path)
-        if path and case_reader.is_test_path(path) and os.path.isfile(source):
+        if path and keeps_head(path) and os.path.isfile(source):
             os.makedirs(os.path.dirname(os.path.join(wt, path)), exist_ok=True)
             shutil.copyfile(source, os.path.join(wt, path))
 
