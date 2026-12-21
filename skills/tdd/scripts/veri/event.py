@@ -406,11 +406,11 @@ def record_merged(directory, issue, pr, tag, message):
     return mark_at(place, "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
 
 
-def stage_mark(directory, run_context, name, fields, journal_only_on_main=False):
+def stage_mark(place, name, fields):
     """`mark_at`, and a SystemExit it lets through (append_once's short write exits 2) kept from ending the stage's
     caller: inside `stage`'s finally it would replace the body's exit code. Its stderr line is already written."""
     try:
-        mark_at(RunPlace(directory, run_context, journal_only_on_main), name, fields)
+        mark_at(place, name, fields)
     except SystemExit:
         pass
 
@@ -431,16 +431,17 @@ def stage(name, body, directory="", run_context=None, journal_only_on_main=False
     if run_context is None:
         run_context = context(os.environ)
         run_context["issue"] = run_context["issue"] or tunables.read("VERI_STATE_LABEL_ISSUE")
-    stage_mark(directory, run_context, "stage-start", ["stage=" + name], journal_only_on_main)
+    place = RunPlace(directory, run_context, journal_only_on_main)
+    stage_mark(place, "stage-start", ["stage=" + name])
     began = time.monotonic()
     status = 2
     try:
         status = body()
         return status
     finally:
-        stage_mark(directory, run_context, "stage-end",
-             ["stage=" + name, "status=%d" % (status if status in (0, 1, 2, 3) else 2),
-              "secs=%d" % (time.monotonic() - began)], journal_only_on_main)
+        stage_mark(place, "stage-end",
+                   ["stage=" + name, "status=%d" % (status if status in (0, 1, 2, 3) else 2),
+                    "secs=%d" % (time.monotonic() - began)])
 
 
 def main(argv):
