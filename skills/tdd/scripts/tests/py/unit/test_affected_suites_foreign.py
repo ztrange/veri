@@ -160,3 +160,14 @@ def test_a_named_source_plus_unnamed_ones_prints_only_the_named_sources_test_fil
     assert (named, none) == (
         (0, "tests/test_baz.py\n", line % "src/foo.py,src/bar.py"),
         (3, "", line % "src/foo.py"))
+
+
+def test_without_a_test_unit_line_in_claude_md_several_test_files_in_one_directory_print_one_line_each_5949(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    files = ["pkg/a_test.go", "pkg/b_test.go", "pkg/c_test.go", "other/d_test.go"]
+    write(tmp_path, {f: "package x\n" for f in files})
+    write(tmp_path, {"CLAUDE.md": "veri: one test file: `go test $1`\n"})
+    foreign_git(fake_processes, files, files)
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0, "other/d_test.go\npkg/a_test.go\npkg/b_test.go\npkg/c_test.go\n", "")
