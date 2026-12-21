@@ -102,3 +102,21 @@ def test_phased_base_exits_2_with_no_sha_when_its_git_log_of_the_ledger_fails(ru
     monkeypatch.setattr(replan.git, "git", failing_git)
     code, out, err = run_cli(replan, ["phased-base", "42", "step one ⟦phases: red green⟧"])
     assert (code, out, [c[0] for c in calls]) == (2, "", ["log"])
+
+
+def test_phased_base_exits_2_with_no_sha_when_its_git_show_of_a_listed_commit_fails(run_cli, monkeypatch):
+    import subprocess
+
+    replan = importlib.import_module("veri.replan")
+    step = "step one ⟦phases: red green⟧"
+    calls = []
+
+    def git_whose_show_fails(*args, **kwargs):
+        calls.append(args[0])
+        if args[0] == "log":
+            return subprocess.CompletedProcess(args, 0, stdout="abc123\n", stderr="")
+        return subprocess.CompletedProcess(args, 128, stdout="- [ ] " + step + "\n", stderr="fatal")
+
+    monkeypatch.setattr(replan.git, "git", git_whose_show_fails)
+    code, out, err = run_cli(replan, ["phased-base", "42", step])
+    assert (code, out, calls) == (2, "", ["log", "show"])
