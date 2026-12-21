@@ -1282,3 +1282,30 @@ def test_5985_a_run_alive_written_within_the_records_interval_does_not_replace_t
                            ["name=developer"], ts=1700000029)
 
     assert (code, pushed) == (0, [])
+
+
+def test_5985_a_failed_run_alive_replacement_prints_one_stderr_line_naming_it_and_exits_0(tmp_path, monkeypatch, capsys):
+    import importlib
+    event = importlib.import_module("veri.event")
+    git = importlib.import_module("veri.git")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "30")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "issue-42-run-record-replaced").write_text("1700000000\n")
+
+    def failing_push(run, issue):
+        raise git.GitFailed(["push", "origin"], 124, "timed out")
+
+    monkeypatch.setattr(run_records, "push", failing_push)
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "run-alive",
+                           ["name=developer"], ts=1700000030)
+
+    err_lines = capsys.readouterr().err.splitlines()
+    assert (code, len(err_lines), "refs/veri/runs/42" in "".join(err_lines)) == (0, 1, True)
