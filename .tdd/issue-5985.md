@@ -12,4 +12,4 @@
 - [x] When the replacement a `run-alive` event triggers fails, `event.sh` prints exactly one stderr line naming the failed replacement and still exits 0; pinned by an in-process case with the push faked to fail ⟦criterion 2⟧
 - [x] `metrics.sh` ignores `run-alive` events in every figure: a journal with `run-alive` lines interleaved renders the same metrics as the journal without them; an in-process case ⟦criterion 3⟧
 - [x] `skills/tdd/PUBLISHED.md` says the run record's newest `ts` is at most `VERI_RUN_ALIVE_INTERVAL` plus `VERI_RUN_RECORDS_INTERVAL` seconds old while the run's conductor lives ⟦diff-checked⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
