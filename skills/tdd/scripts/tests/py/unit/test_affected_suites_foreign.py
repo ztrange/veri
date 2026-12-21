@@ -181,3 +181,14 @@ def test_with_a_test_unit_directory_line_in_claude_md_several_test_files_in_one_
     foreign_git(fake_processes, files, files)
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "pkg/a_test.go\n", "")
+
+
+def test_with_a_test_unit_directory_line_in_claude_md_test_files_in_two_directories_print_one_line_per_directory_5949(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    files = ["pkg/b_test.go", "pkg/a_test.go", "other/z_test.go", "other/y_test.go"]
+    write(tmp_path, {f: "package x\n" for f in files})
+    write(tmp_path, {"CLAUDE.md": "veri: one test file: `go test $1`\nveri: test unit: directory\n"})
+    foreign_git(fake_processes, files, files)
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0, "other/y_test.go\npkg/a_test.go\n", "")
