@@ -34,8 +34,9 @@ def main(argv):
     if argv[:1] == ["phased-base"] and len(argv) == 3:
         return phased_base(argv[1], argv[2])
     if argv[:1] == ["left"]:
-        if not tunables.parses("VERI_REPLAN_BUDGET", tunables.get("VERI_REPLAN_BUDGET")):
-            return entry.refuse("VERI_REPLAN_BUDGET must be a whole number >= 0")
+        for knob in ("VERI_REPLAN_BUDGET", "VERI_REPLAN_STEP_BUDGET"):
+            if not tunables.parses(knob, tunables.get(knob)):
+                return entry.refuse(f"{knob} must be a whole number >= 0")
         mine = [e for e in event_log.events(".", "replanned", "step-done") if [str(e.get("issue"))] == argv[1:]]
         replanned = [e for e in mine if e["event"] == "replanned"]
         last_done = max((i for i, e in enumerate(mine) if e["event"] == "step-done"), default=-1)
