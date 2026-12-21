@@ -141,6 +141,7 @@ def _stale_sessions(sessions):
         return []
     days = int(tunables.get("VERI_SESSION_RECORD_DAYS", unless_empty=True))
     cutoff = time.time() - days * 86400
+    git.network("fetch", "origin", *[ref for _, ref in sessions])
     stale = []
     for sha, ref in sessions:
         said = git.git("log", "-1", "--format=%ct", sha, capture_output=True, text=True)
