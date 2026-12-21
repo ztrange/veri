@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import time
 
 import git
 import github
@@ -129,6 +130,19 @@ def record(issue, operation, message=""):
     return 0
 
 
+def _stale_sessions(sessions):
+    if not sessions:
+        return []
+    days = int(os.environ.get("VERI_SESSION_RECORD_DAYS") or 14)
+    cutoff = time.time() - days * 86400
+    stale = []
+    for sha, ref in sessions:
+        said = git.git("log", "-1", "--format=%ct", sha, capture_output=True, text=True)
+        if not said.returncode and said.stdout.strip().isdigit() and int(said.stdout) < cutoff:
+            stale.append(ref)
+    return stale
+
+
 def _prune():
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         sys.stderr.write("owed-ops.sh: prune refused in a cloud session: .github/workflows/owed-ops.yml deletes refs\n")
@@ -137,8 +151,9 @@ def _prune():
     if listed.returncode:
         sys.stderr.write("owed-ops.sh: listing origin's refs failed: no answer from origin\n")
         return 2
-    refs = [line.split("\t", 1)[1] for line in listed.stdout.splitlines()]
-    refs = [ref for ref in refs if re.match(r"refs/veri/(runs|attempts)/", ref)]
+    listing = [line.split("\t", 1) for line in listed.stdout.splitlines()]
+    refs = [ref for _, ref in listing if re.match(r"refs/veri/(runs|attempts)/", ref)]
+    stale = _stale_sessions([(sha, ref) for sha, ref in listing if re.match(r"refs/(veri/|heads/veri-)sessions/", ref)])
     states, unread = {}, set()
     for number in {ref.split("/")[3] for ref in refs}:
         try:
@@ -146,7 +161,7 @@ def _prune():
         except github.NoAnswer:
             unread.add(number)
             sys.stderr.write("owed-ops.sh: state of #%s unreadable: its refs are kept\n" % number)
-    refs = [ref for ref in refs if states.get(ref.split("/")[3])]
+    refs = [ref for ref in refs if states.get(ref.split("/")[3])] + stale
     if not refs:
         return 2 if unread else 3
     if git.network("push", "origin", "--delete", *refs).returncode:
