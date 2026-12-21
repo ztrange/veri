@@ -9,7 +9,7 @@
 - [x] With `VERI_RUN_ALIVE_INTERVAL=0`, `detach-command.sh wait` writes no `run-alive` event however long its command runs; pinned by an in-process case with a fake clock, no real waits ⟦criterion 1⟧
 - [x] A `run-alive` event replaces the run record through `replace_run_record` as a metrics-rewriting event does (the same `VERI_RUN_RECORDS_INTERVAL`, GitHub-outage and cloud `veri-runs/<n>` handling), so a `run-alive` written once that interval has passed since the last replacement pushes the record; pinned by an in-process case with the push faked ⟦criterion 2⟧
 - [x] A `run-alive` event written less than `VERI_RUN_RECORDS_INTERVAL` seconds after the last replacement does not replace the run record again; pinned by an in-process case with the push faked ⟦passes-at-base⟧ ⟦criterion 2⟧
-- [ ] When the replacement a `run-alive` event triggers fails, `event.sh` prints exactly one stderr line naming the failed replacement and still exits 0; pinned by an in-process case with the push faked to fail ⟦criterion 2⟧
+- [x] When the replacement a `run-alive` event triggers fails, `event.sh` prints exactly one stderr line naming the failed replacement and still exits 0; pinned by an in-process case with the push faked to fail ⟦criterion 2⟧
 - [ ] `metrics.sh` ignores `run-alive` events in every figure: a journal with `run-alive` lines interleaved renders the same metrics as the journal without them; an in-process case ⟦criterion 3⟧
 - [ ] `skills/tdd/PUBLISHED.md` says the run record's newest `ts` is at most `VERI_RUN_ALIVE_INTERVAL` plus `VERI_RUN_RECORDS_INTERVAL` seconds old while the run's conductor lives ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
