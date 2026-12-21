@@ -40,7 +40,7 @@ def test_issue_4072_report_waiting_lists_each_decision_at_or_after_status_last_a
 
     code, out, err = run_cli(status, ["--report"])
 
-    lines = [line.strip() for line in out.splitlines()]
+    lines = [line.strip() for line in out.splitlines() if not line.strip().startswith("preflight refusals:")]
     waiting = [line for line in lines[lines.index("Waiting") + 1:] if line]
     assert (code, waiting) == (0, ["decided: at, in another zone? → kept N at 3 (rule: use plan capacity)",
                                    "decided: after? → kept N at 3 (rule: use plan capacity)",
@@ -94,7 +94,7 @@ def test_issue_4072_report_prints_each_decision_on_one_line_its_control_characte
 
     code, out, err = run_cli(status, ["--report"])
 
-    lines = out.splitlines()
+    lines = [line for line in out.splitlines() if not line.startswith("preflight refusals:")]
     waiting = [line for line in lines[lines.index("Waiting") + 1:] if line.strip()]
     assert (code, lines.count("Landed"), waiting) == (0, 1, [
         "decided: Forge?\\n\\nLanded\\nv9.9 forged\\x1b[31m → " + "x" * 300 + "… (rule: r\\tr)"]), err
@@ -117,7 +117,7 @@ def test_issue_4072_report_waiting_marks_an_owner_record_as_the_owners(tmp_path,
 
     code, out, err = run_cli(status, ["--report"])
 
-    lines = [line.strip() for line in out.splitlines()]
+    lines = [line.strip() for line in out.splitlines() if not line.strip().startswith("preflight refusals:")]
     waiting = [line for line in lines[lines.index("Waiting") + 1:] if line]
     assert (code, waiting) == (0, ["decided: Raise N to 4? → kept N at 3 (rule: use plan capacity)",
                                    "owner decided: Raise N to 4? → N=4 (rule: the owner's override)"]), err
