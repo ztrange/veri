@@ -68,6 +68,27 @@ def is_diff_checked(line):
     return bool(kind) and kind.group(1) == "diff-checked"
 
 
+def _moved_to(name, case, recorded):
+    """(path, body) of the one other file holding `case` at HEAD with `recorded`'s assertion lines, when HEAD no
+    longer holds `name`; else None."""
+    if case_history.text_at("HEAD", name, quiet=True):
+        return None
+    holders = []
+    for top, dirs, files in os.walk("."):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for file in files:
+            path = os.path.normpath(os.path.join(top, file))
+            bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
+            if path != os.path.normpath(name) and bodies:
+                holders.append((path, bodies))
+    if len(holders) != 1 or len(holders[0][1]) != 1:
+        return None
+    path, (body,) = holders[0]
+    if case_identity.assertion_lines(body) != case_identity.assertion_lines(recorded):
+        return None
+    return path, body
+
+
 def rerecord_earlier(ledger, step):
     if not is_diff_checked(step):
         return 3
@@ -89,6 +110,7 @@ def rerecord_earlier(ledger, step):
         return 2
     after = {}
     seen = {}
+    moved = []
 
     def nth(text, case, k):
         found = case_identity.bodies_of(text, case)
@@ -114,6 +136,16 @@ def rerecord_earlier(ledger, step):
                 old_text = case_history.text_at(recorded_base(name, old, digest), name, quiet=True)
                 case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))
             now = after[name].get(case)
+            if now is None:
+                found = _moved_to(name, old, before.get(old, ""))
+                if found:
+                    moved.append((old, found[0]))
+                    moved_text = case_history.text_at("HEAD", found[0], quiet=True)
+                    line = body_line(found[0], old, found[1])
+                    if case_identity.helpers_in(moved_text, found[1]):
+                        line += "\n" + frozen_record.helpers_line(
+                            found[0], old, case_identity.helper_digest(moved_text, found[1]))
+                    return line
         k = seen[(name, case)] = seen.get((name, case), -1) + 1
         before_now = before.get(case)
         if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
@@ -132,6 +164,9 @@ def rerecord_earlier(ledger, step):
     except OSError as error:
         write(sys.stderr, "tests-frozen.sh: %s" % error)
         return 2
+    for case, at in moved:
+        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                      ["case=" + case, "file=" + at, "commit=" + case_history.commit_of("HEAD")])
     return 0
 
 
