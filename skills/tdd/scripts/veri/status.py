@@ -294,6 +294,14 @@ def sum_since(events, since, value=lambda e: 1):
     return sum(value(e) for e in events if e["ts"] > since)
 
 
+def refusal_lines():
+    since = status_last_time() or 0
+    refusals = ["  %s %s: %s" % (run_name(path), e["check"], e.get("detail", ""))
+                for path, events in journals() for e in events
+                if e.get("event") == "preflight-refused" and e["ts"] > since]
+    return "\n".join(["preflight refusals: %d" % len(refusals)] + refusals)
+
+
 def running_lines():
     blocks = []
     since = status_last_time()
@@ -370,7 +378,8 @@ def main(argv):
         stack = ("\n\nStack\n" + "\n".join(stack_lines(stack_figures(run_dir.main_tree(missing=""), span)))
                  if span or unread else "")
         print("%s\nLanded\n%s%s\n\nRunning\n%s\n\nQueue\n%s%s\n\nWaiting\n%s"
-              % (zone_line(), landed_lines(), stack, running_lines(), snapshot_line(), queue_counts(), waiting)
+              % (zone_line(), landed_lines(), stack, running_lines(), snapshot_line(), queue_counts(),
+                 waiting + "\n" + refusal_lines())
               + unjournaled_notes())
         queue = {}
         try:
