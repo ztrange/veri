@@ -3,9 +3,9 @@ import importlib
 import pathlib
 import re
 
-SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
+SKILL = pathlib.Path(__file__).resolve().parents[4] / "REFACTOR-LOOP.md"
 
-REFACTOR = "#### Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)"
+REFACTOR = "## Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)"
 
 
 def refactor_lines():

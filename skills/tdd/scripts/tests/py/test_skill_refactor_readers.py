@@ -1,4 +1,4 @@
-"""Cases for which suites still read SKILL.md's `#### Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)` subsection by its content."""
+"""Cases for which suites still read REFACTOR-LOOP.md's `## Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)` subsection by its content."""
 import pathlib
 import re
 import sys
@@ -9,8 +9,9 @@ import subsection_readers
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
-PREFIX = "#### Refactor loop"
-HEADING = "#### Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)"
+REFACTOR_LOOP_MD = SKILL_MD.with_name("REFACTOR-LOOP.md")
+PREFIX = "## Refactor loop"
+HEADING = "## Refactor loop — one leaf applies the step's transforms, then verify-refactor (blind, once)"
 
 MARKERS = (
     HEADING, ".tdd/develop-refactor.out", "refactor-triage.sh", "verify-refactor.log", "nothing left to tidy",
@@ -39,15 +40,21 @@ HEADING_IN_ANY_CASE = re.compile(
 
 
 SPEC = subsection_readers.Subsection(
-    HEADING, MARKERS, PREFIX, heading_in_any_case=HEADING_IN_ANY_CASE, path_literal=subsection_readers.SKILL_PATH_LITERAL)
+    HEADING, MARKERS, PREFIX, heading_in_any_case=HEADING_IN_ANY_CASE,
+    source_names=subsection_readers.SKILL_NAMES + r"|REFACTOR_LOOP(?:_MD)?", gate=("SKILL", "REFACTOR"),
+    path_literal=re.compile(r"(?:.*/)?(?:SKILL|REFACTOR-LOOP)\.md"))
 
 
 def _subsection_and_rest():
-    return subsection_readers.cut_subsection(SKILL_MD.read_text(encoding="utf-8"), HEADING)
+    text = REFACTOR_LOOP_MD.read_text(encoding="utf-8")
+    skill = SKILL_MD.read_text(encoding="utf-8")
+    if "##" + HEADING in skill:
+        skill = subsection_readers.cut_subsection(skill, "##" + HEADING)[1]
+    return subsection_readers.flat(text[text.index(HEADING):]), subsection_readers.flat(skill)
 
 
 def _other_docs():
-    return subsection_readers.other_docs(SKILL_MD)
+    return subsection_readers.other_docs(SKILL_MD, exclude=(REFACTOR_LOOP_MD,))
 
 
 def _readers(entry, subsection, rest, docs):
@@ -76,9 +83,9 @@ def test_2220_sweep_flags_a_case_reading_the_refactor_loop_subsection_until_it_i
     from conftest import TestFile
     module = tmp_path / "test_synthetic_reader.py"
     module.write_text(
-        'SKILL_MD = "SKILL.md"\n\n\n'
+        'REFACTOR_LOOP_MD = "REFACTOR-LOOP.md"\n\n\n'
         'def test_reads_the_triage_step():\n'
-        '    assert "refactor-triage.sh" in SKILL_MD\n',
+        '    assert "refactor-triage.sh" in REFACTOR_LOOP_MD\n',
         encoding="utf-8")
     monkeypatch.setattr(sys.modules[__name__], "TESTS_PY", tmp_path)
     monkeypatch.setattr(sys.modules[__name__], "_other_docs", dict)

@@ -55,10 +55,12 @@ def test_1281_skill_md_s_three_split_add_ledger_step_calls_pass_no_criterion_and
         kept[where] = re.search(r"smaller.*⟦criterion (\d+)⟧", ledger.read_text()).group(1)
     assert kept == {"instead-of": "7", "before": "7"}
 
-    after_calls = [(n, line) for n, line in numbered(r'\$S/add-ledger-step\.sh .*after "\$\(\$S/next-pending-refactor\.sh') if in_skill_md(n)]
-    assert len(after_calls) == 1, f"SKILL.md's add-ledger-step.sh calls after the pending-refactor step: {after_calls}"
+    refactor_loop = SKILL.with_name("REFACTOR-LOOP.md").read_text().splitlines()
+    after_calls = [(n, line) for n, line in enumerate(refactor_loop, 1)
+                   if re.search(r'\$S/add-ledger-step\.sh .*after "\$\(\$S/next-pending-refactor\.sh', line)]
+    assert len(after_calls) == 1, f"REFACTOR-LOOP.md's add-ledger-step.sh calls after the pending-refactor step: {after_calls}"
     at, call = after_calls[0]
-    assert "$S/add-ledger-step.sh --criterion <k> .tdd/issue-<n>.md after" in call, f"SKILL.md:{at}'s call after the pending-refactor step: {call.strip()}"
+    assert "$S/add-ledger-step.sh --criterion <k> .tdd/issue-<n>.md after" in call, f"REFACTOR-LOOP.md:{at}'s call after the pending-refactor step: {call.strip()}"
     ledger = tmp_path / "after" / ".tdd" / "issue-42.md"
     ledger.parent.mkdir(parents=True)
     ledger.write_text("# Plan for #42\n\n- [ ] anchor ⟦criterion 7⟧\n")
