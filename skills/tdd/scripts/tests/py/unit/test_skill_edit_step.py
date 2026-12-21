@@ -3282,3 +3282,25 @@ def test_a_step_dropping_every_row_of_a_claimed_section_exits_0_committing_the_l
     graded = [ln for ln in (tmp_path / "GRADED").read_text().splitlines() if ln.startswith("unit.md ")]
     assert (code, len(commits), "A1" in (tmp_path / "REQUIREMENTS.md").read_text(), graded) == (0, 1, False, []), \
         (code, out, err, case.commands)
+
+
+def test_a_step_dropping_only_some_rows_of_a_claimed_section_keeps_the_rest_listed_and_commits_with_its_graded_line_5984(tmp_path, skill_edit, run_cli):
+    def author(*a):
+        (tmp_path / "unit.md").write_text("The widget is round.\n")
+        return 0
+
+    case = skill_edit(
+        listing=LISTING + "| A2 | The widget is round. | shape |\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1<reword> | (dropped) | Gone. |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=author,
+        guard=lambda *a: [])
+    (tmp_path / "GRADED").write_text("unit.md sig 2026-01-01 id1 tpl\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    listing = (tmp_path / "REQUIREMENTS.md").read_text()
+    graded = [ln for ln in (tmp_path / "GRADED").read_text().splitlines() if ln.startswith("unit.md ")]
+    assert (code, len(commits), "A1 |" in listing, "A2 |" in listing, len(graded)) == (0, 1, False, True, 1), \
+        (code, out, err, case.commands, listing, graded)
