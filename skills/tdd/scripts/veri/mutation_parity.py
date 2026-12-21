@@ -1,5 +1,6 @@
 """mutation-parity.sh's pairs check, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import os
 import re
 import shutil
@@ -87,6 +88,15 @@ def unmutated_failures(suite, old, fate, kept):
     return bad
 
 
+@contextlib.contextmanager
+def applied(patch):
+    subprocess.run(["git", "apply", patch], check=True)
+    try:
+        yield
+    finally:
+        subprocess.run(["git", "apply", "-R", patch], check=True)
+
+
 def runner_passes(command, suite):
     return subprocess.run(["sh", "-c", command, "sh", suite], stdin=subprocess.DEVNULL,
                           env=no_bytecode_env()).returncode == 0
@@ -100,11 +110,8 @@ def file_level(suite, patch):
     if not runner_passes(command, suite):
         print(f"already failing unmutated: {suite}", file=sys.stderr)
         return "unproven"
-    subprocess.run(["git", "apply", patch], check=True)
-    try:
+    with applied(patch):
         passes = runner_passes(command, suite)
-    finally:
-        subprocess.run(["git", "apply", "-R", patch], check=True)
     return "owed" if passes else "proven"
 
 
@@ -114,17 +121,14 @@ def check(row):
     if bad:
         print(f"already failing unmutated: {', '.join(bad)}", file=sys.stderr)
         return "unproven"
-    subprocess.run(["git", "apply", patch], check=True)
-    try:
-        died = None
+    died = None
+    with applied(patch):
         try:
             failed, passed, total = suite_results(suite)
         except SuiteDied as error:
             died = error
         else:
             caught = replacement_fails(fate, kept, failed)
-    finally:
-        subprocess.run(["git", "apply", "-R", patch], check=True)
     if died:
         if failed_cases(suite)[2] != 1:
             raise died
