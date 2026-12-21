@@ -35,3 +35,17 @@ def test_left_exits_2_naming_the_knob_when_it_is_not_a_whole_number_at_least_0(r
     (tmp_path / ".tdd" / "events.jsonl").write_text("")
     code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], env={"VERI_REPLAN_BUDGET": budget}, cwd=tmp_path)
     assert (code, out, "VERI_REPLAN_BUDGET" in err) == (2, "", True)
+
+
+def test_left_exits_3_when_the_replans_after_the_last_step_done_reach_the_step_budget_though_the_run_is_under_budget(run_cli, tmp_path, monkeypatch):
+    monkeypatch.delenv("VERI_REPLAN_STEP_BUDGET", raising=False)
+    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event": "step-done", "issue": 5604}\n'
+        '{"event": "replanned", "issue": 5604, "verdict": "pass"}\n'
+        '{"event": "replanned", "issue": 5604, "verdict": "reject"}\n'
+        '{"event": "replanned", "issue": 7, "verdict": "pass"}\n'
+    )
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
+    assert code == 3
