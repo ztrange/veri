@@ -21,6 +21,8 @@ def world(tmp_path, monkeypatch, fake_processes):
 
     def read(line, **kwargs):
         path = line.split()[-1]
+        if path.split("?")[0] == COVERING + "/timeline":
+            return 0, "[]", ""
         answer = records.get(path, (1, "", "gh: Not Found (HTTP 404)\n"))
         return answer if isinstance(answer, tuple) else (0, json.dumps(answer), "")
 

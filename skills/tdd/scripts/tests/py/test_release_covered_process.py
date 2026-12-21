@@ -14,6 +14,7 @@ def test_cli_exits_3_for_an_issue_that_is_no_coverage_issue_2_for_no_answer_and_
     bin_dir.mkdir()
     write_stub(bin_dir / "gh",
                'case "$*" in\n'
+               '  *"/issues/77/timeline"*) echo \'[]\' ;;\n'
                '  *"/issues/77") echo \'{"title": "Add a flag", "state": "closed", "labels": []}\' ;;\n'
                '  *) echo "HTTP 502" >&2; exit 1 ;;\n'
                'esac\n')
@@ -39,6 +40,7 @@ def test_cli_releases_the_bailed_refactor_issue_a_coverage_issue_names_through_g
     write_stub(bin_dir / "gh",
                'echo "$*" >> "$GH_LOG"\n'
                'case "$*" in\n'
+               '  *"/issues/77/timeline"*) echo \'[]\' ;;\n'
                '  "api repos/{owner}/{repo}/issues/77") echo \'{"title": "Cover the behaviour #60 refactors", "state": "closed", "labels": []}\' ;;\n'
                '  "api repos/{owner}/{repo}/issues/60") echo \'{"title": "x", "state": "open", "body": "", "labels": [{"name": "taken:main"}, {"name": "bailed"}]}\' ;;\n'
                '  *) echo \'{}\' ;;\n'
