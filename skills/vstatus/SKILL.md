@@ -54,7 +54,10 @@ liveness check of its own either.
 current N, and beside it the **PRD ETA** for each PRD the queue serves.
 
 **Waiting** — PRs ready to merge, empty slots, bails since the last ask with their cause, and
-pending human decisions.
+pending human decisions. After those, one line counts the preflight refusals since the last ask
+(`preflight refusals: <n>`), apart from the bails: it lists each refusal with its issue, its
+`check` and its cause, from the `preflight-refused` events in the runs' journals, as
+`status.sh --report`'s **Waiting** section prints it.
 
 ## ETAs
 
