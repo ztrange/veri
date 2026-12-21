@@ -65,6 +65,10 @@ instead of an {{INCLUDE:_develop-split.md}} leave the working tree exactly as yo
    Redoing green on a `⟦suite-repair⟧` or `⟦ci-repair⟧` step only: you may edit the one
    failing test the full run or CI left red, only as far as the repair needs. Every other
    test stays frozen.
+   Redoing rebase only: change only what the rebase resolution needs so that both sides'
+   behaviour survives. Never write production code for a step the ledger has not ticked,
+   even when the rejection reason names that step; when the reason asks for such code,
+   report `IMPOSSIBLE` and say why.
 
 ### Report (last lines of your output)
 
