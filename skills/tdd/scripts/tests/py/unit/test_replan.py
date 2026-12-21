@@ -87,3 +87,18 @@ def test_left_exits_3_when_the_issues_replans_reach_the_run_budget_though_the_cu
     )
     code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
     assert code == 3
+
+
+def test_phased_base_exits_2_with_no_sha_when_its_git_log_of_the_ledger_fails(run_cli, monkeypatch):
+    import subprocess
+
+    replan = importlib.import_module("veri.replan")
+    calls = []
+
+    def failing_git(*args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 128, stdout="abc123\n", stderr="fatal")
+
+    monkeypatch.setattr(replan.git, "git", failing_git)
+    code, out, err = run_cli(replan, ["phased-base", "42", "step one ⟦phases: red green⟧"])
+    assert (code, out, [c[0] for c in calls]) == (2, "", ["log"])
