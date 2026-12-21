@@ -13,6 +13,7 @@ import tunables
 
 USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message-file>]\n"
 LABEL = "veri-owed"
+REMOTE = "origin"
 BOT = "github-actions[bot]"
 OWED = re.compile(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
 WELL_FORMED = re.compile(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$")
@@ -30,7 +31,7 @@ DONE_TAG = re.compile(r"veri-owed-done: tag (\S+) (\S+)$")
 def _replay_tag(name, sha, message):
     """True once origin holds tag <name> on <sha>: held there already, or tagged here and pushed. False (left owed)
     when origin holds it elsewhere, ls-remote or the push fails, or a local <name> points at another commit."""
-    listed = git.network("ls-remote", "origin", "refs/tags/%s" % name, "refs/tags/%s^{}" % name)
+    listed = git.network("ls-remote", REMOTE, "refs/tags/%s" % name, "refs/tags/%s^{}" % name)
     if listed.returncode:
         return False
     refs = dict(reversed(line.split("\t", 1)) for line in listed.stdout.splitlines() if "\t" in line)
@@ -41,7 +42,7 @@ def _replay_tag(name, sha, message):
         local = git.git("rev-parse", "--verify", "-q", "refs/tags/%s^{commit}" % name, capture_output=True, text=True)
         if local.returncode or local.stdout.strip() != sha:
             return False
-    return not git.network("push", "origin", "refs/tags/%s" % name).returncode
+    return not git.network("push", REMOTE, "refs/tags/%s" % name).returncode
 
 
 def _replay(number, operation, replay, issue):
@@ -55,7 +56,7 @@ def _replay(number, operation, replay, issue):
 
 def _replay_ref(number, ref):
     if ref.startswith("refs/heads/"):
-        run = git.network("push", "origin", "--delete", ref)
+        run = git.network("push", REMOTE, "--delete", ref)
         if run.returncode and "remote ref does not exist" not in (run.stderr or ""):
             sys.stderr.write("owed-ops.sh: #%s delete %s not replayed: %s\n"
                              % (number, ref, (run.stderr or "").strip() or "exit %d" % run.returncode))
@@ -141,7 +142,7 @@ def _stale_sessions(sessions):
         return []
     days = int(tunables.get("VERI_SESSION_RECORD_DAYS", unless_empty=True))
     cutoff = time.time() - days * 86400
-    git.network("fetch", "origin", *[ref for _, ref in sessions])
+    git.network("fetch", REMOTE, *[ref for _, ref in sessions])
     stale = []
     for sha, ref in sessions:
         said = git.git("log", "-1", "--format=%ct", sha, capture_output=True, text=True)
@@ -154,7 +155,7 @@ def _prune():
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         sys.stderr.write("owed-ops.sh: prune refused in a cloud session: .github/workflows/owed-ops.yml deletes refs\n")
         return 2
-    listed = git.network("ls-remote", "origin")
+    listed = git.network("ls-remote", REMOTE)
     if listed.returncode:
         sys.stderr.write("owed-ops.sh: listing origin's refs failed: no answer from origin\n")
         return 2
@@ -171,7 +172,7 @@ def _prune():
     refs = [ref for ref in refs if states.get(ref.split("/")[3])] + stale
     if not refs:
         return 2 if unread else 3
-    if git.network("push", "origin", "--delete", *refs).returncode:
+    if git.network("push", REMOTE, "--delete", *refs).returncode:
         sys.stderr.write("owed-ops.sh: delete of %d refs failed: origin refused or gave no answer\n" % len(refs))
         return 2
     for ref in refs:
