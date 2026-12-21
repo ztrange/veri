@@ -1212,3 +1212,16 @@ def test_5502_with_the_knob_abc_a_stage_end_59_seconds_after_the_recorded_replac
                            ["stage=push", "status=0", "secs=3"], ts=1700000059)
 
     assert (code, pushed) == (0, [])
+
+
+def test_5985_run_alive_interval_reads_300_when_unset_and_the_given_number_when_set(monkeypatch):
+    import importlib
+    tunables = importlib.import_module("veri.tunables")
+    monkeypatch.delenv("VERI_RUN_ALIVE_INTERVAL", raising=False)
+    unset = tunables.get("VERI_RUN_ALIVE_INTERVAL")
+    monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "0")
+    zero = tunables.get("VERI_RUN_ALIVE_INTERVAL")
+    monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "45")
+    given = tunables.get("VERI_RUN_ALIVE_INTERVAL")
+
+    assert (unset, zero, given) == ("300", "0", "45")
