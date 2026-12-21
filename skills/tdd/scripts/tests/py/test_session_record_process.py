@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from repo_builder import git, new_repo
+from repo_builder import commit_all, git, new_repo
 
 SCRIPT = Path(__file__).resolve().parents[2] / "session-cost.sh"
 
@@ -285,3 +285,29 @@ def test_when_the_push_fails_the_line_stays_local_and_one_stderr_line_names_the_
     assert len((home / "sessions" / "abc-123.jsonl").read_text().splitlines()) == 1
     assert len(done.stderr.splitlines()) == 1
     assert "refs/veri/sessions/abc-123" in done.stderr
+
+
+@pytest.mark.process("owed-ops.sh prune started for real, against a real bare local origin")
+def test_prune_deletes_an_old_session_ref_from_origin_when_the_local_clone_does_not_hold_its_commit(
+        tmp_path, monkeypatch):
+    origin = tmp_path / "origin.git"
+    seed = tmp_path / "seed"
+    clone = tmp_path / "clone"
+    new_repo(origin)
+    new_repo(seed)
+    new_repo(clone)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2020-01-01T00:00:00Z")
+    commit_all(seed, "session", allow_empty=True)
+    ref = "refs/veri/sessions/abc-123"
+    git(seed, "push", "-q", str(origin), "HEAD:" + ref)
+    git(clone, "remote", "add", "origin", str(origin))
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("CLAUDE_CODE_REMOTE", "VERI_SESSION_RECORD_DAYS")}
+    env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
+    env.update(HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1")
+
+    done = subprocess.run(["sh", str(SCRIPT.with_name("owed-ops.sh")), "prune"], capture_output=True, text=True,
+                          cwd=clone, env=env)
+
+    assert (done.returncode, done.stdout, git(origin, "for-each-ref", "--format=%(refname)")) == (
+        0, "pruned " + ref + "\n", "")
