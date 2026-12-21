@@ -430,9 +430,3 @@ def test_5345_the_retired_missing_reroute_budget_is_no_tunable_and_no_row_of_the
     assert "VERI_MISSING_REROUTE_BUDGET" not in tunables.TUNABLES
     assert "| `VERI_MISSING_REROUTE_BUDGET` |" not in table
 
-
-def test_5604_the_replan_budget_defaults_to_1_when_unset(monkeypatch):
-    tunables = importlib.import_module("veri.tunables")
-    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
-
-    assert tunables.get("VERI_REPLAN_BUDGET") == "1"

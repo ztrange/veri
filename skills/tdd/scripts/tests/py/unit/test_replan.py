@@ -19,14 +19,13 @@ def test_left_exits_0_for_an_issue_with_no_replanned_event_and_the_knob_unset(ru
     assert (code, out, err) == (0, "", "")
 
 
-def test_left_exits_3_once_the_issues_replanned_events_reach_the_budget_counting_only_its_own(run_cli, tmp_path, monkeypatch):
-    monkeypatch.delenv("VERI_REPLAN_BUDGET", raising=False)
+def test_left_exits_3_once_the_issues_replanned_events_reach_the_budget_counting_only_its_own(run_cli, tmp_path):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text(
         '{"event": "replanned", "issue": 5604, "verdict": "pass"}\n'
         '{"event": "replanned", "issue": 7, "verdict": "pass"}\n'
     )
-    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], cwd=tmp_path)
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], env={"VERI_REPLAN_BUDGET": "1"}, cwd=tmp_path)
     assert code == 3
 
 
