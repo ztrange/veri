@@ -1234,3 +1234,31 @@ def test_prune_deletes_in_its_delete_push_every_session_ref_and_branch_older_tha
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, sorted(out.splitlines()), len(pushes), sorted(pushes[0].split()[4:]) if pushes else None) == (
         0, sorted("pruned " + ref for ref in old), 1, old)
+
+
+def test_prune_with_session_record_days_set_to_3_deletes_a_session_ref_whose_commit_is_5_days_old(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    import time
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_SESSION_RECORD_DAYS", "3")
+    module = importlib.import_module("veri.owed_ops")
+    sha = "%040d" % 1
+    born = int(time.time()) - 5 * 86400
+
+    def age(line, **kwargs):
+        return (0, "%d\n" % born, "") if sha in line else (0, "", "")
+
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, "%s\trefs/veri/sessions/mid\n" % sha, ""),
+        "git fetch": (0, "", ""),
+        "git log": age,
+        "git show": age,
+        "git cat-file": age,
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out.splitlines(), len(pushes)) == (0, ["pruned refs/veri/sessions/mid"], 1)
