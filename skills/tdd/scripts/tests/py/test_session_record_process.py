@@ -311,3 +311,39 @@ def test_prune_deletes_an_old_session_ref_from_origin_when_the_local_clone_does_
 
     assert (done.returncode, done.stdout, git(origin, "for-each-ref", "--format=%(refname)")) == (
         0, "pruned " + ref + "\n", "")
+
+
+@pytest.mark.process("session-cost.sh started for real, pushing to a real bare local origin")
+def test_a_stop_hook_appending_a_line_with_its_cwd_in_a_subdirectory_of_a_clone_with_an_origin_publishes_the_session_file_to_origin(
+        tmp_path):
+    origin = tmp_path / "origin.git"
+    clone = tmp_path / "clone"
+    new_repo(origin)
+    new_repo(clone)
+    git(clone, "remote", "add", "origin", str(origin))
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    subdirectory = clone / "docs" / "notes"
+    subdirectory.mkdir(parents=True)
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(subdirectory)}
+    env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CODE_REMOTE"}
+    env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
+    env.update(VERI_HOME=str(home), HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+
+    done = subprocess.run(["sh", str(SCRIPT)], input=json.dumps(payload), capture_output=True, text=True,
+                          cwd=subdirectory, env=env)
+
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
+    ref = "refs/veri/sessions/abc-123"
+    assert git(origin, "for-each-ref", "--format=%(refname)").splitlines() == [ref]
+    published = git(origin, "show", ref + ":sessions/abc-123.jsonl")
+    assert published == (home / "sessions" / "abc-123.jsonl").read_text().strip()

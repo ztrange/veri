@@ -86,7 +86,7 @@ def common_dir(clone):
 def origin_slug(clone):
     """(owner, repo) of the clone's origin remote, read from its git config; None when it names none."""
     try:
-        with open(os.path.join(common_dir(clone), "config"), "rb") as handle:
+        with open(os.path.join(common_dir(run_dir.main_tree_from_files(clone)), "config"), "rb") as handle:
             config = handle.read().decode()
     except OSError:
         return None
