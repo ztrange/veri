@@ -1,8 +1,9 @@
 """The folded value of veri/metrics.py: what the report says, as plain data, read without rendering a page."""
 import importlib
+import json
 
 import pytest
-from test_metrics_page import build_rich_root
+from test_metrics_page import build_rich_root, rich_events
 
 
 @pytest.fixture
@@ -136,3 +137,29 @@ def test_refactor_totals_are_a_row_per_step_then_the_issue_each_with_counts_and_
 
 def test_the_model_table_is_shown_when_a_model_answered_or_a_launch_named_one(folded):
     assert folded.by_model_shown is True
+
+
+def test_run_alive_events_interleaved_in_the_journal_change_no_figure(tmp_path, monkeypatch, metrics):
+    plain, beating = tmp_path / "plain", tmp_path / "beating"
+    plain.mkdir()
+    beating.mkdir()
+    events = rich_events()
+    alive = [{"ts": mark["ts"], "awake": mark["awake"], "issue": "108", "actor": mark["actor"], "phase": mark["phase"],
+              "step": mark["step"], "event": "run-alive", "attempt": mark["attempt"], "name": "develop-red"}
+             for mark in events]
+    mixed = [{**alive[0], "ts": 500, "awake": -500}]
+    for mark, beat in zip(events, alive, strict=True):
+        mixed += [mark, beat]
+    mixed.append({**alive[-1], "ts": 9000, "awake": 8000})
+    reports = []
+    for root, journal in ((plain, events), (beating, mixed)):
+        transcripts = build_rich_root(root)
+        (root / ".tdd" / "events.jsonl").write_text("".join(json.dumps(mark) + "\n" for mark in journal))
+        monkeypatch.chdir(root)
+        monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
+        monkeypatch.setenv("VERI_MODEL", "opus")
+        monkeypatch.setenv("VERI_MODEL_DEVELOPER", "sonnet")
+        monkeypatch.setenv("VERI_LABEL", "lane-x")
+        reports.append(metrics.report("108", ".tdd/events.jsonl", ".tdd/issue-108.md"))
+
+    assert reports[1] == reports[0]
