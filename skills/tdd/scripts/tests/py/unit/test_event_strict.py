@@ -440,3 +440,15 @@ def test_5604_event_sh_under_strict_refuses_a_replanned_with_verdict_maybe(
     code, err = write("sh", clone, monkeypatch, run_cli, "replanned", ["verdict=maybe"])
 
     assert code == 2, err
+
+
+def test_5985_event_sh_under_strict_accepts_and_writes_a_run_alive_with_the_leaf_name(
+        clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+
+    code, err = write("sh", clone, monkeypatch, run_cli, "run-alive", ["name=developer"])
+    journal = clone / ".tdd" / "events.jsonl"
+
+    assert code == 0, err
+    assert [(line["event"], line["name"]) for line in map(json.loads, journal.read_text().splitlines())] == [
+        ("run-alive", "developer")]
