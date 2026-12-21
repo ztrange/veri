@@ -245,6 +245,7 @@ TUNABLES = {
     "VERI_MUTATION_ADDRESS_DOMAIN": Tunable(text, ""),
     "VERI_MUTATION_PROBE_TIMEOUT": Tunable(positive_tokens, "600"),
     "VERI_SESSION_TRANSCRIPTS": Tunable(text, ""),
+    "VERI_SESSION_RECORD_DAYS": Tunable(text, "14"),
 }
 
 # The entries that state a refusal, which `resolve` serves (test_1313 pins their one-line refusal).
