@@ -5,12 +5,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from repo_builder import git, new_repo
 
-SCRIPT = Path(__file__).resolve().parents[3] / "session-cost.sh"
-
-
-def git(cwd, *args):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+SCRIPT = Path(__file__).resolve().parents[2] / "session-cost.sh"
 
 
 @pytest.mark.process("session-cost.sh started for real, pushing to a real bare local origin")
@@ -18,9 +15,8 @@ def test_a_stop_hook_appending_a_line_in_a_clone_with_a_reachable_origin_publish
         tmp_path):
     origin = tmp_path / "origin.git"
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(tmp_path, "init", "--bare", str(origin))
-    git(clone, "init")
+    new_repo(origin)
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(origin))
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
              "output_tokens": 0}
@@ -52,8 +48,7 @@ def test_a_stop_hook_appending_a_line_in_a_clone_with_a_reachable_origin_publish
 @pytest.mark.process("session-cost.sh started for real, in a real git clone with no origin")
 def test_a_stop_hook_appending_a_line_in_a_clone_with_no_origin_pushes_nowhere_and_stays_silent(tmp_path):
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(clone, "init")
+    new_repo(clone)
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
              "output_tokens": 0}
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
@@ -82,9 +77,8 @@ def test_a_second_appended_line_replaces_origins_session_ref_with_a_new_parentle
         tmp_path):
     origin = tmp_path / "origin.git"
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(tmp_path, "init", "--bare", str(origin))
-    git(clone, "init")
+    new_repo(origin)
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(origin))
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
              "output_tokens": 0}
@@ -126,9 +120,8 @@ def test_a_second_appended_line_replaces_origins_session_ref_with_a_new_parentle
 def test_a_stop_payload_that_appends_nothing_leaves_origins_session_ref_on_the_commit_it_held(tmp_path):
     origin = tmp_path / "origin.git"
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(tmp_path, "init", "--bare", str(origin))
-    git(clone, "init")
+    new_repo(origin)
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(origin))
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
              "output_tokens": 0}
@@ -164,9 +157,8 @@ def test_a_stop_payload_that_appends_nothing_leaves_origins_session_ref_on_the_c
 def test_a_token_shaped_string_in_the_session_line_reaches_origin_redacted_while_the_local_file_keeps_it(tmp_path):
     origin = tmp_path / "origin.git"
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(tmp_path, "init", "--bare", str(origin))
-    git(clone, "init")
+    new_repo(origin)
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(origin))
     token = "ghp_" + "A" * 36
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
@@ -200,9 +192,8 @@ def test_in_a_cloud_session_the_appended_line_goes_to_origins_veri_sessions_bran
         tmp_path):
     origin = tmp_path / "origin.git"
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(tmp_path, "init", "--bare", str(origin))
-    git(clone, "init")
+    new_repo(origin)
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(origin))
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
              "output_tokens": 0}
@@ -234,9 +225,8 @@ def test_in_a_cloud_session_the_appended_line_goes_to_origins_veri_sessions_bran
 def test_while_an_outage_holds_git_operations_the_appended_line_is_pushed_nowhere_and_stays_local(tmp_path):
     origin = tmp_path / "origin.git"
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(tmp_path, "init", "--bare", str(origin))
-    git(clone, "init")
+    new_repo(origin)
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(origin))
     (clone / ".tdd").mkdir()
     (clone / ".tdd" / "github-outage").write_text("Git down\tGit Operations\t2026-11-16 05:30\t30\n")
@@ -268,8 +258,7 @@ def test_while_an_outage_holds_git_operations_the_appended_line_is_pushed_nowher
 def test_when_the_push_fails_the_line_stays_local_and_one_stderr_line_names_the_session_ref_and_the_hook_exits_zero(
         tmp_path):
     clone = tmp_path / "clone"
-    clone.mkdir()
-    git(clone, "init")
+    new_repo(clone)
     git(clone, "remote", "add", "origin", str(tmp_path / "missing-origin.git"))
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
              "output_tokens": 0}
