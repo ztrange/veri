@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+
 from repo_builder import git, new_repo
 
 SCRIPT = Path(__file__).resolve().parents[2] / "session-cost.sh"
