@@ -9,6 +9,7 @@ import time
 import git
 import github
 import run_records
+import tunables
 
 USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message-file>]\n"
 LABEL = "veri-owed"
@@ -133,7 +134,7 @@ def record(issue, operation, message=""):
 def _stale_sessions(sessions):
     if not sessions:
         return []
-    days = int(os.environ.get("VERI_SESSION_RECORD_DAYS") or 14)
+    days = int(tunables.get("VERI_SESSION_RECORD_DAYS", unless_empty=True))
     cutoff = time.time() - days * 86400
     stale = []
     for sha, ref in sessions:
