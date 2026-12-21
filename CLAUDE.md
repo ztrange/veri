@@ -49,7 +49,7 @@ Each is stated in full in the file named; `SCRIPTS.md` is `skills/tdd/SCRIPTS.md
 - Every leaf is launched through `supervise.sh`, never `run-leaf.sh` or `claude`: `SCRIPTS.md`.
 - The verifier is blind; no input may carry the developer's rationale: `SCRIPTS.md` (`build-verify-prompt.sh`).
 - The committed ledger is the source of truth for done steps; the issue only mirrors it: `skills/tdd/SKILL.md`.
-- Fourteen budgets on fourteen axes, never merged: `skills/tdd/scripts/veri/README.md`, `docs/adr/0020-a-clean-exit-with-no-verdict-is-relaunched.md`.
+- Fifteen budgets on fifteen axes, never merged: `skills/tdd/scripts/veri/README.md`, `docs/adr/0020-a-clean-exit-with-no-verdict-is-relaunched.md`.
 - The developer's and the verifier's models are separate knobs: `SCRIPTS.md` (`run-leaf.sh`).
 - Selection is four bands, one sort key: `SCRIPTS.md` (`solvable-issues.sh`).
 - Refactor-owed items (`Refactor candidates left by #<n>`) are never taken: `skills/vgroom/SKILL.md`.
