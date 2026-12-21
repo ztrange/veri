@@ -17,6 +17,7 @@ ENTRY_POINTS = {
     "VERI_TEST_QUALITY_FIXES": ("veri.run_conductor", ["1"], {"VERI_BASH_MAJOR": "5"}),
     "VERI_BRANCH_REPAIRS": ("veri.run_conductor", ["1"], {"VERI_BASH_MAJOR": "5"}),
     "VERI_REPLAN_BUDGET": ("veri.run_conductor", ["1"], {"VERI_BASH_MAJOR": "5"}),
+    "VERI_REPLAN_STEP_BUDGET": ("veri.run_conductor", ["1"], {"VERI_BASH_MAJOR": "5"}),
     "VERI_COMMENT_CHUNK": ("veri.report_cache", ["refresh"], {}),
     "VERI_SURROUND_MUTANTS": ("veri.surround_mutants", ["develop-surround.out", "--", "true"], {}),
     "VERI_KILL_POLL": ("veri.supervise", ["develop-red", "true"], {"VERI_TIMEOUT": "900"}),
