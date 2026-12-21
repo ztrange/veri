@@ -1,0 +1,4 @@
+# Plan for #5977 — vgroom writes a decided reword; vplan preflights before opting in
+
+- [ ] ⟦skill-edit⟧ `skills/vgroom/SKILL.md`: *Before labelling ready* writes a held row's `<reword>` itself when every `requirements-preflight.sh` refusal is a contradiction and an approved decision (a PRD `D<k>` row, or the human's quoted words) states the new rule, then runs the preflight again; anything else parks, asking the human — the GR<next> (two), GR36, GR10, GR3 and GR15 rows of the issue's `### skills/vgroom/SKILL.md` ⟦criterion 1⟧
+- [ ] ⟦skill-edit⟧ `skills/vplan/SKILL.md`: *5. File* and *Settling a draft* opt a sub-PRD in only after its body passes `requirements-preflight.sh`, and file one it cannot settle without the opt-in label — the VPL<next>, VPL14 and VPL27 rows of the issue's `### skills/vplan/SKILL.md`; pin file `skills/tdd/scripts/tests/py/unit/test_prd_015_prose_signed.py` (its VPL1–VPL30 list becomes VPL1–VPL31) ⟦criterion 2⟧
