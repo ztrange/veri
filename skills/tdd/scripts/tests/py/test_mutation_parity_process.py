@@ -800,3 +800,54 @@ def test_1667_row_whose_unmutated_suite_already_fails_is_unproven_with_no_missin
     assert (code, out, err) == (
         1, "\t".join([row[1], row[3], row[4], "unproven"]) + "\n",
         "already failing unmutated: old case checks/test_gate.py::test_old\n")
+
+
+RUNNER_SUITE = """import sys
+sys.path.insert(0, "skills/tdd/scripts/veri")
+import gate
+
+
+def check():
+    if gate.code() != 2:
+        print("FAIL - old case")
+        return False
+    return True
+
+
+def test_old():
+    check()
+
+
+if __name__ == "__main__":
+    sys.exit(0 if check() else 1)
+"""
+
+
+@pytest.mark.process("pytest and a real runner script started through sh -c, for a .py suite whose failing check pytest cannot see")
+def test_5933_py_suite_pytest_sees_passing_under_the_mutation_is_proven_by_the_declared_one_test_file_command(tmp_path, monkeypatch, run_cli):
+    source = tmp_path / MODULE
+    source.parent.mkdir(parents=True)
+    source.write_text("def code():\n    return 2\n")
+    suite = tmp_path / "checks" / "gate_suite.py"
+    suite.parent.mkdir()
+    suite.write_text(RUNNER_SUITE)
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: python3 "$1"\n')
+    mutated = source.read_text().replace("return 2", "return 1")
+    patch = tmp_path / "gate.patch"
+    patch.write_text("".join(difflib.unified_diff(
+        source.read_text().splitlines(True), mutated.splitlines(True), "a/" + MODULE, "b/" + MODULE)))
+    row = ["checks/gate_suite.py", "checks/gate_suite.py::test_old", "redundant",
+           "checks/gate_suite.py::test_old", str(patch)]
+    table = tmp_path / "pairs.tsv"
+    table.write_text("\t".join(row) + "\n")
+    importlib.invalidate_caches()
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    interpreter = tmp_path / "interp"
+    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
+    interpreter.chmod(0o755)
+    monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert (code, out.strip().split("\t")[-1]) == (0, "proven"), (
+        "exit=%s stdout=%r stderr=%r; want exit 0 and proven from the file-level runner" % (code, out, err))
