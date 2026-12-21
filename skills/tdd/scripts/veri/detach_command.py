@@ -96,7 +96,7 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
             _stop(pid_file, total)
             return 2
         now = time.time()
-        if now - alive_at >= alive_every:
+        if alive_every and now - alive_at >= alive_every:
             alive_at += alive_every
             event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive",
                           (f"name={os.path.basename(exit_file)[:-5]}",))
