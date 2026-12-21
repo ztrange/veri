@@ -1200,3 +1200,37 @@ def test_record_5637_for_an_operation_whose_earlier_owed_line_the_drain_workflow
 
     posted = [s for s in seen if s[0] == "comment"]
     assert (code, [(p[1], p[2].split("\n")[0]) for p in posted]) == (0, [(7, "veri-owed: delete refs/heads/tdd/7-x")])
+
+
+def test_prune_deletes_in_its_delete_push_every_session_ref_and_branch_older_than_14_days_when_the_days_are_unset(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    import time
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_SESSION_RECORD_DAYS", raising=False)
+    module = importlib.import_module("veri.owed_ops")
+    now = int(time.time())
+    held = {"refs/veri/sessions/old": now - 15 * 86400, "refs/heads/veri-sessions/old": now - 20 * 86400,
+            "refs/veri/sessions/new": now - 86400, "refs/heads/veri-sessions/new": now - 3600}
+    shas = {"%040d" % n: ref for n, ref in enumerate(held)}
+    listing = "".join("%s\t%s\n" % (sha, ref) for sha, ref in shas.items())
+
+    def age(line, **kwargs):
+        sha = next((s for s in shas if s in line), None)
+        return (0, "%d\n" % held[shas[sha]], "") if sha else (0, "", "")
+
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git fetch": (0, "", ""),
+        "git log": age,
+        "git show": age,
+        "git cat-file": age,
+        "git push origin --delete": (0, "", ""),
+    })
+    old = ["refs/heads/veri-sessions/old", "refs/veri/sessions/old"]
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, sorted(out.splitlines()), len(pushes), sorted(pushes[0].split()[4:]) if pushes else None) == (
+        0, sorted("pruned " + ref for ref in old), 1, old)
