@@ -145,3 +145,15 @@ def test_main_probes_a_mutant_row_spanning_several_lines_with_its_joined_old_and
 
     assert (code, [argv[1:4] for argv in probes.argvs]) == (0, [["src/a.py", "x = 1\ny = 2", "x = 2\ny = 3"]])
     assert out == "src/a.py | x = 1\ny = 2 | x = 2\ny = 3 red\n"
+
+
+def test_main_refuses_a_mutant_row_still_lacking_three_non_empty_fields_after_its_continuation_lines_are_joined_5929(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    probes = fake_processes.answers(ALL_RED, exact=True)
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: src/a.py | x = 1\ny = 2\n\nMUTANT: src/b.py | z | w\n")
+
+    code, out, err = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"})
+
+    assert (code, out, probes.calls) == (2, "", [])
+    assert "a MUTANT: line needs three non-empty fields" in err
