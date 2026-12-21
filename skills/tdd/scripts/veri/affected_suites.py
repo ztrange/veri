@@ -320,6 +320,16 @@ def is_test_file(path):
             or bool(case_reader.is_js_test_file(name, root)))
 
 
+DIRECTORY_UNIT = re.compile(rb"^veri: test unit: directory[ \t]*$", re.M)
+
+
+def first_per_directory(paths):
+    firsts = {}
+    for p in sorted(paths):
+        firsts.setdefault(os.path.dirname(p), p)
+    return sorted(firsts.values())
+
+
 def foreign(files):
     """The selection outside veri's own tree (no `PY_TESTS` directory at the base commit, whatever
     the working tree holds): exit code, suites printed."""
@@ -340,7 +350,10 @@ def foreign(files):
                   % ",".join(unnamed), file=sys.stderr)
     if not placed:
         return 3
-    sys.stdout.write("".join(s + "\n" for s in sorted(set(placed))))
+    placed = sorted(set(placed))
+    if DIRECTORY_UNIT.search(read("CLAUDE.md") or b""):
+        placed = first_per_directory(placed)
+    sys.stdout.write("".join(s + "\n" for s in placed))
     return 0
 
 
