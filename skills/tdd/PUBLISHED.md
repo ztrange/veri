@@ -1,9 +1,9 @@
 # Published files
 
-What a program outside veri may read, and what it may rely on when it does. Veri publishes four
+What a program outside veri may read, and what it may rely on when it does. Veri publishes five
 records; everything else it writes is private (see the end of this page). The first three stay on the
 machine that ran veri: veri commits and pushes none of them. The fourth, the run record, is a ref on
-origin.
+origin, and so is the fifth, the session record.
 
 | File | Path | Written by | When |
 |---|---|---|---|
@@ -11,6 +11,7 @@ origin.
 | The metrics file | `$VERI_HOME/runs/<owner>-<repo>/<issue>.metrics.json`, beside the issue's journal | `event.sh` (`veri/event.py`) | After an `exit`, `step-done`, `bail`, `done` or `stage-end` event of that issue reaches the journal: the whole file rewritten |
 | `report-owed.json` (**optional**) | `.tdd/report-owed.json` in the main working tree, whichever directory `/vreport` runs in | `report.sh --store-owed` (`veri/prd_report.py`) | When `/vreport` stores a PRD's owed answer |
 | The run record | origin's `refs/veri/runs/<n>`, `<n>` the issue number | `push-branch.sh` and `event.sh` (through `veri/run_records.py`) | Replaced after each `push-branch.sh` push that exits 0, and after a metrics-rewriting event at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60), a `done` or `bail` always; deleted when the run's branch is merged (see the run record, below) |
+| The session record | origin's `refs/veri/sessions/<session-id>`, or from a cloud session the branch `veri-sessions/<session-id>` | `session-cost.sh` (`veri/session_cost.py`, through `veri/run_records.py`) | Replaced each time `session-cost.sh` appends a line; pruned by `owed-ops.sh prune` once older than `VERI_SESSION_RECORD_DAYS` days (default 14) (see the session record, below) |
 
 ## The journal
 
@@ -243,6 +244,19 @@ run's branch is merged. A default clone or fetch does not fetch it, so a reader 
 refspec `+refs/veri/runs/*:refs/veri/runs/*`. Its files are only ever added, never renamed or removed:
 this is veri's promise to a reader, as the append-only rule below is.
 
+## The session record
+
+A `/vdev` session's cost, kept where a reader on another machine can fetch it. It has two locations:
+origin's ref `refs/veri/sessions/<session-id>`, and, from a cloud session (`CLAUDE_CODE_REMOTE=true`),
+the branch `veri-sessions/<session-id>`. It is a parentless commit, replaced whole by a force push
+each time `session-cost.sh` appends a line to the session's file. Its tree holds one file,
+`sessions/<session-id>.jsonl`, the session's `session-cost` lines, redacted as the run record is. Each
+line is one JSON object with the keys `event` (always `session-cost`), `ts`, `session`, `command`,
+`turns`, `cost_usd`, `issues` (comma-separated issue numbers), `repo` and `checkpoint`. A failed push
+leaves the local file as it is. `owed-ops.sh prune` deletes a ref or branch whose commit is older than
+`VERI_SESSION_RECORD_DAYS` days (default 14). A default clone or fetch does not fetch the ref; a
+reader fetches it with the refspec `+refs/veri/sessions/*:refs/veri/sessions/*`.
+
 ## Rules
 
 - **Append-only.** Events and keys are only ever added; none is ever removed or renamed. A key whose
@@ -262,4 +276,4 @@ Everything else veri writes is private and may change, move or vanish without no
 - `conductor.pid`;
 - the run worktree's own copy of the events, `.tdd/events.jsonl`, and its path;
 - every other file under `.tdd/`;
-- every other ref under `refs/veri/`: only `refs/veri/runs/<n>` is published.
+- every other ref under `refs/veri/`: only `refs/veri/runs/<n>` and `refs/veri/sessions/<session-id>` are published.
