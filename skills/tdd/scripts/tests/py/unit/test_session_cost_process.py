@@ -262,3 +262,36 @@ def test_while_an_outage_holds_git_operations_the_appended_line_is_pushed_nowher
     assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
     assert len((home / "sessions" / "abc-123.jsonl").read_text().splitlines()) == 1
     assert git(origin, "for-each-ref", "--format=%(refname)") == ""
+
+
+@pytest.mark.process("session-cost.sh started for real, pushing to an origin that does not exist")
+def test_when_the_push_fails_the_line_stays_local_and_one_stderr_line_names_the_session_ref_and_the_hook_exits_zero(
+        tmp_path):
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    git(clone, "init")
+    git(clone, "remote", "add", "origin", str(tmp_path / "missing-origin.git"))
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    home.mkdir()
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+    env = {key: value for key, value in os.environ.items() if key != "CLAUDE_CODE_REMOTE"}
+    env.setdefault("VERI_VENV", os.path.expanduser("~/.veri-tools/venv"))
+    env.update(VERI_HOME=str(home), HOME=str(tmp_path), GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+
+    done = subprocess.run(["sh", str(SCRIPT)], input=json.dumps(payload), capture_output=True, text=True,
+                          cwd=clone, env=env)
+
+    assert done.returncode == 0
+    assert done.stdout == ""
+    assert len((home / "sessions" / "abc-123.jsonl").read_text().splitlines()) == 1
+    assert len(done.stderr.splitlines()) == 1
+    assert "refs/veri/sessions/abc-123" in done.stderr
