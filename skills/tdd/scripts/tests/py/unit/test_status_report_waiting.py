@@ -237,3 +237,24 @@ def test_5981_report_waiting_counts_the_preflight_refusals_since_status_last_wit
     assert (code, len(line) and line[0].strip().split(":")[1].strip()) == (0, "2"), waiting
     for part in ("#2750", "baseline", "full tier red", "#2751", "branch-base", "main moved"):
         assert part in text, waiting
+
+
+def test_5981_report_waiting_lists_a_refusal_with_no_detail_with_its_cause_field(tmp_path, monkeypatch, run_cli, fake_processes):
+    status = importlib.import_module("veri.status")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:acme/widgets.git\n')
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    runs = tmp_path / "home" / "runs" / "acme-widgets"
+    runs.mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    events = [{"ts": 1793699950, "awake": 0, "event": "conductor-start", "pid": 2 ** 22 + 7, "started": "x"},
+              {"ts": 1793700000, "awake": 50, "event": "preflight-refused", "check": "baseline", "cause": "tier-went-red"}]
+    (runs / "2750.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    fake_processes.answers({}, default=(0, "", ""))
+
+    code, out, _ = run_cli(status, ["--report"])
+
+    waiting = out.splitlines()
+    waiting = waiting[waiting.index("Waiting") + 1:]
+    assert (code, "#2750" in "\n".join(waiting), "baseline: tier-went-red" in "\n".join(waiting)) == (0, True, True), waiting
