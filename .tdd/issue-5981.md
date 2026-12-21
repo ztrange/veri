@@ -5,4 +5,4 @@
 - [x] A `preflight-refused` event that carries no `detail` is listed in Waiting's refusal line with its `cause` field as its cause ⟦criterion 1⟧
 - [x] A `preflight-refused` event at or before status-last is not counted or listed in Waiting's refusal line ⟦criterion 1⟧
 - [x] With no `preflight-refused` event newer than status-last, Waiting's refusal line reads `preflight refusals: 0` ⟦criterion 1⟧ ⟂ retired already holds
-- [ ] `skills/vstatus/SKILL.md`'s **Waiting** names the preflight-refusals line: the refusals since the last ask counted apart from the bails, each with its issue, its check and its cause, from the `preflight-refused` events in the runs' journals (requirements row A<next> under `### skills/vstatus/SKILL.md`) ⟦skill-edit⟧ ⟦criterion 2⟧
+- [x] `skills/vstatus/SKILL.md`'s **Waiting** names the preflight-refusals line: the refusals since the last ask counted apart from the bails, each with its issue, its check and its cause, from the `preflight-refused` events in the runs' journals (requirements row A<next> under `### skills/vstatus/SKILL.md`) ⟦skill-edit⟧ ⟦criterion 2⟧
