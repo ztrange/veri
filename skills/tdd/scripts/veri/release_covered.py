@@ -2,10 +2,14 @@
 blocked."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 
+import case_reader
+import detect_test_command
 import github
 import release_issue
 
@@ -29,6 +33,46 @@ def issue(number):
     return record
 
 
+def added_test_files(covering):
+    """The test files the merged pull request that closed coverage issue <covering> added."""
+    run = github.gh_api("repos/{owner}/{repo}/issues/%s/timeline?per_page=100" % covering)
+    events = json.loads(run.stdout) if run.returncode == 0 else []
+    found = []
+    for event in events:
+        pull = (event.get("source") or {}).get("issue") or {}
+        if event.get("event") != "cross-referenced" or not (pull.get("pull_request") or {}).get("merged_at"):
+            continue
+        if not re.search(r"\bCloses #%s\b" % covering, pull.get("body") or ""):
+            continue
+        files = github.gh_api("repos/{owner}/{repo}/pulls/%s/files?per_page=100" % pull.get("number"))
+        for entry in json.loads(files.stdout) if files.returncode == 0 else []:
+            name = entry.get("filename") or ""
+            if entry.get("status") == "added" and case_reader.is_test_path(name):
+                found.append(name)
+    return found
+
+
+def amend_test_command(covering, refactor):
+    """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
+    line; the files appended."""
+    lines = github.gh_issue_view(refactor, "body").split("\n")
+    at = max((i for i, line in enumerate(lines) if line.startswith("Test command:")), default=None)
+    if at is None:
+        return []
+    missing = [name for name in added_test_files(covering) if name not in lines[at]]
+    if not missing:
+        return []
+    one = detect_test_command.resolved("one test file", None, ".")
+    for name in missing:
+        lines[at] += " && sh -c '%s' _ %s" % (os.fsdecode(one), name)
+    with tempfile.TemporaryDirectory() as scratch:
+        path = os.path.join(scratch, "body.md")
+        with open(path, "w") as out:
+            out.write("\n".join(lines))
+        github.gh_issue_edit(refactor, path)
+    return missing
+
+
 def main(argv):
     if len(argv) != 1 or not re.fullmatch(r"[1-9][0-9]*", argv[0]):
         sys.stderr.write(USAGE)
@@ -49,6 +93,9 @@ def main(argv):
     if record.get("state") != "open" or "bailed" not in labels:
         sys.stderr.write("release-covered.sh: #%s is not an open bailed issue; nothing to release\n" % refactor)
         return 3
+    amended = amend_test_command(argv[0], refactor)
+    if amended:
+        print("amended #%s test command: %s" % (refactor, " ".join(amended)))
     code = release_issue.released(refactor)
     if code == 0:
         print("released #%s" % refactor)

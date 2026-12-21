@@ -100,3 +100,30 @@ def test_4110_bad_arguments_exit_2_with_the_usage_line_and_no_gh_call(world, run
     code, out, err = run_cli(module, argv)
 
     assert (code, out, err, writes) == (2, "", "usage: release-covered.sh <issue-number>\n", [])
+
+
+def test_5934_releasing_amends_the_refactor_issues_test_command_to_run_each_test_file_the_coverage_pr_added(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="Extract.\n\nTest command: make unit\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/characterization/a.test.ts", "status": "added"}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    assert (code, out, edits) == (0, "amended #60 test command: tests/characterization/a.test.ts\nreleased #60\n", [
+        ("60", "Extract.\n\nTest command: make unit && sh -c 'make test TESTS=\"$1\"' _ tests/characterization/a.test.ts\n")])
