@@ -1,5 +1,6 @@
 """In-process rerecord-earlier cases on a history committed through fed_commits (PRD 017.9)."""
 import importlib
+import json
 from pathlib import Path
 
 import pytest
@@ -496,7 +497,8 @@ def test_rerecord_earlier_follows_a_case_moved_with_its_assertions_unchanged_to_
     earlier, edit, later = STEPS
     moved = "tests/test_moved.py"
     repo = _based(tmp_path, fed_commits)
-    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    helper = "def check_5990(x):\n    assert x\n\n\ndef test_pinned_2199():\n    check_5990(%s)\n"
+    (tmp_path / SUITE).write_text(OLDER + "\n\n" + helper % "1 == 2")
     run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
     repo.add("tests")
     repo.commit("red")
@@ -505,13 +507,21 @@ def test_rerecord_earlier_follows_a_case_moved_with_its_assertions_unchanged_to_
     repo.add(LEDGER)
     repo.commit("ledger")
     (tmp_path / SUITE).unlink()
-    (tmp_path / moved).write_text((PINNED % "1 == 2").replace("    assert 1", "    unused = 0\n    assert 1"))
+    moved_text = (OLDER + "\n\n" + helper % "1 == 2").replace("    check_5990(1", "    unused = 0\n    check_5990(1")
+    (tmp_path / moved).write_text(moved_text)
     repo.add("tests")
-    repo.commit("move the case, assertions unchanged")
+    head = repo.commit("move the case, assertions unchanged")
     record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
 
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
-    bodies = [line for line in record.read_text().splitlines() if line.startswith("body: ") and "test_pinned_2199" in line]
+    lines = record.read_text().splitlines()
+    bodies = [line for line in lines if line.startswith("body: ") and "test_pinned_2199" in line]
+    helpers = [line for line in lines if line.startswith("helpers: ") and "test_pinned_2199" in line]
+    identity = importlib.import_module("case_identity")
+    digest = identity.helper_digest(moved_text, identity.bodies_of(moved_text, "test_pinned_2199")[0])
+    events = [json.loads(line) for line in (tmp_path / ".tdd/events.jsonl").read_text().splitlines() if line.strip()]
+    logged = [(e["case"], e["file"], e["commit"]) for e in events if e["event"] == "tests-frozen-rerecorded"]
 
-    assert (rerecorded, [moved in line for line in bodies], code, out) == (0, [True], 0, "")
+    assert (rerecorded, [moved in line for line in bodies], helpers, logged, code, out) == (
+        0, [True], ["helpers: %s\ttest_pinned_2199\t%s" % (moved, digest)], [("test_pinned_2199", moved, head)], 0, "")
