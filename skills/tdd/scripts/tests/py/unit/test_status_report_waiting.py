@@ -233,7 +233,6 @@ def test_5981_report_waiting_counts_the_preflight_refusals_since_status_last_wit
     waiting = out.splitlines()
     waiting = waiting[waiting.index("Waiting") + 1:]
     line = [w for w in waiting if w.strip().startswith("preflight refusals:")]
-    text = "\n".join(waiting)
     assert (code, len(line) and line[0].strip().split(":")[1].strip()) == (0, "2"), waiting
     refusals = sorted(w.split() for w in waiting if w.strip().startswith("#"))
     assert refusals == [["#2750", "baseline:", "full", "tier", "red"], ["#2751", "branch-base:", "main", "moved"]], waiting
