@@ -1,6 +1,7 @@
 """The one reader of VERI_* tunables."""
 import os
 import re
+import sys
 
 import entry
 
@@ -287,3 +288,12 @@ def resolve(name):
         return entry(raw), None
     except ValueError:
         return None, (raw, entry.refusal)
+
+
+def run_alive_interval():
+    """Seconds between `run-alive` events; a value that is no whole number of at least 0 is one stderr line and 300."""
+    raw = get("VERI_RUN_ALIVE_INTERVAL")
+    if not parses("VERI_RUN_ALIVE_INTERVAL", raw):
+        print("VERI_RUN_ALIVE_INTERVAL must be a whole number of seconds, at least 0; using 300", file=sys.stderr)
+        return int(default("VERI_RUN_ALIVE_INTERVAL"))
+    return int(raw)
