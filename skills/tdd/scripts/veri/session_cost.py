@@ -11,6 +11,7 @@ import time
 
 import entry
 import event
+import redaction
 from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
@@ -91,7 +92,7 @@ def publish(payload, path):
                               check=True).stdout.strip()
 
     with open(path) as recorded:
-        blob = git("hash-object", "-w", "--stdin", data=recorded.read())
+        blob = git("hash-object", "-w", "--stdin", data=redaction.redact(recorded.read()))
     inner = git("mktree", data=f"100644 blob {blob}\t{name}\n")
     tree = git("mktree", data=f"040000 tree {inner}\tsessions\n")
     commit = git("commit-tree", tree, "-m", f"session {payload['session_id']}")
