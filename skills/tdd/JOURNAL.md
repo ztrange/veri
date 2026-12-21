@@ -61,6 +61,7 @@ Keys and events are append-only: a key or event is never removed or renamed, onl
 | `resume-rebase` | `from` sha; `rebased` sha | A resume rebased: the pre-rebase sha and the new tip. |
 | `retry` | `cause` text; `name` text | The supervisor relaunched a stuck leaf: why, and the name the leaf was launched under, as its `launch` line carries it (`name`, absent from lines written before it was recorded). |
 | `revise` | `budget` whole | A verdict was REJECT and the step was redone: the `REVISE_BUDGET`. |
+| `run-alive` | `name` text | A heartbeat: the leaf or conductor command still running, written every `VERI_RUN_ALIVE_INTERVAL` seconds. |
 | `skill-edit-no-author` | `unit` text | skill-edit-step.sh's first grading of a unit passed, so no author ran: the unit. |
 | `skill-repin` | `commit` sha | The skill pin was moved (`VERI_NEW_SKILL=1`, or a `release-issue.sh` release marker): the new commit. |
 | `snapshot-changed` | `path` text | At the conductor's exit, the run's skill snapshot no longer matched the digest the conductor computed at extraction and kept in memory: the first entry that differs, relative to the snapshot (`.` when the snapshot could not be read); or, the snapshot matching, the absolute path of `.tdd/issue-<n>-snapshot-digest` when that file no longer holds that digest. |
