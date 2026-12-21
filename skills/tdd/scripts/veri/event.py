@@ -229,6 +229,23 @@ def strict_refusal(args, context=None):
     return None
 
 
+def arguments_refused(args, context):
+    """Whether the event's arguments are refused, the reason written to stderr."""
+    if not args[0]:
+        sys.stderr.buffer.write(USAGE)
+        return True
+    if args[0] == b"structural-pass":
+        refusal = structural_pass_refusal(args[1:])
+        if refusal:
+            sys.stderr.buffer.write(refusal + b"\n")
+            return True
+    refusal = strict_refusal(args, context) if tunables.read("VERI_EVENT_STRICT") == "1" else None
+    if refusal:
+        sys.stderr.write(refusal + "\n")
+        return True
+    return False
+
+
 def main_working_tree(top):
     """Whether `top` is a main working tree: its `.git` a directory, where a linked run worktree's is a file."""
     return os.path.isdir(os.path.join(top, ".git"))
@@ -248,19 +265,9 @@ def append_at(place, event, fields=(), ts=None):
     directory, journal_only_on_main = place.directory, place.journal_only_on_main
     args = [os.fsencode(event)] + [os.fsencode(field) for field in fields]
     context = {os.fsencode(key): os.fsencode(value) for key, value in place.context.items()}
-    if not args[0]:
-        sys.stderr.buffer.write(USAGE)
+    if arguments_refused(args, context):
         return 2
-    if args[0] == b"structural-pass":
-        refusal = structural_pass_refusal(args[1:])
-        if refusal:
-            sys.stderr.buffer.write(refusal + b"\n")
-            return 2
-    refusal = strict_refusal(args, context) if tunables.read("VERI_EVENT_STRICT") == "1" else None
-    if refusal:
-        sys.stderr.write(refusal + "\n")
-        return 2
-    top = os.fspath(directory) or toplevel()
+    top =os.fspath(directory) or toplevel()
     tdd = os.path.join(top, ".tdd")
     local = not (journal_only_on_main and main_working_tree(top))
     if local:
