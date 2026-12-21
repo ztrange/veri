@@ -208,7 +208,9 @@ def test_a_stop_payload_for_a_transcript_whose_first_user_message_is_a_list_cont
     assert line.get("command") == "/vdev"
 
 
-def test_a_stop_payload_from_a_clone_with_an_origin_remote_records_its_owner_and_repo_as_repo(tmp_path, run_cli):
+def test_a_stop_payload_from_a_clone_with_an_origin_remote_records_its_owner_and_repo_as_repo(
+        tmp_path, run_cli, fake_processes):
+    fake_processes.answers({}, default=(0, "", ""))
     session_cost = importlib.import_module("veri.session_cost")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
