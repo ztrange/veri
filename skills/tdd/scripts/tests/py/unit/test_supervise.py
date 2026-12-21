@@ -492,7 +492,7 @@ def test_a_signal_to_the_supervisor_kills_the_leaf_tree_then_ends_the_descendant
 
 
 
-def test_a_leaf_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_events_5985(monkeypatch, tmp_path, supervise):
+def test_a_leaf_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_events_5985(monkeypatch, tmp_path, supervise, fake_processes):
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "10")
@@ -500,21 +500,12 @@ def test_a_leaf_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_even
     clock = {"t": 1000}
     rcfile = tmp_path / ".tdd" / "develop-red.rc"
 
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
-
     def pause(_poll):
         clock["t"] += 1
         if clock["t"] >= 1025:
             rcfile.write_text("0\n")
 
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    leaf_launched(monkeypatch, fake_processes, {})
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
@@ -531,7 +522,7 @@ def test_a_leaf_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_even
     assert (status, len(alive), all('"develop-red"' in line and '"42"' in line for line in alive)) == ("success", 2, True)
 
 
-def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_the_leaf_lives_5985(monkeypatch, tmp_path, supervise):
+def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_the_leaf_lives_5985(monkeypatch, tmp_path, supervise, fake_processes):
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "0")
@@ -539,21 +530,12 @@ def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_the_le
     clock = {"t": 1000}
     rcfile = tmp_path / ".tdd" / "develop-red.rc"
 
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
-
     def pause(_poll):
         clock["t"] += 1
         if clock["t"] >= 1025:
             rcfile.write_text("0\n")
 
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
+    leaf_launched(monkeypatch, fake_processes, {})
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
