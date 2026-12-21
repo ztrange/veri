@@ -29,12 +29,13 @@ def test_left_exits_3_once_the_issues_replanned_events_reach_the_budget_counting
     assert code == 3
 
 
+@pytest.mark.parametrize("knob", ["VERI_REPLAN_BUDGET", "VERI_REPLAN_STEP_BUDGET"])
 @pytest.mark.parametrize("budget", ["x", "-1"])
-def test_left_exits_2_naming_the_knob_when_it_is_not_a_whole_number_at_least_0(run_cli, tmp_path, budget):
+def test_left_exits_2_naming_the_knob_when_it_is_not_a_whole_number_at_least_0(run_cli, tmp_path, budget, knob):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "events.jsonl").write_text("")
-    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], env={"VERI_REPLAN_BUDGET": budget}, cwd=tmp_path)
-    assert (code, out, "VERI_REPLAN_BUDGET" in err) == (2, "", True)
+    code, out, err = run_cli(importlib.import_module("veri.replan"), ["left", "5604"], env={knob: budget}, cwd=tmp_path)
+    assert (code, out, knob in err) == (2, "", True)
 
 
 def test_left_exits_3_when_the_replans_after_the_last_step_done_reach_the_step_budget_though_the_run_is_under_budget(run_cli, tmp_path, monkeypatch):
