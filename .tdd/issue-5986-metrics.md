@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5986
 
-Wall time for the issue: 155 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 16 of 17 planned.
-Outcome: the run bailed — needs-user, a process failure.
+Wall time for the issue: 6784 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 21 of 21 planned.
+Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.56 over 228 turns, in 9 sessions, on opus (estimate).
+Conductor own spending: $32.41 over 274 turns, in 10 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60889 tokens, largest 135724 tokens
 Conductor context: first turn 60889 tokens, largest 93083 tokens
@@ -16,7 +16,8 @@ Conductor context: first turn 60889 tokens, largest 93609 tokens
 Conductor context: first turn 60889 tokens, largest 99879 tokens
 Conductor context: first turn 60889 tokens, largest 103859 tokens
 Conductor context: first turn 60889 tokens, largest 162901 tokens
-Conductor context: first turn 60889 tokens, largest 95523 tokens
+Conductor context: first turn 60889 tokens, largest 96885 tokens
+Conductor context: first turn 61096 tokens, largest 309430 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -235,21 +236,67 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 210 | $0.05 | 160295 |
 | 211 | $0.05 | 161985 |
 | 212 | $0.05 | 162901 |
-| 213 | $0.01 | 60889 |
-| 214 | $0.02 | 61841 |
-| 215 | $0.02 | 62734 |
-| 216 | $0.05 | 67541 |
-| 217 | $0.06 | 73725 |
-| 218 | $0.03 | 76255 |
-| 219 | $0.03 | 78355 |
+| 213 | $0.02 | 60889 |
+| 214 | $0.03 | 61841 |
+| 215 | $0.03 | 62734 |
+| 216 | $0.06 | 67541 |
+| 217 | $0.07 | 73725 |
+| 218 | $0.05 | 76255 |
+| 219 | $0.04 | 78355 |
 | 220 | $0.03 | 79596 |
-| 221 | $0.04 | 82103 |
-| 222 | $0.03 | 83707 |
+| 221 | $0.05 | 82103 |
+| 222 | $0.04 | 83707 |
 | 223 | $0.06 | 88606 |
-| 224 | $0.03 | 90170 |
-| 225 | $0.04 | 93279 |
-| 226 | $0.02 | 93886 |
-| 227 | $0.03 | 95523 |
+| 224 | $0.04 | 90170 |
+| 225 | $0.05 | 93279 |
+| 226 | $0.04 | 93886 |
+| 227 | $0.04 | 95523 |
+| 228 | $0.04 | 96885 |
+| 229 | $1.70 | 61096 |
+| 230 | $0.19 | 64456 |
+| 231 | $0.24 | 69074 |
+| 232 | $0.73 | 89998 |
+| 233 | $0.39 | 98391 |
+| 234 | $0.31 | 103931 |
+| 235 | $0.24 | 106748 |
+| 236 | $0.47 | 117195 |
+| 237 | $0.48 | 127176 |
+| 238 | $0.37 | 133036 |
+| 239 | $0.45 | 141500 |
+| 240 | $0.63 | 155444 |
+| 241 | $0.50 | 164280 |
+| 242 | $0.50 | 172625 |
+| 243 | $0.36 | 175977 |
+| 244 | $0.50 | 183868 |
+| 245 | $0.53 | 192302 |
+| 246 | $0.34 | 194151 |
+| 247 | $0.40 | 197741 |
+| 248 | $0.38 | 200373 |
+| 249 | $0.51 | 207306 |
+| 250 | $0.44 | 211558 |
+| 251 | $0.51 | 218057 |
+| 252 | $0.43 | 221341 |
+| 253 | $0.68 | 233101 |
+| 254 | $0.40 | 234676 |
+| 255 | $0.71 | 246544 |
+| 256 | $0.46 | 249609 |
+| 257 | $0.45 | 252075 |
+| 258 | $0.48 | 255621 |
+| 259 | $0.43 | 257039 |
+| 260 | $0.48 | 260124 |
+| 261 | $0.55 | 265362 |
+| 262 | $0.44 | 266698 |
+| 263 | $0.48 | 269366 |
+| 264 | $0.50 | 272490 |
+| 265 | $0.52 | 276207 |
+| 266 | $0.50 | 278958 |
+| 267 | $0.51 | 282080 |
+| 268 | $0.51 | 284823 |
+| 269 | $0.51 | 287618 |
+| 270 | $0.56 | 292006 |
+| 271 | $0.67 | 299683 |
+| 272 | $0.53 | 302498 |
+| 273 | $0.66 | 309430 |
 
 #### Conductor comments, by family
 
@@ -257,7 +304,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | --- | ---: | ---: | ---: |
 | ✅ Step done | 0 | 0 | $0.00 |
 | ✅ Done | 0 | 0 | $0.00 |
-| 🔴 Red | 0 | 0 | $0.00 |
+| 🔴 Red | 1 | 8 | $0.00 |
 | 🟢 Green | 0 | 0 | $0.00 |
 | 🛠️ Refactor | 0 | 0 | $0.00 |
 | 🔎 verify-green | 0 | 0 | $0.00 |
@@ -268,54 +315,64 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | ▶️ Resuming | 0 | 0 | $0.00 |
 | ⛔ Bailed | 0 | 0 | $0.00 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 1 | 432 | $0.01 |
+| Total | 2 | 440 | $0.01 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 198 | 8.27 |
+| between | 233 | 25.50 |
 | preflight | 4 | 0.10 |
 | plan | 20 | 1.02 |
 | untimed | 1 | 0.00 |
 | push | 3 | 0.12 |
-| refactor-loop | 2 | 0.05 |
+| refactor-loop | 11 | 4.50 |
+| structural | 2 | 1.18 |
 
-Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5.
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
 #### By phase
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 4 | 3 | 1 | 0 | 56 | 46 | 8 | 16 | 5678 | 157823 | 135988 | 0.41 |
-| diff | 8 | 4 | 0 | 0 | 552 | 91 | 46 | 92 | 11927 | 741077 | 125596 | 0.51 |
-| red | 21 | 7 | 0 | 0 | 992 | 333 | 135 | 258 | 46354 | 2267615 | 361651 | 1.71 |
-| green | 14 | 5 | 1 | 0 | 982 | 236 | 97 | 192 | 30307 | 1780074 | 231215 | 1.23 |
-| refactor | 5 | 0 | 0 | 0 | 31 | 19 | 13 | 26 | 1929 | 161752 | 75358 | 0.22 |
+| plan | 5 | 4 | 1 | 0 | 99 | 69 | 16 | 24 | 9224 | 287381 | 194404 | 0.61 |
+| diff | 10 | 5 | 0 | 0 | 724 | 116 | 59 | 114 | 14954 | 899453 | 148600 | 0.61 |
+| red | 30 | 11 | 0 | 0 | 1621 | 511 | 200 | 370 | 71547 | 3518325 | 598025 | 2.68 |
+| green | 25 | 9 | 2 | 0 | 2182 | 516 | 191 | 350 | 67898 | 3922381 | 584962 | 2.83 |
+| refactor | 13 | 4 | 0 | 0 | 471 | 189 | 59 | 96 | 26552 | 935983 | 343231 | 1.22 |
 | pin | 6 | 6 | 0 | 0 | 61 | 26 | 13 | 24 | 3339 | 121791 | 58579 | 0.19 |
 | test-quality | 1 | 0 | 0 | 0 | 12 | 9 | 2 | 4 | 1026 | 19952 | 18334 | 0.06 |
-| branch | 1 | 1 | 0 | 0 | 59 | 11 | 6 | 10 | 1390 | 70149 | 14234 | 0.06 |
+| branch | 3 | 1 | 2 | 0 | 1176 | 105 | 35 | 48 | 15642 | 707207 | 217297 | 0.77 |
+| exhausted | 1 | 0 | 0 | 0 | 90 | 20 | 8 | 8 | 2417 | 71059 | 27560 | 0.20 |
+| cover | 12 | 0 | 0 | 0 | 859 | 216 | 79 | 154 | 30428 | 1386072 | 239122 | 1.04 |
+| structural | 12 | 0 | 0 | 0 | 468 | 185 | 80 | 142 | 25357 | 1378502 | 265015 | 1.05 |
+| predicate | 1 | 0 | 0 | 0 | 10 | 8 | 3 | 6 | 821 | 36353 | 9586 | 0.04 |
+| transform | 1 | 1 | 0 | 0 | 73 | 12 | 6 | 10 | 1615 | 73758 | 11511 | 0.05 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| green | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-5 | 28 | 26 | 2 | 0 | 1039 | 253 | 109 | 212 | 31302 | 1505991 | 413124 | 1.50 |
-| developer | claude-sonnet-5-5 | 28 | 0 | 0 | 0 | 1260 | 377 | 168 | 330 | 52423 | 2854258 | 493130 | 2.04 |
-| developer | claude-opus-5-5 | 4 | 0 | 0 | 0 | 446 | 141 | 43 | 80 | 18225 | 959984 | 114701 | 0.85 |
+| verifier | claude-sonnet-5-6 | 24 | 20 | 4 | 0 | 2722 | 477 | 161 | 254 | 66695 | 2854623 | 786519 | 2.92 |
+| developer | claude-sonnet-5-5 | 26 | 0 | 0 | 0 | 1157 | 346 | 159 | 312 | 48310 | 2721251 | 457361 | 1.90 |
+| verifier | claude-sonnet-5-5 | 22 | 21 | 1 | 0 | 844 | 185 | 91 | 178 | 22807 | 1225423 | 251977 | 0.98 |
+| developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 79 | 52 | 18 | 32 | 7142 | 323637 | 46855 | 0.34 |
+| developer | claude-sonnet-5-6 | 45 | 0 | 0 | 0 | 2954 | 902 | 314 | 566 | 123449 | 6162224 | 1145954 | 5.02 |
+| developer | claude-opus-5-6 | 1 | 0 | 0 | 0 | 90 | 20 | 8 | 8 | 2417 | 71059 | 27560 | 0.20 |
 
 #### Revise-green, by model
 
 | model | leaves | PASS | REJECT |
 | --- | ---: | ---: | ---: |
-| claude-opus-5-5 | 1 | 0 | 0 |
+| claude-sonnet-5-6 | 2 | 1 | 1 |
 
 #### Rework and waste, by phase
 
@@ -323,12 +380,17 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 261 | 0.23 |
-| red | 0 | 0.00 | 294 | 0.52 |
-| green | 175 | 0.23 | 367 | 0.51 |
+| red | 0 | 0.00 | 111 | 0.33 |
+| green | 1267 | 1.70 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 44 | 0.13 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| exhausted | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| structural | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| transform | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -348,8 +410,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `VERI_SESSION_RECORD_DAYS` set to a whole number other than 14 sets the prune age: with it set to 3, a session ref whose commit is 5 days old is pruned (an in-process case in `test_owed_ops.py`, git faked) ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 18 | 9 | 16 | 2707 | 129138 | 27156 | 0.11 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `skills/tdd/PUBLISHED.md` lists the session record as a fifth published record: its two locations (origin's `refs/veri/sessions/<session-id>`, and the branch `veri-sessions/<session-id>` from a cloud session), that it is replaced each time `session-cost.sh` appends a line, its contents (the `session-cost` lines and their keys, redacted) and its prune age (`VERI_SESSION_RECORD_DAYS`, default 14); the page's record count and the table updated to match ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 26 | 11 | 22 | 3266 | 167546 | 35503 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
 | `skills/tdd/SCRIPTS.md`'s `session-cost.sh` entry states the push of the session record (its target, the cloud branch, no push under a git-operations outage or with no `origin`, a failed push one stderr line, exit 0), and its `owed-ops.sh` entry states that `prune` also deletes session records older than `VERI_SESSION_RECORD_DAYS` days ⟦diff-checked⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 35 | 15 | 30 | 4524 | 239741 | 51963 | 0.20 | 319 | unknown | unknown | unknown |  |  | full |
-| fix the CI failure: unit/test_direct_git_init.py — FAIL test_no_test_file_outside_the_list_runs_git_init_directly: unit/test_session_cost_process.py runs git init directly (use repo_builder.new_repo); unit/test_local_git_helpers.py — FAIL test_no_test_file_outside_the_list_defines_a_module_level_git_helper: unit/test_session_cost_process.py defines its own module-level git or _git (use repo_builder.git); unit/test_git_callers.py — FAIL test_no_module_outside_the_list_starts_git_itself: session_cost starts git itself (run it through veri/git.py); unit/test_tunable_reads.py — FAIL test_no_module_but_the_reader_and_the_exempt_ones_reads_a_veri_name_from_the_environment and test_run_leaf_run_verdict_and_stop_run_take_their_veri_values_from_the_one_reader_and_no_module_is_exempt: owed_ops.py:136 reads a VERI_ name from the environment outside the one reader; test_fast_tier_guard.py — FAIL test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it: unit/test_session_cost_process.py starts real processes inside the fast tier ⟦ci-repair⟧ ⟦criterion 3⟧ | 5 | 1 | 0 | 0 | 0 | 0 | 131 | 38 | 74 | 16623 | 821950 | 114540 | 0.70 | unknown | 1/2 | unknown | unknown |  |  | full |
+| fix the CI failure: unit/test_direct_git_init.py — FAIL test_no_test_file_outside_the_list_runs_git_init_directly: unit/test_session_cost_process.py runs git init directly (use repo_builder.new_repo); unit/test_local_git_helpers.py — FAIL test_no_test_file_outside_the_list_defines_a_module_level_git_helper: unit/test_session_cost_process.py defines its own module-level git or _git (use repo_builder.git); unit/test_git_callers.py — FAIL test_no_module_outside_the_list_starts_git_itself: session_cost starts git itself (run it through veri/git.py); unit/test_tunable_reads.py — FAIL test_no_module_but_the_reader_and_the_exempt_ones_reads_a_veri_name_from_the_environment and test_run_leaf_run_verdict_and_stop_run_take_their_veri_values_from_the_one_reader_and_no_module_is_exempt: owed_ops.py:136 reads a VERI_ name from the environment outside the one reader; test_fast_tier_guard.py — FAIL test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it: unit/test_session_cost_process.py starts real processes inside the fast tier ⟦ci-repair⟧ ⟦criterion 3⟧ | 22 | 5 | 1 | 0 | 0 | 0 | 469 | 157 | 270 | 62411 | 3128198 | 569574 | 2.76 | -8353 | 2/2 | 1/5 | nothing-left |  |  | full |
 | The real-process cases of `skills/tdd/scripts/tests/py/unit/test_session_cost_process.py` move to a new `skills/tdd/scripts/tests/py/test_session_record_process.py`, the old file deleted (the real-process tier, its `SCRIPT` path adjusted to the new depth) and build their repositories through `repo_builder` (`new_repo` for each clone and origin in place of a direct `git init` or `git init --bare`, `repo_builder.git` in place of the file's own module-level `git` helper); every assertion is unchanged; test-only, no production change ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 22 | 12 | 24 | 2832 | 214215 | 33903 | 0.13 | unknown | n/a | n/a | n/a |  |  | full |
+| The import block of `skills/tdd/scripts/tests/py/test_session_record_process.py`, the file holding the case `skills/tdd/scripts/tests/py/test_session_record_process.py::test_a_stop_hook_appending_a_line_in_a_clone_with_a_reachable_origin_publishes_the_session_file_as_a_parentless_commit_under_refs_veri_sessions`, is sorted and formatted as the repository's ruff config requires (one blank line between `import pytest` and `from repo_builder import git, new_repo`), so `test_ruff_tree_audit_process.py::test_the_repository_passes_ruff_under_its_config` passes; the file's cases are updated to hold both before and after the next step's change, every case body and assertion unchanged; test-only, no production code edited ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 25 | 13 | 22 | 3027 | 158376 | 23004 | 0.10 | unknown | n/a | n/a | n/a |  |  | full |
+| fix what verify-branch rejected: UNPINNED: `prune` deletes a `refs/veri/sessions/*` ref older than the limit when its commit is not already in the local clone ⟦branch-repair⟧ ⟦criterion 3⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 137 | 53 | 92 | 18625 | 992045 | 195308 | 0.77 | unknown | unknown | 1/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧ | 12 | 3 | 0 | 0 | 0 | 0 | 277 | 94 | 166 | 38583 | 1801536 | 332525 | 1.40 | unknown | unknown | 2/5 | nothing-left |  |  | full |
+| `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧ | 18 | 3 | 0 | 0 | 0 | 0 | 317 | 115 | 206 | 45049 | 2013163 | 427921 | 1.72 | unknown | unknown | 4/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -362,6 +428,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | In a cloud session (`CLAUDE_CODE_REMOTE=true`) the appended line's commit goes to origin's branch `refs/heads/veri-sessions/<session-id>` and origin gains no `refs/veri/sessions/<session-id>` (a medium case with real git, in `test_session_cost_process.py`) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.04 |
 | While the clone's main tree holds a `.tdd/github-outage` naming Git Operations (an outage holding git operations), an appended line is pushed nowhere: origin gains no session ref, the line is still appended locally, and the hook exits 0 with nothing on stderr (a medium case with real git, in `test_session_cost_process.py`) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.04 |
 | `owed-ops.sh prune` deletes, in its delete push, every `refs/veri/sessions/*` ref and `refs/heads/veri-sessions/*` branch whose commit is older than 14 days when `VERI_SESSION_RECORD_DAYS` is unset, printing `pruned <ref>` for each (an in-process case in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py`, git faked) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 5 | 0.04 |
+| fix the CI failure: unit/test_direct_git_init.py — FAIL test_no_test_file_outside_the_list_runs_git_init_directly: unit/test_session_cost_process.py runs git init directly (use repo_builder.new_repo); unit/test_local_git_helpers.py — FAIL test_no_test_file_outside_the_list_defines_a_module_level_git_helper: unit/test_session_cost_process.py defines its own module-level git or _git (use repo_builder.git); unit/test_git_callers.py — FAIL test_no_module_outside_the_list_starts_git_itself: session_cost starts git itself (run it through veri/git.py); unit/test_tunable_reads.py — FAIL test_no_module_but_the_reader_and_the_exempt_ones_reads_a_veri_name_from_the_environment and test_run_leaf_run_verdict_and_stop_run_take_their_veri_values_from_the_one_reader_and_no_module_is_exempt: owed_ops.py:136 reads a VERI_ name from the environment outside the one reader; test_fast_tier_guard.py — FAIL test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it: unit/test_session_cost_process.py starts real processes inside the fast tier ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 110 | 0.25 |
+| fix what verify-branch rejected: UNPINNED: `prune` deletes a `refs/veri/sessions/*` ref older than the limit when its commit is not already in the local clone ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 84 | 0.20 |
+| fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 2/5 | nothing-left | PASS | 0 | 122 | 0.30 |
+| `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧ | 1 | 4/5 | nothing-left | PASS | 0 | 124 | 0.24 |
 
 #### Structural pass
 
@@ -376,35 +446,40 @@ Stopped: nothing-structural
 | In a cloud session (`CLAUDE_CODE_REMOTE=true`) the appended line's commit goes to origin's branch `refs/heads/veri-sessions/<session-id>` and origin gains no `refs/veri/sessions/<session-id>` (a medium case with real git, in `test_session_cost_process.py`) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | While the clone's main tree holds a `.tdd/github-outage` naming Git Operations (an outage holding git operations), an appended line is pushed nowhere: origin gains no session ref, the line is still appended locally, and the hook exits 0 with nothing on stderr (a medium case with real git, in `test_session_cost_process.py`) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `owed-ops.sh prune` deletes, in its delete push, every `refs/veri/sessions/*` ref and `refs/heads/veri-sessions/*` branch whose commit is older than 14 days when `VERI_SESSION_RECORD_DAYS` is unset, printing `pruned <ref>` for each (an in-process case in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py`, git faked) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 6 | ? | ? | nothing-left 5, nothing-structural 1 |
+| fix the CI failure: unit/test_direct_git_init.py — FAIL test_no_test_file_outside_the_list_runs_git_init_directly: unit/test_session_cost_process.py runs git init directly (use repo_builder.new_repo); unit/test_local_git_helpers.py — FAIL test_no_test_file_outside_the_list_defines_a_module_level_git_helper: unit/test_session_cost_process.py defines its own module-level git or _git (use repo_builder.git); unit/test_git_callers.py — FAIL test_no_module_outside_the_list_starts_git_itself: session_cost starts git itself (run it through veri/git.py); unit/test_tunable_reads.py — FAIL test_no_module_but_the_reader_and_the_exempt_ones_reads_a_veri_name_from_the_environment and test_run_leaf_run_verdict_and_stop_run_take_their_veri_values_from_the_one_reader_and_no_module_is_exempt: owed_ops.py:136 reads a VERI_ name from the environment outside the one reader; test_fast_tier_guard.py — FAIL test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it: unit/test_session_cost_process.py starts real processes inside the fast tier ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: `prune` deletes a `refs/veri/sessions/*` ref older than the limit when its commit is not already in the local clone ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 2 | 0 | nothing-left 1 |
+| `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧ | 1 | 4 | 0 | nothing-left 1 |
+| issue | 10 | ? | ? | nothing-left 9, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 46 | 46 | 48 | 51 | 51 | 0 | 43 | 48 | 0 | 40 | 42 | 0 | 41 | 43 | 0 | 41 | 44 | 0 | 43 | 44 | 0 | 40 | 39 | 39 | 42 | 46 | 50 | 50 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 10 | 4 | 10 | 10 | 10 | 12 | 11 | 11 | 0 | 7 | 9 | 9 | 11 | 9 | 10 | 11 | 9 | 10 | 10 | 9 | 0 | 9 | 10 | 11 | 10 | 0 | 9 | 7 | 10 | 9 | 0 | 12 | 9 | 9 | 10 | 8 | 0 | 9 | 9 | 24 | 31 | 19 | 21 | 23 | 29 | 23 | 4 | 6 |
-| target | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 46 | 46 | 48 | 51 | 51 | 0 | 43 | 48 | 0 | 40 | 42 | 0 | 41 | 43 | 0 | 41 | 44 | 0 | 43 | 44 | 0 | 40 | 39 | 39 | 42 | 46 | 50 | 50 | 43 | 51 | 46 | 52 | 44 | 39 | 40 | 42 | 41 | 49 | 40 | 43 | 0 | 39 | 41 | 43 | 0 | 43 | 51 | 50 | 0 | 46 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 10 | 4 | 10 | 10 | 10 | 12 | 11 | 11 | 0 | 7 | 9 | 9 | 11 | 9 | 10 | 11 | 9 | 10 | 10 | 9 | 0 | 9 | 10 | 11 | 10 | 0 | 9 | 7 | 10 | 9 | 0 | 12 | 9 | 9 | 10 | 8 | 0 | 9 | 9 | 24 | 31 | 19 | 21 | 23 | 29 | 23 | 4 | 6 | 25 | 39 | 26 | 12 | 29 | 13 | 40 | 22 | 37 | 35 | 9 | 66 | 7 | 6 | 10 | 8 | 9 | 9 | 9 | 9 | 10 | 7 | 22 | 9 | 9 | 111 | 24 | 23 | 0 | 25 | 26 | 26 | 29 | 29 | 28 | 4 | 22 | 22 | 23 | 21 | 19 | 23 | 24 | 10 | 11 | 27 | 23 | 53 | 21 | 23 | 35 | 23 | 20 | 20 | 29 | 20 | 21 | 22 | 21 | 22 | 22 | 22 | 23 | 22 | 21 |
+| target | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 4 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 1933 |
-| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 459 |
+| preflight | 10 | 10 | 0 | 0 | 0 | 0 | 2173 |
+| baseline | 10 | 10 | 0 | 0 | 0 | 0 | 519 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 130 |
-| push | 34 | 34 | 0 | 0 | 0 | 0 | 51 |
+| push | 45 | 45 | 0 | 0 | 0 | 0 | 73 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 10 | 1 | 0 | 0 | 9 | 0 | 10 |
-| refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 167 |
+| rebase | 15 | 2 | 0 | 2 | 11 | 0 | 19 |
+| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 2266 |
 | ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 324 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 658 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 160 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 533 | 1050 | 178877 | 24744564 | 1474157 | 13.95 (estimate) |
+| total | 980 | 1810 | 355224 | 34031615 | 3205424 | 43.77 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -413,9 +488,10 @@ Not counted: the CI wait after readying and `pr-finish.sh`, which run after this
 | step | attempt | route | check | reason |
 | --- | ---: | --- | ---: | --- |
 | The session file carried in the pushed commit is redacted as the run record is (`veri/redaction.py`): a token-shaped string in the session's line reaches origin's `sessions/<session-id>.jsonl` replaced, while the local file keeps it (a medium case with real git, in `test_session_cost_process.py`) ⟦criterion 1⟧ | 1 | test-text |  | TEST_TEXT: skills/tdd/scripts/tests/py/unit/test_session_cost_process.py:188 |
+| fix the CI failure: unit/test_direct_git_init.py — FAIL test_no_test_file_outside_the_list_runs_git_init_directly: unit/test_session_cost_process.py runs git init directly (use repo_builder.new_repo); unit/test_local_git_helpers.py — FAIL test_no_test_file_outside_the_list_defines_a_module_level_git_helper: unit/test_session_cost_process.py defines its own module-level git or _git (use repo_builder.git); unit/test_git_callers.py — FAIL test_no_module_outside_the_list_starts_git_itself: session_cost starts git itself (run it through veri/git.py); unit/test_tunable_reads.py — FAIL test_no_module_but_the_reader_and_the_exempt_ones_reads_a_veri_name_from_the_environment and test_run_leaf_run_verdict_and_stop_run_take_their_veri_values_from_the_one_reader_and_no_module_is_exempt: owed_ops.py:136 reads a VERI_ name from the environment outside the one reader; test_fast_tier_guard.py — FAIL test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it: unit/test_session_cost_process.py starts real processes inside the fast tier ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | revise | 2 | TEST_TEXT: skills/tdd/scripts/tests/py/test_session_record_process.py:2 |
 
-Green rejects by route: test-text 1
-Green rejects by check: unnamed 1
+Green rejects by route: revise 1, test-text 1
+Green rejects by check: 2 1, unnamed 1
 
 #### Launch cost, by role
 
@@ -424,3 +500,6 @@ Green rejects by check: unnamed 1
 | verifier | claude-sonnet-5-5 | 28 | 329598 | 155662 | 56 |
 | developer | claude-sonnet-5-5 | 30 | 321057 | 143688 | 60 |
 | developer | claude-opus-5-5 | 2 | 32505 | 0 | 4 |
+| verifier | claude-sonnet-5-6 | 18 | 190188 | 112421 | 36 |
+| developer | claude-sonnet-5-6 | 40 | 347223 | 257907 | 80 |
+| developer | claude-opus-5-6 | 2 | 24333 | 6145 | 4 |
