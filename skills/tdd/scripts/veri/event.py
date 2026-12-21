@@ -25,16 +25,20 @@ CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VE
 METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
 
 
+def run_program(path):
+    try:
+        return subprocess.run([path], stdout=subprocess.PIPE)
+    except OSError as error:
+        # hazard: a shell runs an executable with no #! line as a script; exec refuses it with ENOEXEC.
+        if error.errno != errno.ENOEXEC:
+            raise
+        return subprocess.run(["/bin/sh", path], stdout=subprocess.PIPE)
+
+
 def run_clock(clock):
     path = shutil.which(clock) or clock
     try:
-        try:
-            return subprocess.run([path], stdout=subprocess.PIPE)
-        except OSError as error:
-            # hazard: a shell runs an executable with no #! line as a script; exec refuses it with ENOEXEC.
-            if error.errno != errno.ENOEXEC:
-                raise
-            return subprocess.run(["/bin/sh", path], stdout=subprocess.PIPE)
+        return run_program(path)
     except (FileNotFoundError, PermissionError):
         return None
 
