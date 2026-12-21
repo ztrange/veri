@@ -54,7 +54,7 @@ def added_test_files(covering):
 
 def amend_test_command(covering, refactor):
     """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
-    line; the files appended."""
+    line; the files appended, None when no one-file command resolves."""
     lines = github.gh_issue_view(refactor, "body").split("\n")
     at = max((i for i, line in enumerate(lines) if line.startswith("Test command:")), default=None)
     if at is None:
@@ -63,6 +63,10 @@ def amend_test_command(covering, refactor):
     if not missing:
         return []
     one = detect_test_command.resolved("one test file", None, ".")
+    if one is None:
+        sys.stderr.write("release-covered.sh: no `veri: one test file:` command to run the added test files: %s\n"
+                         % " ".join(missing))
+        return None
     for name in missing:
         lines[at] += " && sh -c '%s' _ %s" % (os.fsdecode(one), name)
     with tempfile.TemporaryDirectory() as scratch:
@@ -94,6 +98,8 @@ def main(argv):
         sys.stderr.write("release-covered.sh: #%s is not an open bailed issue; nothing to release\n" % refactor)
         return 3
     amended = amend_test_command(argv[0], refactor)
+    if amended is None:
+        return 2
     if amended:
         print("amended #%s test command: %s" % (refactor, " ".join(amended)))
     code = release_issue.released(refactor)
