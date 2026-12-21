@@ -1,0 +1,2 @@
+### With `VERI_RUN_ALIVE_INTERVAL=0`, `supervise.sh` writes no `run-alive` event however long its leaf lives; pinned by an in-process case with a fake clock, no real waits ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — pull the fake-clock leaf setup (Leaf class, monkeypatches, run-alive event reading) shared by the 2.5-interval and interval-0 run-alive cases in `skills/tdd/scripts/tests/py/unit/test_supervise.py` into a helper
