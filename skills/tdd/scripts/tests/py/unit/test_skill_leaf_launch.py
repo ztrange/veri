@@ -94,7 +94,7 @@ def title_guard(text, exempt=None):
 
 def launch_doc(path):
     text = path.read_text()
-    return text.rstrip("\n") + "\n" + SKILL.with_name("REVISE.md").read_text()
+    return text.rstrip("\n") + "\n" + SKILL.with_name("REVISE.md").read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
 
 
 def detach_problems(path, exempt=None):
@@ -237,7 +237,7 @@ def test_skill_md_double_quotes_every_documented_command_line_that_passes_a_frag
 
 
 def test_skill_md_states_the_step_title_rule_in_one_place_and_every_fenced_command_carrying_the_title_follows_it():
-    assert step_title_rule_problems(SKILL.read_text()) == []
+    assert step_title_rule_problems(SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()) == []
 
 
 def test_the_431_guard_still_refuses_a_single_quoted_step_title_and_its_exemption_table_still_holds_over_the_rewritten_skill_md():

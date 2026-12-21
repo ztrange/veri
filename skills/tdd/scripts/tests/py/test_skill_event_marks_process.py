@@ -18,7 +18,7 @@ SKILL = pathlib.Path(__file__).resolve().parents[3] / "SKILL.md"
 @pytest.mark.process("SKILL.md's own event.sh refactor line runs under bash -c, its $(next-pending-refactor.sh) and event.sh shim starting real processes")
 def test_a_run_whose_skill_md_refactor_mark_is_present_renders_real_refactor_and_stopped_cells_for_that_step_and_unknown_for_a_step_without_one(tmp_path, run_cli):
     scripts = SKILL.parent / "scripts"
-    call = next((line.strip() for line in SKILL.read_text().splitlines() if "event.sh refactor " in line), None)
+    call = next((line.strip() for line in (SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()).splitlines() if "event.sh refactor " in line), None)
     assert call, "SKILL.md has no `event.sh refactor` call line to run — the report could not be checked"
     tidied = "the step whose refactor mark was written"
     untidied = "the step that wrote no refactor mark"
