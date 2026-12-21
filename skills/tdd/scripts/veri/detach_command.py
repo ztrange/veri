@@ -10,6 +10,7 @@ import time
 
 import detach
 import entry
+import event
 import pid_file as pid_file_module
 import rerun_alone
 import tunables
@@ -80,6 +81,8 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
     if not re.fullmatch(r"[0-9]+(\.[0-9]*)?|\.[0-9]+", poll):
         print(f"detach-command.sh: VERI_POLL must be a non-negative number: {poll}", file=sys.stderr)
         return 2
+    alive_every = tunables.run_alive_interval()
+    alive_at = start
     while True:
         code = _recorded(exit_file, alone)
         if code is not None:
@@ -92,8 +95,13 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
         if total is not None and int(time.time()) - _started(pid_file, start) >= total:
             _stop(pid_file, total)
             return 2
+        now = time.time()
+        if now - alive_at >= alive_every:
+            alive_at += alive_every
+            event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive",
+                          (f"name={os.path.basename(exit_file)[:-5]}",))
         limit = _limit(text)
-        if limit is not None and int(time.time()) - start >= limit:
+        if limit is not None and int(now) - start >= limit:
             return 3
         time.sleep(float(poll))
 

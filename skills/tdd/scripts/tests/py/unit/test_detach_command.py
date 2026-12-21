@@ -857,3 +857,33 @@ def test_start_passes_a_total_and_its_value_to_the_command_unchanged_4264(
     code = run("start", "x", "sleep", "--total", "5")[0]
 
     assert (code, [args[4:] for args in fake.argvs]) == (0, [["sleep", "--total", "5"]])
+
+
+def test_a_command_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_events_while_wait_runs_5985(
+        tmp_path, monkeypatch, capsys, detach_command):
+    monkeypatch.chdir(tmp_path)
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "x.pid").write_text("4242\n")
+    monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "10")
+    monkeypatch.setenv("VERI_ISSUE", "42")
+    monkeypatch.setenv("VERI_POLL", "1")
+    now = [1000.0]
+
+    def fake_sleep(seconds):
+        now[0] += float(seconds)
+
+    def alive_until_25_seconds_pass(pid, signum):
+        if now[0] >= 1025:
+            (tdd / "x.exit").write_text("0\n")
+
+    monkeypatch.setattr(time, "time", lambda: now[0])
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+    monkeypatch.setattr(os, "kill", alive_until_25_seconds_pass)
+
+    code = detach_command.main(["wait", "x", "100000"])
+
+    events = tdd / "events.jsonl"
+    lines = events.read_text().splitlines() if events.exists() else []
+    alive = [line for line in lines if '"event":"run-alive"' in line.replace(" ", "")]
+    assert (code, len(alive), all('"x"' in line and '"42"' in line for line in alive)) == (0, 2, True)
