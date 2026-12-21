@@ -2491,3 +2491,16 @@ def test_main_5593_an_exhausted_prompt_does_not_hand_over_a_test_text_finding_as
     cited = [line for line in lines if "tests/e2e/step.spec.ts:7" in line]
     assert (code, err, "veri/prod.py:12 a value is untested" in lines, "TEST_TEXT: tests/e2e/step.spec.ts:7" in lines,
             bool(cited) and all("frozen" in line.lower() for line in cited)) == (0, b"", True, False, True)
+
+
+def test_main_builds_a_rebase_revise_prompt_non_empty_with_no_unfilled_placeholder_5946(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"rejected\n")
+
+    code = build_develop_prompt.main(["revise", "rebase", str(spec), "s", "make test", str(reason)])
+
+    out, err = capsysbinary.readouterr()
+    assert (code, err, bool(out.strip()), re.findall(rb"\{\{[^}]*\}\}", out)) == (0, b"", True, [])
