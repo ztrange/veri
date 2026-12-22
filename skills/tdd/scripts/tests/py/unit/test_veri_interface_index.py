@@ -134,7 +134,7 @@ EXEMPT_DIRECTION_BREAKS = {
     # published metrics file (PRD 035.2): the fold is the one definition of every figure, and it lives with the
     # operator's report.
     "event -> metrics",
-    f"{_home_of('write_identity')} -> metrics",
+    "journal_files -> metrics",
     # event.sh imports github_outage to skip the run record's push while the outage file names Git Operations.
     f"{_home_of('replace_run_record')} -> github_outage",
     # run_records.after_push posts the move-owed comment, its body through github.published.
