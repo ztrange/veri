@@ -355,3 +355,37 @@ def test_6011_a_coverage_pr_adding_no_test_file_leaves_a_body_with_acceptance_cr
     code, out, err = run_cli(module, ["77"])
 
     assert (code, out, edits) == (0, "released #60\n", []), err
+
+
+@pytest.mark.parametrize("command", [["Test command: make test TESTS=tests/characterization/a.test.ts", ""], []],
+                         ids=["command already names the file", "no command line"])
+def test_6011_the_deletion_criterion_is_added_when_the_test_command_needs_no_change(
+        world, run_cli, fake_processes, monkeypatch, tmp_path, command):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    kept = ["Extract.", "", "## Acceptance criteria", "", "- [ ] The parser is its own module."]
+    rest = ["", "## Blocked by", "", "None.", "", *command]
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="\n".join(kept + rest))
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/characterization/a.test.ts", "status": "added"}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    monkeypatch.setattr(github, "gh_issue_edit",
+                        lambda number, body_file: records[REFACTOR].update(body=open(body_file).read()))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    lines = records[REFACTOR]["body"].split("\n")
+    new = lines[len(kept)]
+    assert (code, new[:6]) == (0, "- [ ] "), err
+    assert all(part in new for part in ["#77", "delet", "tests/characterization/a.test.ts"])
+    assert lines[:len(kept)] + lines[len(kept) + 1:] == kept + rest

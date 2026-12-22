@@ -60,26 +60,25 @@ def amend_test_command(covering, refactor):
     resolves."""
     lines = github.gh_issue_view(refactor, "body").split("\n")
     at = max((i for i, line in enumerate(lines) if line.startswith("Test command:")), default=None)
-    if at is None:
-        return []
     added = added_test_files(covering)
-    missing = [name for name in added if name not in lines[at]]
-    if not missing:
-        return []
-    one = detect_test_command.resolved("one test file", None, ".")
-    if one is None:
-        sys.stderr.write("release-covered.sh: no `veri: one test file:` command to run the added test files: %s\n"
-                         % " ".join(missing))
-        return None
-    for name in missing:
-        lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
+    missing = [] if at is None else [name for name in added if name not in lines[at]]
+    if missing:
+        one = detect_test_command.resolved("one test file", None, ".")
+        if one is None:
+            sys.stderr.write("release-covered.sh: no `veri: one test file:` command to run the added test files: %s\n"
+                             % " ".join(missing))
+            return None
+        for name in missing:
+            lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
     criteria = issue_body.criteria("\n".join(lines))
-    if criteria:
+    if criteria and added:
         criterion = ("- [ ] The characterization test files #%s added are deleted once every refactoring step is done:"
                      " %s" % (covering, ", ".join(added)))
         at = criteria[-1][0] + 1
         at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
         lines.insert(at, criterion)
+    elif not missing:
+        return []
     with tempfile.TemporaryDirectory() as scratch:
         path = os.path.join(scratch, "body.md")
         with open(path, "w") as out:
