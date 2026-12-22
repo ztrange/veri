@@ -41,3 +41,37 @@ def test_uid_1000_commits_an_edit_in_the_worktree_a_cloud_root_session_cut_issue
                             capture_output=True, text=True)
 
     assert commit.returncode == 0, commit.stderr
+
+
+@pytest.mark.process("real git, cutting a worktree and handing it back outside a cloud-root session")
+def test_outside_a_cloud_root_session_a_cut_and_a_hand_back_change_no_owner_mode_or_git_setting_of_the_clone_issue_6068(
+        scratch):
+    repo = scratch / "repo"
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid",
+               CLAUDE_CODE_REMOTE="false" if os.geteuid() == 0 else "true")
+    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    (repo / "file").write_text("base\n")
+    for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
+        subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
+
+    def owners_and_modes(paths):
+        return {str(path): (found.st_uid, found.st_gid, found.st_mode)
+                for path in paths for found in [path.lstat()]}
+
+    def settings():
+        return subprocess.run(["git", "config", "--list", "--show-origin"], cwd=repo, env=env,
+                              capture_output=True, text=True, check=True).stdout
+
+    clone = [repo, *repo.rglob("*")]
+    before = owners_and_modes(clone), settings()
+
+    cut, handed_back = (subprocess.run([str(SCRIPT), "6068", "cloud"], cwd=repo, env=env,
+                                       capture_output=True, text=True, umask=0o022) for _ in range(2))
+
+    worktree = "%s/.tdd/wt/6068\n" % repo.resolve()
+    assert (cut.returncode, cut.stdout, handed_back.returncode, handed_back.stdout) == (
+        0, worktree, 0, worktree), cut.stderr + handed_back.stderr
+    assert (owners_and_modes(clone), settings()) == before
