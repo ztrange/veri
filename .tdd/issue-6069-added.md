@@ -1,1 +1,1 @@
-- [ ] Outside a cloud-root session `queued-merge.sh` adds no `safe.directory`: `queued_merge.main` adds the run worktree to `safe.directory` only when `pinned_scripts.cloud_root()` holds, pinned by a case ⟦added⟧ ⟦criterion 2⟧
+- [x] Outside a cloud-root session `queued-merge.sh` adds no `safe.directory`: `queued_merge.main` adds the run worktree to `safe.directory` only when `pinned_scripts.cloud_root()` holds, pinned by a case ⟦added⟧ ⟦criterion 2⟧
