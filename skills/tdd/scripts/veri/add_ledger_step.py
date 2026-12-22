@@ -291,7 +291,8 @@ def insert_steps(request, lines, criterion, planned):
 
 def untagged_diff_checked(lines, anchor, inserted_lines):
     anchor_line = next(line for line in lines if is_anchor_step(line, anchor))
-    beside_repair = has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR))
+    beside_repair = (ledger_steps(anchor_line)[0].state == "open"
+                     and has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR)))
     return next((line for line in inserted_lines
                  if not beside_repair and has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
                  and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR))), None)

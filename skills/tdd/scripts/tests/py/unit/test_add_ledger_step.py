@@ -1786,3 +1786,18 @@ def test_6094_a_diff_checked_text_before_a_repair_anchor_carries_the_anchor_crit
             expected[mark, tag, k] = (0, head + f"- [ ] {text} ⟦added⟧ ⟦criterion {k}⟧\n" + anchor)
 
     assert got == expected
+
+
+def test_6094_a_diff_checked_text_before_a_ticked_repair_anchor_with_no_criterion_tag_exits_2_leaving_the_ledger(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    text = "update case a.py::t ⟦diff-checked⟧"
+
+    got, expected = {}, {}
+    for mark in ("ci-repair", "suite-repair", "branch-repair"):
+        before = f"# Plan for #42\n\n- [x] a step ⟦criterion 1⟧\n- [x] fix the failure ⟦{mark}⟧\n".encode()
+        ledger.write_bytes(before)
+        code, _, err = run_cli(add_ledger_step, [str(ledger), "before", "fix the failure", text])
+        got[mark] = (code, "needs a ⟦criterion k⟧ tag" in err, ledger.read_bytes())
+        expected[mark] = (2, True, before)
+
+    assert got == expected
