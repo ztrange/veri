@@ -1777,3 +1777,22 @@ def test_6094_a_diff_checked_text_before_an_untagged_anchor_that_is_no_repair_st
         expected[anchor] = (2, True, before)
 
     assert got == expected
+
+
+def test_6094_a_diff_checked_text_before_a_repair_anchor_carries_the_anchor_criterion_tag_or_the_given_one(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    head = "# Plan for #42\n\n- [x] a step ⟦criterion 1⟧\n"
+    text = "update case a.py::t ⟦diff-checked⟧"
+
+    got, expected = {}, {}
+    for mark in ("ci-repair", "suite-repair", "branch-repair"):
+        for tag, flags, k in ((" ⟦criterion 2⟧", [], "2"),
+                              (" ⟦criterion 2⟧", ["--criterion", "3"], "3"),
+                              ("", ["--criterion", "3"], "3")):
+            anchor = f"- [ ] fix the failure ⟦{mark}⟧{tag}\n"
+            ledger.write_bytes((head + anchor).encode())
+            code, _, _ = run_cli(add_ledger_step, [*flags, str(ledger), "before", "fix the failure", text])
+            got[mark, tag, k] = (code, ledger.read_bytes().decode())
+            expected[mark, tag, k] = (0, head + f"- [ ] {text} ⟦added⟧ ⟦criterion {k}⟧\n" + anchor)
+
+    assert got == expected
