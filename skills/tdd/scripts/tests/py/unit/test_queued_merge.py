@@ -438,6 +438,32 @@ def test_queued_merge_still_counts_an_owed_tags_name_whose_done_answer_precedes_
     assert (code, tags) == (0, ["git -C %s tag -a v0.91 -m the capability %s" % (tmp_path, MERGE_SHA)])
 
 
+def test_queued_merge_counts_a_name_in_both_git_tag_and_the_owed_tags_file_only_once_6016(
+        fake_processes, run_cli, monkeypatch, tmp_path):
+    from veri import github
+
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "owed-tags").write_text("77 v0.90 %s\n" % ("a" * 40))
+    monkeypatch.chdir(tmp_path)
+
+    def main_tree_world(answer):
+        def wrapped(line, **kwargs):
+            if "--git-common-dir" in line:
+                return 0, "%s\n" % (tmp_path / ".git"), ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    monkeypatch.setattr(queued_merge_read("stack_tag"), "undrained_tags", lambda repo: [])
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    calls = scenario(main_tree_world, tags="v0.90\nv0.89\n")
+
+    code, _, _ = run_cli(queued_merge, [PR, str(tmp_path), "feature", "the capability"])
+
+    tags = [c for c in calls if " tag -a " in c]
+    assert (code, tags) == (0, ["git -C %s tag -a v0.91 -m the capability %s" % (tmp_path, MERGE_SHA)])
+
+
 def test_2372_queued_merge_whose_worktree_lacks_a_commit_on_origin_branch_exits_2_naming_it_and_pushes_nothing(fake_processes, run_cli):
     calls = scenario(fake_processes, diverged=True)
 
