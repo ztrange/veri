@@ -482,8 +482,10 @@ def _changed(record_file, step=None):
                       if name not in recorded
                       and (name not in exempt
                            or (name in subjects and not os.path.exists(name)))]
-        held, helpers = _earlier_frozen(step) if unrecorded else ({}, {})
-        changed += [(name, None) for name in unrecorded if not _only_earlier_cases_changed(name, held, helpers)]
+        changed += [(name, None) for name in unrecorded]
+        held, helpers = _earlier_frozen(step) if changed else ({}, {})
+        changed = [(name, expected) for name, expected in changed
+                   if not _only_earlier_cases_changed(record_file, name, expected, held, helpers)]
     return changed
 
 
@@ -509,25 +511,25 @@ def _earlier_frozen(step):
     return held, helpers
 
 
-def _only_earlier_cases_changed(name, held, helpers):
-    """True when `name` differs from HEAD only inside cases in `held`, each frozen at its HEAD body, keeping every
-    assertion statement of it, with helpers that are not stale."""
+def _only_earlier_cases_changed(record_file, name, expected, held, helpers):
+    """True when `name` differs from its base (`_base_text`) only inside cases in `held`, each frozen at its base
+    body, keeping every assertion statement of it, with helpers that are not stale."""
     cases = held.get(name)
     if not cases:
         return False
     try:
         with open(name, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
-        head = case_history.text_at("HEAD", name, quiet=True)
-        befores, afters = ([(c, body) for c, body in cut_cases(source) if c in cases] for source in (head, text))
+        base = _base_text(record_file, name, expected) or ""
+        befores, afters = ([(c, body) for c, body in cut_cases(source) if c in cases] for source in (base, text))
     except (OSError, UnclosedCase):
         return False
     if [c for c, _ in befores] != [c for c, _ in afters]:
         return False
-    outside_head, outside_text = head, text
+    outside_base, outside_text = base, text
     for (_, before), (_, after) in zip(befores, afters, strict=True):
-        outside_head, outside_text = outside_head.replace(before, "\0", 1), outside_text.replace(after, "\0", 1)
-    if outside_head != outside_text:
+        outside_base, outside_text = outside_base.replace(before, "\0", 1), outside_text.replace(after, "\0", 1)
+    if outside_base != outside_text:
         return False
     return all(before == after or (
         body_digest(before) in cases[case]
