@@ -618,7 +618,8 @@ def test_5912_a_relaunch_at_the_marked_sha_with_a_verify_green_pass_on_it_skips_
     journal = tmp_path / "12.jsonl"
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    for module in ("veri.event", "veri.journal_files"):
+        monkeypatch.setattr(importlib.import_module(module), "journal_path", lambda clone, issue: str(journal))
     (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
@@ -633,7 +634,8 @@ def test_5912_a_relaunch_whose_head_moved_off_the_marked_sha_runs_the_baseline_d
     journal = tmp_path / "12.jsonl"
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    for module in ("veri.event", "veri.journal_files"):
+        monkeypatch.setattr(importlib.import_module(module), "journal_path", lambda clone, issue: str(journal))
     (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + PRE + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
@@ -647,7 +649,8 @@ def test_5912_a_relaunch_at_the_marked_sha_whose_journal_holds_only_verify_green
     journal = tmp_path / "12.jsonl"
     journal.write_text(json.dumps({"event": "verify-green-skipped", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    for module in ("veri.event", "veri.journal_files"):
+        monkeypatch.setattr(importlib.import_module(module), "journal_path", lambda clone, issue: str(journal))
     (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
@@ -661,7 +664,8 @@ def test_5912_a_relaunch_at_the_marked_sha_whose_verify_green_pass_is_on_another
     journal = tmp_path / "12.jsonl"
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "e" * 40}) + "\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    for module in ("veri.event", "veri.journal_files"):
+        monkeypatch.setattr(importlib.import_module(module), "journal_path", lambda clone, issue: str(journal))
     (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
@@ -675,7 +679,8 @@ def test_5912_a_relaunch_that_skips_the_baseline_records_the_skip_with_the_sha_i
     journal = tmp_path / "12.jsonl"
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "journal_path", lambda clone, issue: str(journal))
+    for module in ("veri.event", "veri.journal_files"):
+        monkeypatch.setattr(importlib.import_module(module), "journal_path", lambda clone, issue: str(journal))
     (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
