@@ -361,12 +361,15 @@ def _complaints(argv):
             for r in skill_edit_rows.clashes(issue_rows, path, unit)]
 
 
-def _commit_emptied(path, graded_target, unit):
+def _drop_graded_lines(graded_target, units):
     if os.path.exists(graded_target):
         with open(graded_target, encoding="utf-8") as f:
-            kept = [ln for ln in f.read().splitlines() if graded_file.graded_fields(ln)[0] != unit]
+            kept = [ln for ln in f.read().splitlines() if graded_file.graded_fields(ln)[0] not in units]
         with open(graded_target, "w", encoding="utf-8") as f:
             f.write("".join(ln + "\n" for ln in kept))
+
+
+def _commit_emptied(path, graded_target, unit):
     files = [path] + [graded_target] * os.path.exists(graded_target)
     subprocess.run(["git", "add", *files], check=True)
     subprocess.run(["git", "commit", "-q", "-m", "docs: requirements for %s, graded" % unit, *files], check=True)
@@ -384,7 +387,9 @@ def _before_author(issue, unit, flags, undo):
                 or skill_edit_rows.row_text(r) != texts.get(skill_edit_rows.row_id(r))
                 for r in skill_edit_rows.unit_rows(issue, unit))
     held = skill_edit_rows.claimed(path, unit)
+    filled = skill_edit_rows.filled_sections(path)
     moved = skill_edit_rows.apply(issue, unit)
+    _drop_graded_lines(graded_target, filled - skill_edit_rows.filled_sections(path))
     rows = [(i, t) for i, t in skill_edit_rows.listed_texts(path, unit).items() if texts.get(i) != t]
     if held and not skill_edit_rows.claimed(path, unit):
         return _commit_emptied(path, graded_target, unit), None

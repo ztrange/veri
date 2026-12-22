@@ -1070,6 +1070,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` 
 - `issue_requirements_lines(issue)`, `unit_rows(issue, unit)`: the `(heading, line)` pairs of the issue's `## Requirements`, and the unit's rows under it, header left out.
 - `refusal(issue, unit)`, `malformed_row(rows)`, `unknown_heading(issue)`: the words refusing the issue's table for the unit or its first row of other than three cells, and the first heading naming no existing unit; each `None` when sound.
 - `claimed(path, unit)`, `listed_texts(path, unit)`, `listed_ids(path, unit)`: what the list holds for the unit.
+- `filled_sections(path)`: the names of the list's sections holding a row.
 - `clashes(rows, path, unit)`, `duplicated_rewords(issue_rows, path, unit)`, `foreign_rows(rows, path, unit)`: the rows the list refuses.
 - `apply(issue, unit)`: writes the issue's rows for the unit into its list; true when it moved the unit's own table there or created the unit.
 
