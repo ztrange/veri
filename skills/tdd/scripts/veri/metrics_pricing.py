@@ -16,8 +16,8 @@ def priced_turns(rows, since=None, until=None):
     turns, cache_read, dollars = 0, 0, 0.0
     seen = set()
     for row in rows:
-        message = row.get("message", {})
-        usage = message.get("usage")
+        message = row.get("message")
+        usage = message.get("usage") if isinstance(message, dict) else None
         if not usage:
             continue
         stamp = row.get("timestamp")
