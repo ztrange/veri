@@ -13,6 +13,7 @@ import entry
 import event
 import merge_common
 import paths
+import pinned_scripts
 import queued_merge_cleanup as cleanup
 import queued_merge_common as common
 import queued_merge_green as green
@@ -234,6 +235,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     pr, worktree, branch, message = argv
+    pinned_scripts.trust(os.environ, [worktree])
     issue = run_dir.branch_issue(branch)
     by_issue = issue is not None and pr == "issue#" + issue  # branch_issue is digits only: no second digit check
     if by_issue and not offline.outage(worktree):
