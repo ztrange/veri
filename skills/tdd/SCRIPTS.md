@@ -120,6 +120,11 @@ Row details of `CLAUDE.md`'s *Commands* table.
   variable name (`A=B`, a glob) adds nothing, and `run-leaf.sh` names it on one stderr line. A name it adds that
   `VERI_REDACT_VARS` also names passes, and `run-leaf.sh` prints one stderr line naming it, never
   its value.
+  As root in a cloud session (`CLAUDE_CODE_REMOTE=true`), the leaf's private git config carries a `safe.directory`
+  entry for the top level of its working tree (none outside a git tree), and `SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`,
+  `GIT_SSL_CAINFO`, `CURL_CA_BUNDLE` and `REQUESTS_CA_BUNDLE` name a copy, in `TMPDIR`, of the bundle
+  `NODE_EXTRA_CA_CERTS` names, removed when the leaf ends; a bundle that cannot be read is exit **2**, naming it,
+  before any launch.
   **The developer's and the verifier's models are separate knobs**, resolved by `supervise.sh` through
   `leaf-model.sh`: `VERI_MODEL` (every leaf), `VERI_MODEL_DEVELOPER` (`develop-*`, `revise-*`), `VERI_MODEL_REVISE`
   (redo leaves: `revise-*`, `develop-exhausted`), `VERI_MODEL_REVISE_GREEN` (`revise-green` only, so it beats
