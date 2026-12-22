@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from conftest import SCRIPTS, supervised
+from conftest import SCRIPTS, fake_clock, supervised
 from leaf_waits import leaf_left, leaf_started
 from pass_marker import write_pass_marker
 
@@ -2711,7 +2711,7 @@ def test_main_refuses_a_launch_while_the_leaf_recorded_in_leaf_owner_is_alive_an
     clean_env(monkeypatch)
     me = os.getpid()
 
-    def supervised(label, name, owner=None, owner_exit=None, dead=()):
+    def supervised(label, name, owner=None, owner_exit=None, dead=(), same_name=False):
         work = tmp_path / label
         tdd = work / ".tdd"
         tdd.mkdir(parents=True)
@@ -2731,10 +2731,13 @@ def test_main_refuses_a_launch_while_the_leaf_recorded_in_leaf_owner_is_alive_an
                 raise ProcessLookupError(pid)
 
         monkeypatch.setattr(os, "kill", kill)
-        try:
-            code = supervise.main([name, "true"])
-        except Launched as launched:
-            code = ("launched", launched.args[0][0])
+        with monkeypatch.context() as timed:
+            if same_name:
+                fake_clock(timed)
+            try:
+                code = supervise.main([name, "true"])
+            except Launched as launched:
+                code = ("launched", launched.args[0][0])
         out, err = capsysbinary.readouterr()
 
         def read(path):
@@ -2742,13 +2745,13 @@ def test_main_refuses_a_launch_while_the_leaf_recorded_in_leaf_owner_is_alive_an
             return path.read_text() if path.exists() else None
 
         return (code, out, err.decode().splitlines()[-1:], read(f"{name}.exit"), read(f"{name}.pid"),
-                read("leaf.owner"), probed,
+                read("leaf.owner"), sorted(set(probed)) if same_name else probed,
                 ["git", "-C", supervise.HERE, "rev-parse", "HEAD"] in calls,
                 [(r["event"], r["actor"], r["name"]) for r in events.records(work)])
 
     answers = {
         "alive": supervised("alive", "verify-red", "4242 develop-red\nThu Nov 11 09:00:00 2026\n"),
-        "alive-same-name": supervised("alive-same-name", "develop-red", "4242 develop-red\n"),
+        "alive-same-name": supervised("alive-same-name", "develop-red", "4242 develop-red\n", same_name=True),
         "alive-no-owner-name": supervised("alive-no-owner-name", "verify-red", "4242\n"),
         "alive-refused-role": supervised("alive-refused-role", "bogus-x", "4242 develop-red\n"),
         "alive-zero": supervised("alive-zero", "verify-red", "0 develop-red\n"),
@@ -4195,7 +4198,10 @@ def test_cli_refuses_a_launch_under_another_name_or_the_same_name_even_after_the
 
             def second(name):
                 (work / "ran").unlink(missing_ok=True)
-                code, out, err = run_cli(supervise, [name, "sh", "-c", "echo ran > ran"], cwd=work, env=window)
+                with monkeypatch.context() as timed:
+                    if name == "develop-red":
+                        fake_clock(timed)
+                    code, out, err = run_cli(supervise, [name, "sh", "-c", "echo ran > ran"], cwd=work, env=window)
                 return code, out, err.strip().splitlines()[-1:], (work / "ran").exists()
 
             answers = [second("verify-red"), second("develop-red")]
@@ -4278,7 +4284,10 @@ def test_cli_refuses_a_launch_while_a_recorded_leaf_is_alive_writing_2_for_anoth
         (work / ".tdd").mkdir(parents=True)
         (work / ".tdd" / "leaf.owner").write_text(live)
         fake_git_only(monkeypatch, work)
-        code, out, err = run_cli(supervise, [name, "sh", "-c", "echo ran > ran"], cwd=work)
+        with monkeypatch.context() as timed:
+            if name == "develop-green":
+                fake_clock(timed)
+            code, out, err = run_cli(supervise, [name, "sh", "-c", "echo ran > ran"], cwd=work)
         exit_file = work / ".tdd" / f"{name}.exit"
         return (code, out, err.splitlines()[-1:], exit_file.read_text() if exit_file.exists() else None,
                 (work / ".tdd" / "leaf.owner").read_text(), (work / "ran").exists(),
