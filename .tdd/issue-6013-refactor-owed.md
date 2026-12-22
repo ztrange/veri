@@ -1,0 +1,4 @@
+### when a trusted owed line is posted on an issue after `owed-ops.sh drain` first read its comments, as late as while the drain is removing the `veri-owed` label, the issue carries the `veri-owed` label when the drain ends; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` whose fake holds the issue's labels as state and adds the new owed line to the comments during the label removal, asserting the final labels ⟦criterion 1⟧
+- test-only | Dead Code: Remove Dead Code — drop the `gh_label_ensure` fake in `test_drain_leaves_the_label_on_an_issue_given_an_owed_line_while_the_label_is_being_removed_6013`; `drain` never calls it (only `record` does)
+- test-only | Long Parameter List: Introduce Parameter Object — `_owed` in `test_owed_ops.py` takes 6 parameters
+- test-only | Large Module: Extract Class — `test_owed_ops.py` is 1324 lines; split its `drain`, `record` and `prune` cases into separate files
