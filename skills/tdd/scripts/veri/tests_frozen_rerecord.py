@@ -308,7 +308,12 @@ def _head_record(name, case, head):
             name, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
 
 
-def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept=None):
+_RefactoredRun = collections.namedtuple("_RefactoredRun", "lines green exempt recorded_helpers rerecorded kept")
+
+
+def _refactored_rewrite(run):
+    lines, green, exempt, recorded_helpers, rerecorded, kept = run
+
     def skip(name, case, record, reason):
         write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
         return record
@@ -377,7 +382,7 @@ def rerecord_refactored(ledger, green, check_earlier):
             exempt.update((parsed[1], c) for c in parsed[0])
     rerecorded = []
     kept = (_shown_cases([p for p in ("green", "refactor") if passed[p] and p != "skipped"]), [], passed["refactor"])
-    rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept)
+    rewrite = _refactored_rewrite(_RefactoredRun(lines, green, exempt, recorded_helpers, rerecorded, kept))
     snapshot = _snapshot(lines)
     if not rewrite_records(earlier_records(lines, ""), rewrite):
         return 2
