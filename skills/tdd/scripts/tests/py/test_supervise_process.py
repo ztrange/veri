@@ -432,7 +432,7 @@ def test_5355_a_killed_stuck_run_leaf_retrys_prompt_names_the_hung_call_and_boun
     note = retry[len(first):]
 
     assert (first, retry.startswith(first), "Bash: make test" in note, "one test file" in note,
-            "time" in note, [a[-2:] for a in argvs]) == (
+            "time-limited" in note, [a[-2:] for a in argvs]) == (
         "write the failing test", True, True, True, True, [["--permission-mode", "bypassPermissions"]] * 2), ran.stderr
 
 
