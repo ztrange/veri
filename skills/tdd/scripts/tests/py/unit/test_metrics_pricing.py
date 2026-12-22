@@ -29,4 +29,4 @@ def test_a_turn_exactly_at_until_is_counted_and_one_after_it_is_not():
 def test_a_text_message_record_leaves_the_turns_cache_reads_and_dollars_unchanged_6067():
     price = importlib.import_module("veri.metrics_pricing").priced_turns
     denied = {"type": "system", "subtype": "permission_denied", "tool_name": "Bash", "message": "text"}
-    assert price([denied, *one_turn(), denied]) == price(one_turn())
+    assert price([denied, *one_turn(), denied]) == (1, 100, 0.000675)
