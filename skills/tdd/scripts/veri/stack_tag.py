@@ -176,29 +176,42 @@ def version_key(tag):
     return (int(found[1]), int(found[2])) if found else (-1, -1)
 
 
-def _tag(merge, subjects, owed, titles, owed_names):
-    """Under the merge lock: fetch tags, then cut and push one tag per issue in <owed>, in order, on its last commit
-    of the landed range ending at <merge>."""
-    fetched = git.network("fetch", "--tags", "origin", cwd=".")
-    if fetched.returncode:
-        return entry.refuse("git fetch --tags origin failed (exit %d): %s; nothing tagged"
-                            % (fetched.returncode, " ".join(fetched.stderr.split())), prefix="stack-tag: ")
+class _NotLanded(Exception):
+    """The landed range is not the pull request's commits; the message says so."""
+
+
+def _untagged(merge, subjects, owed):
+    """{issue: its last commit of the landed range ending at <merge>} for the issues in <owed>, in order, whose commit
+    carries no tag, each other one reported skipped; _NotLanded when that range's subjects are not <subjects>."""
     landed = git.out("log", "--format=%H %s", "-n", str(len(subjects)), merge, cwd=".").splitlines()[::-1]
     if [line.split(" ", 1)[-1] for line in landed] != subjects:
-        return entry.refuse("the %d commits ending at the merge commit %s are not the pull request's %d subjects in"
-                            " order; nothing tagged" % (len(landed), merge, len(subjects)), prefix="stack-tag: ")
+        raise _NotLanded("the %d commits ending at the merge commit %s are not the pull request's %d subjects in order"
+                         % (len(landed), merge, len(subjects)))
     commit = {}
     for line in landed:
         sha, subject = line.split(" ", 1)
         for issue in stack_green.named(subject):
             commit[issue] = sha
-    untagged = [issue for issue in owed if not git.out("tag", "--points-at", commit[issue], cwd=".")]
+    untagged = {issue: commit[issue] for issue in owed if not git.out("tag", "--points-at", commit[issue], cwd=".")}
     for issue in [issue for issue in owed if issue not in untagged]:
         print("stack-tag: #%s skipped: its commit %s already carries a tag" % (issue, commit[issue]), file=sys.stderr)
-    if not untagged:
+    return untagged
+
+
+def _tag(merge, subjects, owed, titles, owed_names):
+    """Under the merge lock: fetch tags, then cut and push one tag per issue in <owed> that _untagged lists."""
+    fetched = git.network("fetch", "--tags", "origin", cwd=".")
+    if fetched.returncode:
+        return entry.refuse("git fetch --tags origin failed (exit %d): %s; nothing tagged"
+                            % (fetched.returncode, " ".join(fetched.stderr.split())), prefix="stack-tag: ")
+    try:
+        commit = _untagged(merge, subjects, owed)
+    except _NotLanded as refused:
+        return entry.refuse("%s; nothing tagged" % refused, prefix="stack-tag: ")
+    if not commit:
         print("stack-tag: every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
-    for issue in untagged:
+    for issue in commit:
         name = next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names, reverse=True,
                             key=version_key))
         if name is None:
