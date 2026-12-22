@@ -509,9 +509,19 @@ SILENT_RETRY_STUB = """#!/bin/sh
 n=$(ls %(inputs)s | wc -l | tr -d ' ')
 cat >%(inputs)s/input-$n
 if [ "$n" = 0 ]; then
+  echo $$ >%(hung)s/hung-0
   exec sleep 60
 fi
 exit 0
+"""
+
+
+SILENT_HUNG_ONLY_CLOCK = """#!/bin/sh
+touch %(ticks)s
+if [ -f %(hung)s/hung-0 ] && ps -p "$(cat %(hung)s/hung-0)" >/dev/null && [ -s %(inputs)s/input-0 ]; then
+  printf x >>%(ticks)s
+fi
+printf '%%d\\n' "$(wc -c <%(ticks)s)"
 """
 
 
@@ -523,8 +533,13 @@ def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempt
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     inputs = tmp_path / "inputs"
     inputs.mkdir()
+    hung = tmp_path / "hung"
+    hung.mkdir()
+    clock = tmp_path / "awake-clock"
+    clock.write_text(SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
+    clock.chmod(0o755)
     stub = tmp_path / "claude"
-    stub.write_text(SILENT_RETRY_STUB % {"inputs": inputs})
+    stub.write_text(SILENT_RETRY_STUB % {"inputs": inputs, "hung": hung})
     stub.chmod(0o755)
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("write the failing test")
@@ -535,7 +550,7 @@ def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempt
                               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
                               "VERI_POLL": "0.05", "VERI_TOOL_IDLE": "1", "VERI_TIMEOUT": "600",
                               "VERI_HEARTBEAT": "600", "CLAUDE_BIN": str(stub), "VERI_ISSUE": "5355", "VERI_STEP": "1",
-                              "PYTHONDONTWRITEBYTECODE": "1"})
+                              "PYTHONDONTWRITEBYTECODE": "1", "VERI_AWAKE_CLOCK": str(clock)})
 
     assert [p.read_text() for p in sorted(inputs.iterdir())] == ["write the failing test"] * 2, ran.stderr
 
