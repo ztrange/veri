@@ -7,6 +7,7 @@ import sys
 import event
 import git
 import github_outage
+import pinned_scripts
 import run_dir
 import run_pins
 import run_records
@@ -96,6 +97,13 @@ def fresh_base(wt, main):
     return out.strip()
 
 
+def refuse_unwritable(wt):
+    if pinned_scripts.cloud_root() and not pinned_scripts.leaf_user_can_write(wt):
+        sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot write the worktree %s, owned by uid %d\n"
+                         % (wt, os.stat(wt).st_uid))
+        raise Stop(3, "setup-failed", 2)
+
+
 def set_up(n, slug, detect):
     """The run's worktree, made ready for its baseline suite: (worktree, fast tier command, issue body file)."""
     wt = checked(3, script("issue-worktree.sh"), n, slug).strip()
@@ -109,6 +117,7 @@ def set_up(n, slug, detect):
     if not resume:
         checked(3, script("unlabel-issue.sh"), n, cwd=wt)
     checked(3, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+    refuse_unwritable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
     body_file = issue_body(n, wt)

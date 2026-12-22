@@ -29,6 +29,12 @@ def hand_to_leaf_user(path):
             os.chown(os.path.join(directory, name), 1000, 1000, follow_symlinks=False)
 
 
+def leaf_user_can_write(directory):
+    found = os.stat(directory)
+    shift = 6 if found.st_uid == 1000 else 0
+    return found.st_mode >> shift & 0o3 == 0o3
+
+
 def open_to_leaf_user(tree):
     """In a cloud-root session, give others search on each directory crossed to reach <tree> and every link target,
     and group 1000 read (search, where the owner has execute) on everything in <tree> and on each file it links to,

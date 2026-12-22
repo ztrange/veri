@@ -375,6 +375,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 ## pinned_scripts
 - `cloud_root()`: whether this is root in a cloud session.
 - `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
+- `leaf_user_can_write(directory)`: whether uid 1000 has write and search on `directory`, by its owner bits when it owns it, else the others bits.
 - `make_snapshot(worktree)`: a new empty snapshot directory, named by `worktree` so a run's launches share one path. `write_snapshot_marker(snapshot, worktree)`: names its worktree. A snapshot's directory name starts `SNAPSHOT_PREFIX`.
 - `open_to_leaf_user(tree)`: in a cloud-root session, makes `tree` readable and searchable by the leaf's group, and every directory above it searchable.
 - `snapshot_gone(recorded)`, `snapshot_made_for(recorded, worktree)`: bool checks of a recorded path.

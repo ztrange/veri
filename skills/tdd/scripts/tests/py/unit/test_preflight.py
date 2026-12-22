@@ -2,6 +2,7 @@
 import hashlib
 import importlib
 import os
+import re
 
 import pytest
 
@@ -1682,3 +1683,49 @@ def test_step_1_refuses_the_dirty_caller_when_the_call_expanding_its_untracked_d
     monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     assert preflight.check_environment() == 1
+
+
+def test_5983_a_cloud_root_preflight_whose_worktree_uid_1000_cannot_write_exits_2_naming_it_and_its_owner_before_the_baseline(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    for parent in wt.parents:
+        if parent.stat().st_uid == os.getuid():
+            parent.chmod(parent.stat().st_mode | 0o011)
+    wt.chmod(0o755)
+    inode = (wt.stat().st_dev, wt.stat().st_ino)
+
+    def root_owned(real):
+        def stat_as_root(path, *args, **kwargs):
+            found = real(path, *args, **kwargs)
+            if (found.st_dev, found.st_ino) != inode:
+                return found
+            return os.stat_result((*found[:4], 0, 0, *found[6:10]))
+
+        return stat_as_root
+
+    monkeypatch.setattr(os, "stat", root_owned(os.stat))
+    monkeypatch.setattr(os, "lstat", root_owned(os.lstat))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    calls = []
+    answers = {"issue-worktree.sh": str(wt) + "\n", "detect-test-command.sh": "make unit\n",
+               "baseline-full-tier.sh": "run\n"}
+
+    def run_script(name, *args, **kwargs):
+        calls.append(os.path.basename(name))
+        return 0, answers.get(os.path.basename(name), ""), ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+
+    code, _, err = run_cli(preflight, ["12", "my-slug"])
+
+    assert code == 2
+    refusals = [line for line in err.splitlines() if "setup-failed" in line]
+    assert len(refusals) == 1
+    assert str(wt) in refusals[0]
+    rest = refusals[0].replace(str(wt), "").replace("1000", "")
+    assert re.search(r"\b(0|root)\b", rest)
+    assert "worktree-setup.sh" in calls
+    assert "detach-command.sh" not in calls
