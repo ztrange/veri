@@ -3,16 +3,18 @@
 #
 # `append` reads a finished refactor leaf's report on stdin and appends the transform of every
 # `CANDIDATES: structural | …` and `CANDIDATES: test-only | …` line to <file> under the named step;
-# `applied` and `not-done` record a candidate the pass applied or left undone; `clear` drops the one `coupling` row; `render` prints <file> as the `## Refactor owed` section; `list` prints each structural transform once.
+# `applied` and `not-done` record a candidate the pass applied or left undone; `taken` records a candidate as taken up in this run; `clear` drops the one `coupling` row; `render` prints <file> as the `## Refactor owed` section; `list` prints each structural transform once.
 #
 # usage:   refactor-owed.sh append <file> '<STEP>' [<bounds>] < leaf-report.txt
 #          refactor-owed.sh applied <file> '<transform>' <sha> '<subject>'
 #          refactor-owed.sh not-done <file> '<candidate>' <reason>
+#          refactor-owed.sh taken <file> '<candidate>'
 #          refactor-owed.sh clear <file> <reason>
 #          refactor-owed.sh render <file>
 #          refactor-owed.sh list <file>
 # Exit:    0 done; 1 the append's, applied's or not-done's write failed; 2 a missing argument, an unknown verb,
 #          or an append report line naming an unknown candidate class;
+#          taken: 0 recorded; 1 already taken; 2 the row cannot be written;
 #          3 render or list found <file> absent or empty, or list found no structural transform
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/refactor_owed.py" "$@"

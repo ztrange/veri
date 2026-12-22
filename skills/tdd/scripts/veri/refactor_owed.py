@@ -13,6 +13,7 @@ from report import report_read
 USAGE = ("refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds>] < leaf-report.txt\n"
          "                      refactor-owed.sh applied <file> '<transform>' <sha> '<subject>'\n"
          "                      refactor-owed.sh not-done <file> '<candidate>' <reason>\n"
+         "                      refactor-owed.sh taken <file> '<candidate>'\n"
          "                      refactor-owed.sh clear <file> <reason>\n"
          "                      refactor-owed.sh render <file>\n"
          "                      refactor-owed.sh list <file>")

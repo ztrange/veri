@@ -9,6 +9,7 @@ USAGE = (
     "refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds>] < leaf-report.txt\n"
     "                      refactor-owed.sh applied <file> '<transform>' <sha> '<subject>'\n"
     "                      refactor-owed.sh not-done <file> '<candidate>' <reason>\n"
+    "                      refactor-owed.sh taken <file> '<candidate>'\n"
     "                      refactor-owed.sh clear <file> <reason>\n"
     "                      refactor-owed.sh render <file>\n"
     "                      refactor-owed.sh list <file>\n"
@@ -867,3 +868,11 @@ def test_taken_exits_2_not_the_already_taken_1_when_the_row_cannot_be_written_60
     code = refactor_owed.main(["taken", str(unwritable), "extract the parser"])
 
     assert code == 2
+
+
+def test_the_usage_text_names_the_taken_verb_on_its_own_line_right_after_not_done_6009(capsys, refactor_owed):
+    code = refactor_owed.main([])
+
+    lines = [line.strip() for line in capsys.readouterr().err.splitlines()]
+    after = lines.index("refactor-owed.sh not-done <file> '<candidate>' <reason>") + 1
+    assert (code, lines[after]) == (2, "refactor-owed.sh taken <file> '<candidate>'")
