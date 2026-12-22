@@ -986,6 +986,32 @@ def test_6021_a_credential_shaped_veri_name_reaches_the_relaunched_process_from_
     assert launched == [("x", None)]
 
 
+def test_6021_every_tunable_the_launch_record_holds_reaches_the_relaunched_process_with_its_recorded_value(tmp_path, monkeypatch, fake_processes):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    start = main / ".tdd" / "wt" / "7"
+    start.mkdir(parents=True)
+    (start / ".git").write_text(f"gitdir: {gitdir}\n")
+    recorded = {"VERI_HEARTBEAT": "11", "VERI_MODEL": "sonnet", "VERI_REFACTOR_BUDGET": "3",
+                "VERI_REPLAN_BUDGET": "4", "VERI_TIMEOUT": "1234"}
+    (main / ".tdd" / "issue-7-launch-env").write_text("".join(f"{name}={value}\n" for name, value in recorded.items()))
+    fake = fake_processes.answers({"": (0, "", "")})
+
+    for name in recorded:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VERI_TIMEOUT", "99")
+    monkeypatch.chdir(start)
+
+    restart_conductor.detach_leaf("7")
+
+    launched = [{name: seen.get(name) for name in recorded} for seen in launched_envs(fake)]
+
+    assert launched == [recorded]
+
+
 def test_3477_leaving_the_watch_after_three_not_live_reads_logs_which_condition_read_not_live_on_each_miss(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     pid_file = importlib.import_module("pid_file")
