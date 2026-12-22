@@ -609,7 +609,7 @@ def test_4760_a_possible_bug_within_the_default_budget_leaves_the_test_quality_r
 
 
 REPAIR = "fix what verify-branch rejected: the file is too big ⟦diff-checked⟧ ⟦branch-repair⟧"
-OWING_UNIT = "skills/tdd/SKILL.md#2. Scope & plan → the ledger"
+OWING_UNIT = "skills/tdd/PLAN.md"
 
 
 def test_4918_a_branch_repair_owing_only_its_own_prose_appends_a_skill_edit_regrade_step(diff):
@@ -617,7 +617,7 @@ def test_4918_a_branch_repair_owing_only_its_own_prose_appends_a_skill_edit_regr
     committed as a plan: commit, in place of a verdict-diff; the repair step is then ticked."""
     diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
     code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, OWING_UNIT + "\n"),
-                                                      ("git", "diff"): (0, "skills/tdd/SKILL.md\n")})
+                                                      ("git", "diff"): (0, "skills/tdd/PLAN.md\n")})
 
     steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
     regrades = [line for line in steps if "⟦skill-edit⟧" in line]
@@ -634,7 +634,7 @@ def test_4918_prose_owed_regrades_only_a_branch_repair_for_units_its_diff_change
     """Contrast: the one scenario meeting every condition appends a ⟦skill-edit⟧ step and launches no verdict-diff;
     each of the three that misses one (an unchanged unit's file, a step that is no ⟦branch-repair⟧, a prose-owed.sh
     exit 2 listing the unit) appends none and launches verdict-diff."""
-    owed, changed, unchanged = (1, OWING_UNIT + "\n"), (0, "skills/tdd/SKILL.md\n"), (0, "skills/tdd/OTHER.md\n")
+    owed, changed, unchanged = (1, OWING_UNIT + "\n"), (0, "skills/tdd/PLAN.md\n"), (0, "skills/tdd/OTHER.md\n")
     scenarios = {"met": (REPAIR, owed, changed), "unchanged": (REPAIR, owed, unchanged),
                  "no repair": (STEP, owed, changed), "exit 2": (REPAIR, (2, OWING_UNIT + "\n"), changed)}
     seen = {}
@@ -661,7 +661,7 @@ def test_4918_prose_owed_exit_1_listing_no_unit_appends_no_regrade_step_and_a_li
                 path.unlink()
         diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
         code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, listing),
-                                                          ("git", "diff"): (0, "skills/tdd/SKILL.md\n")})
+                                                          ("git", "diff"): (0, "skills/tdd/PLAN.md\n")})
         git = [c[1][0] for c in fake.calls if c[0] == "git" and c[1][:1] in (("add",), ("commit",))]
         text = (diff.wt / ".tdd" / "issue-12.md").read_text()
         seen[name] = (code, "⟦skill-edit⟧" in text, git, "verdict-diff" in fake.launched())
@@ -675,8 +675,8 @@ def test_4918_each_listed_unit_gets_a_recorded_regrade_step_in_the_repair_commit
     in the added-steps record and as a step-added event, the record staged with the ledger in the one plan: commit;
     with the uptime clock failing, exit 2, no plan: commit and no regrade step."""
     event = importlib.import_module("veri.event")
-    units = ["skills/tdd/SKILL.md#2. Scope & plan → the ledger", "skills/tdd/REFACTOR-KIND.md"]
-    prose = {("prose-owed.sh", None): (1, "\n".join(units) + "\n"), ("git", "diff"): (0, "skills/tdd/SKILL.md\n"
+    units = ["skills/tdd/PLAN.md", "skills/tdd/REFACTOR-KIND.md"]
+    prose = {("prose-owed.sh", None): (1, "\n".join(units) + "\n"), ("git", "diff"): (0, "skills/tdd/PLAN.md\n"
                                                                                       "skills/tdd/REFACTOR-KIND.md\n")}
     seen = {}
     for name, clock in {"alive": b"540", "failed": 1}.items():
@@ -726,7 +726,7 @@ def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and
                 path.unlink()
         diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
         code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, OWING_UNIT + "\n"),
-                                                          ("git", "diff"): (0, "skills/tdd/SKILL.md\n"),
+                                                          ("git", "diff"): (0, "skills/tdd/PLAN.md\n"),
                                                           ("timed-test-run.sh", "fast"): report})
         runs = [c[1] for c in fake.calls if c[0] == "timed-test-run.sh"]
         text = (diff.wt / ".tdd" / "issue-12.md").read_text()
@@ -819,7 +819,7 @@ def test_5083_fast_tier_clean_hands_a_chained_fast_line_to_timed_test_run_as_sh_
     (diff.wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (diff.wt, chained))
     diff(step=REPAIR, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
     code, out, err, fake = diff(step=REPAIR, answers={("prose-owed.sh", None): (1, OWING_UNIT + "\n"),
-                                                      ("git", "diff"): (0, "skills/tdd/SKILL.md\n"),
+                                                      ("git", "diff"): (0, "skills/tdd/PLAN.md\n"),
                                                       ("timed-test-run.sh", "fast"): (0, "")})
 
     assert code == 0, err
