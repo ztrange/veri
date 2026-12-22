@@ -1,0 +1,3 @@
+### `run-step.sh 12 --hand red-half` prints `seam=red-half code=1 reason=hand next=RED.md`, because `run_step.py`'s `RED` constant names `RED.md` in place of the SKILL.md anchor; one new small in-process case in `skills/tdd/scripts/tests/py/unit/test_run_step.py` asserting that literal line, never one built from the constant under test ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — `test_run_step.py` is 1424 lines; split its cases by stage into separate test files
+not-done | transform-rejected | in-step | skills/tdd/scripts/veri/run_step.py | Large Module: Move Function — `run_step.py` is 414 lines; move a cohesive group of its stage functions into a module of their own
