@@ -3300,9 +3300,10 @@ def test_a_step_dropping_every_row_of_a_heading_unit_commits_the_list_without_it
 
     code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md#Part A"])
 
-    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
-    assert (code, len(commits), (tmp_path / "REQUIREMENTS.md").read_text(), (tmp_path / "GRADED").read_text()) == \
-        (0, 1, before + after, kept), (code, out, err, case.commands)
+    adds = [sorted(c[2:]) for c in case.commands if c[:2] == ["git", "add"]]
+    commits = [sorted(c[5:]) for c in case.commands if c[:2] == ["git", "commit"]]
+    assert (code, adds, commits, (tmp_path / "REQUIREMENTS.md").read_text(), (tmp_path / "GRADED").read_text()) == \
+        (0, [["GRADED", "REQUIREMENTS.md"]], [["GRADED", "REQUIREMENTS.md"]], before + after, kept), (code, out, err, case.commands)
 
 
 def test_apply_dropping_only_some_rows_of_a_heading_unit_keeps_its_heading_and_table_header_with_the_rows_still_held_5992(tmp_path, skill_edit):
