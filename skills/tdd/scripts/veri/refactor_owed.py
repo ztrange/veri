@@ -151,11 +151,8 @@ def not_done_records(lines):
     return [line[len(NOT_DONE_MARK):].partition(" | ") for line in lines if line.startswith(NOT_DONE_MARK)]
 
 
-def render(file):
-    lines = owed_lines(file)
-    kept, test_only, done = [], [], applied_records(lines)
-    skipped = not_done_records(lines)
-    skipped_transforms = {t for _, _, t in skipped}
+def split_owed(lines, done, skipped_transforms):
+    kept, test_only = [], []
     for line in lines:
         if line.startswith((NOT_DONE_MARK, TAKEN_MARK)):
             continue
@@ -171,6 +168,14 @@ def render(file):
             test_only.append(line[len(TEST_ONLY_MARK):])
         else:
             kept.append(line)
+    return kept, test_only
+
+
+def render(file):
+    lines = owed_lines(file)
+    done = applied_records(lines)
+    skipped = not_done_records(lines)
+    kept, test_only = split_owed(lines, done, {t for _, _, t in skipped})
     kept = [line for line, after in zip(kept, kept[1:] + [STEP_HEADING], strict=False)
             if not (line.startswith(STEP_HEADING) and after.startswith(STEP_HEADING))]
     sections = test_only or done or skipped
