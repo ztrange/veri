@@ -402,9 +402,9 @@ def resumable(branch):
     return None, names, on_origin
 
 
-def outage_held_refusal(branch, names, on_origin):
-    """During a Git Operations outage: None when this clone tracks no branch of the issue, else the refusal's code."""
-    held = (names or [branch]) if on_origin else names
+def outage_held_refusal(held):
+    """During a Git Operations outage: None when <held>, the issue's branches this clone tracks, is empty, else the
+    refusal's code."""
     if held:
         return entry.refuse("GitHub reports a Git Operations outage and this clone already tracks origin/%s"
                             " — another run holds the issue; origin cannot be asked until the outage ends"
@@ -412,9 +412,9 @@ def outage_held_refusal(branch, names, on_origin):
     return None
 
 
-def held_refusal(branch, on_origin):
-    """None when origin does not hold the <branch> this clone tracks, else the refusal's code."""
-    if on_origin and remote_issue_branch("tdd/" + issue_of(branch)):
+def held_refusal(branch):
+    """None when origin does not hold the issue of <branch>, a branch this clone tracks, else the refusal's code."""
+    if remote_issue_branch("tdd/" + issue_of(branch)):
         sys.stderr.write("issue-worktree: %s is already on origin — another run holds it;"
                          " to take it over run: issue-worktree.sh --take-over %s\n"
                          % (branch, " ".join(branch.removeprefix("tdd/").split("-", 1))))
@@ -523,9 +523,9 @@ def cut(checkout, take_over=False):
         return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
                             % (", ".join(names), checkout.branch), prefix=PREFIX)
     if github_outage.git_operations_down(checkout.root):
-        refused = outage_held_refusal(checkout.branch, names, on_origin)
+        refused = outage_held_refusal(names or ([checkout.branch] if on_origin else []))
         return outage_cut(checkout) if refused is None else refused
-    refused = held_refusal(checkout.branch, on_origin)
+    refused = held_refusal(checkout.branch) if on_origin else None
     return new_cut(checkout) if refused is None else refused
 
 
