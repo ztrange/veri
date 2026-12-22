@@ -184,7 +184,7 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
         env.pop("PYTHONCOERCECLOCALE", None)
     own = [] if own_dir is None else claude_mds(own_dir)
     argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
-    if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
+    if pinned_scripts.is_cloud_root(euid, environ):
         argv = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
         with contextlib.suppress(KeyError):
             env["HOME"] = pwd.getpwnam("veri").pw_dir

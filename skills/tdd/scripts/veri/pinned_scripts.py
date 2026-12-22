@@ -17,8 +17,12 @@ SNAPSHOT_MARKER = ".veri-snapshot"
 CLOUD_UID = 1000
 
 
+def is_cloud_root(euid, environ):
+    return euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true"
+
+
 def cloud_root():
-    return os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+    return is_cloud_root(os.geteuid(), os.environ)
 
 
 def hand_to_leaf_user(path):
