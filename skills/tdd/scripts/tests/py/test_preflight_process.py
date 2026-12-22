@@ -98,6 +98,26 @@ def test_a_fresh_run_with_no_branch_base_stops_with_exit_2_never_reading_the_wor
     assert (set_up_in(repo, monkeypatch), record.exists()) == ((2, None), False)
 
 
+@pytest.mark.process("git init, commit, clone --bare, update-ref and remote add run for real in a scratch repository with a"
+                     " bare origin whose HEAD is detached, then preflight.set_up's git and detect-test-command.sh calls"
+                     " in it")
+def test_a_fresh_launch_with_no_origin_head_and_a_remote_naming_no_default_branch_stops_at_step_3_naming_the_ref_6052(
+        tmp_path, monkeypatch):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
+    git(origin, "update-ref", "--no-deref", "HEAD", base)
+    git(repo, "remote", "add", "origin", str(origin))
+    record = repo / ".tdd" / "issue-12-branch-base"
+
+    answer = set_up_in(repo, monkeypatch)
+    stop = set_up_in.stop if answer[0] else None
+
+    assert (answer, stop and stop.step, stop and "refs/remotes/origin/HEAD" in stop.what, record.exists()) == (
+        (2, None), 3, True, False), stop and stop.what
+
+
 @pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 def test_a_fresh_launch_records_the_merge_base_of_head_and_origin_head_and_reads_its_fast_command_there_4374(
