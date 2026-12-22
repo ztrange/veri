@@ -1,12 +1,13 @@
 ### 📊 Metrics — issue 5983
 
-Wall time for the issue: 3971 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 6082 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 28 of 28 planned.
+Steps done: 29 of 29 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6008.
 Lane: ready-for-agent
+Suite flakes: skills/tdd/scripts/tests/py/test_supervise_process.py.
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $31.20 over 267 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $35.44 over 277 turns, in 8 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 42079 tokens, largest 103338 tokens
 Conductor context: first turn 42079 tokens, largest 83033 tokens
@@ -15,7 +16,7 @@ Conductor context: first turn 42286 tokens, largest 122961 tokens
 Conductor context: first turn 42286 tokens, largest 181669 tokens
 Conductor context: first turn 42299 tokens, largest 91784 tokens
 Conductor context: first turn 42286 tokens, largest 377401 tokens
-Conductor context: first turn 42287 tokens, largest 198061 tokens
+Conductor context: first turn 42287 tokens, largest 230720 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -230,6 +231,16 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 206 | $0.41 | 192763 |
 | 207 | $0.39 | 196081 |
 | 208 | $0.35 | 198061 |
+| 209 | $0.37 | 200549 |
+| 210 | $0.41 | 204251 |
+| 211 | $0.57 | 212961 |
+| 212 | $0.50 | 219144 |
+| 213 | $0.44 | 222995 |
+| 214 | $0.38 | 224648 |
+| 215 | $0.39 | 226525 |
+| 216 | $0.37 | 227457 |
+| 217 | $0.38 | 228894 |
+| 218 | $0.40 | 230720 |
 
 #### Conductor comments, by family
 
@@ -254,7 +265,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 128 | 22.56 |
+| between | 138 | 26.80 |
 | preflight | 1 | 0.02 |
 | plan | 13 | 0.58 |
 | push | 2 | 0.23 |
@@ -278,9 +289,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 3 | 3 | 0 | 0 | 52 | 34 | 8 | 14 | 5195 | 162173 | 112875 | 0.35 |
-| red | 52 | 21 | 0 | 0 | 3315 | 1398 | 490 | 778 | 216401 | 11994839 | 1815916 | 8.15 |
-| green | 41 | 20 | 0 | 0 | 4742 | 1044 | 332 | 594 | 156800 | 7449986 | 1134366 | 5.15 |
-| refactor | 31 | 5 | 3 | 0 | 2111 | 800 | 198 | 298 | 119994 | 3526213 | 1032514 | 4.54 |
+| red | 53 | 21 | 0 | 0 | 3351 | 1419 | 496 | 788 | 219762 | 12115946 | 1861364 | 8.31 |
+| green | 43 | 21 | 0 | 0 | 5102 | 1100 | 350 | 626 | 165688 | 7888379 | 1200233 | 5.45 |
+| refactor | 32 | 5 | 3 | 0 | 2128 | 815 | 202 | 306 | 122345 | 3594485 | 1075042 | 4.68 |
 | pin | 8 | 7 | 1 | 0 | 199 | 106 | 40 | 76 | 16292 | 700398 | 174059 | 0.67 |
 | cover | 19 | 0 | 0 | 0 | 1633 | 299 | 122 | 242 | 46288 | 2472348 | 446401 | 1.83 |
 | structural | 15 | 0 | 0 | 0 | 668 | 244 | 95 | 172 | 40381 | 1825282 | 353528 | 1.47 |
@@ -289,7 +300,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 6 | 5 | 1 | 0 | 645 | 69 | 33 | 60 | 10529 | 445186 | 76052 | 0.34 |
 | test-quality | 1 | 0 | 0 | 0 | 59 | 57 | 13 | 10 | 8924 | 343958 | 198083 | 0.62 |
 | diff | 6 | 1 | 1 | 0 | 755 | 114 | 41 | 70 | 16937 | 709374 | 154367 | 0.75 |
-| branch | 4 | 2 | 2 | 0 | 931 | 207 | 59 | 68 | 32386 | 1337209 | 301236 | 1.21 |
+| branch | 5 | 3 | 2 | 0 | 1155 | 266 | 73 | 86 | 41439 | 1692112 | 385773 | 1.55 |
 
 #### REJECT outcomes
 
@@ -305,10 +316,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 69 | 61 | 8 | 0 | 6647 | 1498 | 495 | 784 | 228279 | 8583892 | 1898797 | 7.89 |
+| verifier | claude-sonnet-5-6 | 71 | 63 | 8 | 0 | 7100 | 1576 | 518 | 816 | 240257 | 9086365 | 2007707 | 8.33 |
 | developer | claude-sonnet-5-5 | 4 | 0 | 0 | 0 | 159 | 63 | 27 | 52 | 8343 | 509633 | 73561 | 0.32 |
 | verifier | claude-sonnet-5-5 | 3 | 3 | 0 | 0 | 128 | 27 | 11 | 22 | 3669 | 145591 | 34280 | 0.14 |
-| developer | claude-sonnet-5-6 | 120 | 0 | 0 | 0 | 7757 | 2594 | 863 | 1522 | 401154 | 20306428 | 3710702 | 15.45 |
+| developer | claude-sonnet-5-6 | 123 | 0 | 0 | 0 | 7941 | 2667 | 882 | 1558 | 412829 | 20786630 | 3840172 | 15.93 |
 | developer | claude-opus-5-6 | 8 | 0 | 0 | 0 | 683 | 359 | 100 | 124 | 52224 | 2259934 | 356241 | 2.39 |
 
 #### Rework and waste, by phase
@@ -361,6 +372,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, once the run's worktree is handed to uid 1000, git run in that worktree by the root conductor and its scripts, and by a uid-1000 leaf, works instead of failing with "detected dubious ownership" (the worktree and the main repository it belongs to are trusted through git's `safe.directory` for the run's processes, the leaf's included); outside a cloud-root session no `safe.directory` is set ⟦added⟧ ⟦criterion 1⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 256 | 72 | 110 | 41047 | 2301660 | 280511 | 1.34 | 1255 | unknown | 1/5 | structural-owed |  |  | full |
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, a conductor launch on the unpinned path (no skill commit resolvable) makes `$VERI_VENV` readable and searchable by uid 1000 before any leaf runs, as a launch from a snapshot does ⟦added⟧ ⟦criterion 1⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 101 | 49 | 84 | 15778 | 1127428 | 195896 | 0.76 | 778 | unknown | 0/5 | nothing-structural |  |  | full |
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, once the run's worktree is owned by uid 1000, the conductor launcher's own git check of that worktree (`run_conductor.is_registered_worktree`) still recognises it as registered instead of failing on "detected dubious ownership", so the launch still keeps the run's `.tdd/pinned-scripts` copy in the worktree; outside a cloud-root session that check is given no `safe.directory` ⟦added⟧ ⟦criterion 1⟧ | 16 | 4 | 0 | 0 | 0 | 0 | 224 | 95 | 176 | 34830 | 1916329 | 358212 | 1.44 | 537 | unknown | 0/5 | nothing-left |  |  | full |
+| fix the CI failure: two cases red in CI's `make test` (run 51027743030): skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess — AssertionError: ['test_cloud_safe_directory_process.py'] install their own fake on subprocess: use fake_processes.answers instead (FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it); and skills/tdd/scripts/tests/py/unit/test_preflight.py::test_5983_a_cloud_root_preflight_write_check_answers_what_uid_1000_gid_1000_can_do_group_bits_and_closed_parents_included — AssertionError: 'preflight.sh: setup-failed: uid 1000 cannot read the skill snapshot /home/runner/work/veri/veri/skills/tdd: /home/runner is owned by uid 1001' where no refusal was expected, since the case reads the machine's real skill directory instead of one under its own tmp_path ⟦ci-repair⟧ ⟦criterion 1⟧ | 4 | 1 | 0 | 0 | 0 | 0 | 92 | 28 | 50 | 14600 | 627772 | 153843 | 0.59 | 1398 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -387,6 +399,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, once the run's worktree is handed to uid 1000, git run in that worktree by the root conductor and its scripts, and by a uid-1000 leaf, works instead of failing with "detected dubious ownership" (the worktree and the main repository it belongs to are trusted through git's `safe.directory` for the run's processes, the leaf's included); outside a cloud-root session no `safe.directory` is set ⟦added⟧ ⟦criterion 1⟧ | 1 | 1/5 | structural-owed | PASS | 0 | 299 | 0.22 |
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, a conductor launch on the unpinned path (no skill commit resolvable) makes `$VERI_VENV` readable and searchable by uid 1000 before any leaf runs, as a launch from a snapshot does ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-structural | skipped | 0 | 21 | 0.12 |
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, once the run's worktree is owned by uid 1000, the conductor launcher's own git check of that worktree (`run_conductor.is_registered_worktree`) still recognises it as registered instead of failing on "detected dubious ownership", so the launch still keeps the run's `.tdd/pinned-scripts` copy in the worktree; outside a cloud-root session that check is given no `safe.directory` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.13 |
+| fix the CI failure: two cases red in CI's `make test` (run 51027743030): skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess — AssertionError: ['test_cloud_safe_directory_process.py'] install their own fake on subprocess: use fake_processes.answers instead (FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it); and skills/tdd/scripts/tests/py/unit/test_preflight.py::test_5983_a_cloud_root_preflight_write_check_answers_what_uid_1000_gid_1000_can_do_group_bits_and_closed_parents_included — AssertionError: 'preflight.sh: setup-failed: uid 1000 cannot read the skill snapshot /home/runner/work/veri/veri/skills/tdd: /home/runner is owned by uid 1001' where no refusal was expected, since the case reads the machine's real skill directory instead of one under its own tmp_path ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.14 |
 
 #### Structural pass
 
@@ -415,15 +428,16 @@ Stopped: nothing-structural
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, once the run's worktree is handed to uid 1000, git run in that worktree by the root conductor and its scripts, and by a uid-1000 leaf, works instead of failing with "detected dubious ownership" (the worktree and the main repository it belongs to are trusted through git's `safe.directory` for the run's processes, the leaf's included); outside a cloud-root session no `safe.directory` is set ⟦added⟧ ⟦criterion 1⟧ | 1 | 1 | 0 | structural-owed 1 |
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, a conductor launch on the unpinned path (no skill commit resolvable) makes `$VERI_VENV` readable and searchable by uid 1000 before any leaf runs, as a launch from a snapshot does ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-structural 1 |
 | With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, once the run's worktree is owned by uid 1000, the conductor launcher's own git check of that worktree (`run_conductor.is_registered_worktree`) still recognises it as registered instead of failing on "detected dubious ownership", so the launch still keeps the run's `.tdd/pinned-scripts` copy in the worktree; outside a cloud-root session that check is given no `safe.directory` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 20 | ? | ? | budget 1, nothing-left 14, nothing-structural 2, structural-owed 3 |
+| fix the CI failure: two cases red in CI's `make test` (run 51027743030): skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess — AssertionError: ['test_cloud_safe_directory_process.py'] install their own fake on subprocess: use fake_processes.answers instead (FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it); and skills/tdd/scripts/tests/py/unit/test_preflight.py::test_5983_a_cloud_root_preflight_write_check_answers_what_uid_1000_gid_1000_can_do_group_bits_and_closed_parents_included — AssertionError: 'preflight.sh: setup-failed: uid 1000 cannot read the skill snapshot /home/runner/work/veri/veri/skills/tdd: /home/runner is owned by uid 1001' where no refusal was expected, since the case reads the machine's real skill directory instead of one under its own tmp_path ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 21 | ? | ? | budget 1, nothing-left 15, nothing-structural 2, structural-owed 3 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 10 | 9 | 22 | 22 | 26 | 7 | 11 | 7 | 37 | 21 | 22 | 20 | 18 | 18 | 18 | 17 | 16 | 17 | 16 | 16 | 17 | 16 | 15 | 15 | 4 | 24 | 21 | 22 | 23 | 3 | 25 | 26 | 25 | 26 | 23 | 11 | 11 | 11 | 44 | 46 | 48 | 0 | 89 | 84 | 80 | 13 | 13 | 11 | 13 | 90 | 88 | 9 | 11 | 12 | 12 | 11 | 88 | 10 | 10 | 11 | 9 | 78 | 9 | 10 | 11 | 12 | 88 | 10 | 11 | 11 | 12 | 85 | 11 | 12 | 11 | 40 | 44 | 117 | 11 | 11 | 38 | 44 | 0 | 44 | 45 | 47 | 42 | 43 | 12 | 11 | 52 | 51 | 50 | 14 | 9 | 13 | 9 | 13 | 9 | 10 | 12 | 18 | 14 | 0 | 10 | 12 | 17 | 119 | 10 | 11 | 17 | 16 | 17 | 127 | 8 | 10 | 13 | 14 | 0 | 12 | 12 | 13 | 13 | 13 | 0 | 5 | 9 | 4 | 10 | 12 | 12 | 58 | 56 | 25 | 24 | 23 | 24 | 25 | 24 | 25 | 26 | 25 | 25 | 23 | 51 | 55 | 52 | 8 | 7 | 7 | 9 | 9 | 5 | 126 | 5 | 14 | 116 | 11 | 12 | 12 | 27 | 27 | 0 | 25 | 25 | 24 | 25 | 37 | 26 | 9 | 9 | 7 | 82 | 84 | 86 | 0 | 88 | 88 | 12 | 12 | 47 | 47 | 126 | 45 | 10 | 11 | 11 | 44 | 44 | 0 | 42 | 40 | 41 | 51 | 50 | 52 | 124 |
-| fast | 43 | 44 | 0 | 36 | 39 | 41 | 0 | 48 | 54 | 50 | 58 | 56 | 52 | 54 | 52 | 58 | 0 | 51 | 52 | 52 | 0 | 59 | 54 | 51 | 0 | 45 | 47 | 0 | 48 | 49 | 0 | 50 | 48 | 0 | 50 | 50 | 0 | 46 | 49 | 0 | 62 | 61 | 0 | 57 | 59 | 0 | 48 | 51 | 52 | 55 | 55 | 0 | 45 | 53 | 0 | 58 | 59 | 0 | 59 | 54 | 45 | 51 | 51 | 57 | 55 | 58 | 55 | 45 | 59 | 63 | 0 | 61 | 48 | 55 | 52 | 53 | 0 | 66 | 59 | 59 | 0 | 51 | 52 | 0 | 49 | 48 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 2 | 2 | 2 | 3 | 4 | 4 | 3 | 3 | 4 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 3 | 4 | 3 | 3 | 4 | 4 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 10 | 9 | 22 | 22 | 26 | 7 | 11 | 7 | 37 | 21 | 22 | 20 | 18 | 18 | 18 | 17 | 16 | 17 | 16 | 16 | 17 | 16 | 15 | 15 | 4 | 24 | 21 | 22 | 23 | 3 | 25 | 26 | 25 | 26 | 23 | 11 | 11 | 11 | 44 | 46 | 48 | 0 | 89 | 84 | 80 | 13 | 13 | 11 | 13 | 90 | 88 | 9 | 11 | 12 | 12 | 11 | 88 | 10 | 10 | 11 | 9 | 78 | 9 | 10 | 11 | 12 | 88 | 10 | 11 | 11 | 12 | 85 | 11 | 12 | 11 | 40 | 44 | 117 | 11 | 11 | 38 | 44 | 0 | 44 | 45 | 47 | 42 | 43 | 12 | 11 | 52 | 51 | 50 | 14 | 9 | 13 | 9 | 13 | 9 | 10 | 12 | 18 | 14 | 0 | 10 | 12 | 17 | 119 | 10 | 11 | 17 | 16 | 17 | 127 | 8 | 10 | 13 | 14 | 0 | 12 | 12 | 13 | 13 | 13 | 0 | 5 | 9 | 4 | 10 | 12 | 12 | 58 | 56 | 25 | 24 | 23 | 24 | 25 | 24 | 25 | 26 | 25 | 25 | 23 | 51 | 55 | 52 | 8 | 7 | 7 | 9 | 9 | 5 | 126 | 5 | 14 | 116 | 11 | 12 | 12 | 27 | 27 | 0 | 25 | 25 | 24 | 25 | 37 | 26 | 9 | 9 | 7 | 82 | 84 | 86 | 0 | 88 | 88 | 12 | 12 | 47 | 47 | 126 | 45 | 10 | 11 | 11 | 44 | 44 | 0 | 42 | 40 | 41 | 51 | 50 | 52 | 124 | 13 | 127 |
+| fast | 43 | 44 | 0 | 36 | 39 | 41 | 0 | 48 | 54 | 50 | 58 | 56 | 52 | 54 | 52 | 58 | 0 | 51 | 52 | 52 | 0 | 59 | 54 | 51 | 0 | 45 | 47 | 0 | 48 | 49 | 0 | 50 | 48 | 0 | 50 | 50 | 0 | 46 | 49 | 0 | 62 | 61 | 0 | 57 | 59 | 0 | 48 | 51 | 52 | 55 | 55 | 0 | 45 | 53 | 0 | 58 | 59 | 0 | 59 | 54 | 45 | 51 | 51 | 57 | 55 | 58 | 55 | 45 | 59 | 63 | 0 | 61 | 48 | 55 | 52 | 53 | 0 | 66 | 59 | 59 | 0 | 51 | 52 | 0 | 49 | 48 | 58 | 55 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 2 | 2 | 2 | 3 | 4 | 4 | 3 | 3 | 4 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 3 | 4 | 3 | 3 | 4 | 4 | 3 | 3 | 11 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -432,17 +446,19 @@ Stopped: nothing-structural
 | preflight | 8 | 7 | 1 | 0 | 0 | 0 | 1645 |
 | baseline | 8 | 7 | 1 | 0 | 0 | 0 | 380 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 80 |
-| push | 50 | 50 | 0 | 0 | 0 | 0 | 79 |
+| push | 53 | 53 | 0 | 0 | 0 | 0 | 84 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
-| rebase | 11 | 3 | 0 | 2 | 6 | 0 | 33 |
-| refactor-loop | 21 | 19 | 1 | 0 | 0 | 1 | 4728 |
+| rebase | 13 | 3 | 0 | 3 | 7 | 0 | 34 |
+| refactor-loop | 22 | 20 | 1 | 0 | 0 | 1 | 4805 |
 | structural | 2 | 2 | 0 | 0 | 0 | 0 | 2592 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 3 |
+| ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 802 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1708 | 2812 | 817212 | 55497727 | 6850026 | 57.37 (estimate) |
+| total | 1750 | 2880 | 840865 | 56480402 | 7088406 | 62.54 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -454,6 +470,6 @@ Green rejects by route: none
 | --- | --- | ---: | ---: | ---: | ---: |
 | verifier | claude-sonnet-5-5 | 4 | 57087 | 17961 | 8 |
 | developer | claude-sonnet-5-5 | 4 | 41872 | 23948 | 8 |
-| developer | claude-sonnet-5-6 | 122 | 1169916 | 780334 | 244 |
-| verifier | claude-sonnet-5-6 | 68 | 682648 | 436458 | 136 |
+| developer | claude-sonnet-5-6 | 125 | 1214672 | 786947 | 250 |
+| verifier | claude-sonnet-5-6 | 70 | 699175 | 449684 | 140 |
 | developer | claude-opus-5-6 | 5 | 62697 | 12290 | 10 |
