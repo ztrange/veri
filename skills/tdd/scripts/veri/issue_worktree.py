@@ -129,10 +129,7 @@ def joined_claim(issue, url, stack):
 
 
 def worktree_add(*args):
-    code = subprocess.run(["git", "worktree", "add", "-q", *args], stdout=sys.stderr).returncode
-    if code == 0:
-        pinned_scripts.hand_to_leaf_user(next(a for a in args if os.path.isabs(a)))
-    return code
+    return subprocess.run(["git", "worktree", "add", "-q", *args], stdout=sys.stderr).returncode
 
 
 def recorded_snapshot(path):
@@ -203,7 +200,10 @@ def main(argv):
                          " — another conductor owns it\n" % (branch, holder))
         return 2
     with seeded_log_set_aside(path):
-        return cut(Checkout(path, branch, main_tree), take_over)
+        code = cut(Checkout(path, branch, main_tree), take_over)
+    if code == 0:
+        pinned_scripts.hand_to_leaf_user(path)
+    return code
 
 
 @contextlib.contextmanager
