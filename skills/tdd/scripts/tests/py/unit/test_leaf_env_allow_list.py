@@ -39,7 +39,8 @@ NOT_A_LEAFS_INPUT = {
 
 def unpassed(names, run_leaf):
     def passes(name):
-        _, env = run_leaf.launch_spec({name: "x", "VERI_LEAF_ENV": ""}, "/tmp/gitcfg", "/bin/bash", "900", "claude", "", [])
+        _, env = run_leaf.launch_spec({name: "x", "VERI_LEAF_ENV": ""}, run_leaf.LeafCommand("claude"),
+                                      run_leaf.LeafHost("/tmp/gitcfg", "/bin/bash", "900"))
         return name in env
 
     return sorted(name for name in set(names) if not passes(name) and name not in NOT_A_LEAFS_INPUT)
