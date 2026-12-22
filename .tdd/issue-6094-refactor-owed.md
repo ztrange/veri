@@ -2,3 +2,4 @@
 - Long Function: Extract Function — `add` in `skills/tdd/scripts/veri/add_ledger_step.py` is over 30 lines; extract the untagged diff-checked check (`anchor_line`, `beside_repair`, `bare`) into its own function
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py` is over 400 lines; split its cases by concern
 not-done | out-of-bounds | Long Parameter List: Introduce Parameter Object — `add` takes 7 parameters; group `criterion`, `planned` and `regrade` into one object, updating its callers
+taken | Long Function: Extract Function — `add` in `skills/tdd/scripts/veri/add_ledger_step.py` is over 30 lines; extract the untagged diff-checked check (`anchor_line`, `beside_repair`, `bare`) into its own function
