@@ -880,3 +880,25 @@ def test_main_hands_the_worktree_it_creates_and_every_entry_checked_out_under_it
     assert (code, capsys.readouterr().out, sorted({t for t, _, _ in chowned} & {str(p) for p in checked_out}),
             {(u, g) for _, u, g in chowned}) == (
         0, path + "\n", sorted(str(p) for p in checked_out), {(1000, 1000)})
+
+
+@pytest.mark.parametrize("euid, remote", [(1000, "true"), (0, "false")])
+def test_main_hands_the_worktree_it_creates_to_nobody_outside_a_cloud_root_session_issue_5983(
+        fake_processes, monkeypatch, tmp_path, capsys, issue_worktree, euid, remote):
+    main_tree = str(tmp_path / "repo")
+    path = f"{main_tree}/.tdd/wt/5983"
+    registry = "worktree %s\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n\n" % main_tree
+    listing = ("git", "worktree", "list", "--porcelain")
+    local = ("git", "show-ref", "--verify", "--quiet", "refs/heads/tdd/5983-cloud")
+    checkout = ("git", "worktree", "add", "-q", path, "tdd/5983-cloud")
+    routing_git(fake_processes, {listing: (0, registry, ""), local: (0, "", ""), checkout: (0, "", "")})
+    pathlib.Path(path, "src").mkdir(parents=True)
+    pathlib.Path(path, "src", "a.py").write_text("")
+    chowned = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    code = issue_worktree.main(["5983", "cloud"])
+
+    assert (code, capsys.readouterr().out, chowned) == (0, path + "\n", [])
