@@ -15,6 +15,7 @@ import ci_marks
 import event
 import event_log
 import github
+import run_pins
 import tunables
 from ci_decision import (
     UNREAD_LIMIT,
@@ -352,7 +353,7 @@ def wait(pr, want, slice_arg, total):
         except Exception:
             print_crash()
             total = span
-    poll = tunables.read("VERI_POLL", unless_empty="10")
+    poll = tunables.read(run_pins.POLL_SETTING, unless_empty="10")
     options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
                       queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True), poll=poll,
                       span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)

@@ -73,7 +73,8 @@ def conductor_model(issue, *roots):
     return _read(issue, CONDUCTOR_MODEL, roots, tolerant=True)
 
 
-RELAUNCH_SETTINGS = ("VERI_VENV", journal_files.HOME_SETTING, "VERI_POLL", "VERI_PUSH_BACKOFF", "VERI_PUSH_RETRIES",
+POLL_SETTING = "VERI_POLL"
+RELAUNCH_SETTINGS = ("VERI_VENV", journal_files.HOME_SETTING, POLL_SETTING, "VERI_PUSH_BACKOFF", "VERI_PUSH_RETRIES",
                      "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT")
 
 
