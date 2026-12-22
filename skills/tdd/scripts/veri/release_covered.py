@@ -60,7 +60,7 @@ def add_deletion_criterion(lines, covering, added):
     criteria = issue_body.criteria("\n".join(lines))
     deletion = ("The characterization test files #%s added are deleted once every refactoring step is done: %s"
                 % (covering, ", ".join(added)))
-    if not criteria or not added or any(line.endswith(deletion) for _, line in criteria):
+    if not criteria or not added or any(line.rstrip().endswith(deletion) for _, line in criteria):
         return False
     at = criteria[-1][0] + 1
     at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
