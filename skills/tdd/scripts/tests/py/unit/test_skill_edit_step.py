@@ -3464,3 +3464,22 @@ def test_apply_creating_a_new_unit_in_a_cloud_root_session_hands_every_directory
 
     created = [str(tmp_path / level) for level in (".claude", ".claude/skills", ".claude/skills/check")]
     assert [level for level in created if (level, 1000, 1000) not in chowned] == [], chowned
+
+
+def test_apply_creating_a_new_unit_in_a_cloud_root_session_hands_the_unit_file_and_its_requirements_list_to_uid_1000_issue_5983(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### .claude/skills/check/SKILL.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n",
+        stubbed=False).step
+    handed = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: handed.append(
+        (os.path.abspath(target), uid, gid, os.path.exists(target))))
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
+
+    written = [str(tmp_path / ".claude/skills/check" / name) for name in ("SKILL.md", "REQUIREMENTS.md")]
+    assert [path for path in written if (path, 1000, 1000, True) not in handed] == [], handed

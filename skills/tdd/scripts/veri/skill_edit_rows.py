@@ -163,6 +163,8 @@ def _create(unit, path, rows):
         pinned_scripts.hand_to_leaf_user(directory)
     open(unit, "w").close()
     _write_list(path, unit, rows)
+    for written in (unit, path):
+        pinned_scripts.hand_to_leaf_user(written)
 
 
 def _move_table(unit, path):
