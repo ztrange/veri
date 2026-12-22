@@ -164,7 +164,7 @@ def launched_test_cmd(probe, lineno, line, leaf, launch, *files, scripts=SCRIPTS
         write_check_earlier_pass(directory, SENTINEL_STEP)
     if leaf in ("verify-pin", "verify-plan", "verify-refactor"):
         plant_origin_head(directory, *(name for name in files[1:] if name and leaf == "verify-pin"))
-    env = {name: value for name, value in os.environ.items() if name not in ("VERI_TEST_CMD", "VERI_ISSUE", "VERI_STEP")}
+    env = {name: value for name, value in os.environ.items() if name not in ("VERI_TEST_CMD", "VERI_ISSUE", "VERI_STEP", "CLAUDE_CODE_REMOTE")}
     env.update(S=str(scripts), CLAUDE_BIN=str(probe.stub / "claude"), VERI_TEST_SEEN=str(directory / "seen"),
                VERI_STUCK_RETRIES="0", VERI_NO_VERDICT_RETRIES="0", VERI_HEARTBEAT="30", VERI_TIMEOUT="60", VERI_POLL="0.2")
     subprocess.run(["bash", "-c", launch], cwd=directory, env=env, stdin=subprocess.DEVNULL,
