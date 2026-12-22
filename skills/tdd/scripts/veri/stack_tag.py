@@ -117,7 +117,7 @@ def main(argv):
     if code:
         return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix="stack-tag: ")
     try:
-        return _tag(pull["merge_commit_sha"], subjects, owed, titles, undrained_tags(repo))
+        return _tag(pull["merge_commit_sha"], subjects, owed, titles, undrained_tags(repo) + owed_ops.kept_tags("."))
     finally:
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 

@@ -329,3 +329,16 @@ def test_the_next_name_is_past_every_undrained_owed_tag_and_not_past_a_drained_o
     code, out, err = run_cli(stack_tag, [PR])
 
     assert (code, world.cut) == (0, [("v0.3", "c0", "Seven")]), err
+
+
+def test_the_next_name_is_past_an_unanswered_owed_tags_name_the_label_listing_misses_6016(
+        monkeypatch, run_cli, stack_tag, tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "owed-tags").write_text("77 v0.2 %s\n" % ("a" * 40))
+    world = World(monkeypatch, commits=["feat: a (#7)"], titles={"7": "Seven"})
+    monkeypatch.setattr(importlib.import_module("veri.github"), "issue_comments", lambda number: [])
+
+    code, out, err = run_cli(stack_tag, [PR])
+
+    assert (code, world.cut) == (0, [("v0.3", "c0", "Seven")]), err
