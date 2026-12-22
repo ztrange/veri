@@ -17,6 +17,8 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
     worktree = main_tree / ".tdd" / "wt" / "5983"
     home = tmp_path / "home"
     home.mkdir()
+    for name in [name for name in os.environ if name.startswith("GIT_CONFIG_")]:
+        monkeypatch.delenv(name)
     monkeypatch.chdir(tmp_path)
     for argv in (["init", "-q", str(main_tree)],
                  ["-C", str(main_tree), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
@@ -116,3 +118,14 @@ def test_the_launchers_worktree_check_recognises_a_handed_over_worktree_in_a_clo
     not_cloud = registered(0, "false")
 
     assert (cloud_root, not_root, not_cloud) == (True, False, False)
+
+
+@pytest.mark.process("git")
+def test_the_cloud_root_run_case_passes_when_the_suite_inherits_a_safe_directory_entry_issue_6060(
+        tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "safe.directory")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "/somewhere")
+
+    test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_directory_is_set_outside_one_issue_5983(
+        tmp_path, monkeypatch)
