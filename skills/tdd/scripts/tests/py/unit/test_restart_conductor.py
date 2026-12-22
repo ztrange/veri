@@ -1,8 +1,10 @@
 """In-process cases for veri/restart_conductor.py, the module restart-conductor.sh is a shim over."""
+import contextlib
 import importlib
 import json
 import os
 import signal
+import tempfile
 
 import pytest
 
@@ -1010,6 +1012,50 @@ def test_6021_every_tunable_the_launch_record_holds_reaches_the_relaunched_proce
     launched = [{name: seen.get(name) for name in recorded} for seen in launched_envs(fake)]
 
     assert launched == [recorded]
+
+
+def test_6021_a_resume_that_prints_the_launch_env_file_leaves_the_restarters_oauth_token_out_of_the_conductor_log(tmp_path, monkeypatch, fake_processes):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    run_conductor = importlib.import_module("veri.run_conductor")
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    start = main / ".tdd" / "wt" / "7"
+    start.mkdir(parents=True)
+    (start / ".git").write_text(f"gitdir: {gitdir}\n")
+    skill = tmp_path / "skill"
+    skill.mkdir()
+    (skill / "SKILL.md").write_text("procedure\n")
+    record = main / ".tdd" / "issue-7-launch-env"
+    marker = "marker-oauth-6021"
+    record.write_text(f"VERI_OAUTH_TOKEN={marker}\nVERI_REPLAN_BUDGET=4\n")
+
+    def resuming_conductor_cats_the_record(text, issue, env, claim=None, title=""):
+        print(record.read_text(), end="")
+        return 0
+
+    def resume(line, stdout=None, env=None, **kwargs):
+        with monkeypatch.context() as launched:
+            launched.setattr(os, "environ", dict(env))
+            launched.chdir(main)
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stdout):
+                run_conductor.launch(str(skill), "7", None)
+        return 0, "", ""
+
+    fake_processes.answers({"detach-leaf": resume})
+    monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "")
+    monkeypatch.setattr(run_conductor.pinned_scripts, "cloud_root", lambda: False)
+    monkeypatch.setattr(run_conductor, "conduct", resuming_conductor_cats_the_record)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", marker)
+    monkeypatch.chdir(start)
+
+    restart_conductor.detach_leaf("7")
+
+    lines = (main / ".tdd" / "conductor-7.log").read_text().splitlines()
+
+    assert ([line for line in lines if marker in line], "VERI_REPLAN_BUDGET=4" in lines) == ([], True)
 
 
 def test_3477_leaving_the_watch_after_three_not_live_reads_logs_which_condition_read_not_live_on_each_miss(tmp_path, run_cli, monkeypatch):
