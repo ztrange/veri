@@ -204,7 +204,7 @@ def outside_tests(paths, complaint):
     return found
 
 
-def test_only(base, alone_cmd, named, full_cmd=None):
+def test_only(base, alone_cmd, named, full_cmd, no_case):
     try:
         diff = git_lines("diff", base)
         touched = git_lines("diff", "--name-only", base) + git_lines("ls-files", "--others", "--exclude-standard")
@@ -213,7 +213,7 @@ def test_only(base, alone_cmd, named, full_cmd=None):
         return 2
     red = []
     for name in named:
-        by_full = full_cmd and not is_test_path(name)
+        by_full = full_cmd and (no_case or not is_test_path(name))
         if subprocess.run(["sh", "-c", full_cmd if by_full else alone_cmd, "sh", name]).returncode:
             red.append(f"{full_cmd} is still red" if by_full else f"{name} is still red alone")
     for message in red:
@@ -323,14 +323,15 @@ def main(argv):
     if len(argv) >= 1 and argv[0] == "pre-existing":
         return pre_existing(argv[1] if len(argv) > 1 else "", argv[2:])
     if len(argv) >= 4 and argv[0] == "test-only" and argv[-1] != "--full":
-        if argv[-2] == "--full":
-            return test_only(argv[1], argv[2], argv[3:-2], argv[-1])
+        named, full_cmd, no_case = argv[3:], None, False
         if argv[-2] == "--red-file":
-            if not any(map(is_test_path, suites(read_text(argv[-1])))):
-                complain("the red names no failing case: pass --full <full-cmd> to judge it")
-                return 1
-            return test_only(argv[1], argv[2], argv[3:-2])
-        return test_only(argv[1], argv[2], argv[3:])
+            named, no_case = argv[3:-2], not any(map(is_test_path, suites(read_text(argv[-1]))))
+        if named[-2:-1] == ["--full"]:
+            named, full_cmd = named[:-2], named[-1]
+        if no_case and not full_cmd:
+            complain("the red names no failing case: pass --full <full-cmd> to judge it")
+            return 1
+        return test_only(argv[1], argv[2], named, full_cmd, no_case)
     if len(argv) == 4 and argv[0] == "flake":
         return flake(argv[1], argv[2], argv[3])
     if len(argv) == 4 and argv[0] == "rebased-tip":

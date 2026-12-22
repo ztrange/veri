@@ -1478,3 +1478,23 @@ def test_5989_test_only_with_a_red_file_that_cannot_be_read_exits_2_naming_it(ru
 
     assert (code, out) == (2, ""), err
     assert str(red) in err
+
+
+def test_5989_test_only_with_full_and_a_red_file_listing_no_test_file_exits_1_naming_the_full_command_as_still_red_though_the_test_file_suite_passes_alone(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    red = tmp_path / "red"
+    red.write_text("make check (nilaway) — pkg/a_test.go:12: Potential nil panic detected\n")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": lambda line, **kwargs: (1 if "make check test" in line else 0, "", ""),
+    })
+
+    code, _, err = run_cli(
+        module,
+        ["test-only", "abc1234", 'go test "$1"', "pkg/a_test.go", "--full", "make check test", "--red-file", str(red)],
+        cwd=tmp_path)
+
+    assert code == 1, err
+    assert any("make check test" in line and "still red" in line for line in err.splitlines()), err
