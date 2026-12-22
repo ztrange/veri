@@ -8,6 +8,12 @@ import stat
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def default_branch_is_main(monkeypatch):
+    git = importlib.import_module("veri.preflight").git
+    monkeypatch.setattr(git, "default_branch", lambda cwd=None, remote=True: "main")
+
+
 def test_3771_a_no_arguments_exit_2_with_the_usage_line_and_make_no_inner_call(monkeypatch, run_cli):
     preflight = importlib.import_module("veri.preflight")
     calls = []
