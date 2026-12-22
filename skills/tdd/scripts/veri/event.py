@@ -2,8 +2,6 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import dataclasses
 import errno
-import glob
-import json
 import os
 import shutil
 import subprocess
@@ -12,9 +10,31 @@ import time
 
 import entry
 import event_table
-import run_dir
 import tunables
-from event_fields import done_fields, escape, journal_marks, read_bytes, structural_pass_refusal
+from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
+from journal_files import (
+    append_once,
+    journal_path,
+    write_journal,
+)
+from journal_files import (
+    common_dir as common_dir,
+)
+from journal_files import (
+    journals as journals,
+)
+from journal_files import (
+    origin_slug as origin_slug,
+)
+from journal_files import (
+    run_name as run_name,
+)
+from journal_files import (
+    veri_home as veri_home,
+)
+from journal_files import (
+    write_identity as write_identity,
+)
 
 USAGE = "usage: event.sh <event> [key=value …]\n".encode()
 CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
@@ -73,121 +93,6 @@ def awake_reading():
     else:
         awake = b"%d" % time.clock_gettime(getattr(time, "CLOCK_UPTIME_RAW", time.CLOCK_MONOTONIC))
     return awake
-
-
-def common_dir(clone):
-    git = os.path.join(clone, DOT_GIT)
-    if os.path.isdir(git):
-        return git
-    with open(git, "rb") as handle:
-        admin = handle.read().decode().partition("gitdir:")[2].strip()
-    with open(os.path.join(admin, "commondir"), "rb") as handle:
-        return os.path.normpath(os.path.join(admin, handle.read().decode().strip()))
-
-
-def origin_slug(clone):
-    """(owner, repo) of the clone's origin remote, read from its git config; None when it names none."""
-    try:
-        with open(os.path.join(common_dir(run_dir.worktree_root_from_files(clone)), "config"), "rb") as handle:
-            config = handle.read().decode()
-    except OSError:
-        return None
-    url = ""
-    section = ""
-    for text in config.splitlines():
-        text = text.strip()
-        if text.startswith("["):
-            section = text
-        elif section == '[remote "origin"]' and text.startswith("url") and "=" in text:
-            url = text.partition("=")[2].strip()
-            break
-    url = url.replace(":", "/")
-    owner, repo = url.removesuffix(".git").split("/")[-2:] if url.count("/") >= 2 else ("", "")
-    return (owner, repo) if owner and repo else None
-
-
-def veri_home():
-    """veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); the one place that names it."""
-    return tunables.read("VERI_HOME") or os.path.expanduser("~/.veri")
-
-
-def journal_path(clone, issue):
-    slug = origin_slug(clone)
-    if not (slug and issue):
-        return None
-    return os.path.join(veri_home(), "runs", "-".join(slug), issue + ".jsonl")
-
-
-def journals(who="status.sh"):
-    """(path, events) of every shared journal beside the main tree's (journal_path's directory), sorted by path; a
-    torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`."""
-    sample = journal_path(run_dir.main_tree(missing=""), "0")
-    for path in sorted(glob.glob(os.path.join(os.path.dirname(sample), "*.jsonl"))) if sample else []:
-        events = []
-        with open(path) as f:
-            for n, line in enumerate(f, 1):
-                if not line.strip():
-                    continue
-                try:
-                    events.append(json.loads(line))
-                except ValueError:
-                    print(f"{who}: skipped torn line {path}:{n}", file=sys.stderr)
-        yield path, events
-
-
-def run_name(path):
-    """The run a shared journal's path names, `#<n>`."""
-    return "#" + os.path.basename(path)[:-len(".jsonl")]
-
-def append_once(path, data):
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
-    try:
-        written = os.write(fd, data)
-    finally:
-        os.close(fd)
-    if written != len(data):
-        sys.stderr.write("event: short write to journal " + str(path) + "\n")
-        sys.exit(2)
-
-
-def write_identity(top, directory):
-    """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
-    target = os.path.join(directory, "identity.json")
-    clone = os.path.dirname(common_dir(top))
-    repo = "/".join(origin_slug(top))
-    clones = []
-    try:
-        found = json.loads(read_bytes(target).decode())
-        if found["repo"] != repo:
-            sys.stderr.write("event: %s names repo %s, not %s\n" % (target, found["repo"], repo))
-            return
-        clones = found["clones"]
-        if not isinstance(clones, list):
-            clones = []
-    except (ValueError, KeyError, TypeError):
-        clones = []
-    if clone not in clones:
-        clones.append(clone)
-    held = {"repo": repo, "clones": clones}
-    try:
-        import metrics
-        metrics.write_whole(target, json.dumps(held))
-    except OSError:
-        pass
-
-
-def write_journal(top, context, text):
-    """Append `text` to the issue's journal; the journal's path when it was written, else None."""
-    journal = journal_path(top, os.fsdecode(context.get(b"issue", b"")))
-    if journal:
-        try:
-            os.makedirs(os.path.dirname(journal), exist_ok=True)
-            append_once(journal, text)
-            write_identity(top, os.path.dirname(journal))
-            return journal
-        except OSError:
-            sys.stderr.write("event: cannot write journal " + journal + "\n")
-    return None
 
 
 def write_metrics(top, issue, journal, run=True):
