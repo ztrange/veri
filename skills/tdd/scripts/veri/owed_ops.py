@@ -193,19 +193,16 @@ def _stale_sessions(sessions):
     return stale
 
 
-def _prune():
-    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        sys.stderr.write("owed-ops.sh: prune refused in a cloud session: .github/workflows/owed-ops.yml deletes refs\n")
-        return 2
+def _prunable_refs():
     listed = git.network("ls-remote", REMOTE)
     if listed.returncode:
         sys.stderr.write("owed-ops.sh: listing origin's refs failed: no answer from origin\n")
-        return 2
+        return None
     listing = [line.split("\t", 1) for line in listed.stdout.splitlines()]
     refs = [ref for _, ref in listing if re.match(r"refs/veri/(runs|attempts)/", ref)]
     stale = _stale_sessions([(sha, ref) for sha, ref in listing if re.match(r"refs/(veri/|heads/veri-)sessions/", ref)])
     if stale is None:
-        return 2
+        return None
     states, unread = {}, set()
     for number in {ref.split("/")[3] for ref in refs}:
         try:
@@ -213,7 +210,17 @@ def _prune():
         except github.NoAnswer:
             unread.add(number)
             sys.stderr.write("owed-ops.sh: state of #%s unreadable: its refs are kept\n" % number)
-    refs = [ref for ref in refs if states.get(ref.split("/")[3])] + stale
+    return [ref for ref in refs if states.get(ref.split("/")[3])] + stale, unread
+
+
+def _prune():
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        sys.stderr.write("owed-ops.sh: prune refused in a cloud session: .github/workflows/owed-ops.yml deletes refs\n")
+        return 2
+    prunable = _prunable_refs()
+    if prunable is None:
+        return 2
+    refs, unread = prunable
     if not refs:
         return 2 if unread else 3
     if git.network("push", REMOTE, "--delete", *refs).returncode:
