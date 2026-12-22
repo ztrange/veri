@@ -3159,3 +3159,42 @@ def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_m
         results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
 
     assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("block", [
+    "if sys:\n    pytestmark = pytest.mark.usefixtures(\"seed\")\n",
+    "try:\n    pytestmark = pytest.mark.usefixtures(\"seed\")\nexcept ImportError:\n    pytestmark = []\n",
+    "with contextlib.nullcontext():\n    pytestmark = pytest.mark.usefixtures(\"seed\")\n",
+], ids=["if", "try", "with"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_reached_only_through_a_pytestmark_assigned_in_a_module_block_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, block):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    frozen = ("import contextlib\nimport os\nimport sys\n\nimport pytest\n\n" + block + "\n\n"
+              "@pytest.fixture\ndef seed(monkeypatch):\n    monkeypatch.setenv(\"ROWS_5980\", \"123\")\n\n\n"
+              "def test_pinned_5980():\n    assert os.environ[\"ROWS_5980\"]\n")
+    old, new = "    monkeypatch.setenv(\"ROWS_5980\", \"123\")", "    monkeypatch.setenv(\"ROWS_5980\", \"1\")"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "test_pinned_5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]

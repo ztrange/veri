@@ -35,7 +35,8 @@ def _statement(node, lines):
     assigned = isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign))
     holders = (node.targets if isinstance(node, ast.Assign) else [node.target]) if assigned else [node]
     names = {n.id for holder in holders for n in ast.walk(holder) if isinstance(n, ast.Name)}
-    implicit = assigned and any(name.startswith("pytest") for name in names)
+    implicit = any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id.startswith("pytest")
+                   for n in ast.walk(node))
     return _Definition(names, _source(node, lines), implicit, True)
 
 
