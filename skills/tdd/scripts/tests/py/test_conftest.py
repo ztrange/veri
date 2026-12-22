@@ -788,3 +788,29 @@ def test_each_case_gets_a_private_empty_tmp_path_that_exists_and_a_file_left_in_
     assert "3 passed" in output, output
     paths = seen.read_text().split()
     assert len(paths) == 3 and len(set(paths)) == 3, paths
+
+
+@pytest.mark.process("a child pytest session whose case runs a real git config over inherited safe.directory entries")
+def test_6051_a_case_that_runs_git_after_hermetic_environment_still_sees_every_inherited_safe_directory_entry(tmp_path):
+    probe = tmp_path / "test_probe.py"
+    seen = tmp_path / "seen.json"
+    probe.write_text(
+        "import json, subprocess\n"
+        "import pytest\n"
+        "@pytest.mark.process('git config over the command scope')\n"
+        "def test_probe():\n"
+        "    ran = subprocess.run(['git', 'config', '--show-scope', '--get-all', 'safe.directory'],\n"
+        "                         capture_output=True, text=True)\n"
+        "    open(%r, 'w').write(json.dumps(ran.stdout.splitlines()))\n" % str(seen))
+    inherited = [("safe.directory", "/planted/second"), ("protocol.allow", "never"),
+                 ("safe.directory", "/planted/first")]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG_")}
+    env["GIT_CONFIG_COUNT"] = str(len(inherited))
+    for number, (key, value) in enumerate(inherited):
+        env["GIT_CONFIG_KEY_%d" % number], env["GIT_CONFIG_VALUE_%d" % number] = key, value
+
+    ran = child_pytest(tmp_path, probe, env)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert [line for line in json.loads(seen.read_text()) if line.startswith("command\t")] == [
+        "command\t/planted/second", "command\t/planted/first"]
