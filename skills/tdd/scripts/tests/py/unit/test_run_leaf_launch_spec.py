@@ -487,3 +487,21 @@ def test_6004_a_leaf_launched_outside_a_cloud_root_session_gets_node_extra_ca_ce
         run_cli(run_leaf, [str(prompt)])
 
     assert [kwargs["env"].get("NODE_EXTRA_CA_CERTS") for _, kwargs in launched.seen] == [str(bundle)] * 2
+
+
+def test_6004_a_root_cloud_leaf_with_no_node_extra_ca_certs_is_launched_with_no_ca_bundle_variable(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    names = ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true")):
+        monkeypatch.setenv(name, value)
+    for name in (*names, "VERI_LEAF_ENV"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    launched = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
+
+    run_cli(run_leaf, [str(prompt)])
+
+    assert [sorted(set(names) & set(kwargs["env"])) for _, kwargs in launched.seen] == [[]]
