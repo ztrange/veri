@@ -1,0 +1,297 @@
+### 📊 Metrics — issue 5980
+
+Wall time for the issue: 316 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 9 of 10 planned.
+Outcome: the run bailed — revise-exhausted, a process failure.
+Lane: ready-for-agent
+Cost is every leaf of the run, and the conductor own spending.
+Conductor own spending: $10.49 over 118 turns, in 7 sessions, on opus (estimate).
+The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
+Conductor context: first turn 42083 tokens, largest 111759 tokens
+Conductor context: first turn 42083 tokens, largest 75915 tokens
+Conductor context: first turn 42083 tokens, largest 74824 tokens
+Conductor context: first turn 42083 tokens, largest 93816 tokens
+Conductor context: first turn 42083 tokens, largest 71591 tokens
+Conductor context: first turn 42083 tokens, largest 42349 tokens
+Conductor context: first turn 42290 tokens, largest 152650 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
+
+#### Conductor per turn
+
+| turn | dollars | context |
+| --- | ---: | ---: |
+| 1 | $0.31 | 42083 |
+| 2 | $0.03 | 42400 |
+| 3 | $0.04 | 45902 |
+| 4 | $0.03 | 46636 |
+| 5 | $0.10 | 56172 |
+| 6 | $0.04 | 57839 |
+| 7 | $0.04 | 60602 |
+| 8 | $0.11 | 71506 |
+| 9 | $0.12 | 83175 |
+| 10 | $0.05 | 85628 |
+| 11 | $0.07 | 90377 |
+| 12 | $0.06 | 95087 |
+| 13 | $0.05 | 97551 |
+| 14 | $0.05 | 99269 |
+| 15 | $0.07 | 104044 |
+| 16 | $0.06 | 107140 |
+| 17 | $0.05 | 108977 |
+| 18 | $0.05 | 110995 |
+| 19 | $0.04 | 111759 |
+| 20 | $0.01 | 42083 |
+| 21 | $0.02 | 42310 |
+| 22 | $0.04 | 45394 |
+| 23 | $0.03 | 47055 |
+| 24 | $0.08 | 55572 |
+| 25 | $0.02 | 56009 |
+| 26 | $0.05 | 60187 |
+| 27 | $0.05 | 63712 |
+| 28 | $0.02 | 64548 |
+| 29 | $0.03 | 65584 |
+| 30 | $0.06 | 70200 |
+| 31 | $0.02 | 70638 |
+| 32 | $0.02 | 70973 |
+| 33 | $0.03 | 71196 |
+| 34 | $0.02 | 71798 |
+| 35 | $0.03 | 72275 |
+| 36 | $0.02 | 72697 |
+| 37 | $0.04 | 75225 |
+| 38 | $0.03 | 75915 |
+| 39 | $0.01 | 42083 |
+| 40 | $0.02 | 42319 |
+| 41 | $0.04 | 45673 |
+| 42 | $0.03 | 47305 |
+| 43 | $0.08 | 55853 |
+| 44 | $0.03 | 56813 |
+| 45 | $0.04 | 60156 |
+| 46 | $0.02 | 60573 |
+| 47 | $0.03 | 61125 |
+| 48 | $0.02 | 61577 |
+| 49 | $0.02 | 62165 |
+| 50 | $0.03 | 63641 |
+| 51 | $0.03 | 64858 |
+| 52 | $0.04 | 67869 |
+| 53 | $0.03 | 68317 |
+| 54 | $0.02 | 69438 |
+| 55 | $0.03 | 69705 |
+| 56 | $0.02 | 70760 |
+| 57 | $0.03 | 71371 |
+| 58 | $0.04 | 74173 |
+| 59 | $0.03 | 74824 |
+| 60 | $0.01 | 42083 |
+| 61 | $0.02 | 42322 |
+| 62 | $0.05 | 46128 |
+| 63 | $0.09 | 55565 |
+| 64 | $0.02 | 55925 |
+| 65 | $0.02 | 56495 |
+| 66 | $0.03 | 57689 |
+| 67 | $0.02 | 58094 |
+| 68 | $0.02 | 58732 |
+| 69 | $0.03 | 59492 |
+| 70 | $0.02 | 59747 |
+| 71 | $0.06 | 65199 |
+| 72 | $0.03 | 67045 |
+| 73 | $0.03 | 67260 |
+| 74 | $0.02 | 67806 |
+| 75 | $0.03 | 68852 |
+| 76 | $0.03 | 70366 |
+| 77 | $0.03 | 71703 |
+| 78 | $0.04 | 74253 |
+| 79 | $0.03 | 74668 |
+| 80 | $0.04 | 77286 |
+| 81 | $0.05 | 80479 |
+| 82 | $0.04 | 82372 |
+| 83 | $0.02 | 82837 |
+| 84 | $0.04 | 84140 |
+| 85 | $0.06 | 89155 |
+| 86 | $0.05 | 92220 |
+| 87 | $0.03 | 92522 |
+| 88 | $0.03 | 93010 |
+| 89 | $0.03 | 93816 |
+| 90 | $0.01 | 42083 |
+| 91 | $0.02 | 42302 |
+| 92 | $0.04 | 45681 |
+| 93 | $0.07 | 52503 |
+| 94 | $0.03 | 53576 |
+| 95 | $0.04 | 56758 |
+| 96 | $0.04 | 59350 |
+| 97 | $0.06 | 65560 |
+| 98 | $0.04 | 67759 |
+| 99 | $0.02 | 68271 |
+| 100 | $0.05 | 70890 |
+| 101 | $0.02 | 71591 |
+| 102 | $0.01 | 42083 |
+| 103 | $0.01 | 42349 |
+| 104 | $1.13 | 42290 |
+| 105 | $0.16 | 45589 |
+| 106 | $0.15 | 48378 |
+| 107 | $0.72 | 70111 |
+| 108 | $0.34 | 78024 |
+| 109 | $0.22 | 81454 |
+| 110 | $0.36 | 89229 |
+| 111 | $0.48 | 100737 |
+| 112 | $0.36 | 107592 |
+| 113 | $0.29 | 111957 |
+| 114 | $0.35 | 118147 |
+| 115 | $0.42 | 126387 |
+| 116 | $0.46 | 135386 |
+| 117 | $0.32 | 139312 |
+| 118 | $0.61 | 152650 |
+
+#### Conductor comments, by family
+
+| family | turns | output tokens | dollars |
+| --- | ---: | ---: | ---: |
+| ✅ Step done | 0 | 0 | $0.00 |
+| ✅ Done | 0 | 0 | $0.00 |
+| 🔴 Red | 0 | 0 | $0.00 |
+| 🟢 Green | 0 | 0 | $0.00 |
+| 🛠️ Refactor | 0 | 0 | $0.00 |
+| 🔎 verify-green | 0 | 0 | $0.00 |
+| 🔎 verify-refactor | 0 | 0 | $0.00 |
+| 🔎 verify-<phase> (revised) | 0 | 0 | $0.00 |
+| 🗺️ Plan | 0 | 0 | $0.00 |
+| 🗺️ verify-plan | 0 | 0 | $0.00 |
+| ▶️ Resuming | 0 | 0 | $0.00 |
+| ⛔ Bailed | 0 | 0 | $0.00 |
+| ⏹️ Stopped | 0 | 0 | $0.00 |
+| Total | 0 | 0 | $0.00 |
+
+#### Conductor by phase (estimated: each turn placed by its timestamp)
+
+| phase | turns | $ |
+| --- | ---: | ---: |
+| between | 103 | 9.66 |
+| plan | 10 | 0.69 |
+| develop-green | 1 | 0.05 |
+| preflight | 2 | 0.03 |
+| push | 1 | 0.04 |
+| refactor-loop | 1 | 0.02 |
+
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-sonnet-5-5, claude-sonnet-5-6.
+
+#### By phase
+
+| phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| contradiction | 14 | 0 | 0 | 0 | 108 | 81 | 14 | 28 | 11061 | 19041 | 61959 | 0.27 |
+| plan | 1 | 1 | 0 | 0 | 15 | 14 | 1 | 2 | 1894 | 0 | 30261 | 0.09 |
+| red | 17 | 5 | 1 | 0 | 1048 | 407 | 140 | 266 | 54329 | 2891028 | 391933 | 2.34 |
+| green | 13 | 6 | 0 | 0 | 1506 | 287 | 116 | 220 | 40628 | 2818957 | 245352 | 1.30 |
+| red-repair | 1 | 0 | 0 | 0 | 31 | 17 | 7 | 14 | 2447 | 127044 | 17579 | 0.08 |
+| refactor | 7 | 2 | 0 | 0 | 307 | 84 | 36 | 68 | 10498 | 628767 | 123498 | 0.48 |
+| pin | 3 | 3 | 0 | 0 | 31 | 12 | 7 | 14 | 1789 | 78714 | 30883 | 0.10 |
+| prose | 9 | 0 | 0 | 0 | 104 | 84 | 9 | 18 | 14445 | 21435 | 41528 | 0.25 |
+| skill-edit | 5 | 0 | 0 | 0 | 221 | 127 | 48 | 76 | 18751 | 829524 | 140136 | 0.62 |
+| trace-rows | 5 | 0 | 0 | 0 | 73 | 62 | 30 | 56 | 9271 | 470250 | 100077 | 0.39 |
+
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| red | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+
+#### By model
+
+| role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| verifier | claude-sonnet-5-5 | 18 | 17 | 1 | 0 | 996 | 199 | 88 | 166 | 25640 | 1242653 | 242495 | 0.99 |
+| developer | claude-sonnet-5-5 | 17 | 0 | 0 | 0 | 1550 | 373 | 149 | 282 | 53859 | 3576247 | 373769 | 1.83 |
+| developer | claude-opus-5-5 | 7 | 0 | 0 | 0 | 392 | 249 | 70 | 136 | 32086 | 1725610 | 223242 | 1.58 |
+| verifier | claude-sonnet-5-6 | 5 | 0 | 0 | 0 | 73 | 62 | 30 | 56 | 9271 | 470250 | 100077 | 0.39 |
+
+#### Rework and waste, by phase
+
+| phase | rework wall s | rework $ | waste wall s | waste $ |
+| --- | ---: | ---: | ---: | ---: |
+| contradiction | 0 | 0.00 | 0 | 0.00 |
+| plan | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 255 | 0.94 |
+| green | 0 | 0.00 | 116 | 0.09 |
+| red-repair | 0 | 0.00 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
+| pin | 0 | 0.00 | 21 | 0.07 |
+| prose | 0 | 0.00 | 0 | 0.00 |
+| skill-edit | 0 | 0.00 | 0 | 0.00 |
+| trace-rows | 0 | 0.00 | 0 | 0.00 |
+
+#### By step
+
+| step | attempts | PASS | REJECT | kills | retries | no-verdict | API s | turns | input | output | cache read | cache creation | $ | wall s | revise | refactor | stopped | crossed at | split | kind |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a test case an earlier ledger step's frozen record (`.tdd/tests-frozen-<k>.record`) holds, prints that case's full diff against its frozen body — its setup and the helpers or fixtures it calls included — under its own `### Earlier frozen cases this step changed` heading; the diff is code read from git and the records, never the developer's report, so the prompt stays blind ⟦criterion 1⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 192 | 71 | 136 | 26570 | 1726055 | 157793 | 0.83 | 1235 | 0/? | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh green` for a step whose tree changes no earlier step's frozen case prints no `### Earlier frozen cases this step changed` heading ⟦passes-at-base⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 14 | 7 | 14 | 2309 | 98543 | 24755 | 0.09 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| `build-verify-prompt.sh refactor`, when the step's refactor commits (`--step-green <sha>`..`HEAD` and the tree) change a test case an earlier ledger step's frozen record holds, prints that case's full diff, setup and helpers or fixtures included, under the same `### Earlier frozen cases this step changed` heading ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 49 | 31 | 54 | 7258 | 437070 | 83332 | 0.32 | 481 | unknown | 0/5 | nothing-left |  |  | full |
+| Each `build-verify-prompt.sh green` or `refactor` call that prints an earlier frozen case's diff writes `.tdd/verify-<phase>-frozen-shown`, one line per case naming its file, case and the digest of the body whose diff it printed, and a call that prints none leaves no such file, so a later reader can tell which diffs the verifier was shown ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 61 | 31 | 56 | 9060 | 447809 | 71378 | 0.31 | 456 | unknown | 0/5 | nothing-left |  |  | full |
+| `tests-frozen.sh rerecord-refactored <ledger> <green-sha>` (the call `step-close.sh` makes), for an earlier step's frozen case changed by an ordinary step's green or refactor commit (neither `⟦ci-repair⟧` nor `⟦suite-repair⟧`), re-records that case at the step's commit and exits 0, logging exactly one `tests-frozen-rerecorded` event naming the case (`case`, `file`), the commit (`commit`) and `reason=assertions-kept`, when every assertion line of its frozen body is present unchanged in its new body, the step's verdict file holds a PASS (`0` in `.tdd/verdict-green.exit` or `.tdd/verdict-refactor.exit`) and that verifier's `.tdd/verify-<phase>-frozen-shown` names the case at its new body's digest; the `reason` field is declared in `veri/event_table.py` and the `skills/tdd/JOURNAL.md` row ⟦criterion 2⟧ | 7 | 3 | 0 | 0 | 0 | 0 | 203 | 69 | 136 | 26134 | 1810178 | 177368 | 1.01 | 1412 | 1/2 | 1/5 | nothing-structural |  |  | full |
+| Such a case whose frozen body's assertion lines are not all present unchanged in its new body still makes `tests-frozen.sh rerecord-refactored` exit 1, naming it as `skipped:`, with its record left as it was and no `tests-frozen-rerecorded` event, even when the verifier PASSed on a prompt carrying its diff ⟦passes-at-base⟧ ⟦criterion 3⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 164 | 52 | 100 | 20842 | 1177901 | 161289 | 1.00 | unknown | 2/2 | unknown | unknown |  |  | already-satisfied |
+| Such a case whose assertion lines are kept but whose diff no `.tdd/verify-<phase>-frozen-shown` names (the verifier was not shown it, or was shown an older body) still makes `tests-frozen.sh rerecord-refactored` exit 1, naming it as `skipped:`, with its record left as it was and no `tests-frozen-rerecorded` event ⟦passes-at-base⟧ ⟦criterion 3⟧ | 7 | 3 | 0 | 0 | 0 | 0 | 124 | 45 | 86 | 17518 | 846954 | 133330 | 0.72 | 536 | 1/2 | 1/5 | nothing-structural |  |  | already-satisfied |
+
+The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
+
+#### By refactor pass
+
+| step | pass | refactor | stopped | verdict | revise | wall s | $ |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a test case an earlier ledger step's frozen record (`.tdd/tests-frozen-<k>.record`) holds, prints that case's full diff against its frozen body — its setup and the helpers or fixtures it calls included — under its own `### Earlier frozen cases this step changed` heading; the diff is code read from git and the records, never the developer's report, so the prompt stays blind ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 4 | 0.04 |
+| `build-verify-prompt.sh refactor`, when the step's refactor commits (`--step-green <sha>`..`HEAD` and the tree) change a test case an earlier ledger step's frozen record holds, prints that case's full diff, setup and helpers or fixtures included, under the same `### Earlier frozen cases this step changed` heading ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 6 | 0.05 |
+| Each `build-verify-prompt.sh green` or `refactor` call that prints an earlier frozen case's diff writes `.tdd/verify-<phase>-frozen-shown`, one line per case naming its file, case and the digest of the body whose diff it printed, and a call that prints none leaves no such file, so a later reader can tell which diffs the verifier was shown ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.04 |
+| `tests-frozen.sh rerecord-refactored <ledger> <green-sha>` (the call `step-close.sh` makes), for an earlier step's frozen case changed by an ordinary step's green or refactor commit (neither `⟦ci-repair⟧` nor `⟦suite-repair⟧`), re-records that case at the step's commit and exits 0, logging exactly one `tests-frozen-rerecorded` event naming the case (`case`, `file`), the commit (`commit`) and `reason=assertions-kept`, when every assertion line of its frozen body is present unchanged in its new body, the step's verdict file holds a PASS (`0` in `.tdd/verdict-green.exit` or `.tdd/verdict-refactor.exit`) and that verifier's `.tdd/verify-<phase>-frozen-shown` names the case at its new body's digest; the `reason` field is declared in `veri/event_table.py` and the `skills/tdd/JOURNAL.md` row ⟦criterion 2⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 168 | 0.17 |
+| Such a case whose assertion lines are kept but whose diff no `.tdd/verify-<phase>-frozen-shown` names (the verifier was not shown it, or was shown an older body) still makes `tests-frozen.sh rerecord-refactored` exit 1, naming it as `skipped:`, with its record left as it was and no `tests-frozen-rerecorded` event ⟦passes-at-base⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 122 | 0.18 |
+
+#### Refactor totals
+
+| step | passes | transforms | landed nothing | stopped |
+| --- | ---: | ---: | ---: | --- |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a test case an earlier ledger step's frozen record (`.tdd/tests-frozen-<k>.record`) holds, prints that case's full diff against its frozen body — its setup and the helpers or fixtures it calls included — under its own `### Earlier frozen cases this step changed` heading; the diff is code read from git and the records, never the developer's report, so the prompt stays blind ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh refactor`, when the step's refactor commits (`--step-green <sha>`..`HEAD` and the tree) change a test case an earlier ledger step's frozen record holds, prints that case's full diff, setup and helpers or fixtures included, under the same `### Earlier frozen cases this step changed` heading ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| Each `build-verify-prompt.sh green` or `refactor` call that prints an earlier frozen case's diff writes `.tdd/verify-<phase>-frozen-shown`, one line per case naming its file, case and the digest of the body whose diff it printed, and a call that prints none leaves no such file, so a later reader can tell which diffs the verifier was shown ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `tests-frozen.sh rerecord-refactored <ledger> <green-sha>` (the call `step-close.sh` makes), for an earlier step's frozen case changed by an ordinary step's green or refactor commit (neither `⟦ci-repair⟧` nor `⟦suite-repair⟧`), re-records that case at the step's commit and exits 0, logging exactly one `tests-frozen-rerecorded` event naming the case (`case`, `file`), the commit (`commit`) and `reason=assertions-kept`, when every assertion line of its frozen body is present unchanged in its new body, the step's verdict file holds a PASS (`0` in `.tdd/verdict-green.exit` or `.tdd/verdict-refactor.exit`) and that verifier's `.tdd/verify-<phase>-frozen-shown` names the case at its new body's digest; the `reason` field is declared in `veri/event_table.py` and the `skills/tdd/JOURNAL.md` row ⟦criterion 2⟧ | 1 | 1 | 0 | nothing-structural 1 |
+| Such a case whose assertion lines are kept but whose diff no `.tdd/verify-<phase>-frozen-shown` names (the verifier was not shown it, or was shown an older body) still makes `tests-frozen.sh rerecord-refactored` exit 1, naming it as `skipped:`, with its record left as it was and no `tests-frozen-rerecorded` event ⟦passes-at-base⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-structural 1 |
+| issue | 5 | 2 | 3 | nothing-left 3, nothing-structural 2 |
+
+#### Test-command seconds, by tier
+
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 11 | 10 | 11 | 33 | 36 | 36 | 36 | 34 | 13 | 13 | 37 | 37 | 34 | 12 | 9 | 35 | 37 | 0 | 11 | 10 | 11 | 67 | 71 | 69 | 40 | 2 | 9 | 9 | 11 | 10 | 12 | 13 | 10 | 13 | 11 | 10 | 13 | 8 | 0 | 9 | 3 |
+| fast | 71 | 73 | 75 | 73 | 0 | 74 | 74 | 0 | 66 | 77 | 0 | 77 | 79 | 80 | 0 | 78 | 75 | 76 | 0 | 76 | 74 | 0 | 67 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 2 | 3 | 2 | 3 | 4 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Stages
+
+| stage | runs | ok | failed | no answer | nothing | unended | wall s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| preflight | 7 | 5 | 1 | 0 | 0 | 1 | 1451 |
+| baseline | 7 | 5 | 1 | 0 | 0 | 1 | 476 |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 65 |
+| push | 20 | 20 | 0 | 0 | 0 | 0 | 20 |
+| draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| rebase | 6 | 2 | 0 | 0 | 4 | 0 | 12 |
+| refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 454 |
+
+#### Total
+
+| run | turns | input | output | cache read | cache creation | $ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| total | 509 | 968 | 201673 | 14414197 | 1438259 | 16.42 (estimate) |
+
+Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
+
+Green rejects by route: none
+
+#### Launch cost, by role
+
+| role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
+| --- | --- | ---: | ---: | ---: | ---: |
+| grader | claude-sonnet-5-5 | 23 | 103487 | 40476 | 46 |
+| verifier | claude-sonnet-5-5 | 20 | 191993 | 122742 | 40 |
+| developer | claude-sonnet-5-5 | 20 | 216370 | 111251 | 40 |
+| developer | claude-opus-5-5 | 4 | 59711 | 5938 | 8 |
+| author | claude-sonnet-5-5 | 2 | 24134 | 5984 | 4 |
+| author | claude-sonnet-5-6 | 3 | 24968 | 19830 | 6 |
+| verifier | claude-sonnet-5-6 | 3 | 10183 | 24921 | 6 |
+
+Gradings: 5, PASS 3, REJECT 2, cost $0.20, efforts default
