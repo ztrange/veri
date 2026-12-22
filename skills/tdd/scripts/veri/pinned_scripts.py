@@ -4,7 +4,6 @@ import errno
 import hashlib
 import json
 import os
-import pathlib
 import shutil
 import stat
 import sys
@@ -37,12 +36,27 @@ def leaf_user_has(path, bits):
 
 
 def leaf_user_blocked_at(directory, bits):
-    """The first parent of the absolute <directory>, from the root down, that uid 1000 and gid 1000 cannot search,
+    """The first directory crossed in resolving <directory> that uid 1000 and gid 1000 cannot search,
     else <directory> when they lack any of <bits> on it, else None."""
-    for parent in reversed(pathlib.Path(directory).parents):
-        if not leaf_user_has(parent, 0o1):
-            return str(parent)
+    for crossed in crossed_directories(directory):
+        if not leaf_user_has(crossed, 0o1):
+            return crossed
     return None if leaf_user_has(directory, bits) else directory
+
+
+def crossed_directories(path):
+    """Yield each directory crossed in resolving <path>, symlinks followed, before the entry looked up in it."""
+    current, pending = os.sep, os.path.join(os.getcwd(), path).split(os.sep)
+    while pending:
+        name = pending.pop(0)
+        yield current
+        entry = os.path.join(current, name)
+        if os.path.islink(entry):
+            link = os.readlink(entry)
+            current = os.sep if os.path.isabs(link) else current
+            pending = link.split(os.sep) + pending
+        else:
+            current = entry
 
 
 def open_to_leaf_user(tree):
@@ -92,17 +106,8 @@ def open_if_closed(path):
 def search_to_target(path):
     """Give others search on each directory crossed in resolving <path>, and return its real path."""
     if os.path.exists(path):
-        current, pending = os.sep, os.path.join(os.getcwd(), path).split(os.sep)
-        while pending:
-            name = pending.pop(0)
-            add_bits(current, stat.S_IXOTH)
-            entry = os.path.join(current, name)
-            if os.path.islink(entry):
-                link = os.readlink(entry)
-                current = os.sep if os.path.isabs(link) else current
-                pending = link.split(os.sep) + pending
-            else:
-                current = entry
+        for crossed in crossed_directories(path):
+            add_bits(crossed, stat.S_IXOTH)
     return os.path.realpath(path)
 
 
