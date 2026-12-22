@@ -17,6 +17,7 @@ USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message
 LABEL = "veri-owed"
 REMOTE = "origin"
 BOT = "github-actions[bot]"
+DONE = "veri-owed-done: "
 OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 
 
@@ -42,7 +43,7 @@ def _replay(number, operation, replay, issue):
     if refused:
         sys.stderr.write("owed-ops.sh: #%s %s not replayed: %s\n" % (number, operation, refused))
         return False
-    github.gh_comment_post(number, github.published("veri-owed-done: %s" % operation))
+    github.gh_comment_post(number, github.published(DONE + operation))
     return True
 
 
@@ -53,7 +54,7 @@ def _replay_ref(number, ref):
             sys.stderr.write("owed-ops.sh: #%s delete %s not replayed: %s\n"
                              % (number, ref, (run.stderr or "").strip() or "exit %d" % run.returncode))
             return False
-        github.gh_comment_post(number, github.published("veri-owed-done: delete %s" % ref))
+        github.gh_comment_post(number, github.published("%sdelete %s" % (DONE, ref)))
         return True
     return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
 
@@ -78,9 +79,9 @@ def _owed_line(body):
 def _classify(comment):
     body = comment.get("body") or ""
     line = body.split("\n")[0]
-    answered = re.match(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
-    done_tag = re.match(r"veri-owed-done: tag (\S+) (\S+)$", line)
-    done_move = re.match(r"veri-owed-done: (move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$", line)
+    answered = re.match(DONE + r"delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
+    done_tag = re.match(DONE + r"tag (\S+) (\S+)$", line)
+    done_move = re.match(DONE + r"(move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$", line)
     bot = (comment.get("user") or {}).get("login") == BOT
     kind, value = _owed_line(body)
     if kind and not bot and github.trusted_comment(comment):
@@ -123,7 +124,7 @@ def _drain(number, mover):
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
         if _replay_tag(name, sha, message):
-            github.gh_comment_post(number, github.published("veri-owed-done: tag %s %s" % (name, sha)))
+            github.gh_comment_post(number, github.published("%stag %s %s" % (DONE, name, sha)))
         else:
             sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: origin holds it elsewhere, refused it or "
                              "gave no answer, or a local tag of that name is on another commit\n" % (number, name, sha))
@@ -147,7 +148,7 @@ def _held(issue, operation):
         bot = (comment.get("user") or {}).get("login") == BOT
         if line == "veri-owed: %s" % operation and not bot and github.trusted_comment(comment):
             held = True
-        elif line == "veri-owed-done: %s" % operation and (bot or github.trusted_comment(comment)):
+        elif line == DONE + operation and (bot or github.trusted_comment(comment)):
             held = False
     return held
 
