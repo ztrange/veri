@@ -24,7 +24,7 @@ and writes `<default-red-file>`, one suite still red there per line, optionally 
 single line `none` when no suite is red there. It then asks `$S/suite-red-resume.sh check .tdd/issue-<n>.md <branch-red-file> <default-red-file>`:
 exit 1 refuses as it always has, and exit 0 — every branch-red suite is green on the
 default branch, whatever the previous bail's cause — saves the branch-red list to `.tdd/resume-suite-red` and goes on. The **resume check** then finds an existing
-`.tdd/issue-<n>.md`. When it does, the run is a **resume**: it skips step 2, since the plan is already written,
+`.tdd/issue-<n>.md`. When it does, the run is a **resume**: it skips PLAN.md step 2, since the plan is already written,
 posts the `### ▶️ Resuming` comment naming the next unchecked step by running `$S/comment.sh <n> resuming` (sub-step 4),
 and, once the sub-steps below have run, goes on to the cycle loop, re-planning only as sub-step 1 allows. Before its
 first leaf it runs `$S/park-decision.sh <n>`: on exit 0 apply the owner's answers it prints, a decision that changes
@@ -136,19 +136,19 @@ the run has bailed, so end it.
    then **reuse the claim the previous run left on the branch**, which every tick of the cycle
    loop edits and step 4 rewrites:
    ```
-   gh api 'repos/{owner}/{repo}/pulls?head={owner}:{branch}' -q '.[0].html_url // empty'   # → <pr-url>, the PR step 2.3 opened; <pr-number> is its last path segment
+   gh api 'repos/{owner}/{repo}/pulls?head={owner}:{branch}' -q '.[0].html_url // empty'   # → <pr-url>, the PR PLAN.md step 2.3 opened; <pr-number> is its last path segment
    ```
-   A resumed run skips step 2 outright, so this is where the url comes from: it is read off
+   A resumed run skips PLAN.md step 2 outright, so this is where the url comes from: it is read off
    the branch, never remembered. It edits that PR and opens **no second one** — a second
    PR-creating `gh api` call against a branch that already has an open PR is either a refusal that ends
    the resume where it started, or two pages claiming one issue, which is the failure #195
    exists to prevent. Only when this prints nothing is there **no open PR** to reuse: the
-   previous run was killed inside step 2.3's own window, between the plan commit and the
+   previous run was killed inside PLAN.md step 2.3's own window, between the plan commit and the
    PR-creating `gh api` call that follows it. Then, and only then, run that sub-step's push and
    PR-creating `gh api` call here — opening the first PR a branch has ever had is not opening a second.
    Before the first step leaf, check whether the plan was rewritten since it was last verified: run
    `$S/plan-reverify.sh .tdd/issue-<n>.md`. On **exit 0** — the newest `plan:` commit is at or after the last
-   verify-plan PASS — run step 2c's verify-plan on the ledger; a REJECT follows the verify-plan REJECT section of `<base directory>/REVISE.md`.
+   verify-plan PASS — run PLAN.md step 2c's verify-plan on the ledger; a REJECT follows the verify-plan REJECT section of `<base directory>/REVISE.md`.
    On **exit 3** — every `plan:` commit is older than that PASS — skip verify-plan.
    Then run the cycle loop as normal. Go to the **draft PR** only when
    `next-pending-refactor.sh` and `next-unchecked.sh` have **both** exited 3: every step is
