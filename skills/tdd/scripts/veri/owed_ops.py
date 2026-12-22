@@ -19,6 +19,7 @@ LABEL = "veri-owed"
 REMOTE = "origin"
 BOT = "github-actions[bot]"
 DONE = "veri-owed-done: "
+DONE_TAG = "done_tag"
 OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 
 
@@ -88,7 +89,7 @@ def _classify(comment):
     if kind and not bot and github.trusted_comment(comment):
         return kind, value
     if done_tag and (bot or github.trusted_comment(comment)):
-        return "done_tag", done_tag.groups()
+        return DONE_TAG, done_tag.groups()
     if done_move and (bot or github.trusted_comment(comment)):
         return "done_move", done_move.group(1)
     if answered and (bot or github.trusted_comment(comment)):
@@ -108,7 +109,7 @@ def _unanswered(number):
             moves.append(value)
         elif kind == "owed":
             pending.append(value)
-        elif kind == "done_tag":
+        elif kind == DONE_TAG:
             tags = [t for t in tags if t[:2] != value]
         elif kind == "done_move":
             moves = [m for m in moves if m[0] != value]
@@ -172,7 +173,7 @@ def kept_tags(start):
     except FileNotFoundError:
         return []
     return [name for issue, name, sha in kept
-            if ("done_tag", (name, sha)) not in map(_classify, github.issue_comments(issue))]
+            if (DONE_TAG, (name, sha)) not in map(_classify, github.issue_comments(issue))]
 
 
 def _keep_owed_tag(issue, operation):
