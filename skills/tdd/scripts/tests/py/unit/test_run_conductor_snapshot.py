@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import subprocess
+import types
 
 import pytest
 
@@ -389,3 +390,67 @@ def test_main_makes_every_directory_crossed_through_a_linked_directory_component
     answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
 
     assert (answer, unsearchable) == ((0, []), [[]])
+
+
+def test_main_opens_only_the_closed_entries_of_the_standard_library_and_shared_libraries_of_an_outside_interpreter_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, install = home / ".veri-tools" / "venv", home / ".local" / "python"
+    library, interpreter = install / "lib" / "python3.14", install / "bin" / "python3.14"
+    for directory in [venv / "bin", interpreter.parent, library / "encodings", library / "lib-dynload", library / "json"]:
+        directory.mkdir(parents=True)
+    closed = [library / "os.py", library / "encodings" / "utf_8.py", library / "lib-dynload" / "_ssl.so",
+              install / "lib" / "libpython3.14.so.1.0"]
+    readable = [library / "json", library / "json" / "decoder.py", library / "abc.py",
+                install / "lib" / "libcrypto.so.3"]
+    for path in [interpreter, *closed, *readable[1:]]:
+        path.write_text("")
+    (venv / "pyvenv.cfg").write_text(f"home = {interpreter.parent}\n")
+    (venv / "bin" / "python3").symlink_to(interpreter)
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700 if path.is_dir() or path == interpreter else 0o600)
+    for path in readable:
+        path.chmod(0o755 if path.is_dir() else 0o644)
+    real_stat, real_lstat = os.stat, os.lstat
+
+    def as_root_owned(stat_function):
+        def answer(*args, **kwargs):
+            status = stat_function(*args, **kwargs)
+            fields = {name: getattr(status, name) for name in dir(status) if name.startswith("st_")}
+            return types.SimpleNamespace(**{**fields, "st_uid": 0, "st_gid": 0})
+        return answer
+
+    def identity(path, follow=True):
+        status = real_stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    chowned, unreadable, changed = {}, [], []
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def lacks(path, bits):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (real_stat(path).st_mode >> shift) & bits != bits
+
+    modes = {path: real_stat(path).st_mode for path in readable}
+
+    def probe(snapshot):
+        needed = {path: 4 for path in closed}
+        needed.update({path: 5 for path in [install / "lib", library, library / "encodings", library / "lib-dynload"]})
+        unreadable.append(sorted(str(path.relative_to(install)) for path, bits in needed.items() if lacks(path, bits)))
+        changed.append(sorted(str(path.relative_to(install)) for path in readable
+                              if identity(path) in chowned or real_stat(path).st_mode != modes[path]))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setattr(os, "stat", as_root_owned(real_stat))
+    monkeypatch.setattr(os, "lstat", as_root_owned(real_lstat))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unreadable, changed) == ((0, []), [[]], [[]])

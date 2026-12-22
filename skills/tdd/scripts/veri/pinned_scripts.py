@@ -32,7 +32,7 @@ def hand_to_leaf_user(path):
 def open_to_leaf_user(tree):
     """In a cloud-root session, give others search on each directory crossed to reach <tree> and every link target,
     and group 1000 read (search, where the owner has execute) on everything in <tree> and on each file it links to,
-    adding no write bit."""
+    adding no write bit; the closed entries of the interpreter's standard and shared libraries get the same."""
     if not cloud_root():
         return
     real = search_to_target(tree)
@@ -43,6 +43,33 @@ def open_to_leaf_user(tree):
             give_leaf_file(path)
             if os.path.islink(path) and os.path.exists(path):
                 give_leaf_file(search_to_target(path))
+    open_libraries(os.path.realpath(os.path.join(real, "bin", "python3")))
+
+
+def open_libraries(interpreter):
+    lib = os.path.join(os.path.dirname(os.path.dirname(interpreter)), "lib")
+    if not os.path.isdir(lib):
+        return
+    open_if_closed(lib)
+    for name in os.listdir(lib):
+        path = os.path.join(lib, name)
+        if ".so" in name:
+            open_if_closed(path)
+        elif name.startswith("python"):
+            for root, _, files in os.walk(path):
+                open_if_closed(root)
+                for file in files:
+                    open_if_closed(os.path.join(root, file))
+
+
+def open_if_closed(path):
+    mode = os.lstat(path).st_mode
+    if mode & stat.S_IROTH:
+        return
+    if stat.S_ISDIR(mode):
+        give_leaf_group(path, stat.S_IRGRP | stat.S_IXGRP)
+    else:
+        give_leaf_file(path)
 
 
 def search_to_target(path):
