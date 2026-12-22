@@ -250,11 +250,12 @@ def test_main_leaves_a_crlf_ledger_byte_identical_when_there_is_no_tick_to_chang
     ledger.write_bytes(b"# plan\r\n- [x] one\r\n- [ ] two\r\n")
     git(repo, "add", "-f", ".")
     git(repo, "commit", "-q", "-m", "base")
+    ledger.write_bytes(b"# plan\r\n- [x] one\r\n- [ ] two\r\n- [ ] three\r\n")
 
     code, out, err = run_cli(resume_clean, [], cwd=repo)
 
     assert code == 0
-    assert ledger.read_bytes() == b"# plan\r\n- [x] one\r\n- [ ] two\r\n"
+    assert ledger.read_bytes() == b"# plan\r\n- [x] one\r\n- [ ] two\r\n- [ ] three\r\n"
 
 
 @pytest.mark.process("git")
