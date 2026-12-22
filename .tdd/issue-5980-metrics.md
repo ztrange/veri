@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5980
 
-Wall time for the issue: 1210 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 19660 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 13 of 18 planned.
-Outcome: the run bailed — step-added-off-route, a process failure.
+Steps done: 32 of 32 planned.
+Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $18.88 over 321 turns, in 16 sessions, on opus (estimate).
+Conductor own spending: $56.42 over 415 turns, in 17 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 42083 tokens, largest 111759 tokens
 Conductor context: first turn 42083 tokens, largest 75915 tokens
@@ -23,7 +23,8 @@ Conductor context: first turn 42290 tokens, largest 141984 tokens
 Conductor context: first turn 42290 tokens, largest 92150 tokens
 Conductor context: first turn 42290 tokens, largest 106404 tokens
 Conductor context: first turn 42290 tokens, largest 84510 tokens
-Conductor context: first turn 42290 tokens, largest 140651 tokens
+Conductor context: first turn 42290 tokens, largest 143960 tokens
+Conductor context: first turn 42289 tokens, largest 369403 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -262,18 +263,102 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 230 | $0.06 | 79732 |
 | 231 | $0.08 | 83518 |
 | 232 | $0.00 | 84510 |
-| 233 | $0.06 | 42290 |
-| 234 | $0.17 | 45903 |
-| 235 | $0.22 | 50886 |
-| 236 | $0.57 | 67398 |
-| 237 | $0.19 | 70414 |
-| 238 | $0.76 | 92382 |
-| 239 | $0.21 | 94859 |
-| 240 | $0.54 | 108262 |
-| 241 | $0.25 | 111270 |
-| 242 | $0.36 | 117642 |
-| 243 | $0.46 | 127024 |
-| 244 | $0.60 | 140651 |
+| 233 | $-0.20 | 42290 |
+| 234 | $-0.08 | 45903 |
+| 235 | $-0.04 | 50886 |
+| 236 | $0.31 | 67398 |
+| 237 | $-0.07 | 70414 |
+| 238 | $0.51 | 92382 |
+| 239 | $-0.05 | 94859 |
+| 240 | $0.29 | 108262 |
+| 241 | $-0.01 | 111270 |
+| 242 | $0.10 | 117642 |
+| 243 | $0.20 | 127024 |
+| 244 | $0.34 | 140651 |
+| 245 | $0.03 | 143167 |
+| 246 | $-0.02 | 143960 |
+| 247 | $1.13 | 42289 |
+| 248 | $0.19 | 46436 |
+| 249 | $0.23 | 51616 |
+| 250 | $0.94 | 80366 |
+| 251 | $0.33 | 87302 |
+| 252 | $0.21 | 89902 |
+| 253 | $0.88 | 114902 |
+| 254 | $0.30 | 119059 |
+| 255 | $0.19 | 119585 |
+| 256 | $0.32 | 124144 |
+| 257 | $0.22 | 125185 |
+| 258 | $0.22 | 126223 |
+| 259 | $0.84 | 148041 |
+| 260 | $0.26 | 149230 |
+| 261 | $0.31 | 152047 |
+| 262 | $0.25 | 152932 |
+| 263 | $0.24 | 153327 |
+| 264 | $0.33 | 156679 |
+| 265 | $0.66 | 170913 |
+| 266 | $0.39 | 175237 |
+| 267 | $0.36 | 178373 |
+| 268 | $0.35 | 181278 |
+| 269 | $0.38 | 184899 |
+| 270 | $0.38 | 188480 |
+| 271 | $0.37 | 191504 |
+| 272 | $0.31 | 192145 |
+| 273 | $0.30 | 192567 |
+| 274 | $0.36 | 194797 |
+| 275 | $0.35 | 196596 |
+| 276 | $0.32 | 197541 |
+| 277 | $0.73 | 211996 |
+| 278 | $0.71 | 225210 |
+| 279 | $0.56 | 232474 |
+| 280 | $0.41 | 234638 |
+| 281 | $0.48 | 239050 |
+| 282 | $0.38 | 239626 |
+| 283 | $0.38 | 240151 |
+| 284 | $0.38 | 240723 |
+| 285 | $0.38 | 241214 |
+| 286 | $0.54 | 247271 |
+| 287 | $0.43 | 249086 |
+| 288 | $0.56 | 255131 |
+| 289 | $0.46 | 257727 |
+| 290 | $0.55 | 263074 |
+| 291 | $0.69 | 272970 |
+| 292 | $0.50 | 275972 |
+| 293 | $0.49 | 278370 |
+| 294 | $0.52 | 281936 |
+| 295 | $0.43 | 282295 |
+| 296 | $0.47 | 283960 |
+| 297 | $0.50 | 286488 |
+| 298 | $0.51 | 289252 |
+| 299 | $0.49 | 291209 |
+| 300 | $0.94 | 308101 |
+| 301 | $0.49 | 308898 |
+| 302 | $0.55 | 311928 |
+| 303 | $0.53 | 314016 |
+| 304 | $0.53 | 315997 |
+| 305 | $0.63 | 321344 |
+| 306 | $0.54 | 323368 |
+| 307 | $0.51 | 324212 |
+| 308 | $0.64 | 329434 |
+| 309 | $0.58 | 332400 |
+| 310 | $0.54 | 333763 |
+| 311 | $0.54 | 335171 |
+| 312 | $0.59 | 338018 |
+| 313 | $0.57 | 340110 |
+| 314 | $0.65 | 344651 |
+| 315 | $0.56 | 346230 |
+| 316 | $0.61 | 349346 |
+| 317 | $0.58 | 351067 |
+| 318 | $0.57 | 352420 |
+| 319 | $0.56 | 353390 |
+| 320 | $0.59 | 355250 |
+| 321 | $0.60 | 357609 |
+| 322 | $0.61 | 360011 |
+| 323 | $0.57 | 361162 |
+| 324 | $0.58 | 362425 |
+| 325 | $0.59 | 363977 |
+| 326 | $0.61 | 366188 |
+| 327 | $0.62 | 368579 |
+| 328 | $0.58 | 369403 |
 
 #### Conductor comments, by family
 
@@ -298,14 +383,19 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 220 | 17.20 |
+| between | 242 | 27.90 |
 | plan | 10 | 0.69 |
-| develop-green | 1 | 0.05 |
-| preflight | 3 | 0.21 |
+| develop-green | 2 | 0.66 |
+| preflight | 3 | -0.05 |
 | push | 1 | 0.04 |
-| refactor-loop | 8 | 0.68 |
-| untimed | 77 | 0.00 |
-| verify-green | 1 | 0.02 |
+| refactor-loop | 53 | 19.27 |
+| untimed | 87 | 0.00 |
+| verify-green | 6 | 2.79 |
+| develop-refactor | 3 | 0.94 |
+| structural | 4 | 1.94 |
+| verify-transform | 1 | 0.52 |
+| develop-cover | 1 | 0.49 |
+| develop-structural | 2 | 1.24 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -313,36 +403,50 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 32 | 0 | 0 | 0 | 206 | 140 | 32 | 64 | 19032 | 41583 | 142305 | 0.55 |
-| plan | 5 | 2 | 3 | 0 | 317 | 241 | 47 | 58 | 37514 | 1382498 | 295695 | 1.25 |
-| red | 26 | 8 | 1 | 0 | 1665 | 622 | 230 | 402 | 88160 | 4557916 | 691413 | 3.76 |
-| green | 19 | 9 | 0 | 0 | 2393 | 510 | 177 | 320 | 75089 | 4301150 | 464466 | 2.34 |
+| contradiction | 34 | 0 | 0 | 0 | 216 | 146 | 34 | 68 | 19864 | 44691 | 150383 | 0.58 |
+| plan | 6 | 3 | 3 | 0 | 356 | 277 | 55 | 68 | 43270 | 1593563 | 362748 | 1.50 |
+| red | 64 | 25 | 2 | 0 | 4718 | 1497 | 577 | 978 | 226690 | 11954489 | 1827578 | 8.73 |
+| green | 54 | 25 | 1 | 0 | 8420 | 1546 | 477 | 850 | 226980 | 10547114 | 1479346 | 7.28 |
 | red-repair | 1 | 0 | 0 | 0 | 31 | 17 | 7 | 14 | 2447 | 127044 | 17579 | 0.08 |
-| refactor | 11 | 3 | 0 | 0 | 584 | 179 | 64 | 114 | 25418 | 1200795 | 267814 | 1.04 |
-| pin | 6 | 5 | 1 | 0 | 102 | 57 | 22 | 44 | 8318 | 321304 | 68145 | 0.29 |
-| prose | 10 | 0 | 0 | 0 | 118 | 95 | 10 | 20 | 16273 | 22084 | 47609 | 0.28 |
-| skill-edit | 5 | 0 | 0 | 0 | 221 | 127 | 48 | 76 | 18751 | 829524 | 140136 | 0.62 |
-| trace-rows | 5 | 0 | 0 | 0 | 73 | 62 | 30 | 56 | 9271 | 470250 | 100077 | 0.39 |
-| diff | 2 | 1 | 0 | 0 | 304 | 21 | 15 | 26 | 3192 | 212774 | 29593 | 0.13 |
+| refactor | 27 | 3 | 0 | 0 | 953 | 499 | 149 | 248 | 74582 | 2713507 | 757531 | 2.91 |
+| pin | 8 | 7 | 1 | 0 | 146 | 81 | 30 | 60 | 12000 | 455760 | 106178 | 0.43 |
+| prose | 12 | 0 | 0 | 0 | 148 | 121 | 12 | 24 | 20776 | 24287 | 59701 | 0.36 |
+| skill-edit | 7 | 0 | 0 | 0 | 451 | 172 | 59 | 96 | 25743 | 1039157 | 195236 | 0.85 |
+| trace-rows | 7 | 0 | 0 | 0 | 113 | 96 | 47 | 86 | 14358 | 736827 | 144599 | 0.58 |
+| diff | 4 | 2 | 0 | 0 | 610 | 47 | 29 | 52 | 7449 | 471833 | 69397 | 0.30 |
+| predicate | 27 | 0 | 0 | 0 | 321 | 234 | 95 | 190 | 33380 | 1201868 | 297819 | 1.20 |
+| cover | 8 | 0 | 0 | 0 | 894 | 99 | 46 | 90 | 15771 | 751570 | 133667 | 0.57 |
+| structural | 8 | 0 | 0 | 0 | 629 | 108 | 51 | 102 | 16559 | 913556 | 133564 | 0.59 |
+| transform | 8 | 8 | 0 | 0 | 1208 | 114 | 44 | 80 | 17524 | 629222 | 131023 | 0.57 |
+| test-quality | 1 | 0 | 0 | 0 | 55 | 53 | 9 | 8 | 8523 | 203265 | 155642 | 0.49 |
+| branch | 2 | 0 | 2 | 0 | 600 | 91 | 29 | 38 | 14302 | 642626 | 108243 | 0.48 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
-| red | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| red | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | pin | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 21 | 12 | 4 | 0 | 1506 | 532 | 161 | 256 | 82440 | 3311753 | 621319 | 2.71 |
+| verifier | claude-sonnet-5-6 | 72 | 57 | 8 | 0 | 8001 | 1533 | 552 | 908 | 235309 | 9777605 | 1730866 | 7.66 |
 | developer | claude-sonnet-5-5 | 17 | 0 | 0 | 0 | 1550 | 373 | 149 | 282 | 53859 | 3576247 | 373769 | 1.83 |
 | verifier | claude-sonnet-5-5 | 17 | 16 | 1 | 0 | 981 | 185 | 87 | 164 | 23746 | 1242653 | 212234 | 0.89 |
 | developer | claude-opus-5-5 | 7 | 0 | 0 | 0 | 392 | 249 | 70 | 136 | 32086 | 1725610 | 223242 | 1.58 |
-| developer | claude-sonnet-5-6 | 11 | 0 | 0 | 0 | 938 | 314 | 105 | 170 | 49098 | 2413484 | 433707 | 1.82 |
-| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 102 | 56 | 20 | 26 | 8180 | 303984 | 70511 | 0.46 |
+| developer | claude-sonnet-5-6 | 106 | 0 | 0 | 0 | 7276 | 2093 | 729 | 1278 | 323805 | 15207140 | 2945554 | 12.13 |
+| developer | claude-opus-5-6 | 6 | 0 | 0 | 0 | 854 | 326 | 58 | 96 | 45030 | 1412989 | 239249 | 1.61 |
+
+#### Revise-green, by model
+
+| model | leaves | PASS | REJECT |
+| --- | ---: | ---: | ---: |
+| claude-opus-5-6 | 1 | 1 | 0 |
 
 #### Rework and waste, by phase
 
@@ -350,15 +454,21 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | contradiction | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 872 | 2.36 |
-| green | 0 | 0.00 | 1003 | 1.13 |
+| red | 377 | 0.78 | 721 | 2.12 |
+| green | 1185 | 1.42 | 718 | 0.88 |
 | red-repair | 0 | 0.00 | 0 | 0.00 |
-| refactor | 0 | 0.00 | 277 | 0.57 |
+| refactor | 0 | 0.00 | 53 | 0.28 |
 | pin | 0 | 0.00 | 92 | 0.25 |
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 304 | 0.13 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| structural | 0 | 0.00 | 0 | 0.00 |
+| transform | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -376,6 +486,23 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `build-verify-prompt.sh green`, when the uncommitted tree changes only a helper that no test case an earlier ledger step froze uses, prints no `### Earlier frozen cases this step changed` heading ⟦passes-at-base⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 30 | 12 | 24 | 4870 | 209178 | 42409 | 0.18 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | `build-verify-prompt.sh refactor`, run in a run's worktree where the step's refactor changes the text of a helper or fixture that a test case an earlier ledger step froze uses, setup lines included, but not that case's own body, prints the helper's or fixture's full diff, its text when the case was frozen against its text now, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it; the two texts are compared themselves, since a record's `helpers:` line holds only a digest of assertion lines and cannot show a setup-only change ⟦criterion 1⟧ | 4 | 1 | 1 | 0 | 0 | 0 | 90 | 29 | 44 | 13054 | 451757 | 93628 | 0.58 | unknown | 1/2 | unknown | unknown |  |  | already-satisfied |
 | `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree deletes a test case an earlier ledger step froze (its test file deleted included), no new case holding its assertion lines, names that case as deleted under the `### Earlier frozen cases this step changed` heading and prints its whole frozen body as removed lines ⟦criterion 1⟧ | 6 | 3 | 0 | 0 | 0 | 0 | 136 | 56 | 92 | 21341 | 1086844 | 183821 | 0.78 | unknown | unknown | 1/5 | structural-owed |  |  | full |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a fixture or helper in a `conftest.py` of a parent directory of an earlier frozen case's test file, one that case uses, prints that fixture's or helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 97 | 38 | 68 | 14489 | 684882 | 117732 | 0.51 | 717 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses that its test file imports from another helper module of the repo, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it ⟦criterion 1⟧ | 10 | 4 | 0 | 0 | 0 | 0 | 185 | 66 | 116 | 28964 | 1194796 | 237338 | 1.00 | 1207 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a production function (in a file that is neither a test file by `case_reader.is_test_path` nor a `conftest.py`) that an earlier frozen case's test file imports with `from … import` and the case calls, and changes no test file or helper, prints no `### Earlier frozen cases this step changed` heading ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 101 | 43 | 74 | 15843 | 808393 | 122143 | 0.54 | 533 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses in a helper module under `tests/` that its test file reaches through `import helpers` then `helpers.name()`, through `from . import helpers`, or through `from .helpers import name`, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it, for each of the three import forms ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 92 | 34 | 60 | 14332 | 702339 | 139324 | 0.56 | 653 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses in a helper module under `tests/`, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it, for every form of import statement its test file may reach the module by, among them a module named second or later in `import a, helpers` or `from . import a, helpers`, one inside a parenthesized `from . import (...)`, and one behind two or more leading dots (`from ..helpers import name`) ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 144 | 42 | 74 | 21945 | 817222 | 146216 | 0.67 | 698 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh refactor`, run in a run's worktree where the step's refactor deletes a test case an earlier ledger step froze (its test file deleted included), no new case holding its assertion lines, names that case as deleted under the `### Earlier frozen cases this step changed` heading and prints its whole frozen body as removed lines ⟦criterion 1⟧ | 9 | 3 | 1 | 0 | 0 | 0 | 259 | 91 | 148 | 40870 | 2065045 | 291221 | 1.34 | -1226 | unknown | 0/5 | nothing-left |  |  | pin |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a setup line of an earlier frozen case and keeps its assertion lines, writes `.tdd/verify-green-frozen-shown` such that `tests-frozen.sh rerecord-refactored <ledger> <green-sha>`, run on that file exactly as written once the edit is committed as the step's green and `.tdd/verdict-green.exit` holds `0`, exits 0 and logs one `tests-frozen-rerecorded` event for the case with `reason=assertions-kept` ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 126 | 51 | 76 | 18638 | 1200742 | 202057 | 0.81 | 629 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree renames an earlier frozen case, its assertion lines kept, and also changes a setup line of a helper or fixture the case uses, prints that helper's or fixture's full diff beside the diff of the renamed body under the `### Earlier frozen cases this step changed` heading ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 89 | 36 | 64 | 13911 | 725149 | 125098 | 0.52 | 586 | unknown | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh refactor`, run in a run's worktree where the step's refactor renames a test case an earlier ledger step froze, its assertion lines kept under the new name while a setup line changed, names both the old and the new name under the `### Earlier frozen cases this step changed` heading and prints the full diff of its frozen body against the renamed body, setup included ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 15 | 28 | 5733 | 369276 | 62436 | 0.25 | unknown | unknown | unknown | unknown |  |  | pin |
+| `skills/tdd/scripts/prompts/verify-green.md`: its section on frozen cases the green changed points the verifier at the section the builder appends, named by its title alone (Earlier frozen cases this step changed, written without the leading `###`), in place of its own `### Frozen cases this step's green commit changed` section, under which nothing is ever inserted, and of the sentence saying nothing follows when no frozen case changed; no template line holds the builder's heading with its `###`, so the committed case `test_green_prompt_prints_no_earlier_frozen_cases_heading_when_the_tree_changes_no_frozen_case_059_4` stays green unedited; the prompt still says the diff carries setup and fixtures, and asks the verifier to REJECT if the change weakens what the case checks: a narrower input, a removed or loosened setup step, a fixture made to fit, or a case that no longer reaches the code it pinned (row VG36); the same commit updates the two `#671 byte-identity` checksums in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` to the new render (pin file) ⟦skill-edit⟧ ⟦criterion 1⟧ | 38 | 5 | 0 | 0 | 0 | 0 | 444 | 170 | 326 | 67384 | 2559813 | 653883 | 2.57 | 326 | unknown | unknown | unknown |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py::test_green_prompt_that_prints_an_earlier_frozen_case_diff_writes_verify_green_frozen_shown_naming_file_case_and_digest_059_4: it checks only that the digest is 64 characters, so writing the frozen body's digest instead of the shown new body's would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 26 | 14 | 26 | 4257 | 259059 | 39804 | 0.17 | 501 | n/a | n/a | n/a |  |  | full |
+| fix what verify-branch rejected: UNPINNED: the verify-green and verify-refactor prompts carry an earlier frozen case's setup changes when they are made in an autouse fixture, `setup_method`, a fixture decorator or a module-level value ⟦branch-repair⟧ ⟦criterion 1⟧ | 15 | 5 | 1 | 0 | 0 | 0 | 530 | 127 | 224 | 77063 | 2902129 | 448504 | 2.44 | 2254 |  0/?, green 1/2 | 0/5 | nothing-left |  |  | full |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change when it is made in a module-level statement that is not a top-level assignment (`ROWS.append(...)`, `ROWS.extend(...)`, an assignment inside a module-level `if`), and when it is reached only through another fixture, a helper, a `setup_method`, another module-level value or a `pytestmark` the case depends on ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 110 | 36 | 60 | 16441 | 685466 | 131071 | 0.56 | 726 | unknown | 0/5 | nothing-left |  |  | full |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change reached only through a `pytestmark` assigned inside a module-level block (an `if`, a `try` or a `with`), such as `if sys:` then `pytestmark = pytest.mark.usefixtures("seed")` with the step changing the `seed` fixture ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 97 | 32 | 58 | 13829 | 611162 | 116108 | 0.49 | 888 | unknown | 0/5 | nothing-left |  |  | full |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change in a JavaScript or TypeScript suite when it is made in a `beforeEach` or `beforeAll` or in a top-level `const` the case reads, and print no `### Earlier frozen cases this step changed` section when the only change is a top-level `const` no earlier frozen case reads ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 107 | 36 | 60 | 16760 | 776162 | 166392 | 0.66 | 916 | unknown | 0/5 | nothing-left |  |  | full |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change in a JavaScript or TypeScript suite, whole, when it is made in a value the case reads that is declared with a top-level `let` or `var`, an `export const`, or a `const` inside a `describe` block, and when the changed line stands below a blank line or an unindented line inside a declared value (a multi-line array, object or template literal) ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 162 | 45 | 70 | 25315 | 845343 | 140448 | 0.69 | 1025 | unknown | 0/5 | nothing-left |  |  | full |
+| the verify-green and verify-refactor prompts carry, whole, an earlier frozen case's setup change in a multi-line value a JavaScript or TypeScript case reads when a bracket stands inside a quoted string, a template literal, a regular expression literal or a comment of that value (`")"`, `// 1)`, `/* ] */`) and the changed line stands below a blank or unindented line after it ⟦added⟧ ⟦criterion 1⟧ | 19 | 5 | 0 | 0 | 0 | 0 | 283 | 123 | 220 | 43507 | 2041267 | 430539 | 1.72 | 1363 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -390,6 +517,26 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | Such a case whose assertion lines are kept but whose diff no `.tdd/verify-<phase>-frozen-shown` names (the verifier was not shown it, or was shown an older body) still makes `tests-frozen.sh rerecord-refactored` exit 1, naming it as `skipped:`, with its record left as it was and no `tests-frozen-rerecorded` event ⟦passes-at-base⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 122 | 0.18 |
 | `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper or fixture that a test case an earlier ledger step froze uses, setup lines included, but not that case's own body, prints the helper's or fixture's full diff, its text when the case was frozen against its text now, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it; the two texts are compared themselves, since a record's `helpers:` line holds only a digest of assertion lines and cannot show a setup-only change ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 53 | 0.28 |
 | `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree deletes a test case an earlier ledger step froze (its test file deleted included), no new case holding its assertion lines, names that case as deleted under the `### Earlier frozen cases this step changed` heading and prints its whole frozen body as removed lines ⟦criterion 1⟧ | 1 | 1/5 | structural-owed | PASS | 0 | 224 | 0.29 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a fixture or helper in a `conftest.py` of a parent directory of an earlier frozen case's test file, one that case uses, prints that fixture's or helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 19 | 0.10 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses that its test file imports from another helper module of the repo, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 48 | 0.22 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a production function (in a file that is neither a test file by `case_reader.is_test_path` nor a `conftest.py`) that an earlier frozen case's test file imports with `from … import` and the case calls, and changes no test file or helper, prints no `### Earlier frozen cases this step changed` heading ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.10 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses in a helper module under `tests/` that its test file reaches through `import helpers` then `helpers.name()`, through `from . import helpers`, or through `from .helpers import name`, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it, for each of the three import forms ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 20 | 0.11 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses in a helper module under `tests/`, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it, for every form of import statement its test file may reach the module by, among them a module named second or later in `import a, helpers` or `from . import a, helpers`, one inside a parenthesized `from . import (...)`, and one behind two or more leading dots (`from ..helpers import name`) ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 24 | 0.17 |
+| `build-verify-prompt.sh refactor`, run in a run's worktree where the step's refactor deletes a test case an earlier ledger step froze (its test file deleted included), no new case holding its assertion lines, names that case as deleted under the `### Earlier frozen cases this step changed` heading and prints its whole frozen body as removed lines ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 58 | 0.24 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a setup line of an earlier frozen case and keeps its assertion lines, writes `.tdd/verify-green-frozen-shown` such that `tests-frozen.sh rerecord-refactored <ledger> <green-sha>`, run on that file exactly as written once the edit is committed as the step's green and `.tdd/verdict-green.exit` holds `0`, exits 0 and logs one `tests-frozen-rerecorded` event for the case with `reason=assertions-kept` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.14 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree renames an earlier frozen case, its assertion lines kept, and also changes a setup line of a helper or fixture the case uses, prints that helper's or fixture's full diff beside the diff of the renamed body under the `### Earlier frozen cases this step changed` heading ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.11 |
+| fix what verify-branch rejected: UNPINNED: the verify-green and verify-refactor prompts carry an earlier frozen case's setup changes when they are made in an autouse fixture, `setup_method`, a fixture decorator or a module-level value ⟦branch-repair⟧ ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 42 | 0.20 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change when it is made in a module-level statement that is not a top-level assignment (`ROWS.append(...)`, `ROWS.extend(...)`, an assignment inside a module-level `if`), and when it is reached only through another fixture, a helper, a `setup_method`, another module-level value or a `pytestmark` the case depends on ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 20 | 0.09 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change reached only through a `pytestmark` assigned inside a module-level block (an `if`, a `try` or a `with`), such as `if sys:` then `pytestmark = pytest.mark.usefixtures("seed")` with the step changing the `seed` fixture ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 13 | 0.08 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change in a JavaScript or TypeScript suite when it is made in a `beforeEach` or `beforeAll` or in a top-level `const` the case reads, and print no `### Earlier frozen cases this step changed` section when the only change is a top-level `const` no earlier frozen case reads ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 20 | 0.09 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change in a JavaScript or TypeScript suite, whole, when it is made in a value the case reads that is declared with a top-level `let` or `var`, an `export const`, or a `const` inside a `describe` block, and when the changed line stands below a blank line or an unindented line inside a declared value (a multi-line array, object or template literal) ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.09 |
+| the verify-green and verify-refactor prompts carry, whole, an earlier frozen case's setup change in a multi-line value a JavaScript or TypeScript case reads when a bracket stands inside a quoted string, a template literal, a regular expression literal or a comment of that value (`")"`, `// 1)`, `/* ] */`) and the changed line stands below a blank or unindented line after it ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 24 | 0.13 |
+
+#### Structural pass
+
+| pass | refactor | stopped |
+| --- | ---: | --- |
+| issue | 8/10 | candidates-done |
 
 #### Refactor totals
 
@@ -402,50 +549,72 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | Such a case whose assertion lines are kept but whose diff no `.tdd/verify-<phase>-frozen-shown` names (the verifier was not shown it, or was shown an older body) still makes `tests-frozen.sh rerecord-refactored` exit 1, naming it as `skipped:`, with its record left as it was and no `tests-frozen-rerecorded` event ⟦passes-at-base⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-structural 1 |
 | `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper or fixture that a test case an earlier ledger step froze uses, setup lines included, but not that case's own body, prints the helper's or fixture's full diff, its text when the case was frozen against its text now, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it; the two texts are compared themselves, since a record's `helpers:` line holds only a digest of assertion lines and cannot show a setup-only change ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree deletes a test case an earlier ledger step froze (its test file deleted included), no new case holding its assertion lines, names that case as deleted under the `### Earlier frozen cases this step changed` heading and prints its whole frozen body as removed lines ⟦criterion 1⟧ | 1 | 1 | 0 | structural-owed 1 |
-| issue | 7 | 3 | 4 | nothing-left 4, nothing-structural 2, structural-owed 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a fixture or helper in a `conftest.py` of a parent directory of an earlier frozen case's test file, one that case uses, prints that fixture's or helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses that its test file imports from another helper module of the repo, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a production function (in a file that is neither a test file by `case_reader.is_test_path` nor a `conftest.py`) that an earlier frozen case's test file imports with `from … import` and the case calls, and changes no test file or helper, prints no `### Earlier frozen cases this step changed` heading ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses in a helper module under `tests/` that its test file reaches through `import helpers` then `helpers.name()`, through `from . import helpers`, or through `from .helpers import name`, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it, for each of the three import forms ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes the text of a helper an earlier frozen case uses in a helper module under `tests/`, prints that helper's full diff, setup lines included, under the `### Earlier frozen cases this step changed` heading, naming the case that uses it, for every form of import statement its test file may reach the module by, among them a module named second or later in `import a, helpers` or `from . import a, helpers`, one inside a parenthesized `from . import (...)`, and one behind two or more leading dots (`from ..helpers import name`) ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh refactor`, run in a run's worktree where the step's refactor deletes a test case an earlier ledger step froze (its test file deleted included), no new case holding its assertion lines, names that case as deleted under the `### Earlier frozen cases this step changed` heading and prints its whole frozen body as removed lines ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree changes a setup line of an earlier frozen case and keeps its assertion lines, writes `.tdd/verify-green-frozen-shown` such that `tests-frozen.sh rerecord-refactored <ledger> <green-sha>`, run on that file exactly as written once the edit is committed as the step's green and `.tdd/verdict-green.exit` holds `0`, exits 0 and logs one `tests-frozen-rerecorded` event for the case with `reason=assertions-kept` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `build-verify-prompt.sh green`, run in a run's worktree whose uncommitted tree renames an earlier frozen case, its assertion lines kept, and also changes a setup line of a helper or fixture the case uses, prints that helper's or fixture's full diff beside the diff of the renamed body under the `### Earlier frozen cases this step changed` heading ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: the verify-green and verify-refactor prompts carry an earlier frozen case's setup changes when they are made in an autouse fixture, `setup_method`, a fixture decorator or a module-level value ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change when it is made in a module-level statement that is not a top-level assignment (`ROWS.append(...)`, `ROWS.extend(...)`, an assignment inside a module-level `if`), and when it is reached only through another fixture, a helper, a `setup_method`, another module-level value or a `pytestmark` the case depends on ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change reached only through a `pytestmark` assigned inside a module-level block (an `if`, a `try` or a `with`), such as `if sys:` then `pytestmark = pytest.mark.usefixtures("seed")` with the step changing the `seed` fixture ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change in a JavaScript or TypeScript suite when it is made in a `beforeEach` or `beforeAll` or in a top-level `const` the case reads, and print no `### Earlier frozen cases this step changed` section when the only change is a top-level `const` no earlier frozen case reads ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the verify-green and verify-refactor prompts carry an earlier frozen case's setup change in a JavaScript or TypeScript suite, whole, when it is made in a value the case reads that is declared with a top-level `let` or `var`, an `export const`, or a `const` inside a `describe` block, and when the changed line stands below a blank line or an unindented line inside a declared value (a multi-line array, object or template literal) ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the verify-green and verify-refactor prompts carry, whole, an earlier frozen case's setup change in a multi-line value a JavaScript or TypeScript case reads when a bracket stands inside a quoted string, a template literal, a regular expression literal or a comment of that value (`")"`, `// 1)`, `/* ] */`) and the changed line stands below a blank or unindented line after it ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 22 | 11 | 18 | candidates-done 1, nothing-left 18, nothing-structural 2, structural-owed 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 11 | 11 | 10 | 11 | 33 | 36 | 36 | 36 | 34 | 13 | 13 | 37 | 37 | 34 | 12 | 9 | 35 | 37 | 0 | 11 | 10 | 11 | 67 | 71 | 69 | 40 | 2 | 9 | 9 | 11 | 10 | 12 | 13 | 10 | 13 | 11 | 10 | 13 | 8 | 0 | 9 | 3 | 4 | 11 | 99 | 11 | 12 | 40 | 36 | 0 | 14 | 13 | 41 | 42 | 10 | 13 | 13 | 12 | 13 | 40 | 38 | 97 | 43 | 33 |
-| fast | 71 | 73 | 75 | 73 | 0 | 74 | 74 | 0 | 66 | 77 | 0 | 77 | 79 | 80 | 0 | 78 | 75 | 76 | 0 | 76 | 74 | 0 | 67 | 78 | 78 | 83 | 83 | 0 | 82 | 87 | 74 | 79 | 0 | 89 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 3 | 2 | 3 | 2 | 3 | 4 | 3 | 2 | 3 | 3 | 3 | 3 | 4 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 11 | 10 | 11 | 33 | 36 | 36 | 36 | 34 | 13 | 13 | 37 | 37 | 34 | 12 | 9 | 35 | 37 | 0 | 11 | 10 | 11 | 67 | 71 | 69 | 40 | 2 | 9 | 9 | 11 | 10 | 12 | 13 | 10 | 13 | 11 | 10 | 13 | 8 | 0 | 9 | 3 | 4 | 11 | 99 | 11 | 12 | 40 | 36 | 0 | 14 | 13 | 41 | 42 | 10 | 13 | 13 | 12 | 13 | 40 | 38 | 97 | 43 | 33 | 13 | 13 | 43 | 43 | 38 | 0 | 12 | 11 | 38 | 36 | 0 | 13 | 11 | 36 | 33 | 10 | 9 | 34 | 35 | 0 | 9 | 11 | 38 | 36 | 87 | 10 | 9 | 34 | 35 | 94 | 11 | 10 | 33 | 36 | 34 | 98 | 10 | 11 | 13 | 12 | 40 | 41 | 0 | 12 | 13 | 39 | 38 | 0 | 12 | 13 | 33 | 35 | 36 | 35 | 33 | 32 | 34 | 34 | 33 | 33 | 32 | 30 | 33 | 33 | 32 | 33 | 12 | 99 | 13 | 13 | 38 | 42 | 40 | 13 | 40 | 12 | 11 | 40 | 98 | 41 | 41 | 12 | 12 | 39 | 39 | 103 | 11 | 12 | 36 | 37 | 283 | 13 | 12 | 42 | 38 | 265 | 10 | 10 | 37 | 37 | 261 | 13 | 11 | 240 | 233 | 229 | 0 | 32 | 32 | 32 | 36 | 31 | 32 | 212 | 215 | 212 | 203 |
+| fast | 71 | 73 | 75 | 73 | 0 | 74 | 74 | 0 | 66 | 77 | 0 | 77 | 79 | 80 | 0 | 78 | 75 | 76 | 0 | 76 | 74 | 0 | 67 | 78 | 78 | 83 | 83 | 0 | 82 | 87 | 74 | 79 | 0 | 89 | 86 | 83 | 86 | 0 | 74 | 77 | 79 | 0 | 65 | 70 | 71 | 69 | 0 | 68 | 76 | 0 | 79 | 72 | 0 | 65 | 71 | 70 | 0 | 82 | 85 | 0 | 84 | 86 | 0 | 85 | 78 | 75 | 72 | 80 | 79 | 77 | 87 | 89 | 0 | 77 | 75 | 82 | 84 | 79 | 87 | 0 | 75 | 75 | 0 | 84 | 81 | 0 | 77 | 75 | 0 | 87 | 86 | 84 | 0 | 78 | 77 | 72 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 2 | 3 | 2 | 3 | 4 | 3 | 2 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 4 | 3 | 3 | 0 | 3 | 4 | 3 | 3 | 4 | 4 | 3 | 4 | 0 | 3 | 0 | 4 | 0 | 4 | 0 | 4 | 0 | 3 | 0 | 3 | 0 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 14 | 12 | 1 | 0 | 0 | 1 | 3492 |
-| baseline | 16 | 13 | 2 | 0 | 0 | 1 | 1333 |
+| preflight | 15 | 13 | 1 | 0 | 0 | 1 | 3785 |
+| baseline | 17 | 14 | 2 | 0 | 0 | 1 | 1433 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 65 |
-| push | 39 | 38 | 1 | 0 | 0 | 0 | 40 |
+| push | 79 | 78 | 1 | 0 | 0 | 0 | 104 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 15 | 6 | 0 | 1 | 8 | 0 | 43 |
-| refactor-loop | 7 | 6 | 0 | 0 | 0 | 1 | 1159 |
+| rebase | 18 | 9 | 0 | 1 | 8 | 0 | 69 |
+| refactor-loop | 21 | 21 | 0 | 0 | 0 | 0 | 5520 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 4176 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 989 | 1658 | 441763 | 30452202 | 3300265 | 29.62 (estimate) |
+| total | 2081 | 3544 | 930704 | 52290069 | 7267337 | 83.91 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
-Green rejects by route: none
+#### Green rejects
+
+| step | attempt | route | check | reason |
+| --- | ---: | --- | ---: | --- |
+| fix what verify-branch rejected: UNPINNED: the verify-green and verify-refactor prompts carry an earlier frozen case's setup changes when they are made in an autouse fixture, `setup_method`, a fixture decorator or a module-level value ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | revise | 3 | Target test, `make unit` and affected test files are green, but `_setup` (verify_prompt_frozen_changes.py:28-42) filters module values and fixtures by the case body's words only, so it now omits (where HEAD carried them) changes to a module value read by an autouse fixture, `setup_method`, requested fixture or another module value, a transitively requested fixture, and a `pytestmark` usefixtures value; follow these dependencies transitively. |
+
+Green rejects by route: revise 1
+Green rejects by check: 3 1, unnamed 0
 
 #### Launch cost, by role
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 42 | 189914 | 63667 | 84 |
+| grader | claude-sonnet-5-5 | 46 | 210084 | 68978 | 92 |
 | verifier | claude-sonnet-5-5 | 20 | 191993 | 122742 | 40 |
 | developer | claude-sonnet-5-5 | 20 | 216370 | 111251 | 40 |
 | developer | claude-opus-5-5 | 4 | 59711 | 5938 | 8 |
 | author | claude-sonnet-5-5 | 2 | 24134 | 5984 | 4 |
-| author | claude-sonnet-5-6 | 3 | 24968 | 19830 | 6 |
-| verifier | claude-sonnet-5-6 | 18 | 215464 | 119569 | 36 |
-| developer | claude-sonnet-5-6 | 12 | 159486 | 39678 | 24 |
-| developer | claude-opus-5-6 | 1 | 16251 | 0 | 2 |
+| author | claude-sonnet-5-6 | 5 | 41835 | 33050 | 10 |
+| verifier | claude-sonnet-5-6 | 69 | 675693 | 461202 | 138 |
+| developer | claude-sonnet-5-6 | 110 | 1044637 | 684070 | 220 |
+| developer | claude-opus-5-6 | 2 | 32210 | 0 | 4 |
 
-Gradings: 6, PASS 4, REJECT 2, cost $0.23, efforts default
+Gradings: 8, PASS 6, REJECT 2, cost $0.31, efforts default
