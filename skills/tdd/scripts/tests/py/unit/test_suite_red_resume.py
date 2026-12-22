@@ -1329,3 +1329,18 @@ def test_5599_insert_narrows_to_the_heading_unit_holding_the_skill_md_line_the_r
     assert code == 0 and len(added) == 1
     assert f"by editing `{green_unit}`" in added[0] and "⟦skill-edit⟧" in added[0]
     assert "⟦suite-repair⟧" not in ledger.read_text()
+
+
+def test_5989_test_only_without_full_exits_1_naming_a_red_suite_that_is_no_test_file_though_it_passes_alone(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": (0, "", ""),
+    })
+
+    code, _, err = run_cli(module, ["test-only", "abc1234", 'go test "$1"', "make check (nilaway)"], cwd=tmp_path)
+
+    assert code == 1
+    assert "make check (nilaway)" in err
