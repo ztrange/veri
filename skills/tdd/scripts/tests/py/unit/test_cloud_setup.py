@@ -147,7 +147,8 @@ def test_with_a_venv_holding_bin_python3_but_no_stamp_it_runs_make_install_dev_w
     code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)})
 
     assert (code, err) == (0, "")
-    assert in_order(processes.calls, [PROBE, ["make", "-C", cloud_setup.ROOT, "install-dev"]])
+    assert in_order(processes.calls, [
+        PROBE, ["make", "-C", str(pathlib.Path(__file__).resolve().parents[6]), "install-dev"]])
     assert ["python3", "-m", "venv", str(venv)] not in [args for args, env in processes.calls]
 
 
