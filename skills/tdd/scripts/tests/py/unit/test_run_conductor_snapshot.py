@@ -344,3 +344,48 @@ def test_main_makes_every_directory_above_each_intermediate_link_of_the_venv_and
     answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
 
     assert (answer, unsearchable) == ((0, []), [[]])
+
+
+def test_main_makes_every_directory_crossed_through_a_linked_directory_component_of_the_venv_and_interpreter_searchable_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    tools, tools_hop, store = home / ".veri-tools", home / "hops" / "tools", home / "store" / "tools"
+    python, python_hop, install = home / ".local" / "python", home / "alternatives" / "python", home / "installs" / "python"
+    for directory in [store / "venv" / "bin", install / "bin", python.parent, tools_hop.parent, python_hop.parent]:
+        directory.mkdir(parents=True)
+    (install / "bin" / "python3.14").write_text("")
+    tools.symlink_to(tools_hop)
+    tools_hop.symlink_to(store)
+    python.symlink_to(python_hop)
+    python_hop.symlink_to(install)
+    (store / "venv" / "bin" / "python3").symlink_to(python / "bin" / "python3.14")
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700)
+    chowned, unsearchable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def searchable(path):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & 1
+
+    def probe(snapshot):
+        crossed = [home, tools.parent, tools_hop.parent, store.parent, store, store / "venv", store / "venv" / "bin",
+                   python.parent, python_hop.parent, install.parent, install, install / "bin"]
+        unsearchable.append(sorted({str(path.relative_to(home)) for path in crossed if not searchable(path)}))
+
+    monkeypatch.setenv("VERI_VENV", str(tools / "venv"))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unsearchable) == ((0, []), [[]])

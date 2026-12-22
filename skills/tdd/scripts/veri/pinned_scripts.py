@@ -30,12 +30,11 @@ def hand_to_leaf_user(path):
 
 
 def open_to_leaf_user(tree):
-    """In a cloud-root session, give others search on each directory above <tree> and above every link target, and
-    group 1000 read (search, where the owner has execute) on everything in <tree> and on each file it links to,
+    """In a cloud-root session, give others search on each directory crossed to reach <tree> and every link target,
+    and group 1000 read (search, where the owner has execute) on everything in <tree> and on each file it links to,
     adding no write bit."""
     if not cloud_root():
         return
-    search_above(tree)
     real = search_to_target(tree)
     for root, _, files in os.walk(real):
         give_leaf_group(root, stat.S_IRGRP | stat.S_IXGRP)
@@ -46,20 +45,21 @@ def open_to_leaf_user(tree):
                 give_leaf_file(search_to_target(path))
 
 
-def search_above(path):
-    parent = os.path.dirname(path)
-    while parent != os.path.dirname(parent):
-        add_bits(parent, stat.S_IXOTH)
-        parent = os.path.dirname(parent)
-
-
 def search_to_target(path):
-    while os.path.islink(path) and os.path.exists(path):
-        path = os.path.join(os.path.dirname(path), os.readlink(path))
-        search_above(path)
-    target = os.path.realpath(path)
-    search_above(target)
-    return target
+    """Give others search on each directory crossed in resolving <path>, and return its real path."""
+    if os.path.exists(path):
+        current, pending = os.sep, os.path.join(os.getcwd(), path).split(os.sep)
+        while pending:
+            name = pending.pop(0)
+            add_bits(current, stat.S_IXOTH)
+            entry = os.path.join(current, name)
+            if os.path.islink(entry):
+                link = os.readlink(entry)
+                current = os.sep if os.path.isabs(link) else current
+                pending = link.split(os.sep) + pending
+            else:
+                current = entry
+    return os.path.realpath(path)
 
 
 def give_leaf_file(path):
