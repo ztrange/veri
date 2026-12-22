@@ -356,10 +356,7 @@ def _refactored_rewrite(run):
     return rewrite
 
 
-def rerecord_refactored(ledger, green, check_earlier):
-    with open(ledger, encoding="utf-8") as handle:
-        lines = handle.read().splitlines()
-    os.chdir(case_history.toplevel())
+def _read_verdicts():
     passed = {}
     for phase, ok in (("refactor", ("0", "skipped")), ("green", ("0",))):
         try:
@@ -367,6 +364,33 @@ def rerecord_refactored(ledger, green, check_earlier):
                 passed[phase] = handle.read().strip() in ok
         except FileNotFoundError:
             passed[phase] = False
+    return passed
+
+
+def _exempt_cases(lines):
+    exempt = set()
+    for line in lines:
+        item = ITEM_RE.match(line)
+        parsed = item and replaces_case.is_replaces_case_step(item.group(2)) and replaces_case.parse(item.group(2))
+        if parsed:
+            exempt.update((parsed[1], c) for c in parsed[0])
+    return exempt
+
+
+def _log_rerecords(green, rerecorded, kept_cases):
+    for case, at in rerecorded:
+        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                      ["case=" + case, "file=" + at, "commit=" + green])
+    for case, at in kept_cases:
+        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                      ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
+
+
+def rerecord_refactored(ledger, green, check_earlier):
+    with open(ledger, encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
+    os.chdir(case_history.toplevel())
+    passed = _read_verdicts()
     if not any(passed.values()):
         return 3
 
@@ -374,12 +398,7 @@ def rerecord_refactored(ledger, green, check_earlier):
     for _, __, records in earlier_records(lines, ""):
         recorded_helpers.update(helper_records(records))
 
-    exempt = set()
-    for line in lines:
-        item = ITEM_RE.match(line)
-        parsed = item and replaces_case.is_replaces_case_step(item.group(2)) and replaces_case.parse(item.group(2))
-        if parsed:
-            exempt.update((parsed[1], c) for c in parsed[0])
+    exempt = _exempt_cases(lines)
     rerecorded = []
     kept = (_shown_cases([p for p in ("green", "refactor") if passed[p] and p != "skipped"]), [], passed["refactor"])
     rewrite = _refactored_rewrite(_RefactoredRun(lines, green, exempt, recorded_helpers, rerecorded, kept))
@@ -394,12 +413,7 @@ def rerecord_refactored(ledger, green, check_earlier):
             if not write_record(path, [text]):
                 return 2
     else:
-        for case, at in rerecorded:
-            event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
-                          ["case=" + case, "file=" + at, "commit=" + green])
-        for case, at in kept[1]:
-            event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
-                          ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
+        _log_rerecords(green, rerecorded, kept[1])
     return code
 
 
