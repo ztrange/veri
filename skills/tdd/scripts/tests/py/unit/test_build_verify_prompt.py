@@ -3093,3 +3093,69 @@ def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_annotated_augm
                         [line for line in wanted if line not in section.splitlines()]))
 
     assert results == [(0, carried, []), (0, carried, [])]
+
+
+_APPENDED_5980 = "ROWS_5980 = []\nROWS_5980.append(123)\n"
+
+
+@pytest.mark.parametrize("frozen, old, new", [
+    (_APPENDED_5980 + "\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    ("ROWS_5980 = []\nROWS_5980.extend([1, 2, 3])\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980.extend([1, 2, 3])", "ROWS_5980.extend([1])"),
+    ("import os\n\nif os.sep:\n    ROWS_5980 = [1, 2, 3]\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "    ROWS_5980 = [1, 2, 3]", "    ROWS_5980 = [1]"),
+    ("import pytest\n\n" + _APPENDED_5980 + "\n\n"
+     "@pytest.fixture\ndef inner_5980():\n    return ROWS_5980\n\n\n"
+     "@pytest.fixture\ndef outer_5980(inner_5980):\n    return inner_5980\n\n\n"
+     "def test_pinned_5980(outer_5980):\n    assert len(outer_5980) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    (_APPENDED_5980 + "\n\n"
+     "def rows_5980():\n    return ROWS_5980\n\n\n"
+     "def test_pinned_5980():\n    assert len(rows_5980()) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    (_APPENDED_5980 + "\n\n"
+     "class TestRows5980:\n    def setup_method(self):\n        self.rows = ROWS_5980\n\n"
+     "    def test_pinned_5980(self):\n        assert len(self.rows) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    (_APPENDED_5980 + "TOTAL_5980 = sum(ROWS_5980)\n\n\n"
+     "def test_pinned_5980():\n    assert TOTAL_5980 > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    ("import os\n\nimport pytest\n\n" + _APPENDED_5980 +
+     "pytestmark = pytest.mark.usefixtures(\"seed_5980\")\n\n\n"
+     "@pytest.fixture\ndef seed_5980(monkeypatch):\n    monkeypatch.setenv(\"ROWS_5980\", str(ROWS_5980))\n\n\n"
+     "def test_pinned_5980():\n    assert os.environ[\"ROWS_5980\"]\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+], ids=["append", "extend", "if_assignment", "through_fixture", "through_helper", "through_setup_method",
+        "through_module_value", "through_pytestmark"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_made_by_a_module_statement_that_is_no_top_level_assignment_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, frozen, old, new):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "test_pinned_5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]

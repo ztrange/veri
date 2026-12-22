@@ -36,7 +36,7 @@ def _statement(node, lines):
     holders = (node.targets if isinstance(node, ast.Assign) else [node.target]) if assigned else [node]
     names = {n.id for holder in holders for n in ast.walk(holder) if isinstance(n, ast.Name)}
     implicit = assigned and any(name.startswith("pytest") for name in names)
-    return _Definition(names, _source(node, lines), implicit, assigned)
+    return _Definition(names, _source(node, lines), implicit, True)
 
 
 def _function(node, lines):
