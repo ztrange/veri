@@ -1537,3 +1537,22 @@ def test_5989_test_only_with_full_and_a_red_file_listing_a_test_file_exits_0_jud
         cwd=tmp_path)
 
     assert code == 0, err
+
+
+def test_5989_test_only_with_full_and_a_red_file_listing_no_test_file_exits_0_when_full_passes_though_alone_would_fail_on_the_test_file_suite(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    red = tmp_path / "red"
+    red.write_text("make check (nilaway) — pkg/a_test.go:12: Potential nil panic detected\n")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": lambda line, **kwargs: (0 if "make check test" in line else 1, "", ""),
+    })
+
+    code, _, err = run_cli(
+        module,
+        ["test-only", "abc1234", 'go test "$1"', "pkg/a_test.go", "--full", "make check test", "--red-file", str(red)],
+        cwd=tmp_path)
+
+    assert code == 0, err
