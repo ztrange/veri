@@ -66,11 +66,15 @@ Row details of `CLAUDE.md`'s *Commands* table.
   (`the skill snapshot <entry> changed since extraction`, the first differing entry, the `.veri-snapshot` marker included), or that has no digest recorded.
   A watched leaf's supervisor records itself in `.tdd/leaf.owner`: `<pid> <name>` on line 1 and
   its start time, as `ps -o lstart=` prints it under `LC_ALL=C` and `TZ=UTC` (the same pinned
-  environment the comparison reads it under), on line 2. A later launch in that worktree exits
-  2, with no event, refusing `leaf <o> (pid <p>) is still alive in this worktree`, only while that
-  pid is alive under that start time, or alive with no line 2 recorded (an older snapshot's file)
-  or a start time `ps` cannot read; a pid alive under another start time (a dead supervisor's pid
+  environment the comparison reads it under), on line 2. The owner is live while that pid is
+  alive under that start time, or alive with no line 2 recorded (an older snapshot's file) or a
+  start time `ps` cannot read; a pid alive under another start time (a dead supervisor's pid
   reused) refuses nothing, and neither does a dead pid or an owner whose `.tdd/<o>.exit` exists.
+  A later launch in that worktree under another name than a live owner's is refused at once: it
+  exits 2, with no event, refusing `leaf <o> (pid <p>) is still alive in this worktree`. A launch
+  under the live owner's own name first waits, up to 30 s, for that pid to end and then launches;
+  only when the pid outlives the bound is it refused, the same way, and with no `.tdd/<o>.exit`
+  written.
 - `$S/detach-leaf.sh <cmd> [args...]` — **the detaching half of a detached launch.** Runs
   `<cmd>` as the leader of a **new session**, and so of a new process group, then returns at
   once. Every leaf launch below goes through it, and none uses `nohup` — *Launching a leaf*

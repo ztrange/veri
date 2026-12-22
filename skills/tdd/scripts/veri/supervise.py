@@ -759,7 +759,10 @@ def launch_plan(argv):
     | 18| verify-red/verify-green, no current         | `… step <s> has no current check-earlier …` | yes   | no      |
     |   | check-earlier marker                        |                                           |         |         |
     | 19| `.tdd/leaf.owner` names a live other leaf   | `… leaf <o> (pid <p>) is still alive …`   | yes     | no      |
-    |   | … names a live leaf of this same name       | the same                                  | no      | no      |
+    |   | (refused at once), or a live leaf of this   | the same                                  | no      | no      |
+    |   | same name whose pid outlives the bound      |                                           |         |         |
+    |   | (first waited for, up to OWNER_EXIT_WAIT;   |                                           |         |         |
+    |   | if it ends within it, the launch goes on)   |                                           |         |         |
     | 20| run from a `veri-snapshot-*` directory      | `… the skill snapshot <file> changed …`   | yes     | yes     |
     |   | whose entry (the marker included) differs   | `… the skill snapshot <s> has no …`       | yes     | yes     |
     |   | from the run's recorded digest, no digest   | `… the skill snapshot <s> could not …`    | yes     | yes     |
