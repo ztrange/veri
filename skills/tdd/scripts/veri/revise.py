@@ -211,6 +211,9 @@ def checks(ctx, settled):
     if values["phase"] == "red":
         return revised_red(ctx, settled)
     if values["phase"] == "refactor":
+        if fused.changed_paths("4", wt):
+            fused.checked("4", "git", "add", "-A", cwd=wt)
+            fused.checked("4", "git", "commit", "-m", "refactor: %s (#%s)" % (fused_step.summary(step), n), cwd=wt)
         return revise_verdict.verify(ctx, settled)
     if values["phase"] == "diff":
         return diff_checks(ctx, settled)
