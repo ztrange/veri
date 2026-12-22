@@ -1,6 +1,7 @@
 """release-covered.sh's work, run in-process: put back on the queue the refactor issue a legacy coverage issue
 blocked."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import itertools
 import json
 import os
 import re
@@ -76,7 +77,9 @@ def amend_test_command(covering, refactor):
     if criteria:
         criterion = ("- [ ] The characterization test files #%s added are deleted once every refactoring step is done:"
                      " %s" % (covering, ", ".join(added)))
-        lines.insert(criteria[-1][0] + 1, criterion)
+        at = criteria[-1][0] + 1
+        at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
+        lines.insert(at, criterion)
     with tempfile.TemporaryDirectory() as scratch:
         path = os.path.join(scratch, "body.md")
         with open(path, "w") as out:
