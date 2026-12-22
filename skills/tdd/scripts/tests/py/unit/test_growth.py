@@ -139,3 +139,20 @@ def test_growth_4599_an_init_repeating_the_previous_init_session_id_keeps_the_fi
 
     restarted = [init("s1"), turn("a1", 20000), turn("a2", 50000), init("s2"), turn("b1", 60000), turn("b2", 64000)]
     assert growth(restarted) == 64000 - 60000
+
+
+def test_growth_6067_a_record_whose_message_is_text_changes_no_figure_wherever_it_sits_and_alone_gives_none(growth):
+    def turn(msg_id, read):
+        usage = {
+            "input_tokens": 2,
+            "cache_read_input_tokens": read,
+            "cache_creation_input_tokens": 100,
+        }
+        return {"type": "assistant", "message": {"id": msg_id, "usage": usage}}
+
+    denied = {"type": "system", "subtype": "permission_denied", "tool_name": "Bash", "message": "text"}
+    first, last = turn("m1", 20000), turn("m2", 31000)
+
+    for records in ([denied, first, last], [first, denied, last], [first, last, denied]):
+        assert growth(records) == 31000 - 20000
+    assert growth([denied]) is None
