@@ -116,7 +116,8 @@ def clashes(rows, path, unit):
     """The rows whose ID the unit holds with other text, save a row whose Requirement and Why it holds under any ID."""
     texts = listed_texts(path, unit)
     held = _unit_held_texts(path, unit)
-    return [r for r in rows if row_id(r) in texts and row_text(r) != texts[row_id(r)] and _full_text(r) not in held]
+    return [r for r in rows if row_id(r) in texts and row_text(r) not in (texts[row_id(r)], DROPPED)
+            and _full_text(r) not in held]
 
 
 def _unit_held_texts(path, unit):
