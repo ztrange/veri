@@ -262,6 +262,18 @@ def test_redacting_twice_equals_redacting_once_even_for_an_account_named_user_on
     assert (twice, b"<<" in once) == (once, False)
 
 
+def test_an_account_named_veri_leaves_veris_own_name_refs_and_knobs_unredacted_5995(tmp_path, monkeypatch):
+    redaction = importlib.import_module("veri.redaction")
+    monkeypatch.setenv("HOME", "/home/veri")
+    monkeypatch.setattr(importlib.import_module("getpass"), "getuser", lambda: "veri")
+    monkeypatch.setattr(importlib.import_module("socket"), "gethostname", lambda: "faked-host")
+    monkeypatch.setattr(importlib.import_module("platform"), "node", lambda: "faked-host")
+    monkeypatch.setattr(redaction, "PREFERENCES", str(tmp_path / "no-preferences.plist"))
+    text = "veri refs/veri/runs/7 VERI_TIMEOUT"
+
+    assert redaction.redact_local(text, str(tmp_path)) == text
+
+
 def test_an_ip_form_host_is_never_split_so_metrics_over_the_carried_records_equals_metrics_over_the_originals(
         tmp_path, monkeypatch, run_records):
     home, run, temp = _an_account(tmp_path, monkeypatch, host="192.168.68.55")
