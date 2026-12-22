@@ -9,6 +9,7 @@ import pytest
 
 import session_cost
 from repo_builder import commit_all, git, new_repo
+from stub_script import write_stub
 
 SCRIPT = Path(__file__).resolve().parents[2] / "session-cost.sh"
 
@@ -381,3 +382,36 @@ def test_a_local_path_host_name_and_account_name_in_the_session_line_reach_origi
     published = git(origin, "show", "refs/veri/sessions/abc-123:sessions/abc-123.jsonl")
     assert json.loads(published)["command"] == "~/notes/<user>@<host>"
     assert json.loads((home / "sessions" / "abc-123.jsonl").read_text())["command"] == command
+
+
+@pytest.mark.process("session_cost.py run in-process, pushing with a real git to a real bare origin that does not answer")
+def test_when_the_push_gets_no_answer_within_the_network_timeout_it_is_ended_and_one_stderr_line_says_so(
+        tmp_path, monkeypatch, run_cli):
+    origin = tmp_path / "origin.git"
+    clone = tmp_path / "clone"
+    new_repo(origin)
+    new_repo(clone)
+    git(clone, "remote", "add", "origin", str(origin))
+    stall = origin / ".git" / "hooks" / "pre-receive"
+    stall.parent.mkdir(exist_ok=True)
+    write_stub(stall, "sleep 3\n")
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "veri-home"
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    env = {"VERI_HOME": str(home), "HOME": str(tmp_path / "home"), "GIT_CONFIG_NOSYSTEM": "1",
+           "VERI_GIT_NETWORK_TIMEOUT": "1",
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
+
+    code, stdout, stderr = run_cli(session_cost, [], stdin=json.dumps(payload), env=env, cwd=clone)
+
+    assert (code, stdout, len(stderr.splitlines()), git(origin, "for-each-ref", "--format=%(refname)")) == (
+        0, "", 1, "")
+    assert len((home / "sessions" / "abc-123.jsonl").read_text().splitlines()) == 1

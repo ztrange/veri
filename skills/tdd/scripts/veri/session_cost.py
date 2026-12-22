@@ -108,7 +108,7 @@ def publish(payload, path):
     commit = run("commit-tree", tree, "-m", f"session {payload['session_id']}")
     cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     target = ("refs/heads/veri-sessions/" if cloud else "refs/veri/sessions/") + payload["session_id"]
-    run("push", "--force", "origin", f"{commit}:{target}")
+    git.network("push", "--force", "origin", f"{commit}:{target}", cwd=payload["cwd"]).check_returncode()
 
 
 if __name__ == "__main__":
