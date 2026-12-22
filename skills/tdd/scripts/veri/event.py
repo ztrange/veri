@@ -193,12 +193,22 @@ def mark_at(place, event, fields=(), ts=None):
         sys.stderr.flush()
 
 
-def record_merged(directory, issue, pr, tag, message):
+@dataclasses.dataclass(frozen=True)
+class Release:
+    tag: str = ""
+    message: str = ""
+
+
+def record_merged(directory, issue, pr, release=Release(), message="", tag=""):
+    if isinstance(release, str):
+        release = Release(release, message)
+    elif tag or message:
+        release = Release(tag, message)
     journal = journal_files.journal_path(os.fspath(directory) or toplevel(), str(issue))
     if any(m.get("event") == "merged" and m.get("pr") == pr for m in (journal_marks(journal) if journal else [])):
         return 0
     place = RunPlace(directory, {"issue": str(issue)})
-    return mark_at(place, "merged", ["pr=" + pr, "tag=" + tag, "message=" + message])
+    return mark_at(place, "merged", ["pr=" + pr, "tag=" + release.tag, "message=" + release.message])
 
 
 def stage_mark(place, name, fields):
