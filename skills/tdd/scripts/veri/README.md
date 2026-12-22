@@ -373,6 +373,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `conductor_alive(start)`: whether the conductor a `conductor-start` event names is still that process: its `pid` answers kill 0 and its `started` is the pid's start time (`same_start`).
 
 ## pinned_scripts
+- `CLOUD_UID`: the uid and gid a leaf runs as in a cloud session run as root.
 - `cloud_root()`: whether this is root in a cloud session.
 - `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
 - `leaf_user_blocked_at(directory, bits)`: the first parent of `directory`, from the root down, that uid 1000 and gid 1000 cannot search, else `directory` when they lack any of `bits` on it, else `None`; by owner bits for uid 1000's own, group bits for gid 1000's, else the others bits.
@@ -567,7 +568,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `is_revise(name)`: True for `revise-*` and `develop-exhausted`.
 
 ## run_leaf
-- `CLOUD_UID`: the uid and gid a leaf runs as in a cloud session run as root; `launch_spec` hands it to `setpriv` and `run_conductor` hands the scratch directory to it.
+- `CLOUD_UID`: `pinned_scripts.CLOUD_UID`, imported; `launch_spec` hands it to `setpriv` and `run_conductor` hands the scratch directory to it.
 - `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `launch_spec` builds on it and `permission_probe` hands it to its probe.
 

@@ -14,6 +14,7 @@ import run_dir
 
 SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
+CLOUD_UID = 1000
 
 
 def cloud_root():
@@ -23,15 +24,15 @@ def cloud_root():
 def hand_to_leaf_user(path):
     if not cloud_root():
         return
-    os.chown(path, 1000, 1000)
+    os.chown(path, CLOUD_UID, CLOUD_UID)
     for directory, names, files in os.walk(path):
         for name in names + files:
-            os.chown(os.path.join(directory, name), 1000, 1000, follow_symlinks=False)
+            os.chown(os.path.join(directory, name), CLOUD_UID, CLOUD_UID, follow_symlinks=False)
 
 
 def leaf_user_has(path, bits):
     found = os.stat(path)
-    shift = 6 if found.st_uid == 1000 else 3 if found.st_gid == 1000 else 0
+    shift = 6 if found.st_uid == CLOUD_UID else 3 if found.st_gid == CLOUD_UID else 0
     return found.st_mode >> shift & bits == bits
 
 
@@ -116,7 +117,7 @@ def give_leaf_file(path):
 
 
 def give_leaf_group(path, bits):
-    os.chown(path, -1, 1000, follow_symlinks=False)
+    os.chown(path, -1, CLOUD_UID, follow_symlinks=False)
     add_bits(path, bits)
 
 

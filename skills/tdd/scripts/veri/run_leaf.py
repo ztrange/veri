@@ -20,6 +20,7 @@ import redaction
 import tunables
 from context_limits import context_limits
 from extract_result import extract
+from pinned_scripts import CLOUD_UID
 from session_env import strip_session_env
 
 GUARD = os.path.join(paths.scripts_of(__file__), "leaf-guard")
@@ -46,8 +47,6 @@ SET_NAMES = frozenset(("GIT_CONFIG_GLOBAL", "PYTHONDONTWRITEBYTECODE", "FORCE_PR
                        "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "SHELL", "CLAUDE_CODE_SHELL",
                        "BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"))
 
-
-CLOUD_UID = 1000
 
 def leaf_passes(name, added=()):
     """Whether the allow-list, the names `added` (VERI_LEAF_ENV's) or launch_spec's own names let `name` into a
