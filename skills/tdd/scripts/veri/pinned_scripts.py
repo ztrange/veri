@@ -36,10 +36,11 @@ def hand_to_leaf_user(path):
 
 
 def share_with_leaf_user(tree):
-    """Give <tree> and every entry under it group 1000 with group write."""
+    """Give <tree> and every entry under it group 1000 with group write, and each directory setgid."""
     for root, _, files in os.walk(tree):
-        for path in [root] + [os.path.join(root, name) for name in files]:
-            give_leaf_group(path, stat.S_IWGRP)
+        give_leaf_group(root, stat.S_IWGRP | stat.S_ISGID)
+        for name in files:
+            give_leaf_group(os.path.join(root, name), stat.S_IWGRP)
 
 
 def safe_directories(environ):

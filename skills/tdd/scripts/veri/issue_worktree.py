@@ -206,6 +206,7 @@ def main(argv):
         pinned_scripts.hand_to_leaf_user(path)
         if pinned_scripts.cloud_root():
             common = git("rev-parse", "--git-common-dir", stdout=subprocess.PIPE, text=True).stdout.strip()
+            git("config", "core.sharedRepository", "group")
             pinned_scripts.share_with_leaf_user(common)
     return code
 
