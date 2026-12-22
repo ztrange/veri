@@ -763,7 +763,7 @@ def test_5211_a_landing_records_one_merged_per_run_pull_request_through_record_m
     monkeypatch.setattr(github, "gh_api", gh_api)
     seen = []
     monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
-                        lambda directory, issue, pr, release=None, message="":
+                        lambda directory, issue, pr, release=None:
                         seen.append((str(issue), pr)) or 0, raising=False)
 
     code, out, err = run_cli(stack_land, ["--now"])
@@ -1233,7 +1233,7 @@ def test_5211_a_landing_whose_merge_does_not_read_merged_by_the_end_of_the_settl
     monkeypatch.setattr(importlib.import_module("veri.merge_common").time, "sleep", lambda seconds: None)
     seen = []
     monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
-                        lambda directory, issue, pr, release=None, message="":
+                        lambda directory, issue, pr, release=None:
                         seen.append((str(issue), pr)) or 0, raising=False)
 
     code, out, err = run_cli(stack_land, ["--now"], env={"VERI_MERGE_SETTLE_READS": "2"})
@@ -1262,7 +1262,7 @@ def _landing(monkeypatch, merged_pulls, subjects="feat: one (#11)\n", merged=((1
         merged_pulls(github) if read else before(base, repo)))
     seen = []
     monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",
-                        lambda directory, issue, pr, release=None, message="":
+                        lambda directory, issue, pr, release=None:
                         seen.append((str(issue), pr)) or 0, raising=False)
     return world, cut, url, seen
 
