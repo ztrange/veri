@@ -1343,3 +1343,20 @@ def test_drain_whose_second_comments_read_gets_no_answer_leaves_the_label_on_the
     code, out, err = run_cli(module, ["drain"])
 
     assert (code, labels) == (2, {"veri-owed"})
+
+
+def test_record_labels_the_issue_before_the_owed_comment_and_again_after_it_6016(
+        run_cli, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    github, seen = module.github, []
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number)))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: seen.append(("label", number, label)))
+
+    code, out, err = run_cli(module, ["record", "77", "tag v1.2 " + "a" * 40])
+
+    assert (code, seen[0], [entry for entry in seen if entry[0] != "ensure"]) == (
+        0, ("ensure", "veri-owed"),
+        [("label", 77, "veri-owed"), ("comment", 77), ("label", 77, "veri-owed")])
