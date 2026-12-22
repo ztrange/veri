@@ -90,16 +90,8 @@ def _untag(worktree, name, oid):
     return "removed"
 
 
-def cleanup(pid, pr, pull, worktree, branch, message):
-    """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
-    failed = []
-    clone = os.path.dirname(
-        common.git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip())
-    spare = tempfile.mkdtemp(prefix="queued-merge-scripts-")
-    scripts = os.path.join(spare, "scripts")
-    for name in RELEASE_FILES:
-        os.makedirs(os.path.dirname(os.path.join(scripts, name)), exist_ok=True)
-        shutil.copy2(os.path.join(common.SCRIPTS, name), os.path.join(scripts, name))
+def _tag_and_record(failed, worktree, branch, message, pull, pr):
+    """Cut the tag unless <message> is "-", and record the `merged` event of a run branch."""
     name = ""
     if message != "-":
         try:
@@ -112,6 +104,19 @@ def cleanup(pid, pr, pull, worktree, branch, message):
     issue = re.match(r"tdd/(\d+)-", branch)
     if issue:
         event.record_merged(worktree, issue.group(1), pr, name or "", message if name else "")
+
+
+def cleanup(pid, pr, pull, worktree, branch, message):
+    """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
+    failed = []
+    clone = os.path.dirname(
+        common.git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip())
+    spare = tempfile.mkdtemp(prefix="queued-merge-scripts-")
+    scripts = os.path.join(spare, "scripts")
+    for name in RELEASE_FILES:
+        os.makedirs(os.path.dirname(os.path.join(scripts, name)), exist_ok=True)
+        shutil.copy2(os.path.join(common.SCRIPTS, name), os.path.join(scripts, name))
+    _tag_and_record(failed, worktree, branch, message, pull, pr)
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
