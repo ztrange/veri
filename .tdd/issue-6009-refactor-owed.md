@@ -39,3 +39,4 @@ applied | 0e3c80c1c18d0591e75ea9f66caff13acfd7542c | Long Function: Extract Func
 not-done | uncovered | Duplicated Code: Extract Function — `write` and `clear` in `skills/tdd/scripts/veri/refactor_owed.py` repeat the same `except OSError` block; extract one helper that reports the error
 applied | 1d3819ada4d6319e8af45a748932c445f3dacdcb | Magic Literal: Replace Magic Literal — name the bullet prefix `"- "` and its width `2`, written out repeatedly in `render` and `structural_lines` of `skills/tdd/scripts/veri/refactor_owed.py`	chore: record the structural pass's not-done candidate (#6009)
 not-done | uncovered | Duplicated Code: Extract Function — the three-line `except OSError` block (print `refactor-owed.sh: <file>: <strerror>`, return 1) appears in both `write` and `clear`; extract it into one helper
+not-done | uncovered | Magic Literal: Replace Magic Literal — the `refactor-owed.sh: ` message prefix is written out in `write`, `clear` and `append`; name it once
