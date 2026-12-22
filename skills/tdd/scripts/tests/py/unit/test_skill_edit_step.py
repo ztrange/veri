@@ -3621,3 +3621,23 @@ def test_apply_creating_a_new_unit_outside_a_cloud_root_session_makes_its_direct
     skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
 
     assert ((tmp_path / ".claude/skills/check").is_dir(), chowned) == (True, [])
+
+
+def test_a_step_listing_a_held_row_as_dropped_with_no_reword_mark_exits_0_committing_the_list_without_that_row_5973(tmp_path, skill_edit, run_cli):
+    def author(*a):
+        (tmp_path / "unit.md").write_text("The widget is round.\n")
+        return 0
+
+    case = skill_edit(
+        listing=LISTING + "| A2 | The widget is round. | shape |\n",
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | (dropped) | Gone. |\n",
+        grade=[(1, "A2: FAIL - no\n"), (0, "")],
+        author=author,
+        guard=lambda *a: [])
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    listing = (tmp_path / "REQUIREMENTS.md").read_text()
+    assert (code, len(commits), "A1 |" in listing, "A2 |" in listing) == (0, 1, False, True), \
+        (code, out, err, case.commands, listing)
