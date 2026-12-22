@@ -197,21 +197,7 @@ class LeafHost:
     euid: int = None
 
 
-def launch_spec(environ, *args, **kwargs):
-    """`launch_spec(environ, command, host)`, a LeafCommand and a LeafHost (`_grouped_launch_spec`), or the ten
-    separate inputs after `environ` (`_separate_launch_spec`)."""
-    if args and isinstance(args[0], LeafCommand):
-        return _grouped_launch_spec(environ, *args, **kwargs)
-    return _separate_launch_spec(environ, *args, **kwargs)
-
-
-def _separate_launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
-                          own_dir=None, euid=None):
-    return _grouped_launch_spec(environ, LeafCommand(binary, model, extra, toplevel, own_dir),
-                                LeafHost(git_path, shell, seconds, coerce_marker, euid))
-
-
-def _grouped_launch_spec(environ, command, host):
+def launch_spec(environ, command, host):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
 
     `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes (`leaf_passes`), stripped
