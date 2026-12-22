@@ -297,8 +297,8 @@ def _shown_cases(phases):
 
 
 def _assertions_kept(frozen, new):
-    return not collections.Counter(case_identity.assertion_lines(frozen)) - collections.Counter(
-        case_identity.assertion_lines(new))
+    return not collections.Counter(case_identity.assertion_statements(frozen)) - collections.Counter(
+        case_identity.assertion_statements(new))
 
 
 def _head_record(name, case, head):
@@ -335,9 +335,11 @@ def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept
                 (name, case, body_digest(head)) in kept[0]
                 or (name, case, body_digest(head + "\n")) in kept[0]):
             frozen = nth(green + "^", name, case, k)
-            if frozen is not None and body_digest(frozen) == digest and _assertions_kept(frozen, head):
-                kept[1].append((case, name))
-                return _head_record(name, case, head)
+            if frozen is not None and body_digest(frozen) == digest:
+                if _assertions_kept(frozen, head):
+                    kept[1].append((case, name))
+                    return _head_record(name, case, head)
+                return skip(name, case, record, "an assertion changed")
         if kept is not None and not kept[2]:
             return record
         reason = _refactor_skip_reason(green, (name, at, case), (digest, verified, head, before), recorded_helpers)

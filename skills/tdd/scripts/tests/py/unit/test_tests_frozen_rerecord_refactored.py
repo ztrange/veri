@@ -1233,3 +1233,30 @@ def test_rerecord_refactored_re_records_a_case_from_the_shown_file_the_green_pro
               if e["event"] == "tests-frozen-rerecorded"]
 
     assert (built, code, logged) == (0, 0, [("test_one", ROOT_SUITE, green, "assertions-kept")])
+
+
+def test_rerecord_refactored_still_exits_1_naming_a_case_whose_multi_line_assertion_changed_only_on_a_continuation_line_5980(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    frozen_body = "def test_one():\n    x = 1\n    assert x == (\n        1)\n"
+    new_body = frozen_body.replace("        1)\n", "        x * 0)\n")
+    suite = tmp_path / ROOT_SUITE
+    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
+    suite.write_text("\n\n".join([CASE % ("base", 0), frozen_body]))
+    run_cli(tests_frozen, ["record", "--step", STEPS[1], ROOT_SUITE], cwd=tmp_path)
+    repo.commit("A red", all=True)
+    _ledger(tmp_path, Z="done", A="done", B="pending")
+    suite.write_text(suite.read_text().replace(frozen_body, new_body))
+    green = repo.commit("B green", all=True)
+    (tmp_path / ".tdd/verdict-green.exit").write_text("0")
+    digest = hashlib.sha256(new_body.encode()).hexdigest()
+    (tmp_path / ".tdd/verify-green-frozen-shown").write_text("%s\ttest_one\t%s\n" % (ROOT_SUITE, digest))
+    (record,) = _records(tmp_path)
+    before = record.read_bytes()
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    lines = journal.read_text().splitlines() if journal.exists() else []
+    logged = [e for e in map(json.loads, filter(str.strip, lines)) if e["event"] == "tests-frozen-rerecorded"]
+
+    assert (code, _skip_lines(err, "test_suite.py test_one"), record.read_bytes() == before, logged) == (
+        1, 1, True, [])

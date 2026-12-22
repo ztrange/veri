@@ -822,7 +822,7 @@ Every query runs in the current directory through `git.git`; a git failure becom
 
 ## case_identity
 When a case in the tree is the same case as a recorded one; `tests_frozen` and `tests_frozen_rerecord` decide, this module only identifies.
-- `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`.
+- `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `assertion_statements(body)`: each assertion line with its continuation lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`.
 - `helpers_in(text, body, legacy=False, transitive=True, scoped=True)`: the helper text a body calls. `helper_digest(text, body, legacy=False, transitive=True, scoped=True)`: the digest of its assertion lines. `called_helpers(rev, name, body, transitive=True, scoped=True)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body, transitive=True, scoped=True)`: the digest over the helpers beside `name`.
 - `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(name, case, digest, text, consumed)`: the case a rename left. `changed_by_refactor(name, case)`: whether a refactor changed the case.
 
