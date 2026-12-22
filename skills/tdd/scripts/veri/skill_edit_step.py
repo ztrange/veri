@@ -349,16 +349,17 @@ def _complaints(argv):
             return ["Requirement rows resolve to the same ID twice: " + dup]
     path = requirements.list_path(unit)
     stated = "Requirement row %s" + skill_edit_rows.REWORD + " states the full text the unit already holds under %s"
-    duplicated = [stated % pair for pair in skill_edit_rows.duplicated_rewords(issue_rows, path, unit)]
+    incoming = skill_edit_rows.IncomingRows(issue_rows, path, unit)
+    duplicated = [stated % pair for pair in skill_edit_rows.duplicated_rewords(incoming)]
     if duplicated:
         return duplicated
-    foreign = skill_edit_rows.foreign_rows(issue_rows, path, unit)
+    foreign = skill_edit_rows.foreign_rows(incoming)
     if foreign:
         return foreign
     texts = skill_edit_rows.listed_texts(path, unit)
     return ["Requirement row ID already held with different text: %s (existing: %s) (incoming: %s)"
             % (skill_edit_rows.row_id(r), texts[skill_edit_rows.row_id(r)], skill_edit_rows.row_text(r))
-            for r in skill_edit_rows.clashes(issue_rows, path, unit)]
+            for r in skill_edit_rows.clashes(incoming)]
 
 
 def _drop_graded_lines(graded_target, units):
