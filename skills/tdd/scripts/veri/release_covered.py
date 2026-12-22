@@ -54,7 +54,7 @@ def added_test_files(covering):
     return found
 
 
-def amend_test_command(covering, refactor):
+def amend_refactor_issue(covering, refactor):
     """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
     line and a criterion to delete them to its acceptance criteria; the files appended, None when no one-file command
     resolves."""
@@ -107,7 +107,7 @@ def main(argv):
     if record.get("state") != "open" or "bailed" not in labels:
         sys.stderr.write("release-covered.sh: #%s is not an open bailed issue; nothing to release\n" % refactor)
         return 3
-    amended = amend_test_command(argv[0], refactor)
+    amended = amend_refactor_issue(argv[0], refactor)
     if amended is None:
         return 2
     if amended:
