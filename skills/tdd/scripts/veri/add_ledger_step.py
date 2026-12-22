@@ -270,6 +270,38 @@ def one_per_run_exit(request, lines):
     return None
 
 
+def insert_steps(request, lines, criterion, planned):
+    out = []
+    inserted_lines = []
+    for line in lines:
+        if not is_anchor_step(line, request.anchor):
+            out.append(line)
+            continue
+        inserted = [added_step(text, criterion or criterion_of(line), planned) for text in request.texts]
+        if request.where == "after":
+            out.append(line)
+        out.extend(inserted)
+        inserted_lines.extend(inserted)
+        if request.where == "before":
+            out.append(line)
+    return out, inserted_lines
+
+
+def follow_up(request, lines, grown):
+    path = request.path
+    commit_amendment(path)
+    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(path))
+    if issue:
+        tdd = os.path.dirname(os.path.abspath(path))
+        if request.where == INSTEAD_OF:
+            replaced = next(line for line in lines if is_anchor_step(line, request.anchor))
+            first_open = next((line for line in lines if any(r.state == "open" for r in ledger_steps(line))), None)
+            drop_replaced_records(tdd, issue.group(1), ledger_steps(replaced)[0].text, replaced == first_open)
+        event.mark_at(
+            event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1)))),
+            "plan", ["steps=%d" % len(ledger_steps(grown))])
+
+
 def main(argv):
     criterion = None
     planned = argv[:1] == ["--planned"]
@@ -333,19 +365,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     code = one_per_run_exit(request, lines)
     if code is not None:
         return code
-    out = []
-    inserted_lines = []
-    for line in lines:
-        if not is_anchor_step(line, anchor):
-            out.append(line)
-            continue
-        inserted = [added_step(text, criterion or criterion_of(line), planned) for text in texts]
-        if where == "after":
-            out.append(line)
-        out.extend(inserted)
-        inserted_lines.extend(inserted)
-        if where == "before":
-            out.append(line)
+    out, inserted_lines = insert_steps(request, lines, criterion, planned)
     bare = next((line for line in inserted_lines
                  if has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
                  and not has_mark(line, ("branch-repair", SUITE_REPAIR))), None)
@@ -357,17 +377,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     grown = "".join(line + "\n" for line in out)
     write_ledger(path, grown)
     record_insertions(path, inserted_lines, awake)
-    commit_amendment(path)
-    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(path))
-    if issue:
-        tdd = os.path.dirname(os.path.abspath(path))
-        if where == INSTEAD_OF:
-            replaced = next(line for line in lines if is_anchor_step(line, anchor))
-            first_open = next((line for line in lines if any(r.state == "open" for r in ledger_steps(line))), None)
-            drop_replaced_records(tdd, issue.group(1), ledger_steps(replaced)[0].text, replaced == first_open)
-        event.mark_at(
-            event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1)))),
-            "plan", ["steps=%d" % len(ledger_steps(grown))])
+    follow_up(request, lines, grown)
     return 0
 
 
