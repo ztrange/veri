@@ -1,0 +1,2 @@
+### `build-verify-prompt.sh refactor`, when the step's refactor commits (`--step-green <sha>`..`HEAD` and the tree) change a test case an earlier ledger step's frozen record holds, prints that case's full diff, setup and helpers or fixtures included, under the same `### Earlier frozen cases this step changed` heading ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the three new cases in `test_build_verify_prompt.py` repeat the repo, ledger and spec setup (about 15 lines each). A shared fixture or helper would remove it. The change touches only test files.
