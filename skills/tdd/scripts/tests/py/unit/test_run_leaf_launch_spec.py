@@ -7,7 +7,6 @@ import shlex
 import sys
 
 import pytest
-import veri.paths
 
 import process_fakes
 
@@ -100,7 +99,7 @@ def test_launch_spec_raises_value_error_for_a_cap_that_is_not_a_whole_number(run
 
 
 def test_launch_spec_puts_the_guard_first_on_path_whether_the_caller_held_one_or_not(run_leaf):
-    guard = os.path.join(veri.paths.scripts_of(run_leaf.__file__), "leaf-guard")
+    guard = os.path.normpath(os.path.join(os.path.realpath(__file__), "..", "..", "..", "..", "leaf-guard"))
     assert spec(run_leaf, {"PATH": "/usr/bin"})[1]["PATH"] == guard + os.pathsep + "/usr/bin"
     assert spec(run_leaf, {})[1]["PATH"] == guard + os.pathsep
 
