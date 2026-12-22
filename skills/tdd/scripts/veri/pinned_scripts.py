@@ -6,11 +6,13 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unicodedata
 
 import run_dir
+from git import git
 
 SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
@@ -39,6 +41,23 @@ def share_with_leaf_user(tree):
     """Give <tree> and every entry under it group 1000 with group write, and each directory setgid."""
     for path in files_after_sharing_directories(tree, stat.S_IWGRP | stat.S_ISGID):
         give_leaf_group(path, stat.S_IWGRP)
+
+
+def give_to_leaf_user(path):
+    hand_to_leaf_user(path)
+    if cloud_root():
+        common = git("rev-parse", "--git-common-dir", stdout=subprocess.PIPE, text=True).stdout.strip()
+        git("config", "core.sharedRepository", "group")
+        create_commit_message_file(path)
+        share_with_leaf_user(common)
+
+
+def create_commit_message_file(path):
+    if not os.path.isfile(path + "/.git"):
+        return
+    with open(path + "/.git") as pointer:
+        own = pointer.read().removeprefix("gitdir: ").rstrip("\n")
+    open(own + "/COMMIT_EDITMSG", "a").close()
 
 
 def files_after_sharing_directories(tree, directory_bits):
