@@ -10,6 +10,7 @@ import entry
 import git
 from ledger import OPEN_STEP, PENDING_MARK, TICKED_STEP
 
+TDD = ".tdd"
 TICK = TICKED_STEP + " "
 
 
@@ -37,9 +38,9 @@ def unseen_ticks(ledger):
 
 
 def untick_ledgers():
-    changed = git.out("diff", "--name-only", "HEAD", "--", ".tdd").splitlines()
-    changed += git.out("ls-files", "--others", "--", ".tdd").splitlines()
-    for ledger in sorted(Path(".tdd").glob("issue-*.md")):
+    changed = git.out("diff", "--name-only", "HEAD", "--", TDD).splitlines()
+    changed += git.out("ls-files", "--others", "--", TDD).splitlines()
+    for ledger in sorted(Path(TDD).glob("issue-*.md")):
         if re.fullmatch(r"issue-\d+\.md", ledger.name) and ledger.as_posix() in changed:
             before = ledger.read_bytes()
             after = unseen_ticks(ledger).encode("utf-8")
@@ -85,17 +86,17 @@ def named(failed):
 
 
 def clean():
-    diff = ("diff", "--binary", "HEAD", "--", ".tdd")
+    diff = ("diff", "--binary", "HEAD", "--", TDD)
     done = git.git(*diff, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     if done.returncode:
         raise git.GitFailed(diff, done.returncode, "")
     appends = done.stdout
-    pathspec = ["--", ".", ":!.tdd"]
+    pathspec = ["--", ".", f":!{TDD}"]
     stray = git.out("status", "--porcelain", "-uall", *pathspec)
     stray += "\n" if stray else ""
     try:
         git.out("reset", "--hard", "HEAD")
-        git.out("clean", "-fd", "-e", ".tdd")
+        git.out("clean", "-fd", "-e", TDD)
     except git.GitFailed as failed:
         if not appends:
             raise
