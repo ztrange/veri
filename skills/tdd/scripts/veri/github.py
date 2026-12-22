@@ -25,7 +25,6 @@ from typing import NamedTuple, Optional
 
 import entry
 import json_documents
-import run_pins
 import tunables
 from redaction import PATH_END, PATH_START, redact, redact_local
 
@@ -1030,7 +1029,7 @@ def _route_open(driver, route):
 
 
 def _poll_sleep():
-    raw = tunables.read(run_pins.POLL_SETTING, "10", unless_empty="10")
+    raw = tunables.read("VERI_POLL", "10", unless_empty="10")
     try:
         time.sleep(float(raw))
     except ValueError:

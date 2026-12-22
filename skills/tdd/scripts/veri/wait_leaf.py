@@ -4,7 +4,6 @@ import re
 import subprocess
 import sys
 
-import run_pins
 import tunables
 from pid_file import number_in, supervising
 
@@ -65,7 +64,7 @@ def main(argv):
     name = argv[0]
     max_text = argv[1] if len(argv) > 1 and argv[1] else "590"
     max_seconds = arithmetic(max_text)
-    poll = tunables.read(run_pins.POLL_SETTING, unless_empty="1")
+    poll = tunables.read("VERI_POLL", unless_empty="1")
     exit_file = f".tdd/{name}.exit"
     pid_file = f".tdd/{name}.pid"
     start = clock() or 0

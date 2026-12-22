@@ -16,7 +16,6 @@ A new pin's suffix is a constant below and joins IGNORED, which derives the `.td
 import contextlib
 import os
 
-import journal_files
 import run_dir
 import tunables
 
@@ -73,7 +72,6 @@ def conductor_model(issue, *roots):
     return _read(issue, CONDUCTOR_MODEL, roots, tolerant=True)
 
 
-POLL_SETTING = "VERI_POLL"
 LEAF_TOOLS_SETTING = "VERI_LEAF_TOOLS"
 
 
@@ -86,7 +84,7 @@ def write_launch_env(root, issue, environment):
     that is a tunable or a relaunch setting,
     except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name.
     The file is left at mode 0600."""
-    relaunch_settings = ("VERI_VENV", journal_files.HOME_SETTING, POLL_SETTING, "VERI_PUSH_BACKOFF",
+    relaunch_settings = ("VERI_VENV", "VERI_HOME", "VERI_POLL", "VERI_PUSH_BACKOFF",
                          "VERI_PUSH_RETRIES", "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT",
                          LEAF_TOOLS_SETTING, "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT",
                          "VERI_SKILL_REF", "VERI_SKILL_CLONE", "VERI_SKILL_UNPINNED", "VERI_AWAKE_CLOCK",
