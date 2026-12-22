@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6068
 
-Wall time for the issue: 2050 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 3075 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 8 of 8 planned.
-Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6073.
+Steps done: 8 of 9 planned.
+Outcome: the run bailed — step-add-refused, a system failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $16.37 over 193 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $22.22 over 205 turns, in 10 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 42287 tokens, largest 126779 tokens
 Conductor context: first turn 42287 tokens, largest 86236 tokens
@@ -17,7 +17,7 @@ Conductor context: first turn 42287 tokens, largest 101129 tokens
 Conductor context: first turn 42287 tokens, largest 80406 tokens
 Conductor context: first turn 42287 tokens, largest 130109 tokens
 Conductor context: first turn 42287 tokens, largest 79400 tokens
-Conductor context: first turn 42287 tokens, largest 168983 tokens
+Conductor context: first turn 42287 tokens, largest 243744 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -156,6 +156,18 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 130 | $0.34 | 166165 |
 | 131 | $0.29 | 167581 |
 | 132 | $0.29 | 168983 |
+| 133 | $0.33 | 171619 |
+| 134 | $0.32 | 173575 |
+| 135 | $0.35 | 176416 |
+| 136 | $0.49 | 184062 |
+| 137 | $0.41 | 188484 |
+| 138 | $0.59 | 198797 |
+| 139 | $0.91 | 219243 |
+| 140 | $0.43 | 222751 |
+| 141 | $0.42 | 225542 |
+| 142 | $0.39 | 227339 |
+| 143 | $0.75 | 240934 |
+| 144 | $0.45 | 243744 |
 
 #### Conductor comments, by family
 
@@ -180,7 +192,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 104 | 11.11 |
+| between | 116 | 16.96 |
 | plan | 4 | 0.70 |
 | untimed | 61 | 0.00 |
 | refactor-loop | 15 | 2.24 |
@@ -196,8 +208,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 2 | 1 | 1 | 0 | 98 | 85 | 20 | 26 | 13720 | 632459 | 150023 | 0.58 |
 | diff | 6 | 3 | 0 | 0 | 591 | 147 | 61 | 94 | 23649 | 1132077 | 160824 | 0.75 |
-| red | 9 | 4 | 0 | 0 | 631 | 277 | 90 | 138 | 45698 | 1944324 | 304564 | 1.41 |
-| green | 10 | 4 | 1 | 0 | 986 | 282 | 104 | 158 | 44146 | 2285183 | 310912 | 1.51 |
+| red | 11 | 5 | 0 | 0 | 778 | 322 | 106 | 166 | 52694 | 2272110 | 375175 | 1.69 |
+| green | 12 | 4 | 1 | 0 | 1183 | 332 | 117 | 182 | 50661 | 2579277 | 376600 | 1.92 |
 | refactor | 5 | 1 | 0 | 0 | 276 | 121 | 41 | 62 | 19305 | 840349 | 167563 | 0.70 |
 | cover | 4 | 0 | 0 | 0 | 170 | 60 | 29 | 54 | 9554 | 583047 | 97048 | 0.40 |
 | structural | 4 | 0 | 0 | 0 | 129 | 66 | 30 | 46 | 10116 | 696546 | 155087 | 0.56 |
@@ -206,6 +218,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | test-quality | 1 | 0 | 0 | 0 | 44 | 41 | 11 | 10 | 6463 | 177650 | 69041 | 0.26 |
 | branch | 2 | 1 | 1 | 0 | 293 | 68 | 23 | 32 | 10718 | 402987 | 70658 | 0.32 |
 | transform | 1 | 1 | 0 | 0 | 96 | 12 | 5 | 8 | 1972 | 64186 | 20292 | 0.08 |
+| red-supersede | 1 | 0 | 0 | 0 | 83 | 26 | 10 | 14 | 3913 | 195508 | 35385 | 0.15 |
+| step-add-refused | 1 | 0 | 0 | 0 | 16 | 13 | 3 | 4 | 1377 | 17517 | 18342 | 0.12 |
 
 #### REJECT outcomes
 
@@ -219,15 +233,16 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 19 | 16 | 3 | 0 | 1517 | 450 | 159 | 236 | 71749 | 2952721 | 588693 | 2.48 |
-| developer | claude-sonnet-5-6 | 28 | 0 | 0 | 0 | 1555 | 692 | 254 | 400 | 112175 | 5666647 | 950251 | 4.06 |
-| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 310 | 65 | 23 | 30 | 9103 | 462278 | 65108 | 0.36 |
+| verifier | claude-sonnet-5-6 | 20 | 17 | 3 | 0 | 1591 | 463 | 164 | 246 | 73714 | 3043303 | 612579 | 2.57 |
+| developer | claude-sonnet-5-6 | 30 | 0 | 0 | 0 | 1711 | 750 | 275 | 432 | 121119 | 6099359 | 1032361 | 4.40 |
+| developer | claude-opus-5-6 | 4 | 0 | 0 | 0 | 507 | 115 | 36 | 54 | 15618 | 756372 | 130796 | 0.78 |
+| adjudicator | claude-opus-5-6 | 1 | 0 | 0 | 0 | 16 | 13 | 3 | 4 | 1377 | 17517 | 18342 | 0.12 |
 
 #### Revise-green, by model
 
 | model | leaves | PASS | REJECT |
 | --- | ---: | ---: | ---: |
-| claude-opus-5-6 | 1 | 1 | 0 |
+| claude-opus-5-6 | 2 | 1 | 0 |
 
 #### Rework and waste, by phase
 
@@ -235,8 +250,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 386 | 0.50 |
-| red | 0 | 0.00 | 431 | 0.90 |
-| green | 444 | 0.61 | 542 | 0.90 |
+| red | 0 | 0.00 | 578 | 1.17 |
+| green | 444 | 0.61 | 739 | 1.31 |
 | refactor | 0 | 0.00 | 252 | 0.56 |
 | cover | 0 | 0.00 | 81 | 0.17 |
 | structural | 0 | 0.00 | 37 | 0.31 |
@@ -245,6 +260,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
 | transform | 0 | 0.00 | 0 | 0.00 |
+| red-supersede | 0 | 0.00 | 83 | 0.15 |
+| step-add-refused | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -258,6 +275,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | The `issue-worktree.sh` entry of skills/tdd/SCRIPTS.md states that in a cloud-root session a cut or a hand-back also gives uid 1000 the worktree and shares the clone's `.git` with it, so that uid 1000 and root can commit in turn, naming the owner, mode and git setting it changes, and that outside such a session it changes none of them ⟦diff-checked⟧ | 8 | 1 | 0 | 0 | 0 | 0 | 126 | 58 | 80 | 20030 | 868459 | 230588 | 0.86 | 1013 | unknown | unknown | unknown |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_issue_worktree.py::test_cli_hand_back_leaves_a_marker_in_the_worktrees_tdd_dir_with_the_path_alone_on_stdout_issue_2460: it only counts one new file, so a marker written under any name but `handed-back` passes, and preflight would then not treat the worktree as handed back.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 20 | 11 | 22 | 3147 | 174214 | 29484 | 0.12 | unknown | n/a | n/a | n/a |  |  | full |
 | fix what verify-branch rejected: UNPINNED: uid 1000 can commit after root makes the first commit in the cut or handed-back worktree ⟦branch-repair⟧ | 11 | 3 | 1 | 0 | 0 | 0 | 267 | 105 | 164 | 41633 | 2272555 | 329350 | 1.53 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_direct_git_init.py — FAILED test_no_test_file_outside_the_list_runs_git_init_directly - AssertionError: ['test_cloud_leaf_commit_process.py'] run git init directly: build the repository with repo_builder.new_repo instead. FILES_RUNNING_GIT_INIT only shrinks, never add to it ⟦ci-repair⟧ | 5 | 1 | 0 | 0 | 0 | 0 | 121 | 39 | 66 | 17424 | 817388 | 171684 | 0.84 | unknown | 1/2 | unknown | unknown |  |  | full |
+
+Adjudications: retry 0, bail 1, route 0, unparsed 0
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -288,11 +308,11 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 43 | 42 | 50 | 44 | 44 | 0 | 41 | 46 | 0 | 52 | 46 | 42 | 0 | 40 | 41 | 41 | 40 | 46 | 50 | 49 | 0 | 43 | 48 | 0 | 52 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 11 | 11 | 9 | 10 | 6 | 22 | 21 | 0 | 21 | 10 | 9 | 7 | 0 | 21 | 21 | 23 | 35 | 22 | 12 | 12 | 23 | 20 | 23 | 25 | 27 | 43 | 19 | 10 | 44 | 12 | 11 | 24 | 25 | 24 | 0 | 23 | 23 | 47 | 22 | 24 | 24 | 23 |
-| target | 1 | 4 | 1 | 3 | 1 | 4 | 4 | 4 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 43 | 42 | 50 | 44 | 44 | 0 | 41 | 46 | 0 | 52 | 46 | 42 | 0 | 40 | 41 | 41 | 40 | 46 | 50 | 49 | 0 | 43 | 48 | 0 | 52 | 40 | 39 | 41 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 11 | 11 | 9 | 10 | 6 | 22 | 21 | 0 | 21 | 10 | 9 | 7 | 0 | 21 | 21 | 23 | 35 | 22 | 12 | 12 | 23 | 20 | 23 | 25 | 27 | 43 | 19 | 10 | 44 | 12 | 11 | 24 | 25 | 24 | 0 | 23 | 23 | 47 | 22 | 24 | 24 | 23 | 19 | 19 | 10 | 10 | 10 | 10 |
+| target | 1 | 4 | 1 | 3 | 1 | 4 | 4 | 4 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -301,17 +321,19 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | preflight | 10 | 10 | 0 | 0 | 0 | 0 | 653 |
 | baseline | 10 | 10 | 0 | 0 | 0 | 0 | 468 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 45 |
-| push | 22 | 22 | 0 | 0 | 0 | 0 | 17 |
+| push | 23 | 23 | 0 | 0 | 0 | 0 | 18 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 4 |
 | rebase | 12 | 1 | 0 | 1 | 10 | 0 | 11 |
 | refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 627 |
 | structural | 2 | 2 | 0 | 0 | 0 | 0 | 381 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 405 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 601 | 878 | 257296 | 16828866 | 2197093 | 23.28 (estimate) |
+| total | 643 | 948 | 276097 | 17663771 | 2387119 | 30.10 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -328,6 +350,7 @@ Green rejects by check: 5 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 19 | 212590 | 127849 | 38 |
-| developer | claude-sonnet-5-6 | 29 | 273872 | 191777 | 58 |
-| developer | claude-opus-5-6 | 1 | 15999 | 0 | 2 |
+| verifier | claude-sonnet-5-6 | 20 | 222045 | 134462 | 40 |
+| developer | claude-sonnet-5-6 | 32 | 310570 | 205003 | 64 |
+| developer | claude-opus-5-6 | 2 | 32184 | 0 | 4 |
+| adjudicator | claude-opus-5-6 | 1 | 5227 | 6145 | 2 |
