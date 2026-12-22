@@ -9,6 +9,15 @@ A developer agent has written the implementation intended to make the target tes
 
 {{ISSUE_SPEC}}
 
+### Frozen cases this step's green commit changed
+
+When the green commit changed a test case an earlier step froze, its full diff follows, setup
+and fixtures included, not only its assertion lines. When nothing follows, no frozen case changed.
+REJECT if a change weakens what the case checks: a narrower input, a removed or loosened setup
+step, a fixture made to fit, or a case that no longer reaches the code it pinned. Name the case.
+
+{{FROZEN_CASE_DIFF}}
+
 ### Your checks
 
 1. **The target test passes.** Run `{{TARGET_TEST}}` yourself; it must pass. Make that run
