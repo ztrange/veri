@@ -1,0 +1,4 @@
+### Under `make test`, every `safe.directory` entry of the inherited numbered `GIT_CONFIG_KEY_<n>`/`GIT_CONFIG_VALUE_<n>` variables, two of them with another setting between, still reaches the suite, in order, beside the four offline settings (a medium case in `skills/tdd/scripts/tests/py/test_recipe_one_pytest_process.py`, real `make test` over its planted tree) ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the two `test_6051_…` cases in `skills/tdd/scripts/tests/py/test_recipe_one_pytest_process.py` repeat the same three lines that build the `GIT_CONFIG_COUNT`/`KEY`/`VALUE` env from `inherited`; extract one helper
+- test-only | Magic Literal: Replace Magic Literal — `"command\t"` is written out in 3 or more places across `COMMAND_SCOPE_CASE` and the two `test_6051_…` cases
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_recipe_one_pytest_process.py` is longer than 400 lines
