@@ -12,7 +12,7 @@ def fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes):
     fake_processes.answers({}, default=(0, "", ""))
 
 
-def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_holding_veri_step_growth_18(tmp_path, monkeypatch, fake_processes):
+def test_3402_a_launch_with_veri_refactor_budget_18_leaves_a_record_under_dot_tdd_holding_veri_refactor_budget_18(tmp_path, monkeypatch, fake_processes):
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setenv("VERI_REFACTOR_BUDGET", "18")
     monkeypatch.chdir(tmp_path)
