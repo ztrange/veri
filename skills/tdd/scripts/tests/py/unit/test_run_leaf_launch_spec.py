@@ -468,3 +468,22 @@ def test_6004_a_root_cloud_leaf_launched_inside_a_git_working_tree_has_its_top_l
     config = configparser.ConfigParser(strict=False, interpolation=None)
     config.read_string(text)
     assert config.get("safe", "directory", fallback="").strip('"') == str(tree)
+
+
+def test_6004_a_leaf_launched_outside_a_cloud_root_session_gets_node_extra_ca_certs_exactly_as_the_caller_set_it(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    bundle = tmp_path / "session-ca.pem"
+    bundle.write_text("certificate\n")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("NODE_EXTRA_CA_CERTS", str(bundle))):
+        monkeypatch.setenv(name, value)
+    launched = fake_processes.answers({"claude": FileNotFoundError(2, "No such file or directory")})
+
+    for euid, remote in ((1234, "true"), (0, "false")):
+        monkeypatch.setattr(os, "geteuid", lambda uid=euid: uid)
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+        run_cli(run_leaf, [str(prompt)])
+
+    assert [kwargs["env"].get("NODE_EXTRA_CA_CERTS") for _, kwargs in launched.seen] == [str(bundle)] * 2
