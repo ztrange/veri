@@ -147,6 +147,7 @@ def _id_sections(path):
 def _append_section(path, unit, table):
     existing = _trimmed(requirements.read_lines(path)) if os.path.exists(path) else []
     _write(path, existing + [""] * bool(existing) + [SECTION_PREFIX + unit, ""] + table + [""])
+    pinned_scripts.hand_to_leaf_user(path)
 
 
 def _write_list(path, unit, rows):
@@ -163,8 +164,7 @@ def _create(unit, path, rows):
         pinned_scripts.hand_to_leaf_user(directory)
     open(unit, "w").close()
     _write_list(path, unit, rows)
-    for written in (unit, path):
-        pinned_scripts.hand_to_leaf_user(written)
+    pinned_scripts.hand_to_leaf_user(unit)
 
 
 def _move_table(unit, path):

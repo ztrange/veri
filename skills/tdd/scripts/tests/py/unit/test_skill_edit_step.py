@@ -3483,3 +3483,30 @@ def test_apply_creating_a_new_unit_in_a_cloud_root_session_hands_the_unit_file_a
 
     written = [str(tmp_path / ".claude/skills/check" / name) for name in ("SKILL.md", "REQUIREMENTS.md")]
     assert [path for path in written if (path, 1000, 1000, True) not in handed] == [], handed
+
+
+def test_apply_on_an_existing_unit_in_a_cloud_root_session_hands_the_requirements_list_it_creates_to_uid_1000_issue_5983(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### moved/SKILL.md\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n\n"
+        "### written/SKILL.md\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| B1 | The gadget is red. | colour |\n",
+        stubbed=False).step
+    table = "\n## Requirements\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    for name, text in (("moved", UNIT_TEXT + table), ("written", UNIT_TEXT)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "SKILL.md").write_text(text)
+    handed = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: handed.append(
+        (os.path.abspath(target), uid, gid)))
+
+    for name in ("moved", "written"):
+        skill_edit_step.apply(str(tmp_path / "issue.md"), name + "/SKILL.md")
+
+    created = [str(tmp_path / name / "REQUIREMENTS.md") for name in ("moved", "written")]
+    assert [path for path in created if (path, 1000, 1000) not in handed] == [], handed
