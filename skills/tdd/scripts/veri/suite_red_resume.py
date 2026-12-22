@@ -320,19 +320,23 @@ def rebased_tip(ledger, red_file, sha):
     return code
 
 
+def test_only_argv(argv):
+    named, full_cmd, no_case = argv[3:], None, False
+    if argv[-2] == "--red-file":
+        named, no_case = argv[3:-2], not any(map(is_test_path, suites(read_text(argv[-1]))))
+    if named[-2:-1] == ["--full"]:
+        named, full_cmd = named[:-2], named[-1]
+    if no_case and not full_cmd:
+        complain("the red names no failing case: pass --full <full-cmd> to judge it")
+        return 1
+    return test_only(argv[1], argv[2], named, full_cmd, no_case)
+
+
 def main(argv):
     if len(argv) >= 1 and argv[0] == "pre-existing":
         return pre_existing(argv[1] if len(argv) > 1 else "", argv[2:])
     if len(argv) >= 4 and argv[0] == "test-only" and argv[-1] not in ("--full", "--red-file"):
-        named, full_cmd, no_case = argv[3:], None, False
-        if argv[-2] == "--red-file":
-            named, no_case = argv[3:-2], not any(map(is_test_path, suites(read_text(argv[-1]))))
-        if named[-2:-1] == ["--full"]:
-            named, full_cmd = named[:-2], named[-1]
-        if no_case and not full_cmd:
-            complain("the red names no failing case: pass --full <full-cmd> to judge it")
-            return 1
-        return test_only(argv[1], argv[2], named, full_cmd, no_case)
+        return test_only_argv(argv)
     if len(argv) == 4 and argv[0] == "flake":
         return flake(argv[1], argv[2], argv[3])
     if len(argv) == 4 and argv[0] == "rebased-tip":
