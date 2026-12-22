@@ -312,8 +312,9 @@ _Avoid_: hook, entry point (unqualified)
 
 **Characterization test**:
 A black-box case a legacy step writes around a **region**, driving it only through its **seam**
-and pinning what the unmodified code does. It is permanent, in the slow tier, and judged by
-verify-surround. PRD 031.
+and pinning what the unmodified code does. It is in the slow tier and judged by
+verify-surround. Those a coverage issue adds are temporary, deleted by the refactor they were
+written for as its last step; those of a hand-filed `legacy` issue stay. PRD 031.
 _Avoid_: pin (for this), scaffolding test
 
 ## Scope ladder
