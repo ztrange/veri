@@ -1556,3 +1556,20 @@ def test_5989_test_only_with_full_and_a_red_file_listing_no_test_file_exits_0_wh
         cwd=tmp_path)
 
     assert code == 0, err
+
+
+def test_5989_test_only_with_red_file_given_no_file_exits_2_printing_the_usage_that_names_red_file(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": (0, "", ""),
+    })
+
+    code, out, err = run_cli(
+        module, ["test-only", "abc1234", 'go test "$1"', "pkg/a_test.go", "--red-file"], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert ("suite-red-resume.sh test-only <base-sha> <alone-cmd> <suite>... "
+            "[--full <full-cmd>] [--red-file <red-file>]") in err
