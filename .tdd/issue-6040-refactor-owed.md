@@ -1,0 +1,5 @@
+### When the merge lands on a run's `tdd/<n>-<slug>` branch but no tag could be cut (the clone holds no `vN.M` tag to bump from), `queued-merge.sh`'s cleanup appends one `merged` event with `pr=<url>` and an empty tag and message before the worktree is removed
+- Long Function: Extract Function — `cleanup` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` is over 30 lines; extract the tag cut and `merged` event record into its own function
+- Long Function: Extract Function — `_tag` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` is over 30 lines; extract the tag push and its failure reporting
+- Long Parameter List: Introduce Parameter Object — `cleanup(pid, pr, pull, worktree, branch, message)` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` takes 6 parameters; group the PR and run fields
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py`, `test_6040_…can_cut_no_tag…` repeats the `spied` before-remove capture and the `rows`/`merged` read of both `test_2749_…emits_merged…` tests; move them into one helper, keeping each test's expected values literal
