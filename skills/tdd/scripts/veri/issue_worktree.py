@@ -204,6 +204,9 @@ def main(argv):
         code = (guarded_take_over if take_over else ordinary_cut)(Checkout(path, branch, main_tree))
     if code == 0:
         pinned_scripts.hand_to_leaf_user(path)
+        if pinned_scripts.cloud_root():
+            common = git("rev-parse", "--git-common-dir", stdout=subprocess.PIPE, text=True).stdout.strip()
+            pinned_scripts.share_with_leaf_user(common)
     return code
 
 
