@@ -848,3 +848,13 @@ def test_taken_appends_one_taken_row_and_leaves_the_candidate_listed_beside_a_lo
     assert (code, owed.read_text()) == (0, before + "taken | extract the parser\n")
     code = refactor_owed.main(["list", str(owed)])
     assert (code, capsys.readouterr().out) == (0, "extract the parser\n")
+
+
+def test_taken_exits_1_and_leaves_the_file_unchanged_on_a_candidate_already_taken_6009(tmp_path, refactor_owed):
+    owed = tmp_path / "owed.md"
+    before = "### S1\n- extract the parser\ntaken | extract the parser\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), "extract the parser"])
+
+    assert (code, owed.read_text()) == (1, before)
