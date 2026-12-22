@@ -18,6 +18,7 @@ Interface:
   changed_test_files()          test files that differ from HEAD (changed, then untracked), repo-relative, in
                                 git's order; OSError ("git <diff|ls-files> failed: ...") when a listing fails,
                                 since an empty answer would read as "no test files".
+  changed_files()               every file that differs from HEAD, listed and failing as changed_test_files does.
   step_commits(step, issue)     the shas of the commits that are `step`'s own, from the committed ledger of
                                 `issue`: after the latest commit that ticked any line before the one that
                                 ticked `step`'s (HEAD for a step committed but not ticked). LookupError when
@@ -108,6 +109,15 @@ def first_revision_with(needle, path):
 
 
 def changed_test_files():
+    return [name for name in _changed_names()
+            if is_test_path(os.fsencode(name)) or is_js_test_file(os.path.basename(name), os.path.dirname(name))]
+
+
+def changed_files():
+    return _changed_names()
+
+
+def _changed_names():
     names = []
     for command in (("diff", "--name-only", "--no-renames", "-z", "HEAD"),
                     ("ls-files", "--others", "--exclude-standard", "--full-name", "-z", ":/")):
@@ -116,9 +126,8 @@ def changed_test_files():
             # A failed listing is no answer: an empty one would read as "no test files".
             raise OSError("git %s failed: %s" % (command[0], " ".join(os.fsdecode(done.stderr).split())))
         for raw in done.stdout.split(b"\0"):
-            name = os.fsdecode(raw)
-            if raw and (is_test_path(raw) or is_js_test_file(os.path.basename(name), os.path.dirname(name))):
-                names.append(name)
+            if raw:
+                names.append(os.fsdecode(raw))
     return names
 
 

@@ -93,19 +93,21 @@ class UnclosedCase(LookupError):
     pass
 
 
-def _plain_call_end(text, opening):
+def _paren_depths(chars):
     depth = 0
-    for i in range(opening, len(text)):
-        if text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
+    for i, char in chars:
+        depth += (char == "(") - (char == ")")
+        yield i, char, depth
+
+
+def _plain_call_end(text, opening):
+    for i, char, depth in _paren_depths((i, text[i]) for i in range(opening, len(text))):
+        if char == ")" and depth == 0:
+            return i + 1
     return None
 
 
-def _call_end(text, opening):
+def call_end(text, opening):
     # Literal-aware scan first; when it runs off the end of the text inside a string or comment (a regex
     # literal it reads as a division can hold a quote), fall back to the plain paren count. A scan that reaches the
     # enclosing block's "}" first (False) found a call that never closes: no fallback may cut it at a later ")".
@@ -133,40 +135,42 @@ def _regex_end(text, slash):
     return i if text[i:i + 1] == "/" else None
 
 
-def _literal_call_end(text, opening):
-    depth, braces, quote, escaped, i = 0, 0, None, False, opening
+def code_chars(text, start):
+    """(index, character) of each character from `start` outside a JS string, template, regex or comment."""
+    quote, i = None, start
     while i < len(text):
         if quote:
-            if escaped:
-                escaped = False
-            elif text[i] == "\\":
-                escaped = True
+            if text[i] == "\\":
+                i += 1
             elif text[i] == quote:
                 quote = None
         elif text.startswith("//", i):
-            i += len(text[i:].partition("\n")[0])
+            i += len(text[i:].partition("\n")[0]) - 1
         elif text.startswith("/*", i):
             i = text.find("*/", i + 2)
             if i < 0:
-                return None
+                return
             i += 1
-        elif text[i] == "/" and not _divides(text, opening, i) and (end := _regex_end(text, i)) is not None:
+        elif text[i] == "/" and not _divides(text, start, i) and (end := _regex_end(text, i)) is not None:
             i = end
         elif text[i] in "'\"`":
             quote = text[i]
-        elif text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
-        elif text[i] == "{":
+        else:
+            yield i, text[i]
+        i += 1
+
+
+def _literal_call_end(text, opening):
+    braces = 0
+    for i, char, depth in _paren_depths(code_chars(text, opening)):
+        if char == ")" and depth == 0:
+            return i + 1
+        elif char == "{":
             braces += 1
-        elif text[i] == "}":
+        elif char == "}":
             braces -= 1
             if braces < 0:
                 return False
-        i += 1
     return None
 
 
@@ -177,7 +181,7 @@ def cut_cases(text):
     for m, start, end in zip(found, starts, ends, strict=False):
         body = text[start:end]
         span = def_ends.get(text.count("\n", 0, start) + 1)
-        closed = _call_end(text, text.rfind("(", start, m.start(3))) if m.group(3) else None
+        closed = call_end(text, text.rfind("(", start, m.start(3))) if m.group(3) else None
         if m.group(1) and span:
             body = "".join(lines[span[0] - 1:span[1]]).rstrip()
         elif closed:

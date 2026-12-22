@@ -34,7 +34,7 @@ from case_reader import cut_cases, is_js_test_file, is_test_path
 
 ANSWERED = ("toplevel", "has_rev", "current_branch", "text_at", "cases_at", "revisions",
             "first_revision_with", "changed_test_files", "commit_of", "step_commits", "subject", "default_branch",
-            "paths_at")
+            "paths_at", "changed_files")
 REV = re.compile(r"^(?P<name>[^~^]+)(?:~(?P<back>\d+)|(?P<parent>\^))?$")
 
 
@@ -163,6 +163,10 @@ class FedHistory:
         return "" if found is None else self.subjects[found[0]] + "\n"
 
     def changed_test_files(self):
+        return [path for path in self.changed_files()
+                if is_test_path(path.encode()) or is_js_test_file(os.path.basename(path), os.path.dirname(path))]
+
+    def changed_files(self):
         head = self.trees[-1] if self.trees else {}
         on_disk = {}
         for top, dirs, files in os.walk(self.root):
@@ -173,8 +177,7 @@ class FedHistory:
                     on_disk[path] = handle.read()
         tracked = sorted(path for path in head if on_disk.get(path) != head[path])
         untracked = sorted(path for path in on_disk if path not in head)
-        return [path for path in tracked + untracked
-                if is_test_path(path.encode()) or is_js_test_file(os.path.basename(path), os.path.dirname(path))]
+        return tracked + untracked
 
     def step_commits(self, step, issue, real=case_history.step_commits):
         """case_history's own step_commits, its two git reads (`_out`, `ledger.items_at`) answered from the table."""

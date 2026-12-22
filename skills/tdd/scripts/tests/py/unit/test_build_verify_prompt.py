@@ -806,7 +806,7 @@ def test_main_refuses_diff_without_fast_cmd_reads_the_refactor_plan_replaces_cas
         "suite-repair": (0, True, False),
         "replaces-case unreadable": (2, b"", True, [0]),
         "suite-repair unreadable": (2, b"", True, [0, 0]),
-        "#671 byte-identity": [(0, "2537590143 9524"), (0, "4141458946 9248")],
+        "#671 byte-identity": [(0, "3479890518 9958"), (0, "473356578 9682")],
         "#703 include": (0, f"before outer inner judges {testpath} end after\n".encode(), b"", True),
         "#703 missing partial": (2, b"", True),
         "#703 self-including partial": (2, b"", True),
@@ -2368,3 +2368,965 @@ def test_5363_the_green_and_transform_verifiers_render_a_compound_fast_command_a
 
     assert (code, err, b" fast '' sh -c 'make unit && a/b'" in out, b" fast '' make unit && a/b" in out) == (
         0, b"", True, False)
+
+
+def test_green_prompt_carries_the_full_diff_of_an_earlier_frozen_case_the_uncommitted_tree_changes_under_its_own_heading_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes it"
+    frozen = "def test_pinned_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    changed = "def test_pinned_5980():\n    data = [1]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("### Earlier frozen cases this step changed")[2]
+    assert (code, "-    data = [1, 2, 3]" in section, "+    data = [1]" in section) == (0, True, True)
+
+
+def test_green_prompt_prints_no_earlier_frozen_cases_heading_when_the_tree_changes_no_frozen_case_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two adds another"
+    frozen = "def test_pinned_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    added = "\n\ndef test_new_5980():\n    assert 1 + 1 == 2\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen + added)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_new_5980"], cwd=tmp_path)
+
+    assert (code, "### Earlier frozen cases this step changed" in out) == (0, False)
+
+
+def test_refactor_prompt_carries_the_full_diff_of_an_earlier_frozen_case_the_tree_changes_under_its_own_heading_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes it"
+    frozen = "def test_pinned_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    changed = "def test_pinned_5980():\n    data = [1]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "--step-green",
+                                                 "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"],
+                           cwd=tmp_path)
+
+    section = out.partition("### Earlier frozen cases this step changed")[2]
+    assert (code, "-    data = [1, 2, 3]" in section, "+    data = [1]" in section) == (0, True, True)
+
+
+def test_green_prompt_that_prints_an_earlier_frozen_case_diff_writes_verify_green_frozen_shown_naming_file_case_and_digest_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes it"
+    frozen = "def test_pinned_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    changed = "def test_pinned_5980():\n    data = [1]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    shown = tmp_path / ".tdd" / "verify-green-frozen-shown"
+    lines = shown.read_text().splitlines() if shown.exists() else []
+    fields = lines[0].replace("\t", " ").split() if lines else []
+    assert (code, len(lines), fields) == (0, 1, [suite, "test_pinned_5980", "f8c6263bd5710552f0d068d5eae9eaae5aa197c5c366ad97d78503ac74727295"])
+
+
+def test_green_prompt_carries_the_diff_of_a_helper_and_a_fixture_an_earlier_frozen_case_uses_when_only_their_text_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    frozen = ("import pytest\n\n\n"
+              "@pytest.fixture\ndef rows_5980():\n    return [1, 2, 3]\n\n\n"
+              "def _scaled_5980(rows):\n    factor = 10\n    return [row * factor for row in rows]\n\n\n"
+              "def test_pinned_5980(rows_5980):\n    data = _scaled_5980(rows_5980)\n    assert len(data) > 0\n")
+    changed = frozen.replace("return [1, 2, 3]", "return [1]").replace("factor = 10", "factor = 0")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("### Earlier frozen cases this step changed")[2]
+    expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_carries_the_diff_of_a_conftest_fixture_an_earlier_frozen_case_uses_when_only_conftest_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, conftest = "tests/test_suite.py", "tests/conftest.py"
+    earlier, current = "step one adds a case", "step two reshapes its fixture"
+    fixture = "import pytest\n\n\n@pytest.fixture\ndef rows_5980():\n    return [1, 2, 3]\n"
+    frozen = "def test_pinned_5980(rows_5980):\n    assert len(rows_5980) > 0\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / conftest).write_text(fixture)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / conftest).write_text(fixture.replace("return [1, 2, 3]", "return [1]"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("### Earlier frozen cases this step changed")[2]
+    expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_carries_the_diff_of_a_parent_directory_conftest_fixture_an_earlier_frozen_case_uses_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, conftest = "tests/unit/test_suite.py", "tests/conftest.py"
+    earlier, current = "step one adds a case", "step two reshapes its fixture"
+    fixture = ("import pytest\n\n\n"
+               "@pytest.fixture\ndef rows_5980():\n    factor = 10\n    return [factor, factor * 2]\n")
+    frozen = "def test_pinned_5980(rows_5980):\n    assert len(rows_5980) > 0\n"
+    (tmp_path / "tests" / "unit").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / conftest).write_text(fixture)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / conftest).write_text(fixture.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_prints_no_earlier_frozen_cases_heading_when_only_a_helper_no_frozen_case_uses_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes an unrelated helper"
+    frozen = ("def _used_5980():\n    return [1, 2, 3]\n\n\n"
+              "def test_pinned_5980():\n    data = _used_5980()\n    assert sum(data) == 6\n")
+    unused = "\n\ndef _unused_5980():\n    factor = 10\n    return factor\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen + unused)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen + unused.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    assert (code, "### Earlier frozen cases this step changed" in out) == (0, False)
+
+
+def test_refactor_prompt_carries_the_diff_of_a_helper_and_a_fixture_an_earlier_frozen_case_uses_when_only_their_text_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    frozen = ("import pytest\n\n\n"
+              "@pytest.fixture\ndef rows_5980():\n    return [1, 2, 3]\n\n\n"
+              "def _scaled_5980(rows):\n    factor = 10\n    return [row * factor for row in rows]\n\n\n"
+              "def test_pinned_5980(rows_5980):\n    data = _scaled_5980(rows_5980)\n    assert len(data) > 0\n")
+    changed = frozen.replace("return [1, 2, 3]", "return [1]").replace("factor = 10", "factor = 0")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "--step-green",
+                                                 "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"],
+                           cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_names_a_deleted_earlier_frozen_case_as_deleted_and_prints_its_frozen_body_as_removed_lines_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    kept_file, gone_file = "tests/test_suite.py", "tests/test_gone.py"
+    earlier, current = "step one adds two cases", "step two drops them"
+    cut = "def test_cut_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    gone = "def test_gone_5980():\n    word = 'abc'\n    assert word.upper() == 'ABC'\n"
+    added = "def test_new_5980():\n    assert 1 + 1 == 2\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / kept_file).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / kept_file).write_text(cut)
+    (tmp_path / gone_file).write_text(gone)
+    run_cli(tests_frozen, ["record", "--step", earlier, kept_file, gone_file], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / kept_file).write_text(added)
+    (tmp_path / gone_file).unlink()
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec),
+                                                 kept_file, "test_new_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    named = [name for name in ("test_cut_5980", "test_gone_5980")
+             if any(name in line and "deleted" in line.lower() for line in section.splitlines())]
+    missing = ["-" + line for line in (cut + gone).splitlines() if "-" + line not in section.splitlines()]
+    assert (code, named, missing) == (0, ["test_cut_5980", "test_gone_5980"], [])
+
+
+def test_green_prompt_names_old_and_new_name_and_the_full_diff_of_a_renamed_earlier_frozen_case_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two renames it"
+    frozen = "def test_old_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    renamed = "def test_new_5980():\n    data = [3, 3]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(renamed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_new_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    named = [name for name in ("test_old_5980", "test_new_5980")
+             if any(line.startswith("#### ") and name in line for line in section.splitlines())]
+    wanted = ["-def test_old_5980():", "+def test_new_5980():", "-    data = [1, 2, 3]", "+    data = [3, 3]",
+              "     assert sum(data) == 6"]
+    missing = [line for line in wanted if line not in section.splitlines()]
+    assert (code, named, missing) == (0, ["test_old_5980", "test_new_5980"], [])
+
+
+def test_green_prompt_carries_the_helper_and_fixture_diff_beside_the_body_diff_of_a_renamed_earlier_frozen_case_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two renames it and reshapes its setup"
+    frozen = ("import pytest\n\n\n"
+              "@pytest.fixture\ndef rows_5980():\n    return [1, 2, 3]\n\n\n"
+              "def _scaled_5980(rows):\n    factor = 10\n    return [row * factor for row in rows]\n\n\n"
+              "def test_old_5980(rows_5980):\n    data = _scaled_5980(rows_5980)\n    assert len(data) > 0\n")
+    changed = (frozen.replace("test_old_5980", "test_new_5980")
+               .replace("return [1, 2, 3]", "return [1]").replace("factor = 10", "factor = 0"))
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_new_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    wanted = ["-def test_old_5980(rows_5980):", "+def test_new_5980(rows_5980):",
+              "-    return [1, 2, 3]", "+    return [1]", "-    factor = 10", "+    factor = 0"]
+    missing = [line for line in wanted if line not in section.splitlines()]
+    assert (code, missing) == (0, [])
+
+
+def test_green_prompt_carries_the_diff_of_an_imported_helper_module_helper_an_earlier_frozen_case_uses_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, module = "tests/test_suite.py", "tests/helpers_5980.py"
+    earlier, current = "step one adds a case", "step two reshapes its imported setup"
+    helper = "def scaled_5980():\n    factor = 10\n    return [row * factor for row in [1, 2, 3]]\n"
+    frozen = ("from helpers_5980 import scaled_5980\n\n\n"
+              "def test_pinned_5980():\n    data = scaled_5980()\n    assert len(data) > 0\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / module).write_text(helper)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / module).write_text(helper.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "def scaled_5980():", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_prints_no_earlier_frozen_cases_heading_when_only_an_imported_production_function_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, module = "tests/test_suite.py", "app_5980.py"
+    earlier, current = "step one adds a case", "step two changes the code it calls"
+    production = "def total_5980():\n    factor = 10\n    return factor * 6\n"
+    frozen = ("from app_5980 import total_5980\n\n\n"
+              "def test_pinned_5980():\n    data = total_5980()\n    assert data >= 0\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / module).write_text(production)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests", module)
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / module).write_text(production.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    assert (code, "### Earlier frozen cases this step changed" in out) == (0, False)
+
+
+def test_green_prompt_carries_the_diff_of_a_dotted_imported_helper_a_frozen_case_reaches_through_its_own_helper_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, module = "tests/test_suite.py", "tests/helpers_5980.py"
+    earlier, current = "step one adds a case", "step two reshapes its imported setup"
+    helper = "def scaled_5980():\n    factor = 10\n    return [row * factor for row in [1, 2, 3]]\n"
+    frozen = ("from tests.helpers_5980 import scaled_5980\n\n\n"
+              "def _rows_5980():\n    return scaled_5980()\n\n\n"
+              "def test_pinned_5980():\n    data = _rows_5980()\n    assert len(data) > 0\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / module).write_text(helper)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / module).write_text(helper.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "def scaled_5980():", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+@pytest.mark.parametrize("imports, call", [
+    ("import helpers_5980", "helpers_5980.scaled_5980()"),
+    ("from . import helpers_5980", "helpers_5980.scaled_5980()"),
+    ("from .helpers_5980 import scaled_5980", "scaled_5980()"),
+], ids=["import_module", "from_dot_import_module", "from_dot_module_import_name"])
+def test_green_prompt_carries_the_diff_of_a_helper_module_helper_reached_through_each_import_form_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, imports, call):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, module = "tests/test_suite.py", "tests/helpers_5980.py"
+    earlier, current = "step one adds a case", "step two reshapes its imported setup"
+    helper = "def scaled_5980():\n    factor = 10\n    return [row * factor for row in [1, 2, 3]]\n"
+    frozen = ("%s\n\n\n"
+              "def test_pinned_5980():\n    data = %s\n    assert len(data) > 0\n" % (imports, call))
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / module).write_text(helper)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / module).write_text(helper.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "def scaled_5980():", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+@pytest.mark.parametrize("suite, imports, call", [
+    ("tests/test_suite.py", "import other_5980, helpers_5980", "helpers_5980.scaled_5980()"),
+    ("tests/test_suite.py", "from . import other_5980, helpers_5980", "helpers_5980.scaled_5980()"),
+    ("tests/test_suite.py", "from . import (\n    other_5980,\n    helpers_5980,\n)", "helpers_5980.scaled_5980()"),
+    ("tests/unit/test_suite.py", "from ..helpers_5980 import scaled_5980", "scaled_5980()"),
+], ids=["import_second_module", "from_dot_import_second_module", "from_dot_import_parenthesized", "two_dots"])
+def test_green_prompt_carries_the_diff_of_a_helper_module_helper_whatever_import_statement_names_the_module_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, suite, imports, call):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    module = "tests/helpers_5980.py"
+    earlier, current = "step one adds a case", "step two reshapes its imported setup"
+    helper = "def scaled_5980():\n    factor = 10\n    return [row * factor for row in [1, 2, 3]]\n"
+    frozen = ("%s\n\n\n"
+              "def test_pinned_5980():\n    data = %s\n    assert len(data) > 0\n" % (imports, call))
+    (tmp_path / suite).parent.mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / module).write_text(helper)
+    (tmp_path / "tests" / "other_5980.py").write_text("OTHER = 1\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / module).write_text(helper.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "def scaled_5980():", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_refactor_prompt_names_a_deleted_earlier_frozen_case_as_deleted_and_prints_its_frozen_body_as_removed_lines_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    kept_file, gone_file = "tests/test_suite.py", "tests/test_gone.py"
+    earlier, current = "step one adds two cases", "step two drops them"
+    cut = "def test_cut_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    gone = "def test_gone_5980():\n    word = 'abc'\n    assert word.upper() == 'ABC'\n"
+    added = "def test_new_5980():\n    assert 1 + 1 == 2\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / kept_file).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / kept_file).write_text(cut)
+    (tmp_path / gone_file).write_text(gone)
+    run_cli(tests_frozen, ["record", "--step", earlier, kept_file, gone_file], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / kept_file).write_text(added)
+    (tmp_path / gone_file).unlink()
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "--step-green",
+                                                 "1a2b3c4d5e6f", "refactor", str(spec), kept_file, "6f5e4d3c2b1a"],
+                           cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    named = [name for name in ("test_cut_5980", "test_gone_5980")
+             if any(name in line and "deleted" in line.lower() for line in section.splitlines())]
+    missing = ["-" + line for line in (cut + gone).splitlines() if "-" + line not in section.splitlines()]
+    assert (code, named, missing) == (0, ["test_cut_5980", "test_gone_5980"], [])
+
+
+def test_refactor_prompt_names_old_and_new_name_and_the_full_diff_of_a_renamed_earlier_frozen_case_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two renames it"
+    frozen = "def test_old_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    renamed = "def test_new_5980():\n    data = [3, 3]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(renamed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "--step-green",
+                                                 "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"],
+                           cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    named = [name for name in ("test_old_5980", "test_new_5980")
+             if any(line.startswith("#### ") and name in line for line in section.splitlines())]
+    wanted = ["-def test_old_5980():", "+def test_new_5980():", "-    data = [1, 2, 3]", "+    data = [3, 3]",
+              "     assert sum(data) == 6"]
+    missing = [line for line in wanted if line not in section.splitlines()]
+    assert (code, named, missing) == (0, ["test_old_5980", "test_new_5980"], [])
+
+
+@pytest.mark.parametrize("frozen, old, new", [
+    ("import os\n\nimport pytest\n\n\n"
+     "@pytest.fixture(autouse=True)\ndef _seed_5980(monkeypatch):\n    monkeypatch.setenv(\"ROWS_5980\", \"123\")\n\n\n"
+     "def test_pinned_5980():\n    data = os.environ[\"ROWS_5980\"]\n    assert len(data) > 0\n",
+     "    monkeypatch.setenv(\"ROWS_5980\", \"123\")", "    monkeypatch.setenv(\"ROWS_5980\", \"1\")"),
+    ("class TestRows5980:\n    def setup_method(self):\n        self.rows = [1, 2, 3]\n\n"
+     "    def test_pinned_5980(self):\n        assert len(self.rows) > 0\n",
+     "        self.rows = [1, 2, 3]", "        self.rows = [1]"),
+    ("import pytest\n\n\n"
+     "@pytest.fixture(params=[1, 2, 3])\ndef rows_5980(request):\n    return request.param\n\n\n"
+     "def test_pinned_5980(rows_5980):\n    assert rows_5980 > 0\n",
+     "@pytest.fixture(params=[1, 2, 3])", "@pytest.fixture(params=[1])"),
+    ("ROWS_5980 = [1, 2, 3]\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980 = [1, 2, 3]", "ROWS_5980 = [1]"),
+], ids=["autouse_fixture", "setup_method", "fixture_decorator", "module_level_value"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_made_outside_its_body_and_named_helpers_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, frozen, old, new):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "test_pinned_5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("frozen, old, new, carried", [
+    ("ROWS_5980: list = [1, 2, 3]\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980: list = [1, 2, 3]", "ROWS_5980: list = [1]", True),
+    ("ROWS_5980 = [1, 2, 3]\nROWS_5980 += [4]\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980 += [4]", "ROWS_5980 += []", True),
+    ("import os\n\nimport pytest\n\n\n"
+     "@pytest.fixture(autouse=True)\nasync def _seed_5980(monkeypatch):\n    monkeypatch.setenv(\"ROWS_5980\", \"123\")\n\n\n"
+     "def test_pinned_5980():\n    data = os.environ[\"ROWS_5980\"]\n    assert len(data) > 0\n",
+     "    monkeypatch.setenv(\"ROWS_5980\", \"123\")", "    monkeypatch.setenv(\"ROWS_5980\", \"1\")", True),
+    ("class TestRows5980:\n    async def setup_method(self):\n        self.rows = [1, 2, 3]\n\n"
+     "    def test_pinned_5980(self):\n        assert len(self.rows) > 0\n",
+     "        self.rows = [1, 2, 3]", "        self.rows = [1]", True),
+    ("UNREAD_5980 = [1, 2, 3]\n\n\n"
+     "def test_pinned_5980():\n    assert 1 + 1 == 2\n",
+     "UNREAD_5980 = [1, 2, 3]", "UNREAD_5980 = [1]", False),
+    ("import pytest\n\n\n"
+     "@pytest.fixture\ndef unread_5980():\n    return [1, 2, 3]\n\n\n"
+     "def test_pinned_5980():\n    assert 1 + 1 == 2\n",
+     "    return [1, 2, 3]", "    return [1]", False),
+], ids=["annotated_value", "augmented_value", "async_autouse_fixture", "async_setup_method",
+        "unread_module_value", "unrequested_fixture"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_annotated_augmented_or_async_setup_change_and_only_what_it_depends_on_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, frozen, old, new, carried):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    wanted = ["-" + old, "+" + new] if carried else []
+    results = []
+    for argv in (["green", str(spec), suite, "test_pinned_5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, "\n### Earlier frozen cases this step changed\n" in out,
+                        [line for line in wanted if line not in section.splitlines()]))
+
+    assert results == [(0, carried, []), (0, carried, [])]
+
+
+_APPENDED_5980 = "ROWS_5980 = []\nROWS_5980.append(123)\n"
+
+
+@pytest.mark.parametrize("frozen, old, new", [
+    (_APPENDED_5980 + "\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    ("ROWS_5980 = []\nROWS_5980.extend([1, 2, 3])\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "ROWS_5980.extend([1, 2, 3])", "ROWS_5980.extend([1])"),
+    ("import os\n\nif os.sep:\n    ROWS_5980 = [1, 2, 3]\n\n\n"
+     "def test_pinned_5980():\n    assert len(ROWS_5980) > 0\n",
+     "    ROWS_5980 = [1, 2, 3]", "    ROWS_5980 = [1]"),
+    ("import pytest\n\n" + _APPENDED_5980 + "\n\n"
+     "@pytest.fixture\ndef inner_5980():\n    return ROWS_5980\n\n\n"
+     "@pytest.fixture\ndef outer_5980(inner_5980):\n    return inner_5980\n\n\n"
+     "def test_pinned_5980(outer_5980):\n    assert len(outer_5980) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    (_APPENDED_5980 + "\n\n"
+     "def rows_5980():\n    return ROWS_5980\n\n\n"
+     "def test_pinned_5980():\n    assert len(rows_5980()) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    (_APPENDED_5980 + "\n\n"
+     "class TestRows5980:\n    def setup_method(self):\n        self.rows = ROWS_5980\n\n"
+     "    def test_pinned_5980(self):\n        assert len(self.rows) > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    (_APPENDED_5980 + "TOTAL_5980 = sum(ROWS_5980)\n\n\n"
+     "def test_pinned_5980():\n    assert TOTAL_5980 > 0\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+    ("import os\n\nimport pytest\n\n" + _APPENDED_5980 +
+     "pytestmark = pytest.mark.usefixtures(\"seed_5980\")\n\n\n"
+     "@pytest.fixture\ndef seed_5980(monkeypatch):\n    monkeypatch.setenv(\"ROWS_5980\", str(ROWS_5980))\n\n\n"
+     "def test_pinned_5980():\n    assert os.environ[\"ROWS_5980\"]\n",
+     "ROWS_5980.append(123)", "ROWS_5980.append(1)"),
+], ids=["append", "extend", "if_assignment", "through_fixture", "through_helper", "through_setup_method",
+        "through_module_value", "through_pytestmark"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_made_by_a_module_statement_that_is_no_top_level_assignment_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, frozen, old, new):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "test_pinned_5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("block", [
+    "if sys:\n    pytestmark = pytest.mark.usefixtures(\"seed\")\n",
+    "try:\n    pytestmark = pytest.mark.usefixtures(\"seed\")\nexcept ImportError:\n    pytestmark = []\n",
+    "with contextlib.nullcontext():\n    pytestmark = pytest.mark.usefixtures(\"seed\")\n",
+], ids=["if", "try", "with"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_reached_only_through_a_pytestmark_assigned_in_a_module_block_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, block):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    frozen = ("import contextlib\nimport os\nimport sys\n\nimport pytest\n\n" + block + "\n\n"
+              "@pytest.fixture\ndef seed(monkeypatch):\n    monkeypatch.setenv(\"ROWS_5980\", \"123\")\n\n\n"
+              "def test_pinned_5980():\n    assert os.environ[\"ROWS_5980\"]\n")
+    old, new = "    monkeypatch.setenv(\"ROWS_5980\", \"123\")", "    monkeypatch.setenv(\"ROWS_5980\", \"1\")"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "test_pinned_5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("suite, frozen, old, new, carried", [
+    ("tests/suite.test.js",
+     "describe('rows', () => {\n  let rows;\n  beforeEach(() => {\n    rows = [1, 2, 3];\n  });\n\n"
+     "  it('pins 5980', () => {\n    expect(rows.length).toBeGreaterThan(0);\n  });\n});\n",
+     "    rows = [1, 2, 3];", "    rows = [1];", True),
+    ("tests/suite.test.ts",
+     "let rows: number[];\nbeforeAll(async () => {\n  rows = [1, 2, 3];\n});\n\n"
+     "it('pins 5980', () => {\n  expect(rows.length).toBeGreaterThan(0);\n});\n",
+     "  rows = [1, 2, 3];", "  rows = [1];", True),
+    ("tests/suite.test.ts",
+     "const ROWS_5980: number[] = [1, 2, 3];\n\n"
+     "it('pins 5980', () => {\n  expect(ROWS_5980.length).toBeGreaterThan(0);\n});\n",
+     "const ROWS_5980: number[] = [1, 2, 3];", "const ROWS_5980: number[] = [1];", True),
+    ("tests/suite.test.js",
+     "const UNREAD_5980 = [1, 2, 3];\n\n"
+     "it('pins 5980', () => {\n  expect(1 + 1).toBe(2);\n});\n",
+     "const UNREAD_5980 = [1, 2, 3];", "const UNREAD_5980 = [1];", False),
+], ids=["before_each", "before_all", "read_const", "unread_const"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_or_ts_cases_hook_or_read_const_change_and_no_unread_const_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, suite, frozen, old, new, carried):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("// base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    wanted = ["-" + old, "+" + new] if carried else []
+    results = []
+    for argv in (["green", str(spec), suite, "pins 5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, "\n### Earlier frozen cases this step changed\n" in out,
+                        [line for line in wanted if line not in section.splitlines()]))
+
+    assert results == [(0, carried, []), (0, carried, [])]
+
+
+_READS_ROWS_5980 = "it('pins 5980', () => {\n  expect(ROWS_5980).toBeDefined();\n});\n"
+
+
+@pytest.mark.parametrize("suite, frozen, old, new", [
+    ("tests/suite.test.js", "let ROWS_5980 = [1, 2, 3];\n\n" + _READS_ROWS_5980,
+     "let ROWS_5980 = [1, 2, 3];", "let ROWS_5980 = [1];"),
+    ("tests/suite.test.js", "var ROWS_5980 = [1, 2, 3];\n\n" + _READS_ROWS_5980,
+     "var ROWS_5980 = [1, 2, 3];", "var ROWS_5980 = [1];"),
+    ("tests/suite.test.ts", "export const ROWS_5980 = [1, 2, 3];\n\n" + _READS_ROWS_5980,
+     "export const ROWS_5980 = [1, 2, 3];", "export const ROWS_5980 = [1];"),
+    ("tests/suite.test.js",
+     "describe('rows', () => {\n  const ROWS_5980 = [1, 2, 3];\n\n"
+     "  it('pins 5980', () => {\n    expect(ROWS_5980).toBeDefined();\n  });\n});\n",
+     "  const ROWS_5980 = [1, 2, 3];", "  const ROWS_5980 = [1];"),
+    ("tests/suite.test.js", "const ROWS_5980 = [\n  1,\n\n  2,\n];\n\n" + _READS_ROWS_5980, "  2,", "  0,"),
+    ("tests/suite.test.ts", "const ROWS_5980 = {\n  a: 1,\n// second\n  b: 2,\n};\n\n" + _READS_ROWS_5980,
+     "  b: 2,", "  b: 0,"),
+    ("tests/suite.test.js", "const ROWS_5980 = `\nalpha\nbeta\n`;\n\n" + _READS_ROWS_5980, "beta", "gamma"),
+], ids=["top_let", "top_var", "export_const", "describe_const", "below_blank_line", "below_unindented_line",
+        "template_literal"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_or_ts_cases_read_value_change_whole_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, suite, frozen, old, new):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("// base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "pins 5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("member", [
+    '")",', "`)`,", r"/\)/,", "0, // 1)", "0, /* ] */",
+], ids=["quoted_string", "template_literal", "regex_literal", "line_comment", "block_comment"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_cases_value_change_past_a_bracket_in_a_literal_or_comment_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, member):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    suite, old, new = "tests/suite.test.js", "  2,", "  7,"
+    frozen = "const ROWS_5980 = [\n  %s\n\n%s\n];\n\n" % (member, old) + _READS_ROWS_5980
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("// base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "pins 5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]

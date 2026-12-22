@@ -12,6 +12,9 @@ Interface (a function says what it touches: text only, the tree's files, or case
   squeezed(text)                          `text` with every run of whitespace dropped. Text only.
   assertion_lines(body)                   the squeezed lines of `body` that start (after indentation) with
                                           assert, expect(, t.Fatal, t.Error, t.Fail or require. Text only.
+  assertion_statements(body)              each of those lines with the lines its statement continues on (a Python
+                                          statement's own extent; for JS and Go, while a bracket, a literal, an
+                                          operator or a `.` chain runs on), comments included; squeezed. Text only.
   checked_lines(body)                     assertion_lines(body), but a t.Fatal or t.Error line whose previous non-blank
                                           line is an `if <cond> {` guard is that guard, squeezed, then the call's name
                                           (its text before the first `(`), message dropped: a changed condition changes
@@ -66,6 +69,7 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           first. A Python or JS case never reads a sibling test file: its helper may be
                                           imported from anywhere, and a sibling's same-named one is not it. "" when git
                                           can show none of them. Asks case_history.
+  tree_text(path)                         the text of the tree's file `path`; "" when it cannot be read. Reads it.
   helper_digest_beside(name, text, body, transitive=True, scoped=True)
                                           helper_digest over `text` (the file `name`) plus, for a Go `_test.go` file,
                                           the tree's other `_test.go` files in its directory, each name taken once,
@@ -75,12 +79,13 @@ Interface (a function says what it touches: text only, the tree's files, or case
 Error modes: only changed_by_refactor catches anything (OSError from case_history, answered False). The rest let
 case_reader's UnclosedCase, a file's OSError and case_history's OSError through to the caller, who decides.
 """
+import ast
 import os
 import re
 
 import case_history
 import renamed_case
-from case_reader import CASE_HEAD, cut_cases
+from case_reader import CASE_HEAD, code_chars, cut_cases
 from frozen_record import body_digest
 
 
@@ -93,6 +98,47 @@ _ASSERTION_STARTS = ("assert", "expect(", "t.Fatal", "t.Error", "t.Fail", "requi
 
 def assertion_lines(body):
     return [squeezed(line) for line in body.splitlines() if line.lstrip().startswith(_ASSERTION_STARTS)]
+
+
+def assertion_statements(body):
+    lines, python_ends = body.split("\n"), _python_statement_ends(body)
+    for k, line in enumerate(lines):
+        if line.lstrip().startswith(_ASSERTION_STARTS):
+            if python_ends is None:
+                end = k + 1 + _continuation_lines("\n".join(lines[k:]))
+            else:
+                end = python_ends.get(k, k + 1)
+            yield squeezed("\n".join(lines[k:end]))
+
+
+def _python_statement_ends(body):
+    """{index of a statement's first line: index after its last} of a Python `body`; None when it is not Python."""
+    try:
+        tree = ast.parse(("if 1:\n" if body[:1].isspace() else "\n") + body)
+    except (SyntaxError, ValueError):
+        return None
+    ends = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.stmt):
+            first = node.lineno - 2
+            ends[first] = max(node.end_lineno - 1, ends.get(first, 0))
+    return ends
+
+
+def _continuation_lines(text):
+    """How many lines after its first the JS or Go statement opening `text` runs on: while a bracket or a literal is
+    open, a line ends in an operator, or the next code starts with `.` or `?`."""
+    depth, last, end = 0, "", None
+    for i, char in code_chars(text, 0):
+        if end is not None and not char.isspace():
+            if char not in ".?":
+                break
+            end = None
+        depth += (char in "([{") - (char in ")]}")
+        if char == "\n" and end is None and depth <= 0 and last not in tuple(".,+-*/%&|=<>?:"):
+            end = i
+        last = last if char.isspace() else char
+    return text.count("\n", 0, end)
 
 
 def checked_lines(body):
@@ -271,7 +317,7 @@ def called_helpers(rev, name, body, transitive=True, scoped=True):
     return _first_named(texts, body, transitive, scoped)
 
 
-def _tree_text(path):
+def tree_text(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
             return handle.read()
@@ -283,5 +329,5 @@ def helper_digest_beside(name, text, body, transitive=True, scoped=True):
     directory = os.path.dirname(name)
     listed = sorted(os.path.normpath(os.path.join(directory, f)) for f in os.listdir(directory or "."))
     siblings = _go_siblings(os.path.normpath(name), listed)
-    helpers = _first_named([text] + [_tree_text(path) for path in siblings], body, transitive, scoped)
+    helpers = _first_named([text] + [tree_text(path) for path in siblings], body, transitive, scoped)
     return body_digest("\n".join(sorted(assertion_lines(helpers))))

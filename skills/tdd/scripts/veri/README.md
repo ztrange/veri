@@ -92,6 +92,8 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## case_reader
 - `is_test_file(name)`, `is_test_path(path)`, `is_go_test_file(name)`, `is_js_test_file(name, root="")`: whether a name or path is a Python, Go or JavaScript test file (bool). `JS_EXT`: the regex source matching a JavaScript or TypeScript file's extension.
 - `cut_cases(text)`: `[(case name, source)]` of a test source, a JS case cut at its call's closing paren past its strings, comments and regex literals (a `/` after a name, a number, `)` or `]`, or with no closing `/` on its line, divides, unless the name is a keyword no expression ends in: `return`, `typeof`, `instanceof`, `in`, `of`, `new`, `delete`, `void`, `throw`, `case`, `do`, `else`, `yield`, `await`); raises `UnclosedCase` when a JS call never closes.
+- `call_end(text, opening)`: the offset just past the `)` closing the JS call whose `(` is at `opening`, `None` when it never closes.
+- `code_chars(text, start)`: yields `(index, character)` for each character from `start` outside a JS string, template literal, regex literal or comment (the newline ending a `//` comment is yielded); stops at a `/*` that never closes.
 - `CASE_HEAD`: the compiled pattern of a case's head line (a Python `test*` def, a Go `Test*` func, a JS `it(`/`test(` call with its title), indented or not; `case_identity` ends a helper at the first one after its own lines.
 - `old_cut_cases_all(text, call_form_only=False)`: the earlier cutter, kept for comparing old and new records.
 - `defined_name(case, text, py_file, go_file)`: the def a case name resolves to, `None` if none. `defines_helper(name, text, py_file, go_file)`: bool.
@@ -618,6 +620,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `suite-reported.sh`: read a suite's reported result.
 - `tidy-first.sh`: read a green leaf's `TIDY_FIRST:` answer into the step it asks for.
 - `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
+- `verify_prompt_frozen_changes`: build-verify-prompt.sh: the section carrying the diff of each earlier frozen case the step changed, and the `.tdd/verify-<phase>-frozen-shown` record of the cases shown.
 - `verify_prompt_pins`: build-verify-prompt.sh and verify.sh: the commit-name pattern and the `pin` phase's test ids, split off the arguments and checked.
 - `verify_prompt_touching`: build-verify-prompt.sh: the `plan` phase's section naming the test cases touching the files the plan names.
 
@@ -817,11 +820,11 @@ Every query runs in the current directory through `git.git`; a git failure becom
 - `text_at(rev, path, quiet=False)`: the file's text at `rev`, `""` when git cannot show it. `cases_at(rev, path)`: `{case name: body}`; raises OSError when git cannot read `rev`.
 - `revisions(path, since=None)`: shas of the commits that touched `path`, newest first. `subject(rev)`: its subject plus a newline.
 - `paths_at(rev, directory)`: the files directly in `directory` at `rev`, `""` meaning the root; [] when git cannot list.
-- `changed_test_files()`: test files that differ from HEAD; raises OSError when a listing fails. `step_commits(step, issue)`, `commit_of(rev)`, `first_revision_with(needle, path)`: a step's own commits, a rev's sha, the oldest commit touching `needle`.
+- `changed_test_files()`: test files that differ from HEAD; raises OSError when a listing fails. `changed_files()`: every file that differs from HEAD, the same way. `step_commits(step, issue)`, `commit_of(rev)`, `first_revision_with(needle, path)`: a step's own commits, a rev's sha, the oldest commit touching `needle`.
 
 ## case_identity
 When a case in the tree is the same case as a recorded one; `tests_frozen` and `tests_frozen_rerecord` decide, this module only identifies.
-- `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`.
+- `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `assertion_statements(body)`: each assertion line with its continuation lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`. `tree_text(path)`: a tree file's text, `""` when it cannot be read.
 - `helpers_in(text, body, legacy=False, transitive=True, scoped=True)`: the helper text a body calls. `helper_digest(text, body, legacy=False, transitive=True, scoped=True)`: the digest of its assertion lines. `called_helpers(rev, name, body, transitive=True, scoped=True)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body, transitive=True, scoped=True)`: the digest over the helpers beside `name`.
 - `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(name, case, digest, text, consumed)`: the case a rename left. `changed_by_refactor(name, case)`: whether a refactor changed the case.
 
@@ -846,7 +849,7 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
 - `is_diff_checked(line)`: bool for a `⟦diff-checked⟧` step. `rerecord_earlier(ledger, step)`, `rerecord_committed(step, root)`: re-record earlier steps' frozen cases; `rerecord_earlier` returns 3 for a step that is not diff-checked, 2 on an unreadable ledger or outside a repo.
 - `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a human's approval, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
-- `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line.
+- `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line. `assertions_kept(frozen, new)`: True when every assertion statement of `frozen` is in `new`.
 
 # GitHub and issues
 

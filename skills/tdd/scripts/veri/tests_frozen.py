@@ -1,5 +1,6 @@
 """tests-frozen.sh's record and check, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import dataclasses
 import difflib
 import hashlib
 import os
@@ -14,6 +15,7 @@ import frozen_record
 import git
 import replaces_case
 import run_dir
+import run_pins
 import tests_frozen_rerecord as tests_frozen_rerecord
 from case_reader import UnclosedCase, cut_cases, old_cut_cases_all
 from frozen_record import (
@@ -144,11 +146,23 @@ def _introduced_by(name, own):
     return set(case_history.cases_at(revs[mine[0]], name)) - set(before)
 
 
-def _kept_cases(record, name, step=None, skip=()):
-    """The recorded cases of `name` that HEAD still has, each recorded case gone from it replaced by its renamed
-    successor, plus every other committed case whose first commit is one of `step`'s own. A case a later step
+@dataclasses.dataclass(frozen=True)
+class _RecordedFile:
+    """One test file as `step` freezes it in the record file `record`."""
+    record: str
+    name: str
+    step: str
+
+    def digests(self):
+        return _recorded_digests(self.record, self.name)
+
+
+def _kept_cases(recorded, skip=()):
+    """The cases `recorded` holds that HEAD still has, each recorded case gone from it replaced by its renamed
+    successor, plus every other committed case whose first commit is one of its step's own. A case a later step
     added to the file is in no record of this step and in none of its commits, so it is never kept."""
-    held = _recorded_digests(record, name)
+    name = recorded.name
+    held = recorded.digests()
     with open(name, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
     new = cut_cases(text)
@@ -160,9 +174,9 @@ def _kept_cases(record, name, step=None, skip=()):
             other = case_identity.renamed_to(name, case, digest, text, consumed)
             if other and other in names:
                 owned.add(other)
-    extra = [case for case in names - owned - set(skip)] if held and step else []
+    extra = [case for case in names - owned - set(skip)] if held and recorded.step else []
     if extra:
-        owned |= set(extra) & _introduced_by(name, _step_commits(step))
+        owned |= set(extra) & _introduced_by(name, _step_commits(recorded.step))
     return [(case, body) for case, body in new if case in owned]
 
 
@@ -174,7 +188,19 @@ def _recorded_cases_intact(record, name):
     return bool(held) and all(digest in {body_digest(body) for c, body in now if c == case} for _, case, digest in held)
 
 
-def _helpers_stale(releg, name, case, recorded, text, body, at):
+@dataclasses.dataclass(frozen=True)
+class _HelperRecord:
+    """The helpers digest `recorded` for `case` of `name`, against its body `body` in `text`, read beside `at`."""
+    name: str
+    case: str
+    recorded: str
+    text: str
+    body: str
+    at: str
+
+
+def _helpers_stale(releg, held):
+    recorded, text, body, at = held.recorded, held.text, held.body, held.at
     current = case_identity.helper_digest(text, body)
     # A Go case's helper may live in a sibling _test.go file (#4606): rerecord-refactored records the digest over
     # the case's file plus those siblings, so weakening the sibling's helper makes this record stale. A record
@@ -191,12 +217,40 @@ def _helpers_stale(releg, name, case, recorded, text, body, at):
         case_identity.helper_digest_beside(at, text, body, transitive=transitive, scoped=False))}
     if recorded not in unscoped and recorded != case_identity.helper_digest(text, body, legacy=True):
         return True
-    releg[(name, case)] = current
+    releg[(held.name, held.case)] = current
     return False
 
 
 def _parse_replaces(step):
     return replaces_case.parse(step) if replaces_case.is_replaces_case_step(step) else None
+
+
+def _current_bodies(key, held, consumed):
+    """(path, text, bodies now, bodies cut as recorded) of the case `key` holds; None when it is in no revision."""
+    name, case = key
+    digests, owner, marked = held
+    text = ""
+    moved = name
+    try:
+        moved = case_identity.moved_path(name, case, digests)
+        with open(moved, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        nows = case_identity.bodies_of(text, case)
+        olds = [body for c, body in old_cut_cases_all(text, marked) if c == case]
+        if moved != name:
+            nows = [case_identity.as_recorded(b, digests) for b in nows]
+            olds = [case_identity.as_recorded(b, digests) for b in olds]
+        if not nows:
+            other = case_identity.renamed_to(name, case, digests[-1], text, consumed)
+            if other:
+                nows = olds = [dict(cut_cases(text))[other].replace(other, case, 1)]
+            elif not any(case in case_history.cases_at(rev, name) for rev in case_history.revisions(name)):
+                write(sys.stderr, "tests-frozen.sh: %s (%s, %s) is in no revision of this branch: skipped"
+                      % (case, owner, record_path(owner)))
+                return None
+    except OSError:
+        nows = olds = []
+    return moved, text, nows, olds
 
 
 def _check_earlier(ledger, step, exempt=(), sanctioned=()):
@@ -238,35 +292,25 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
     releg = {}
     for (name, case), (digests, owner, marked) in latest.items():
         try:
-            moved = case_identity.moved_path(name, case, digests)
-            with open(moved, encoding="utf-8", errors="replace") as handle:
-                text = handle.read()
-            nows = case_identity.bodies_of(text, case)
-            olds = [body for c, body in old_cut_cases_all(text, marked) if c == case]
-            if moved != name:
-                nows = [case_identity.as_recorded(b, digests) for b in nows]
-                olds = [case_identity.as_recorded(b, digests) for b in olds]
-            digest = digests[-1]
-            if not nows:
-                other = case_identity.renamed_to(name, case, digest, text, consumed)
-                if other:
-                    nows = olds = [dict(cut_cases(text))[other].replace(other, case, 1)]
-                elif not any(case in case_history.cases_at(rev, name) for rev in case_history.revisions(name)):
-                    write(sys.stderr, "tests-frozen.sh: %s (%s, %s) is in no revision of this branch: skipped"
-                          % (case, owner, record_path(owner)))
-                    continue
-        except OSError:
-            nows = olds = []
+            current = _current_bodies((name, case), (digests, owner, marked), consumed)
         except UnclosedCase as error:
             remove_pass_marker(step)
             write(sys.stderr, "tests-frozen.sh: %s: %s" % (name, error))
             return 2
+        if current is None:
+            continue
+        moved, text, nows, olds = current
         accepted = _accepted_per_digest(digests, nows, olds) if nows else []
         if case not in exempt and (name, case) not in sanctioned and not (fixture and name == fixture.group(1)) and (
                 not nows or any(d not in held for d, held in zip(digests, accepted, strict=True))
                 or ((name, case) in helper_digests
-                    and _helpers_stale(releg, name, case, helper_digests[(name, case)], text, "\n".join(nows), moved))):
+                    and _helpers_stale(releg, _HelperRecord(
+                        name, case, helper_digests[(name, case)], text, "\n".join(nows), moved)))):
             entry = "%s (%s)" % (case, owner)
+            if (os.path.exists(record_path(step)) and not _verify_green_skipped(issue())
+                    and _left_to_verify_green(_FrozenCase(name, case, digests, text, helper_digests), nows)):
+                write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
+                continue
             if nows and case_identity.changed_by_refactor(name, case):
                 entry += ": the record is stale against a verified refactor"
             changed.append(entry)
@@ -356,6 +400,28 @@ def main(argv):
     return code
 
 
+def _file_case_lines(recorded):
+    """The case lines `record` writes for the file `recorded`; None, the reason said on stderr, when every case
+    recorded for it is gone."""
+    name = recorded.name
+    try:
+        added = _added_cases(name)
+        if name in _guard_subjects(recorded.step):
+            added = [c for c in added if c[0] not in _head_and_new_cases(name)[0]]
+        kept = [c for c in _kept_cases(recorded, [a[0] for a in added])
+                if c[0] not in {a[0] for a in added}]
+    except UnclosedCase as error:
+        raise LookupError("%s: %s" % (name, error)) from error
+    if recorded.digests() and not kept and not added:
+        write(sys.stderr, "tests-frozen.sh: step %s: every case recorded for %s is gone from HEAD "
+              "with no renamed successor: nothing left to record\n" % (recorded.step, name))
+        return None
+    lines = []
+    for case, body in added + kept:
+        lines += frozen_record.case_lines(name, case, body)
+    return lines
+
+
 def record(record_file, files, step=None):
     """`record`: freeze `files` (and the steps's cases when `step` is given) in `record_file`; the exit code.
 
@@ -389,20 +455,10 @@ def record(record_file, files, step=None):
             if files:
                 lines.append(frozen_record.format_line())
             for name in files:
-                try:
-                    added = _added_cases(name)
-                    if name in _guard_subjects(step):
-                        added = [c for c in added if c[0] not in _head_and_new_cases(name)[0]]
-                    kept = [c for c in _kept_cases(record_file, name, step, [a[0] for a in added])
-                            if c[0] not in {a[0] for a in added}]
-                except UnclosedCase as error:
-                    raise LookupError("%s: %s" % (name, error)) from error
-                if _recorded_digests(record_file, name) and not kept and not added:
-                    write(sys.stderr, "tests-frozen.sh: step %s: every case recorded for %s is gone from HEAD "
-                          "with no renamed successor: nothing left to record\n" % (step, name))
+                case_lines = _file_case_lines(_RecordedFile(record_file, name, step))
+                if case_lines is None:
                     return 2
-                for case, body in added + kept:
-                    lines += frozen_record.case_lines(name, case, body)
+                lines += case_lines
         with open(record_file, "w") as handle:
             handle.writelines(lines)
         if by_step:
@@ -466,26 +522,142 @@ def _changed(record_file, step=None):
             write(sys.stderr, "tests-frozen.sh: %s: %s" % (name, error))
             return None
     if by_step:
-        recorded = {name for _, name in entries}
-        parsed = _parse_replaces(step)
-        exempt = {parsed[1]} if parsed else set()
-        if fixture:
-            exempt.add(fixture.group(1))
-        exempt.update(subjects)
-        try:
-            differing = differing_tests()
-        except OSError as error:
-            _no_answer(error)
+        unrecorded = _unrecorded_changes(entries, step, loose, subjects)
+        if unrecorded is None:
             return None
-        changed += [(name, None) for name in differing
-                    if name not in recorded
-                    and (name not in exempt
-                         or (name in subjects and not os.path.exists(name)))]
+        changed = _beyond_earlier_cases(record_file, changed + unrecorded, step)
     return changed
+
+
+def _unrecorded_changes(entries, step, loose, subjects):
+    """The differing test files outside `entries` that `step` does not exempt, each as (name, None); None when no
+    answer could be obtained, the reason said on stderr."""
+    recorded = {name for _, name in entries}
+    parsed = _parse_replaces(step)
+    exempt = {parsed[1]} if parsed else set()
+    if loose:
+        exempt.add(loose)
+    exempt.update(subjects)
+    try:
+        differing = differing_tests()
+    except OSError as error:
+        _no_answer(error)
+        return None
+    return [(name, None) for name in differing
+            if name not in recorded
+            and (name not in exempt
+                 or (name in subjects and not os.path.exists(name)))]
+
+
+def _beyond_earlier_cases(record_file, changed, step):
+    """The entries of `changed` whose file differs from its base (`_base_text`) by more than
+    `_only_earlier_cases_changed` allows, or whose base cannot be read."""
+    held, helpers = _earlier_frozen(step) if changed else ({}, {})
+    beyond = []
+    for name, expected in changed:
+        if name in held:
+            try:
+                base = _base_text(record_file, name, expected) or ""
+            except OSError:
+                base = None
+            if base is not None and _only_earlier_cases_changed(name, base, held[name], helpers):
+                continue
+        beyond.append((name, expected))
+    return beyond
+
+
+def _verify_green_skipped(number):
+    return "green" in (run_pins.skip_verify(number, ".") or "").replace(",", " ").split()
+
+
+def _earlier_frozen(step):
+    """What the earlier steps of the run's ledger froze: {file: {case: the latest record's digests}} and the helpers
+    digests; both empty when the ledger cannot be read or no verify-green will be shown the diff."""
+    number = issue()
+    if not number or _verify_green_skipped(number):
+        return {}, {}
+    try:
+        with open(run_dir.ledger("", number), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return {}, {}
+    held, helpers = {}, {}
+    for _, _, records in earlier_records(lines, step):
+        helpers.update(helper_records(records))
+        own = {}
+        for name, case, digest in filter(None, map(body_record, records)):
+            own.setdefault((name, case), []).append(digest)
+        for (name, case), digests in own.items():
+            held.setdefault(name, {})[case] = digests
+    return held, helpers
+
+
+def _only_earlier_cases_changed(name, base, cases, helpers):
+    """True when `name` differs from the text `base` only inside `cases`, each frozen at its `base` body, keeping
+    every assertion statement of it, with helpers that are not stale and helper modules that keep their assertions."""
+    try:
+        with open(name, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        befores, afters = ([(c, body) for c, body in cut_cases(source) if c in cases] for source in (base, text))
+    except (OSError, UnclosedCase):
+        return False
+    if [c for c, _ in befores] != [c for c, _ in afters]:
+        return False
+    outside_base, outside_text = base, text
+    for (_, before), (_, after) in zip(befores, afters, strict=True):
+        outside_base, outside_text = outside_base.replace(before, "\0", 1), outside_text.replace(after, "\0", 1)
+    if outside_base != outside_text:
+        return False
+    return all(before == after or _keeps_assertions(_FrozenCase(name, case, cases[case], text, helpers), before, after)
+               for (case, before), (_, after) in zip(befores, afters, strict=True))
+
+
+@dataclasses.dataclass(frozen=True)
+class _FrozenCase:
+    """`case` of `name` as frozen at `digests`, read in the file text `text` against the `helpers` digests."""
+    name: str
+    case: str
+    digests: list
+    text: str
+    helpers: dict
+
+
+def _keeps_assertions(frozen, before, after):
+    """True when the body `before` is a frozen one, `after` keeps its assertion statements and no helper it calls
+    lost or changed one."""
+    name, case = frozen.name, frozen.case
+    return (body_digest(before) in frozen.digests
+            and tests_frozen_rerecord.assertions_kept(before, after)
+            and not ((name, case) in frozen.helpers
+                     and _helpers_stale({}, _HelperRecord(
+                         name, case, frozen.helpers[(name, case)], frozen.text, after, name)))
+            and not _helper_modules_changed(after))
+
+
+def _left_to_verify_green(frozen, nows):
+    """True when each body `nows` of the case keeps the assertions of its frozen body at HEAD."""
+    befores = [body for c, body in _head_cases_all(frozen.name) if c == frozen.case]
+    return bool(nows) and len(befores) == len(nows) and all(
+        _keeps_assertions(frozen, before, after) for before, after in zip(befores, nows, strict=True))
+
+
+def _helper_modules_changed(body):
+    """True when a file changed since HEAD changes an assertion line of a helper `body` calls."""
+    return any(case_identity.helper_digest(case_history.text_at("HEAD", name), body)
+               != case_identity.helper_digest(case_identity.tree_text(name), body)
+               for name in case_history.changed_files())
 
 
 def _kept_path(record_file, name):
     return os.path.join(record_file + ".content", hashlib.sha256(name.encode()).hexdigest()[:16])
+
+
+def _over_changed(record_file, step, mode):
+    """`mode(record_file, changed)`, the record path made absolute, `changed` what `check --step` would name; 2 where
+    `check` gives no answer."""
+    record_file = os.path.abspath(record_file)
+    changed = _changed(record_file, step)
+    return 2 if changed is None else mode(record_file, changed)
 
 
 def diff(record_file, step):
@@ -493,10 +665,10 @@ def diff(record_file, step):
     compares it against (its kept copy when recorded, empty when recorded as deleted, its HEAD content when outside
     the record) to its current content (empty when deleted); the exit code, 2 where `check` gives no answer or a
     recorded file's kept content cannot be read."""
-    record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    if changed is None:
-        return 2
+    return _over_changed(record_file, step, _print_diff)
+
+
+def _print_diff(record_file, changed):
     try:
         for name, expected in changed:
             base = _base_text(record_file, name, expected) or ""
@@ -530,10 +702,10 @@ def snapshot(record_file, step):
     a file gone from disk removed. So `git diff <commit>~1 <commit>` shows those files' edits and nothing else, never a
     production change, an untracked test included, and the real index is never written. The exit code, 2 where `diff`
     gives no answer or a git call fails."""
-    record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    if changed is None:
-        return 2
+    return _over_changed(record_file, step, _print_snapshot)
+
+
+def _print_snapshot(record_file, changed):
     index = record_file + ".snapshot-index"
     scratch = dict(os.environ, GIT_INDEX_FILE=index)
     try:
@@ -558,10 +730,10 @@ def restore(record_file, step):
     """`restore --step`: return each file `check --step` would name to the content `diff --step` diffs it from,
     removing it where there is none, touching no other file; the exit code, 2 where `check` gives no answer or a file
     cannot be written."""
-    record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    if changed is None:
-        return 2
+    return _over_changed(record_file, step, _restore_changed)
+
+
+def _restore_changed(record_file, changed):
     try:
         for name, expected in changed:
             base = _base_text(record_file, name, expected, probe_head=True)
@@ -601,6 +773,13 @@ def _main(argv):
     if mode == "path":
         write(sys.stdout, record_path(record_file))
         return 0
+    return _step_mode(argv)
+
+
+def _step_mode(argv):
+    """`record`, `check`, `diff`, `snapshot` and `restore`, with `--step <step>` or a record file; the exit code,
+    USAGE and 2 for any other argv."""
+    mode, record_file = argv[:2]
     step, files = None, argv[2:]
     if record_file == "--step":
         step = argv[2] if len(argv) > 2 else ""

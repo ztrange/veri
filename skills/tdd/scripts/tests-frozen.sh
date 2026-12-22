@@ -36,6 +36,8 @@
 # that step's own diff (step base..HEAD) changed, at their content at HEAD; any other step exits 3.
 #
 # Exit: 0 recorded, the path printed, or every recorded file is byte-identical (nothing on stdout),
+#         or, for check-earlier once the step has its own record, each changed earlier case keeps its frozen assertions
+#         (named on stderr as left to verify-green),
 #       1 with one path per line on stdout for each recorded file edited or deleted,
 #       2 bad arguments (a missing ledger or --step for check-earlier, an empty step text included) or an unreadable record/file;
 #         for check-earlier also a ledger that is not the run's .tdd/issue-<n>.md when the issue is known (VERI_ISSUE,

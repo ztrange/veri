@@ -27,6 +27,7 @@ from prompt_template import (
 )
 from prompt_template import read as _read
 from replaces_case import is_replaces_case_step
+from verify_prompt_frozen_changes import section as frozen_changes
 from verify_prompt_pins import HEX_SHA, pin_ids, pin_ids_refusal
 from verify_prompt_touching import touching_cases
 
@@ -330,6 +331,10 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
                                (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh"))))
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
+    if phase in ("green", "refactor"):
+        changed = frozen_changes(step_arg, phase)
+        if changed:
+            out += b"\n\n" + changed
     return 0, out + b"\n\n" + _read(f"{prompts}/_verify-output-contract.md") + b"\n"
 
 
