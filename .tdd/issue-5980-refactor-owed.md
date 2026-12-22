@@ -134,3 +134,4 @@ applied | c624e1e04d83ae4e505fb1c603a92514f725cde0 | Data Clumps: Introduce Para
 - Long Function: Extract Function — move the assertions-kept branch of `rewrite` out of `_refactored_rewrite` in `skills/tdd/scripts/veri/tests_frozen_rerecord.py` into its own helper, which also shortens the outer function
 - test-only | Duplicated Code: Extract Function — share the reading of `tests-frozen-rerecorded` events from `.tdd/events.jsonl` across the cases in `test_tests_frozen_rerecord_refactored.py`
 not-done | transform-rejected | Large Module: Extract Class — the file is over 400 lines; move the refactored-rewrite route into its own module
+taken | Long Function: Extract Function — move the assertions-kept branch of `rewrite` out of `_refactored_rewrite` in `skills/tdd/scripts/veri/tests_frozen_rerecord.py` into its own helper, which also shortens the outer function
