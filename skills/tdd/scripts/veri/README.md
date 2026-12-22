@@ -916,7 +916,7 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 ## owed_ops
 - `LABEL`: the label an issue holding an undrained owed operation carries, `veri-owed`; `stack_tag` reads the issues it labels.
 - `OWED_TAG`: the pattern of a `veri-owed: tag <name> <sha>` line, its groups the name and the sha; `stack_tag` names its next tag past them.
-- `record(issue, operation, message="")`: records `operation` (`tag <name> <sha>` or a `delete <ref>`) on `issue` as a `veri-owed:` comment holding `message` and the `veri-owed` label, exit 0, or 2 on a malformed operation; `queued_merge_common` and `stack_tag` record the refusals through it.
+- `record(issue, operation, message="")`: records `operation` (`tag <name> <sha>` or a `delete <ref>`) on `issue` as the `veri-owed` label, added before the comment is posted and again after it, and a `veri-owed:` comment holding `message`, keeps each owed tag it records in the main working tree's `.tdd/owed-tags`, exit 0, or 2 on a malformed operation; `queued_merge_common` and `stack_tag` record the refusals through it.
 - `kept_tags(start)`: the names of the tags `record` kept owed in `.tdd/owed-tags` of the main working tree above `start` that no `veri-owed-done:` comment on their issue answers, none without the file; `queued_merge_cleanup` names its next tag past them.
 
 ## pointer_comment
