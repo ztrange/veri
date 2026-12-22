@@ -24,3 +24,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 taken | Long Function: Extract Function — `main` in `run_leaf.py` is far over 30 lines and this cycle lengthened it; the same cloud-root extraction is the first cut
 not-done | transform-rejected | Long Function: Extract Function — `main` in `run_leaf.py` is far over 30 lines and this cycle lengthened it; the same cloud-root extraction is the first cut
 taken | Long Function: Extract Function — move the private git config writing in `run_leaf.main` (copy `.gitconfig`, strip signing, append `safe.directory`, chmod) into its own function
+applied | c9440cc7730e2b0fceee24ec6e8f99c32c7ec411 | Long Function: Extract Function — move the private git config writing in `run_leaf.main` (copy `.gitconfig`, strip signing, append `safe.directory`, chmod) into its own function	refactor: move the leaf's private git config writing out of run_leaf.main (#6004)
