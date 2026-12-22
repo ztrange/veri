@@ -361,7 +361,7 @@ def test_5211_record_merged_still_appends_its_merged_line_when_the_journal_holds
     journal.parent.mkdir(parents=True)
     journal.write_text(json.dumps({"event": "merged", "pr": other, "tag": "", "message": ""}) + "\n")
 
-    code = event.record_merged(str(clone), 7, this, "", "")
+    code = event.record_merged(str(clone), 7, this)
 
     assert code == 0
     assert [json.loads(line)["pr"] for line in journal.read_text().splitlines()] == [other, this]
@@ -373,7 +373,7 @@ def test_5211_record_merged_appends_nothing_when_the_journal_already_holds_a_mer
     journal.parent.mkdir(parents=True)
     journal.write_text(json.dumps({"event": "merged", "pr": pr, "tag": "", "message": ""}) + "\n")
 
-    code = event.record_merged(str(clone), 7, pr, "", "")
+    code = event.record_merged(str(clone), 7, pr)
 
     assert code == 0
     assert [json.loads(line)["pr"] for line in journal.read_text().splitlines()] == [pr]
@@ -386,7 +386,7 @@ def test_5211_record_merged_still_appends_its_merged_line_when_the_journal_holds
     journal.parent.mkdir(parents=True)
     journal.write_text(json.dumps({"event": "done", "pr": pr}) + "\n")
 
-    code = event.record_merged(str(clone), 7, pr, "", "")
+    code = event.record_merged(str(clone), 7, pr)
 
     assert code == 0
     assert [(line["event"], line["pr"]) for line in map(json.loads, journal.read_text().splitlines())] == [
