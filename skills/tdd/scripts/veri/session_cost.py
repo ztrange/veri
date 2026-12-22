@@ -97,15 +97,19 @@ def publish(payload, path):
         return
     name = f"{payload['session_id']}.jsonl"
 
-    def run(*args, data=None):
-        done = git.git(*args, cwd=payload["cwd"], input=data, capture_output=True, check=True)
+    def run(*args, data=None, env=None):
+        done = git.git(*args, cwd=payload["cwd"], input=data, capture_output=True, check=True,
+                       env=None if env is None else {**os.environ, **env})
         return os.fsdecode(done.stdout).strip()
 
     redactions = redaction.redactions_for(main_tree)
     with open(path) as recorded:
         lines = [json.dumps(redaction.redact_value(json.loads(line), redactions)) + "\n" for line in recorded]
+    stamp = "%d +0000" % int(time.time())
     commit = run_records.parentless_commit(run, {name: "".join(lines).encode()}, "sessions",
-                                           f"session {payload['session_id']}")
+                                           f"session {payload['session_id']}",
+                                           env={**run_records.IDENTITY, "GIT_AUTHOR_DATE": stamp,
+                                                "GIT_COMMITTER_DATE": stamp})
     cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     target = ("refs/heads/veri-sessions/" if cloud else "refs/veri/sessions/") + payload["session_id"]
     git.network("push", "--force", "origin", f"{commit}:{target}", cwd=payload["cwd"]).check_returncode()
