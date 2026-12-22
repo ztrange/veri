@@ -47,19 +47,20 @@ def open_to_leaf_user(tree):
 
 
 def open_libraries(interpreter):
-    lib = os.path.join(os.path.dirname(os.path.dirname(interpreter)), "lib")
-    if not os.path.isdir(lib):
-        return
-    open_if_closed(lib)
-    for name in os.listdir(lib):
-        path = os.path.join(lib, name)
-        if ".so" in name:
-            open_if_closed(path)
-        elif name.startswith("python"):
-            for root, _, files in os.walk(path):
-                open_if_closed(root)
-                for file in files:
-                    open_if_closed(os.path.join(root, file))
+    prefix = os.path.dirname(os.path.dirname(interpreter))
+    for lib in (os.path.join(prefix, "lib"), os.path.join(prefix, "lib64")):
+        if not os.path.isdir(lib):
+            continue
+        open_if_closed(lib)
+        for name in os.listdir(lib):
+            path = os.path.join(lib, name)
+            if ".so" in name:
+                open_if_closed(path)
+            elif name.startswith("python"):
+                for root, _, files in os.walk(path):
+                    open_if_closed(root)
+                    for file in files:
+                        open_if_closed(os.path.join(root, file))
 
 
 def open_if_closed(path):

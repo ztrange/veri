@@ -454,3 +454,47 @@ def test_main_opens_only_the_closed_entries_of_the_standard_library_and_shared_l
     answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
 
     assert (answer, unreadable, changed) == ((0, []), [[]], [[]])
+
+
+def test_main_opens_the_closed_standard_library_and_shared_libraries_an_outside_interpreter_keeps_under_lib64_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, install = home / ".veri-tools" / "venv", home / ".local" / "python"
+    library, interpreter = install / "lib64" / "python3.14", install / "bin" / "python3.14"
+    for directory in [venv / "bin", interpreter.parent, library / "lib-dynload"]:
+        directory.mkdir(parents=True)
+    closed = [library / "os.py", library / "lib-dynload" / "_ssl.so", install / "lib64" / "libpython3.14.so.1.0"]
+    for path in [interpreter, *closed]:
+        path.write_text("")
+    (venv / "pyvenv.cfg").write_text(f"home = {interpreter.parent}\n")
+    (venv / "bin" / "python3").symlink_to(interpreter)
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700 if path.is_dir() or path == interpreter else 0o600)
+    chowned, unreadable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def lacks(path, bits):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & bits != bits
+
+    def probe(snapshot):
+        needed = {path: 4 for path in closed}
+        needed.update({path: 5 for path in [install / "lib64", library, library / "lib-dynload"]})
+        unreadable.append(sorted(str(path.relative_to(install)) for path, bits in needed.items() if lacks(path, bits)))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unreadable) == ((0, []), [[]])
