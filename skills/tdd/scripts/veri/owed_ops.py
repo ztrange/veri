@@ -58,25 +58,33 @@ def _replay_ref(number, ref):
     return _replay(number, "delete %s" % ref, run_records.delete_ref, ref.rsplit("/", 1)[1])
 
 
-def _classify(comment):
-    body = comment.get("body") or ""
+def _owed_line(body):
     line = body.split("\n")[0]
     owed = re.match(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
-    answered = re.match(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
     move = re.match(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$", line)
     branch = re.match(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$", line)
     tag = OWED_TAG.match(line)
+    if tag:
+        return "tag", (tag.group(1), tag.group(2), body.partition("\n")[2])
+    if branch:
+        return "branch", (branch.group(1), branch.group(2))
+    if move:
+        return "move", (move.group(1), move.group(2))
+    if owed:
+        return "owed", owed.group(1)
+    return None, None
+
+
+def _classify(comment):
+    body = comment.get("body") or ""
+    line = body.split("\n")[0]
+    answered = re.match(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
     done_tag = re.match(r"veri-owed-done: tag (\S+) (\S+)$", line)
     done_move = re.match(r"veri-owed-done: (move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$", line)
     bot = (comment.get("user") or {}).get("login") == BOT
-    if tag and not bot and github.trusted_comment(comment):
-        return "tag", (tag.group(1), tag.group(2), body.partition("\n")[2])
-    if branch and not bot and github.trusted_comment(comment):
-        return "branch", (branch.group(1), branch.group(2))
-    if move and not bot and github.trusted_comment(comment):
-        return "move", (move.group(1), move.group(2))
-    if owed and not bot and github.trusted_comment(comment):
-        return "owed", owed.group(1)
+    kind, value = _owed_line(body)
+    if kind and not bot and github.trusted_comment(comment):
+        return kind, value
     if done_tag and (bot or github.trusted_comment(comment)):
         return "done_tag", done_tag.groups()
     if done_move and (bot or github.trusted_comment(comment)):
