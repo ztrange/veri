@@ -226,7 +226,7 @@ def test_linked_worktree_names_the_journal_from_the_common_dirs_config(tmp_path)
 
 def test_origin_slug_names_owner_and_repo_for_a_linked_worktree_of_a_bare_repository(tmp_path):
     import importlib
-    event = importlib.import_module("veri.event")
+    journal_files = importlib.import_module("veri.journal_files")
     bare = tmp_path / "widgets.git"
     admin = bare / "worktrees" / "wt"
     admin.mkdir(parents=True)
@@ -237,7 +237,7 @@ def test_origin_slug_names_owner_and_repo_for_a_linked_worktree_of_a_bare_reposi
     linked.mkdir()
     (linked / ".git").write_text("gitdir: " + str(admin) + "\n")
 
-    assert event.origin_slug(str(linked)) == ("acme", "widgets")
+    assert journal_files.origin_slug(str(linked)) == ("acme", "widgets")
 
 
 def test_scp_form_origin_names_the_same_journal_path_as_its_https_form(tmp_path):
@@ -510,13 +510,11 @@ def test_nothing_in_skills_outside_the_tests_deletes_from_veri_home_or_copies_a_
 
 @pytest.mark.tree_audit("every non-test .py and .sh file under skills/ that names $VERI_HOME")
 def test_only_event_py_outside_the_tests_names_veri_home_so_nothing_else_writes_there():
-    import importlib
-    home = importlib.import_module("veri.event").veri_home.__module__.rpartition(".")[2]
     namers = sorted(
         str(path.relative_to(ROOT)) for path in (ROOT / "skills").rglob("*")
         if path.suffix in (".py", ".sh") and "tests" not in path.relative_to(ROOT).parts
         and ("VERI_HOME" in path.read_text(errors="replace") or "/.veri/" in path.read_text(errors="replace")))
-    assert namers == [f"skills/tdd/scripts/veri/{home}.py"]
+    assert namers == ["skills/tdd/scripts/veri/journal_files.py"]
     assert (ROOT / WRITES_WHERE_EVENT_PY_POINTS).is_file()
 
 
