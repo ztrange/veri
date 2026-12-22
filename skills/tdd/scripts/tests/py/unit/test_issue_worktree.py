@@ -95,7 +95,7 @@ def test_cli_hand_back_leaves_a_marker_in_the_worktrees_tdd_dir_with_the_path_al
     code, out, err = run_cli(issue_worktree, ["2460", "marker"], cwd=tmp_path)
 
     marker = sorted(p.name for p in tdd.iterdir() if p.name != "events.jsonl")
-    assert (code, out, err, len(marker)) == (0, path + "\n", "", 1)
+    assert (code, out, err, marker) == (0, path + "\n", "", ["handed-back"])
 
 
 def test_cli_refuses_an_n_that_is_not_a_positive_whole_number_with_the_usage_line_and_runs_no_git(fake_processes,
