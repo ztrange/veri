@@ -2000,3 +2000,49 @@ def test_5983_a_cloud_root_preflight_whose_snapshot_or_venv_uid_1000_can_search_
         assert re.search(r"\b(0|root)\b", refusals[0].replace(str(unreadable), "").replace("1000", ""))
         assert "worktree-setup.sh" in calls
         assert "detach-command.sh" not in calls
+
+
+def test_5983_a_preflight_outside_a_cloud_root_session_refuses_nothing_for_paths_uid_1000_cannot_reach(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    support = importlib.import_module("veri.preflight_support")
+    wt = tmp_path / "wt"
+    snapshot = tmp_path / "veri-snapshot-0123456789abcdef"
+    venv = tmp_path / "venv"
+    for directory in (wt / ".tdd", snapshot / "scripts", venv):
+        directory.mkdir(parents=True)
+    faked = {wt: (0, 0, 0o755), snapshot: (0, 0, 0o700), venv: (0, 0, 0o700)}
+    by_inode = {(found.st_dev, found.st_ino): faked[path] for path, found in [(p, p.stat()) for p in faked]}
+
+    def owned_as_faked(real):
+        def stat_faked(path, *args, **kwargs):
+            found = real(path, *args, **kwargs)
+            if (found.st_dev, found.st_ino) not in by_inode:
+                return found
+            uid, gid, mode = by_inode[found.st_dev, found.st_ino]
+            return os.stat_result((stat.S_IFMT(found.st_mode) | mode, *found[1:4], uid, gid, *found[6:10]))
+
+        return stat_faked
+
+    monkeypatch.setattr(os, "stat", owned_as_faked(os.stat))
+    monkeypatch.setattr(os, "lstat", owned_as_faked(os.lstat))
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setattr(support, "SCRIPTS", str(snapshot / "scripts"))
+
+    for euid, remote in ((1000, "true"), (0, "false")):
+        monkeypatch.setattr(os, "geteuid", lambda euid=euid: euid)
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+        calls = []
+        answers = {"issue-worktree.sh": str(wt) + "\n", "detect-test-command.sh": "make unit\n",
+                   "baseline-full-tier.sh": "run\n"}
+
+        def run_script(name, *args, calls=calls, answers=answers, **kwargs):
+            calls.append(os.path.basename(name))
+            return 0, answers.get(os.path.basename(name), ""), ""
+
+        monkeypatch.setattr(support, "run_script", run_script)
+
+        _, _, err = run_cli(preflight, ["12", "my-slug"])
+
+        assert [line for line in err.splitlines() if "setup-failed" in line] == [], (euid, remote)
+        assert "detach-command.sh" in calls, (euid, remote)
