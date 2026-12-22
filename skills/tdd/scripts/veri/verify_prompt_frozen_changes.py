@@ -45,11 +45,7 @@ def section(step, phase):
     for _, _, held in earlier_records(lines, step):
         records = [r for r in map(frozen_record.body_record, held) if r]
         for name, case, digest in records:
-            try:
-                with open(name, encoding="utf-8", errors="replace") as handle:
-                    text = handle.read()
-            except OSError:
-                text = ""
+            text = case_identity._tree_text(name)
             now = [b for c, b in case_reader.cut_cases(text) if c == case]
             frozen = _frozen(name, case, digest)
             if frozen is None:
