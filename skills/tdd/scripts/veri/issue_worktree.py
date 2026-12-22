@@ -25,6 +25,7 @@ from pid_file import ancestors, live_conductor
 
 USAGE = "usage: issue-worktree.sh [--take-over] <n> <slug> | --remove <n>"
 PREFIX = "issue-worktree: "
+HEADS = "refs/heads/"
 
 
 class UnknownDefaultBranch(Exception):
@@ -49,7 +50,7 @@ def checkout_holder(registry, branch):
         key, _, value = line.partition(" ")
         if key == "worktree":
             seen = value
-        elif key == "branch" and value == "refs/heads/" + branch:
+        elif key == "branch" and value == HEADS + branch:
             return seen
     return ""
 
@@ -80,19 +81,19 @@ def origin_default_branch():
 def local_default_branch():
     """The default branch of a clone with no origin; UnknownDefaultBranch when it cannot be told."""
     name = default_branch(remote=False) or next(
-        (name for name in ("main", "master") if ref_exists("refs/heads/" + name)), "")
+        (name for name in ("main", "master") if ref_exists(HEADS + name)), "")
     if not name:
         raise UnknownDefaultBranch("cannot determine the default branch (no origin/HEAD, no local main or master)")
     return name
 
 
 def remote_issue_branch(issue):
-    answer = git("ls-remote", "--heads", "origin", "refs/heads/%s-*" % issue,
+    answer = git("ls-remote", "--heads", "origin", HEADS + "%s-*" % issue,
                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     if answer.returncode != 0:
         return None
     for line in answer.stdout.split("\n"):
-        name = line.partition("\trefs/heads/")[2]
+        name = line.partition("\t" + HEADS)[2]
         if name:
             return name
     return ""
@@ -274,10 +275,10 @@ def resume_from_origin(path, branch):
 
 def add_taken_over(path, branch):
     remote_ref = "refs/remotes/origin/" + branch
-    if not ref_exists("refs/heads/" + branch):
+    if not ref_exists(HEADS + branch):
         return resume_from_origin(path, branch)
     local, remote = (git("rev-parse", "--verify", "-q", ref, stdout=subprocess.PIPE, text=True).stdout.strip()
-                     for ref in ("refs/heads/" + branch, remote_ref))
+                     for ref in (HEADS + branch, remote_ref))
     if local != remote:
         return entry.refuse("the local branch %s is at %s but origin's is at %s — run git branch -f %s origin/%s to"
                             " take origin's run, or push the local branch first to keep it, then run again"
@@ -290,17 +291,17 @@ def take_over_cut(path, branch):
     cut the worktree on a local branch from origin's tip as just fetched; a local branch of that name is used only when
     it is at that same tip. Every network call is bounded by VERI_GIT_NETWORK_TIMEOUT."""
     issue = issue_of(branch)
-    listed = git_module.network("ls-remote", "--heads", "origin", "refs/heads/tdd/%s-*" % issue)
+    listed = git_module.network("ls-remote", "--heads", "origin", HEADS + "tdd/%s-*" % issue)
     if listed.returncode != 0:
         return entry.refuse("git ls-remote origin got no answer (%s) — cannot tell which branch to take over"
                             % " ".join((listed.stderr or "").split()), prefix=PREFIX)
-    names = sorted(line.partition("\trefs/heads/")[2] for line in listed.stdout.splitlines() if "\trefs/heads/" in line)
+    names = sorted(line.partition("\t" + HEADS)[2] for line in listed.stdout.splitlines() if "\t" + HEADS in line)
     if branch not in names:
         if len(names) != 1:
             return entry.refuse("origin holds %s — nothing to take over as %s"
                                 % (", ".join(names) or "no tdd/%s-* branch" % issue, branch), prefix=PREFIX)
         branch = names[0]
-    fetched = git_module.network("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch))
+    fetched = git_module.network("fetch", "-q", "origin", "+" + HEADS + "%s:refs/remotes/origin/%s" % (branch, branch))
     if fetched.returncode != 0:
         return entry.refuse("git fetch origin %s got no answer (%s) — refusing to take over a run from a stale "
                             "origin/%s"
@@ -310,7 +311,7 @@ def take_over_cut(path, branch):
 
 def created_meanwhile(stack):
     """True when origin now holds refs/heads/<stack>: a push of it was refused because another machine created it."""
-    listed = git_module.network("ls-remote", "--heads", "origin", "refs/heads/" + stack)
+    listed = git_module.network("ls-remote", "--heads", "origin", HEADS + stack)
     return listed.returncode == 0 and bool(listed.stdout.strip())
 
 
@@ -318,13 +319,13 @@ def create_stack_branch(stack):
     """None once origin holds <stack>, created at origin's default branch, else the refusal's code."""
     default = origin_default_branch()
     fetched = git_module.network("fetch", "-q", "origin",
-                                 "+refs/heads/%s:refs/remotes/origin/%s" % (default, default))
+                                 "+" + HEADS + "%s:refs/remotes/origin/%s" % (default, default))
     if fetched.returncode != 0:
         return entry.refuse("git fetch origin %s got no answer (%s) — refusing to create the stack branch %s from a"
                             " stale origin/%s"
                             % (default, " ".join((fetched.stderr or "").split()), stack, default),
                             prefix=PREFIX)
-    pushed = git_module.network("push", "origin", "refs/remotes/origin/%s:refs/heads/%s" % (default, stack))
+    pushed = git_module.network("push", "origin", "refs/remotes/origin/%s:%s%s" % (default, HEADS, stack))
     if pushed.returncode != 0 and not created_meanwhile(stack):
         return entry.refuse("pushing the stack branch %s to origin at origin/%s was refused or got no answer (%s)"
                             " — no branch and no worktree made"
@@ -342,13 +343,13 @@ def add_and_record(path, branch, start, base):
 def stack_cut(path, branch, stack):
     """Cut <branch> at <path> from origin/<stack> as just fetched. Every network call is bounded by
     VERI_GIT_NETWORK_TIMEOUT."""
-    listed = git_module.network("ls-remote", "--heads", "origin", "refs/heads/" + stack)
+    listed = git_module.network("ls-remote", "--heads", "origin", HEADS + stack)
     if listed.returncode != 0:
         return entry.refuse("git ls-remote origin %s got no answer (%s) — cannot tell whether the stack branch exists"
                             % (stack, " ".join((listed.stderr or "").split())), prefix=PREFIX)
     if not listed.stdout.strip() and (refused := create_stack_branch(stack)) is not None:
         return refused
-    fetched = git_module.network("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (stack, stack))
+    fetched = git_module.network("fetch", "-q", "origin", "+" + HEADS + "%s:refs/remotes/origin/%s" % (stack, stack))
     if fetched.returncode != 0:
         return entry.refuse("git fetch origin %s got no answer (%s) — refusing to cut %s from a stale origin/%s"
                             % (stack, " ".join((fetched.stderr or "").split()), branch, stack), prefix=PREFIX)
@@ -364,7 +365,7 @@ def stack_cut(path, branch, stack):
 def local_stack_cut(path, branch, stack):
     """Cut <branch> at <path> from the local <stack> branch, asking origin nothing: `.tdd/github-outage` names Git
     Operations and neither Issues nor API Requests, so a fetch or ls-remote of origin would get no answer."""
-    read = git_module.git("rev-parse", "--verify", "--quiet", "refs/heads/%s^{commit}" % stack,
+    read = git_module.git("rev-parse", "--verify", "--quiet", HEADS + "%s^{commit}" % stack,
                           capture_output=True, text=True)
     base_sha = read.stdout.strip() if read.returncode == 0 else ""
     if not base_sha:
@@ -389,7 +390,7 @@ def record_base(path, issue, stack, base_sha):
 def resumable(branch):
     """(<(resume_local or resume_from_origin, the branch) to resume, or None>, <the issue's branch names>,
     <whether this clone tracks origin's <branch>>)."""
-    if ref_exists("refs/heads/" + branch):
+    if ref_exists(HEADS + branch):
         return (resume_local, branch), [], False
     on_origin = ref_exists("refs/remotes/origin/" + branch)
     if on_origin and took_by_this_lane(issue_of(branch)):
