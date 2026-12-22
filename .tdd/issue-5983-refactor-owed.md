@@ -95,3 +95,4 @@ not-done | out-of-bounds | Large Module: Extract Class — `run_conductor.py` is
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_cloud_safe_directory_process.py`, the new launcher-check case repeats the earlier case's `git init` / `commit` / `worktree add` loop; one helper taking `main_tree` and the worktree path would serve both
 taken | Long Function: Extract Function — take the run-temp setup and environment building out of `launch` in `skills/tdd/scripts/veri/run_conductor.py`
 applied | 7d4d9d3fceaa2bce0b6812848ee4578a00501e91 | Long Function: Extract Function — take the run-temp setup and environment building out of `launch` in `skills/tdd/scripts/veri/run_conductor.py`	refactor: Extract Function: take make_run_tmp and run_environment out of launch (#5983)
+taken | Long Function: Extract Function — take the cloud-root argv and environment changes out of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`
