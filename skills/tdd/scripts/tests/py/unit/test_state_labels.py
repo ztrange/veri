@@ -159,6 +159,23 @@ def test_park_issue_takes_the_bailed_label_off_the_issue_it_parks(run_cli, fake_
     assert (result[0], DELETE_BAILED in calls) == (0, True)
 
 
+def test_6015_the_park_case_leaves_the_events_file_of_the_checkout_it_runs_from_as_it_found_it(run_cli, fake_processes, monkeypatch, tmp_path):
+    common, checkout, outside = tmp_path / "main" / ".git", tmp_path / "checkout", tmp_path / "outside"
+    admin = common / "worktrees" / "checkout"
+    for directory in (admin, checkout / ".tdd", outside):
+        directory.mkdir(parents=True)
+    (common / "config").write_text('[remote "origin"]\n\turl = https://github.com/owner/repo.git\n')
+    (admin / "commondir").write_text("../..\n")
+    (checkout / ".git").write_text("gitdir: %s\n" % admin)
+    journal = checkout / ".tdd" / "events.jsonl"
+    journal.write_text('{"event": "seeded"}\n')
+    monkeypatch.chdir(checkout)
+
+    test_park_issue_takes_the_bailed_label_off_the_issue_it_parks(run_cli, fake_processes, outside)
+
+    assert journal.read_text() == '{"event": "seeded"}\n'
+
+
 def test_issue_4081_park_issue_in_a_repository_with_no_parked_label_exits_2_creates_no_label_and_posts_no_comment(run_cli, fake_processes, tmp_path):
     park_issue = importlib.import_module("veri.park_issue")
     missing = (1, "", "gh: Not Found (HTTP 404)\n")
