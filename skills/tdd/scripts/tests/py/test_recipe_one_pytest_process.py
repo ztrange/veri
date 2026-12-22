@@ -497,3 +497,35 @@ def test_4311_make_unit_with_no_worker_count_takes_the_two_free_workers_and_regi
         (0, ["workers 2 registered ['2'] lock held False"]),
         (0, ["workers 3 registered [] lock held False"]),
     ], [output for _, _, output in noted]
+
+
+COMMAND_SCOPE_CASE = '''import os
+import subprocess
+
+import pytest
+
+
+@pytest.mark.process("git reading its configuration")
+def test_git_settings():
+    listed = subprocess.run(["git", "config", "--list", "--show-scope"], capture_output=True, text=True, check=True)
+    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
+        log.write("".join(line + "\\n" for line in listed.stdout.splitlines() if line.startswith("command\\t")))
+'''
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree whose case asks a real git for the settings its environment carries")
+def test_6051_under_make_test_git_sees_the_four_offline_settings_and_no_other_setting_inherited_in_git_config_variables(tmp_path):
+    tree, log = planted_tree(tmp_path, small=COMMAND_SCOPE_CASE), tmp_path / "ran.log"
+    inherited = [("url.https://planted.invalid/.insteadOf", "planted:"), ("http.proxy", "http://planted.invalid:8080"),
+                 ("protocol.allow", "always"), ("protocol.file.allow", "never"), ("maintenance.auto", "true"),
+                 ("url.https://planted.invalid/.pushInsteadOf", "planted-push:")]
+    env = {"GIT_CONFIG_COUNT": str(len(inherited))}
+    for index, (key, value) in enumerate(inherited):
+        env.update({"GIT_CONFIG_KEY_%d" % index: key, "GIT_CONFIG_VALUE_%d" % index: value})
+
+    code, ran, output = make(tree, log, "test", **env)
+
+    assert (code, [line for line in ran if line.startswith("command\t")]) == (0, [
+        "command\thttp.proxy=http://127.0.0.1:1", "command\tmaintenance.auto=false",
+        "command\tprotocol.allow=never", "command\tprotocol.file.allow=always"]), output
