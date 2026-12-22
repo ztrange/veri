@@ -1344,3 +1344,19 @@ def test_5989_test_only_without_full_exits_1_naming_a_red_suite_that_is_no_test_
 
     assert code == 1
     assert "make check (nilaway)" in err
+
+
+def test_5989_test_only_with_full_exits_0_when_full_passes_on_a_test_only_diff_though_alone_would_fail(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": lambda line, **kwargs: (0 if "make check test" in line else 1, "", ""),
+    })
+
+    code, _, err = run_cli(
+        module, ["test-only", "abc1234", 'go test "$1"', "make check (nilaway)", "--full", "make check test"],
+        cwd=tmp_path)
+
+    assert code == 0, err
