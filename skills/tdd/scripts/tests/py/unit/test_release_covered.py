@@ -450,3 +450,35 @@ def test_6011_a_deletion_criterion_already_there_for_the_same_files_in_a_crlf_bo
     code, out, err = run_cli(module, ["77"])
 
     assert (code, out, edits) == (0, "released #60\n", []), err
+
+
+def test_6011_in_a_crlf_body_the_runs_of_the_added_test_files_go_before_the_cr_ending_the_test_command_line(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="Extract.\r\n\r\nTest command: make unit\r\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    added = ["tests/characterization/a.test.ts", "tests/characterization/b.test.ts"]
+    files = [{"filename": name, "status": "added"} for name in added]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit",
+                        lambda number, body_file: edits.append(open(body_file, newline="").read()))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    [body] = edits
+    before, marker, line = body.partition("Test command: ")
+    assert (code, line.count("\r"), line[-2:]) == (0, 1, "\r\n"), err
+    assert (before, marker) == ("Extract.\r\n\r\n", "Test command: ")
+    assert line.startswith("make unit && ") and all(name in line for name in added)
