@@ -29,6 +29,7 @@ TEST_ONLY_MARK = "- " + TEST_ONLY_PREFIX
 OUT_OF_SCOPE_MARK = "- " + OUT_OF_SCOPE_PREFIX
 APPLIED_MARK = "applied | "
 NOT_DONE_MARK = "not-done | "
+TAKEN_MARK = "taken | "
 SUBJECT_SEP = "\t"
 NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "out-of-bounds", "testability", "transform-rejected",
                     "uncovered")
@@ -153,7 +154,7 @@ def render(file):
     skipped = not_done_records(lines)
     skipped_transforms = {t for _, _, t in skipped}
     for line in lines:
-        if line.startswith(NOT_DONE_MARK):
+        if line.startswith((NOT_DONE_MARK, TAKEN_MARK)):
             continue
         if line.startswith(APPLIED_MARK) or (
                 line.startswith("- ") and (line[2:] in done or line[2:] in skipped_transforms)):
