@@ -1,7 +1,9 @@
 """build-verify-prompt.sh's diff of the earlier frozen cases the uncommitted tree changes."""
 import difflib
+import re
 
 import case_history
+import case_identity
 import case_reader
 import frozen_record
 import run_dir
@@ -11,12 +13,21 @@ from tests_frozen_rerecord import earlier_records
 HEADING = "### Earlier frozen cases this step changed"
 
 
-def _frozen_body(name, case, digest):
-    for rev in ["HEAD", *case_history.revisions(name)]:
-        body = case_history.cases_at(rev, name).get(case)
+def _frozen(name, case, digest):
+    for rev in reversed(case_history.revisions(name)):
+        text = case_history.text_at(rev, name, quiet=True)
+        body = dict(case_reader.cut_cases(text)).get(case)
         if body is not None and frozen_record.body_digest(body) == digest:
-            return body
+            return body, text
     return None
+
+
+def _used(text, body):
+    return case_identity.helpers_in(text, body + "(".join(["", *re.findall(r"\w+", body), ""]))
+
+
+def _diff(old, new, name):
+    return list(difflib.unified_diff(old.splitlines(), new.splitlines(), "frozen/" + name, name, lineterm=""))
 
 
 def section(step, phase):
@@ -35,17 +46,20 @@ def section(step, phase):
         for name, case, digest in records:
             try:
                 with open(name, encoding="utf-8", errors="replace") as handle:
-                    now = [b for c, b in case_reader.cut_cases(handle.read()) if c == case]
+                    text = handle.read()
             except OSError:
                 continue
-            if not now or any(frozen_record.body_digest(b) == digest for b in now):
-                continue
-            frozen = _frozen_body(name, case, digest)
+            now = [b for c, b in case_reader.cut_cases(text) if c == case]
+            frozen = _frozen(name, case, digest) if now else None
             if frozen is None:
                 continue
+            old_body, old_text = frozen
+            body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
+            diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
+            if not diff:
+                continue
             shown.append("%s\t%s\t%s" % (name, case, digest))
-            parts.append("#### %s (%s)\n\n```diff\n%s\n```" % (case, name, "\n".join(difflib.unified_diff(
-                frozen.splitlines(), now[0].splitlines(), "frozen/" + name, name, lineterm=""))))
+            parts.append("#### %s (%s)\n\n```diff\n%s\n```" % (case, name, "\n".join(diff)))
     if not parts:
         return b""
     with open(".tdd/verify-%s-frozen-shown" % phase, "w", encoding="utf-8") as handle:
