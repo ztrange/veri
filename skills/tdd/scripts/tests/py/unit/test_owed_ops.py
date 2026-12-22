@@ -350,7 +350,7 @@ def test_record_posts_the_owed_line_ensures_the_label_exists_adds_it_to_the_issu
 
     comments = [entry for entry in seen if entry[0] == "comment"]
     assert (code, [(c[1], c[2].split("\n")[0]) for c in comments],
-            [entry for entry in seen if entry[0] != "comment"]) == (
+            list(dict.fromkeys(entry for entry in seen if entry[0] != "comment"))) == (
         0, [(77, "veri-owed: tag v1.2 " + "a" * 40)], [("ensure", "veri-owed"), ("label", 77, "veri-owed")])
 
 

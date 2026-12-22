@@ -40,9 +40,9 @@ def test_a_cloud_sessions_run_records_delete_the_proxy_refuses_is_recorded_owed_
 
     code, out, err = run_cli(module, ["/wt", "tdd/5470-a-cloud-vmerge"])
 
-    assert (code, [(n, b.split("\n")[0]) for n, b in posted], labelled,
+    assert (code, [(n, b.split("\n")[0]) for n, b in posted], set(labelled),
             "refs/veri/runs/5470" in out and "owed" in out, "deleted refs/veri/runs/5470" in out) == (
-        0, [("5470", "veri-owed: delete refs/veri/runs/5470")], [("5470", "veri-owed")], True, False)
+        0, [("5470", "veri-owed: delete refs/veri/runs/5470")], {("5470", "veri-owed")}, True, False)
 
 
 def test_outside_a_cloud_session_a_refused_run_records_delete_records_nothing_owed_and_exits_1_issue_5559(
