@@ -552,7 +552,9 @@ def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempt
                               "VERI_HEARTBEAT": "600", "CLAUDE_BIN": str(stub), "VERI_ISSUE": "5355", "VERI_STEP": "1",
                               "PYTHONDONTWRITEBYTECODE": "1", "VERI_AWAKE_CLOCK": str(clock)})
 
-    assert [p.read_text() for p in sorted(inputs.iterdir())] == ["write the failing test"] * 2, ran.stderr
+    assert (ran.returncode, [p.read_text() for p in sorted(inputs.iterdir())],
+            (work / ".tdd" / "develop-red.exit").read_text().strip()) == (
+        0, ["write the failing test"] * 2, "0"), ran.stderr
 
 
 @pytest.mark.process("supervise.sh runs run-leaf.sh over a CLAUDE_BIN stub that records its input and exits")
