@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import namedtuple
 
 import add_ledger_step
 import detect_test_command
@@ -20,6 +21,7 @@ ASSERT_RE = re.compile(r"-\s*assert\b")
 CASE_RE = re.compile(r"([-+])\s*def (test\w*)")
 SHA_RE = re.compile(r"[0-9a-f]{7,40}")
 UNIT_RE = re.compile(r"`([^`#]*\.md#[^`]*)`")
+Repair = namedtuple("Repair", "alone_cmd named full_cmd no_case")
 
 USAGE = (
     "usage: suite-red-resume.sh check <ledger-file> <branch-red-file> <default-red-file>\n"
@@ -205,7 +207,8 @@ def outside_tests(paths, complaint):
     return found
 
 
-def test_only(base, alone_cmd, named, full_cmd, no_case):
+def test_only(base, repair):
+    alone_cmd, named, full_cmd, no_case = repair
     try:
         diff = git_lines("diff", base)
         touched = git_lines("diff", "--name-only", base) + git_lines("ls-files", "--others", "--exclude-standard")
@@ -329,7 +332,7 @@ def test_only_argv(argv):
     if no_case and not full_cmd:
         complain("the red names no failing case: pass --full <full-cmd> to judge it")
         return 1
-    return test_only(argv[1], argv[2], named, full_cmd, no_case)
+    return test_only(argv[1], Repair(argv[2], named, full_cmd, no_case))
 
 
 def main(argv):
