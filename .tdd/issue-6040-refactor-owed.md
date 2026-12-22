@@ -19,3 +19,4 @@ applied | e93f21c6a4e07f64058e2e8e8f6ae9ab5dcb31cc | Long Parameter List: Introd
 taken | Long Function: Extract Function — `_tag` is over 30 lines; move the push and refusal handling into its own function
 applied | f5558e5ccb640da9888c7d2541f301f907a2fe1c | Long Function: Extract Function — `_tag` is over 30 lines; move the push and refusal handling into its own function	chore: record the structural pass's taken candidate (#6040)
 taken | Long Function: Extract Function — `cleanup` is over 30 lines; move the tag cut with its exception handling, and the `merged` record, into helpers
+applied | 93e88d83eb10a1e235e9f25bcf1e05505e8270dc | Long Function: Extract Function — `cleanup` is over 30 lines; move the tag cut with its exception handling, and the `merged` record, into helpers	chore: record the structural pass's taken candidate (#6040)
