@@ -13,15 +13,16 @@ import tunables
 from tests_frozen_rerecord import earlier_records
 
 _Frozen = collections.namedtuple("_Frozen", "rev body text")
+_Record = collections.namedtuple("_Record", "name case digest")
 _Definition = collections.namedtuple("_Definition", "names source implicit setup")
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
-def _frozen(name, case, digest):
-    for rev in reversed(case_history.revisions(name)):
-        text = case_history.text_at(rev, name, quiet=True)
-        body = dict(case_reader.cut_cases(text)).get(case)
-        if body is not None and frozen_record.body_digest(body) == digest:
+def _frozen(record):
+    for rev in reversed(case_history.revisions(record.name)):
+        text = case_history.text_at(rev, record.name, quiet=True)
+        body = dict(case_reader.cut_cases(text)).get(record.case)
+        if body is not None and frozen_record.body_digest(body) == record.digest:
             return _Frozen(rev, body, text)
     return None
 
@@ -145,10 +146,11 @@ def _case_diff(frozen, body, text, name):
     return diff
 
 
-def _record_diff(name, case, digest):
+def _record_diff(record):
+    name, case, digest = record
     text = case_identity._tree_text(name)
     now = [b for c, b in case_reader.cut_cases(text) if c == case]
-    frozen = _frozen(name, case, digest)
+    frozen = _frozen(record)
     if frozen is None:
         return None
     title = "%s (%s)" % (case, name)
@@ -178,7 +180,7 @@ def section(step, phase):
     for _, _, held in earlier_records(lines, step):
         records = [r for r in map(frozen_record.body_record, held) if r]
         for name, case, digest in records:
-            changed = _record_diff(name, case, digest)
+            changed = _record_diff(_Record(name, case, digest))
             if changed is None:
                 continue
             title, digest, diff = changed
