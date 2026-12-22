@@ -66,6 +66,7 @@ def revise(monkeypatch, run_cli, tmp_path):
     the run's worktree at .tdd/wt/12; returns (code, stdout, stderr, fake)."""
     fused = importlib.import_module("veri.fused")
     module = importlib.import_module("veri.revise")
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
 
