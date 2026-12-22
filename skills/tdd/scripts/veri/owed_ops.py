@@ -18,10 +18,11 @@ USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message
 LABEL = "veri-owed"
 REMOTE = "origin"
 BOT = "github-actions[bot]"
+OWED = "veri-owed: "
 DONE = "veri-owed-done: "
 TAG = "tag"
 DONE_TAG = "done_tag"
-OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
+OWED_TAG = re.compile(OWED + r"tag (\S+) (\S+)$")
 
 
 def _replay_tag(name, sha, message):
@@ -64,9 +65,9 @@ def _replay_ref(number, ref):
 
 def _owed_line(body):
     line = body.split("\n")[0]
-    owed = re.match(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
-    move = re.match(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$", line)
-    branch = re.match(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$", line)
+    owed = re.match(OWED + r"delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
+    move = re.match(OWED + r"(move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$", line)
+    branch = re.match(OWED + r"(delete refs/heads/veri-runs/(\d+))$", line)
     tag = OWED_TAG.match(line)
     if tag:
         return TAG, (tag.group(1), tag.group(2), body.partition("\n")[2])
@@ -149,7 +150,7 @@ def _held(issue, operation):
     for comment in github.issue_comments(issue):
         line = (comment.get("body") or "").split("\n")[0]
         bot = (comment.get("user") or {}).get("login") == BOT
-        if line == "veri-owed: %s" % operation and not bot and github.trusted_comment(comment):
+        if line == OWED + operation and not bot and github.trusted_comment(comment):
             held = True
         elif line == DONE + operation and (bot or github.trusted_comment(comment)):
             held = False
@@ -199,7 +200,7 @@ def record(issue, operation, message=""):
         _keep_owed_tag(issue, operation)
         with contextlib.suppress(github.NoAnswer):
             _label(issue)
-        github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
+        github.gh_comment_post(issue, github.published(OWED + "%s\n%s" % (operation, message)))
     try:
         _label(issue)
     except github.NoAnswer:
