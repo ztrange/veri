@@ -1341,19 +1341,25 @@ def test_a_guard_refusal_removes_a_new_file_the_author_created_and_the_guard_nam
 
 
 def test_a_guard_refusal_leaves_a_pre_existing_untracked_symlink_the_guard_names_and_still_removes_a_new_file_2281(tmp_path, skill_edit, run_cli):
+    authored = []
+
+    def author(*a):
+        (tmp_path / "stray.py").write_text("NEW = 1\n")
+        authored.append((tmp_path / "stray.py").exists())
+        return 0
+
     def guard(unit, base, pins):
-        return ["link", "stray.py"]
+        return ["link", "stray.py"] if authored else []
 
     skill_edit_step = skill_edit(unit="The widget is blue.\n", listing=HUMS_LISTING,
-                                 grade=(1, "A1: FAIL - silent\n"),
-                                 author=lambda *a: (tmp_path / "stray.py").write_text("NEW = 1\n") and 0,
-                                 guard=guard).step
+                                 grade=(1, "A1: FAIL - silent\n"), author=author, guard=guard).step
     (tmp_path / "target").mkdir()
     (tmp_path / "link").symlink_to("target", target_is_directory=True)
 
     run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
 
-    assert ((tmp_path / "link").is_symlink(), (tmp_path / "stray.py").exists()) == (True, False)
+    left = (authored, (tmp_path / "link").is_symlink(), (tmp_path / "stray.py").exists())
+    assert left == ([True], True, False)
 
 
 def test_a_pass_on_the_unchanged_text_of_a_unit_with_a_recorded_reject_signs_nothing_in_graded_without_an_author_changing_it_2121(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
