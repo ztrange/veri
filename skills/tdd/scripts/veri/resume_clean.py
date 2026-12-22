@@ -10,9 +10,6 @@ import entry
 import git
 from ledger import OPEN_STEP, PENDING_MARK, TICKED_STEP
 
-PATHSPEC = ["--", ".", ":!.tdd"]
-
-
 TICK = TICKED_STEP + " "
 
 
@@ -93,7 +90,8 @@ def clean():
     if done.returncode:
         raise git.GitFailed(diff, done.returncode, "")
     appends = done.stdout
-    stray = git.out("status", "--porcelain", "-uall", *PATHSPEC)
+    pathspec = ["--", ".", ":!.tdd"]
+    stray = git.out("status", "--porcelain", "-uall", *pathspec)
     stray += "\n" if stray else ""
     try:
         git.out("reset", "--hard", "HEAD")
