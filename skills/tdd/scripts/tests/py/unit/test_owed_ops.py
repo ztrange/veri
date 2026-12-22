@@ -1304,3 +1304,21 @@ def test_prune_whose_fetch_of_the_session_refs_fails_exits_2_with_one_stderr_lin
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, out, pushes, len(err.splitlines())) == (2, "", [], 1)
+
+
+def test_drain_leaves_the_label_on_an_issue_given_an_owed_line_while_the_label_is_being_removed_6013(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    comments, labels = ["veri-owed: delete refs/veri/runs/77\n"], {"veri-owed"}
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, comments)
+
+    def removed(number, label):
+        comments.append("veri-owed: tag v0.1926 %s\n" % ("a" * 40))
+        labels.discard(label)
+
+    monkeypatch.setattr(module.github, "gh_issue_remove_label", removed)
+    monkeypatch.setattr(module.github, "gh_issue_add_label", lambda number, label: labels.add(label))
+    monkeypatch.setattr(module.github, "gh_label_ensure", lambda label: None)
+
+    run_cli(module, ["drain"])
+
+    assert labels == {"veri-owed"}
