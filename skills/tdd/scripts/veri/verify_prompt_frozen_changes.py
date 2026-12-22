@@ -30,6 +30,12 @@ def _diff(old, new, name):
     return list(difflib.unified_diff(old.splitlines(), new.splitlines(), "frozen/" + name, name, lineterm=""))
 
 
+def _imported(text):
+    found = re.findall(r"(?:from\s+\.*([\w.]*)\s+)?\bimport\s+(\((?:#.*|[^)])*\)|(?:.*\\\n)*.*)", text)
+    return dict.fromkeys(m for module, names in found for name in re.findall(r"\w+(?:\.\w+)*", names)
+                         for m in (module, name, (module + "." + name).lstrip(".")))
+
+
 def section(step, phase):
     lines = []
     shown = []
@@ -55,9 +61,7 @@ def section(step, phase):
                 body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
                 diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
                 folders = name.split("/")[:-1]
-                imported = re.findall(r"from \.?(\w+(?:\.\w+)*) import", text)
-                imported += re.findall(r"import (\w+(?:\.\w+)*)", text)
-                helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in imported)]
+                helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in _imported(text))]
                 old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
                 for depth in range(len(folders), -1, -1):
                     for helper in helpers:
