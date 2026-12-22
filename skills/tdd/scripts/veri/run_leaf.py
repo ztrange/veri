@@ -246,6 +246,7 @@ def effective_timeout():
 
 def complain(name, error):
     print(f"run-leaf.sh: {name}: {error.strerror}", file=sys.stderr)
+    return 2
 
 
 def main(argv):
@@ -257,8 +258,7 @@ def main(argv):
     try:
         prompt = read_prompt(argv[0])
     except OSError as error:
-        complain(argv[0], error)
-        return 2
+        return complain(argv[0], error)
     if not prompt:
         print(f"run-leaf.sh: {argv[0]}: the prompt is empty", file=sys.stderr)
         return 2
@@ -292,13 +292,11 @@ def main(argv):
                     try:
                         shutil.copyfile(bundle, ca_path)
                     except OSError as error:
-                        complain(bundle, error)
-                        return 2
+                        return complain(bundle, error)
                     os.chmod(ca_path, 0o644)
                     environ = {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
         except OSError as error:
-            complain(git_path, error)
-            return 2
+            return complain(git_path, error)
         binary = tunables.claude_bin()
         model = tunables.read("VERI_LEAF_MODEL")
         shell = shutil.which("bash")
@@ -333,8 +331,7 @@ def main(argv):
                                     stdout=subprocess.PIPE, env=env,
                                     restore_signals=False)
         except OSError as error:
-            complain(command[0], error)
-            status = 2
+            status = complain(command[0], error)
         else:
             with leaf:
                 feed = getattr(leaf, "stdin", None)
@@ -355,8 +352,7 @@ def main(argv):
             with open(stream_path, "rb") as f:
                 stream = f.read()
         except OSError as error:
-            complain(stream_path, error)
-            return 2
+            return complain(stream_path, error)
     finally:
         os.close(stream_fd)
         for path in temporaries:
