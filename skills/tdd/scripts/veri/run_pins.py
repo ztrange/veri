@@ -6,7 +6,7 @@ already read, so they never change. (The hard-timeout pin is owned by leaf_timeo
 
     issue-<n>-skip-verify         the VERI_SKIP_VERIFY list the run was launched with
     issue-<n>-conductor-model     the model the conductor was launched on
-    issue-<n>-launch-env          the VERI_* settings a restarted conductor is relaunched with
+    issue-<n>-launch-env          only the VERI_* names veri reads, no credential-shaped name, mode 0600
     issue-<n>-baseline-full-tier  the VERI_BASELINE_FULL_TIER mode the run was launched with
     issue-<n>-snapshot-digest     the digest of the skill snapshot the launch extracted (pinned_scripts.snapshot_digest)
     issue-<n>-branch-base         the run's branch base sha, in the main working tree, written by preflight at the cut
