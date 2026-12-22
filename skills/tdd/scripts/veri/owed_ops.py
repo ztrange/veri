@@ -19,6 +19,7 @@ LABEL = "veri-owed"
 REMOTE = "origin"
 BOT = "github-actions[bot]"
 DONE = "veri-owed-done: "
+TAG = "tag"
 DONE_TAG = "done_tag"
 OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
 
@@ -68,7 +69,7 @@ def _owed_line(body):
     branch = re.match(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$", line)
     tag = OWED_TAG.match(line)
     if tag:
-        return "tag", (tag.group(1), tag.group(2), body.partition("\n")[2])
+        return TAG, (tag.group(1), tag.group(2), body.partition("\n")[2])
     if branch:
         return "branch", (branch.group(1), branch.group(2))
     if move:
@@ -101,7 +102,7 @@ def _unanswered(number):
     pending, moves, deletes, tags = [], [], [], []
     for comment in github.issue_comments(number):
         kind, value = _classify(comment)
-        if kind == "tag":
+        if kind == TAG:
             tags.append(value)
         elif kind == "branch":
             deletes.append(value)
@@ -166,7 +167,7 @@ def _owed_tags_file(start=None):
 
 def _tag_answered(issue, tag):
     kinds = [kind for kind, value in map(_classify, github.issue_comments(issue))
-             if kind in ("tag", DONE_TAG) and value[:2] == tag]
+             if kind in (TAG, DONE_TAG) and value[:2] == tag]
     return kinds[-1:] == [DONE_TAG]
 
 
@@ -183,7 +184,7 @@ def kept_tags(start):
 
 def _keep_owed_tag(issue, operation):
     kind, _, tag = operation.partition(" ")
-    if kind == "tag":
+    if kind == TAG:
         path = _owed_tags_file()
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a") as handle:
