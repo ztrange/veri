@@ -1040,3 +1040,35 @@ def test_a_row_another_unit_holds_with_the_same_requirement_and_a_different_why_
 
     assert (code, err) == (
         2, "Requirement row ID new to the unit but already held by another section: RF1 (section: a.md)\n"), (code, out, err)
+
+
+def test_a_held_row_listed_as_dropped_beside_a_new_row_puts_neither_it_nor_the_row_it_drops_to_the_grader_5973(tmp_path, run_cli, monkeypatch):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    leaf = importlib.import_module("veri.leaf")
+    prompts = []
+
+    def launch(name, prompt, *args, env=None):
+        with open(prompt, encoding="utf-8") as f:
+            prompts.append(f.read())
+        os.makedirs(".tdd", exist_ok=True)
+        with open(os.path.join(".tdd", name + ".log"), "w", encoding="utf-8") as log:
+            log.write(NO_CONTRADICTION)
+        return subprocess.CompletedProcess([name, prompt, *args], 0)
+
+    monkeypatch.setattr(leaf, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| F7 | The widget is blue. | because |\n"
+        "| F8 | The widget is round. | shape |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text(
+        "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| F7 | (dropped) | obsolete |\n"
+        "| F9 | The widget is shiny. | gloss |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    held_and_new = ("(dropped)", "The widget is blue.", "The widget is round.", "The widget is shiny.")
+    assert [tuple(text in p for text in held_and_new) for p in prompts] == [(False, False, True, True)], (code, out, err)
