@@ -46,11 +46,17 @@ def refusal(value):
     return None
 
 
+def located(value):
+    """The three `|`-fields of a FINDING: value whose middle field holds a `::`; None otherwise."""
+    fields = value.split("|", 2)
+    return fields if len(fields) == 3 and "::" in fields[1] else None
+
+
 def resolved(value):
     """The FINDING: value with a package-relative file that is not a file as given replaced by the one line of
     .tdd/test-quality-files that is it or ends in /<it> (#4624); the value unchanged otherwise."""
-    fields = value.split("|", 2)
-    if len(fields) < 3 or "::" not in fields[1]:
+    fields = located(value)
+    if fields is None:
         return value
     path, _, rest = fields[1].strip().partition("::")
     if os.path.isfile(path):
@@ -69,8 +75,8 @@ def resolved(value):
 def completed(value):
     """The FINDING: value whose Python case is a prefix of exactly one case its file defines, with that full name
     (the resolution named on stderr); the value unchanged otherwise."""
-    fields = value.split("|", 2)
-    if len(fields) < 3 or "::" not in fields[1]:
+    fields = located(value)
+    if fields is None:
         return value
     path, *classes, case = fields[1].strip().split("::")
     if classes or not case or not path.endswith(".py") or not os.path.isfile(path) or file_defines(path, case):
