@@ -41,3 +41,4 @@ applied | 1d3819ada4d6319e8af45a748932c445f3dacdcb | Magic Literal: Replace Magi
 not-done | uncovered | Duplicated Code: Extract Function — the three-line `except OSError` block (print `refactor-owed.sh: <file>: <strerror>`, return 1) appears in both `write` and `clear`; extract it into one helper
 not-done | uncovered | Magic Literal: Replace Magic Literal — the `refactor-owed.sh: ` message prefix is written out in `write`, `clear` and `append`; name it once
 applied | 64698bf48c14fe7f526798c252dd6b3d4fbc2db3 | Long Function: Extract Function — `render` in `skills/tdd/scripts/veri/refactor_owed.py` has 37 non-blank body lines; extract the loop that sorts lines into kept and test-only	chore: record the structural pass's not-done candidate (#6009)
+not-done | uncovered | Duplicated Code: Extract Function — `write` and `clear` in `skills/tdd/scripts/veri/refactor_owed.py` repeat the same `except OSError` / stderr print / `return 1` block; move it into one helper
