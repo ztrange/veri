@@ -255,3 +255,41 @@ def test_6011_the_amended_test_command_runs_the_added_test_file_while_it_exists_
 
     log = tmp_path / "ran.log"
     assert (ran.returncode, log.read_text() if log.exists() else "") == (7, "ran\n"), ran.stderr
+
+
+def test_6011_releasing_adds_one_unchecked_criterion_to_delete_the_added_test_files_at_the_end_of_the_criteria(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    kept = ["Extract.", "", "## Acceptance criteria", "", "- [x] The parser is its own module.",
+            "- [ ] The callers use it.",
+            "- [ ] The characterization test files #55 added are deleted once every refactoring step is done: "
+            "tests/characterization/old.test.ts"]
+    rest = ["", "## Blocked by", "", "None.", ""]
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="\n".join(kept + rest + ["Test command: make unit", ""]))
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    added = ["tests/characterization/a.test.ts", "tests/characterization/b.test.ts"]
+    files = [{"filename": name, "status": "added"} for name in added]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    monkeypatch.setattr(github, "gh_issue_edit",
+                        lambda number, body_file: records[REFACTOR].update(body=open(body_file).read()))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    lines = records[REFACTOR]["body"].split("\n")
+    new = lines[len(kept)]
+    assert (code, new[:6]) == (0, "- [ ] "), err
+    assert all(part in new for part in ["#77", "delet", "refactoring step", *added]) and "old.test.ts" not in new
+    assert lines[:len(kept)] == kept
+    assert lines[len(kept) + 1:-2] == rest
+    assert lines[-2].startswith("Test command: make unit && ") and lines[-1] == ""
