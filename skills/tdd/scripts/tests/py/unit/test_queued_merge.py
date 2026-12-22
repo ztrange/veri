@@ -2451,3 +2451,21 @@ def test_5493_queued_merge_in_a_cloud_session_records_a_refused_run_records_dele
     got, _, err = run_cli(queued_merge, [PR, str(worktree), branch, "the capability"])
 
     assert (got, [body for _, body in posted], [n for n, _ in posted]) == (code, owed, [4079] * len(owed)), err
+
+
+def test_6035_queued_merge_of_101_commits_over_main_asks_for_a_merge_commit_at_the_pushed_head_then_tags_and_cleans_up(fake_processes, run_cli):
+    def long_branch(answer):
+        return fake_processes(lambda line, **kw: (0, "101\n", "") if "rev-list" in line and "--count" in line else answer(line, **kw))
+
+    calls = scenario(long_branch, fail=("pr merge",))  # auto's fallback makes both forms of the merge call
+
+    code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "auto"})
+
+    gate = "merge-lock.sh gate --keep --pid %s -- " % PID
+    merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
+    tags = [c for c in calls if " tag -a " in c]
+    ran = [first(calls, needle) is not None for needle in ("--delete feature", "worktree remove", "merge-lock.sh release")]
+    assert (code, merges, tags, ran) == (
+        0, [gate + "gh pr merge %s --merge --match-head-commit %s" % (PR, PUSHED_HEAD),
+            gate + "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=merge -f sha=%s" % PUSHED_HEAD],
+        ["git -C /wt tag -a v0.11 -m the capability %s" % MERGE_SHA], [True, True, True])

@@ -1004,7 +1004,7 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `main_clone(worktree)`: the main working tree `worktree` belongs to, read with no process, `None` when it cannot be read.
 
 ## merge_common
-- `merge(gate, pr, repo, number, head, driver=None)`: the exit code of merging `pr` at `head` by rebase, each command run as `gate(*argv)`: `gh pr merge <pr> --rebase --match-head-commit <head>` under the `graphql` driver, the REST PUT under `rest`, the REST PUT after a failed `gh pr merge` under `auto`; `driver` overrides `VERI_GH_DRIVER`.
+- `merge(gate, pr, repo, number, head, driver=None, method="rebase")`: the exit code of merging `pr` at `head` by `method`, each command run as `gate(*argv)`: `gh pr merge <pr> --<method> --match-head-commit <head>` under the `graphql` driver, the REST PUT under `rest`, the REST PUT after a failed `gh pr merge` under `auto`; `driver` overrides `VERI_GH_DRIVER`.
 - `settle_window()`: `((reads, sleep), None)` from `VERI_MERGE_SETTLE_READS` and `VERI_MERGE_SETTLE_SLEEP`, or `(None, refusal)` when either is unusable. `settle(read, window, wait_first=False)`: the answers of `read()` over the window, ending at the first that `merged(pull)` (its `merged` is `True`).
 - `ci_wait(wait)`: `wait()`'s exit code once it answers other than 3, calling it again on a 3.
 
