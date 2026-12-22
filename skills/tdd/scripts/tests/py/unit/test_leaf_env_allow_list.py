@@ -27,6 +27,9 @@ NOT_A_LEAFS_INPUT = {
     "GIT_SSH": "read by ready_check, which only the conductor runs before a push",
     "PYTEST_LEG_FULL_LOCK_HOLDER": "set by a full run for the runs nested in it; no leaf is launched inside one",
     "OFFLINE_REAL_GIT": "set by the Makefile for the make it nests; unset, the recipe finds git itself",
+    "GIT_CONFIG_KEY_": "the Makefile carries over inherited safe.directory entries; launch_spec sets a cloud root's "
+                       "leaf its own (as_cloud_uid), and no other inherited git setting may reach a leaf",
+    "GIT_CONFIG_VALUE_": "the value beside each GIT_CONFIG_KEY_, exempt for the same reason",
     "BASH_VERSION": "a shell variable bash sets, not an environment input",
     "BASH_VERSINFO": "a shell variable bash sets, not an environment input",
     "CLAUDE_CODE_REMOTE": "read by cloud_setup, which only a cloud session's SessionStart hook runs, never a leaf",
