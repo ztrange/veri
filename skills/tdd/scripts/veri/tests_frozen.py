@@ -188,7 +188,19 @@ def _recorded_cases_intact(record, name):
     return bool(held) and all(digest in {body_digest(body) for c, body in now if c == case} for _, case, digest in held)
 
 
-def _helpers_stale(releg, name, case, recorded, text, body, at):
+@dataclasses.dataclass(frozen=True)
+class _HelperRecord:
+    """The helpers digest `recorded` for `case` of `name`, against its body `body` in `text`, read beside `at`."""
+    name: str
+    case: str
+    recorded: str
+    text: str
+    body: str
+    at: str
+
+
+def _helpers_stale(releg, held):
+    recorded, text, body, at = held.recorded, held.text, held.body, held.at
     current = case_identity.helper_digest(text, body)
     # A Go case's helper may live in a sibling _test.go file (#4606): rerecord-refactored records the digest over
     # the case's file plus those siblings, so weakening the sibling's helper makes this record stale. A record
@@ -205,7 +217,7 @@ def _helpers_stale(releg, name, case, recorded, text, body, at):
         case_identity.helper_digest_beside(at, text, body, transitive=transitive, scoped=False))}
     if recorded not in unscoped and recorded != case_identity.helper_digest(text, body, legacy=True):
         return True
-    releg[(name, case)] = current
+    releg[(held.name, held.case)] = current
     return False
 
 
@@ -279,7 +291,8 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
         if case not in exempt and (name, case) not in sanctioned and not (fixture and name == fixture.group(1)) and (
                 not nows or any(d not in held for d, held in zip(digests, accepted, strict=True))
                 or ((name, case) in helper_digests
-                    and _helpers_stale(releg, name, case, helper_digests[(name, case)], text, "\n".join(nows), moved))):
+                    and _helpers_stale(releg, _HelperRecord(
+                        name, case, helper_digests[(name, case)], text, "\n".join(nows), moved)))):
             entry = "%s (%s)" % (case, owner)
             if (os.path.exists(record_path(step)) and not _verify_green_skipped(issue())
                     and _left_to_verify_green(name, case, digests, nows, text, helper_digests)):
@@ -592,7 +605,7 @@ def _keeps_assertions(name, case, digests, before, after, text, helpers):
     return (body_digest(before) in digests
             and tests_frozen_rerecord.assertions_kept(before, after)
             and not ((name, case) in helpers
-                     and _helpers_stale({}, name, case, helpers[(name, case)], text, after, name))
+                     and _helpers_stale({}, _HelperRecord(name, case, helpers[(name, case)], text, after, name)))
             and not _helper_modules_changed(after))
 
 
