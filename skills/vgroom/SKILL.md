@@ -95,7 +95,7 @@ names.
 `duplicate`, stale rows (`$S/stale-rows.sh <issue>`, read by its exits as `## Before labelling
 ready` says), its requirement rows against the held ones (once `stale-rows.sh` exits 0 or 3, an
 issue with a `## Requirements` section has its body run through `$S/requirements-preflight.sh
-<body-file>`, read by its exits as *The requirements preflight* says, so an exit 2 parks it; one that touches graded prose, a unit a `GRADED` file lists or a file under
+<body-file>`, read by its exits as *The requirements preflight* says, so an exit 2 parks it, unless the groom settles it by a reword an approved decision states; one that touches graded prose, a unit a `GRADED` file lists or a file under
 `skills/tdd/scripts/prompts/`, and has no `## Requirements` section is reported `needs-rewrite`,
 naming the missing section, as `## Before labelling ready` says, not skipped past the preflight) and
 whether its body still meets `../vfile/SKILL.md`'s `## The issue body`. The groom
@@ -198,7 +198,8 @@ Before labelling an issue ready, run `$S/stale-rows.sh <issue>` against it:
 - **exit 2** — no answer could be obtained: report it and leave the issue as it was, neither
   labelled ready nor parked.
 
-The groom never rewrites a requirement row.
+The groom never rewrites a requirement row, save that it adds a held row's `<reword>` that an
+approved decision states (below).
 
 **Graded prose.** Once `stale-rows.sh` exits 0 or 3, the groom decides whether the issue touches
 graded prose: a criterion names a unit a `GRADED` file lists, or a file under
@@ -213,9 +214,19 @@ opted in.
 section goes straight to the input check.
 
 - **exit 0** — go on to the input check (below).
-- **exit 2** — park the issue with `$S/park-issue.sh <issue> <cause> <unblock>`, the cause
-  naming each line `requirements-preflight.sh` printed on stderr. The issue is **not** labelled
-  ready.
+- **exit 2** — unless every refusal is a contradiction an approved decision settles (*Settling a
+  contradiction by a reword*, below), park the issue with `$S/park-issue.sh <issue> <cause>
+  <unblock>`, the cause naming each line `requirements-preflight.sh` printed on stderr. The issue
+  is **not** labelled ready.
+
+**Settling a contradiction by a reword.** When `requirements-preflight.sh` exits 2 and every
+refusal line is a contradiction with a held row, the groom looks for an approved decision that
+states the new rule: a `D<k>` row of the PRD the issue's title names, or the human's words quoted
+in the issue body. When one does, the groom adds the held row's `<ID><reword>` row, with the full
+text the decision implies, under that unit's `###` heading, writes the body back, and runs the
+preflight again; exit 0 goes on to the input check, and a second exit 2 parks the issue as above.
+A contradiction no approved decision settles, or a refusal of any other kind, parks the issue as
+above, and its report line asks the human the question the contradiction raises.
 
 **The input check.** Once `stale-rows.sh` exits 0 or 3 and any requirements preflight exits 0,
 a read-only subagent runs `../vfile/SKILL.md`'s *Before filing* check 2 (*Check the inputs*) on
@@ -269,6 +280,8 @@ In the sweep, nothing in this section opts in, rewrites, splits, closes or other
 - adding or removing a label from the target repo's triage label set;
 - closing an issue with a reason (`gone`, or `duplicate` naming the survivor);
 - adding or removing a `Blocked by` line in an issue's `## Blocked by` section;
+- adding a held row's `<reword>` row that an approved decision (a PRD `D<k>` row, or the human's
+  quoted words) states (PRD 059 D1), as `## Before labelling ready` says;
 - filing a consolidated refactor issue (the refactor-owed step, `## Refactor-owed items`) and
   closing its sources, unless it is **big-impact**: it changes a script's entry-point contract
   (arguments, exit codes, output lines or events), edits graded prose, or touches files in more
