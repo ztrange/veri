@@ -11,13 +11,15 @@ import run_dir
 import tunables
 from tests_frozen_rerecord import earlier_records
 
+_Frozen = collections.namedtuple("_Frozen", "rev body text")
+
 
 def _frozen(name, case, digest):
     for rev in reversed(case_history.revisions(name)):
         text = case_history.text_at(rev, name, quiet=True)
         body = dict(case_reader.cut_cases(text)).get(case)
         if body is not None and frozen_record.body_digest(body) == digest:
-            return rev, body, text
+            return _Frozen(rev, body, text)
     return None
 
 
@@ -51,7 +53,8 @@ def _helper_paths(name, text):
     return [path for path, helper in paths if helper == "conftest.py" or case_reader.is_test_path(path)]
 
 
-def _case_diff(rev, old_body, old_text, body, text, name):
+def _case_diff(frozen, body, text, name):
+    rev, old_body, old_text = frozen
     diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
     old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
     for path in _helper_paths(name, text):
@@ -66,16 +69,16 @@ def _record_diff(name, case, digest):
     frozen = _frozen(name, case, digest)
     if frozen is None:
         return None
-    rev, old_body, old_text = frozen
+    old_body, old_text = frozen.body, frozen.text
     title = "%s (%s)" % (case, name)
     if now:
         body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
         digest = frozen_record.body_digest(body)
-        diff = _case_diff(rev, old_body, old_text, body, text, name)
+        diff = _case_diff(frozen, body, text, name)
     else:
         new_case, new_body = _renamed(old_body, old_text, text)
         title += " renamed to " + new_case if new_case else " deleted"
-        diff = (_case_diff(rev, old_body, old_text, new_body, text, name) if new_case
+        diff = (_case_diff(frozen, new_body, text, name) if new_case
                 else _diff(old_body, new_body, name))
     return (title, digest, diff) if diff else None
 
