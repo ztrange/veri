@@ -961,6 +961,31 @@ def test_3402_a_relaunched_conductor_keeps_the_watchers_non_veri_environment(tmp
     assert launched == [("/watcher/bin:/usr/bin", "18")]
 
 
+@pytest.mark.parametrize("word", ["TOKEN", "KEY", "SECRET", "PASSWORD"])
+def test_6021_a_credential_shaped_veri_name_reaches_the_relaunched_process_from_the_watchers_environment_never_from_the_launch_record(tmp_path, monkeypatch, fake_processes, word):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    start = main / ".tdd" / "wt" / "7"
+    start.mkdir(parents=True)
+    (start / ".git").write_text(f"gitdir: {gitdir}\n")
+    own, recorded_only = f"VERI_OAUTH_{word}", f"VERI_STALE_{word}"
+    (main / ".tdd" / "issue-7-launch-env").write_text(f"{own}=stale\n{recorded_only}=stale\n")
+    fake = fake_processes.answers({"": (0, "", "")})
+
+    monkeypatch.setenv(own, "x")
+    monkeypatch.delenv(recorded_only, raising=False)
+    monkeypatch.chdir(start)
+
+    restart_conductor.detach_leaf("7")
+
+    launched = [(seen.get(own), seen.get(recorded_only)) for seen in launched_envs(fake)]
+
+    assert launched == [("x", None)]
+
+
 def test_3477_leaving_the_watch_after_three_not_live_reads_logs_which_condition_read_not_live_on_each_miss(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     pid_file = importlib.import_module("pid_file")
