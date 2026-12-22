@@ -120,8 +120,9 @@ def test_cli_remove_refuses_an_n_that_is_not_a_positive_whole_number_with_the_us
         assert (n, code, out, err, calls, victim.is_dir()) == (n, 2, "", USAGE, [], True)
 
 
-def routing_git(fake_processes, answers):
-    """fake_processes answering each git argv tuple in <answers> with (exit code, stdout, stderr), each stream sent where the call routes it."""
+def routing_git(fake_processes, answers, otherwise=lambda line: None):
+    """fake_processes answering each git argv tuple in <answers> with (exit code, stdout, stderr), each stream sent where the call routes it.
+    <otherwise> answers a call <answers> does not name, or returns None."""
     table = {" ".join(argv): answer for argv, answer in answers.items()}
 
     def deliver(text, target):
@@ -137,11 +138,12 @@ def routing_git(fake_processes, answers):
             target.write(text)
 
     def answer(line, **kwargs):
-        if line not in table and line.startswith("git for-each-ref "):
+        found = table[line] if line in table else otherwise(line)
+        if found is None and line.startswith("git for-each-ref "):
             return (0, "", "")
-        if line not in table:
+        if found is None:
             raise AssertionError("unexpected command: %r" % (line,))
-        code, stdout, stderr = table[line]
+        code, stdout, stderr = found
         captured = kwargs.get("capture_output")
         out_to = subprocess.PIPE if captured else kwargs.get("stdout")
         err_to = subprocess.PIPE if captured else kwargs.get("stderr")
@@ -863,7 +865,17 @@ def test_main_hands_the_worktree_it_creates_and_every_entry_checked_out_under_it
     listing = ("git", "worktree", "list", "--porcelain")
     local = ("git", "show-ref", "--verify", "--quiet", "refs/heads/tdd/5983-cloud")
     checkout = ("git", "worktree", "add", "-q", path, "tdd/5983-cloud")
-    routing_git(fake_processes, {listing: (0, registry, ""), local: (0, "", ""), checkout: (0, "", "")})
+    shared = pathlib.Path(main_tree, ".git")
+    shared.mkdir(parents=True)
+
+    def sharing(line):
+        if "core.sharedrepository" in line.lower():
+            return 0, "", ""
+        if "--git-common-dir" in line:
+            return 0, "%s\n" % shared, ""
+        return None
+
+    routing_git(fake_processes, {listing: (0, registry, ""), local: (0, "", ""), checkout: (0, "", "")}, sharing)
     checked_out = [pathlib.Path(path), pathlib.Path(path, "src"), pathlib.Path(path, "src", "a.py"),
                    pathlib.Path(path, "README.md")]
     checked_out[0].mkdir(parents=True)
@@ -873,7 +885,13 @@ def test_main_hands_the_worktree_it_creates_and_every_entry_checked_out_under_it
     chowned = []
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(os, "geteuid", lambda: 0)
-    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    def chown(target, uid, gid, **_):
+        if not pathlib.Path(str(target)).is_relative_to(shared):
+            chowned.append((str(target), uid, gid))
+
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setattr(os, "lchown", chown)
 
     code = issue_worktree.main(["5983", "cloud"])
 
