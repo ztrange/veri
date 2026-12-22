@@ -797,7 +797,7 @@ def launch_plan(argv):
             return refused
         numbers.append(value)
     heartbeat, tool_idle, retries = numbers
-    poll = tunables.read("VERI_POLL", unless_empty="1")
+    poll = tunables.read(run_pins.POLL_SETTING, unless_empty="1")
     name = argv[0]
     if top := event.toplevel():
         os.chdir(top)

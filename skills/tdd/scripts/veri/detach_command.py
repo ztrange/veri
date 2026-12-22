@@ -13,6 +13,7 @@ import entry
 import event
 import pid_file as pid_file_module
 import rerun_alone
+import run_pins
 import tunables
 
 WRAPPER = '"$@"; rc=$?; echo "$rc" > "$0.tmp"; mv "$0.tmp" "$0"'
@@ -77,9 +78,9 @@ def _stopping_now():
 
 def _wait(exit_file, pid_file, text, alone=None, total=None):
     start = int(time.time())
-    poll = tunables.read("VERI_POLL") or "1"
+    poll = tunables.read(run_pins.POLL_SETTING) or "1"
     if not re.fullmatch(r"[0-9]+(\.[0-9]*)?|\.[0-9]+", poll):
-        print(f"detach-command.sh: VERI_POLL must be a non-negative number: {poll}", file=sys.stderr)
+        print(f"detach-command.sh: {run_pins.POLL_SETTING} must be a non-negative number: {poll}", file=sys.stderr)
         return 2
     alive_every = tunables.run_alive_interval()
     alive_at = start
