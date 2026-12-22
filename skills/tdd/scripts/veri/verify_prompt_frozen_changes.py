@@ -43,18 +43,20 @@ def _imported(text):
                          for m in (module, name, (module + "." + name).lstrip(".")))
 
 
-def _case_diff(rev, old_body, old_text, body, text, name):
-    diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
+def _helper_paths(name, text):
     folders = name.split("/")[:-1]
     helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in _imported(text))]
+    paths = (("/".join([*folders[:depth], helper]), helper)
+             for depth in range(len(folders), -1, -1) for helper in helpers)
+    return [path for path, helper in paths if helper == "conftest.py" or case_reader.is_test_path(path)]
+
+
+def _case_diff(rev, old_body, old_text, body, text, name):
+    diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
     old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
-    for depth in range(len(folders), -1, -1):
-        for helper in helpers:
-            path = "/".join([*folders[:depth], helper])
-            if helper != "conftest.py" and not case_reader.is_test_path(path):
-                continue
-            diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
-                          _used(case_identity._tree_text(path), reach), path)
+    for path in _helper_paths(name, text):
+        diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
+                      _used(case_identity._tree_text(path), reach), path)
     return diff
 
 
