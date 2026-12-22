@@ -56,7 +56,9 @@ def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", ""), sta
     monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         body if isinstance(body, dict) else {"body": body, "user": {"login": "owner"}, "author_association": "OWNER"}
-        for body in comments])
+        for body in comments] + [
+        {"body": body, "user": {"login": "github-actions[bot]"}, "author_association": "NONE"}
+        for kind, *_, body in seen["writes"] if kind == "comment"])
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen["writes"].append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_issue_remove_label",
                         lambda number, label: seen["writes"].append(("unlabel", number, label)))
