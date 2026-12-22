@@ -235,6 +235,12 @@ def test_5968_hand_refactor_half_stops_on_a_seam_line_whose_next_names_refactor_
     assert (code, out.splitlines()[-1]) == (1, "seam=refactor-half code=1 reason=hand next=REFACTOR-LOOP.md"), err
 
 
+def test_5970_hand_red_half_stops_on_a_seam_line_whose_next_names_red_md(step):
+    code, out, err, stages = step(argv=("12", "--hand", "red-half"))
+
+    assert (code, out.splitlines()[-1]) == (1, "seam=red-half code=1 reason=hand next=RED.md"), err
+
+
 @pytest.mark.parametrize("answers", [{}, {"refactor-half.sh": (2, "stopped at 5 wait-leaf.sh verdict-refactor exit 2\n")}])
 def test_4343_it_prints_each_stages_call_line_with_its_exit_code_and_never_a_leaf_or_suite_output_file(step, answers):
     for name in ("develop-red.out", "develop-green.out", "verify-refactor.log", "test-runs/make-unit.out"):
