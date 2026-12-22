@@ -56,3 +56,4 @@
 taken | Leaky Scope: Move Statements into Function — the module-level `HEADING` in `skills/tdd/scripts/veri/verify_prompt_frozen_changes.py` is used only by `section`
 applied | b3e0fdc7a5a7edfb828a35fc85379e0c9d447ea0 | Leaky Scope: Move Statements into Function — the module-level `HEADING` in `skills/tdd/scripts/veri/verify_prompt_frozen_changes.py` is used only by `section`	refactor: move the frozen-changes heading into section (#5980)
 taken | Deep Nesting: Extract Function — the `for depth` / `for helper` walk in `section` sits more than 3 blocks deep; move it into a function that returns the helper diffs
+applied | 0a9d1808871c23aaf292bfc6bbb5c738fd123c99 | Deep Nesting: Extract Function — the `for depth` / `for helper` walk in `section` sits more than 3 blocks deep; move it into a function that returns the helper diffs	chore: record the structural pass's taken candidate (#5980)
