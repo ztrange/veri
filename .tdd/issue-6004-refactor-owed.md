@@ -12,3 +12,10 @@
 - test-only | Duplicated Code: Extract Function — in `test_run_leaf_launch_spec.py`, the prompt-writing, `monkeypatch.setenv` loop and `geteuid` setup repeats across `root_cloud_git_config` and the three #6004 CA bundle cases; share one helper
 - test-only | Magic Literal: Replace Magic Literal — name the five CA bundle variables once in `test_run_leaf_launch_spec.py` instead of writing the tuple out in three places
 - test-only | Large Module: Extract Class — `test_run_leaf_launch_spec.py` is 545 lines; move the #6004 cloud-root cases into their own test file
+### With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, when the file `NODE_EXTRA_CA_CERTS` names cannot be read, `run-leaf.sh` launches no leaf and exits 2 with one stderr line naming that file (in-process case)
+- Deep Nesting: Extract Function — move `main`'s cloud-root block in `run_leaf.py` (signing-free git config, `safe.directory`, CA bundle copy) into its own function
+- Long Function: Extract Function — `main` in `run_leaf.py` is far over 30 lines and this cycle lengthened it; the same cloud-root extraction is the first cut
+- Long Parameter List: Introduce Parameter Object — `launch_spec` in `run_leaf.py` takes far more than 4 parameters
+- test-only | Duplicated Code: Extract Function — in `test_run_leaf_launch_spec.py`, share one helper for the prompt-file, `monkeypatch.setenv` loop and `os.geteuid` setup that `root_cloud_git_config` and the #6004 CA bundle cases repeat
+- test-only | Magic Literal: Replace Magic Literal — name the five CA bundle variables once in `test_run_leaf_launch_spec.py` instead of writing the tuple out in three places
+- test-only | Large Module: Extract Class — `test_run_leaf_launch_spec.py` is about 600 lines; move the #6004 cloud-root cases into their own test file
