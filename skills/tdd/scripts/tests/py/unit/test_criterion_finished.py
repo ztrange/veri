@@ -64,7 +64,7 @@ def test_main_answers_for_criterion_k_alone(monkeypatch, criterion_finished):
     }
 
 
-def test_main_compares_k_to_each_criterion_as_a_string_and_ignores_extra_arguments(
+def test_main_compares_k_to_each_criterion_as_a_string(
     monkeypatch, criterion_finished
 ):
     answers = {}
