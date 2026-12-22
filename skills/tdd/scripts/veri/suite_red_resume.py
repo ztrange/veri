@@ -26,7 +26,7 @@ USAGE = (
     "       suite-red-resume.sh insert <ledger-file> <branch-red-file>\n"
     "       suite-red-resume.sh rebased-tip <ledger-file> <red-file> <pre-rebase-sha>\n"
     "       suite-red-resume.sh flake <at> <red-file> <alone-red-file>\n"
-    "       suite-red-resume.sh test-only <base-sha> <alone-cmd> <suite>...\n"
+    "       suite-red-resume.sh test-only <base-sha> <alone-cmd> <suite>... [--full <full-cmd>]\n"
     "       suite-red-resume.sh pre-existing <pre-rebase-sha> <test-file>..."
 )
 SEPARATOR = " — "
@@ -315,7 +315,7 @@ def rebased_tip(ledger, red_file, sha):
 def main(argv):
     if len(argv) >= 1 and argv[0] == "pre-existing":
         return pre_existing(argv[1] if len(argv) > 1 else "", argv[2:])
-    if len(argv) >= 4 and argv[0] == "test-only":
+    if len(argv) >= 4 and argv[0] == "test-only" and argv[-1] != "--full":
         if argv[-2] == "--full":
             return test_only(argv[1], argv[2], argv[3:-2], argv[-1])
         return test_only(argv[1], argv[2], argv[3:])
