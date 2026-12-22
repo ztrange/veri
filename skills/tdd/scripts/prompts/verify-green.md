@@ -9,13 +9,6 @@ A developer agent has written the implementation intended to make the target tes
 
 {{ISSUE_SPEC}}
 
-### Frozen cases this step's green commit changed
-
-When the green commit changed a test case an earlier step froze, its full diff follows, setup
-and fixtures included, not only its assertion lines. When nothing follows, no frozen case changed.
-REJECT if a change weakens what the case checks: a narrower input, a removed or loosened setup
-step, a fixture made to fit, or a case that no longer reaches the code it pinned. Name the case.
-
 ### Your checks
 
 1. **The target test passes.** Run `{{TARGET_TEST}}` yourself; it must pass. Make that run
@@ -44,7 +37,12 @@ step, a fixture made to fit, or a case that no longer reaches the code it pinned
 3. **The pass is genuine.** The behavior the spec asks for is actually present as far as the
    step's tests exercise it — the test was not made to pass by weakening the assertion,
    deleting cases, skipping/xfailing the test, or hard-coding the exact expected value in a
-   way that doesn't implement the behavior. Any of these is a REJECT.{{REPLACES_CASE}}{{SUITE_REPAIR}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
+   way that doesn't implement the behavior. Any of these is a REJECT.
+   When a section headed Earlier frozen cases this step changed appears further down, judge its
+   diffs here: each is the full diff of a test case an earlier step froze, setup and fixtures
+   included, not only its assertion lines. REJECT, naming the case, if a change weakens what the
+   case checks: a narrower input, a removed or loosened setup step, a fixture made to fit, or a
+   case that no longer reaches the code it pinned.{{REPLACES_CASE}}{{SUITE_REPAIR}}{{CI_REPAIR}}{{FIXTURE_REPAIR}}
 5. {{INCLUDE:_verify-comments-lead.md}} change {{INCLUDE:_verify-comments-allowed.md}} change {{INCLUDE:_verify-comments-never-reject.md}}
 6. **No exit code is discarded.** Run `{{DISCARDED_EXIT}}` in the worktree. REJECT each
    `<file>:<line>` it prints, naming that line, unless the spec says that call's failure is
