@@ -131,6 +131,12 @@ def _normalized(text):
 BONJOUR = ("Plum-Studio", "Studio de Pl\u00fcm")  # names that do not hold the account name, so <user> cannot mask them
 
 
+def _fake_user_and_host(monkeypatch, user, host):
+    monkeypatch.setattr(importlib.import_module("getpass"), "getuser", lambda: user)
+    monkeypatch.setattr(importlib.import_module("socket"), "gethostname", lambda: host)
+    monkeypatch.setattr(importlib.import_module("platform"), "node", lambda: host)
+
+
 def _an_account(tmp_path, monkeypatch, host=HOST):
     """A home named after the account `mariox`, a worktree under it, a temp directory and a host name."""
     home = tmp_path / "Users" / "mariox"
@@ -141,9 +147,7 @@ def _an_account(tmp_path, monkeypatch, host=HOST):
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("TMPDIR", str(temp))
     monkeypatch.setattr(importlib.import_module("tempfile"), "tempdir", str(temp))
-    monkeypatch.setattr(importlib.import_module("socket"), "gethostname", lambda: host)
-    monkeypatch.setattr(importlib.import_module("platform"), "node", lambda: host)
-    monkeypatch.setattr(importlib.import_module("getpass"), "getuser", lambda: "mariox")
+    _fake_user_and_host(monkeypatch, "mariox", host)
     import plistlib
     preferences = tmp_path / "preferences.plist"
     preferences.write_bytes(plistlib.dumps({"System": {"Network": {"HostNames": {"LocalHostName": BONJOUR[0]}},
@@ -265,9 +269,7 @@ def test_redacting_twice_equals_redacting_once_even_for_an_account_named_user_on
 def test_an_account_named_veri_leaves_veris_own_name_refs_and_knobs_unredacted_5995(tmp_path, monkeypatch):
     redaction = importlib.import_module("veri.redaction")
     monkeypatch.setenv("HOME", "/home/veri")
-    monkeypatch.setattr(importlib.import_module("getpass"), "getuser", lambda: "veri")
-    monkeypatch.setattr(importlib.import_module("socket"), "gethostname", lambda: "faked-host")
-    monkeypatch.setattr(importlib.import_module("platform"), "node", lambda: "faked-host")
+    _fake_user_and_host(monkeypatch, "veri", "faked-host")
     monkeypatch.setattr(redaction, "PREFERENCES", str(tmp_path / "no-preferences.plist"))
     text = "veri refs/veri/runs/7 VERI_TIMEOUT"
 
