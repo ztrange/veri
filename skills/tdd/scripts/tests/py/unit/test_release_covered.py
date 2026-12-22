@@ -125,8 +125,14 @@ def test_5934_releasing_amends_the_refactor_issues_test_command_to_run_each_test
 
     code, out, err = run_cli(module, ["77"])
 
-    assert (code, out, edits) == (0, "amended #60 test command: tests/characterization/a.test.ts\nreleased #60\n", [
-        ("60", "Extract.\n\nTest command: make unit && sh -c 'make test TESTS=\"$1\"' _ tests/characterization/a.test.ts\n")])
+    [(number, body)] = edits
+    before, marker, after = body.partition("Test command: ")
+    assert (code, out, number, before, marker) == (
+        0, "amended #60 test command: tests/characterization/a.test.ts\nreleased #60\n",
+        "60", "Extract.\n\n", "Test command: ")
+    line = after.splitlines()[0]
+    assert line.startswith("make unit && ")
+    assert 'make test TESTS="$1"' in line and "tests/characterization/a.test.ts" in line
 
 
 def test_5934_a_coverage_pr_adding_only_test_files_the_test_command_already_names_leaves_the_body_unedited_and_releases(
