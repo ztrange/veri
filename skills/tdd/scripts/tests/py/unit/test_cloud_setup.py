@@ -66,7 +66,8 @@ def test_in_a_cloud_session_it_installs_with_the_first_interpreter_at_or_above_t
 
 
 def test_called_again_with_the_same_venv_lock_it_runs_no_install_and_leaves_one_path_line(
-        tmp_path, run_cli, cloud_setup, boundary):
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
     env_file = tmp_path / "claude-env"
     venv = tmp_path / "venv"
     processes = boundary({"python3"}, [(probe("python3"), (0, "3.12.7\n"))])
@@ -121,6 +122,7 @@ PROBE = ["/fake/python3", "-c", "import platform; print(platform.python_version(
 
 def test_with_no_venv_it_creates_one_with_the_interpreter_found_and_runs_make_install_dev_into_it(
         tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
     venv = tmp_path / "venv"
     repo_root = pathlib.Path(__file__).resolve().parents[6]
     processes = boundary({"python3"}, [(PROBE, (0, "3.12.7\n"))])
