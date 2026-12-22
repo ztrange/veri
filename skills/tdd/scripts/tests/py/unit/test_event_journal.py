@@ -510,11 +510,13 @@ def test_nothing_in_skills_outside_the_tests_deletes_from_veri_home_or_copies_a_
 
 @pytest.mark.tree_audit("every non-test .py and .sh file under skills/ that names $VERI_HOME")
 def test_only_event_py_outside_the_tests_names_veri_home_so_nothing_else_writes_there():
+    import importlib
+    home = importlib.import_module("veri.event").veri_home.__module__.rpartition(".")[2]
     namers = sorted(
         str(path.relative_to(ROOT)) for path in (ROOT / "skills").rglob("*")
         if path.suffix in (".py", ".sh") and "tests" not in path.relative_to(ROOT).parts
         and ("VERI_HOME" in path.read_text(errors="replace") or "/.veri/" in path.read_text(errors="replace")))
-    assert namers == ["skills/tdd/scripts/veri/event.py"]
+    assert namers == [f"skills/tdd/scripts/veri/{home}.py"]
     assert (ROOT / WRITES_WHERE_EVENT_PY_POINTS).is_file()
 
 
