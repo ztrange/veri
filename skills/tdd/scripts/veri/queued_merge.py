@@ -31,6 +31,7 @@ RELEASE_FILES = cleanup.RELEASE_FILES
 RELEASE, LEAVE = "release", "leave"
 
 _Run = collections.namedtuple("_Run", "pid repo pr worktree branch")
+_Request = collections.namedtuple("_Request", "pr worktree branch message skip")
 
 
 def _merged(repo, pr):
@@ -249,11 +250,12 @@ def main(argv):
     if not url and not (by_issue and offline.outage(worktree)):
         print(USAGE, file=sys.stderr)
         return 2
+    request = _Request(pr, worktree, branch, message, skip)
     clone = common.main_clone(worktree)
     if clone is None:
-        return _merge(pr, worktree, branch, message, skip)
+        return _merge(request)
     context = event.context(tunables.with_values(VERI_ISSUE=issue)) if issue else None
-    return event.stage("merge", lambda: _merge(pr, worktree, branch, message, skip),
+    return event.stage("merge", lambda: _merge(request),
                        event.RunPlace(clone, context, True))
 
 
@@ -287,7 +289,8 @@ def _offline_join(run, skip):
     return offline.join_offline(run.pid, run.pr, run.worktree, run.branch, stack, skip)
 
 
-def _merge(pr, worktree, branch, message, skip=None):
+def _merge(request):
+    pr, worktree, branch, message, skip = request
     window, refusal = _settle_window_of_valid_tunables()
     if refusal:
         print(refusal, file=sys.stderr)
