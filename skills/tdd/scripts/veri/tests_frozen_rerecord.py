@@ -285,7 +285,23 @@ def _assertion_lines_skip_reason(green, where, verified, head):
     return None
 
 
-def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded):
+def _shown_cases(phases):
+    shown = set()
+    for phase in phases:
+        try:
+            with open(".tdd/verify-%s-frozen-shown" % phase, encoding="utf-8") as handle:
+                shown.update(tuple(line.split("\t")) for line in handle.read().splitlines())
+        except OSError:
+            continue
+    return shown
+
+
+def _assertions_kept(frozen, new):
+    return not collections.Counter(case_identity.assertion_lines(frozen)) - collections.Counter(
+        case_identity.assertion_lines(new))
+
+
+def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept=None):
     def skip(name, case, record, reason):
         write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
         return record
@@ -308,6 +324,18 @@ def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded):
             at = os.path.normpath(case_identity.moved_path(name, case, [digest]))
             head = nth("HEAD", at, case, k)
         before = nth(green + "^", name, case, k) if repaired else None
+        if kept is not None and not repaired and head is not None and digest != body_digest(head) and (
+                (name, case, body_digest(head)) in kept[0]
+                or (name, case, body_digest(head + "\n")) in kept[0]):
+            frozen = nth(green + "^", name, case, k)
+            if frozen is not None and body_digest(frozen) == digest and _assertions_kept(frozen, head):
+                kept[1].append((case, name))
+                head_text = case_history.text_at("HEAD", name, quiet=True)
+                return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
+                    name, case, case_identity.helper_digest_beside(
+                        name, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
+        if kept is not None and not kept[2]:
+            return record
         reason = _refactor_skip_reason(green, (name, at, case), (digest, verified, head, before), recorded_helpers)
         if reason:
             return skip(name, case, record, reason)
@@ -324,11 +352,14 @@ def rerecord_refactored(ledger, green, check_earlier):
     with open(ledger, encoding="utf-8") as handle:
         lines = handle.read().splitlines()
     os.chdir(case_history.toplevel())
-    try:
-        with open(".tdd/verdict-refactor.exit", encoding="utf-8") as handle:
-            if handle.read().strip() not in ("0", "skipped"):
-                return 3
-    except FileNotFoundError:
+    passed = {}
+    for phase, ok in (("refactor", ("0", "skipped")), ("green", ("0",))):
+        try:
+            with open(".tdd/verdict-%s.exit" % phase, encoding="utf-8") as handle:
+                passed[phase] = handle.read().strip() in ok
+        except FileNotFoundError:
+            passed[phase] = False
+    if not any(passed.values()):
         return 3
 
     recorded_helpers = {}
@@ -342,7 +373,8 @@ def rerecord_refactored(ledger, green, check_earlier):
         if parsed:
             exempt.update((parsed[1], c) for c in parsed[0])
     rerecorded = []
-    rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded)
+    kept = (_shown_cases([p for p in ("green", "refactor") if passed[p] and p != "skipped"]), [], passed["refactor"])
+    rewrite = _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept)
     snapshot = _snapshot(lines)
     if not rewrite_records(earlier_records(lines, ""), rewrite):
         return 2
@@ -357,6 +389,9 @@ def rerecord_refactored(ledger, green, check_earlier):
         for case, at in rerecorded:
             event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
                           ["case=" + case, "file=" + at, "commit=" + green])
+        for case, at in kept[1]:
+            event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                          ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
     return code
 
 
