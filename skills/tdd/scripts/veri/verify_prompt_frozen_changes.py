@@ -15,7 +15,6 @@ from tests_frozen_rerecord import earlier_records
 _Frozen = collections.namedtuple("_Frozen", "rev body text")
 _Definition = collections.namedtuple("_Definition", "names source implicit setup")
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
-_JS_VALUE = re.compile(r"^(?:let|var|([ \t]*)(?:export\s+)?const)\s+(\w+)", re.M)
 
 
 def _frozen(name, case, digest):
@@ -68,7 +67,8 @@ def _js_value(text, declared):
 def _js_definitions(text):
     hooks = [_Definition(set(), text[m.start():case_reader._call_end(text, m.end() - 1)], True, True)
              for m in re.finditer(r"^[ \t]*before(?:Each|All)\(", text, re.M)]
-    return hooks + [_Definition({m.group(2)}, _js_value(text, m), False, True) for m in _JS_VALUE.finditer(text)]
+    values = re.finditer(r"^(?:let|var|([ \t]*)(?:export\s+)?const)\s+(\w+)", text, re.M)
+    return hooks + [_Definition({m.group(2)}, _js_value(text, m), False, True) for m in values]
 
 
 def _definitions(text):
