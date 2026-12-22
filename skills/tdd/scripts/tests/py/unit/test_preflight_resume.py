@@ -11,6 +11,12 @@ PRE = "a" * 40
 POST = "b" * 40
 
 
+@pytest.fixture(autouse=True)
+def default_branch_is_main(monkeypatch):
+    git = importlib.import_module("veri.preflight").git
+    monkeypatch.setattr(git, "default_branch", lambda cwd=None, remote=True: "main")
+
+
 class Fake:
     """A run_script stand-in: records every call as (script basename, args, cwd, env) and answers from <answers>,
     keyed by (basename, first argument or None) -> (code, stdout)."""

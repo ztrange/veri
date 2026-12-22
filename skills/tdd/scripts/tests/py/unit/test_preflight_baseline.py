@@ -37,6 +37,7 @@ def preflight_world(monkeypatch, run_cli, tmp_path, files):
             return 0, "reuse 55\n", ""
         return 0, "", ""
 
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
     monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     run_cli(preflight, ["12", "my-slug"])
     gh = [a for b, a in calls if b == "gh" and a[:2] == ("run", "list")]
