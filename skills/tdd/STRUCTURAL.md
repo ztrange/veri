@@ -26,6 +26,22 @@
    `<count>` being the transforms the pass has already landed:
    ```
    $S/refactor-budget.sh --issue <count>   # exit 0 ⇒ launch; exit 3 ⇒ the pass is over
+   ```
+   Then, before the candidate's predicate leaf, record it as taken and commit the owed file. This
+   comes before `<base-sha>`, so a `REJECT` reset keeps the row:
+   ```
+   $S/refactor-owed.sh taken .tdd/issue-<n>-refactor-owed.md '<candidate>'   # exit 0 ⇒ commit; exit 1 ⇒ no-progress
+   git add .tdd/issue-<n>-refactor-owed.md
+   git commit -m "chore: record the structural pass's taken candidate (#<n>)"
+   ```
+   Exit 1 means the candidate was already taken in this run: there is nothing to commit for it, so
+   launch no predicate, cover or transform leaf, record it `no-progress` (committed as below) and go
+   on to the next candidate:
+   ```
+   $S/refactor-owed.sh not-done .tdd/issue-<n>-refactor-owed.md '<candidate>' no-progress
+   ```
+   After the taken row is committed:
+   ```
    git rev-parse HEAD                      # → <base-sha>
    $S/refactor-touched.sh --issue <issue-base> --candidate '<candidate>'   # → <bound>
    ```
@@ -90,7 +106,7 @@
    git commit -m "chore: record the structural pass's applied candidate (#<n>)"
    ```
    Every `refactor-owed.sh not-done` call above (`budget-spent`, `uncovered`, `no-predicate`,
-   `transform-rejected`, `out-of-bounds`) is followed at once, before the next candidate's leaf is launched, by
+   `no-progress`, `transform-rejected`, `out-of-bounds`) is followed at once, before the next candidate's leaf is launched, by
    staging and committing the owed file, so a later candidate's `REJECT` reset to its `<base-sha>`
    keeps the row:
    ```
