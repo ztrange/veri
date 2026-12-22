@@ -5,4 +5,4 @@
 - [x] When the merge lands and the tag push is refused in a cloud session (`CLAUDE_CODE_REMOTE=true`), cleanup appends one `merged` event with `pr=<url>`, the name of the tag that was cut before its push was refused (the tag that is owed) and its message ⟦criterion 1⟧
 - [x] When the merge lands and the tag push is refused outside a cloud session (`CLAUDE_CODE_REMOTE` unset), cleanup appends the same one `merged` event: `pr=<url>`, the name of the tag that was cut before its push was refused and its message
 - [x] When the tag publishes, cleanup records one `merged` event with `pr=<url>`, that published tag and its message, as today ⟦passes-at-base⟧ ⟦criterion 2⟧ ⟂ retired already holds
-- [ ] When the merge lands on a run's `tdd/<n>-<slug>` branch and the tag push is refused in a cloud session, `queued-merge.sh` still reports `merged, but cleanup failed: tag` on stderr ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [x] When the merge lands on a run's `tdd/<n>-<slug>` branch and the tag push is refused in a cloud session, `queued-merge.sh` still reports `merged, but cleanup failed: tag` on stderr ⟦passes-at-base⟧ ⟦criterion 1⟧
