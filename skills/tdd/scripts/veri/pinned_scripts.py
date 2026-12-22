@@ -37,10 +37,14 @@ def hand_to_leaf_user(path):
 
 def share_with_leaf_user(tree):
     """Give <tree> and every entry under it group 1000 with group write, and each directory setgid."""
+    for path in files_after_sharing_directories(tree, stat.S_IWGRP | stat.S_ISGID):
+        give_leaf_group(path, stat.S_IWGRP)
+
+
+def files_after_sharing_directories(tree, directory_bits):
     for root, _, files in os.walk(tree):
-        give_leaf_group(root, stat.S_IWGRP | stat.S_ISGID)
-        for name in files:
-            give_leaf_group(os.path.join(root, name), stat.S_IWGRP)
+        give_leaf_group(root, directory_bits)
+        yield from (os.path.join(root, name) for name in files)
 
 
 def safe_directories(environ):
@@ -95,13 +99,10 @@ def open_to_leaf_user(tree):
     if not cloud_root():
         return
     real = search_to_target(tree)
-    for root, _, files in os.walk(real):
-        give_leaf_group(root, stat.S_IRGRP | stat.S_IXGRP)
-        for name in files:
-            path = os.path.join(root, name)
-            give_leaf_file(path)
-            if os.path.islink(path) and os.path.exists(path):
-                give_leaf_file(search_to_target(path))
+    for path in files_after_sharing_directories(real, stat.S_IRGRP | stat.S_IXGRP):
+        give_leaf_file(path)
+        if os.path.islink(path) and os.path.exists(path):
+            give_leaf_file(search_to_target(path))
     open_libraries(os.path.realpath(os.path.join(real, "bin", "python3")))
 
 
