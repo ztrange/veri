@@ -2550,3 +2550,32 @@ def test_green_prompt_carries_the_diff_of_a_conftest_fixture_an_earlier_frozen_c
     section = out.partition("### Earlier frozen cases this step changed")[2]
     expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]")
     assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_prints_no_earlier_frozen_cases_heading_when_only_a_helper_no_frozen_case_uses_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes an unrelated helper"
+    frozen = ("def _used_5980():\n    return [1, 2, 3]\n\n\n"
+              "def test_pinned_5980():\n    data = _used_5980()\n    assert sum(data) == 6\n")
+    unused = "\n\ndef _unused_5980():\n    factor = 10\n    return factor\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen + unused)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen + unused.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    assert (code, "### Earlier frozen cases this step changed" in out) == (0, False)
