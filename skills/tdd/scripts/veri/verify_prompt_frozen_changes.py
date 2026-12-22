@@ -31,9 +31,9 @@ def _diff(old, new, name):
     return list(difflib.unified_diff(old.splitlines(), new.splitlines(), "frozen/" + name, name, lineterm=""))
 
 
-def _renamed(old_body, old_text, text):
-    kept = collections.Counter(case_identity.assertion_lines(old_body))
-    held = dict(case_reader.cut_cases(old_text))
+def _renamed(frozen, text):
+    kept = collections.Counter(case_identity.assertion_lines(frozen.body))
+    held = dict(case_reader.cut_cases(frozen.text))
     added = ((c, b) for c, b in case_reader.cut_cases(text) if c not in held)
     return next(((c, b) for c, b in added
                  if kept and not kept - collections.Counter(case_identity.assertion_lines(b))), ("", ""))
@@ -69,17 +69,16 @@ def _record_diff(name, case, digest):
     frozen = _frozen(name, case, digest)
     if frozen is None:
         return None
-    old_body, old_text = frozen.body, frozen.text
     title = "%s (%s)" % (case, name)
     if now:
-        body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
+        body = frozen.body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
         digest = frozen_record.body_digest(body)
         diff = _case_diff(frozen, body, text, name)
     else:
-        new_case, new_body = _renamed(old_body, old_text, text)
+        new_case, new_body = _renamed(frozen, text)
         title += " renamed to " + new_case if new_case else " deleted"
         diff = (_case_diff(frozen, new_body, text, name) if new_case
-                else _diff(old_body, new_body, name))
+                else _diff(frozen.body, new_body, name))
     return (title, digest, diff) if diff else None
 
 
