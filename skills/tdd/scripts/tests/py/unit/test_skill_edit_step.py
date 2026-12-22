@@ -3338,3 +3338,22 @@ def test_an_author_attempt_changing_a_paragraph_under_the_same_heading_as_a_scop
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, any("bright red" in text for text in seen), len(committed) > 0) == (0, True, True), (code, seen, committed)
+
+
+def test_an_author_attempt_changing_a_paragraph_under_a_deeper_subheading_inside_the_scope_spans_section_goes_on_to_the_grade_and_exits_0_committing_the_unit_5979(tmp_path, skill_edit, run_cli):
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n### Frame\n\nThe frame is painted pale green.\n\n## Gadget\n\nThe gadget is left alone.\n"
+    unit = tmp_path / "unit.md"
+
+    def author(*a):
+        unit.write_text(original.replace("pale green", "bright red"))
+        return 0
+
+    seen = []
+    case = skill_edit(unit=original, grade=lambda *a: seen.append(unit.read_text()) or (0, ""), author=author,
+                      guard=lambda unit, base, pins: [])
+
+    code = run_cli(case.step, ["--change", "repaint the frame", "--scope", "widget", str(tmp_path / "issue.md"), "unit.md"],
+                   env={"VERI_SKILL_EDIT_BUDGET": "1"})[0]
+
+    committed = [c for c in case.commands if "commit" in c]
+    assert (code, any("bright red" in text for text in seen), len(committed) > 0) == (0, True, True), (code, seen, committed)
