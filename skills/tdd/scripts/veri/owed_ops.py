@@ -164,16 +164,21 @@ def _owed_tags_file(start=None):
     return run_dir.main_file(run_dir.main_tree_from_files(start), "owed-tags")
 
 
+def _tag_answered(issue, tag):
+    kinds = [kind for kind, value in map(_classify, github.issue_comments(issue))
+             if kind in ("tag", DONE_TAG) and value[:2] == tag]
+    return kinds[-1:] == [DONE_TAG]
+
+
 def kept_tags(start):
-    """The names of the tags kept owed in the main working tree above <start> that no `veri-owed-done:` comment on
+    """The names of the tags kept owed in the main working tree above <start> that no later `veri-owed-done:` comment on
     their issue answers."""
     try:
         with open(_owed_tags_file(start)) as handle:
             kept = [line.split() for line in handle]
     except FileNotFoundError:
         return []
-    return [name for issue, name, sha in kept
-            if (DONE_TAG, (name, sha)) not in map(_classify, github.issue_comments(issue))]
+    return [name for issue, name, sha in kept if not _tag_answered(issue, (name, sha))]
 
 
 def _keep_owed_tag(issue, operation):
