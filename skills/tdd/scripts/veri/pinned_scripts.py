@@ -16,6 +16,15 @@ SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
 
 
+def hand_to_leaf_user(path):
+    if os.geteuid() != 0 or os.environ.get("CLAUDE_CODE_REMOTE") != "true":
+        return
+    os.chown(path, 1000, 1000)
+    for directory, names, files in os.walk(path):
+        for name in names + files:
+            os.chown(os.path.join(directory, name), 1000, 1000, follow_symlinks=False)
+
+
 def make_snapshot(worktree):
     """A new, empty snapshot directory, its name fixed by <worktree>; write_snapshot_marker names the worktree once
     it is extracted."""
@@ -24,6 +33,7 @@ def make_snapshot(worktree):
     if os.path.lexists(path):
         remove_tree(path)
     os.mkdir(path, 0o700)
+    hand_to_leaf_user(path)
     return path
 
 

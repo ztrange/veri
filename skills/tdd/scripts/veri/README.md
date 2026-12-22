@@ -373,6 +373,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `conductor_alive(start)`: whether the conductor a `conductor-start` event names is still that process: its `pid` answers kill 0 and its `started` is the pid's start time (`same_start`).
 
 ## pinned_scripts
+- `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
 - `make_snapshot(worktree)`: a new empty snapshot directory, named by `worktree` so a run's launches share one path. `write_snapshot_marker(snapshot, worktree)`: names its worktree. A snapshot's directory name starts `SNAPSHOT_PREFIX`.
 - `snapshot_gone(recorded)`, `snapshot_made_for(recorded, worktree)`: bool checks of a recorded path.
 - `snapshot_digest(snapshot)`: a sorted list of `(path, token)` tuples, one per entry of a snapshot, the marker included: a directory as `directory`, a file by its content and owner executable bit, a symlink by its target; raises on what it cannot read, on a FIFO, socket or device (never opened), on a file with a second hard link and on a name holding a line break or a control character. `digest_text(entries)`, `parse_digest(text)`: its file form, one JSON list; the read raises `ValueError` on any other text. `first_change(recorded, snapshot)`: the first entry that differs from recorded entries, or that they name twice, joined to the snapshot, or `None`.

@@ -189,3 +189,16 @@ def test_snapshot_change_fails_closed_naming_the_snapshot_itself_when_the_snapsh
     monkeypatch.setattr(skill_pin.pinned_scripts, "first_change", unreadable)
 
     assert skill_pin.snapshot_change(str(tmp_path / "snap"), "5221", []) == "."
+
+
+def test_main_hands_the_snapshot_directory_it_creates_to_uid_1000_as_root_in_a_cloud_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    chowned, handed = [], []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary,
+                      lambda snapshot: handed.append((snapshot, 1000, 1000) in chowned))
+
+    assert (answer, handed) == ((0, []), [True])
