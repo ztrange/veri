@@ -7,6 +7,8 @@ Read the issue body into `.tdd/issue-<n>-body` first, with `gh api repos/{owner}
 
 Then run `$S/skill-edit-step.sh` with one `--scope "<span>"` for each backticked span of the step's text after its unit that is not a pin file, then on the issue body, `.tdd/issue-<n>-body`, the step's unit, and then every pin file the step names, in that order.
 
+A `--scope` span covers its whole section: the text from the nearest heading above it to the next heading of the same or higher level, within the step's unit. A change outside every scoped section still fails the attempt as outside the step's scope.
+
 On exit 0 or 3, tick the step and commit the ticked ledger, with the subject `chore: skill-edit — <step summary> (#<n>)`.
 
 On exit 1, bail with `cause=revise-exhausted`, as an exhausted revise, unless the runner printed a `skill-edit-step.sh: row-untraced:` line (under `$S/run-step.sh`, it is in `.tdd/skill-edit-<n>.out`): then bail with `cause=row-untraced`, naming the row.
