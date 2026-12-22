@@ -51,20 +51,22 @@ def origin_url():
     return got.stdout if got.returncode == 0 else None
 
 
-def default_branch_name(origin):
-    head = default_branch(remote=False)
-    if head:
-        return head, None
-    if origin:
+def origin_default_branch():
+    """(<the default branch of a clone with an origin, or "">, <the refusal when it cannot be told>)."""
+    name = default_branch(remote=False)
+    if not name:
         answer = git("ls-remote", "--symref", "origin", "HEAD",
                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         name = symref_default(answer.stdout) or ""
-        return name, ("cannot determine origin's default branch"
-                      " (no refs/remotes/origin/HEAD, and the remote did not name one)")
-    for name in ("main", "master"):
-        if ref_exists("refs/heads/" + name):
-            return name, None
-    return "", "cannot determine the default branch (no origin/HEAD, no local main or master)"
+    return name, ("cannot determine origin's default branch"
+                  " (no refs/remotes/origin/HEAD, and the remote did not name one)")
+
+
+def local_default_branch():
+    """(<the default branch of a clone with no origin, or "">, <the refusal when it cannot be told>)."""
+    name = default_branch(remote=False) or next(
+        (name for name in ("main", "master") if ref_exists("refs/heads/" + name)), "")
+    return name, "cannot determine the default branch (no origin/HEAD, no local main or master)"
 
 
 def remote_issue_branch(issue):
@@ -245,17 +247,25 @@ def handed_out(code, path):
     return 0
 
 
+def resume_local(path, branch):
+    return handed_out(worktree_add(path, branch), path)
+
+
+def resume_from_origin(path, branch):
+    return handed_out(worktree_add("--no-track", "-b", branch, path, "origin/" + branch), path)
+
+
 def add_taken_over(path, branch):
     remote_ref = "refs/remotes/origin/" + branch
     if not ref_exists("refs/heads/" + branch):
-        return handed_out(worktree_add("--no-track", "-b", branch, path, "origin/" + branch), path)
+        return resume_from_origin(path, branch)
     local, remote = (git("rev-parse", "--verify", "-q", ref, stdout=subprocess.PIPE, text=True).stdout.strip()
                      for ref in ("refs/heads/" + branch, remote_ref))
     if local != remote:
         return entry.refuse("the local branch %s is at %s but origin's is at %s — run git branch -f %s origin/%s to"
                             " take origin's run, or push the local branch first to keep it, then run again"
                             % (branch, local, remote, branch, branch), prefix=PREFIX)
-    return handed_out(worktree_add(path, branch), path)
+    return resume_local(path, branch)
 
 
 def take_over_cut(path, branch):
@@ -289,7 +299,7 @@ def created_meanwhile(stack):
 
 def create_stack_branch(stack):
     """None once origin holds <stack>, created at origin's default branch, else the refusal's code."""
-    default, refusal = default_branch_name(True)
+    default, refusal = origin_default_branch()
     if not default:
         return entry.refuse(refusal, prefix=PREFIX)
     fetched = git_module.network("fetch", "-q", "origin",
@@ -362,34 +372,34 @@ def record_base(path, issue, stack, base_sha):
 
 
 def resumable(branch):
-    """(<(branch, whether it is cut from origin's) to resume, or None>, <the issue's branch names>,
+    """(<(resume_local or resume_from_origin, the branch) to resume, or None>, <the issue's branch names>,
     <whether this clone tracks origin's <branch>>)."""
     if ref_exists("refs/heads/" + branch):
-        return (branch, False), [], False
+        return (resume_local, branch), [], False
     on_origin = ref_exists("refs/remotes/origin/" + branch)
     if on_origin and took_by_this_lane(issue_of(branch)):
-        return (branch, True), [], on_origin
+        return (resume_from_origin, branch), [], on_origin
     names = sorted({*(own := local_issue_branches(issue_of(branch))), *origin_issue_branches(issue_of(branch))})
     if len(names) == 1 and own:
-        return (names[0], False), names, on_origin
+        return (resume_local, names[0]), names, on_origin
     if len(names) == 1 and took_by_this_lane(issue_of(branch)):
-        return (names[0], True), names, on_origin
+        return (resume_from_origin, names[0]), names, on_origin
     return None, names, on_origin
 
 
-def resume(path, branch, from_origin):
-    if from_origin:
-        return handed_out(worktree_add("--no-track", "-b", branch, path, "origin/" + branch), path)
-    return handed_out(worktree_add(path, branch), path)
-
-
-def held_refusal(branch, names, on_origin, git_down):
-    """None when nothing this clone knows says another run holds the issue, else the refusal's code."""
-    if git_down and (held := (names or [branch]) if on_origin else names):
+def outage_held_refusal(branch, names, on_origin):
+    """During a Git Operations outage: None when this clone tracks no branch of the issue, else the refusal's code."""
+    held = (names or [branch]) if on_origin else names
+    if held:
         return entry.refuse("GitHub reports a Git Operations outage and this clone already tracks origin/%s"
                             " — another run holds the issue; origin cannot be asked until the outage ends"
                             % held[0], prefix=PREFIX)
-    if on_origin and not git_down and remote_issue_branch("tdd/" + issue_of(branch)):
+    return None
+
+
+def held_refusal(branch, on_origin):
+    """None when origin does not hold the <branch> this clone tracks, else the refusal's code."""
+    if on_origin and remote_issue_branch("tdd/" + issue_of(branch)):
         sys.stderr.write("issue-worktree: %s is already on origin — another run holds it;"
                          " to take it over run: issue-worktree.sh --take-over %s\n"
                          % (branch, " ".join(branch.removeprefix("tdd/").split("-", 1))))
@@ -397,26 +407,23 @@ def held_refusal(branch, names, on_origin, git_down):
     return None
 
 
-def unanswered_claim(lookup):
-    return entry.refuse("%s got no answer — cannot tell whether another run claimed the issue" % lookup,
-                        prefix=PREFIX)
+def claim_refusal(claim, lookup, claimed):
+    """None when <lookup> found no <claim> (""), else the refusal's code: <claimed> for a claim, no answer for None."""
+    if claim is None:
+        return entry.refuse("%s got no answer — cannot tell whether another run claimed the issue" % lookup,
+                            prefix=PREFIX)
+    return entry.refuse("%s %s" % (claim, claimed), prefix=PREFIX) if claim else None
 
 
-def claim_refusal(branch, url, git_down):
-    """None when origin shows no other run's claim on the issue, else the refusal's code."""
-    issue = issue_of(branch)
-    claimed = "" if git_down else remote_issue_branch("tdd/" + issue)
-    if claimed is None:
-        return unanswered_claim("git ls-remote origin")
-    if claimed:
-        return entry.refuse("%s is already on origin"
-                            " — another run claimed the issue" % claimed, prefix=PREFIX)
-    pr = claiming_pr(issue, url)
-    if pr is None:
-        return unanswered_claim("the open-PR lookup")
-    if pr:
-        return entry.refuse("%s claims the issue (Closes #%s)" % (pr, issue), prefix=PREFIX)
-    return None
+def branch_claim_refusal(issue):
+    """None when origin holds no branch of the issue, else the refusal's code."""
+    return claim_refusal(remote_issue_branch("tdd/" + issue), "git ls-remote origin",
+                         "is already on origin — another run claimed the issue")
+
+
+def pr_claim_refusal(issue, url):
+    """None when no open pull request closes the issue, else the refusal's code."""
+    return claim_refusal(claiming_pr(issue, url), "the open-PR lookup", "claims the issue (Closes #%s)" % issue)
 
 
 def join_refusal(branch, url, stack):
@@ -432,41 +439,60 @@ def join_refusal(branch, url, stack):
     return None
 
 
-def default_cut(path, branch, origin):
-    name, refusal = default_branch_name(origin)
+def local_default_cut(path, branch):
+    name, refusal = local_default_branch()
     if not name:
-        if refusal:
-            sys.stderr.write("issue-worktree: %s\n" % refusal)
-        return 2
-    if origin:
-        if subprocess.run(["git", "fetch", "-q", "origin", name], stdout=sys.stderr).returncode != 0:
-            sys.stderr.write("issue-worktree: git fetch origin %s failed"
-                             " — refusing to cut %s from a stale origin/%s\n" % (name, branch, name))
-            return 2
-        name = "origin/" + name
+        return entry.refuse(refusal, prefix=PREFIX)
     return worktree_add("--no-track", "-b", branch, path, name)
 
 
-def new_cut(path, branch, root, git_down):
+def origin_default_cut(path, branch):
+    name, refusal = origin_default_branch()
+    if not name:
+        return entry.refuse(refusal, prefix=PREFIX)
+    if subprocess.run(["git", "fetch", "-q", "origin", name], stdout=sys.stderr).returncode != 0:
+        return entry.refuse("git fetch origin %s failed — refusing to cut %s from a stale origin/%s"
+                            % (name, branch, name), prefix=PREFIX)
+    return worktree_add("--no-track", "-b", branch, path, "origin/" + name)
+
+
+def unclaimed_stack(branch, url, read_stack):
+    """(<the stack branch <read_stack> names, or None>, <None when no pull request claims the issue, else the refusal's
+    code>)."""
+    if url is not None and (refused := pr_claim_refusal(issue_of(branch), url)) is not None:
+        return None, refused
+    try:
+        stack = read_stack()
+    except stack_branch.Refused as refused:
+        return None, entry.refuse(str(refused), prefix=PREFIX)
+    return stack, join_refusal(branch, url, stack) if stack and url is not None else None
+
+
+def new_cut(path, branch, root):
     """Cut a new <branch> at <path> once origin's claims allow it: from the stack branch CLAUDE.md names, else the
     default branch."""
     url = origin_url()
-    origin = url is not None
-    if origin and (refused := claim_refusal(branch, url, git_down)) is not None:
+    if url is not None and (refused := branch_claim_refusal(issue_of(branch))) is not None:
         return refused
-    try:
-        stack = stack_branch.named(root, remote=not git_down)
-    except stack_branch.Refused as refused:
-        return entry.refuse(str(refused), prefix=PREFIX)
-    if stack and origin and (refused := join_refusal(branch, url, stack)) is not None:
+    stack, refused = unclaimed_stack(branch, url, lambda: stack_branch.named(root))
+    if refused is not None:
         return refused
-    if git_down and not stack:
+    if stack:
+        return handed_out(stack_cut(path, branch, stack), path)
+    default_cut = local_default_cut if url is None else origin_default_cut
+    return handed_out(default_cut(path, branch), path)
+
+
+def outage_cut(path, branch, root):
+    """new_cut during a Git Operations outage: from the local stack branch alone, asking origin nothing."""
+    stack, refused = unclaimed_stack(branch, origin_url(), lambda: stack_branch.named(root, remote=False))
+    if refused is not None:
+        return refused
+    if not stack:
         return entry.refuse("GitHub reports a Git Operations outage and CLAUDE.md names no stack branch, so there"
                             " is no local branch to cut from without fetching origin — no branch and no worktree"
                             " made", prefix=PREFIX)
-    if stack:
-        return handed_out((local_stack_cut if git_down else stack_cut)(path, branch, stack), path)
-    return handed_out(default_cut(path, branch, origin), path)
+    return handed_out(local_stack_cut(path, branch, stack), path)
 
 
 def cut(path, branch, take_over=False, root="."):
@@ -477,14 +503,16 @@ def cut(path, branch, take_over=False, root="."):
         return take_over_cut(path, branch)
     found, names, on_origin = resumable(branch)
     if found:
-        return resume(path, *found)
+        resume, resumed = found
+        return resume(path, resumed)
     if len(names) > 1:
         return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
                             % (", ".join(names), branch), prefix=PREFIX)
-    git_down = github_outage.git_operations_down(root)
-    if (refused := held_refusal(branch, names, on_origin, git_down)) is not None:
-        return refused
-    return new_cut(path, branch, root, git_down)
+    if github_outage.git_operations_down(root):
+        refused = outage_held_refusal(branch, names, on_origin)
+        return outage_cut(path, branch, root) if refused is None else refused
+    refused = held_refusal(branch, on_origin)
+    return new_cut(path, branch, root) if refused is None else refused
 
 
 if __name__ == "__main__":
