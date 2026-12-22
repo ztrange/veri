@@ -55,7 +55,8 @@ def section(step, phase):
                 body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
                 diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
                 folders = name.split("/")[:-1]
-                imported = re.findall(r"from (\w+(?:\.\w+)*) import", text)
+                imported = re.findall(r"from \.?(\w+(?:\.\w+)*) import", text)
+                imported += re.findall(r"import (\w+(?:\.\w+)*)", text)
                 helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in imported)]
                 old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
                 for depth in range(len(folders), -1, -1):
