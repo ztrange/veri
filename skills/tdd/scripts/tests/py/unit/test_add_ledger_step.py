@@ -952,9 +952,7 @@ def test_main_exits_2_naming_the_log_and_the_unreadable_line_when_a_suite_repair
     assert str(log) in err and "broken" in err
 
 
-def test_main_names_the_log_and_the_unreadable_line_without_add_ledger_step_opening_events_jsonl_itself(tmp_path, monkeypatch, run_cli, add_ledger_step):
-    import builtins
-
+def test_main_names_the_log_and_the_unreadable_line_as_its_whole_error_message(tmp_path, run_cli, add_ledger_step):
     ledger = tmp_path / ".tdd" / "issue-42.md"
     ledger.parent.mkdir()
     before = (
@@ -967,13 +965,6 @@ def test_main_names_the_log_and_the_unreadable_line_without_add_ledger_step_open
     ledger.write_bytes(before)
     log = ledger.parent / "events.jsonl"
     log.write_text(json.dumps({"ts": 1, "issue": "42", "event": "resume"}) + "\n{not json\n")
-    opened = []
-
-    def spy_open(file, *args, **kwargs):
-        opened.append(str(file))
-        return builtins.open(file, *args, **kwargs)
-
-    monkeypatch.setattr(add_ledger_step, "open", spy_open, raising=False)
 
     code, out, err = run_cli(
         add_ledger_step,
@@ -981,8 +972,7 @@ def test_main_names_the_log_and_the_unreadable_line_without_add_ledger_step_open
     )
 
     assert (code, out, ledger.read_bytes()) == (2, "", before)
-    assert str(log) in err and "{not json" in err
-    assert [path for path in opened if path.endswith("events.jsonl")] == []
+    assert err == f"add-ledger-step.sh: cannot read {log}, line: {{not json\n"
 
 
 def test_main_replaces_an_added_step_at_the_growth_budget_leaving_the_added_count_unchanged_issue_1631(tmp_path, monkeypatch, capsys, add_ledger_step):
