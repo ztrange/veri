@@ -16,3 +16,4 @@ taken | Long Parameter List: Introduce Parameter Object — `cleanup(pid, pr, pu
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `cleanup(pid, pr, pull, worktree, branch, message)` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` takes 6 parameters; group the PR and run fields
 taken | Long Parameter List: Introduce Parameter Object — `_tag` in `queued_merge_cleanup.py` now takes 5 parameters (`failed, worktree, message, pull, pr`); group the PR values (`pull`, `pr`)
 applied | e93f21c6a4e07f64058e2e8e8f6ae9ab5dcb31cc | Long Parameter List: Introduce Parameter Object — `_tag` in `queued_merge_cleanup.py` now takes 5 parameters (`failed, worktree, message, pull, pr`); group the PR values (`pull`, `pr`)	refactor: Introduce Parameter Object, group pull and pr into MergedPull for _tag (#6040)
+taken | Long Function: Extract Function — `_tag` is over 30 lines; move the push and refusal handling into its own function
