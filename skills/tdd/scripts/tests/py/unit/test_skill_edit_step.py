@@ -643,8 +643,9 @@ def test_a_step_whose_issue_row_x2_reword_states_the_full_text_the_section_holds
 
 
 def test_a_reword_row_differing_from_the_held_row_in_its_cells_is_not_refused_as_stating_the_held_full_text_when_both_hold_an_unescaped_pipe_in_a_code_span_4752(tmp_path, skill_edit, run_cli):
+    listing = "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| SC1 | offers `a|b` here. | old why |\n"
     case = skill_edit(
-        listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| SC1 | offers `a|b` here. | old why |\n",
+        listing=listing,
         issue="## Problem\n\nText.\n\n## Requirements\n\n### unit.md\n\n"
         "| ID | Requirement | Why |\n|---|---|---|\n| SC1<reword> | offers `a|b` here. | new why |\n",
         grade=(0, ""))
@@ -652,6 +653,8 @@ def test_a_reword_row_differing_from_the_held_row_in_its_cells_is_not_refused_as
     code, out, err = run_cli(case.step, ["--added", "reword SC1", str(tmp_path / "issue.md"), "unit.md"])
 
     assert ("states the full text the unit already holds" in err) is False, (code, out, err)
+    assert (code, "Requirement row SC1<reword> splits into 4 cells" in err) == (2, True), (code, out, err)
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
 
 
 def test_an_issue_row_not_splitting_into_id_requirement_and_why_exits_2_naming_the_row_id_and_the_cell_count_4752(tmp_path, skill_edit, run_cli):
