@@ -19,3 +19,4 @@
 - test-only | Duplicated Code: Extract Function — in `test_run_leaf_launch_spec.py`, share one helper for the prompt-file, `monkeypatch.setenv` loop and `os.geteuid` setup that `root_cloud_git_config` and the #6004 CA bundle cases repeat
 - test-only | Magic Literal: Replace Magic Literal — name the five CA bundle variables once in `test_run_leaf_launch_spec.py` instead of writing the tuple out in three places
 - test-only | Large Module: Extract Class — `test_run_leaf_launch_spec.py` is about 600 lines; move the #6004 cloud-root cases into their own test file
+taken | Long Parameter List: Introduce Parameter Object — `launch_spec` in `run_leaf.py` takes far more than 4 parameters
