@@ -3321,6 +3321,20 @@ def test_apply_dropping_only_some_rows_of_a_heading_unit_keeps_its_heading_and_t
     assert (tmp_path / "REQUIREMENTS.md").read_text() == before + "## unit.md#Part A\n\n" + head + held + after
 
 
+def test_prose_owed_exits_0_once_the_heading_is_deleted_after_a_step_dropped_every_row_of_its_unit_5992(tmp_path, skill_edit, run_cli):
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    case = skill_edit(
+        unit=HEADED_UNIT, listing="## unit.md#Part A\n\n" + head + "| A1 | The widget is blue. | because |\n",
+        issue="## Requirements\n\n### unit.md#Part A\n\n" + head + "| A1<reword> | (dropped) | Gone. |\n")
+    dropped, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md#Part A"])
+    assert dropped == 0, (out, err)
+    (tmp_path / "unit.md").write_text("# Title\n\nIntro.\n\n## Part B\n\nOther.\n")
+
+    code, out, err = run_cli(importlib.import_module("veri.prose_owed"), [str(tmp_path)])
+
+    assert (code, out) == (0, ""), err
+
+
 def test_a_step_dropping_only_some_rows_of_a_claimed_section_keeps_the_rest_listed_and_commits_with_its_graded_line_5984(tmp_path, skill_edit, run_cli):
     def author(*a):
         (tmp_path / "unit.md").write_text("The widget is round.\n")
