@@ -222,7 +222,10 @@ def main(argv):
     if verb == "not-done":
         return not_done(file, *args[:2])
     if verb == "taken":
-        return write(file, f"{TAKEN_MARK}{args[0]}\n")
+        row = f"{TAKEN_MARK}{args[0]}"
+        if row in owed_lines(file):
+            return 1
+        return write(file, f"{row}\n")
     if verb == "clear":
         return clear(file, args[0])
     if verb in ("render", "list"):
