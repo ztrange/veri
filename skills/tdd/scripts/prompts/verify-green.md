@@ -16,8 +16,6 @@ and fixtures included, not only its assertion lines. When nothing follows, no fr
 REJECT if a change weakens what the case checks: a narrower input, a removed or loosened setup
 step, a fixture made to fit, or a case that no longer reaches the code it pinned. Name the case.
 
-{{FROZEN_CASE_DIFF}}
-
 ### Your checks
 
 1. **The target test passes.** Run `{{TARGET_TEST}}` yourself; it must pass. Make that run
