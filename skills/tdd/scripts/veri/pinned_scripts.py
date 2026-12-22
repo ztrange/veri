@@ -35,18 +35,15 @@ def open_to_leaf_user(tree):
     adding no write bit."""
     if not cloud_root():
         return
-    real = os.path.realpath(tree)
     search_above(tree)
-    search_above(real)
+    real = search_to_target(tree)
     for root, _, files in os.walk(real):
         give_leaf_group(root, stat.S_IRGRP | stat.S_IXGRP)
         for name in files:
             path = os.path.join(root, name)
             give_leaf_file(path)
             if os.path.islink(path) and os.path.exists(path):
-                target = os.path.realpath(path)
-                search_above(target)
-                give_leaf_file(target)
+                give_leaf_file(search_to_target(path))
 
 
 def search_above(path):
@@ -54,6 +51,12 @@ def search_above(path):
     while parent != os.path.dirname(parent):
         add_bits(parent, stat.S_IXOTH)
         parent = os.path.dirname(parent)
+
+
+def search_to_target(path):
+    target = os.path.realpath(path)
+    search_above(target)
+    return target
 
 
 def give_leaf_file(path):
