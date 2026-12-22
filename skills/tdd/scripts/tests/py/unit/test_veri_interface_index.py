@@ -1,14 +1,8 @@
 """The interface index of veri/ (veri/README.md) names every shared module, and veri/ keeps its seams public."""
 import ast
-import importlib
 from collections import defaultdict
 
 import pytest
-
-
-def _home_of(name):
-    """The module of veri/ that defines event.py's `name`."""
-    return getattr(importlib.import_module("veri.event"), name).__module__.rpartition(".")[2]
 
 
 def _modules(index):
@@ -129,14 +123,14 @@ def test_every_module_has_a_docstring(veri_modules_index):
 # occurs fails the case that checks it, so it is removed when the import is.
 EXEMPT_DIRECTION_BREAKS = {
     # event.sh imports github to mirror an event onto the issue; Run state and journal builds on Foundations only.
-    f"{_home_of('state_labels')} -> github",
+    "run_mirror -> github",
     # event.sh imports metrics, only after an exit, step-done, bail, done or stage-end, to rewrite the issue's
     # published metrics file (PRD 035.2): the fold is the one definition of every figure, and it lives with the
     # operator's report.
     "event -> metrics",
     "journal_files -> metrics",
     # event.sh imports github_outage to skip the run record's push while the outage file names Git Operations.
-    f"{_home_of('replace_run_record')} -> github_outage",
+    "run_mirror -> github_outage",
     # run_records.after_push posts the move-owed comment, its body through github.published.
     "run_records -> github",
 }

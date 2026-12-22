@@ -107,10 +107,11 @@ DELETE_STOPPED = ("gh", "api", "-X", "DELETE", "repos/{owner}/{repo}/issues/42/l
 
 
 @pytest.mark.parametrize("name", ["start", "resume"])
-def test_issue_4081_a_start_or_resume_event_takes_the_stopped_label_off_as_it_takes_bailed_off(event, fake_processes, name):
+def test_issue_4081_a_start_or_resume_event_takes_the_stopped_label_off_as_it_takes_bailed_off(fake_processes, name):
+    run_mirror = importlib.import_module("veri.run_mirror")
     calls = fake_gh(fake_processes, lambda args: (0, "", ""))
 
-    event.state_labels(name.encode(), "42")
+    run_mirror.state_labels(name.encode(), "42")
 
     assert (DELETE_BAILED in calls, DELETE_STOPPED in calls) == (True, True)
 
