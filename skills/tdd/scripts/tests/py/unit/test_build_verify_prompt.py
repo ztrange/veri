@@ -2680,3 +2680,35 @@ def test_green_prompt_names_a_deleted_earlier_frozen_case_as_deleted_and_prints_
              if any(name in line and "deleted" in line.lower() for line in section.splitlines())]
     missing = ["-" + line for line in (cut + gone).splitlines() if "-" + line not in section.splitlines()]
     assert (code, named, missing) == (0, ["test_cut_5980", "test_gone_5980"], [])
+
+
+def test_green_prompt_carries_the_diff_of_an_imported_helper_module_helper_an_earlier_frozen_case_uses_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, module = "tests/test_suite.py", "tests/helpers_5980.py"
+    earlier, current = "step one adds a case", "step two reshapes its imported setup"
+    helper = "def scaled_5980():\n    factor = 10\n    return [row * factor for row in [1, 2, 3]]\n"
+    frozen = ("from helpers_5980 import scaled_5980\n\n\n"
+              "def test_pinned_5980():\n    data = scaled_5980()\n    assert len(data) > 0\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / module).write_text(helper)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / module).write_text(helper.replace("factor = 10", "factor = 0"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "def scaled_5980():", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])

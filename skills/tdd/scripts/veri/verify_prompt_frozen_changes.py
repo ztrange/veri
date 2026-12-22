@@ -55,10 +55,12 @@ def section(step, phase):
                 body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
                 diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
                 folders = name.split("/")[:-1]
+                helpers = ["conftest.py", *(m + ".py" for m in re.findall(r"from (\w+) import", text))]
                 for depth in range(len(folders), -1, -1):
-                    conftest = "/".join([*folders[:depth], "conftest.py"])
-                    diff += _diff(_used(case_history.text_at(rev, conftest, quiet=True), old_body),
-                                  _used(case_identity._tree_text(conftest), body), conftest)
+                    for helper in helpers:
+                        path = "/".join([*folders[:depth], helper])
+                        diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_body),
+                                      _used(case_identity._tree_text(path), body), path)
             else:
                 title += " deleted"
                 diff = _diff(old_body, "", name)
