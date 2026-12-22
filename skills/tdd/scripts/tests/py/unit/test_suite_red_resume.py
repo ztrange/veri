@@ -1461,3 +1461,20 @@ def test_5989_test_only_with_a_red_file_listing_no_test_file_and_no_full_exits_1
 
     assert code == 1, err
     assert "names no failing case" in err
+
+
+def test_5989_test_only_with_a_red_file_that_cannot_be_read_exits_2_naming_it(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    red = tmp_path / "absent-red-file"
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": (0, "", ""),
+    })
+
+    code, out, err = run_cli(
+        module, ["test-only", "abc1234", 'go test "$1"', "pkg/a_test.go", "--red-file", str(red)], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert str(red) in err
