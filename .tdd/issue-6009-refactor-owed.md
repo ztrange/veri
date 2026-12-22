@@ -32,3 +32,4 @@
 - Magic Literal: Replace Magic Literal — name the `"### "` step-heading prefix that `append` and `render` write out in `skills/tdd/scripts/veri/refactor_owed.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is over 400 lines; split it by verb
 applied | 3dae22e391043a7ca20994034ffbda07ec9104b7 | Magic Literal: Replace Magic Literal — name the step-heading prefix `"### "`, written out in `append` and `render` of `skills/tdd/scripts/veri/refactor_owed.py`	refactor: Replace Magic Literal, naming the step-heading prefix STEP_HEADING in refactor_owed.py (#6009)
+applied | a4ed7e12c936656f99621408bc35b4da33aa4d25 | Long Function: Extract Function — `render` in `skills/tdd/scripts/veri/refactor_owed.py` has a 37-line body; extract the loop that splits the owed lines into kept and test-only	refactor: Extract Function, moving render's owed-line split into split_owed (#6009)
