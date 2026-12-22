@@ -834,3 +834,17 @@ def test_not_done_records_a_no_progress_candidate_and_render_shows_it_under_not_
     lines = capsys.readouterr().out.splitlines()
     head = lines.index("### Not done") if "### Not done" in lines else len(lines)
     assert (code, rendered, f"- {candidate} — no-progress" in lines[head + 1:]) == (0, 0, True)
+
+
+def test_taken_appends_one_taken_row_and_leaves_the_candidate_listed_beside_a_longer_taken_one_6009(
+        capsys, tmp_path, refactor_owed):
+    owed = tmp_path / "owed.md"
+    before = "### S1\n- extract the parser\ntaken | extract the parser into its own module\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), "extract the parser"])
+    capsys.readouterr()
+
+    assert (code, owed.read_text()) == (0, before + "taken | extract the parser\n")
+    code = refactor_owed.main(["list", str(owed)])
+    assert (code, capsys.readouterr().out) == (0, "extract the parser\n")
