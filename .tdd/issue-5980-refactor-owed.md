@@ -53,3 +53,4 @@
 - Data Clumps: Introduce Parameter Object — `old_body`, `old_text` and `text` travel together through `_renamed` and `_case_diff`
 - test-only | Duplicated Code: Extract Function — the setup in `test_green_prompt_carries_the_helper_and_fixture_diff_beside_the_body_diff_of_a_renamed_earlier_frozen_case_059_4` (temp dirs, base commit, record, ledger, red commit, spec, run) repeats the sibling `..._059_4` tests in `test_build_verify_prompt.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` is longer than 400 lines; the `_059_4` frozen-change cases could move to their own file
+taken | Leaky Scope: Move Statements into Function — the module-level `HEADING` in `skills/tdd/scripts/veri/verify_prompt_frozen_changes.py` is used only by `section`
