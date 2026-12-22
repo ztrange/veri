@@ -194,3 +194,4 @@ applied | cc81f526aba22f5b325ca0d83d0910ae1d1aa270 | Deep Nesting: Extract Funct
 taken | Long Parameter List: Introduce Parameter Object — `_left_to_verify_green` (6 parameters), `_keeps_assertions` (7) and `_helpers_stale` (7) pass the same case fields along
 applied | c8891e292e2e6eb4bafe0a6c40097e35f1932620 | Long Parameter List: Introduce Parameter Object — `_left_to_verify_green` (6 parameters), `_keeps_assertions` (7) and `_helpers_stale` (7) pass the same case fields along	chore: record the structural pass's taken candidate (#5980)
 taken | Large Module: Extract Class — `tests_frozen.py` is over 400 lines; the `check-earlier` judging could move to its own module
+not-done | transform-rejected | Large Module: Extract Class — `tests_frozen.py` is over 400 lines; the `check-earlier` judging could move to its own module
