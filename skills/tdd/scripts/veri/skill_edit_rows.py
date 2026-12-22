@@ -1,6 +1,7 @@
 """The REQUIREMENTS.md row tables a skill-edit step edits: an issue's rows, their checks and applying them."""
 import os
 
+import pinned_scripts
 import requirements
 
 TABLE_HEAD = ["| ID | Requirement | Why |", "|---|---|---|"]
@@ -153,7 +154,13 @@ def _write_list(path, unit, rows):
 
 
 def _create(unit, path, rows):
+    created, level = [], os.path.dirname(unit)
+    while level and not os.path.exists(level):
+        created.append(level)
+        level = os.path.dirname(level)
     os.makedirs(os.path.dirname(unit) or ".", exist_ok=True)
+    for directory in created:
+        pinned_scripts.hand_to_leaf_user(directory)
     open(unit, "w").close()
     _write_list(path, unit, rows)
 

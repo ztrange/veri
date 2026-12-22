@@ -1,6 +1,7 @@
 """In-process cases for veri/skill_edit_step.py, the module skill-edit-step.sh is a shim over."""
 import importlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -3445,3 +3446,21 @@ def test_a_scope_span_with_no_heading_above_it_in_the_unit_scopes_the_whole_unit
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, any("bright red" in text for text in seen), len(committed) > 0) == (0, True, True), (code, seen, committed)
+
+
+def test_apply_creating_a_new_unit_in_a_cloud_root_session_hands_every_directory_it_creates_to_uid_1000_issue_5983(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### .claude/skills/check/SKILL.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n",
+        stubbed=False).step
+    chowned = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((os.path.abspath(target), uid, gid)))
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
+
+    created = [str(tmp_path / level) for level in (".claude", ".claude/skills", ".claude/skills/check")]
+    assert [level for level in created if (level, 1000, 1000) not in chowned] == [], chowned
