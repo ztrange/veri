@@ -373,6 +373,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `conductor_alive(start)`: whether the conductor a `conductor-start` event names is still that process: its `pid` answers kill 0 and its `started` is the pid's start time (`same_start`).
 
 ## pinned_scripts
+- `cloud_root()`: whether this is root in a cloud session.
 - `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
 - `make_snapshot(worktree)`: a new empty snapshot directory, named by `worktree` so a run's launches share one path. `write_snapshot_marker(snapshot, worktree)`: names its worktree. A snapshot's directory name starts `SNAPSHOT_PREFIX`.
 - `open_to_leaf_user(tree)`: in a cloud-root session, makes `tree` readable and searchable by the leaf's group, and every directory above it searchable.

@@ -15,6 +15,7 @@ import tempfile
 import entry
 import leaf_timeout
 import paths
+import pinned_scripts
 import redaction
 import tunables
 from context_limits import context_limits
@@ -266,7 +267,7 @@ def main(argv):
         try:
             if os.path.isfile(gitconfig):
                 shutil.copyfile(gitconfig, git_path)
-            if os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+            if pinned_scripts.cloud_root():
                 with open(git_path) as handle:
                     text = handle.read()
                 with open(git_path, "w") as handle:
