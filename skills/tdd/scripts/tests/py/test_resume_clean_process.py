@@ -274,3 +274,33 @@ def test_main_unticks_a_ledger_on_disk_that_head_does_not_hold_ignored_or_not_60
 
     assert (code, err) == (0, "")
     assert ledger.read_bytes() == b"# plan\n- [ ] one\n- [ ] two\n"
+
+
+@pytest.mark.process("git")
+def test_main_reads_heads_copy_of_only_the_ledger_that_differs_and_still_unticks_it_6034(
+        tmp_path, run_cli, monkeypatch):
+    resume_clean = importlib.import_module("veri.resume_clean")
+    repo = tmp_path / "repo"
+    (repo / ".tdd").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    for n in (7, 8, 9):
+        (repo / ".tdd" / f"issue-{n}.md").write_text("- [x] one\n- [ ] two\n")
+    git(repo, "add", "-f", ".")
+    git(repo, "commit", "-q", "-m", "base")
+    (repo / ".tdd" / "issue-8.md").write_text("- [x] one\n- [x] two\n")
+    calls = []
+
+    def recording(real):
+        def record(*args, **kwargs):
+            calls.append(args)
+            return real(*args, **kwargs)
+        return record
+
+    monkeypatch.setattr(resume_clean.git, "git", recording(resume_clean.git.git))
+    monkeypatch.setattr(resume_clean.git, "out", recording(resume_clean.git.out))
+
+    code, out, err = run_cli(resume_clean, [], cwd=repo)
+
+    assert (code, err) == (0, "")
+    assert [(repo / ".tdd" / f"issue-{n}.md").read_bytes() for n in (7, 8, 9)] == [b"- [x] one\n- [ ] two\n"] * 3
+    assert [c for c in calls if any("issue-" in a for a in c)] == [("show", "HEAD:.tdd/issue-8.md")]
