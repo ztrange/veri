@@ -332,6 +332,29 @@ def main(argv):
     return add(path, where, anchor, texts, criterion=criterion, planned=planned)
 
 
+def checked_ledger(request, criterion, planned):
+    refusal = argument_refusal(request)
+    if refusal:
+        return [], refusal
+    try:
+        lines = read_ledger(request.path).split("\n")
+    except OSError as error:
+        warn(f"{PREFIX}{request.path}: {error.strerror}")
+        lines = [""]
+    if lines[-1] == "":
+        lines = lines[:-1]
+    records = ledger_steps("\n".join(lines))
+    refusal = multi_tag_refusal(records)
+    if refusal:
+        return [], PREFIX + refusal
+    refusal = planned_refusal(request.path, lines, criterion) if planned else None
+    if refusal:
+        return [], refusal
+    if sum(1 for line in lines if is_anchor_step(line, request.anchor)) != 1:
+        return [], f"{PREFIX}anchor matches no single step: " + request.anchor
+    return lines, None
+
+
 def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False):
     """Insert each of `texts` as a ledger step `where` ("after", "before" or "instead-of") the one step of the
     ledger at `path` whose line holds `anchor`: what `add-ledger-step.sh` does once its arguments are parsed.
@@ -347,25 +370,9 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     is refused with the usage line (exit 2), as on the command line.
     """
     request = Request(path, where, anchor, tuple(texts))
-    refusal = argument_refusal(request)
+    lines, refusal = checked_ledger(request, criterion, planned)
     if refusal:
         return entry.refuse(refusal)
-    try:
-        lines = read_ledger(path).split("\n")
-    except OSError as error:
-        warn(f"{PREFIX}{path}: {error.strerror}")
-        lines = [""]
-    if lines[-1] == "":
-        lines = lines[:-1]
-    records = ledger_steps("\n".join(lines))
-    refusal = multi_tag_refusal(records)
-    if refusal:
-        return entry.refuse(PREFIX + refusal)
-    refusal = planned_refusal(path, lines, criterion) if planned else None
-    if refusal:
-        return entry.refuse(refusal)
-    if sum(1 for line in lines if is_anchor_step(line, anchor)) != 1:
-        return entry.refuse(f"{PREFIX}anchor matches no single step: " + anchor)
     for text in texts:
         if has_mark(text, ("replaces-case",)) and replaces_case.parse(text) is None:
             warn(f"{PREFIX}cannot read the case names of step: " + text.replace("\n", " "))
