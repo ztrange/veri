@@ -418,13 +418,14 @@ def test_issue_3383_probe_dropping_o_append_from_journal_files_py_leaves_the_liv
     before = "".join(json.dumps({"ts": 1794156370 + n, "event": "step", "note": "x" * 200}) + "\n" for n in range(3))
     journal.write_text(before)
 
-    subprocess.run([str(PROBE), str(scripts / "veri" / "journal_files.py"), "os.O_WRONLY | os.O_APPEND | os.O_CREAT", "os.O_WRONLY | os.O_CREAT",
-                    "--", str(scripts / "timed-test-run.sh"), "changed", "suite", "true"],
-                   cwd=tmp_path, capture_output=True, text=True, timeout=60,
-                   env={**os.environ, "VERI_MUTATION_RECORD": str(tmp_path.parent / (tmp_path.name + "-mutations.md"))})
+    result = subprocess.run([str(PROBE), str(scripts / "veri" / "journal_files.py"), "os.O_WRONLY | os.O_APPEND | os.O_CREAT", "os.O_WRONLY | os.O_CREAT",
+                             "--", str(scripts / "timed-test-run.sh"), "changed", "suite", "true"],
+                            cwd=tmp_path, capture_output=True, text=True, timeout=60,
+                            env={**os.environ, "VERI_MUTATION_RECORD": str(tmp_path.parent / (tmp_path.name + "-mutations.md"))})
 
     after = journal.read_text()
-    assert (after.startswith(before), after[len(before):] == "" or after.endswith("\n")) == (True, True), after
+    assert (result.returncode, after.startswith(before), after[len(before):] == "" or after.endswith("\n")) == (
+        1, True, True), (result.stderr, after)
 
 
 @pytest.mark.process("mutation-probe.sh and the sh command it runs against the unmutated fixture")
