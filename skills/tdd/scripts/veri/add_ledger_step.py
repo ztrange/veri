@@ -348,7 +348,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
             out.append(line)
     bare = next((line for line in inserted_lines
                  if has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
-                 and not has_mark(line, ("branch-repair",))), None)
+                 and not has_mark(line, ("branch-repair", SUITE_REPAIR))), None)
     if bare:
         return entry.refuse("add-ledger-step.sh: a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
     awake = event.awake_reading()

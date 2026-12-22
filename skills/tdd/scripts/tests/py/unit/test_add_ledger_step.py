@@ -1721,3 +1721,14 @@ def test_5609_a_diff_checked_branch_repair_text_after_an_anchor_with_no_criterio
     inserted = [row for row in ledger.read_text().split("\n") if "branch-repair" in row]
 
     assert (code, len(inserted), any("⟦criterion" in row for row in inserted)) == (0, 1, False), err
+
+
+def test_6039_a_diff_checked_suite_repair_text_after_an_anchor_with_no_criterion_tag_exits_0_inserting_it_with_none(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    untagged = "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [x] b two\n"
+    ledger.write_bytes(untagged.encode())
+    text = "fix the static-analysis finding ⟦suite-repair⟧ ⟦diff-checked⟧"
+
+    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", text])
+
+    assert (code, out, ledger.read_bytes().decode()) == (0, "", untagged + f"- [ ] {text}\n"), err
