@@ -14,7 +14,6 @@ import journal_files
 import run_mirror
 import tunables
 from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
-from run_mirror import add_state_label, branch_name, replace_run_record, run_record_interval, state_labels  # noqa: F401
 
 USAGE = "usage: event.sh <event> [key=value …]\n".encode()
 CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
