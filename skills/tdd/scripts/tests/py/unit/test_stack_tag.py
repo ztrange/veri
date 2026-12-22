@@ -14,8 +14,10 @@ USAGE = "usage: stack-tag.sh <slice-pr-url> [--message <n>=<text>]...\n"
 
 
 @pytest.fixture
-def stack_tag():
-    return importlib.import_module("veri.stack_tag")
+def stack_tag(monkeypatch, tmp_path):
+    module = importlib.import_module("veri.stack_tag")
+    monkeypatch.chdir(tmp_path)
+    return module
 
 
 @pytest.mark.parametrize("argv", [
