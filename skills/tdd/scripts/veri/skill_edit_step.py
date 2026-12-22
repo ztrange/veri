@@ -249,7 +249,7 @@ def _level(block):
 
 
 def _scoped_indexes(blocks, scope):
-    """Indexes of blocks in a section holding a scope span; the span's own block if no heading is above."""
+    """Indexes of blocks in a section holding a scope span; the whole unit if no heading is above."""
     scoped = set()
     for i, block in enumerate(blocks):
         if not any(span in block for span in scope):
@@ -257,6 +257,7 @@ def _scoped_indexes(blocks, scope):
         scoped.add(i)
         above = next((j for j in range(i, -1, -1) if _level(blocks[j])), None)
         if above is None:
+            scoped.update(range(len(blocks)))
             continue
         level = _level(blocks[above])
         end = next((k for k in range(i + 1, len(blocks)) if 0 < _level(blocks[k]) <= level), len(blocks))
