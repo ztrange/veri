@@ -1,4 +1,5 @@
 """build-verify-prompt.sh's diff of the earlier frozen cases the uncommitted tree changes."""
+import collections
 import difflib
 import re
 
@@ -28,6 +29,14 @@ def _used(text, body):
 
 def _diff(old, new, name):
     return list(difflib.unified_diff(old.splitlines(), new.splitlines(), "frozen/" + name, name, lineterm=""))
+
+
+def _renamed(old_body, old_text, text):
+    kept = collections.Counter(case_identity.assertion_lines(old_body))
+    held = dict(case_reader.cut_cases(old_text))
+    added = ((c, b) for c, b in case_reader.cut_cases(text) if c not in held)
+    return next(((c, b) for c, b in added
+                 if kept and not kept - collections.Counter(case_identity.assertion_lines(b))), ("", ""))
 
 
 def _imported(text):
@@ -71,8 +80,9 @@ def section(step, phase):
                         diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
                                       _used(case_identity._tree_text(path), reach), path)
             else:
-                title += " deleted"
-                diff = _diff(old_body, "", name)
+                new_case, new_body = _renamed(old_body, old_text, text)
+                title += " renamed to " + new_case if new_case else " deleted"
+                diff = _diff(old_body, new_body, name)
             if not diff:
                 continue
             shown.append("%s\t%s\t%s" % (name, case, digest))
