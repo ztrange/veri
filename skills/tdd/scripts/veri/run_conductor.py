@@ -560,8 +560,11 @@ def released_path(issue):
 
 def is_registered_worktree(issue):
     run_wt = run_worktree(issue)
+    env = dict(os.environ)
+    if pinned_scripts.cloud_root():
+        pinned_scripts.trust(env, [run_wt])
     top = git(run_wt, "rev-parse", "--show-toplevel",
-              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+              env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     return top.returncode == 0 and top.stdout.rstrip("\n") == os.path.realpath(run_wt)
 
 

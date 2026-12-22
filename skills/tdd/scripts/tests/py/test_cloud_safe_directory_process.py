@@ -84,3 +84,34 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
     not_cloud = run_seen(0, "false", trusted)
 
     assert (cloud_root, not_root, not_cloud) == (([0, 0], [0, 0]), ("", ""), ("", ""))
+
+
+@pytest.mark.process("git")
+def test_the_launchers_worktree_check_recognises_a_handed_over_worktree_in_a_cloud_root_run_only_issue_5983(
+        tmp_path, monkeypatch):
+    run_conductor = importlib.import_module("veri.run_conductor")
+    main_tree = tmp_path / "repo"
+    monkeypatch.chdir(tmp_path)
+    for argv in (["init", "-q", str(main_tree)],
+                 ["-C", str(main_tree), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                  "commit", "-q", "--allow-empty", "-m", "base"],
+                 ["-C", str(main_tree), "worktree", "add", "-q", "-b", "tdd/5983-cloud",
+                  str(main_tree / ".tdd" / "wt" / "5983")]):
+        subprocess.run(["git", *argv], check=True)
+    for name in [name for name in os.environ if name.startswith("GIT_CONFIG_")]:
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+    monkeypatch.chdir(main_tree)
+
+    def registered(euid, remote):
+        monkeypatch.setattr(os, "geteuid", lambda: euid)
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+        return run_conductor.is_registered_worktree("5983")
+
+    cloud_root = registered(0, "true")
+    not_root = registered(1000, "true")
+    not_cloud = registered(0, "false")
+
+    assert (cloud_root, not_root, not_cloud) == (True, False, False)
