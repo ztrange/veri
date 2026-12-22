@@ -438,6 +438,7 @@ The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's w
 - `write_conductor_model(root, issue, model)`, `conductor_model(issue, *roots)`: the conductor's model, read the same way.
 - `write_launch_env(root, issue, environment)`, `launch_env(issue, root)`: records only the `VERI_*` names veri reads that a restart relaunches with (VERI_NEW_SKILL left out, and no credential-shaped name), at mode 0600; the read is `{name: value}`, `None` when the run recorded none.
 - `POLL_SETTING`: the name of the poll-interval setting, `VERI_POLL`, for its readers.
+- `LEAF_TOOLS_SETTING`: the name of the leaf-tools setting, `VERI_LEAF_TOOLS`, for its readers.
 - `credential_shaped(name)`: whether `name` contains `TOKEN`, `KEY`, `SECRET` or `PASSWORD`.
 - `write_baseline_full_tier(root, issue, mode)`, `baseline_full_tier(issue, root)`: the baseline full-tier mode, `None` when unpinned.
 - `write_snapshot_digest(root, issue, digest)`, `snapshot_digest(issue, root)`, at the suffix `SNAPSHOT_DIGEST`: the digest of the launch's skill snapshot, as written; `None` when none was recorded, other `OSError`s raised.

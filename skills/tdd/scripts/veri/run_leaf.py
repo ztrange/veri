@@ -18,6 +18,7 @@ import leaf_timeout
 import paths
 import pinned_scripts
 import redaction
+import run_pins
 import tunables
 from context_limits import context_limits
 from extract_result import extract
@@ -129,7 +130,7 @@ def leaf_argv(binary, model, extra, excludes=()):
     settings = with_search_ban(settings)
     argv = [binary, "-p",
             "--output-format", "stream-json", "--verbose"] + context_limits(excludes, settings)
-    tools = tunables.read("VERI_LEAF_TOOLS", DEFAULT_TOOLS)
+    tools = tunables.read(run_pins.LEAF_TOOLS_SETTING, DEFAULT_TOOLS)
     if tools is not None and "--tools" not in extra:
         argv += ["--tools", tools]
     if model and "--model" not in extra:

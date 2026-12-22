@@ -5,6 +5,8 @@ import subprocess
 import sys
 import typing
 
+import run_pins
+
 GRADE_KEY = r"^(?!VERDICT|REASON:)\S+: "
 BAD_GRADE = re.compile(GRADE_KEY + r"(?!PASS\b|FAIL\b)\S", re.M)
 
@@ -60,7 +62,7 @@ def grader_env(model):
     env["PATH"] = modern_python_dir() + env.get("PATH", "")
     env.pop("VERI_MODEL_GRADER", None)
     env["VERI_MODEL"] = model
-    env["VERI_LEAF_TOOLS"] = ""
+    env[run_pins.LEAF_TOOLS_SETTING] = ""
     env["VERI_LEAF_SKIP_PROJECT_CLAUDE_MD"] = "1"
     return env
 
