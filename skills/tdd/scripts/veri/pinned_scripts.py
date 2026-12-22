@@ -14,6 +14,135 @@ import run_dir
 
 SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
+CLOUD_UID = 1000
+GIT_COUNT = "GIT_CONFIG_COUNT"
+
+
+def is_cloud_root(euid, environ):
+    return euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true"
+
+
+def cloud_root():
+    return is_cloud_root(os.geteuid(), os.environ)
+
+
+def hand_to_leaf_user(path):
+    if not cloud_root():
+        return
+    os.chown(path, CLOUD_UID, CLOUD_UID)
+    for directory, names, files in os.walk(path):
+        for name in names + files:
+            os.chown(os.path.join(directory, name), CLOUD_UID, CLOUD_UID, follow_symlinks=False)
+
+
+def safe_directories(environ):
+    """The `safe.directory` values <environ>'s GIT_CONFIG_* variables hold."""
+    return [environ["GIT_CONFIG_VALUE_%d" % n] for n in range(int(environ.get(GIT_COUNT) or 0))
+            if environ["GIT_CONFIG_KEY_%d" % n] == "safe.directory"]
+
+
+def trust(env, directories):
+    """Add each of <directories> to git's `safe.directory` through GIT_CONFIG_* variables of <env>."""
+    for directory in directories:
+        count = int(env.get(GIT_COUNT) or 0)
+        env["GIT_CONFIG_KEY_%d" % count] = "safe.directory"
+        env["GIT_CONFIG_VALUE_%d" % count] = directory
+        env[GIT_COUNT] = str(count + 1)
+
+
+def leaf_user_has(path, bits):
+    found = os.stat(path)
+    shift = 6 if found.st_uid == CLOUD_UID else 3 if found.st_gid == CLOUD_UID else 0
+    return found.st_mode >> shift & bits == bits
+
+
+def leaf_user_blocked_at(directory, bits):
+    """The first directory crossed in resolving <directory> that uid 1000 and gid 1000 cannot search,
+    else <directory> when they lack any of <bits> on it, else None."""
+    for crossed in crossed_directories(directory):
+        if not leaf_user_has(crossed, 0o1):
+            return crossed
+    return None if leaf_user_has(directory, bits) else directory
+
+
+def crossed_directories(path):
+    """Yield each directory crossed in resolving <path>, symlinks followed, before the entry looked up in it."""
+    current, pending = os.sep, os.path.join(os.getcwd(), path).split(os.sep)
+    while pending:
+        name = pending.pop(0)
+        yield current
+        entry = os.path.join(current, name)
+        if os.path.islink(entry):
+            link = os.readlink(entry)
+            current = os.sep if os.path.isabs(link) else current
+            pending = link.split(os.sep) + pending
+        else:
+            current = entry
+
+
+def open_to_leaf_user(tree):
+    """In a cloud-root session, give others search on each directory crossed to reach <tree> and every link target,
+    and group 1000 read (search, where the owner has execute) on everything in <tree> and on each file it links to,
+    adding no write bit; the closed entries of the interpreter's standard and shared libraries get the same."""
+    if not cloud_root():
+        return
+    real = search_to_target(tree)
+    for root, _, files in os.walk(real):
+        give_leaf_group(root, stat.S_IRGRP | stat.S_IXGRP)
+        for name in files:
+            path = os.path.join(root, name)
+            give_leaf_file(path)
+            if os.path.islink(path) and os.path.exists(path):
+                give_leaf_file(search_to_target(path))
+    open_libraries(os.path.realpath(os.path.join(real, "bin", "python3")))
+
+
+def open_libraries(interpreter):
+    prefix = os.path.dirname(os.path.dirname(interpreter))
+    for lib in (os.path.join(prefix, "lib"), os.path.join(prefix, "lib64")):
+        if not os.path.isdir(lib):
+            continue
+        open_if_closed(lib)
+        for name in os.listdir(lib):
+            path = os.path.join(lib, name)
+            if ".so" in name:
+                open_if_closed(path)
+            elif name.startswith("python"):
+                open_tree_if_closed(path)
+
+
+def open_tree_if_closed(tree):
+    for root, _, files in os.walk(tree):
+        open_if_closed(root)
+        for file in files:
+            open_if_closed(os.path.join(root, file))
+
+
+def open_if_closed(path):
+    mode = os.lstat(path).st_mode
+    if mode & stat.S_IROTH:
+        return
+    if stat.S_ISDIR(mode):
+        give_leaf_group(path, stat.S_IRGRP | stat.S_IXGRP)
+    else:
+        give_leaf_file(path)
+
+
+def search_to_target(path):
+    """Give others search on each directory crossed in resolving <path>, and return its real path."""
+    if os.path.exists(path):
+        for crossed in crossed_directories(path):
+            add_bits(crossed, stat.S_IXOTH)
+    return os.path.realpath(path)
+
+
+def give_leaf_file(path):
+    give_leaf_group(path, stat.S_IRGRP | (stat.S_IXGRP if os.lstat(path).st_mode & stat.S_IXUSR else 0))
+
+
+def give_leaf_group(path, bits):
+    os.chown(path, -1, CLOUD_UID, follow_symlinks=False)
+    add_bits(path, bits)
 
 
 def make_snapshot(worktree):
@@ -24,6 +153,7 @@ def make_snapshot(worktree):
     if os.path.lexists(path):
         remove_tree(path)
     os.mkdir(path, 0o700)
+    hand_to_leaf_user(path)
     return path
 
 
@@ -81,15 +211,24 @@ def copy_writable(source, destination):
     for root, dirs, files in os.walk(source, onerror=raise_error):
         target = os.path.join(destination, os.path.relpath(root, source))
         for name in dirs + files:
-            path, copy = os.path.join(root, name), os.path.join(target, name)
-            mode = os.lstat(path).st_mode
-            if stat.S_ISLNK(mode):
-                os.symlink(os.readlink(path), copy)
-            elif stat.S_ISDIR(mode):
-                os.mkdir(copy)
-            else:
-                shutil.copyfile(path, copy)
-                change_mode(copy, lambda _, mode=mode: stat.S_IMODE(mode) | stat.S_IWUSR)
+            copy_entry_writable(os.path.join(root, name), os.path.join(target, name))
+
+
+def copy_entry_writable(path, copy):
+    mode = os.lstat(path).st_mode
+    if stat.S_ISLNK(mode):
+        os.symlink(os.readlink(path), copy)
+    elif stat.S_ISDIR(mode):
+        os.mkdir(copy)
+    else:
+        shutil.copyfile(path, copy)
+        change_mode(copy, lambda _: stat.S_IMODE(mode) | stat.S_IWUSR)
+
+
+def add_bits(path, bits):
+    """Add <bits> to the mode of <path> when it lacks any of them."""
+    if os.lstat(path).st_mode & bits != bits:
+        change_mode(path, lambda mode: mode | bits)
 
 
 def take_bits(path, bits):

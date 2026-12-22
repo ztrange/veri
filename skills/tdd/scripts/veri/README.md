@@ -373,7 +373,14 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `conductor_alive(start)`: whether the conductor a `conductor-start` event names is still that process: its `pid` answers kill 0 and its `started` is the pid's start time (`same_start`).
 
 ## pinned_scripts
+- `CLOUD_UID`: the uid and gid a leaf runs as in a cloud session run as root.
+- `is_cloud_root(euid, environ)`: whether `euid` is root and `environ` is a cloud session's; `launch_spec` asks it of what it was passed.
+- `cloud_root()`: `is_cloud_root` of this process.
+- `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
+- `trust(env, directories)`: adds each of `directories` to git's `safe.directory` through `env`'s `GIT_CONFIG_*` variables. `safe_directories(environ)`: the `safe.directory` values those variables hold, no other key's.
+- `leaf_user_blocked_at(directory, bits)`: the first parent of `directory`, from the root down, that uid 1000 and gid 1000 cannot search, else `directory` when they lack any of `bits` on it, else `None`; by owner bits for uid 1000's own, group bits for gid 1000's, else the others bits.
 - `make_snapshot(worktree)`: a new empty snapshot directory, named by `worktree` so a run's launches share one path. `write_snapshot_marker(snapshot, worktree)`: names its worktree. A snapshot's directory name starts `SNAPSHOT_PREFIX`.
+- `open_to_leaf_user(tree)`: in a cloud-root session, makes `tree` readable and searchable by the leaf's group, and every directory above it searchable.
 - `snapshot_gone(recorded)`, `snapshot_made_for(recorded, worktree)`: bool checks of a recorded path.
 - `snapshot_digest(snapshot)`: a sorted list of `(path, token)` tuples, one per entry of a snapshot, the marker included: a directory as `directory`, a file by its content and owner executable bit, a symlink by its target; raises on what it cannot read, on a FIFO, socket or device (never opened), on a file with a second hard link and on a name holding a line break or a control character. `digest_text(entries)`, `parse_digest(text)`: its file form, one JSON list; the read raises `ValueError` on any other text. `first_change(recorded, snapshot)`: the first entry that differs from recorded entries, or that they name twice, joined to the snapshot, or `None`.
 - `make_read_only(tree)`: takes the write bits off every file and directory of a snapshot. `remove_tree(tree)`: gives the owner read, write and search on each directory (a mode-000 one included), then removes the tree (raises on what it cannot remove, and, touching nothing, on a tree that is not a real directory). `copy_writable(source, destination)`: the recovery copy, writable. Each changes a mode through a descriptor, never through a symlink.
@@ -563,7 +570,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `is_revise(name)`: True for `revise-*` and `develop-exhausted`.
 
 ## run_leaf
-- `CLOUD_UID`: the uid and gid a leaf runs as in a cloud session run as root; `launch_spec` hands it to `setpriv` and `run_conductor` hands the scratch directory to it.
+- `CLOUD_UID`: `pinned_scripts.CLOUD_UID`, imported; `launch_spec` hands it to `setpriv` and `run_conductor` hands the scratch directory to it.
 - `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `launch_spec` builds on it and `permission_probe` hands it to its probe.
 
@@ -1225,7 +1232,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `gh(where, *args, wt)`: one bounded, redacted `gh` call printed as an inner call, raising `Stop` at `where` on any exit but 0; its stdout otherwise.
 
 ## preflight_support
-- `script(name)`: the path of `<name>` in the scripts directory. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
+- `SCRIPTS`: the scripts directory. `script(name)`: the path of `<name>` in it. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
 - `detached(name, cmd, wt, env, alone)`, `wait_on(name, wt, env, alone)`: a command started through `detach-command.sh` and waited on; the wait's exit code.
 - `issue_body(n, wt)`: a temporary file holding the issue's body.
 - `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.

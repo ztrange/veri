@@ -289,3 +289,34 @@ def test_a_git_operations_outage_cut_with_no_stack_branch_named_exits_2_naming_b
     err = capsys.readouterr().err
     assert (code, added(fake), talks_to_origin(fake), "Git Operations" in err, "no stack branch" in err) == (
         2, [], [], True, True)
+
+
+def test_a_cloud_root_cut_hands_the_runs_tdd_dir_and_the_files_seeded_before_and_written_after_it_to_uid_1000_issue_5983(
+        fake_processes, tmp_path, monkeypatch, capsys, issue_worktree):
+    path = "%s/.tdd/wt/7" % (tmp_path / "repo")
+
+    def check_out(line, **_):
+        os.makedirs(path)
+        return 0, "", ""
+
+    fake, _ = stacked_world(fake_processes, tmp_path, Origin(stack=True), extra={"git worktree add": check_out})
+    os.makedirs(path + "/.tdd")
+    seeded = ["events.jsonl", "conductor.pid", "issue-7-timeout"]
+    for name in seeded:
+        with open("%s/.tdd/%s" % (path, name), "w") as f:
+            f.write("seeded\n")
+    handed = set()
+
+    def chown(target, uid, gid, **_):
+        if (uid, gid) == (1000, 1000) and os.path.lexists(target):
+            handed.add(str(target))
+
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    code = issue_worktree.main(["7", "slug"])
+
+    owed = [path + "/.tdd"] + ["%s/.tdd/%s" % (path, name)
+                               for name in seeded + ["issue-7-base", "issue-7-base-sha"]]
+    assert (code, [p[len(path) + 1:] for p in owed if p not in handed]) == (0, [])

@@ -144,6 +144,7 @@ def preflight_and_launch(argv, claim=None):
     snap = skill_snapshot(base, head_rev, record_path(issue), mode, git=git)
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
+        pinned_scripts.open_to_leaf_user(tunables.venv_dir())
         return launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
     status = pin_stage(issue, snap)
     if status is not None:
@@ -281,6 +282,7 @@ def snapshot_run_stage(issue, claim, pinned):
         extracted = pinned_scripts.snapshot_digest(snapshot)
         run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
         skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
+        pinned_scripts.open_to_leaf_user(tunables.venv_dir())
         code = launch(snapshot, issue, commit, claim=claim, **pinned)
         changed = snapshot_change(snapshot, issue, extracted)
         if changed is None:
@@ -377,18 +379,30 @@ def launch(base, issue, commit, claim=None, **exports):
     run_state = os.path.join(event.toplevel(), ".tdd")
     os.makedirs(run_state, exist_ok=True)
     sweep_dead_runs(run_state)
-    run_tmp = tempfile.mkdtemp(prefix="veri-run-%s-" % issue)
-    if os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        os.chown(run_tmp, run_leaf.CLOUD_UID, run_leaf.CLOUD_UID)
+    run_tmp = make_run_tmp(issue)
     try:
         with open(run_dir.issue_file(event.toplevel(), issue, "-tmpdir-skill-commit"), "w") as record:
             record.write("%s %d\n" % (run_tmp, os.getpid()))
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
-        exports["VERI_STATE_LABEL_ISSUE"] = issue
-        return conduct(text, issue, dict(os.environ, **exports, TMPDIR=run_tmp), claim, title)
+        env = run_environment(issue, run_tmp, exports)
+        return conduct(text, issue, env, claim, title)
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
+
+
+def make_run_tmp(issue):
+    run_tmp = tempfile.mkdtemp(prefix="veri-run-%s-" % issue)
+    if pinned_scripts.cloud_root():
+        os.chown(run_tmp, run_leaf.CLOUD_UID, run_leaf.CLOUD_UID)
+    return run_tmp
+
+
+def run_environment(issue, run_tmp, exports):
+    env = tunables.with_values(**dict(exports, VERI_STATE_LABEL_ISSUE=issue), TMPDIR=run_tmp)
+    if pinned_scripts.cloud_root():
+        pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
+    return env
 
 
 def sweep_dead_runs(run_state):
@@ -555,8 +569,11 @@ def released_path(issue):
 
 def is_registered_worktree(issue):
     run_wt = run_worktree(issue)
+    env = dict(os.environ)
+    if pinned_scripts.cloud_root():
+        pinned_scripts.trust(env, [run_wt])
     top = git(run_wt, "rev-parse", "--show-toplevel",
-              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+              env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     return top.returncode == 0 and top.stdout.rstrip("\n") == os.path.realpath(run_wt)
 
 

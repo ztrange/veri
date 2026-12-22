@@ -15,10 +15,12 @@ import tempfile
 import entry
 import leaf_timeout
 import paths
+import pinned_scripts
 import redaction
 import tunables
 from context_limits import context_limits
 from extract_result import extract
+from pinned_scripts import CLOUD_UID
 from session_env import strip_session_env
 
 GUARD = os.path.join(paths.scripts_of(__file__), "leaf-guard")
@@ -45,8 +47,6 @@ SET_NAMES = frozenset(("GIT_CONFIG_GLOBAL", "PYTHONDONTWRITEBYTECODE", "FORCE_PR
                        "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "SHELL", "CLAUDE_CODE_SHELL",
                        "BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"))
 
-
-CLOUD_UID = 1000
 
 def leaf_passes(name, added=()):
     """Whether the allow-list, the names `added` (VERI_LEAF_ENV's) or launch_spec's own names let `name` into a
@@ -157,6 +157,23 @@ def leaf_environment(environ):
     return env
 
 
+def as_cloud_uid(argv, env, environ):
+    """`argv` run as CLOUD_UID, with `env` changed in place to suit that user."""
+    pinned_scripts.trust(env, pinned_scripts.safe_directories(environ))
+    command = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
+    with contextlib.suppress(KeyError):
+        env["HOME"] = pwd.getpwnam("veri").pw_dir
+    venv = environ.get("VERI_VENV")
+    if venv:
+        env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
+    bundle = environ.get("NODE_EXTRA_CA_CERTS")
+    if bundle:
+        for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE",
+                     "REQUESTS_CA_BUNDLE"):
+            env[name] = bundle
+    return command
+
+
 def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
                 own_dir=None, euid=None):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
@@ -184,18 +201,8 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
         env.pop("PYTHONCOERCECLOCALE", None)
     own = [] if own_dir is None else claude_mds(own_dir)
     argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
-    if euid == 0 and environ.get("CLAUDE_CODE_REMOTE") == "true":
-        argv = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
-        with contextlib.suppress(KeyError):
-            env["HOME"] = pwd.getpwnam("veri").pw_dir
-        venv = environ.get("VERI_VENV")
-        if venv:
-            env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
-        bundle = environ.get("NODE_EXTRA_CA_CERTS")
-        if bundle:
-            for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE",
-                         "REQUESTS_CA_BUNDLE"):
-                env[name] = bundle
+    if pinned_scripts.is_cloud_root(euid, environ):
+        argv = as_cloud_uid(argv, env, environ)
     return argv, env
 
 
@@ -266,7 +273,7 @@ def main(argv):
         try:
             if os.path.isfile(gitconfig):
                 shutil.copyfile(gitconfig, git_path)
-            if os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+            if pinned_scripts.cloud_root():
                 with open(git_path) as handle:
                     text = handle.read()
                 with open(git_path, "w") as handle:

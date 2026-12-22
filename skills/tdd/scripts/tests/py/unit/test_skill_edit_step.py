@@ -1,6 +1,7 @@
 """In-process cases for veri/skill_edit_step.py, the module skill-edit-step.sh is a shim over."""
 import importlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -642,8 +643,9 @@ def test_a_step_whose_issue_row_x2_reword_states_the_full_text_the_section_holds
 
 
 def test_a_reword_row_differing_from_the_held_row_in_its_cells_is_not_refused_as_stating_the_held_full_text_when_both_hold_an_unescaped_pipe_in_a_code_span_4752(tmp_path, skill_edit, run_cli):
+    listing = "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| SC1 | offers `a|b` here. | old why |\n"
     case = skill_edit(
-        listing="## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| SC1 | offers `a|b` here. | old why |\n",
+        listing=listing,
         issue="## Problem\n\nText.\n\n## Requirements\n\n### unit.md\n\n"
         "| ID | Requirement | Why |\n|---|---|---|\n| SC1<reword> | offers `a|b` here. | new why |\n",
         grade=(0, ""))
@@ -651,6 +653,8 @@ def test_a_reword_row_differing_from_the_held_row_in_its_cells_is_not_refused_as
     code, out, err = run_cli(case.step, ["--added", "reword SC1", str(tmp_path / "issue.md"), "unit.md"])
 
     assert ("states the full text the unit already holds" in err) is False, (code, out, err)
+    assert (code, "Requirement row SC1<reword> splits into 4 cells" in err) == (2, True), (code, out, err)
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
 
 
 def test_an_issue_row_not_splitting_into_id_requirement_and_why_exits_2_naming_the_row_id_and_the_cell_count_4752(tmp_path, skill_edit, run_cli):
@@ -3445,3 +3449,86 @@ def test_a_scope_span_with_no_heading_above_it_in_the_unit_scopes_the_whole_unit
 
     committed = [c for c in case.commands if "commit" in c]
     assert (code, any("bright red" in text for text in seen), len(committed) > 0) == (0, True, True), (code, seen, committed)
+
+
+def test_apply_creating_a_new_unit_in_a_cloud_root_session_hands_every_directory_it_creates_to_uid_1000_issue_5983(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### .claude/skills/check/SKILL.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n",
+        stubbed=False).step
+    chowned = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((os.path.abspath(target), uid, gid)))
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
+
+    created = [str(tmp_path / level) for level in (".claude", ".claude/skills", ".claude/skills/check")]
+    assert [level for level in created if (level, 1000, 1000) not in chowned] == [], chowned
+
+
+def test_apply_creating_a_new_unit_in_a_cloud_root_session_hands_the_unit_file_and_its_requirements_list_to_uid_1000_issue_5983(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### .claude/skills/check/SKILL.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n",
+        stubbed=False).step
+    handed = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: handed.append(
+        (os.path.abspath(target), uid, gid, os.path.exists(target))))
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
+
+    written = [str(tmp_path / ".claude/skills/check" / name) for name in ("SKILL.md", "REQUIREMENTS.md")]
+    assert [path for path in written if (path, 1000, 1000, True) not in handed] == [], handed
+
+
+def test_apply_on_an_existing_unit_in_a_cloud_root_session_hands_the_requirements_list_it_creates_to_uid_1000_issue_5983(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### moved/SKILL.md\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n\n"
+        "### written/SKILL.md\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| B1 | The gadget is red. | colour |\n",
+        stubbed=False).step
+    table = "\n## Requirements\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    for name, text in (("moved", UNIT_TEXT + table), ("written", UNIT_TEXT)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "SKILL.md").write_text(text)
+    handed = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: handed.append(
+        (os.path.abspath(target), uid, gid)))
+
+    for name in ("moved", "written"):
+        skill_edit_step.apply(str(tmp_path / "issue.md"), name + "/SKILL.md")
+
+    created = [str(tmp_path / name / "REQUIREMENTS.md") for name in ("moved", "written")]
+    assert [path for path in created if (path, 1000, 1000) not in handed] == [], handed
+
+
+@pytest.mark.parametrize("remote, euid", [("true", 1000), ("false", 0)])
+def test_apply_creating_a_new_unit_outside_a_cloud_root_session_makes_its_directories_with_no_chown_issue_5983(
+        tmp_path, skill_edit, monkeypatch, remote, euid):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### .claude/skills/check/SKILL.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n",
+        stubbed=False).step
+    chowned = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((os.path.abspath(target), uid, gid)))
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
+
+    assert ((tmp_path / ".claude/skills/check").is_dir(), chowned) == (True, [])

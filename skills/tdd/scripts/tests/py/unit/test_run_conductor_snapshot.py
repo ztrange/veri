@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import subprocess
+import types
 
 import pytest
 
@@ -189,3 +190,372 @@ def test_snapshot_change_fails_closed_naming_the_snapshot_itself_when_the_snapsh
     monkeypatch.setattr(skill_pin.pinned_scripts, "first_change", unreadable)
 
     assert skill_pin.snapshot_change(str(tmp_path / "snap"), "5221", []) == "."
+
+
+def test_main_hands_the_snapshot_directory_it_creates_to_uid_1000_as_root_in_a_cloud_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    chowned, handed = [], []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary,
+                      lambda snapshot: handed.append((snapshot, 1000, 1000) in chowned))
+
+    assert (answer, handed) == ((0, []), [True])
+
+
+@pytest.mark.parametrize("remote, euid", [("true", 1000), ("false", 0)])
+def test_main_creates_the_snapshot_directory_with_no_chown_outside_a_cloud_root_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary, remote, euid):
+    chowned, created = [], []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary,
+                      lambda snapshot: created.append(os.path.isdir(snapshot)))
+
+    assert (answer, created, chowned) == ((0, []), [True], [])
+
+
+def beyond_uid_1000(home, venv, chowned):
+    """The paths, relative to <home>, that uid 1000 cannot use to run <venv>, every entry counting as root's until
+    a recorded chown hands it over: a directory above <venv> needs search, one in it read and search, a file read,
+    and execute too when its owner has it."""
+    def granted(path):
+        owner, group = 0, 0
+        for target, uid, gid in chowned:
+            if target == str(path):
+                owner, group = (owner if uid == -1 else uid), (group if gid == -1 else gid)
+        shift = 6 if owner == 1000 else 3 if group == 1000 else 0
+        return (path.stat().st_mode >> shift) & 7
+
+    needed = {path: 1 for path in [home, *venv.parents] if path.is_relative_to(home)}
+    for path in [venv, *venv.rglob("*")]:
+        needed[path] = 5 if path.is_dir() else 4 | (path.stat().st_mode >> 6 & 1)
+    return sorted(str(path.relative_to(home)) for path, bits in needed.items() if granted(path) & bits != bits)
+
+
+def test_main_makes_the_venv_readable_and_searchable_by_uid_1000_before_the_launch_as_root_in_a_cloud_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "bin" / "python3").write_text("")
+    for path in [home, home / ".veri-tools", venv, venv / "bin", venv / "bin" / "python3"]:
+        path.chmod(0o700)
+    (venv / "pyvenv.cfg").chmod(0o600)
+    chowned, unreachable = [], []
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary,
+                      lambda snapshot: unreachable.append(beyond_uid_1000(home, venv, chowned)))
+
+    assert (answer, unreachable) == ((0, []), [[]])
+
+
+def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid_1000_before_the_launch_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "bin" / "python3").write_text("")
+    for path in [home, home / ".veri-tools", venv, venv / "bin", venv / "bin" / "python3"]:
+        path.chmod(0o700)
+    (venv / "pyvenv.cfg").chmod(0o600)
+    past_the_guards(monkeypatch)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    fake_pin(monkeypatch, COMMIT, set())
+    run_conductor = importlib.import_module("veri.run_conductor")
+    faked = run_conductor.git
+
+    def git_with_no_commit(base, *args, **kwargs):
+        if args[:1] == ("rev-parse",) and args[-1] == "HEAD":
+            return subprocess.CompletedProcess(args, 128, "", "")
+        return faked(base, *args, **kwargs)
+    monkeypatch.setattr(run_conductor, "git", git_with_no_commit)
+    chowned, launches = [], []
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+    monkeypatch.setattr(run_conductor, "launch", lambda base, issue, commit, **exports: launches.append(
+        (exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned))) or 0)
+
+    code = run_conductor.main(["4242"])
+
+    assert (code, launches) == (0, [("1", [])])
+
+
+def test_main_opens_the_targets_a_symlinked_venv_and_its_interpreter_link_to_for_uid_1000_before_the_launch_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, real = home / ".veri-tools" / "venv", home / "store" / "venv"
+    interpreter = home / ".local" / "python" / "bin" / "python3.14"
+    for directory in [venv.parent, real / "bin", interpreter.parent]:
+        directory.mkdir(parents=True)
+    interpreter.write_text("")
+    (real / "pyvenv.cfg").write_text("")
+    venv.symlink_to(real)
+    (real / "bin" / "python").symlink_to(interpreter)
+    (real / "bin" / "python3").symlink_to("python")
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700 if path.is_dir() or path == interpreter else 0o600)
+    chowned, unreachable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def lacks(path, bits):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & bits != bits
+
+    def probe(snapshot):
+        needed = {home: 1, venv.parent: 1, real.parent: 1, real: 5, real / "bin": 5, real / "pyvenv.cfg": 4,
+                  interpreter: 5, **{path: 1 for path in interpreter.parents if path.is_relative_to(home)}}
+        unreachable.append(sorted(str(path.relative_to(home)) for path, bits in needed.items() if lacks(path, bits)))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unreachable) == ((0, []), [[]])
+
+
+def test_main_makes_every_directory_above_each_intermediate_link_of_the_venv_and_interpreter_chains_searchable_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, hop, real = home / ".veri-tools" / "venv", home / "hops" / "venvs" / "venv", home / "store" / "venv"
+    interpreter = home / ".local" / "python" / "bin" / "python3.14"
+    alternative = home / "alternatives" / "bin" / "python3"
+    for directory in [venv.parent, hop.parent, real / "bin", interpreter.parent, alternative.parent]:
+        directory.mkdir(parents=True)
+    interpreter.write_text("")
+    venv.symlink_to(hop)
+    hop.symlink_to(real)
+    alternative.symlink_to(interpreter)
+    (real / "bin" / "python3").symlink_to(alternative)
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700)
+    chowned, unsearchable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def searchable(path):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & 1
+
+    def probe(snapshot):
+        above = {path for link in [hop, alternative] for path in link.parents if path.is_relative_to(home)}
+        unsearchable.append(sorted(str(path.relative_to(home)) for path in above if not searchable(path)))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unsearchable) == ((0, []), [[]])
+
+
+def test_main_makes_every_directory_crossed_through_a_linked_directory_component_of_the_venv_and_interpreter_searchable_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    tools, tools_hop, store = home / ".veri-tools", home / "hops" / "tools", home / "store" / "tools"
+    python, python_hop, install = home / ".local" / "python", home / "alternatives" / "python", home / "installs" / "python"
+    for directory in [store / "venv" / "bin", install / "bin", python.parent, tools_hop.parent, python_hop.parent]:
+        directory.mkdir(parents=True)
+    (install / "bin" / "python3.14").write_text("")
+    tools.symlink_to(tools_hop)
+    tools_hop.symlink_to(store)
+    python.symlink_to(python_hop)
+    python_hop.symlink_to(install)
+    (store / "venv" / "bin" / "python3").symlink_to(python / "bin" / "python3.14")
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700)
+    chowned, unsearchable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def searchable(path):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & 1
+
+    def probe(snapshot):
+        crossed = [home, tools.parent, tools_hop.parent, store.parent, store, store / "venv", store / "venv" / "bin",
+                   python.parent, python_hop.parent, install.parent, install, install / "bin"]
+        unsearchable.append(sorted({str(path.relative_to(home)) for path in crossed if not searchable(path)}))
+
+    monkeypatch.setenv("VERI_VENV", str(tools / "venv"))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unsearchable) == ((0, []), [[]])
+
+
+def test_main_opens_only_the_closed_entries_of_the_standard_library_and_shared_libraries_of_an_outside_interpreter_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, install = home / ".veri-tools" / "venv", home / ".local" / "python"
+    library, interpreter = install / "lib" / "python3.14", install / "bin" / "python3.14"
+    for directory in [venv / "bin", interpreter.parent, library / "encodings", library / "lib-dynload", library / "json"]:
+        directory.mkdir(parents=True)
+    closed = [library / "os.py", library / "encodings" / "utf_8.py", library / "lib-dynload" / "_ssl.so",
+              install / "lib" / "libpython3.14.so.1.0"]
+    readable = [library / "json", library / "json" / "decoder.py", library / "abc.py",
+                install / "lib" / "libcrypto.so.3"]
+    for path in [interpreter, *closed, *readable[1:]]:
+        path.write_text("")
+    (venv / "pyvenv.cfg").write_text(f"home = {interpreter.parent}\n")
+    (venv / "bin" / "python3").symlink_to(interpreter)
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700 if path.is_dir() or path == interpreter else 0o600)
+    for path in readable:
+        path.chmod(0o755 if path.is_dir() else 0o644)
+    real_stat, real_lstat = os.stat, os.lstat
+
+    def as_root_owned(stat_function):
+        def answer(*args, **kwargs):
+            status = stat_function(*args, **kwargs)
+            fields = {name: getattr(status, name) for name in dir(status) if name.startswith("st_")}
+            return types.SimpleNamespace(**{**fields, "st_uid": 0, "st_gid": 0})
+        return answer
+
+    def identity(path, follow=True):
+        status = real_stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    chowned, unreadable, changed = {}, [], []
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def lacks(path, bits):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (real_stat(path).st_mode >> shift) & bits != bits
+
+    modes = {path: real_stat(path).st_mode for path in readable}
+
+    def probe(snapshot):
+        needed = {path: 4 for path in closed}
+        needed.update({path: 5 for path in [install / "lib", library, library / "encodings", library / "lib-dynload"]})
+        unreadable.append(sorted(str(path.relative_to(install)) for path, bits in needed.items() if lacks(path, bits)))
+        changed.append(sorted(str(path.relative_to(install)) for path in readable
+                              if identity(path) in chowned or real_stat(path).st_mode != modes[path]))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setattr(os, "stat", as_root_owned(real_stat))
+    monkeypatch.setattr(os, "lstat", as_root_owned(real_lstat))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unreadable, changed) == ((0, []), [[]], [[]])
+
+
+def test_main_opens_the_closed_standard_library_and_shared_libraries_an_outside_interpreter_keeps_under_lib64_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, install = home / ".veri-tools" / "venv", home / ".local" / "python"
+    library, interpreter = install / "lib64" / "python3.14", install / "bin" / "python3.14"
+    for directory in [venv / "bin", interpreter.parent, library / "lib-dynload"]:
+        directory.mkdir(parents=True)
+    closed = [library / "os.py", library / "lib-dynload" / "_ssl.so", install / "lib64" / "libpython3.14.so.1.0"]
+    for path in [interpreter, *closed]:
+        path.write_text("")
+    (venv / "pyvenv.cfg").write_text(f"home = {interpreter.parent}\n")
+    (venv / "bin" / "python3").symlink_to(interpreter)
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700 if path.is_dir() or path == interpreter else 0o600)
+    chowned, unreadable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def lacks(path, bits):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & bits != bits
+
+    def probe(snapshot):
+        needed = {path: 4 for path in closed}
+        needed.update({path: 5 for path in [install / "lib64", library, library / "lib-dynload"]})
+        unreadable.append(sorted(str(path.relative_to(install)) for path, bits in needed.items() if lacks(path, bits)))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unreadable) == ((0, []), [[]])
+
+
+@pytest.mark.parametrize("remote, euid", [("true", 1000), ("false", 0)])
+def test_main_changes_neither_owner_nor_mode_of_a_closed_venv_outside_a_cloud_root_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary, remote, euid):
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "bin" / "python3").write_text("")
+    entries = [home, *home.rglob("*")]
+    for path in entries:
+        path.chmod(0o700 if path.is_dir() else 0o600)
+
+    def modes():
+        return {str(path.relative_to(tmp_path)): path.stat().st_mode & 0o7777 for path in entries}
+
+    before, chowned, during = modes(), [], []
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: during.append(modes()))
+
+    assert (answer, chowned, during, modes()) == ((0, []), [], [before], before)
