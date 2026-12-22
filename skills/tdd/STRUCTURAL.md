@@ -71,7 +71,8 @@
    Only after a predicate exit 0, and before its transform leaf, a `develop-cover` leaf, prompted by `build-develop-prompt.sh cover`
    with the spec, the candidate and the test command, mutates the code the candidate will move, runs the suites,
    expects red and restores. Read its report through `$S/cover-outcome.sh`: exit 2 bails as a
-   **system** failure (`no-verdict`) (`Read` `<base directory>/BAIL.md`). Exit 3 — `COVERED: unreachable` or `type-only` — goes on;
+   **system** failure (`no-verdict`) (`Read` `<base directory>/BAIL.md`). Exit 0 — `COVERED: yes` —
+   and exit 3 — `COVERED: unreachable` or `type-only` — launch the candidate's transform leaf;
    exit 1, `COVERED: no`, launches no transform: the candidate is recorded `uncovered`, and the
    run neither bails nor files anything:
    ```
