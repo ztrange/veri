@@ -1322,3 +1322,24 @@ def test_drain_leaves_the_label_on_an_issue_given_an_owed_line_while_the_label_i
     run_cli(module, ["drain"])
 
     assert labels == {"veri-owed"}
+
+
+def test_drain_whose_second_comments_read_gets_no_answer_leaves_the_label_on_the_issue_and_exits_2_6013(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/veri/runs/77\n"])
+    github, labels, reads = module.github, {"veri-owed"}, []
+    answered = github.issue_comments
+
+    def first_read_only(number):
+        reads.append(number)
+        if len(reads) > 1:
+            raise github.NoAnswer("", "HTTP 502")
+        return answered(number)
+
+    monkeypatch.setattr(github, "issue_comments", first_read_only)
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda number, label: labels.discard(label))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labels.add(label))
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, labels) == (2, {"veri-owed"})
