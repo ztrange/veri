@@ -326,6 +326,9 @@ def main(argv):
         if argv[-2] == "--full":
             return test_only(argv[1], argv[2], argv[3:-2], argv[-1])
         if argv[-2] == "--red-file":
+            if not any(map(is_test_path, suites(read_text(argv[-1])))):
+                complain("the red names no failing case: pass --full <full-cmd> to judge it")
+                return 1
             return test_only(argv[1], argv[2], argv[3:-2])
         return test_only(argv[1], argv[2], argv[3:])
     if len(argv) == 4 and argv[0] == "flake":
