@@ -615,15 +615,23 @@ def _kept_path(record_file, name):
     return os.path.join(record_file + ".content", hashlib.sha256(name.encode()).hexdigest()[:16])
 
 
+def _over_changed(record_file, step, mode):
+    """`mode(record_file, changed)`, the record path made absolute, `changed` what `check --step` would name; 2 where
+    `check` gives no answer."""
+    record_file = os.path.abspath(record_file)
+    changed = _changed(record_file, step)
+    return 2 if changed is None else mode(record_file, changed)
+
+
 def diff(record_file, step):
     """`diff --step`: print the unified diff of each file `check --step` would name, from the content the freeze
     compares it against (its kept copy when recorded, empty when recorded as deleted, its HEAD content when outside
     the record) to its current content (empty when deleted); the exit code, 2 where `check` gives no answer or a
     recorded file's kept content cannot be read."""
-    record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    if changed is None:
-        return 2
+    return _over_changed(record_file, step, _print_diff)
+
+
+def _print_diff(record_file, changed):
     try:
         for name, expected in changed:
             base = _base_text(record_file, name, expected) or ""
@@ -657,10 +665,10 @@ def snapshot(record_file, step):
     a file gone from disk removed. So `git diff <commit>~1 <commit>` shows those files' edits and nothing else, never a
     production change, an untracked test included, and the real index is never written. The exit code, 2 where `diff`
     gives no answer or a git call fails."""
-    record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    if changed is None:
-        return 2
+    return _over_changed(record_file, step, _print_snapshot)
+
+
+def _print_snapshot(record_file, changed):
     index = record_file + ".snapshot-index"
     scratch = dict(os.environ, GIT_INDEX_FILE=index)
     try:
@@ -685,10 +693,10 @@ def restore(record_file, step):
     """`restore --step`: return each file `check --step` would name to the content `diff --step` diffs it from,
     removing it where there is none, touching no other file; the exit code, 2 where `check` gives no answer or a file
     cannot be written."""
-    record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    if changed is None:
-        return 2
+    return _over_changed(record_file, step, _restore_changed)
+
+
+def _restore_changed(record_file, changed):
     try:
         for name, expected in changed:
             base = _base_text(record_file, name, expected, probe_head=True)
