@@ -379,21 +379,30 @@ def launch(base, issue, commit, claim=None, **exports):
     run_state = os.path.join(event.toplevel(), ".tdd")
     os.makedirs(run_state, exist_ok=True)
     sweep_dead_runs(run_state)
-    run_tmp = tempfile.mkdtemp(prefix="veri-run-%s-" % issue)
-    if pinned_scripts.cloud_root():
-        os.chown(run_tmp, run_leaf.CLOUD_UID, run_leaf.CLOUD_UID)
+    run_tmp = make_run_tmp(issue)
     try:
         with open(run_dir.issue_file(event.toplevel(), issue, "-tmpdir-skill-commit"), "w") as record:
             record.write("%s %d\n" % (run_tmp, os.getpid()))
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
-        exports["VERI_STATE_LABEL_ISSUE"] = issue
-        env = tunables.with_values(**exports, TMPDIR=run_tmp)
-        if pinned_scripts.cloud_root():
-            pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
+        env = run_environment(issue, run_tmp, exports)
         return conduct(text, issue, env, claim, title)
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
+
+
+def make_run_tmp(issue):
+    run_tmp = tempfile.mkdtemp(prefix="veri-run-%s-" % issue)
+    if pinned_scripts.cloud_root():
+        os.chown(run_tmp, run_leaf.CLOUD_UID, run_leaf.CLOUD_UID)
+    return run_tmp
+
+
+def run_environment(issue, run_tmp, exports):
+    env = tunables.with_values(**dict(exports, VERI_STATE_LABEL_ISSUE=issue), TMPDIR=run_tmp)
+    if pinned_scripts.cloud_root():
+        pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
+    return env
 
 
 def sweep_dead_runs(run_state):
