@@ -299,8 +299,8 @@ def foreign_rows(rows, path, unit):
     whose Requirement and Why the unit holds under any ID, or the list holds under that ID."""
     listed, sections = listed_ids(path, unit), _id_sections(path)
     held = _unit_held_texts(path, unit)
-    moves = {(row_id(line), _full_text(line)) for line in _file_rows(path)}
+    listed_rows = {(row_id(line), _full_text(line)) for line in _file_rows(path)}
     return ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
             % (own, sections[own]) for r in rows for own in [row_id(r).removesuffix(REWORD)]
             if own in sections and own not in listed and _full_text(r) not in held
-            and (own, _full_text(r)) not in moves]
+            and (own, _full_text(r)) not in listed_rows]
