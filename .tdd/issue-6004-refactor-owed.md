@@ -21,3 +21,4 @@
 - test-only | Large Module: Extract Class — `test_run_leaf_launch_spec.py` is about 600 lines; move the #6004 cloud-root cases into their own test file
 taken | Long Parameter List: Introduce Parameter Object — `launch_spec` in `run_leaf.py` takes far more than 4 parameters
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `launch_spec` in `run_leaf.py` takes far more than 4 parameters
+taken | Long Function: Extract Function — `main` in `run_leaf.py` is far over 30 lines and this cycle lengthened it; the same cloud-root extraction is the first cut
