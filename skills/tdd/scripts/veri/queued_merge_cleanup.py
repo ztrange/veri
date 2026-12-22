@@ -60,6 +60,11 @@ def _tag(failed, worktree, message, pull, pr):
         oid = git.out("-C", worktree, "rev-parse", "--verify", "refs/tags/" + name)
     except git.GitFailed:
         oid = ""  # publishing goes on; only a later delete needs it, and refuses without it
+    return _push_tag(failed, worktree, name, oid)
+
+
+def _push_tag(failed, worktree, name, oid):
+    """Push the tag just cut: <name>, or False when publishing raised; a refused push names "tag" in <failed>."""
     try:
         pushed = common.network_git(worktree, "push", "origin", name)
     except Exception as error:
