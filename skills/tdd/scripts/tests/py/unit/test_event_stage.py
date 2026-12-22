@@ -24,7 +24,7 @@ def stage_lines(run):
 @pytest.mark.parametrize("code", [0, 1, 2])
 def test_4228_a_stage_writes_its_start_runs_its_body_and_writes_its_end_with_the_bodys_exit_code_and_whole_seconds(
         run, code):
-    returned = event.stage("baseline", lambda: code, str(run), {"issue": "7"})
+    returned = event.stage("baseline", lambda: code, event.RunPlace(str(run), {"issue": "7"}))
 
     assert returned == code
     assert stage_lines(run) == [{"event": "stage-start", "stage": "baseline", "issue": "7"},
@@ -37,7 +37,7 @@ def test_4228_a_body_that_raises_ends_its_stage_with_status_2_and_its_error_goes
         raise RuntimeError("broken")
 
     with pytest.raises(RuntimeError, match="broken"):
-        event.stage("preflight", body, str(run), {"issue": "7"})
+        event.stage("preflight", body, event.RunPlace(str(run), {"issue": "7"}))
 
     assert stage_lines(run)[-1] == {"event": "stage-end", "stage": "preflight", "status": "2", "secs": "7",
                                     "issue": "7"}
@@ -47,7 +47,7 @@ def test_4228_a_body_that_raises_ends_its_stage_with_status_2_and_its_error_goes
 def test_4228_with_the_journal_directory_unwritable_a_stage_returns_its_bodys_exit_code_unchanged(run, code, capfd):
     (run / ".tdd" / "events.jsonl").mkdir()  # a directory where the run's event log should be
 
-    returned = event.stage("baseline", lambda: code, str(run), {"issue": "7"})
+    returned = event.stage("baseline", lambda: code, event.RunPlace(str(run), {"issue": "7"}))
 
     assert returned == code
     assert list((run / ".tdd" / "events.jsonl").iterdir()) == []
@@ -56,7 +56,7 @@ def test_4228_with_the_journal_directory_unwritable_a_stage_returns_its_bodys_ex
 
 @pytest.mark.parametrize("code", [4, 128])
 def test_4228_a_body_exit_code_outside_0_to_3_ends_its_stage_with_status_2_and_is_returned_unchanged(run, code):
-    returned = event.stage("preflight", lambda: code, str(run), {"issue": "7"})
+    returned = event.stage("preflight", lambda: code, event.RunPlace(str(run), {"issue": "7"}))
 
     assert returned == code
     assert stage_lines(run)[-1] == {"event": "stage-end", "stage": "preflight", "status": "2", "secs": "7",
@@ -72,14 +72,14 @@ def test_4228_a_stage_line_whose_write_exits_the_process_still_runs_the_body_and
 
     monkeypatch.setattr(event, "append_at", short_write)
 
-    returned = event.stage("baseline", lambda: ran.append(code) or code, str(run), {"issue": "7"})
+    returned = event.stage("baseline", lambda: ran.append(code) or code, event.RunPlace(str(run), {"issue": "7"}))
 
     assert (returned, ran) == (code, [code])
 
 
 @pytest.mark.parametrize("code", [0, 1, 2])
 def test_4230_a_stage_in_a_directory_with_no_tdd_runs_its_body_unmarked_and_creates_no_tdd(tmp_path, code):
-    returned = event.stage("ci-wait", lambda: code, str(tmp_path), {"issue": "7"})
+    returned = event.stage("ci-wait", lambda: code, event.RunPlace(str(tmp_path), {"issue": "7"}))
 
     assert (returned, (tmp_path / ".tdd").exists()) == (code, False)
 
