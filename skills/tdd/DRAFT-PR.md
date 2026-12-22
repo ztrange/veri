@@ -72,7 +72,7 @@ and the conductor never edits a built prompt to add a suite one of them left out
 developer adds a unit-tier test when the failure exposes a gap the fast tier missed, and its
 verifier judges the fix against the full command, not the fast one.
 
-When every failing case pins prose of one graded unit, the step appended is a `⟦skill-edit⟧` step naming that unit (run from `<base directory>/SKILL-EDIT.md`), not a `⟦suite-repair⟧` step; otherwise it is the `⟦suite-repair⟧` step as before. A red after that step's cycle bails, with no second repair step (`Read` `<base directory>/BAIL.md`).
+When every failing case pins prose of one graded unit, the step appended is a `⟦skill-edit⟧` step naming that unit (run from `<base directory>/SKILL-EDIT.md`), not a `⟦suite-repair⟧` step. When no failing line of the red run names a test case (a vet, lint or static-analysis finding), the step appended carries `⟦suite-repair⟧ ⟦diff-checked⟧` (the block's text below ends in both marks) and runs from `<base directory>/DIFF-CHECKED.md`. Otherwise it is the plain `⟦suite-repair⟧` step as before. A red after that step's cycle bails, with no second repair step (`Read` `<base directory>/BAIL.md`).
 ```
 $S/add-ledger-step.sh .tdd/issue-<n>.md after "$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" '<fix the full-suite failure: <suite> — <its FAIL - line>> ⟦suite-repair⟧' 2> .tdd/add-ledger-step.err; rc=$?
 [ "$rc" != 2 ] || { $S/adjudicate.sh left <n> && { echo "adjudicate step-add-refused"; exit 0; }; VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh bail cause=step-add-refused classification="$($S/classify-bail.sh step-add-refused)"; }
