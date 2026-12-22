@@ -42,6 +42,7 @@ def preflight_and_rest():
         end = next(i for i in range(held[0] + 1, len(lines)) if re.match(r"#{1,3} ", lines[i]))
         lines = lines[:held[0]] + lines[end:]
     lines += SKILL.with_name("REFACTOR-LOOP.md").read_text().splitlines()
+    lines += SKILL.with_name("RED.md").read_text().splitlines()
     preflight, rest = plain(PREFLIGHT_MD.read_text()), plain("\n".join(lines))
     def flat(text):
         return " " + " ".join(text.split()) + " "  # padded, so ^ and $ never match a section edge
