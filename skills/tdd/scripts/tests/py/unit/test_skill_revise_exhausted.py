@@ -8,7 +8,7 @@ STEP_COST = "step-cost.sh"
 
 
 def _both():
-    return SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text() + "\n" + REVISE_MD.read_text()
+    return SKILL.with_name("RED.md").read_text() + "\n" + SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text() + "\n" + REVISE_MD.read_text()
 
 
 def after_wait(leaf):
