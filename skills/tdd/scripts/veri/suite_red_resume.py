@@ -207,6 +207,24 @@ def outside_tests(paths, complaint):
     return found
 
 
+def lost_checks(diff):
+    cases = [m.groups() for m in map(CASE_RE.match, diff) if m]
+    gone = {name for sign, name in cases if sign == "-"} - {name for sign, name in cases if sign == "+"}
+    for name in sorted(gone):
+        complain(f"{name} is deleted")
+    weakened = set()
+    current = None
+    for line in diff:
+        found = DEF_RE.match(line)
+        if found:
+            current = found.group(1)
+        elif ASSERT_RE.match(line):
+            weakened.add(current)
+    for name in weakened:
+        complain(f"{name} has an assertion removed")
+    return bool(gone or weakened)
+
+
 def test_only(base, repair):
     alone_cmd, named, full_cmd, no_case = repair
     try:
@@ -224,21 +242,8 @@ def test_only(base, repair):
         complain(message)
     unseen = [] if full_cmd else outside_tests(named, "is no test file")
     production = outside_tests(touched, "is a production file")
-    cases = [m.groups() for m in map(CASE_RE.match, diff) if m]
-    gone = {name for sign, name in cases if sign == "-"} - {name for sign, name in cases if sign == "+"}
-    for name in sorted(gone):
-        complain(f"{name} is deleted")
-    weakened = set()
-    current = None
-    for line in diff:
-        found = DEF_RE.match(line)
-        if found:
-            current = found.group(1)
-        elif ASSERT_RE.match(line):
-            weakened.add(current)
-    for name in weakened:
-        complain(f"{name} has an assertion removed")
-    return 1 if red or unseen or production or gone or weakened else 0
+    lost = lost_checks(diff)
+    return 1 if red or unseen or production or lost else 0
 
 
 def red_cases(command, name, cwd):
