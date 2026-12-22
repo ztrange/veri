@@ -1412,3 +1412,19 @@ def test_5989_test_only_with_full_exits_1_naming_the_production_file_the_diff_to
     assert code == 1
     assert "pkg/a.go is a production file" in err
     assert "pkg/a_test.go" not in err
+
+
+def test_5989_test_only_with_full_given_no_command_exits_2_printing_the_usage_that_names_full(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": (0, "", ""),
+    })
+
+    code, out, err = run_cli(
+        module, ["test-only", "abc1234", 'go test "$1"', "make check (nilaway)", "--full"], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert "suite-red-resume.sh test-only <base-sha> <alone-cmd> <suite>... [--full <full-cmd>]" in err
