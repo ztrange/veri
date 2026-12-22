@@ -178,10 +178,6 @@ def version_key(tag):
     return (int(found[1]), int(found[2])) if found else (-1, -1)
 
 
-class _NotLanded(Exception):
-    """The landed range is not the pull request's commits; the message says so."""
-
-
 class _Slice(NamedTuple):
     """A merged pull request: its merge commit, its commits' subjects, the issues owing a tag, {issue: tag message}."""
 
@@ -191,15 +187,14 @@ class _Slice(NamedTuple):
     titles: dict
 
 
-def _untagged(slice_):
-    """{issue: its last commit of the landed range ending at <slice_>'s merge} for its owed issues, in order, whose
-    commit carries no tag, each other one reported skipped; _NotLanded when that range's subjects are not
-    <slice_>'s."""
-    merge, subjects, owed = slice_.merge, slice_.subjects, slice_.owed
-    landed = git.out("log", "--format=%H %s", "-n", str(len(subjects)), merge, cwd=".").splitlines()[::-1]
-    if [line.split(" ", 1)[-1] for line in landed] != subjects:
-        raise _NotLanded("the %d commits ending at the merge commit %s are not the pull request's %d subjects in order"
-                         % (len(landed), merge, len(subjects)))
+def _landed(slice_):
+    """The `<sha> <subject>` lines, oldest first, of as many commits ending at <slice_>'s merge as it has subjects."""
+    return git.out("log", "--format=%H %s", "-n", str(len(slice_.subjects)), slice_.merge, cwd=".").splitlines()[::-1]
+
+
+def _untagged(landed, owed):
+    """{issue: its last commit of the <landed> lines} for the <owed> issues, in order, whose commit carries no tag,
+    each other one reported skipped."""
     commit = {}
     for line in landed:
         sha, subject = line.split(" ", 1)
@@ -217,10 +212,12 @@ def _tag(slice_, owed_names):
     if fetched.returncode:
         return entry.refuse("git fetch --tags origin failed (exit %d): %s; nothing tagged"
                             % (fetched.returncode, " ".join(fetched.stderr.split())), prefix="stack-tag: ")
-    try:
-        commit = _untagged(slice_)
-    except _NotLanded as refused:
-        return entry.refuse("%s; nothing tagged" % refused, prefix="stack-tag: ")
+    landed = _landed(slice_)
+    if [line.split(" ", 1)[-1] for line in landed] != slice_.subjects:
+        return entry.refuse("the %d commits ending at the merge commit %s are not the pull request's %d subjects in"
+                            " order; nothing tagged" % (len(landed), slice_.merge, len(slice_.subjects)),
+                            prefix="stack-tag: ")
+    commit = _untagged(landed, slice_.owed)
     if not commit:
         print("stack-tag: every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
