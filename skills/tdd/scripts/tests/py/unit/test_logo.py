@@ -1,4 +1,5 @@
 """veri's mark, docs/logo.svg."""
+from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -23,3 +24,15 @@ def test_the_logo_is_the_given_self_contained_svg():
     references = [(name, value) for element in root.iter() for name, value in element.attrib.items()
                   if name.endswith(("href", "src")) or "url(" in value or "://" in value]
     assert references == []
+
+
+def test_the_readme_shows_the_logo_above_its_heading():
+    lines = (ROOT / "README.md").read_text().splitlines()
+    above = "\n".join(lines[:lines.index("# veri")])
+    images = []
+    parser = HTMLParser()
+    parser.handle_starttag = lambda tag, attrs: images.append(dict(attrs)) if tag == "img" else None
+    parser.feed(above)
+    assert [(image.get("src"), image.get("alt")) for image in images] == [("docs/logo.svg", "veri")]
+    assert images[0].get("width")
+    assert (ROOT / images[0]["src"]).is_file()
