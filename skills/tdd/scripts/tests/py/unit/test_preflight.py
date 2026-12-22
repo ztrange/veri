@@ -836,13 +836,14 @@ def test_3771_u_run_resumed_after_a_full_tier_wait_exit_3_writes_and_prints_the_
     now = [1000.0]
     monkeypatch.setattr(importlib.import_module("veri.preflight_baseline"), "time", types.SimpleNamespace(monotonic=lambda: now[0]))
     waits = []
+    commands = {"fast": "make unit\n", "all": "make test\n", "one test file": "make test TESTS=x\n"}
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
         if base == "issue-worktree.sh":
             return 0, str(wt) + "\n", ""
         if base == "detect-test-command.sh":
-            return 0, {"fast": "make unit\n", "all": "make test\n", "one test file": "make test TESTS=x\n"}[args[1]], ""
+            return 0, commands[args[1]], ""
         if base == "baseline-full-tier.sh":
             return 0, "run\n", ""
         if base == "detach-command.sh" and args[0] == "wait":
@@ -861,6 +862,7 @@ def test_3771_u_run_resumed_after_a_full_tier_wait_exit_3_writes_and_prints_the_
     monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
 
     first, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
+    commands.update({"fast": "make unit-redetected\n", "one test file": "make test TESTS=redetected\n"})
     code, out, err = run_cli(preflight, ["12", "my-slug"], cwd=str(tmp_path))
 
     written = dict(line.split("=", 1) for line in (wt / ".tdd" / "issue-12-preflight").read_text().splitlines())
