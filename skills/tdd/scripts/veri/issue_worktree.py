@@ -396,20 +396,23 @@ def held_refusal(branch, names, on_origin, git_down):
     return None
 
 
+def unanswered_claim(lookup):
+    return entry.refuse("%s got no answer — cannot tell whether another run claimed the issue" % lookup,
+                        prefix=PREFIX)
+
+
 def claim_refusal(branch, url, git_down):
     """None when origin shows no other run's claim on the issue, else the refusal's code."""
     issue = issue_of(branch)
     claimed = "" if git_down else remote_issue_branch("tdd/" + issue)
     if claimed is None:
-        return entry.refuse("git ls-remote origin got no answer"
-                            " — cannot tell whether another run claimed the issue", prefix=PREFIX)
+        return unanswered_claim("git ls-remote origin")
     if claimed:
         return entry.refuse("%s is already on origin"
                             " — another run claimed the issue" % claimed, prefix=PREFIX)
     pr = claiming_pr(issue, url)
     if pr is None:
-        return entry.refuse("the open-PR lookup got no answer"
-                            " — cannot tell whether another run claimed the issue", prefix=PREFIX)
+        return unanswered_claim("the open-PR lookup")
     if pr:
         return entry.refuse("%s claims the issue (Closes #%s)" % (pr, issue), prefix=PREFIX)
     return None
