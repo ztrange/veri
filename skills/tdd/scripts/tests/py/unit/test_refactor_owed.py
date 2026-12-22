@@ -858,3 +858,12 @@ def test_taken_exits_1_and_leaves_the_file_unchanged_on_a_candidate_already_take
     code = refactor_owed.main(["taken", str(owed), "extract the parser"])
 
     assert (code, owed.read_text()) == (1, before)
+
+
+def test_taken_exits_2_not_the_already_taken_1_when_the_row_cannot_be_written_6009(tmp_path, refactor_owed):
+    unwritable = tmp_path / "owed.md"
+    unwritable.mkdir()
+
+    code = refactor_owed.main(["taken", str(unwritable), "extract the parser"])
+
+    assert code == 2
