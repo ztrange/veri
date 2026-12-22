@@ -14,6 +14,7 @@ import git
 import github_outage
 import redaction
 import run_dir
+import run_records
 from metrics import priced_turns
 
 USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
@@ -97,15 +98,14 @@ def publish(payload, path):
     name = f"{payload['session_id']}.jsonl"
 
     def run(*args, data=None):
-        return git.git(*args, cwd=payload["cwd"], input=data, capture_output=True, text=True, check=True).stdout.strip()
+        done = git.git(*args, cwd=payload["cwd"], input=data, capture_output=True, check=True)
+        return os.fsdecode(done.stdout).strip()
 
     redactions = redaction.redactions_for(main_tree)
     with open(path) as recorded:
         lines = [json.dumps(redaction.redact_value(json.loads(line), redactions)) + "\n" for line in recorded]
-    blob = run("hash-object", "-w", "--stdin", data="".join(lines))
-    inner = run("mktree", data=f"100644 blob {blob}\t{name}\n")
-    tree = run("mktree", data=f"040000 tree {inner}\tsessions\n")
-    commit = run("commit-tree", tree, "-m", f"session {payload['session_id']}")
+    commit = run_records.parentless_commit(run, {name: "".join(lines).encode()}, "sessions",
+                                           f"session {payload['session_id']}")
     cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     target = ("refs/heads/veri-sessions/" if cloud else "refs/veri/sessions/") + payload["session_id"]
     git.network("push", "--force", "origin", f"{commit}:{target}", cwd=payload["cwd"]).check_returncode()

@@ -3,6 +3,7 @@
 its `.tdd/issue-<n>-branch-base`, so another machine's metrics and resume read them, and `.tdd/metrics.json`, the
 `metrics.sh <n> --json` object of those events (left out, with one stderr line, when it cannot be built); nothing else
 travels. Never committed on the run's branch: rebase-merge would carry them into main's history."""
+import functools
 import json
 import os
 import subprocess
@@ -101,24 +102,30 @@ def _out(*args, cwd, data=None, env=None):
     return os.fsdecode(done.stdout).strip()
 
 
+def parentless_commit(out, files, directory, message, **commit_options):
+    """The commit (no parent) holding <files>, {name: bytes}, under <directory>/; `out(*args, data=None)` runs git and
+    returns its stripped stdout, and takes <commit_options> on the commit-tree call."""
+    entries = []
+    for name, content in sorted(files.items()):
+        blob = out("hash-object", "-w", "--stdin", data=content)
+        entries.append("100644 blob %s\t%s\n" % (blob, name))
+    inner = out("mktree", data="".join(entries).encode())
+    outer = out("mktree", data=("040000 tree %s\t%s\n" % (inner, directory)).encode())
+    return out("commit-tree", outer, "-m", message, **commit_options)
+
+
 def commit(run, issue):
     """The commit (no parent, on no branch) holding <run>'s records for <issue> under `.tdd/`; GitFailed on a git
     error."""
-    entries = []
     found = records(run, issue)
     try:
         found["metrics.json"] = _metrics_json(found, run, issue)
     except Exception as e:
         sys.stderr.write("metrics.json left out of the run record of #%s: %s\n" % (issue, str(e)))
-    for name, content in sorted(found.items()):
-        blob = _out("hash-object", "-w", "--stdin", cwd=run, data=content)
-        entries.append("100644 blob %s\t%s\n" % (blob, name))
-    inner = _out("mktree", cwd=run, data="".join(entries).encode())
-    outer = _out("mktree", cwd=run, data=("040000 tree %s\t.tdd\n" % inner).encode())
     # The dates are UTC, so the local time zone does not travel with the records.
     stamp = "%d +0000" % int(time.time())
-    return _out("commit-tree", outer, "-m", "veri: run records of #%s" % issue, cwd=run,
-                env={**IDENTITY, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
+    return parentless_commit(functools.partial(_out, cwd=run), found, ".tdd", "veri: run records of #%s" % issue,
+                             env={**IDENTITY, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
 
 
 def _target(issue):
