@@ -296,7 +296,7 @@ def _shown_cases(phases):
     return shown
 
 
-def _assertions_kept(frozen, new):
+def assertions_kept(frozen, new):
     return not collections.Counter(case_identity.assertion_statements(frozen)) - collections.Counter(
         case_identity.assertion_statements(new))
 
@@ -341,7 +341,7 @@ def _refactored_rewrite(run):
                 or (name, case, body_digest(head + "\n")) in kept[0]):
             frozen = nth(green + "^", name, case, k)
             if frozen is not None and body_digest(frozen) == digest:
-                if _assertions_kept(frozen, head):
+                if assertions_kept(frozen, head):
                     kept[1].append((case, name))
                     return _head_record(name, case, head)
                 return skip(name, case, record, "an assertion changed")

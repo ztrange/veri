@@ -14,6 +14,7 @@ import frozen_record
 import git
 import replaces_case
 import run_dir
+import run_pins
 import tests_frozen_rerecord as tests_frozen_rerecord
 from case_reader import UnclosedCase, cut_cases, old_cut_cases_all
 from frozen_record import (
@@ -477,11 +478,63 @@ def _changed(record_file, step=None):
         except OSError as error:
             _no_answer(error)
             return None
-        changed += [(name, None) for name in differing
-                    if name not in recorded
-                    and (name not in exempt
-                         or (name in subjects and not os.path.exists(name)))]
+        unrecorded = [name for name in differing
+                      if name not in recorded
+                      and (name not in exempt
+                           or (name in subjects and not os.path.exists(name)))]
+        held, helpers = _earlier_frozen(step) if unrecorded else ({}, {})
+        changed += [(name, None) for name in unrecorded if not _only_earlier_cases_changed(name, held, helpers)]
     return changed
+
+
+def _earlier_frozen(step):
+    """What the earlier steps of the run's ledger froze: {file: {case: the latest record's digests}} and the helpers
+    digests; both empty when the ledger cannot be read or no verify-green will be shown the diff."""
+    number = issue()
+    if not number or "green" in (run_pins.skip_verify(number, ".") or "").replace(",", " ").split():
+        return {}, {}
+    try:
+        with open(run_dir.ledger("", number), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return {}, {}
+    held, helpers = {}, {}
+    for _, _, records in earlier_records(lines, step):
+        helpers.update(helper_records(records))
+        own = {}
+        for name, case, digest in filter(None, map(body_record, records)):
+            own.setdefault((name, case), []).append(digest)
+        for (name, case), digests in own.items():
+            held.setdefault(name, {})[case] = digests
+    return held, helpers
+
+
+def _only_earlier_cases_changed(name, held, helpers):
+    """True when `name` differs from HEAD only inside cases in `held`, each frozen at its HEAD body, keeping every
+    assertion statement of it, with helpers that are not stale."""
+    cases = held.get(name)
+    if not cases:
+        return False
+    try:
+        with open(name, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        head = case_history.text_at("HEAD", name, quiet=True)
+        befores, afters = ([(c, body) for c, body in cut_cases(source) if c in cases] for source in (head, text))
+    except (OSError, UnclosedCase):
+        return False
+    if [c for c, _ in befores] != [c for c, _ in afters]:
+        return False
+    outside_head, outside_text = head, text
+    for (_, before), (_, after) in zip(befores, afters, strict=True):
+        outside_head, outside_text = outside_head.replace(before, "\0", 1), outside_text.replace(after, "\0", 1)
+    if outside_head != outside_text:
+        return False
+    return all(before == after or (
+        body_digest(before) in cases[case]
+        and tests_frozen_rerecord.assertions_kept(before, after)
+        and not ((name, case) in helpers
+                 and _helpers_stale({}, name, case, helpers[(name, case)], text, after, name)))
+        for (case, before), (_, after) in zip(befores, afters, strict=True))
 
 
 def _kept_path(record_file, name):
