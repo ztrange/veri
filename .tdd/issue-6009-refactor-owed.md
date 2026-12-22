@@ -21,3 +21,8 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is longer than 400 lines; split it by verb
 ### `refactor-owed.sh taken <file> '<candidate>'` exits 1 on a candidate whose `taken | <candidate>` row the file already holds, leaving the file unchanged; `USAGE` stays unchanged in this step; pinned by a fast-tier case in `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` ⟦criterion 1⟧
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is longer than 400 lines; split its cases by verb into separate test files
+### `refactor-owed.sh taken <file> '<candidate>'` exits 2, never the 1 that means already taken, when the row cannot be written (the case passes a directory as `<file>`); `USAGE` stays unchanged in this step; pinned by a fast-tier case in `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py`
+- Long Function: Extract Function — `render` in `skills/tdd/scripts/veri/refactor_owed.py` has 37 non-blank body lines; extract the loop that sorts lines into kept and test-only
+- Duplicated Code: Extract Function — `write` and `clear` in `skills/tdd/scripts/veri/refactor_owed.py` repeat the same `except OSError` / stderr print / `return 1` block; move it into one helper
+- Magic Literal: Replace Magic Literal — the `refactor-owed.sh: ` message prefix is written out in three places in `skills/tdd/scripts/veri/refactor_owed.py`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is 869 lines; split it by verb
