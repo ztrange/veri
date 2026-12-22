@@ -289,6 +289,14 @@ def insert_steps(request, lines, criterion, planned):
     return out, inserted_lines
 
 
+def untagged_diff_checked(lines, anchor, inserted_lines):
+    anchor_line = next(line for line in lines if is_anchor_step(line, anchor))
+    beside_repair = has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR))
+    return next((line for line in inserted_lines
+                 if not beside_repair and has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
+                 and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR))), None)
+
+
 def follow_up(request, lines, grown):
     path = request.path
     commit_amendment(path)
@@ -368,11 +376,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     if code is not None:
         return code
     out, inserted_lines = insert_steps(request, lines, criterion, planned)
-    anchor_line = next(line for line in lines if is_anchor_step(line, anchor))
-    beside_repair = has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR))
-    bare = next((line for line in inserted_lines
-                 if not beside_repair and has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
-                 and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR))), None)
+    bare = untagged_diff_checked(lines, anchor, inserted_lines)
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
     awake = event.awake_reading()
