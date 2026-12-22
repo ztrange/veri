@@ -170,8 +170,17 @@ def hand_back(path):
         return 2
     if os.path.isdir(path + "/.tdd"):
         open(run_dir.run_file(path, "handed-back"), "w").close()
+    give_to_leaf_user(path)
     sys.stdout.write(path + "\n")
     return 0
+
+
+def give_to_leaf_user(path):
+    pinned_scripts.hand_to_leaf_user(path)
+    if pinned_scripts.cloud_root():
+        common = git("rev-parse", "--git-common-dir", stdout=subprocess.PIPE, text=True).stdout.strip()
+        git("config", "core.sharedRepository", "group")
+        pinned_scripts.share_with_leaf_user(common)
 
 
 def main(argv):
@@ -203,11 +212,7 @@ def main(argv):
     with seeded_log_set_aside(path):
         code = (guarded_take_over if take_over else ordinary_cut)(Checkout(path, branch, main_tree))
     if code == 0:
-        pinned_scripts.hand_to_leaf_user(path)
-        if pinned_scripts.cloud_root():
-            common = git("rev-parse", "--git-common-dir", stdout=subprocess.PIPE, text=True).stdout.strip()
-            git("config", "core.sharedRepository", "group")
-            pinned_scripts.share_with_leaf_user(common)
+        give_to_leaf_user(path)
     return code
 
 
