@@ -1165,21 +1165,27 @@ def test_rerecord_refactored_re_records_a_case_an_ordinary_green_rewrote_with_it
     assert (code, logged) == (0, [("test_one", ROOT_SUITE, green, "assertions-kept")])
 
 
-def test_rerecord_refactored_still_exits_1_naming_a_case_an_ordinary_green_rewrote_with_its_assertion_changed_though_its_diff_was_shown_5980(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    suite, step = tmp_path / ROOT_SUITE, STEPS[1]
+def _ordinary_green_rewrite(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, new_body, shown_body):
+    """Step B's ordinary green rewrites test_one to new_body; the verifier was shown shown_body; returns (green, record, its bytes)."""
+    suite = tmp_path / ROOT_SUITE
     repo = _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
     repo.commit("A red", all=True)
-    (tmp_path / PLAN_LEDGER).write_text("- [x] %s\n- [x] %s\n- [x] %s ⟂ refactor pending\n" % (STEPS[0], step, STEPS[2]))
-    new_body = (BODY % ("one", 1)).replace("    assert x\n", "    assert x > 0\n")
+    (tmp_path / PLAN_LEDGER).write_text("- [x] %s\n- [x] %s\n- [x] %s ⟂ refactor pending\n" % (STEPS[0], STEPS[1], STEPS[2]))
     suite.write_text(suite.read_text().replace(BODY % ("one", 1), new_body))
     green = repo.commit("B green", all=True)
     (tmp_path / ".tdd/verdict-green.exit").write_text("0")
     (tmp_path / VERDICT).write_text("0")
-    digest = hashlib.sha256(new_body.encode()).hexdigest()
+    digest = hashlib.sha256(shown_body.encode()).hexdigest()
     (tmp_path / ".tdd/verify-green-frozen-shown").write_text("%s\ttest_one\t%s\n" % (ROOT_SUITE, digest))
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    before = record.read_bytes()
+    return green, record, record.read_bytes()
+
+
+def test_rerecord_refactored_still_exits_1_naming_a_case_an_ordinary_green_rewrote_with_its_assertion_changed_though_its_diff_was_shown_5980(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    new_body = (BODY % ("one", 1)).replace("    assert x\n", "    assert x > 0\n")
+    green, record, before = _ordinary_green_rewrite(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, new_body, new_body)
 
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     journal = tmp_path / ".tdd" / "events.jsonl"
@@ -1192,19 +1198,9 @@ def test_rerecord_refactored_still_exits_1_naming_a_case_an_ordinary_green_rewro
 
 def test_rerecord_refactored_still_exits_1_naming_a_case_an_ordinary_green_rewrote_with_its_assertion_kept_though_its_diff_shown_was_an_older_body_5980(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    suite, step = tmp_path / ROOT_SUITE, STEPS[1]
-    repo = _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
-    repo.commit("A red", all=True)
-    (tmp_path / PLAN_LEDGER).write_text("- [x] %s\n- [x] %s\n- [x] %s ⟂ refactor pending\n" % (STEPS[0], step, STEPS[2]))
     new_body = (BODY % ("one", 1)).replace("x = 1\n", "x = 2 - 1\n")
-    suite.write_text(suite.read_text().replace(BODY % ("one", 1), new_body))
-    green = repo.commit("B green", all=True)
-    (tmp_path / ".tdd/verdict-green.exit").write_text("0")
-    (tmp_path / VERDICT).write_text("0")
-    older = hashlib.sha256((BODY % ("one", 1)).encode()).hexdigest()
-    (tmp_path / ".tdd/verify-green-frozen-shown").write_text("%s\ttest_one\t%s\n" % (ROOT_SUITE, older))
-    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    before = record.read_bytes()
+    green, record, before = _ordinary_green_rewrite(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, new_body, BODY % ("one", 1))
 
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     journal = tmp_path / ".tdd" / "events.jsonl"
