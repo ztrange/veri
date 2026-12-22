@@ -1,0 +1,2 @@
+### `growth.growth` over records with a text-`message` record placed before, between and after records that carry usage returns the same figure as without it, and `None` when it is the only record ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — move the identical nested `turn(msg_id, read)` helper (input_tokens 2, cache_creation_input_tokens 100) in `skills/tdd/scripts/tests/py/unit/test_growth.py`, including the copy in the #6067 case, to one module-level function
