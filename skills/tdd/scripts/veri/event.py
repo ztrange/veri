@@ -219,8 +219,8 @@ def stage(name, body, place=RunPlace("", None)):
     With no context (None), the environment's, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset: the
     conductor exports that to every command it runs, so a script's stage reaches its issue's journal. A directory with
     no `.tdd/` runs the body unmarked: a stage never creates it, as its absence is state a body may read (wait-ci.sh's
-    marks). `place.journal_only_on_main` (the merge-time stages: ci-wait, release, rebase, merge) writes both lines to the
-    issue's journal alone when the directory is a main working tree (`append_at`), never to its `.tdd/events.jsonl`."""
+    marks). `place.journal_only_on_main` (the merge-time stages: ci-wait, release, rebase, merge) writes both lines to
+    the issue's journal alone when the directory is a main working tree (`append_at`), never to its `.tdd/events.jsonl`."""
     if not os.path.isdir(os.path.join(os.fspath(place.directory) or toplevel(), ".tdd")):
         return body()
     if place.context is None:
