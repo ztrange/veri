@@ -127,10 +127,14 @@ def listed_ids(path, unit):
     return set(listed_texts(path, unit))
 
 
-def _file_ids(path):
-    """The IDs the table rows of every section of the list hold."""
+def _file_rows(path):
+    """The table rows of every section of the list."""
     lines = requirements.read_lines(path) if os.path.exists(path) else []
-    return {row_id(line) for line in lines if line.startswith(ROW_MARK)}
+    return [line for line in lines if line.startswith(ROW_MARK)]
+
+
+def _file_ids(path):
+    return {row_id(line) for line in _file_rows(path)}
 
 
 def _id_sections(path):
@@ -281,9 +285,11 @@ def apply(issue, unit):
 
 def foreign_rows(rows, path, unit):
     """The lines refusing each row whose ID is new to the unit but held by another section of the list, save a row
-    whose Requirement and Why the unit holds under any ID."""
+    whose Requirement and Why the unit holds under any ID, or the list holds under that ID."""
     listed, sections = listed_ids(path, unit), _id_sections(path)
     held = _unit_held_texts(path, unit)
+    moves = {(row_id(line), _full_text(line)) for line in _file_rows(path)}
     return ["Requirement row ID new to the unit but already held by another section: %s (section: %s)"
             % (own, sections[own]) for r in rows for own in [row_id(r).removesuffix(REWORD)]
-            if own in sections and own not in listed and _full_text(r) not in held]
+            if own in sections and own not in listed and _full_text(r) not in held
+            and (own, _full_text(r)) not in moves]
