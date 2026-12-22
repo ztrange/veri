@@ -2938,11 +2938,11 @@ def test_an_asked_claim_given_one_well_formed_and_one_malformed_line_is_named_an
 
 
 def test_an_author_attempt_rewriting_a_paragraph_holding_none_of_the_scope_spans_is_restored_and_the_step_exits_1_committing_nothing_5466(tmp_path, skill_edit, run_cli):
-    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n## Gadget\n\nThe gadget is painted a pale green.\n"
     unit = tmp_path / "unit.md"
 
     def author(*a):
-        unit.write_text("The widget is painted a deep blue.\n\nThe gadget is painted bright red.\n")
+        unit.write_text("## Widget\n\nThe widget is painted a deep blue.\n\n## Gadget\n\nThe gadget is painted bright red.\n")
         return 0
 
     case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
@@ -2989,7 +2989,7 @@ def test_an_author_attempt_changing_only_the_second_line_of_a_paragraph_whose_fi
 
 
 def test_an_author_attempt_changing_the_line_under_a_heading_that_directly_follows_the_span_paragraph_is_restored_and_the_step_exits_1_committing_nothing_5466(tmp_path, skill_edit, run_cli):
-    original = "The widget is painted a deep blue.\n## Frame\nThe frame is painted pale green.\n"
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n## Frame\n\nThe frame is painted pale green.\n"
     unit = tmp_path / "unit.md"
 
     def author(*a):
@@ -3007,7 +3007,7 @@ def test_an_author_attempt_changing_the_line_under_a_heading_that_directly_follo
 
 @pytest.mark.parametrize("first, second", [("- ", "- "), ("* ", "* "), ("1. ", "2. ")])
 def test_an_author_attempt_rewriting_the_list_item_directly_after_the_span_item_is_restored_and_the_step_exits_1_committing_nothing_5466(tmp_path, skill_edit, run_cli, first, second):
-    original = "%sThe widget is painted a deep blue.\n%sThe gadget is painted pale green.\n" % (first, second)
+    original = "## Widget\n\n%sThe widget is painted a deep blue.\n\n## Gadget\n\n%sThe gadget is painted pale green.\n" % (first, second)
     unit = tmp_path / "unit.md"
 
     def author(*a):
@@ -3024,7 +3024,7 @@ def test_an_author_attempt_rewriting_the_list_item_directly_after_the_span_item_
 
 
 def test_the_second_author_attempt_receives_the_out_of_scope_fail_reason_naming_the_blocks_first_line_after_the_first_rewrote_an_unnamed_paragraph_5466(tmp_path, skill_edit, run_cli):
-    original = "The widget is painted a deep blue.\n\nThe gadget is painted pale green.\n"
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n## Gadget\n\nThe gadget is painted pale green.\n"
     unit = tmp_path / "unit.md"
     reasons = []
 
@@ -3043,11 +3043,11 @@ def test_the_second_author_attempt_receives_the_out_of_scope_fail_reason_naming_
 
 
 def test_an_author_attempt_removing_a_paragraph_holding_none_of_the_scope_spans_is_restored_and_the_step_exits_1_committing_nothing_5466(tmp_path, skill_edit, run_cli):
-    original = "The widget is painted a deep blue.\n\nThe gadget is painted a pale green.\n"
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n## Gadget\n\nThe gadget is painted a pale green.\n"
     unit = tmp_path / "unit.md"
 
     def author(*a):
-        unit.write_text("The widget is painted a darker blue.\n")
+        unit.write_text("## Widget\n\nThe widget is painted a darker blue.\n")
         return 0
 
     case = skill_edit(unit=original, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
@@ -3202,7 +3202,7 @@ def test_a_scope_span_held_only_outside_the_heading_units_own_text_makes_the_sco
 
 
 def test_a_guard_refusal_after_an_out_of_scope_attempt_exits_2_with_the_guards_reason_not_the_scope_fail_5466(tmp_path, skill_edit, run_cli):
-    original = "The widget is painted a deep blue.\n\nThe gadget is painted pale green.\n"
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n## Gadget\n\nThe gadget is painted pale green.\n"
     unit = tmp_path / "unit.md"
     calls = []
 
@@ -3226,7 +3226,7 @@ def test_a_guard_refusal_after_an_out_of_scope_attempt_exits_2_with_the_guards_r
 
 
 def test_a_stray_path_after_an_out_of_scope_attempt_sends_the_next_author_the_stray_path_not_the_scope_fail_5466(tmp_path, skill_edit, run_cli):
-    original = "The widget is painted a deep blue.\n\nThe gadget is painted pale green.\n"
+    original = "## Widget\n\nThe widget is painted a deep blue.\n\n## Gadget\n\nThe gadget is painted pale green.\n"
     unit = tmp_path / "unit.md"
     reasons, calls = [], []
 
