@@ -3510,3 +3510,22 @@ def test_apply_on_an_existing_unit_in_a_cloud_root_session_hands_the_requirement
 
     created = [str(tmp_path / name / "REQUIREMENTS.md") for name in ("moved", "written")]
     assert [path for path in created if (path, 1000, 1000) not in handed] == [], handed
+
+
+@pytest.mark.parametrize("remote, euid", [("true", 1000), ("false", 0)])
+def test_apply_creating_a_new_unit_outside_a_cloud_root_session_makes_its_directories_with_no_chown_issue_5983(
+        tmp_path, skill_edit, monkeypatch, remote, euid):
+    skill_edit_step = skill_edit(
+        unit=None, listing=None,
+        issue="## Requirements\n\n### .claude/skills/check/SKILL.md (new)\n\n"
+        "| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n",
+        stubbed=False).step
+    chowned = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((os.path.abspath(target), uid, gid)))
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), ".claude/skills/check/SKILL.md")
+
+    assert ((tmp_path / ".claude/skills/check").is_dir(), chowned) == (True, [])
