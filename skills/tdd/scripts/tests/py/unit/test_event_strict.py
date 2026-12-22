@@ -452,3 +452,43 @@ def test_5985_event_sh_under_strict_accepts_and_writes_a_run_alive_with_the_leaf
     assert code == 0, err
     assert [(line["event"], line["name"]) for line in map(json.loads, journal.read_text().splitlines())] == [
         ("run-alive", "developer")]
+
+
+def merged_lines(path):
+    return [(line["event"], line["pr"], line["tag"], line["message"])
+            for line in map(json.loads, path.read_text().splitlines())]
+
+
+@pytest.mark.parametrize("by_keyword", [False, True])
+def test_6001_record_merged_writes_the_releases_tag_and_message_on_the_merged_line(
+        by_keyword, clone, tmp_path, monkeypatch):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    pr = "https://github.com/acme/widgets/pull/2"
+    release = event.Release(tag="v1.2.0", message="fixes the thing")
+
+    code = (event.record_merged(str(clone), 7, pr, release=release) if by_keyword
+            else event.record_merged(str(clone), 7, pr, release))
+
+    assert code == 0
+    assert [merged_lines(path) for path in journals(clone, tmp_path)] == [
+        [("merged", pr, "v1.2.0", "fixes the thing")]] * 2
+
+
+def test_6001_record_merged_without_a_release_writes_an_empty_tag_and_message(clone, tmp_path, monkeypatch):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    pr = "https://github.com/acme/widgets/pull/2"
+
+    code = event.record_merged(str(clone), 7, pr)
+
+    assert code == 0
+    assert [merged_lines(path) for path in journals(clone, tmp_path)] == [[("merged", pr, "", "")]] * 2
+
+
+def test_6001_record_merged_with_a_release_appends_nothing_for_a_pr_already_recorded(clone, tmp_path):
+    pr = "https://github.com/acme/widgets/pull/2"
+    event.record_merged(str(clone), 7, pr, event.Release("v1.2.0", "first"))
+
+    code = event.record_merged(str(clone), 7, pr, event.Release("v1.3.0", "second"))
+
+    assert code == 0
+    assert [merged_lines(path) for path in journals(clone, tmp_path)] == [[("merged", pr, "v1.2.0", "first")]] * 2
