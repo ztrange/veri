@@ -1,0 +1,86 @@
+"""git in a cloud-root run's worktree and main repository, under the environments the run hands its processes."""
+import importlib
+import os
+import subprocess
+
+import pytest
+
+
+@pytest.mark.process("git")
+def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_directory_is_set_outside_one_issue_5983(
+        tmp_path, monkeypatch):
+    run_conductor = importlib.import_module("veri.run_conductor")
+    run_leaf = importlib.import_module("veri.run_leaf")
+    main_tree = tmp_path / "repo"
+    worktree = main_tree / ".tdd" / "wt" / "5983"
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.chdir(tmp_path)
+    for argv in (["init", "-q", str(main_tree)],
+                 ["-C", str(main_tree), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                  "commit", "-q", "--allow-empty", "-m", "base"],
+                 ["-C", str(main_tree), "worktree", "add", "-q", "-b", "tdd/5983-cloud", str(worktree)]):
+        subprocess.run(["git", *argv], check=True)
+    (tmp_path / "SKILL.md").write_text("# skill\n")
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("CLAUDE_BIN", "/stub/claude")
+    monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
+    monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda *args: "")
+    monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: None)
+
+    def git(env, directory, *args):
+        return subprocess.run(["git", "-C", str(directory), *args], capture_output=True, text=True,
+                              env={**env, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"})
+
+    def leaf_launched_from(conductor_env, look):
+        seen = []
+        real_popen = subprocess.Popen
+
+        def popen(argv, *args, **kwargs):
+            if argv[0] not in ("setpriv", "/stub/claude"):
+                return real_popen(argv, *args, **kwargs)
+            with open(kwargs["env"]["GIT_CONFIG_GLOBAL"]) as config:
+                private = tmp_path / "leaf.gitconfig"
+                private.write_text(config.read())
+            seen.append(look({**kwargs["env"], "GIT_CONFIG_GLOBAL": str(private)}))
+            raise FileNotFoundError(2, "No such file or directory")
+
+        with monkeypatch.context() as leaf:
+            for name in set(os.environ) - set(conductor_env):
+                leaf.delenv(name)
+            for name, value in conductor_env.items():
+                leaf.setenv(name, value)
+            leaf.chdir(worktree)
+            leaf.setattr(subprocess, "Popen", popen)
+            run_leaf.main([str(prompt)])
+        [answer] = seen
+        return answer
+
+    def run_seen(euid, remote, look):
+        seen = []
+
+        def relay(text, issue, env, *args):
+            seen.append((look(env), leaf_launched_from(env, look)))
+            return 0
+
+        monkeypatch.setattr(os, "geteuid", lambda: euid)
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+        monkeypatch.setattr(run_conductor, "launch_and_relay", relay)
+        monkeypatch.chdir(main_tree)
+        assert run_conductor.launch(str(tmp_path), "5983", None) == 0
+        [answer] = seen
+        return answer
+
+    def git_exit_codes(env):
+        return [git(env, directory, "status", "--porcelain").returncode for directory in (worktree, main_tree)]
+
+    def trusted(env):
+        return git(env, home, "config", "--get-all", "safe.directory").stdout
+
+    cloud_root = run_seen(0, "true", git_exit_codes)
+    not_root = run_seen(1000, "true", trusted)
+    not_cloud = run_seen(0, "false", trusted)
+
+    assert (cloud_root, not_root, not_cloud) == (([0, 0], [0, 0]), ("", ""), ("", ""))

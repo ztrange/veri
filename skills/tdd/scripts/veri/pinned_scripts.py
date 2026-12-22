@@ -34,6 +34,21 @@ def hand_to_leaf_user(path):
             os.chown(os.path.join(directory, name), CLOUD_UID, CLOUD_UID, follow_symlinks=False)
 
 
+def safe_directories(environ):
+    """The `safe.directory` values <environ>'s GIT_CONFIG_* variables hold."""
+    return [environ["GIT_CONFIG_VALUE_%d" % n] for n in range(int(environ.get("GIT_CONFIG_COUNT") or 0))
+            if environ["GIT_CONFIG_KEY_%d" % n] == "safe.directory"]
+
+
+def trust(env, directories):
+    """Add each of <directories> to git's `safe.directory` through GIT_CONFIG_* variables of <env>."""
+    for directory in directories:
+        count = int(env.get("GIT_CONFIG_COUNT") or 0)
+        env["GIT_CONFIG_KEY_%d" % count] = "safe.directory"
+        env["GIT_CONFIG_VALUE_%d" % count] = directory
+        env["GIT_CONFIG_COUNT"] = str(count + 1)
+
+
 def leaf_user_has(path, bits):
     found = os.stat(path)
     shift = 6 if found.st_uid == CLOUD_UID else 3 if found.st_gid == CLOUD_UID else 0

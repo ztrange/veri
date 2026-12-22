@@ -387,7 +387,10 @@ def launch(base, issue, commit, claim=None, **exports):
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
         exports["VERI_STATE_LABEL_ISSUE"] = issue
-        return conduct(text, issue, dict(os.environ, **exports, TMPDIR=run_tmp), claim, title)
+        env = tunables.with_values(**exports, TMPDIR=run_tmp)
+        if pinned_scripts.cloud_root():
+            pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
+        return conduct(text, issue, env, claim, title)
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
 
