@@ -260,6 +260,14 @@ def _blanked(lines, rows):
             for line in lines]
 
 
+def _write_without_emptied(path, lines):
+    lines = [line for line in lines if line is not None]
+    for name in filled_sections(path):
+        if len(list(_section_table_lines(lines, name))) == len(TABLE_HEAD):
+            lines = _without_section(lines, name)
+    _write(path, lines)
+
+
 def apply(issue, unit):
     path = requirements.list_path(unit)
     moved = not claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
@@ -267,7 +275,7 @@ def apply(issue, unit):
             for r in unit_rows(issue, unit)]
     kept = [r for r in rows if row_text(r) != DROPPED]
     if not claimed(path, unit) and os.path.exists(path):
-        _write(path, [line for line in _blanked(requirements.read_lines(path), kept) if line is not None])
+        _write_without_emptied(path, _blanked(requirements.read_lines(path), kept))
     if kept and not os.path.exists(unit_file(unit)):
         _create(unit, path, kept)
         return True
@@ -293,10 +301,7 @@ def _edit_section(path, unit, rows):
         lines[number] = None if row_text(row) == DROPPED else row
     lines = _blanked(lines, new)
     lines[last + 1:last + 1] = new
-    lines = [line for line in lines if line is not None]
-    if len(list(_section_table_lines(lines, unit))) == len(TABLE_HEAD):
-        lines = _without_section(lines, unit)
-    _write(path, lines)
+    _write_without_emptied(path, lines)
 
 
 def foreign_rows(incoming):
