@@ -26,3 +26,8 @@
 - Duplicated Code: Extract Function — `write` and `clear` in `skills/tdd/scripts/veri/refactor_owed.py` repeat the same `except OSError` / stderr print / `return 1` block; move it into one helper
 - Magic Literal: Replace Magic Literal — the `refactor-owed.sh: ` message prefix is written out in three places in `skills/tdd/scripts/veri/refactor_owed.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is 869 lines; split it by verb
+### the usage text of `refactor-owed.sh` (the `USAGE` of `skills/tdd/scripts/veri/refactor_owed.py` and the shim's header) names `refactor-owed.sh taken <file> '<candidate>'` on a line of its own right after the `not-done` line; the Red adds that line to the `USAGE` constant of `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py`, which its existing refusal cases compare, and Green also states the verb and its exit codes in the shim's header
+- Duplicated Code: Extract Function — `write` and `clear` in `skills/tdd/scripts/veri/refactor_owed.py` repeat the same `except OSError` report-and-return-1, then return-0 lines; move the reporting into one helper
+- Long Function: Extract Function — `render` in `skills/tdd/scripts/veri/refactor_owed.py` is over 30 lines; move the row filtering into its own function
+- Magic Literal: Replace Magic Literal — name the `"### "` step-heading prefix that `append` and `render` write out in `skills/tdd/scripts/veri/refactor_owed.py`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is over 400 lines; split it by verb
