@@ -1,16 +1,17 @@
 ### 📊 Metrics — issue 6016
 
-Wall time for the issue: 3292 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 2674 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 9 of 9 planned.
-Outcome: the run bailed — no-verdict, a system failure.
+Steps done: 10 of 10 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6033.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $19.38 over 118 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $21.71 over 180 turns, in 4 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 42290 tokens, largest 195701 tokens
 Conductor context: first turn 42290 tokens, largest 230799 tokens
-Conductor context: first turn 42290 tokens, largest 232315 tokens
+Conductor context: first turn 42290 tokens, largest 237423 tokens
+Conductor context: first turn 42290 tokens, largest 206723 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -65,43 +66,83 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 46 | $0.11 | 228953 |
 | 47 | $0.07 | 229863 |
 | 48 | $0.07 | 230799 |
-| 49 | $1.13 | 42290 |
-| 50 | $0.18 | 46124 |
-| 51 | $0.18 | 49895 |
-| 52 | $0.61 | 67697 |
-| 53 | $0.25 | 72491 |
-| 54 | $0.14 | 73623 |
-| 55 | $0.15 | 75051 |
-| 56 | $0.34 | 82468 |
-| 57 | $0.28 | 87613 |
-| 58 | $0.20 | 90042 |
-| 59 | $0.18 | 91579 |
-| 60 | $0.70 | 110258 |
-| 61 | $0.21 | 111873 |
-| 62 | $0.51 | 123373 |
-| 63 | $0.27 | 126225 |
-| 64 | $0.23 | 127710 |
-| 65 | $0.28 | 130653 |
-| 66 | $0.35 | 135839 |
-| 67 | $0.31 | 139298 |
-| 68 | $0.38 | 145042 |
-| 69 | $0.27 | 146904 |
-| 70 | $0.37 | 151779 |
-| 71 | $0.28 | 153645 |
-| 72 | $0.31 | 156358 |
-| 73 | $0.53 | 166188 |
-| 74 | $0.36 | 169970 |
-| 75 | $0.37 | 173657 |
-| 76 | $0.42 | 178955 |
-| 77 | $0.41 | 183814 |
-| 78 | $0.54 | 192523 |
-| 79 | $0.37 | 195358 |
-| 80 | $0.35 | 197271 |
-| 81 | $0.37 | 199822 |
-| 82 | $0.69 | 212891 |
-| 83 | $0.43 | 216554 |
-| 84 | $0.53 | 223402 |
-| 85 | $0.60 | 232315 |
+| 49 | $0.84 | 42290 |
+| 50 | $-0.11 | 46124 |
+| 51 | $-0.10 | 49895 |
+| 52 | $0.31 | 67697 |
+| 53 | $-0.04 | 72491 |
+| 54 | $-0.15 | 73623 |
+| 55 | $-0.13 | 75051 |
+| 56 | $0.04 | 82468 |
+| 57 | $-0.01 | 87613 |
+| 58 | $-0.09 | 90042 |
+| 59 | $-0.10 | 91579 |
+| 60 | $0.40 | 110258 |
+| 61 | $-0.07 | 111873 |
+| 62 | $0.22 | 123373 |
+| 63 | $-0.02 | 126225 |
+| 64 | $-0.05 | 127710 |
+| 65 | $-0.01 | 130653 |
+| 66 | $0.06 | 135839 |
+| 67 | $0.02 | 139298 |
+| 68 | $0.09 | 145042 |
+| 69 | $-0.02 | 146904 |
+| 70 | $0.08 | 151779 |
+| 71 | $-0.01 | 153645 |
+| 72 | $0.02 | 156358 |
+| 73 | $0.24 | 166188 |
+| 74 | $0.08 | 169970 |
+| 75 | $0.07 | 173657 |
+| 76 | $0.13 | 178955 |
+| 77 | $0.13 | 183814 |
+| 78 | $0.24 | 192523 |
+| 79 | $0.09 | 195358 |
+| 80 | $0.06 | 197271 |
+| 81 | $0.08 | 199822 |
+| 82 | $0.40 | 212891 |
+| 83 | $0.14 | 216554 |
+| 84 | $0.24 | 223402 |
+| 85 | $0.32 | 232315 |
+| 86 | $0.10 | 233950 |
+| 87 | $0.12 | 235775 |
+| 88 | $0.11 | 237423 |
+| 89 | $0.06 | 42290 |
+| 90 | $0.16 | 45546 |
+| 91 | $0.34 | 54457 |
+| 92 | $0.16 | 57050 |
+| 93 | $0.55 | 72677 |
+| 94 | $0.60 | 89022 |
+| 95 | $0.17 | 90231 |
+| 96 | $0.45 | 100835 |
+| 97 | $0.20 | 102368 |
+| 98 | $0.64 | 118552 |
+| 99 | $0.81 | 139738 |
+| 100 | $0.26 | 141419 |
+| 101 | $0.27 | 143258 |
+| 102 | $0.25 | 144379 |
+| 103 | $0.23 | 144963 |
+| 104 | $0.24 | 145824 |
+| 105 | $0.28 | 147826 |
+| 106 | $0.24 | 148492 |
+| 107 | $0.26 | 149617 |
+| 108 | $0.28 | 151399 |
+| 109 | $0.30 | 153763 |
+| 110 | $0.30 | 156066 |
+| 111 | $0.47 | 164065 |
+| 112 | $0.28 | 165184 |
+| 113 | $0.25 | 165411 |
+| 114 | $0.29 | 166721 |
+| 115 | $0.31 | 168634 |
+| 116 | $0.52 | 177520 |
+| 117 | $0.48 | 184722 |
+| 118 | $0.44 | 190088 |
+| 119 | $0.47 | 196260 |
+| 120 | $0.36 | 198480 |
+| 121 | $0.38 | 201160 |
+| 122 | $0.33 | 201990 |
+| 123 | $0.35 | 203547 |
+| 124 | $0.35 | 205197 |
+| 125 | $0.35 | 206723 |
 
 #### Conductor comments, by family
 
@@ -126,12 +167,15 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 50 | 9.78 |
+| between | 82 | 16.15 |
 | preflight | 1 | -0.23 |
 | plan | 6 | 1.24 |
-| untimed | 33 | 0.00 |
-| refactor-loop | 24 | 7.62 |
-| verify-red | 4 | 0.97 |
+| untimed | 55 | 0.00 |
+| refactor-loop | 24 | 2.67 |
+| verify-red | 4 | -0.19 |
+| structural | 6 | 1.58 |
+| develop-predicate | 1 | 0.25 |
+| develop-cover | 1 | 0.24 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -139,33 +183,38 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 3 | 2 | 1 | 0 | 227 | 193 | 35 | 38 | 30211 | 1249743 | 316909 | 1.22 |
+| plan | 4 | 3 | 1 | 0 | 250 | 211 | 40 | 46 | 32788 | 1383965 | 366427 | 1.38 |
 | red | 17 | 9 | 0 | 0 | 1525 | 307 | 132 | 224 | 49186 | 2709599 | 499788 | 2.01 |
 | green | 16 | 6 | 0 | 0 | 1039 | 260 | 109 | 196 | 39976 | 2157376 | 367382 | 1.53 |
 | red-contradicted | 1 | 0 | 0 | 0 | 35 | 17 | 8 | 14 | 2668 | 155870 | 23836 | 0.10 |
-| diff | 6 | 3 | 0 | 0 | 608 | 120 | 49 | 78 | 18701 | 881684 | 163760 | 0.68 |
+| diff | 13 | 4 | 2 | 0 | 1726 | 316 | 114 | 194 | 47216 | 2383612 | 385274 | 1.90 |
 | refactor | 12 | 4 | 1 | 0 | 721 | 300 | 92 | 134 | 46114 | 1688844 | 381072 | 1.79 |
-| cover | 9 | 0 | 0 | 0 | 517 | 119 | 56 | 112 | 18566 | 1101702 | 179968 | 0.75 |
-| structural | 8 | 0 | 0 | 0 | 279 | 157 | 62 | 110 | 25725 | 1219078 | 170088 | 0.80 |
+| cover | 11 | 0 | 0 | 0 | 797 | 155 | 70 | 140 | 24006 | 1384484 | 224695 | 0.94 |
+| structural | 9 | 0 | 0 | 0 | 301 | 168 | 67 | 120 | 27476 | 1310729 | 188032 | 0.88 |
 | report-missing | 1 | 0 | 0 | 0 | 15 | 13 | 4 | 6 | 1395 | 31539 | 25080 | 0.16 |
 | red-repair | 1 | 0 | 0 | 0 | 69 | 35 | 19 | 26 | 5724 | 403173 | 39318 | 0.20 |
 | pin | 1 | 1 | 0 | 0 | 19 | 11 | 4 | 8 | 1785 | 58807 | 14686 | 0.06 |
+| predicate | 3 | 0 | 0 | 0 | 27 | 21 | 9 | 18 | 2842 | 110297 | 44297 | 0.15 |
+| transform | 1 | 1 | 0 | 0 | 79 | 16 | 7 | 12 | 2294 | 117583 | 23331 | 0.09 |
+| test-quality | 1 | 0 | 0 | 0 | 60 | 58 | 18 | 10 | 9078 | 232651 | 157829 | 0.51 |
+| branch | 1 | 1 | 0 | 0 | 265 | 48 | 13 | 16 | 7258 | 255253 | 52052 | 0.23 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| diff | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 27 | 25 | 2 | 0 | 2460 | 626 | 196 | 302 | 97610 | 3894054 | 915831 | 3.66 |
-| developer | claude-sonnet-5-6 | 45 | 0 | 0 | 0 | 2422 | 824 | 347 | 610 | 131091 | 7332229 | 1163289 | 4.95 |
+| verifier | claude-sonnet-5-6 | 33 | 29 | 4 | 0 | 3411 | 789 | 249 | 388 | 121980 | 5030607 | 1130838 | 4.55 |
+| developer | claude-sonnet-5-6 | 52 | 0 | 0 | 0 | 2811 | 950 | 393 | 676 | 150202 | 8049610 | 1428086 | 5.88 |
 | adjudicator | claude-opus-5-6 | 1 | 0 | 0 | 0 | 15 | 13 | 4 | 6 | 1395 | 31539 | 25080 | 0.16 |
-| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 157 | 69 | 23 | 28 | 9955 | 399593 | 77687 | 0.54 |
+| developer | claude-opus-5-6 | 6 | 0 | 0 | 0 | 691 | 184 | 60 | 94 | 26229 | 1272026 | 209095 | 1.35 |
 
 #### Rework and waste, by phase
 
@@ -175,13 +224,17 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | red | 0 | 0.00 | 217 | 0.28 |
 | green | 0 | 0.00 | 127 | 0.13 |
 | red-contradicted | 0 | 0.00 | 35 | 0.10 |
-| diff | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 1118 | 1.22 |
 | refactor | 302 | 0.76 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
 | report-missing | 0 | 0.00 | 0 | 0.00 |
 | red-repair | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| transform | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -196,7 +249,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | a name in `.tdd/owed-tags` that `git tag` does not list, and whose issue holds a later `veri-owed-done: tag <name> <sha>` comment by a trusted author or `github-actions[bot]`, no longer counts: with `git tag` listing up to `v0.89` and the file's `v0.90` so answered, the merge cuts `v0.90`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` ⟦criterion 3⟧ | 16 | 7 | 0 | 0 | 0 | 0 | 331 | 133 | 220 | 52023 | 2709158 | 481121 | 1.99 | 2201 | 0/? | 2/5 | structural-owed |  |  | full |
 | a name in `.tdd/owed-tags` that `git tag` now lists never makes a merge skip a number twice: with `git tag` listing up to `v0.90` and the file still holding `v0.90`, the merge cuts `v0.91`, not `v0.92`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` ⟦passes-at-base⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 42 | 15 | 28 | 6866 | 342548 | 47180 | 0.22 | unknown | unknown | unknown | unknown |  |  | pin |
 | `stack-tag.sh` also bumps past the names in the main working tree's `.tdd/owed-tags` that still count, by the same rule and the same code as `queued_merge_cleanup._tag`: with the label listing empty, `git tag` listing `v0.1` and the file holding an unanswered `v0.2`, it cuts `v0.3`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_stack_tag.py` | 15 | 3 | 1 | 0 | 0 | 0 | 305 | 119 | 194 | 47972 | 2311324 | 413088 | 1.95 | unknown | 1/2 | 4/5 | structural-owed |  |  | full |
-| the documentation states the new behaviour and nothing else in it changes: in `skills/tdd/SCRIPTS.md` the `owed-ops.sh` entry says `record` adds the label before it posts the comment and keeps each owed tag in the main working tree's `.tdd/owed-tags`, and the `stack-tag.sh` and `queued-merge.sh` entries say the next `vN.M` is also past the names in that file that no `veri-owed-done:` answer covers; the `owed_ops` section of `skills/tdd/scripts/veri/README.md` says the same of `record` ⟦diff-checked⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 50 | 23 | 30 | 7483 | 410272 | 75301 | 0.30 | unknown | n/a | n/a | n/a |  |  | full |
+| the documentation states the new behaviour and nothing else in it changes: in `skills/tdd/SCRIPTS.md` the `owed-ops.sh` entry says `record` adds the label before it posts the comment and keeps each owed tag in the main working tree's `.tdd/owed-tags`, and the `stack-tag.sh` and `queued-merge.sh` entries say the next `vN.M` is also past the names in that file that no `veri-owed-done:` answer covers; the `owed_ops` section of `skills/tdd/scripts/veri/README.md` says the same of `record` ⟦diff-checked⟧ | 10 | 2 | 0 | 0 | 0 | 0 | 192 | 76 | 108 | 28888 | 1245236 | 363429 | 1.32 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_queued_merge_join.py::test_a_join_calls_stack_pr_once_after_its_stack_push_and_merged_read_and_a_merge_with_no_stack_never_4172: its no-stack row reaches a confirmed merge and asserts exit 0 together with no stack-pr call, so a stack-pr call made after a successful merge with no stack turns the row red, and its stacked row still asserts the one stack-pr call; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 7 | 1 | 2 | 0 | 0 | 0 | 196 | 65 | 116 | 28515 | 1501928 | 221514 | 1.22 | unknown | 2/2 | unknown | unknown |  |  | full |
 
 Adjudications: retry 0, bail 1, route 0, unparsed 0
 
@@ -212,6 +266,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | a name in `.tdd/owed-tags` that `git tag` does not list, and whose issue holds a later `veri-owed-done: tag <name> <sha>` comment by a trusted author or `github-actions[bot]`, no longer counts: with `git tag` listing up to `v0.89` and the file's `v0.90` so answered, the merge cuts `v0.90`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` ⟦criterion 3⟧ | 2 | 2/5 | structural-owed | PASS | 0 | 248 | 0.50 |
 | `stack-tag.sh` also bumps past the names in the main working tree's `.tdd/owed-tags` that still count, by the same rule and the same code as `queued_merge_cleanup._tag`: with the label listing empty, `git tag` listing `v0.1` and the file holding an unanswered `v0.2`, it cuts `v0.3`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_stack_tag.py` | 1 | 4/5 | structural-owed | PASS | 1 | 302 | 0.76 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -221,33 +279,34 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `queued_merge_cleanup._tag` adds the tag names in the main working tree's `.tdd/owed-tags` to the ones it bumps from, so with `git tag` listing up to `v0.89`, that file holding `v0.90`, `undrained_tags` faked to answer nothing and the faked comments of the file's issue empty, the merge cuts `v0.91`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` (a missing file changes nothing, as the existing tag cases there pin) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | a name in `.tdd/owed-tags` that `git tag` does not list, and whose issue holds a later `veri-owed-done: tag <name> <sha>` comment by a trusted author or `github-actions[bot]`, no longer counts: with `git tag` listing up to `v0.89` and the file's `v0.90` so answered, the merge cuts `v0.90`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` ⟦criterion 3⟧ | 1 | 2 | 0 | structural-owed 1 |
 | `stack-tag.sh` also bumps past the names in the main working tree's `.tdd/owed-tags` that still count, by the same rule and the same code as `queued_merge_cleanup._tag`: with the label listing empty, `git tag` listing `v0.1` and the file holding an unanswered `v0.2`, it cuts `v0.3`; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_stack_tag.py` | 1 | 4 | 0 | structural-owed 1 |
-| issue | 5 | 11 | 2 | budget 1, nothing-left 2, structural-owed 2 |
+| issue | 6 | ? | ? | budget 1, nothing-left 2, nothing-structural 1, structural-owed 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 13 | 10 | 15 | 15 | 13 | 13 | 13 | 14 | 10 | 12 | 11 | 11 | 9 | 9 | 10 | 9 | 9 | 13 | 10 | 10 | 8 | 13 | 13 | 11 | 13 | 15 | 10 | 9 | 12 | 12 | 0 | 11 | 13 | 17 | 15 | 14 | 0 | 9 | 9 | 9 | 10 | 11 | 13 | 13 | 0 | 15 | 10 | 9 | 7 | 10 | 14 | 12 | 10 | 9 | 8 | 15 | 9 | 8 | 15 | 10 | 6 | 7 | 11 | 16 | 7 | 7 | 15 | 0 | 14 | 15 | 9 | 6 | 9 | 25 | 34 |
-| fast | 57 | 55 | 55 | 49 | 51 | 0 | 51 | 48 | 48 | 48 | 52 | 0 | 49 | 50 | 43 | 0 | 38 | 49 | 51 | 0 | 43 | 42 | 43 | 47 | 39 | 42 | 0 | 38 | 38 | 38 | 38 | 41 | 39 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 3 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 13 | 10 | 15 | 15 | 13 | 13 | 13 | 14 | 10 | 12 | 11 | 11 | 9 | 9 | 10 | 9 | 9 | 13 | 10 | 10 | 8 | 13 | 13 | 11 | 13 | 15 | 10 | 9 | 12 | 12 | 0 | 11 | 13 | 17 | 15 | 14 | 0 | 9 | 9 | 9 | 10 | 11 | 13 | 13 | 0 | 15 | 10 | 9 | 7 | 10 | 14 | 12 | 10 | 9 | 8 | 15 | 9 | 8 | 15 | 10 | 6 | 7 | 11 | 16 | 7 | 7 | 15 | 0 | 14 | 15 | 9 | 6 | 9 | 25 | 34 | 9 | 7 | 8 | 8 | 8 | 7 | 13 | 48 | 22 | 54 | 12 | 44 | 8 | 43 | 4 | 13 | 47 |
+| fast | 57 | 55 | 55 | 49 | 51 | 0 | 51 | 48 | 48 | 48 | 52 | 0 | 49 | 50 | 43 | 0 | 38 | 49 | 51 | 0 | 43 | 42 | 43 | 47 | 39 | 42 | 0 | 38 | 38 | 38 | 38 | 41 | 39 | 51 | 64 | 69 | 60 | 55 | 56 | 55 | 56 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 612 |
-| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 211 |
+| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 829 |
+| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 267 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 95 |
-| push | 18 | 18 | 0 | 0 | 0 | 0 | 21 |
+| push | 21 | 21 | 0 | 0 | 0 | 0 | 27 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 2256 |
-| rebase | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
+| rebase | 3 | 1 | 0 | 1 | 1 | 0 | 6 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 468 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 651 | 1042 | 285140 | 18108862 | 2561370 | 28.70 (estimate) |
+| total | 849 | 1340 | 382393 | 26390151 | 3405278 | 33.65 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -257,7 +316,7 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 27 | 346152 | 158712 | 54 |
-| developer | claude-sonnet-5-6 | 45 | 437288 | 290972 | 90 |
+| verifier | claude-sonnet-5-6 | 33 | 416773 | 198390 | 66 |
+| developer | claude-sonnet-5-6 | 54 | 512688 | 343876 | 108 |
 | adjudicator | claude-opus-5-6 | 1 | 11281 | 0 | 2 |
-| developer | claude-opus-5-6 | 1 | 15511 | 0 | 2 |
+| developer | claude-opus-5-6 | 3 | 44018 | 0 | 6 |
