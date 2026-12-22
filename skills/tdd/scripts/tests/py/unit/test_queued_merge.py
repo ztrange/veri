@@ -2469,3 +2469,19 @@ def test_6035_queued_merge_of_101_commits_over_main_asks_for_a_merge_commit_at_t
         0, [gate + "gh pr merge %s --merge --match-head-commit %s" % (PR, PUSHED_HEAD),
             gate + "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=merge -f sha=%s" % PUSHED_HEAD],
         ["git -C /wt tag -a v0.11 -m the capability %s" % MERGE_SHA], [True, True, True])
+
+
+def test_6035_queued_merge_of_exactly_100_commits_over_main_rebase_merges_the_pushed_head(fake_processes, run_cli):
+    def branch_at_the_limit(answer):
+        counted = "git -C /wt rev-list --count origin/main..%s" % PUSHED_HEAD
+        return fake_processes(lambda line, **kw: (0, "100\n", "") if line == counted else answer(line, **kw))
+
+    calls = scenario(branch_at_the_limit, fail=("pr merge",))
+
+    code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "auto"})
+
+    gate = "merge-lock.sh gate --keep --pid %s -- " % PID
+    merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
+    assert (code, merges) == (
+        0, [gate + "gh pr merge %s --rebase --match-head-commit %s" % (PR, PUSHED_HEAD),
+            gate + "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=rebase -f sha=%s" % PUSHED_HEAD])
