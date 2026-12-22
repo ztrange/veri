@@ -35,6 +35,13 @@ def hand_to_leaf_user(path):
             os.chown(os.path.join(directory, name), CLOUD_UID, CLOUD_UID, follow_symlinks=False)
 
 
+def share_with_leaf_user(tree):
+    """Give <tree> and every entry under it group 1000 with group write."""
+    for root, _, files in os.walk(tree):
+        for path in [root] + [os.path.join(root, name) for name in files]:
+            give_leaf_group(path, stat.S_IWGRP)
+
+
 def safe_directories(environ):
     """The `safe.directory` values <environ>'s GIT_CONFIG_* variables hold."""
     return [environ["GIT_CONFIG_VALUE_%d" % n] for n in range(int(environ.get(GIT_COUNT) or 0))
