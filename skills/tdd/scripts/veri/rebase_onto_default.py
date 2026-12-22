@@ -139,7 +139,7 @@ def record_branch_base(onto, done, doing=None):
 def main(argv):
     if argv[:1] == ["--resolved"]:
         return resolved(argv[1:])
-    return event.stage("rebase", lambda: rebase(argv), journal_only_on_main=True)
+    return event.stage("rebase", lambda: rebase(argv), event.RunPlace("", None, True))
 
 
 def resolved(args):
