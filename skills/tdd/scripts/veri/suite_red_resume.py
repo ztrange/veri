@@ -124,22 +124,7 @@ def names_unit(red, unit):
     return prose_owed.names_path(red, unit)
 
 
-def insert(ledger, branch_file):
-    text, failed = attempt(lambda: read_nonempty(branch_file))
-    if failed:
-        return failed
-    steps = [line for line in read_ledger(ledger).split("\n") if STEP_RE.fullmatch(line)]
-    ticks = [STEP_RE.fullmatch(line).group(2) for line in steps]
-    unchecked = [line for line, tick in zip(steps, ticks, strict=True) if tick == " "]
-    if any("fix the full-suite failure by editing" in line
-           for line, tick in zip(steps, ticks, strict=True) if tick != " "):
-        return 1
-    done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, "⟦skill-edit⟧")]
-    reds, candidates, pinned, ambiguous = candidate_units(text, done)
-    if ambiguous:
-        complain("the red suites " + "; ".join(suites(text)) + " read a file that several ticked skill-edit steps "
-                 "changed: " + "; ".join(candidates))
-        return 2
+def pending_coverage(unchecked, candidates):
     pending = []
     for line in unchecked:
         if not has_kind(line, "⟦skill-edit⟧"):
@@ -156,6 +141,28 @@ def insert(ledger, branch_file):
         complain("a non-skill-edit step separates the pending skill-edit steps " + "; ".join(named)
                  + ": reorder them with reorder-ledger-steps.sh")
         return 2
+    return None
+
+
+def insert(ledger, branch_file):
+    text, failed = attempt(lambda: read_nonempty(branch_file))
+    if failed:
+        return failed
+    steps = [line for line in read_ledger(ledger).split("\n") if STEP_RE.fullmatch(line)]
+    ticks = [STEP_RE.fullmatch(line).group(2) for line in steps]
+    unchecked = [line for line, tick in zip(steps, ticks, strict=True) if tick == " "]
+    if any("fix the full-suite failure by editing" in line
+           for line, tick in zip(steps, ticks, strict=True) if tick != " "):
+        return 1
+    done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, "⟦skill-edit⟧")]
+    reds, candidates, pinned, ambiguous = candidate_units(text, done)
+    if ambiguous:
+        complain("the red suites " + "; ".join(suites(text)) + " read a file that several ticked skill-edit steps "
+                 "changed: " + "; ".join(candidates))
+        return 2
+    covered = pending_coverage(unchecked, candidates)
+    if covered is not None:
+        return covered
     where, anchor = ("before", unchecked[0]) if unchecked else ("after", steps[-1])
     step = "fix the full-suite failure: " + "; ".join(reds) + " ⟦suite-repair⟧"
     if pinned:
