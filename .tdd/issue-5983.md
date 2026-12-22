@@ -1,6 +1,6 @@
 # Plan for #5983 — Cloud leaves run as uid 1000 but the run worktree and venv stay root-only
 
-- [x] With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, a worktree `issue-worktree.sh` creates for the run (`.tdd/wt/<n>`) is handed to uid 1000 when created, the worktree directory and every entry git checked out under it (`os.chown(…, 1000, 1000)` recorded through a monkeypatch, in-process) ⟦criterion 1⟧ ⟂ refactor pending
+- [x] With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, a worktree `issue-worktree.sh` creates for the run (`.tdd/wt/<n>`) is handed to uid 1000 when created, the worktree directory and every entry git checked out under it (`os.chown(…, 1000, 1000)` recorded through a monkeypatch, in-process) ⟦criterion 1⟧
 - [ ] Outside a cloud-root session (`os.geteuid` non-zero, or `CLAUDE_CODE_REMOTE` not `true`), a worktree `issue-worktree.sh` creates is not chowned: no `os.chown` call is recorded through a monkeypatch ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, the skill snapshot directory the conductor's launch creates (`pinned_scripts.make_snapshot`, `/tmp/veri-snapshot-*`) is handed to uid 1000 when created (`os.chown(<snapshot>, 1000, 1000)` recorded through a monkeypatch) ⟦criterion 1⟧
 - [ ] Outside a cloud-root session (`os.geteuid` non-zero, or `CLAUDE_CODE_REMOTE` not `true`), the skill snapshot directory is created with no `os.chown` call recorded ⟦passes-at-base⟧ ⟦criterion 1⟧
