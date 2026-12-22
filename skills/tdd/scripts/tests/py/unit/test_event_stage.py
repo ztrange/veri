@@ -82,3 +82,49 @@ def test_4230_a_stage_in_a_directory_with_no_tdd_runs_its_body_unmarked_and_crea
     returned = event.stage("ci-wait", lambda: code, str(tmp_path), {"issue": "7"})
 
     assert (returned, (tmp_path / ".tdd").exists()) == (code, False)
+
+
+@pytest.mark.parametrize("code", [0, 1, 3, 4])
+def test_6001_a_stage_given_a_run_place_writes_its_two_lines_there_and_returns_its_bodys_code(run, code):
+    returned = event.stage("baseline", lambda: code, event.RunPlace(str(run), {"issue": "7"}))
+
+    assert returned == code
+    assert stage_lines(run) == [{"event": "stage-start", "stage": "baseline", "issue": "7"},
+                                {"event": "stage-end", "stage": "baseline", "status": str(code if code < 4 else 2),
+                                 "secs": "7", "issue": "7"}]
+
+
+@pytest.mark.parametrize("environ,issue", [({"VERI_ISSUE": "8", "VERI_STATE_LABEL_ISSUE": "9"}, "8"),
+                                           ({"VERI_ISSUE": "", "VERI_STATE_LABEL_ISSUE": "9"}, "9")])
+def test_6001_a_run_place_whose_context_is_none_takes_the_environments_context(run, monkeypatch, environ, issue):
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
+
+    event.stage("baseline", lambda: 0, event.RunPlace(str(run), None))
+
+    assert [line["issue"] for line in stage_lines(run)] == [issue, issue]
+
+
+def test_6001_a_stage_given_no_place_marks_the_repository_top_of_the_cwd_with_the_environments_context(
+        run, monkeypatch):
+    (run / ".git").mkdir()
+    (run / "below").mkdir()
+    monkeypatch.chdir(run / "below")
+    monkeypatch.setenv("VERI_ISSUE", "8")
+
+    returned = event.stage("baseline", lambda: 1)
+
+    assert returned == 1
+    assert [(line["event"], line["issue"]) for line in stage_lines(run)] == [("stage-start", "8"), ("stage-end", "8")]
+
+
+def test_6001_a_journal_only_run_place_in_a_main_working_tree_writes_both_lines_to_the_issues_journal_alone(run):
+    (run / ".git").mkdir()
+    (run / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+    returned = event.stage("rebase", lambda: 0, event.RunPlace(str(run), {"issue": "7"}, True))
+
+    journal = run / "runs" / "acme-widgets" / "7.jsonl"
+    assert returned == 0
+    assert [json.loads(line)["event"] for line in journal.read_text().splitlines()] == ["stage-start", "stage-end"]
+    assert not (run / ".tdd" / "events.jsonl").exists()
