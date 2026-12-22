@@ -2579,3 +2579,37 @@ def test_green_prompt_prints_no_earlier_frozen_cases_heading_when_only_a_helper_
                                                  "test_pinned_5980"], cwd=tmp_path)
 
     assert (code, "### Earlier frozen cases this step changed" in out) == (0, False)
+
+
+def test_refactor_prompt_carries_the_diff_of_a_helper_and_a_fixture_an_earlier_frozen_case_uses_when_only_their_text_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    frozen = ("import pytest\n\n\n"
+              "@pytest.fixture\ndef rows_5980():\n    return [1, 2, 3]\n\n\n"
+              "def _scaled_5980(rows):\n    factor = 10\n    return [row * factor for row in rows]\n\n\n"
+              "def test_pinned_5980(rows_5980):\n    data = _scaled_5980(rows_5980)\n    assert len(data) > 0\n")
+    changed = frozen.replace("return [1, 2, 3]", "return [1]").replace("factor = 10", "factor = 0")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "--step-green",
+                                                 "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"],
+                           cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]", "-    factor = 10", "+    factor = 0")
+    assert (code, [text for text in expected if text not in section]) == (0, [])
