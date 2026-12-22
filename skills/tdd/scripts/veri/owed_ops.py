@@ -1,5 +1,6 @@
 """owed-ops.sh's work, run in-process: replays the operations a cloud session recorded owed."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import json
 import os
 import re
@@ -124,15 +125,21 @@ def _held(issue, operation):
     return held
 
 
+def _label(issue):
+    github.gh_label_ensure(LABEL)
+    github.gh_issue_add_label(issue, LABEL)
+
+
 def record(issue, operation, message=""):
     if not re.match(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$", operation):
         sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
         return 2
     if not _held(issue, operation):
+        with contextlib.suppress(github.NoAnswer):
+            _label(issue)
         github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
     try:
-        github.gh_label_ensure(LABEL)
-        github.gh_issue_add_label(issue, LABEL)
+        _label(issue)
     except github.NoAnswer:
         sys.stderr.write("owed-ops.sh: the operation on #%s is recorded, unlabelled: no answer from GitHub\n" % issue)
         return 2
