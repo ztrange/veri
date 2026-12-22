@@ -75,3 +75,4 @@ taken | Long Function: Extract Function — `section()` in verify_prompt_frozen_
 applied | 59b646ff433f66129461ee4c0838ecd2fa28863e | Long Function: Extract Function — `section()` in verify_prompt_frozen_changes.py is over 30 lines; move the per-record diff, including the helper and conftest walk, into its own function	chore: record the structural pass's taken candidate (#5980)
 taken | Deep Nesting: Extract Function — the depth and helper loops in `section()` sit more than 3 blocks deep; extract them into a function that returns the helper diffs
 applied | 20f0f355e4edfbab17b140310a9bbc74067f7b65 | Deep Nesting: Extract Function — the depth and helper loops in `section()` sit more than 3 blocks deep; extract them into a function that returns the helper diffs	chore: record the structural pass's taken candidate (#5980)
+taken | Leaky Scope: Move Statements into Function — the module-level `HEADING` is used only by `section()`
