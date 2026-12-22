@@ -6,6 +6,7 @@ test file either way (#4846).
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
 import sys
 
 import entry
@@ -65,6 +66,24 @@ def resolved(value):
     return "|".join([fields[0], f" {matches[0]}::{rest} ", fields[2]])
 
 
+def completed(value):
+    """The FINDING: value whose Python case is a prefix of exactly one case its file defines, with that full name
+    (the resolution named on stderr); the value unchanged otherwise."""
+    fields = value.split("|", 2)
+    if len(fields) < 3 or "::" not in fields[1]:
+        return value
+    path, *classes, case = fields[1].strip().split("::")
+    if classes or not case or not path.endswith(".py") or not os.path.isfile(path) or file_defines(path, case):
+        return value
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        names = set(re.findall(r"^\s*(?:async\s+)?def\s+(" + re.escape(case) + r"\w*)\s*\(", handle.read(), re.M))
+    if len(names) != 1:
+        return value
+    (full,) = names
+    print(f"test-quality.sh: {case} resolved to {full} in {path}", file=sys.stderr)
+    return "|".join([fields[0], f" {path}::{full} ", fields[2]])
+
+
 def record(issue, report):
     """(code, text, skipped): the record's text from the findings refusal() accepts, and the refusals of the others,
     so one finding naming a helper does not drop the report (#4534); exit 2 when none survives."""
@@ -73,7 +92,7 @@ def record(issue, report):
         return 2, "the report has no FINDING: line", []
     if values == ["none"]:
         return 3, "", []
-    judged = [(value, refusal(value)) for value in map(resolved, values)]
+    judged = [(value, refusal(value)) for value in map(completed, map(resolved, values))]
     skipped = [refused for _, refused in judged if refused]
     kept = [value for value, refused in judged if not refused]
     if not kept:

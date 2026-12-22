@@ -321,3 +321,15 @@ def test_record_accepts_a_finding_naming_a_case_as_its_source_spells_an_escaped_
 
     assert record(run_cli, test_quality, worktree, report) == (
         0, "", "weak-assertion | x.test.ts::a\\\\b | weak\n")
+
+
+def test_record_records_a_finding_whose_case_is_a_prefix_of_one_case_under_its_full_name_naming_the_resolution(
+        run_cli, test_quality, worktree):
+    (worktree / "tests" / "test_alpha.py").write_text("def test_adds_two_numbers_together():\n    assert True\n")
+    report = "FINDING: weak-assertion | tests/test_alpha.py::test_adds_two | asserts nothing\n"
+
+    code, err, written = record(run_cli, test_quality, worktree, report)
+
+    assert (code, written) == (
+        0, "weak-assertion | tests/test_alpha.py::test_adds_two_numbers_together | asserts nothing\n")
+    assert "test_adds_two_numbers_together" in err
