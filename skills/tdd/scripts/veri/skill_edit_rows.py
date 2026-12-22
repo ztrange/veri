@@ -237,12 +237,21 @@ def _without_section(lines, unit):
     return lines[:start] + lines[end:]
 
 
+def _blanked(lines, rows):
+    """The lines, with None for each table row that has one of the rows' ID, Requirement and Why."""
+    arriving = {(row_id(r), _full_text(r)) for r in rows}
+    return [None if line and line.startswith(ROW_MARK) and (row_id(line), _full_text(line)) in arriving else line
+            for line in lines]
+
+
 def apply(issue, unit):
     path = requirements.list_path(unit)
     moved = not claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
     rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
     kept = [r for r in rows if row_text(r) != DROPPED]
+    if not claimed(path, unit) and os.path.exists(path):
+        _write(path, [line for line in _blanked(requirements.read_lines(path), kept) if line is not None])
     if kept and not os.path.exists(unit_file(unit)):
         _create(unit, path, kept)
         return True
@@ -261,9 +270,7 @@ def apply(issue, unit):
         last = number
         row = reworded.get(row_id(line), line)
         lines[number] = None if row_text(row) == DROPPED else row
-    arriving = {(row_id(r), _full_text(r)) for r in new}
-    lines = [None if line and line.startswith(ROW_MARK) and (row_id(line), _full_text(line)) in arriving else line
-             for line in lines]
+    lines = _blanked(lines, new)
     lines[last + 1:last + 1] = new
     lines = [line for line in lines if line is not None]
     if len(list(_section_table_lines(lines, unit))) == len(TABLE_HEAD):
