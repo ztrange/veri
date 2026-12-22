@@ -109,8 +109,20 @@ def joined_claim(issue, url, stack):
         return None
 
 
+def hand_to_leaf_user(path):
+    if os.geteuid() != 0 or os.environ.get("CLAUDE_CODE_REMOTE") != "true":
+        return
+    os.chown(path, 1000, 1000)
+    for directory, names, files in os.walk(path):
+        for name in names + files:
+            os.chown(os.path.join(directory, name), 1000, 1000, follow_symlinks=False)
+
+
 def worktree_add(*args):
-    return subprocess.run(["git", "worktree", "add", "-q", *args], stdout=sys.stderr).returncode
+    code = subprocess.run(["git", "worktree", "add", "-q", *args], stdout=sys.stderr).returncode
+    if code == 0:
+        hand_to_leaf_user(next(a for a in args if os.path.isabs(a)))
+    return code
 
 
 def main(argv):
