@@ -11,9 +11,10 @@ def growth(records, baseline=None):
             if record.get("session_id") is None or record["session_id"] != session:
                 first = None
             session = record.get("session_id")
-        usage = record.get("message", {}).get("usage")
+        message = record.get("message")
+        usage = message.get("usage") if isinstance(message, dict) else None
         if usage:
-            msg_id = record["message"].get("id")
+            msg_id = message.get("id")
             if msg_id in seen:
                 continue
             seen.add(msg_id)
