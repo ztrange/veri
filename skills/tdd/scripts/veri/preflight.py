@@ -8,6 +8,7 @@ import event
 import git
 import github_outage
 import pinned_scripts
+import preflight_support
 import run_dir
 import run_pins
 import run_records
@@ -97,12 +98,16 @@ def fresh_base(wt, main):
     return out.strip()
 
 
-def refuse_unwritable(wt):
-    blocked = pinned_scripts.leaf_user_blocked_at(wt) if pinned_scripts.cloud_root() else None
-    if blocked:
-        sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot write the worktree %s: %s is owned by uid %d\n"
-                         % (wt, blocked, os.stat(blocked).st_uid))
-        raise Stop(3, "setup-failed", 2)
+def refuse_unreachable(wt):
+    if not pinned_scripts.cloud_root():
+        return
+    snapshot = os.path.dirname(preflight_support.SCRIPTS)
+    for need, path, bits in (("write the worktree", wt, 0o3), ("read the skill snapshot", snapshot, 0o5)):
+        blocked = pinned_scripts.leaf_user_blocked_at(path, bits)
+        if blocked:
+            sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot %s %s: %s is owned by uid %d\n"
+                             % (need, path, blocked, os.stat(blocked).st_uid))
+            raise Stop(3, "setup-failed", 2)
 
 
 def set_up(n, slug, detect):
@@ -118,7 +123,7 @@ def set_up(n, slug, detect):
     if not resume:
         checked(3, script("unlabel-issue.sh"), n, cwd=wt)
     checked(3, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
-    refuse_unwritable(wt)
+    refuse_unreachable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
     body_file = issue_body(n, wt)

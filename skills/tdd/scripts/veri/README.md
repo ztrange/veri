@@ -375,7 +375,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 ## pinned_scripts
 - `cloud_root()`: whether this is root in a cloud session.
 - `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
-- `leaf_user_blocked_at(directory)`: the first parent of `directory`, from the root down, that uid 1000 and gid 1000 cannot search, else `directory` when they cannot write and search it, else `None`; by owner bits for uid 1000's own, group bits for gid 1000's, else the others bits.
+- `leaf_user_blocked_at(directory, bits)`: the first parent of `directory`, from the root down, that uid 1000 and gid 1000 cannot search, else `directory` when they lack any of `bits` on it, else `None`; by owner bits for uid 1000's own, group bits for gid 1000's, else the others bits.
 - `make_snapshot(worktree)`: a new empty snapshot directory, named by `worktree` so a run's launches share one path. `write_snapshot_marker(snapshot, worktree)`: names its worktree. A snapshot's directory name starts `SNAPSHOT_PREFIX`.
 - `open_to_leaf_user(tree)`: in a cloud-root session, makes `tree` readable and searchable by the leaf's group, and every directory above it searchable.
 - `snapshot_gone(recorded)`, `snapshot_made_for(recorded, worktree)`: bool checks of a recorded path.
@@ -1229,7 +1229,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `gh(where, *args, wt)`: one bounded, redacted `gh` call printed as an inner call, raising `Stop` at `where` on any exit but 0; its stdout otherwise.
 
 ## preflight_support
-- `script(name)`: the path of `<name>` in the scripts directory. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
+- `SCRIPTS`: the scripts directory. `script(name)`: the path of `<name>` in it. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
 - `detached(name, cmd, wt, env, alone)`, `wait_on(name, wt, env, alone)`: a command started through `detach-command.sh` and waited on; the wait's exit code.
 - `issue_body(n, wt)`: a temporary file holding the issue's body.
 - `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.

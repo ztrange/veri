@@ -36,13 +36,13 @@ def leaf_user_has(path, bits):
     return found.st_mode >> shift & bits == bits
 
 
-def leaf_user_blocked_at(directory):
+def leaf_user_blocked_at(directory, bits):
     """The first parent of the absolute <directory>, from the root down, that uid 1000 and gid 1000 cannot search,
-    else <directory> when they cannot write and search it, else None."""
+    else <directory> when they lack any of <bits> on it, else None."""
     for parent in reversed(pathlib.Path(directory).parents):
         if not leaf_user_has(parent, 0o1):
             return str(parent)
-    return None if leaf_user_has(directory, 0o3) else directory
+    return None if leaf_user_has(directory, bits) else directory
 
 
 def open_to_leaf_user(tree):
