@@ -41,7 +41,7 @@ def _merge_commit(worktree, pull, pr):
     return ""
 
 
-def _tag(worktree, message, pull, pr):
+def _tag(failed, worktree, message, pull, pr):
     """Tag the PR's own merge commit, never a re-read origin/main: a concurrent merge may already sit on it."""
     target = _merge_commit(worktree, pull, pr)
     if not target:
@@ -68,10 +68,10 @@ def _tag(worktree, message, pull, pr):
             name, type(error).__name__, error, name, _untag(worktree, name, oid)))
         return False
     if pushed.returncode:
-        failed = "git push failed (exit %d): %s;" % (pushed.returncode, (pushed.stderr or "").strip())
+        refusal = "git push failed (exit %d): %s;" % (pushed.returncode, (pushed.stderr or "").strip())
         published = "may have been published" if isinstance(pushed, TimedOut) else "not published"
-        common.say("%s tag %s cut, %s, and %s" % (failed, name, published, _untag(worktree, name, oid)))
-        return False
+        common.say("%s tag %s cut, %s, and %s" % (refusal, name, published, _untag(worktree, name, oid)))
+        failed.append("tag")
     return name
 
 
@@ -103,7 +103,7 @@ def cleanup(pid, pr, pull, worktree, branch, message):
     name = ""
     if message != "-":
         try:
-            name = _tag(worktree, message, pull, pr)
+            name = _tag(failed, worktree, message, pull, pr)
         except Exception as error:
             common.say("cutting the tag raised %s: %s" % (type(error).__name__, error))
             name = ""
