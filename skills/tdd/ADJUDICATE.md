@@ -106,7 +106,7 @@ Run it in order, at the site where the eligible exit 2 came back.
      `adjudicated` event still saying `outcome=retry`.
    - `1` — `bail` or `route`: bail, or take the route token the cause allows (`ci-timeout`
      allows none, so it bails; `ci-conflict`'s `rebase` is the path its site in `DRAFT-PR.md`
-     states, and `unreplaced-cases`'s `replaces-report` the correction leaf its site in `SKILL.md`
+     states, and `unreplaced-cases`'s `replaces-report` the correction leaf its site in `RED.md`
      states).
    - `2` — unparsed: a bail with the original cause and class.
    - `4` — `deviate`, read only for a cause *Waivable rules* names (for any other cause the
