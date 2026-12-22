@@ -397,7 +397,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `is_cloud_root(euid, environ)`: whether `euid` is root and `environ` is a cloud session's; `launch_spec` asks it of what it was passed.
 - `cloud_root()`: `is_cloud_root` of this process.
 - `hand_to_leaf_user(path)`: as root in a cloud session, give `path` and every entry under it to uid 1000; otherwise nothing.
-- `share_with_leaf_user(tree)`: give `tree` and every entry under it group 1000 with group write.
+- `share_with_leaf_user(tree)`: give `tree` and every entry under it group 1000 with group write, and each directory setgid.
 - `trust(env, directories)`: adds each of `directories` to git's `safe.directory` through `env`'s `GIT_CONFIG_*` variables. `safe_directories(environ)`: the `safe.directory` values those variables hold, no other key's.
 - `leaf_user_blocked_at(directory, bits)`: the first parent of `directory`, from the root down, that uid 1000 and gid 1000 cannot search, else `directory` when they lack any of `bits` on it, else `None`; by owner bits for uid 1000's own, group bits for gid 1000's, else the others bits.
 - `make_snapshot(worktree)`: a new empty snapshot directory, named by `worktree` so a run's launches share one path. `write_snapshot_marker(snapshot, worktree)`: names its worktree. A snapshot's directory name starts `SNAPSHOT_PREFIX`.

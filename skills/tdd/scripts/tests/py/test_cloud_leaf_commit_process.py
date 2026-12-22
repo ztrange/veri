@@ -1,4 +1,6 @@
 """A cloud-root run's leaf user committing, for real, in the worktree issue-worktree.sh cut."""
+import hashlib
+import itertools
 import os
 import pathlib
 import shutil
@@ -75,3 +77,47 @@ def test_outside_a_cloud_root_session_a_cut_and_a_hand_back_change_no_owner_mode
     assert (cut.returncode, cut.stdout, handed_back.returncode, handed_back.stdout) == (
         0, worktree, 0, worktree), cut.stderr + handed_back.stderr
     assert (owners_and_modes(clone), settings()) == before
+
+
+def object_directory(content):
+    return hashlib.sha1(b"blob %d\0%s" % (len(content), content.encode())).hexdigest()[:2]
+
+
+@pytest.mark.process("real git, committing in turn as uid 1000 and uid 0 in a worktree issue-worktree.sh cut as uid 0")
+@pytest.mark.skipif(os.geteuid() != 0, reason="only uid 0 can chown to uid 1000 and switch to it")
+def test_uid_1000_commits_again_after_root_commits_in_the_worktree_a_cloud_root_session_cut_issue_6068(scratch):
+    repo = scratch / "repo"
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    (repo / "file").write_text("base\n")
+    for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
+        subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
+    cut = subprocess.run([str(SCRIPT), "6068", "cloud"], cwd=repo, env={**env, "CLAUDE_CODE_REMOTE": "true"},
+                         capture_output=True, text=True, umask=0o022)
+    assert cut.returncode == 0, cut.stderr
+    leaf_env = {**env, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
+
+    def commit(name, content, message, **user):
+        return subprocess.run(
+            ["sh", "-c", 'printf %s "$1" > "$2" && git add "$2" && git commit -q -m "$3"', "sh",
+             content, name, message],
+            cwd=cut.stdout.strip(), env=leaf_env, capture_output=True, text=True, umask=0o022, **user)
+
+    leaf_user = {"user": 1000, "group": 1000, "extra_groups": []}
+    first = commit("file", "edit\n", "first", **leaf_user)
+    assert first.returncode == 0, first.stderr
+    rooted = next(content for content in map("root {}\n".format, itertools.count())
+                  if not (repo / ".git" / "objects" / object_directory(content)).exists())
+    subprocess.run(["git", "checkout", "-q", "-b", "root/side"], cwd=cut.stdout.strip(), env=leaf_env,
+                   umask=0o022, check=True)
+    by_root = commit("root", rooted, "by root")
+    assert by_root.returncode == 0, by_root.stderr
+    sharing = next(content for content in map("again {}\n".format, itertools.count())
+                   if object_directory(content) == object_directory(rooted))
+
+    again = commit("again", sharing, "again", **leaf_user)
+
+    assert again.returncode == 0, again.stderr
