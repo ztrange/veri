@@ -52,6 +52,14 @@ def test_write_launch_env_records_sorted_veri_pairs_but_not_veri_new_skill_nor_f
     assert (tmp_path / ".tdd" / "issue-7-launch-env").read_bytes() == b"VERI_MODEL=x=y\nVERI_TIMEOUT=2\n"
 
 
+def test_6021_write_launch_env_records_no_credential_shaped_name(tmp_path, run_pins):
+    _tdd(tmp_path)
+    run_pins.write_launch_env(str(tmp_path), 7, {"VERI_OAUTH_TOKEN": "x", "VERI_SOME_API_KEY": "y", "VERI_REPLAN_BUDGET": "3"})
+
+    recorded = run_pins.launch_env(7, str(tmp_path))
+    assert ({"VERI_OAUTH_TOKEN", "VERI_SOME_API_KEY"} & set(recorded), recorded.get("VERI_REPLAN_BUDGET")) == (set(), "3")
+
+
 def test_launch_env_answers_the_recorded_pairs_skipping_lines_without_an_equals_and_none_when_unpinned(tmp_path, run_pins):
     assert run_pins.launch_env(7, str(tmp_path)) is None
     (_tdd(tmp_path) / "issue-7-launch-env").write_text("VERI_STEP_GROWTH=18\nVERI_STRAY_LINE\nVERI_X=a=b\nVERI_E=\n")
