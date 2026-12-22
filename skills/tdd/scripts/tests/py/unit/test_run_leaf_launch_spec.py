@@ -176,7 +176,9 @@ def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook
     write_ban = {"matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [
         {"type": "command", "command": shlex.join([sys.executable, ban]) + " || exit 2"}]}
     assert write_ban in settings.pop("hooks")["PreToolUse"]
-    developer.pop("hooks", None)
+    developer_hooks = developer.pop("hooks")
+    matchers = {event: [entry["matcher"] for entry in entries] for event, entries in developer_hooks.items()}
+    assert matchers == {"PreToolUse": ["Bash"]}
     assert settings == developer
 
 
