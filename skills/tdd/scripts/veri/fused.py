@@ -216,12 +216,10 @@ def refused_by(where, wt):
         raise Stop(where, "leaf %s (pid %s) is still alive in this worktree" % (owner[1] or "?", owner[0]), 2)
 
 
-OWNER_EXIT_WAIT = 30.0
-
-
 def await_finished_owner(where, wt, name):
     """Wait up to OWNER_EXIT_WAIT seconds for the process `.tdd/leaf.owner` names for <name> to exit, its `.exit`
     already written; Stop at <where> with exit 2 naming the leaf and its pid when it has not."""
+    from supervise import OWNER_EXIT_WAIT
     try:
         with open(os.path.join(wt, ".tdd", "leaf.owner")) as f:
             fields = f.readline().split(None, 1)

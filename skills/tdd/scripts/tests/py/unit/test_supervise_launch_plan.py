@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import sys
+import time
 
 import pytest
 from veri import supervise
@@ -211,7 +212,27 @@ def test_gate_19_a_live_leaf_of_the_same_name_refuses_without_writing_its_exit(w
         2, False, None)
 
 
-LSTART = f"ps -o lstart= -p {os.getpid()}"
+def test_gate_19_a_same_name_leaf_whose_pid_ends_within_the_bound_launches_6025(work_tree, monkeypatch, fake_processes):
+    fake_clock(monkeypatch)
+    real_kill = os.kill
+
+    def kill(pid, sig):
+        if pid != 4242:
+            return real_kill(pid, sig)
+        if time.monotonic() >= 1.0:
+            raise ProcessLookupError
+
+    monkeypatch.setattr(os, "kill", kill)
+    (work_tree / ".tdd").mkdir()
+    (work_tree / ".tdd" / "leaf.owner").write_text("4242 develop-red\n")
+    fake_processes.answers({HEAD: (0, "abc\n", "")})
+
+    plan = supervise.launch_plan(["develop-red", "true"])
+
+    assert isinstance(plan, supervise.Launch), plan
+
+
+LSTART =f"ps -o lstart= -p {os.getpid()}"
 
 
 def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_another_start_time_refuses_nothing_3988(work_tree, fake_processes):
