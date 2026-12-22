@@ -1,24 +1,22 @@
-"""Cases for which suites still read SKILL.md's `#### Red — one failing test (developer leaf), then verify-red (blind)` subsection by its content."""
+"""Cases for which suites still read RED.md's `## Red — one failing test (developer leaf), then verify-red (blind)` subsection by its content."""
 import pathlib
 
 import pytest
 
 import subsection_readers
+from skill_sections import without_red
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
-PREFIX = "#### Red"
-HEADING = "#### Red — one failing test (developer leaf), then verify-red (blind)"
+RED_MD = SKILL_MD.with_name("RED.md")
+PREFIX = "## Red"
+HEADING = "## Red — one failing test (developer leaf), then verify-red (blind)"
 
 MARKERS = (
     HEADING, "red-prediction.md", "red-divergence.sh", "develop-replaces-report", "unreplaced-cases.sh",
 )
 
 ALLOWED = {
-    "unit/test_skill_event_files.py::test_every_line_sending_the_run_into_the_pin_points_at_pin_md_1852":
-        "names the Red heading only to exclude it",
-    "unit/test_skill_event_files.py::test_every_line_sending_the_run_into_the_revise_loop_points_at_revise_md_1855":
-        "names the Red heading only to exclude it",
     "unit/test_skill_leaf_launch.py::test_blind_re_admits_the_pin_launch_with_one_to_five_test_ids_after_the_spec_file":
         "plants ids into the one pin launch line it finds, to run the leaf-launch guard on it; not Red's prose",
     "unit/test_skill_leaf_launch.py::test_blind_re_refuses_the_pin_launch_with_six_ids_free_text_or_a_rationale_file_after_the_spec_file":
@@ -30,7 +28,9 @@ SPEC = subsection_readers.Subsection(HEADING, MARKERS, PREFIX)
 
 
 def _subsection_and_rest():
-    return subsection_readers.cut_subsection(SKILL_MD.read_text(encoding="utf-8"), HEADING)
+    red = RED_MD.read_text(encoding="utf-8")
+    rest = without_red(SKILL_MD.read_text(encoding="utf-8"))
+    return subsection_readers.flat(red[red.index(HEADING):]), subsection_readers.flat(rest)
 
 
 def _readers(entry, subsection, rest):

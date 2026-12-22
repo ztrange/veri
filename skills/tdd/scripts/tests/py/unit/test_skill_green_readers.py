@@ -4,6 +4,7 @@ import pathlib
 import pytest
 
 import subsection_readers
+from skill_sections import skill_and_red
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
@@ -34,7 +35,7 @@ SPEC = subsection_readers.Subsection(HEADING, MARKERS, PREFIX)
 
 
 def _subsection_and_rest():
-    return subsection_readers.cut_subsection(SKILL_MD.read_text(encoding="utf-8"), HEADING)
+    return subsection_readers.cut_subsection(skill_and_red(SKILL_MD), HEADING)
 
 
 def _readers(entry, subsection, rest):

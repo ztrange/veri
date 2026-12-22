@@ -604,8 +604,8 @@ NAMED_ELSEWHERE = {
 def test_4026_every_inner_call_in_the_ordered_list_is_a_script_the_red_section_names():
     from pathlib import Path
     red_half = importlib.import_module("veri.red_half")
-    skill = (Path(red_half.__file__).resolve().parents[2] / "SKILL.md").read_text()
-    section = skill[skill.index("#### Red — one failing test"):skill.index("#### Green — minimum implementation")]
+    red_md = (Path(red_half.__file__).resolve().parents[2] / "RED.md").read_text()
+    section = red_md[red_md.index("## Red — one failing test"):]
 
     assert [name for name in red_half.CALLS if "$S/" + name not in section and name not in NAMED_ELSEWHERE] == []
 

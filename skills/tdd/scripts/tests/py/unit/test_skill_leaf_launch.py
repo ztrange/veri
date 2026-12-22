@@ -10,6 +10,8 @@ import re
 
 import pytest
 
+from skill_sections import skill_and_red
+
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 
 DETACHER = "detach-leaf.sh"
@@ -93,7 +95,7 @@ def title_guard(text, exempt=None):
 
 
 def launch_doc(path):
-    text = path.read_text()
+    text = skill_and_red(path)
     return text.rstrip("\n") + "\n" + path.with_name("REVISE.md").read_text() + "\n" + path.with_name("REFACTOR-LOOP.md").read_text()
 
 
@@ -237,7 +239,7 @@ def test_skill_md_double_quotes_every_documented_command_line_that_passes_a_frag
 
 
 def test_skill_md_states_the_step_title_rule_in_one_place_and_every_fenced_command_carrying_the_title_follows_it():
-    assert step_title_rule_problems(SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()) == []
+    assert step_title_rule_problems(skill_and_red(SKILL) + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()) == []
 
 
 def test_the_431_guard_still_refuses_a_single_quoted_step_title_and_its_exemption_table_still_holds_over_the_rewritten_skill_md():
@@ -270,19 +272,25 @@ def carrier_of(text, fragment):
     return carriers[0]
 
 
-def planted_skill(tmp_path, text):
-    path = tmp_path / "SKILL.md"
-    path.write_text(text)
-    for name in ("SCRIPTS.md", "REVISE.md", "REFACTOR-LOOP.md"):
-        if not (tmp_path / name).exists():
-            (tmp_path / name).write_text(SKILL.with_name(name).read_text())
-    return path
+def planted_skill(tmp_path, text, name="SKILL.md"):
+    (tmp_path / name).write_text(text)
+    for other in ("SKILL.md", "RED.md", "SCRIPTS.md", "REVISE.md", "REFACTOR-LOOP.md"):
+        if not (tmp_path / other).exists():
+            (tmp_path / other).write_text(SKILL.with_name(other).read_text())
+    return tmp_path / "SKILL.md"
+
+
+def planted_red(tmp_path, fragment, old, new):
+    """(line in the launch document, planted SKILL.md path), old replaced by new on RED.md's one line carrying fragment."""
+    red = SKILL.with_name("RED.md").read_text()
+    path = planted_skill(tmp_path, plant_in_line(red, carrier_of(red, fragment), old, new), "RED.md")
+    return carrier_of(launch_doc(SKILL), fragment), path
 
 
 def step_line_planted_single_quoted(tmp_path):
     text = launch_doc(SKILL)
     step_line = carrier_of(text, STEP_ANCHOR)
-    for name in ("REVISE.md", "REFACTOR-LOOP.md"):
+    for name in ("RED.md", "REVISE.md", "REFACTOR-LOOP.md"):
         (tmp_path / name).write_text("")
     return step_line, planted_skill(tmp_path, plant_in_line(text, step_line, DOUBLE_QUOTED_STEP, SINGLE_QUOTED_STEP))
 
@@ -295,9 +303,7 @@ def assert_names_only(problems, line):
 
 def test_skill_leaf_launch_sh_fails_over_a_skill_md_whose_verifier_launch_has_lost_supervise_sh_naming_that_line_and_nothing_else_and_passes_over_the_document_as_committed(tmp_path):
     assert leaf_guard(SKILL) == []
-    text = SKILL.read_text()
-    planted_line = carrier_of(text, SUPERVISED_VERDICT_FRAGMENT)
-    planted = planted_skill(tmp_path, plant_in_line(text, planted_line, SUPERVISED_VERDICT_FRAGMENT, ""))
+    planted_line, planted = planted_red(tmp_path, SUPERVISED_VERDICT_FRAGMENT, SUPERVISED_VERDICT_FRAGMENT, "")
     refused = leaf_guard(planted)
     assert_names_only(refused, planted_line)
     assert any(p.startswith(f"{planted_line}: reaches {VERIFIER} without {LAUNCHER}") for p in refused), refused
@@ -324,9 +330,7 @@ PIN_IDS = " pin .tdd/issue-<n>-spec.md <id>… > .tdd/verify-pin.reason"
 
 
 def pin_launch_planted(tmp_path, ids):
-    text = SKILL.read_text()
-    pin_line = carrier_of(text, PIN_IDS)
-    return pin_line, planted_skill(tmp_path, plant_in_line(text, pin_line, PIN_IDS, PIN_IDS.replace("<id>…", ids)))
+    return planted_red(tmp_path, PIN_IDS, PIN_IDS, PIN_IDS.replace("<id>…", ids))
 
 
 @pytest.mark.parametrize("ids", ["<id>…", " ".join(["<id>…"] * 5)], ids=["one id", "five ids"])
