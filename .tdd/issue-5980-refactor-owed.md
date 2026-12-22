@@ -77,3 +77,4 @@ taken | Deep Nesting: Extract Function — the depth and helper loops in `sectio
 applied | 20f0f355e4edfbab17b140310a9bbc74067f7b65 | Deep Nesting: Extract Function — the depth and helper loops in `section()` sit more than 3 blocks deep; extract them into a function that returns the helper diffs	chore: record the structural pass's taken candidate (#5980)
 taken | Leaky Scope: Move Statements into Function — the module-level `HEADING` is used only by `section()`
 applied | 92e111e35f184ef48c25288a89ff5cdcf32f2f10 | Leaky Scope: Move Statements into Function — the module-level `HEADING` is used only by `section()`	chore: record the structural pass's taken candidate (#5980)
+taken | Long Function: Extract Function — `section` in skills/tdd/scripts/veri/verify_prompt_frozen_changes.py is over 30 lines; extract the helper-module diff (the import scan and the `for depth` / `for helper` walk) into its own function
