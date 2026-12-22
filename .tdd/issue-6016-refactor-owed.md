@@ -21,3 +21,4 @@ applied | 768323e9f12da2029fab738b10e29b805ece5492 | Magic Literal: Replace Magi
 taken | Magic Literal: Replace Magic Literal — name the `veri-owed: ` prefix, which `owed_ops.py` writes out in `OWED_TAG`, the three `_owed_line` patterns, `_held` and `record`
 applied | a56b73ada692b7ff915de113c4a307f350b96afc | Magic Literal: Replace Magic Literal — name the `veri-owed: ` prefix, which `owed_ops.py` writes out in `OWED_TAG`, the three `_owed_line` patterns, `_held` and `record`	chore: record the structural pass's taken candidate (#6016)
 taken | Magic Literal: Replace Magic Literal — name the `"stack-tag: "` prefix, which is written out in 3 or more places
+not-done | uncovered | Magic Literal: Replace Magic Literal — name the `"stack-tag: "` prefix, which is written out in 3 or more places
