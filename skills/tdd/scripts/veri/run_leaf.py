@@ -224,6 +224,21 @@ def without_signing(text):
     return "\n".join(kept) + "\n[commit]\n\tgpgsign = false\n"
 
 
+def write_private_git_config(gitconfig, git_path, tree):
+    """Writes the leaf's git config at `git_path` from `gitconfig`, when that is a file; for a cloud root's leaf,
+    with signing off, `tree` (unless None) trusted and the file readable by any user."""
+    if os.path.isfile(gitconfig):
+        shutil.copyfile(gitconfig, git_path)
+    if pinned_scripts.cloud_root():
+        with open(git_path) as handle:
+            text = handle.read()
+        with open(git_path, "w") as handle:
+            handle.write(without_signing(text))
+            if tree:
+                handle.write(f"[safe]\n\tdirectory = {tree}\n")
+        os.chmod(git_path, 0o644)
+
+
 def read_prompt(path):
     if path == "-":
         data = sys.stdin.buffer.read()
@@ -274,16 +289,8 @@ def main(argv):
     environ = tunables.environment()
     try:
         try:
-            if os.path.isfile(gitconfig):
-                shutil.copyfile(gitconfig, git_path)
+            write_private_git_config(gitconfig, git_path, tree)
             if pinned_scripts.cloud_root():
-                with open(git_path) as handle:
-                    text = handle.read()
-                with open(git_path, "w") as handle:
-                    handle.write(without_signing(text))
-                    if tree:
-                        handle.write(f"[safe]\n\tdirectory = {tree}\n")
-                os.chmod(git_path, 0o644)
                 bundle = environ.get("NODE_EXTRA_CA_CERTS")
                 if bundle:
                     ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
