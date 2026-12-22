@@ -1,5 +1,6 @@
 """tests-frozen.sh's record and check, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import dataclasses
 import difflib
 import hashlib
 import os
@@ -145,11 +146,23 @@ def _introduced_by(name, own):
     return set(case_history.cases_at(revs[mine[0]], name)) - set(before)
 
 
-def _kept_cases(record, name, step=None, skip=()):
-    """The recorded cases of `name` that HEAD still has, each recorded case gone from it replaced by its renamed
-    successor, plus every other committed case whose first commit is one of `step`'s own. A case a later step
+@dataclasses.dataclass(frozen=True)
+class _RecordedFile:
+    """One test file as `step` freezes it in the record file `record`."""
+    record: str
+    name: str
+    step: str
+
+    def digests(self):
+        return _recorded_digests(self.record, self.name)
+
+
+def _kept_cases(recorded, skip=()):
+    """The cases `recorded` holds that HEAD still has, each recorded case gone from it replaced by its renamed
+    successor, plus every other committed case whose first commit is one of its step's own. A case a later step
     added to the file is in no record of this step and in none of its commits, so it is never kept."""
-    held = _recorded_digests(record, name)
+    name = recorded.name
+    held = recorded.digests()
     with open(name, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
     new = cut_cases(text)
@@ -161,9 +174,9 @@ def _kept_cases(record, name, step=None, skip=()):
             other = case_identity.renamed_to(name, case, digest, text, consumed)
             if other and other in names:
                 owned.add(other)
-    extra = [case for case in names - owned - set(skip)] if held and step else []
+    extra = [case for case in names - owned - set(skip)] if held and recorded.step else []
     if extra:
-        owned |= set(extra) & _introduced_by(name, _step_commits(step))
+        owned |= set(extra) & _introduced_by(name, _step_commits(recorded.step))
     return [(case, body) for case, body in new if case in owned]
 
 
@@ -357,20 +370,21 @@ def main(argv):
     return code
 
 
-def _file_case_lines(record_file, name, step):
-    """The case lines `record` writes for `name` at `step`; None, the reason said on stderr, when every case
+def _file_case_lines(recorded):
+    """The case lines `record` writes for the file `recorded`; None, the reason said on stderr, when every case
     recorded for it is gone."""
+    name = recorded.name
     try:
         added = _added_cases(name)
-        if name in _guard_subjects(step):
+        if name in _guard_subjects(recorded.step):
             added = [c for c in added if c[0] not in _head_and_new_cases(name)[0]]
-        kept = [c for c in _kept_cases(record_file, name, step, [a[0] for a in added])
+        kept = [c for c in _kept_cases(recorded, [a[0] for a in added])
                 if c[0] not in {a[0] for a in added}]
     except UnclosedCase as error:
         raise LookupError("%s: %s" % (name, error)) from error
-    if _recorded_digests(record_file, name) and not kept and not added:
+    if recorded.digests() and not kept and not added:
         write(sys.stderr, "tests-frozen.sh: step %s: every case recorded for %s is gone from HEAD "
-              "with no renamed successor: nothing left to record\n" % (step, name))
+              "with no renamed successor: nothing left to record\n" % (recorded.step, name))
         return None
     lines = []
     for case, body in added + kept:
@@ -411,7 +425,7 @@ def record(record_file, files, step=None):
             if files:
                 lines.append(frozen_record.format_line())
             for name in files:
-                case_lines = _file_case_lines(record_file, name, step)
+                case_lines = _file_case_lines(_RecordedFile(record_file, name, step))
                 if case_lines is None:
                     return 2
                 lines += case_lines
