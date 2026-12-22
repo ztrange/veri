@@ -1001,6 +1001,27 @@ def test_apply_leaves_another_sections_row_that_shares_its_id_with_the_issues_ro
     assert kept.rstrip("\n") == other.rstrip("\n"), kept
 
 
+@pytest.mark.parametrize("heading, unit_exists", [("b.md", True), ("b.md (new)", False)],
+                         ids=["unit_file_exists", "unit_file_missing"])
+def test_apply_moves_a_row_another_section_holds_into_a_named_unit_the_list_has_no_section_for_keeping_its_id_5973(tmp_path, skill_edit, heading, unit_exists):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    skill_edit_step = skill_edit(
+        unit=None,
+        listing="## a.md\n\n" + table + "| EV183 | p | q |\n| EV184 | r | s |\n",
+        issue="## Requirements\n\n### %s\n\n" % heading + table + "| EV183 | p | q |\n",
+        stubbed=False).step
+    (tmp_path / "a.md").write_text("Intro.\n")
+    if unit_exists:
+        (tmp_path / "b.md").write_text("Intro.\n")
+    requirements = importlib.import_module("veri.requirements")
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "b.md")
+
+    held = {unit: requirements.claims(str(tmp_path / "REQUIREMENTS.md"), unit).splitlines()
+            for unit in ("a.md", "b.md")}
+    assert held == {"a.md": ["EV184\tr"], "b.md": ["EV183\tp"]}, held
+
+
 def test_apply_numbers_two_next_rows_of_one_prefix_in_issue_order_as_max_plus_1_then_max_plus_2_2262(tmp_path, skill_edit):
     skill_edit_step = _next_case_2262(
         skill_edit,
