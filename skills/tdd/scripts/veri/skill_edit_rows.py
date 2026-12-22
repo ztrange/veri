@@ -261,6 +261,9 @@ def apply(issue, unit):
         last = number
         row = reworded.get(row_id(line), line)
         lines[number] = None if row_text(row) == DROPPED else row
+    arriving = {(row_id(r), _full_text(r)) for r in new}
+    lines = [None if line and line.startswith(ROW_MARK) and (row_id(line), _full_text(line)) in arriving else line
+             for line in lines]
     lines[last + 1:last + 1] = new
     lines = [line for line in lines if line is not None]
     if len(list(_section_table_lines(lines, unit))) == len(TABLE_HEAD):
