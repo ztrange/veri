@@ -30,19 +30,34 @@ def hand_to_leaf_user(path):
 
 
 def open_to_leaf_user(tree):
-    """In a cloud-root session, give others search on each directory above <tree>, and group 1000 read (search, where
-    the owner has execute) on everything in <tree>, adding no write bit."""
+    """In a cloud-root session, give others search on each directory above <tree> and above every link target, and
+    group 1000 read (search, where the owner has execute) on everything in <tree> and on each file it links to,
+    adding no write bit."""
     if not cloud_root():
         return
-    parent = os.path.dirname(tree)
-    while parent != os.path.dirname(parent):
-        add_bits(parent, stat.S_IXOTH)
-        parent = os.path.dirname(parent)
-    for root, _, files in os.walk(tree):
+    real = os.path.realpath(tree)
+    search_above(tree)
+    search_above(real)
+    for root, _, files in os.walk(real):
         give_leaf_group(root, stat.S_IRGRP | stat.S_IXGRP)
         for name in files:
             path = os.path.join(root, name)
-            give_leaf_group(path, stat.S_IRGRP | (stat.S_IXGRP if os.lstat(path).st_mode & stat.S_IXUSR else 0))
+            give_leaf_file(path)
+            if os.path.islink(path) and os.path.exists(path):
+                target = os.path.realpath(path)
+                search_above(target)
+                give_leaf_file(target)
+
+
+def search_above(path):
+    parent = os.path.dirname(path)
+    while parent != os.path.dirname(parent):
+        add_bits(parent, stat.S_IXOTH)
+        parent = os.path.dirname(parent)
+
+
+def give_leaf_file(path):
+    give_leaf_group(path, stat.S_IRGRP | (stat.S_IXGRP if os.lstat(path).st_mode & stat.S_IXUSR else 0))
 
 
 def give_leaf_group(path, bits):

@@ -256,3 +256,47 @@ def test_main_makes_the_venv_readable_and_searchable_by_uid_1000_before_the_laun
                       lambda snapshot: unreachable.append(beyond_uid_1000(home, venv, chowned)))
 
     assert (answer, unreachable) == ((0, []), [[]])
+
+
+def test_main_opens_the_targets_a_symlinked_venv_and_its_interpreter_link_to_for_uid_1000_before_the_launch_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, real = home / ".veri-tools" / "venv", home / "store" / "venv"
+    interpreter = home / ".local" / "python" / "bin" / "python3.14"
+    for directory in [venv.parent, real / "bin", interpreter.parent]:
+        directory.mkdir(parents=True)
+    interpreter.write_text("")
+    (real / "pyvenv.cfg").write_text("")
+    venv.symlink_to(real)
+    (real / "bin" / "python").symlink_to(interpreter)
+    (real / "bin" / "python3").symlink_to("python")
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700 if path.is_dir() or path == interpreter else 0o600)
+    chowned, unreachable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def lacks(path, bits):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & bits != bits
+
+    def probe(snapshot):
+        needed = {home: 1, venv.parent: 1, real.parent: 1, real: 5, real / "bin": 5, real / "pyvenv.cfg": 4,
+                  interpreter: 5, **{path: 1 for path in interpreter.parents if path.is_relative_to(home)}}
+        unreachable.append(sorted(str(path.relative_to(home)) for path, bits in needed.items() if lacks(path, bits)))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unreachable) == ((0, []), [[]])
