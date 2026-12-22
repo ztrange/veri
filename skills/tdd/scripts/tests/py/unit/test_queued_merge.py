@@ -2455,7 +2455,8 @@ def test_5493_queued_merge_in_a_cloud_session_records_a_refused_run_records_dele
 
 def test_6035_queued_merge_of_101_commits_over_main_asks_for_a_merge_commit_at_the_pushed_head_then_tags_and_cleans_up(fake_processes, run_cli):
     def long_branch(answer):
-        return fake_processes(lambda line, **kw: (0, "101\n", "") if "rev-list" in line and "--count" in line else answer(line, **kw))
+        counted = "git -C /wt rev-list --count origin/main..%s" % PUSHED_HEAD
+        return fake_processes(lambda line, **kw: (0, "101\n", "") if line == counted else answer(line, **kw))
 
     calls = scenario(long_branch, fail=("pr merge",))  # auto's fallback makes both forms of the merge call
 
