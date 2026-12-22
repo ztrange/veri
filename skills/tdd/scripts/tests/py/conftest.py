@@ -17,6 +17,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from time import time_ns
 
 import pytest
@@ -716,6 +717,12 @@ def listed_in_turn(listing, answers, **kwargs):
     """Serve <answers> to <listing> now, and answer with subprocess.run starting every process for real."""
     listing(answers, **kwargs)
     return started_for_real
+
+
+def fake_clock(patch):
+    now = [0.0]
+    patch.setattr(time, "monotonic", lambda: now[0])
+    patch.setattr(time, "sleep", lambda secs: now.__setitem__(0, now[0] + secs))
 
 
 @contextlib.contextmanager

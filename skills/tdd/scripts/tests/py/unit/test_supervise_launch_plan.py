@@ -9,6 +9,7 @@ import shutil
 import sys
 
 import pytest
+from conftest import fake_clock
 from veri import supervise
 
 THIS = sys.modules[__name__]
@@ -199,7 +200,8 @@ def test_gate_19_a_live_other_leaf_refuses_with_exit_and_no_event(work_tree, fak
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
-def test_gate_19_a_live_leaf_of_the_same_name_refuses_without_writing_its_exit(work_tree, fake_processes):
+def test_gate_19_a_live_leaf_of_the_same_name_refuses_without_writing_its_exit(work_tree, monkeypatch, fake_processes):
+    fake_clock(monkeypatch)
     live_owner(work_tree, "develop-red")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
