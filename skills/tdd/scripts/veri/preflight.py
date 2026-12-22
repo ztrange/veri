@@ -74,7 +74,8 @@ def recorded_base(n, wt, main):
 
 def fresh_base(wt, main):
     """The merge base of HEAD and the branch the run was cut from: origin/<stack> when its cut recorded a stack, as
-    rebase-onto-default.sh re-records it, else origin/HEAD; the local <stack>, or the local default branch read from
+    rebase-onto-default.sh re-records it, else origin/HEAD (origin/<default> as the remote names it when that ref is
+    absent); the local <stack>, or the local default branch read from
     refs/remotes/origin/HEAD, when <main>'s .tdd/github-outage names Git Operations. Exit 2 when it cannot be told,
     never an empty record."""
     try:
@@ -87,10 +88,13 @@ def fresh_base(wt, main):
             ref = git.default_branch(cwd=wt, remote=False)
             if ref is None:
                 raise Stop(3, "branch base: no refs/remotes/origin/HEAD names the local default branch", 2)
-        elif git.default_branch(cwd=wt) is None:
-            raise Stop(3, "branch base: no refs/remotes/origin/HEAD, and the remote names no default branch", 2)
-        else:
+        elif git.default_branch(cwd=wt, remote=False) is not None:
             ref = "origin/HEAD"
+        else:
+            name = git.default_branch(cwd=wt)
+            if name is None:
+                raise Stop(3, "branch base: no refs/remotes/origin/HEAD, and the remote names no default branch", 2)
+            ref = "origin/" + name
     except stack_branch.Refused as refused:
         raise Stop(3, "branch base: " + str(refused), 2) from refused
     # git merge-base exits 1 when there is no common ancestor, so a 0 always printed one.
