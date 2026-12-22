@@ -3,6 +3,7 @@ import hashlib
 import importlib
 import os
 import pathlib
+import shlex
 
 import pytest
 
@@ -85,6 +86,22 @@ def test_called_again_with_the_same_venv_lock_it_runs_no_install_and_leaves_one_
     assert len(processes.calls) == first
     assert [args[0] for args, env in processes.calls].count("make") == 1
     assert without_veri_venv_export(env_file.read_text()) == 'export PATH="' + str(venv) + '/bin:$PATH"\n'
+
+
+def test_6004_in_a_cloud_session_run_twice_it_leaves_one_veri_venv_export_naming_the_venv_it_set_up(
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    env_file = tmp_path / "claude-env"
+    venv = tmp_path / "venv"
+    boundary({"python3"}, [(probe("python3"), (0, "3.12.7\n"))])
+    env = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_ENV_FILE": str(env_file), "VERI_VENV": str(venv)}
+    run_cli(cloud_setup, [], env=env)
+
+    code, out, err = run_cli(cloud_setup, [], env=env)
+
+    assert (code, err) == (0, "")
+    exports = [shlex.split(line) for line in env_file.read_text().splitlines() if line.startswith("export VERI_VENV=")]
+    assert exports == [["export", "VERI_VENV=" + str(venv)]]
 
 
 def test_with_no_interpreter_at_or_above_the_floor_and_no_uv_it_exits_2_naming_each_interpreter_tried_and_its_version(
