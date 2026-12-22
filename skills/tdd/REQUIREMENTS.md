@@ -131,7 +131,6 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| PL43 | The start comment announces that veri has started, naming the branch and the worktree it is running in, the number of plan steps, and that each phase will be blind-verified. | The thread shows where the run lives and what to expect of it. |
 
 ## skills/tdd/SKILL.md#2c. Verify the plan (blind)
 

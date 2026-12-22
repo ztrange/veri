@@ -71,7 +71,6 @@ skills/tdd/scripts/prompts/develop-break.md 5179d38ba93b6a6fe35aed75d253119a8759
 skills/tdd/SKILL.md#The%20two%20roles,%20and%20why%20the%20verifier%20is%20blind 2e64277948be9af5cccf44803ea9f93b15931685e7286230b3bba428512651ff 2026-11-17 e340b6b1d0ca48999f0a8f4c52d66075 748391c71624
 skills/tdd/SKILL.md#The%20scripts%20(this%20skill's%20`scripts/`%20directory) acf58350ad71a4f7292cf858f1bef3e074c9cb84bcdc067f6bc25dc906cb1e85 2026-11-17 9b5d1f1f009c455b9c32900d4cb639b7 748391c71624
 skills/tdd/SKILL.md#Inputs f67bb11d178be986c077372ab6130cde73c041d5bd50210634d2b88b3996bad6 2026-11-17 623595d0fa7f40a0911516b36262e7a5 748391c71624
-skills/tdd/SKILL.md#2b.%20Start%20comment c50cf5c1c90dbcec40bc49aceb3275f7d88433b91610d99832706cbef42f9ec5 2026-11-17 5533c2464b9f4b1db54ed3e77b329214 748391c71624
 skills/tdd/SKILL.md#Before%20the%20Red%20of%20a%20`⟦suite-repair⟧`%20step%20—%20is%20the%20suite%20still%20red? 4bce0810446193140bab15738dab4f73e94526ff3b20b7296b2af2bcaa039a73 2026-11-17 0e931ffc8dfc40a69665c7b5e0f21a00 748391c71624
 skills/tdd/SKILL.md#A%20`⟦diff-checked⟧`%20step%20—%20develop-diff,%20then%20verify-diff%20(blind) a78906ba323a6cfda5b8fd12f6f83d66e5fcc87816526fb9bd20e6ed960ed407 2026-11-17 5fa7d94f7a0f40aeb3a75647cc266f38 748391c71624
 skills/tdd/SKILL.md#A%20`⟦phases:%20…⟧`%20step%20—%20each%20listed%20phase,%20a%20developer%20leaf%20then%20a%20blind%20verifier 4194ce1339d1d8b1a12362d00b5b5376ec8fd24e3e313dff077313679d13a43d 2026-11-17 6fec84ed1e2b4dd6866992122e18f359 748391c71624
