@@ -74,6 +74,7 @@ def conductor_model(issue, *roots):
 
 
 POLL_SETTING = "VERI_POLL"
+LEAF_TOOLS_SETTING = "VERI_LEAF_TOOLS"
 
 
 def credential_shaped(name):
@@ -87,7 +88,7 @@ def write_launch_env(root, issue, environment):
     The file is left at mode 0600."""
     relaunch_settings = ("VERI_VENV", journal_files.HOME_SETTING, POLL_SETTING, "VERI_PUSH_BACKOFF",
                          "VERI_PUSH_RETRIES", "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT",
-                         "VERI_LEAF_TOOLS", "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT",
+                         LEAF_TOOLS_SETTING, "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT",
                          "VERI_SKILL_REF", "VERI_SKILL_CLONE", "VERI_SKILL_UNPINNED", "VERI_AWAKE_CLOCK",
                          "VERI_WALL_CLOCK", "VERI_PYTHON_VERSION", "VERI_BASH_MAJOR", "VERI_GH_JSON")
     with open(run_dir.issue_file(root, issue, LAUNCH_ENV), "w") as record:
