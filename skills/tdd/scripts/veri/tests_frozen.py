@@ -281,8 +281,8 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
                 or ((name, case) in helper_digests
                     and _helpers_stale(releg, name, case, helper_digests[(name, case)], text, "\n".join(nows), moved))):
             entry = "%s (%s)" % (case, owner)
-            if os.path.exists(record_path(step)) and _left_to_verify_green(name, case, digests, nows, text,
-                                                                          helper_digests):
+            if (os.path.exists(record_path(step)) and not _verify_green_skipped(issue())
+                    and _left_to_verify_green(name, case, digests, nows, text, helper_digests)):
                 write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
                 continue
             if nows and case_identity.changed_by_refactor(name, case):
@@ -533,11 +533,15 @@ def _beyond_earlier_cases(record_file, changed, step):
     return beyond
 
 
+def _verify_green_skipped(number):
+    return "green" in (run_pins.skip_verify(number, ".") or "").replace(",", " ").split()
+
+
 def _earlier_frozen(step):
     """What the earlier steps of the run's ledger froze: {file: {case: the latest record's digests}} and the helpers
     digests; both empty when the ledger cannot be read or no verify-green will be shown the diff."""
     number = issue()
-    if not number or "green" in (run_pins.skip_verify(number, ".") or "").replace(",", " ").split():
+    if not number or _verify_green_skipped(number):
         return {}, {}
     try:
         with open(run_dir.ledger("", number), encoding="utf-8") as handle:
