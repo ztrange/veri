@@ -300,3 +300,47 @@ def test_main_opens_the_targets_a_symlinked_venv_and_its_interpreter_link_to_for
     answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
 
     assert (answer, unreachable) == ((0, []), [[]])
+
+
+def test_main_makes_every_directory_above_each_intermediate_link_of_the_venv_and_interpreter_chains_searchable_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv, hop, real = home / ".veri-tools" / "venv", home / "hops" / "venvs" / "venv", home / "store" / "venv"
+    interpreter = home / ".local" / "python" / "bin" / "python3.14"
+    alternative = home / "alternatives" / "bin" / "python3"
+    for directory in [venv.parent, hop.parent, real / "bin", interpreter.parent, alternative.parent]:
+        directory.mkdir(parents=True)
+    interpreter.write_text("")
+    venv.symlink_to(hop)
+    hop.symlink_to(real)
+    alternative.symlink_to(interpreter)
+    (real / "bin" / "python3").symlink_to(alternative)
+    for path in [home, *home.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(0o700)
+    chowned, unsearchable = {}, []
+
+    def identity(path, follow=True):
+        status = os.stat(path, follow_symlinks=follow)
+        return status.st_dev, status.st_ino
+
+    def chown(target, uid, gid, **kw):
+        chowned.setdefault(identity(target, kw.get("follow_symlinks", True)), []).append((uid, gid))
+
+    def searchable(path):
+        owned = chowned.get(identity(path), [])
+        shift = 6 if any(uid == 1000 for uid, _ in owned) else 3 if any(gid == 1000 for _, gid in owned) else 0
+        return (path.stat().st_mode >> shift) & 1
+
+    def probe(snapshot):
+        above = {path for link in [hop, alternative] for path in link.parents if path.is_relative_to(home)}
+        unsearchable.append(sorted(str(path.relative_to(home)) for path in above if not searchable(path)))
+
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
+
+    assert (answer, unsearchable) == ((0, []), [[]])

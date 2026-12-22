@@ -54,6 +54,9 @@ def search_above(path):
 
 
 def search_to_target(path):
+    while os.path.islink(path) and os.path.exists(path):
+        path = os.path.join(os.path.dirname(path), os.readlink(path))
+        search_above(path)
     target = os.path.realpath(path)
     search_above(target)
     return target
