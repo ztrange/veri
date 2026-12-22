@@ -16,17 +16,7 @@ USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message
 LABEL = "veri-owed"
 REMOTE = "origin"
 BOT = "github-actions[bot]"
-OWED = re.compile(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
-WELL_FORMED = re.compile(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$")
-DONE = re.compile(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$")
-DONE_MOVE = re.compile(r"veri-owed-done: (move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$")
-MOVE = re.compile(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$")
-
-DELETE_BRANCH = re.compile(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$")
-
-
 OWED_TAG = re.compile(r"veri-owed: tag (\S+) (\S+)$")
-DONE_TAG = re.compile(r"veri-owed-done: tag (\S+) (\S+)$")
 
 
 def _replay_tag(name, sha, message):
@@ -72,8 +62,13 @@ def _unanswered(number):
     for comment in github.issue_comments(number):
         body = comment.get("body") or ""
         line = body.split("\n")[0]
-        owed, answered, move = OWED.match(line), DONE.match(line), MOVE.match(line)
-        branch, tag = DELETE_BRANCH.match(line), OWED_TAG.match(line)
+        owed = re.match(r"veri-owed: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
+        answered = re.match(r"veri-owed-done: delete (refs/veri/runs/\d+|refs/heads/\S+)$", line)
+        move = re.match(r"veri-owed: (move refs/heads/veri-runs/(\d+) refs/veri/runs/\d+)$", line)
+        branch = re.match(r"veri-owed: (delete refs/heads/veri-runs/(\d+))$", line)
+        tag = OWED_TAG.match(line)
+        done_tag = re.match(r"veri-owed-done: tag (\S+) (\S+)$", line)
+        done_move = re.match(r"veri-owed-done: (move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$", line)
         bot = (comment.get("user") or {}).get("login") == BOT
         if tag and not bot and github.trusted_comment(comment):
             tags.append((tag.group(1), tag.group(2), body.partition("\n")[2]))
@@ -83,9 +78,9 @@ def _unanswered(number):
             moves.append((move.group(1), move.group(2)))
         elif owed and not bot and github.trusted_comment(comment):
             pending.append(owed.group(1))
-        elif (done_tag := DONE_TAG.match(line)) and (bot or github.trusted_comment(comment)):
+        elif done_tag and (bot or github.trusted_comment(comment)):
             tags = [t for t in tags if t[:2] != done_tag.groups()]
-        elif (done_move := DONE_MOVE.match(line)) and (bot or github.trusted_comment(comment)):
+        elif done_move and (bot or github.trusted_comment(comment)):
             moves = [m for m in moves if m[0] != done_move.group(1)]
         elif answered and (bot or github.trusted_comment(comment)):
             pending = [ref for ref in pending if ref != answered.group(1)]
@@ -126,7 +121,7 @@ def _held(issue, operation):
 
 
 def record(issue, operation, message=""):
-    if not WELL_FORMED.match(operation):
+    if not re.match(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$", operation):
         sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
         return 2
     if not _held(issue, operation):
