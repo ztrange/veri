@@ -386,10 +386,15 @@ def _log_rerecords(green, rerecorded, kept_cases):
                       ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
 
 
-def rerecord_refactored(ledger, green, check_earlier):
+def _ledger_lines_from_toplevel(ledger):
     with open(ledger, encoding="utf-8") as handle:
         lines = handle.read().splitlines()
     os.chdir(case_history.toplevel())
+    return lines
+
+
+def rerecord_refactored(ledger, green, check_earlier):
+    lines = _ledger_lines_from_toplevel(ledger)
     passed = _read_verdicts()
     if not any(passed.values()):
         return 3
@@ -421,9 +426,7 @@ def rerecord_approved(ledger, approval, cases):
     """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
     `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. Each re-recorded case
     logs one `tests-frozen-rerecord-approved` event carrying the approval as given."""
-    with open(ledger, encoding="utf-8") as handle:
-        lines = handle.read().splitlines()
-    os.chdir(case_history.toplevel())
+    lines = _ledger_lines_from_toplevel(ledger)
     recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
                 for body in filter(None, map(body_record, records))}
     # A selector is `<file>::<case>`, or a bare case name that must match exactly one recorded case.
