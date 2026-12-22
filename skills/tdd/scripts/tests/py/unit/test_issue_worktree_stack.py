@@ -299,7 +299,18 @@ def test_a_cloud_root_cut_hands_the_runs_tdd_dir_and_the_files_seeded_before_and
         os.makedirs(path)
         return 0, "", ""
 
-    fake, _ = stacked_world(fake_processes, tmp_path, Origin(stack=True), extra={"git worktree add": check_out})
+    shared = tmp_path / "repo" / ".git"
+
+    def sharing(line, **_):
+        if "core.sharedrepository" in line.lower():
+            return 0, "", ""
+        if "--git-common-dir" in line:
+            return 0, "%s\n" % shared, ""
+        raise AssertionError("unexpected command: %r" % (line,))
+
+    fake, _ = stacked_world(fake_processes, tmp_path, Origin(stack=True),
+                            extra={"git worktree add": check_out, "": sharing})
+    shared.mkdir()
     os.makedirs(path + "/.tdd")
     seeded = ["events.jsonl", "conductor.pid", "issue-7-timeout"]
     for name in seeded:
@@ -314,6 +325,7 @@ def test_a_cloud_root_cut_hands_the_runs_tdd_dir_and_the_files_seeded_before_and
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setattr(os, "lchown", chown)
 
     code = issue_worktree.main(["7", "slug"])
 
