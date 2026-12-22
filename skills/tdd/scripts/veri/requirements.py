@@ -208,6 +208,24 @@ def claims(path, unit):
     return "".join(rows)
 
 
+class MissingUnit(Exception):
+    pass
+
+
+def restates_list(spec, unit):
+    try:
+        lines = read_lines(spec)
+    except FileNotFoundError:
+        return False
+    rows = [table_cells(line)[:2] for heading, line in requirements_lines(lines)
+            if heading == unit and line.startswith("|")][2:]
+    try:
+        current = claims(list_path(unit), unit)
+    except FileNotFoundError as error:
+        raise MissingUnit(unit) from error
+    return sorted(current.splitlines()) == sorted("\t".join(row) for row in rows)
+
+
 def main(argv):
     if len(argv) == 2 and argv[0] == "units":
         sys.stdout.write("".join(u + "\n" for u in units(argv[1])))
