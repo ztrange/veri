@@ -188,6 +188,13 @@ def git_lines(*args):
     return ran.stdout.splitlines()
 
 
+def outside_tests(paths, complaint):
+    found = [path for path in paths if not is_test_path(path)]
+    for path in found:
+        complain(f"{path} {complaint}")
+    return found
+
+
 def test_only(base, alone_cmd, named):
     try:
         diff = git_lines("diff", base)
@@ -198,12 +205,8 @@ def test_only(base, alone_cmd, named):
     red = [name for name in named if subprocess.run(["sh", "-c", alone_cmd, "sh", name]).returncode]
     for name in red:
         complain(f"{name} is still red alone")
-    unseen = [name for name in named if not is_test_path(name)]
-    for name in unseen:
-        complain(f"{name} is no test file")
-    production = [path for path in touched if not is_test_path(path)]
-    for path in production:
-        complain(f"{path} is a production file")
+    unseen = outside_tests(named, "is no test file")
+    production = outside_tests(touched, "is a production file")
     cases = [m.groups() for m in map(CASE_RE.match, diff) if m]
     gone = {name for sign, name in cases if sign == "-"} - {name for sign, name in cases if sign == "+"}
     for name in sorted(gone):
