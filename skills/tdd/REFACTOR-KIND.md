@@ -5,7 +5,10 @@
    the smell being present is the step's Red. The plan verifier REJECTs such a step not
    written that way; a test-only step is REJECTed only when it is planned as anything but
    `⟦diff-checked⟧` or a pin step. A refactor-kind plan may mix refactoring steps with
-   `⟦diff-checked⟧` or pin steps for its test-only criteria. In a
+   `⟦diff-checked⟧` or pin steps for its test-only criteria. A criterion saying that the
+   characterization test files a coverage issue added are deleted (the one `release-covered.sh`
+   appends) is planned as one `⟦diff-checked⟧` step, placed after every refactoring step of the
+   plan, that deletes those files and nothing else. In a
    refactor-kind plan, fold a deletion into the step that makes the code dead: never leave a
    no-op in place for a later step to delete, whose Cover would run on code nothing reaches.
    A refactoring whose changed interface has a caller in a test file (by
