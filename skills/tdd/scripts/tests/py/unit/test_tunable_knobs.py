@@ -6,9 +6,10 @@ import pytest
 
 VERBS = {"read", "read_bytes", "pop"}
 
-# A name its one reader holds alone, so no table in tunables.py may name it: only event.py may write VERI_HOME's
-# journal (test_event_journal.py's test_only_event_py_outside_the_tests_names_veri_home_so_nothing_else_writes_there).
-# An operator's knob (default ~/.veri, computed by event.py). Kept here, not in tunables.py, by that guard.
+# A name its one reader holds alone, so no table in tunables.py may name it: only journal_files.py may write
+# VERI_HOME's journal
+# (test_event_journal.py's test_only_journal_files_py_outside_the_tests_names_veri_home_so_nothing_else_writes_there).
+# An operator's knob (default ~/.veri, computed by journal_files.py). Kept here, not in tunables.py, by that guard.
 OWN_READER = {"VERI_HOME": "journal_files.py"}
 
 
