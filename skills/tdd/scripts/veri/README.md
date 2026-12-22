@@ -327,7 +327,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `journal_schema`: what JOURNAL.md's table documents per event kind (keys, and their formats with `formats`/`context_formats`), and the literal kinds and fields writer calls pass, found with `ast`.
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
 - `pinned-scripts.sh`: the directory of a run's pinned scripts.
-- `run_mirror`: what a run mirrors off the machine: origin's run record (`replace_run_record`, with `branch_name` and `run_record_interval`) and the issue's state labels (`state_labels`, `add_state_label`); callers import them from here, and `event` still imports them back.
+- `run_mirror`: what a run mirrors off the machine: origin's run record (`replace_run_record`, with `branch_name` and `run_record_interval`) and the issue's state labels (`state_labels`, `add_state_label`); callers import them from here.
 - `run_records`: a run's records (its journal lines, skill pin and timeout pin) carried on origin's `refs/veri/runs/<n>`, a commit on no branch.
 - `run_ref`: the ref a run's records travel on, `refs/veri/runs/<n>`, and reading a file from it; imports only `git`, so `metrics` reads the carried events without importing `run_records`.
 - `run_pins`: a run's per-issue pin files (skip-verify list, conductor model, launch environment, baseline full-tier mode) and the `.tdd/.gitignore` seed, written and read in one place.
@@ -350,7 +350,6 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 ## run_mirror
 - `replace_run_record(top, issue, ts, event=b"")`: replaces origin's run record on a `tdd/<issue>-<slug>` branch, at most once per `run_record_interval()` seconds bar a `bail` or a `done`.
 - `state_labels(event, issue)`: mirrors a `bail`, `stop`, `resume` or `start` onto the issue's labels; no issue, no call.
-- `branch_name(top)`, `run_record_interval()`, `add_state_label(issue, label)`: the branch read from HEAD, the replacement interval, and a state label added only when the repository has it.
 
 ## journal_files
 - `common_dir`: the git common directory of a clone or linked worktree, read from its `.git` without a process; OSError when unreadable.
@@ -447,7 +446,7 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 - `delete_branch(issue, cwd, runner=None)`: deletes the branch `refs/heads/veri-runs/<issue>`; given a `runner(worktree, *args)`, as the one `push origin --delete` call on it.
 - `delete_ref(issue, cwd)`: deletes origin's `refs/veri/runs/<issue>`, bounded by `VERI_GIT_NETWORK_TIMEOUT`; `None` when deleted, absent or with no origin, else the reason in one line. Never raises.
 - `delete(issue, cwd)`: `delete_ref`, then `delete_branch`; the `delete_ref` answer.
-- `push(run, issue)`: replaces origin's ref with the run's records; `event` calls it after an event that rewrites the metrics file.
+- `push(run, issue)`: replaces origin's ref with the run's records; `run_mirror.replace_run_record` calls it.
 - `after_push()`: pushes the records of the issue the current branch `tdd/<n>-<slug>` names, replacing the ref; nothing on another branch; a failure is one stderr line, never raised.
 - `redact_local(text, run, also=())`: `redaction.redact_local`, re-exported: `text` with the same two layers applied line by line for the run at `run`, each path in `also` written `<repo>` too (a line still leaking after the first is `<redacted>` whole, the other lines kept); `pr_body` passes every PR body it writes through it, and `github.published` every comment body veri posts.
 - `read(issue, name, cwd, fetch=True)`: the text of `.tdd/<name>` in origin's ref, fetched into the clone at `cwd` under the same ref; `None` when origin, the ref or the file is missing. With `fetch` false the clone's ref is read as it stands, unfetched.
