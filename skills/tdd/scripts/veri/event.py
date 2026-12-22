@@ -13,33 +13,6 @@ import event_table
 import journal_files
 import tunables
 from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
-from journal_files import (
-    append_once as append_once,
-)
-from journal_files import (
-    common_dir as common_dir,
-)
-from journal_files import (
-    journal_path as journal_path,
-)
-from journal_files import (
-    journals as journals,
-)
-from journal_files import (
-    origin_slug as origin_slug,
-)
-from journal_files import (
-    run_name as run_name,
-)
-from journal_files import (
-    veri_home as veri_home,
-)
-from journal_files import (
-    write_identity as write_identity,
-)
-from journal_files import (
-    write_journal as write_journal,
-)
 
 USAGE = "usage: event.sh <event> [key=value …]\n".encode()
 CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
