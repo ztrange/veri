@@ -325,6 +325,8 @@ def main(argv):
     if len(argv) >= 4 and argv[0] == "test-only" and argv[-1] != "--full":
         if argv[-2] == "--full":
             return test_only(argv[1], argv[2], argv[3:-2], argv[-1])
+        if argv[-2] == "--red-file":
+            return test_only(argv[1], argv[2], argv[3:-2])
         return test_only(argv[1], argv[2], argv[3:])
     if len(argv) == 4 and argv[0] == "flake":
         return flake(argv[1], argv[2], argv[3])
