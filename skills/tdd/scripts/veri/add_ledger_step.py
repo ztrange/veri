@@ -367,8 +367,10 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     if code is not None:
         return code
     out, inserted_lines = insert_steps(request, lines, criterion, planned)
+    anchor_line = next(line for line in lines if is_anchor_step(line, anchor))
+    beside_repair = has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, "branch-repair"))
     bare = next((line for line in inserted_lines
-                 if has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
+                 if not beside_repair and has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
                  and not has_mark(line, ("branch-repair", SUITE_REPAIR))), None)
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)

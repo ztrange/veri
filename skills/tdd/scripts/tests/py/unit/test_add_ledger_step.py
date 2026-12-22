@@ -1745,3 +1745,19 @@ def test_6039_a_second_diff_checked_suite_repair_in_one_run_exits_1_naming_the_f
 
     assert (code, out, ledger.read_bytes()) == (1, "", before), err
     assert "this run already inserted a suite-repair step" in err and first in err
+
+
+def test_6094_a_diff_checked_text_before_an_untagged_repair_anchor_exits_0_inserting_it_with_no_criterion_tag(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    head = "# Plan for #42\n\n- [x] a step ⟦criterion 1⟧\n"
+    text = "update case a.py::t ⟦diff-checked⟧"
+
+    got, expected = {}, {}
+    for mark in ("ci-repair", "suite-repair", "branch-repair"):
+        anchor = f"- [ ] fix the failure ⟦{mark}⟧\n"
+        ledger.write_bytes((head + anchor).encode())
+        code, _, _ = run_cli(add_ledger_step, [str(ledger), "before", "fix the failure", text])
+        got[mark] = (code, ledger.read_bytes().decode())
+        expected[mark] = (0, head + f"- [ ] {text} ⟦added⟧\n" + anchor)
+
+    assert got == expected
