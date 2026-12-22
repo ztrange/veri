@@ -52,42 +52,42 @@ def located(value):
     return fields if len(fields) == 3 and "::" in fields[1] else None
 
 
-def resolved(value):
-    """The FINDING: value with a package-relative file that is not a file as given replaced by the one line of
-    .tdd/test-quality-files that is it or ends in /<it> (#4624); the value unchanged otherwise."""
-    fields = located(value)
-    if fields is None:
-        return value
+def resolved(fields):
+    """The located() fields with a package-relative file that is not a file as given replaced by the one line of
+    .tdd/test-quality-files that is it or ends in /<it> (#4624); the fields unchanged otherwise."""
     path, _, rest = fields[1].strip().partition("::")
     if os.path.isfile(path):
-        return value
+        return fields
     try:
         with open(os.path.join(".tdd", "test-quality-files"), encoding="utf-8") as listed:
             lines = listed.read().splitlines()
     except FileNotFoundError:
-        return value
+        return fields
     matches = [line for line in lines if line == path or line.endswith("/" + path)]
     if len(matches) != 1:
-        return value
-    return "|".join([fields[0], f" {matches[0]}::{rest} ", fields[2]])
+        return fields
+    return [fields[0], f" {matches[0]}::{rest} ", fields[2]]
 
 
-def completed(value):
-    """The FINDING: value whose Python case is a prefix of exactly one case its file defines, with that full name
-    (the resolution named on stderr); the value unchanged otherwise."""
-    fields = located(value)
-    if fields is None:
-        return value
+def completed(fields):
+    """The located() fields whose Python case is a prefix of exactly one case its file defines, with that full name
+    (the resolution named on stderr); the fields unchanged otherwise."""
     path, *classes, case = fields[1].strip().split("::")
     if classes or not case or not path.endswith(".py") or not os.path.isfile(path) or file_defines(path, case):
-        return value
+        return fields
     with open(path, encoding="utf-8", errors="replace") as handle:
         names = set(re.findall(r"^\s*(?:async\s+)?def\s+(" + re.escape(case) + r"\w*)\s*\(", handle.read(), re.M))
     if len(names) != 1:
-        return value
+        return fields
     (full,) = names
     print(f"test-quality.sh: {case} resolved to {full} in {path}", file=sys.stderr)
-    return "|".join([fields[0], f" {path}::{full} ", fields[2]])
+    return [fields[0], f" {path}::{full} ", fields[2]]
+
+
+def normalised(value):
+    """The FINDING: value with its file resolved() and its case completed(); unchanged when it is not located()."""
+    fields = located(value)
+    return value if fields is None else "|".join(completed(resolved(fields)))
 
 
 def record(issue, report):
@@ -98,7 +98,7 @@ def record(issue, report):
         return 2, "the report has no FINDING: line", []
     if values == ["none"]:
         return 3, "", []
-    judged = [(value, refusal(value)) for value in map(completed, map(resolved, values))]
+    judged = [(value, refusal(value)) for value in map(normalised, values)]
     skipped = [refused for _, refused in judged if refused]
     kept = [value for value, refused in judged if not refused]
     if not kept:
