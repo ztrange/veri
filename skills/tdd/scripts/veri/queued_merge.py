@@ -234,21 +234,27 @@ def main(argv):
                        journal_only_on_main=True)
 
 
-def _merge(pr, worktree, branch, message, skip=None):
+def _settle_window_of_valid_tunables():
+    """(window, None) when the tunables a merge reads are usable, else (None, refusal message)."""
     driver = tunables.get("VERI_GH_DRIVER")
     if driver not in ("auto", "rest", "graphql"):
-        print("VERI_GH_DRIVER is '%s': expected auto, rest or graphql" % driver, file=sys.stderr)
-        return 2
+        return None, "VERI_GH_DRIVER is '%s': expected auto, rest or graphql" % driver
     window, refusal = merge_common.settle_window()
     if refusal:
-        print(refusal, file=sys.stderr)
-        return 2
+        return None, refusal
     # Read as github.wait_seconds reads them when the call is bounded: set but empty is refused, not the default.
     for name in (common.NETWORK, "VERI_GH_TIMEOUT"):
         limit = tunables.get(name)
         if entry.whole_number(limit, 1) is None:
-            print("%s is '%s': expected a whole number of seconds of at least 1" % (name, limit), file=sys.stderr)
-            return 2
+            return None, "%s is '%s': expected a whole number of seconds of at least 1" % (name, limit)
+    return window, None
+
+
+def _merge(pr, worktree, branch, message, skip=None):
+    window, refusal = _settle_window_of_valid_tunables()
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return 2
     repo = common.repo(pr)
     pid = str(os.getpid())
     if offline.outage(worktree):
