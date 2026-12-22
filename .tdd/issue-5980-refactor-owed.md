@@ -159,3 +159,9 @@ applied | e5f8b7cd08abc39fff60ef975e3747f7cac69095 | Long Parameter List: Introd
 - Data Clumps: Introduce Parameter Object — `name`, `case`, `text` and `helpers` travel together through `_helpers_stale`, `_keeps_assertions` and `_left_to_verify_green`
 - Long Function: Extract Function — `_check_earlier` is far over 30 lines; move the per-case judgement in its loop into its own function
 - test-only | Large Module: Move Function — `test_tests_frozen_check_earlier.py` is 1108 lines; split it by behaviour
+### `tests-frozen.sh check-earlier`, run with the step's own frozen record present and `green` listed in the run's `.tdd/issue-<n>-skip-verify` (no verify-green will be shown the diff), exits 1 naming an earlier step's frozen case whose setup changed, even though its new body keeps every assertion statement of its frozen body ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 3⟧
+- Long Function: Extract Function — split `_check_earlier` in `skills/tdd/scripts/veri/tests_frozen.py` into collecting the latest records, judging each case and writing the outcome
+- Deep Nesting: Extract Function — move the lookup of a case's current bodies (the `try` block in `_check_earlier`'s loop) into its own function
+- Long Parameter List: Introduce Parameter Object — `_left_to_verify_green` (6 parameters), `_keeps_assertions` (7) and `_helpers_stale` (7) pass the same case fields along
+- Large Module: Extract Class — `tests_frozen.py` is over 400 lines; the `check-earlier` judging could move to its own module
+- test-only | Duplicated Code: Extract Function — the `_059_4` cases in `test_tests_frozen_check_earlier.py`, including this step's, repeat the record, commit and ledger setup; move it into one helper
