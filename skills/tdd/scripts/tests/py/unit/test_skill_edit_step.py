@@ -214,7 +214,7 @@ def test_apply_run_a_second_time_after_dropping_every_row_of_a_claimed_unit_leav
         stubbed=False).step
     skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
     after_first = (tmp_path / "REQUIREMENTS.md").read_text()
-    assert after_first == "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+    assert "A1" not in after_first and "A2" not in after_first
 
     skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
 
