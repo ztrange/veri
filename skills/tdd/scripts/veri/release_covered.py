@@ -71,12 +71,12 @@ def amend_test_command(covering, refactor):
         for name in missing:
             lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
     criteria = issue_body.criteria("\n".join(lines))
-    if criteria and added:
-        criterion = ("- [ ] The characterization test files #%s added are deleted once every refactoring step is done:"
-                     " %s" % (covering, ", ".join(added)))
+    deletion = ("The characterization test files #%s added are deleted once every refactoring step is done: %s"
+                % (covering, ", ".join(added)))
+    if criteria and added and not any(line.endswith(deletion) for _, line in criteria):
         at = criteria[-1][0] + 1
         at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
-        lines.insert(at, criterion)
+        lines.insert(at, "- [ ] " + deletion)
     elif not missing:
         return []
     with tempfile.TemporaryDirectory() as scratch:
