@@ -68,6 +68,7 @@ def section(step, phase):
             title = "%s (%s)" % (case, name)
             if now:
                 body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
+                digest = frozen_record.body_digest(body)
                 diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
                 folders = name.split("/")[:-1]
                 helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in _imported(text))]

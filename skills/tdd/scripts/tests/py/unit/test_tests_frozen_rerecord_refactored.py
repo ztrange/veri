@@ -1209,3 +1209,27 @@ def test_rerecord_refactored_still_exits_1_naming_a_case_an_ordinary_green_rewro
 
     assert (code, _skip_lines(err, "test_suite.py test_one"), record.read_bytes() == before, logged) == (
         1, 1, True, [])
+
+
+def test_rerecord_refactored_re_records_a_case_from_the_shown_file_the_green_prompt_builder_wrote_for_its_setup_change_5980(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
+    suite, spec = tmp_path / ROOT_SUITE, tmp_path / "spec.md"
+    repo = _step_a_red(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
+    repo.commit("A red", all=True)
+    _ledger(tmp_path, Z="done", A="done")
+    suite.write_text(suite.read_text().replace("x = 1\n", "x = 2 - 1\n"))
+    spec.write_text("## Problem\n\nx\n")
+    built = run_cli(build_verify_prompt, ["--step", STEPS[2], "--fast-cmd", "make unit", "green", str(spec), ROOT_SUITE,
+                                          "test_one"], cwd=tmp_path)[0]
+    _ledger(tmp_path, Z="done", A="done", B="pending")
+    green = repo.commit("B green", all=True)
+    (tmp_path / ".tdd/verdict-green.exit").write_text("0")
+
+    code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    lines = journal.read_text().splitlines() if journal.exists() else []
+    logged = [(e["case"], e["file"], e["commit"], e.get("reason")) for e in map(json.loads, filter(str.strip, lines))
+              if e["event"] == "tests-frozen-rerecorded"]
+
+    assert (built, code, logged) == (0, 0, [("test_one", ROOT_SUITE, green, "assertions-kept")])
