@@ -82,8 +82,11 @@ def amend_refactor_issue(covering, refactor):
             sys.stderr.write("release-covered.sh: no `veri: one test file:` command to run the added test files: %s\n"
                              % " ".join(missing))
             return None
+        command = lines[at].rstrip("\r")
+        end = lines[at][len(command):]
         for name in missing:
-            lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
+            command += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
+        lines[at] = command + end
     if not add_deletion_criterion(lines, covering, added) and not missing:
         return []
     with tempfile.TemporaryDirectory() as scratch:
