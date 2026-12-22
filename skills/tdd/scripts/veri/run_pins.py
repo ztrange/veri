@@ -71,12 +71,17 @@ def conductor_model(issue, *roots):
     return _read(issue, CONDUCTOR_MODEL, roots, tolerant=True)
 
 
+def credential_shaped(name):
+    return any(word in name for word in ("TOKEN", "KEY", "SECRET", "PASSWORD"))
+
+
 def write_launch_env(root, issue, environment):
     """Record the launch environment: one `NAME=value` line per `VERI_*` name of `environment`
-    except VERI_NEW_SKILL (a relaunch must not re-pin the skill), sorted by name."""
+    except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name."""
     with open(run_dir.issue_file(root, issue, LAUNCH_ENV), "w") as record:
         record.write("".join("%s=%s\n" % kv for kv in sorted(environment.items())
-                             if kv[0].startswith("VERI_") and kv[0] != "VERI_NEW_SKILL"))
+                             if kv[0].startswith("VERI_") and kv[0] != "VERI_NEW_SKILL"
+                             and not credential_shaped(kv[0])))
 
 
 def launch_env(issue, root):
