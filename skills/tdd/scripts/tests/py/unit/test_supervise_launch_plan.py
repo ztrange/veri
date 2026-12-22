@@ -9,8 +9,9 @@ import shutil
 import sys
 
 import pytest
-from conftest import fake_clock
 from veri import supervise
+
+from conftest import fake_clock
 
 THIS = sys.modules[__name__]
 
