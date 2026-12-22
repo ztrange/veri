@@ -3449,6 +3449,23 @@ def test_a_step_moving_the_last_row_out_of_another_section_commits_a_graded_file
         (code, out, err, case.commands)
 
 
+def test_a_step_moving_one_row_out_of_another_section_that_keeps_rows_commits_a_graded_file_still_holding_that_sections_line_5973(tmp_path, skill_edit, run_cli):
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    moved = "| B1 | The gadget is red. | because |\n"
+    case = skill_edit(
+        listing=LISTING + "\n## other.md\n\n" + head + moved + "| B2 | The gadget is round. | shape |\n",
+        issue="## Requirements\n\n### unit.md\n\n" + head + moved,
+        grade=(0, ""))
+    graded = "unit.md sig 2026-01-01 id1 tpl\nother.md sig 2026-01-01 id2 tpl\n"
+    (tmp_path / "GRADED").write_text(graded)
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md"])
+
+    commits = [c[5:] for c in case.commands if c[:2] == ["git", "commit"]]
+    assert (["GRADED" in c for c in commits], (tmp_path / "GRADED").read_text()) == ([True], graded), \
+        (code, out, err, case.commands)
+
+
 def test_an_author_attempt_changing_a_paragraph_under_the_same_heading_as_a_scope_span_goes_on_to_the_grade_and_exits_0_committing_the_unit_5979(tmp_path, skill_edit, run_cli):
     original = "## Widget\n\nThe widget is painted a deep blue.\n\nThe frame is painted pale green.\n\n## Gadget\n\nThe gadget is left alone.\n"
     unit = tmp_path / "unit.md"
