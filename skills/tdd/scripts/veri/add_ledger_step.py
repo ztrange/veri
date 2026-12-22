@@ -134,6 +134,24 @@ def spec_criteria(path):
     return len(boxes), {str(n) for n, (_, line) in enumerate(boxes, 1) if STEP_RE.fullmatch(line).group(2) in "xX"}
 
 
+class MissingUnit(Exception):
+    pass
+
+
+def restates_list(path, unit):
+    try:
+        lines = requirements.read_lines(spec_path(path))
+    except FileNotFoundError:
+        return False
+    rows = [requirements.table_cells(line)[:2] for heading, line in requirements.requirements_lines(lines)
+            if heading == unit and line.startswith("|")][2:]
+    try:
+        current = requirements.claims(requirements.list_path(unit), unit)
+    except FileNotFoundError as error:
+        raise MissingUnit(unit) from error
+    return sorted(current.splitlines()) == sorted("\t".join(row) for row in rows)
+
+
 def is_anchor_step(line, anchor):
     return anchor in line and ledger_steps(line)
 
@@ -227,8 +245,8 @@ def skill_edit_refusal(path, texts):
             return (f"{PREFIX}a skill-edit step must name its unit path in backticks: "
                     + text.replace("\n", " "))
         try:
-            restated = requirements.restates_list(spec_path(path), unit)
-        except requirements.MissingUnit:
+            restated = restates_list(path, unit)
+        except MissingUnit:
             return f"{PREFIX}{unit}: the unit file does not exist"
         if restated:
             return (f"{PREFIX}{unit}: the issue's Requirements restate no row that differs "

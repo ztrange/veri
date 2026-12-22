@@ -168,9 +168,8 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `listed_units(path)`, `claims(path, unit)`: the units a list names; a unit's rows as `<id>\t<requirement>` lines (ValueError `path:line: reason` on a malformed table).
 - `read_lines(path)`, `requirements_lines(lines)`: a file's lines; `(heading, line)` pairs of its `## Requirements` section.
 - `parsed_once()`: a context manager inside which each list is read and fence-parsed once (`headings` and `claims` share it); the memo ends with the block. Not reentrant.
-- `split_cells(line)`: a table row's cells. `well_formed_row_id(row_id)`: bool. `malformed_row_id(lines)`: the first bad id, `None` when fine.
+- `split_cells(line)`, `table_cells(line)`: a table row's cells. `well_formed_row_id(row_id)`: bool. `malformed_row_id(lines)`: the first bad id, `None` when fine.
 - `list_path(unit)`: the `REQUIREMENTS.md` beside a unit.
-- `restates_list(spec, unit)`: whether the rows the spec file's `## Requirements` gives `unit` equal its list's; `False` with no spec file, `MissingUnit` with no list file.
 
 ## session_env
 - `strip_session_env(env)`: removes the Claude Code session variables, and values carrying a session id, from `env`.
