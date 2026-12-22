@@ -70,6 +70,13 @@ def test_6021_write_launch_env_records_exactly_the_names_veri_reads(tmp_path, ru
     assert sorted(run_pins.launch_env(7, str(tmp_path))) == sorted(read)
 
 
+def test_6021_write_launch_env_records_the_author_leafs_model(tmp_path, run_pins):
+    _tdd(tmp_path)
+    run_pins.write_launch_env(str(tmp_path), 7, {"VERI_MODEL_AUTHOR": "haiku"})
+
+    assert run_pins.launch_env(7, str(tmp_path)) == {"VERI_MODEL_AUTHOR": "haiku"}
+
+
 @pytest.mark.parametrize("older_mode", [None, 0o644], ids=["created", "rewritten_from_0644"])
 def test_6021_write_launch_env_leaves_the_file_at_mode_0600(tmp_path, run_pins, older_mode):
     record = _tdd(tmp_path) / "issue-7-launch-env"
