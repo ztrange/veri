@@ -2,3 +2,6 @@
 - test-only | Duplicated Code: Extract Function — the `bin_dir` creation, `mkdir` and `plant` of `gh` and `git` in the new case in `test_queued_merge_process.py` repeat the same setup in the earlier cases of that file (for example the 2372 red-CI case and the 2871 cases)
 - test-only | Duplicated Code: Extract Function — the `add`, `commit -m initial`, `push origin main` run in the new case repeats the one in `queued_merge_on_a_non_tdd_branch`
 - test-only | Large Module: Extract Class — `test_queued_merge_process.py` is over 400 lines; the cloud-root case and its git shim could move to their own file
+### Outside a cloud-root session `queued-merge.sh` adds no `safe.directory`: `queued_merge.main` adds the run worktree to `safe.directory` only when `pinned_scripts.cloud_root()` holds, pinned by a case ⟦added⟧ ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the `recording` wrapper in the new #6069 case in `test_queued_merge.py` (def, inner def, conditional append, return `answer(...)`, return `fake_processes(...)`) has the same shape as the `recording` wrapper in the case that records `wait-ci.sh`'s `cwd`; one helper taking the matched text and the value to record would serve both
+- test-only | Large Module: Extract Class — `test_queued_merge.py` is far over 400 lines; its cases could be split into files by behaviour
