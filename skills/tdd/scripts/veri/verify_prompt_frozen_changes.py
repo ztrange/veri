@@ -1,4 +1,5 @@
 """build-verify-prompt.sh's diff of the earlier frozen cases the uncommitted tree changes."""
+import ast
 import collections
 import difflib
 import re
@@ -23,8 +24,22 @@ def _frozen(name, case, digest):
     return None
 
 
+def _setup(text):
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return ""
+    nodes = [node for node in tree.body if isinstance(node, ast.Assign)]
+    nodes += [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+              and (node.name.startswith("setup") or any("fixture" in ast.unparse(d) for d in node.decorator_list))]
+    lines = text.splitlines()
+    return "\n".join("\n".join(lines[min(d.lineno for d in [node, *getattr(node, "decorator_list", [])]) - 1:
+                                      node.end_lineno]) for node in nodes)
+
+
 def _used(text, body):
-    return case_identity.helpers_in(text, body + "(".join(["", *re.findall(r"\w+", body), ""]))
+    helpers = case_identity.helpers_in(text, body + "(".join(["", *re.findall(r"\w+", body), ""]))
+    return helpers + "\n" + _setup(text)
 
 
 def _diff(old, new, name):
