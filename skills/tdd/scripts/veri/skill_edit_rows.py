@@ -222,6 +222,12 @@ def duplicated_rewords(issue_rows, path, unit):
     return [(own, holders[text]) for own, text in rewords if text in holders and (own, text) not in held]
 
 
+def _without_section(lines, unit):
+    start = lines.index(SECTION_PREFIX + unit)
+    end = next((n for n in range(start + 1, len(lines)) if lines[n].startswith(SECTION_PREFIX)), len(lines))
+    return lines[:start] + lines[end:]
+
+
 def apply(issue, unit):
     path = requirements.list_path(unit)
     moved = not claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
@@ -247,7 +253,10 @@ def apply(issue, unit):
         row = reworded.get(row_id(line), line)
         lines[number] = None if row_text(row) == DROPPED else row
     lines[last + 1:last + 1] = new
-    _write(path, [line for line in lines if line is not None])
+    lines = [line for line in lines if line is not None]
+    if len(list(_section_table_lines(lines, unit))) == len(TABLE_HEAD):
+        lines = _without_section(lines, unit)
+    _write(path, lines)
     return moved
 
 
