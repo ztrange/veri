@@ -188,3 +188,4 @@ applied | ea4e6a142e75594d7dcadb4ae641645654cce9aa | Data Clumps: Introduce Para
 taken | Long Function: Extract Function — `_check_earlier` is far over 30 lines; move the per-case judgement in its loop into its own function
 not-done | transform-rejected | Long Function: Extract Function — `_check_earlier` is far over 30 lines; move the per-case judgement in its loop into its own function
 taken | Long Function: Extract Function — split `_check_earlier` in `skills/tdd/scripts/veri/tests_frozen.py` into collecting the latest records, judging each case and writing the outcome
+not-done | transform-rejected | Long Function: Extract Function — split `_check_earlier` in `skills/tdd/scripts/veri/tests_frozen.py` into collecting the latest records, judging each case and writing the outcome
