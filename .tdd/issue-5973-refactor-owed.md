@@ -24,3 +24,4 @@ not-done | out-of-bounds | Data Clumps: Introduce Parameter Object — `rows`, `
 - Magic Literal: Replace Magic Literal — `"<next>"` is written out three times in `_numbered` in `skills/tdd/scripts/veri/skill_edit_rows.py`; name it as a constant beside `REWORD` and `DROPPED`
 - test-only | Magic Literal: Replace Magic Literal — the table head `"| ID | Requirement | Why |\n|---|---|---|\n"` is written out in many cases of `skills/tdd/scripts/tests/py/unit/test_requirements_preflight.py`; name it as one module constant
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_requirements_preflight.py` is longer than 400 lines; move the requirement-row cases into their own test module
+taken | Long Function: Extract Function — move `apply`'s edit of an already listed unit's section (from `have = listed_ids(path, unit)` through `_write(path, lines)`) into its own function in `skills/tdd/scripts/veri/skill_edit_rows.py`
