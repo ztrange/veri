@@ -8,6 +8,7 @@ import time
 
 import event
 import git
+import owed_ops
 import queued_merge_common as common
 import stack_tag
 import tunables
@@ -47,6 +48,7 @@ def _tag(worktree, message, pull, pr):
         return False
     common.network_git(worktree, "fetch", "--tags", "origin")
     tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split() + stack_tag.undrained_tags(common.repo(pr))
+    tags += owed_ops.kept_tags(worktree)
     name = stack_tag.next_tag(sorted(tags, reverse=True, key=stack_tag.version_key))
     if name is None:
         common.say("no vN.M tag to bump from; no tag cut")

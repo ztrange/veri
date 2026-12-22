@@ -159,10 +159,23 @@ def _label(issue):
     github.gh_issue_add_label(issue, LABEL)
 
 
+def _owed_tags_file(start=None):
+    return run_dir.main_file(run_dir.main_tree_from_files(start), "owed-tags")
+
+
+def kept_tags(start):
+    """The names of the tags kept owed in the main working tree above <start>."""
+    try:
+        with open(_owed_tags_file(start)) as handle:
+            return [line.split()[1] for line in handle]
+    except FileNotFoundError:
+        return []
+
+
 def _keep_owed_tag(issue, operation):
     kind, _, tag = operation.partition(" ")
     if kind == "tag":
-        path = run_dir.main_file(run_dir.main_tree_from_files(), "owed-tags")
+        path = _owed_tags_file()
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a") as handle:
             handle.write("%s %s\n" % (issue, tag))
