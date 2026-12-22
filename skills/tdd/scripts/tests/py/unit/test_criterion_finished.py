@@ -279,3 +279,14 @@ def test_cli_two_steps_serving_criterion_1_exit_3_until_both_are_ticked_and_veri
         }.items()
     }
     assert answers == {"half": (3, "", ""), "pending": (3, "", ""), "both": (0, "", "")}
+
+
+def test_main_refuses_any_argument_after_k_without_reading_stdin_6027(
+    monkeypatch, capsys, criterion_finished
+):
+    ledger = "- [x] a ⟦criterion 1⟧\n".encode()
+    for argv in (["1", ".tdd/issue-5989.md"], ["1", ""]):
+        stdin = fake_stdin(monkeypatch, ledger)
+        code = criterion_finished.main(argv)
+        assert (argv, code, capsys.readouterr()) == (argv, 2, ("", USAGE))
+        assert stdin.buffer.read() == ledger
