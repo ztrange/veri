@@ -87,7 +87,12 @@ def _before_merge(pid, repo, pr, worktree, branch, before, head):
             return ("git diff --name-only origin/main...HEAD failed (exit %d): %s; not merged" % (
                 changed.returncode, changed.stderr.strip()), 2)
         paths = changed.stdout.split()
-    for path in paths:
+    return _closes_refusal(repo, pr, paths)
+
+
+def _closes_refusal(repo, pr, ledgers):
+    """None when the PR body closes every ledger's issue, (message, code) to refuse."""
+    for path in ledgers:
         number = re.match(r"issue-(\d+)\.md", os.path.basename(path))
         if not number:
             continue
