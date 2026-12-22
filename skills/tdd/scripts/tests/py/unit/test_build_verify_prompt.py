@@ -2519,3 +2519,34 @@ def test_green_prompt_carries_the_diff_of_a_helper_and_a_fixture_an_earlier_froz
     section = out.partition("### Earlier frozen cases this step changed")[2]
     expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]", "-    factor = 10", "+    factor = 0")
     assert (code, [text for text in expected if text not in section]) == (0, [])
+
+
+def test_green_prompt_carries_the_diff_of_a_conftest_fixture_an_earlier_frozen_case_uses_when_only_conftest_changes_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite, conftest = "tests/test_suite.py", "tests/conftest.py"
+    earlier, current = "step one adds a case", "step two reshapes its fixture"
+    fixture = "import pytest\n\n\n@pytest.fixture\ndef rows_5980():\n    return [1, 2, 3]\n"
+    frozen = "def test_pinned_5980(rows_5980):\n    assert len(rows_5980) > 0\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    (tmp_path / conftest).write_text(fixture)
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / conftest).write_text(fixture.replace("return [1, 2, 3]", "return [1]"))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("### Earlier frozen cases this step changed")[2]
+    expected = ("test_pinned_5980", "-    return [1, 2, 3]", "+    return [1]")
+    assert (code, [text for text in expected if text not in section]) == (0, [])

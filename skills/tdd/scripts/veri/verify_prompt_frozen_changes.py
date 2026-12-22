@@ -1,5 +1,6 @@
 """build-verify-prompt.sh's diff of the earlier frozen cases the uncommitted tree changes."""
 import difflib
+import os
 import re
 
 import case_history
@@ -18,7 +19,7 @@ def _frozen(name, case, digest):
         text = case_history.text_at(rev, name, quiet=True)
         body = dict(case_reader.cut_cases(text)).get(case)
         if body is not None and frozen_record.body_digest(body) == digest:
-            return body, text
+            return rev, body, text
     return None
 
 
@@ -53,9 +54,12 @@ def section(step, phase):
             frozen = _frozen(name, case, digest) if now else None
             if frozen is None:
                 continue
-            old_body, old_text = frozen
+            rev, old_body, old_text = frozen
             body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
             diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
+            conftest = os.path.join(os.path.dirname(name), "conftest.py")
+            diff += _diff(_used(case_history.text_at(rev, conftest, quiet=True), old_body),
+                          _used(case_identity._tree_text(conftest), body), conftest)
             if not diff:
                 continue
             shown.append("%s\t%s\t%s" % (name, case, digest))
