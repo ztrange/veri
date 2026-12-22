@@ -281,6 +281,14 @@ def test_a_repository_with_no_version_tag_to_bump_from_exits_2_saying_so_nothing
         2, True, [], ("merge-lock.sh", "release")), err
 
 
+def test_a_no_version_tag_refusal_starts_with_the_stack_tag_prefix(monkeypatch, run_cli, stack_tag):
+    World(monkeypatch, commits=["feat: a (#7)"], titles={"7": "Seven"}, tags=["release-1"])
+
+    code, out, err = run_cli(stack_tag, [PR])
+
+    assert (code, err.startswith("stack-tag: the repository has no vN.M tag")) == (2, True), err
+
+
 # "refactor" is a commit type stack_tag classifies, not a label, so unlike stack_land's list it is not refused here.
 NAMED = re.compile(r"ztrange|mario|ferreira|github\.com/\w|#[0-9]+|[\"'/](main|master)\b|[\"']stack[\"']"
                    r"|ready-for-agent|refactor-owed|author-read|[\"'](priority|bug|legacy)[\"']|gates",
