@@ -270,6 +270,11 @@ def apply(issue, unit):
         if kept:
             _write_list(path, unit, kept)
         return moved
+    _edit_section(path, unit, rows)
+    return moved
+
+
+def _edit_section(path, unit, rows):
     have = listed_ids(path, unit)
     rows = _numbered(rows, _file_ids(path) | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
@@ -287,7 +292,6 @@ def apply(issue, unit):
     if len(list(_section_table_lines(lines, unit))) == len(TABLE_HEAD):
         lines = _without_section(lines, unit)
     _write(path, lines)
-    return moved
 
 
 def foreign_rows(rows, path, unit):
