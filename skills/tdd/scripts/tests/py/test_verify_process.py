@@ -862,7 +862,7 @@ def git_without_root_read_override(tmp_path, monkeypatch):
     bin_dir.mkdir()
     caps = "-dac_override,-dac_read_search"
     (bin_dir / "git").write_text('#!/bin/sh\nexec setpriv --bounding-set=%s -- %s "$@"\n'
-                                 % (caps, shutil.which("git")))
+                                 % (caps, os.path.realpath(shutil.which("git"))))
     (bin_dir / "git").chmod(0o755)
     monkeypatch.setenv("PATH", "%s%s%s" % (bin_dir, os.pathsep, os.environ["PATH"]))
 
