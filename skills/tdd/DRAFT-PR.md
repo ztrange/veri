@@ -415,7 +415,10 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    Exit **0** (findings recorded) and exit **3** (`FINDING: none`, the record written empty) go on.
    A finding naming no `<file>::<case>`, or a case its file does not define, is skipped and named on
    stderr; the others are still recorded. A case named by several space-joined words, a describe/it path such as `A b`, is accepted when exactly one live title of its file ends that name, a parameter suffix such as `[1]` stripped, and refused when none or two do. Exit **2** (nothing recorded: no `FINDING:` line, or every
-   finding refused) is a system failure: **bail** with cause `no-verdict` (`Read` `<base directory>/BAIL.md`).
+   finding refused) relaunches the `develop-test-quality` leaf once, through the supervisor and prompted by
+   `build-develop-prompt.sh test-quality` as before (the reset above first, when the leaf left a changed tree or a commit), spending `VERI_NO_VERDICT_RETRIES`, and records its new report with
+   `$S/test-quality.sh record <n>`; only an exit 2 with that budget spent is a system failure: **bail** with cause
+   `no-verdict` (`Read` `<base directory>/BAIL.md`).
    **Test-quality fixes.** Then, each time the run enters this step and the record holds findings
    (`record` exited 0 on this entry, or an earlier entry's record is non-empty), the run fixes the
    `weak-assertion` and `implementation-coupled` ones itself, each in a step of its own. A
