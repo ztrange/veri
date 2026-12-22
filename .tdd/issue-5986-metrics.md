@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 5986
 
-Wall time for the issue: 6784 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 487 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 21 of 21 planned.
+Steps done: 24 of 24 planned.
 Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $32.41 over 274 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $26.16 over 440 turns, in 17 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 60889 tokens, largest 135724 tokens
 Conductor context: first turn 60889 tokens, largest 93083 tokens
@@ -17,7 +17,14 @@ Conductor context: first turn 60889 tokens, largest 99879 tokens
 Conductor context: first turn 60889 tokens, largest 103859 tokens
 Conductor context: first turn 60889 tokens, largest 162901 tokens
 Conductor context: first turn 60889 tokens, largest 96885 tokens
-Conductor context: first turn 61096 tokens, largest 309430 tokens
+Conductor context: first turn 61096 tokens, largest 319128 tokens
+Conductor context: first turn 61096 tokens, largest 142253 tokens
+Conductor context: first turn 61096 tokens, largest 137488 tokens
+Conductor context: first turn 61096 tokens, largest 105766 tokens
+Conductor context: first turn 61096 tokens, largest 109239 tokens
+Conductor context: first turn 61096 tokens, largest 96871 tokens
+Conductor context: first turn 61096 tokens, largest 102285 tokens
+Conductor context: first turn 61096 tokens, largest 155011 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -252,51 +259,140 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 226 | $0.04 | 93886 |
 | 227 | $0.04 | 95523 |
 | 228 | $0.04 | 96885 |
-| 229 | $1.70 | 61096 |
-| 230 | $0.19 | 64456 |
-| 231 | $0.24 | 69074 |
-| 232 | $0.73 | 89998 |
-| 233 | $0.39 | 98391 |
-| 234 | $0.31 | 103931 |
-| 235 | $0.24 | 106748 |
-| 236 | $0.47 | 117195 |
-| 237 | $0.48 | 127176 |
-| 238 | $0.37 | 133036 |
-| 239 | $0.45 | 141500 |
-| 240 | $0.63 | 155444 |
-| 241 | $0.50 | 164280 |
-| 242 | $0.50 | 172625 |
-| 243 | $0.36 | 175977 |
-| 244 | $0.50 | 183868 |
-| 245 | $0.53 | 192302 |
-| 246 | $0.34 | 194151 |
-| 247 | $0.40 | 197741 |
-| 248 | $0.38 | 200373 |
-| 249 | $0.51 | 207306 |
-| 250 | $0.44 | 211558 |
-| 251 | $0.51 | 218057 |
-| 252 | $0.43 | 221341 |
-| 253 | $0.68 | 233101 |
-| 254 | $0.40 | 234676 |
-| 255 | $0.71 | 246544 |
-| 256 | $0.46 | 249609 |
-| 257 | $0.45 | 252075 |
-| 258 | $0.48 | 255621 |
-| 259 | $0.43 | 257039 |
-| 260 | $0.48 | 260124 |
-| 261 | $0.55 | 265362 |
-| 262 | $0.44 | 266698 |
-| 263 | $0.48 | 269366 |
-| 264 | $0.50 | 272490 |
-| 265 | $0.52 | 276207 |
-| 266 | $0.50 | 278958 |
-| 267 | $0.51 | 282080 |
-| 268 | $0.51 | 284823 |
-| 269 | $0.51 | 287618 |
-| 270 | $0.56 | 292006 |
-| 271 | $0.67 | 299683 |
-| 272 | $0.53 | 302498 |
-| 273 | $0.66 | 309430 |
+| 229 | $1.31 | 61096 |
+| 230 | $-0.20 | 64456 |
+| 231 | $-0.16 | 69074 |
+| 232 | $0.34 | 89998 |
+| 233 | $0.00 | 98391 |
+| 234 | $-0.08 | 103931 |
+| 235 | $-0.15 | 106748 |
+| 236 | $0.08 | 117195 |
+| 237 | $0.08 | 127176 |
+| 238 | $-0.02 | 133036 |
+| 239 | $0.06 | 141500 |
+| 240 | $0.24 | 155444 |
+| 241 | $0.10 | 164280 |
+| 242 | $0.11 | 172625 |
+| 243 | $-0.03 | 175977 |
+| 244 | $0.11 | 183868 |
+| 245 | $0.13 | 192302 |
+| 246 | $-0.04 | 194151 |
+| 247 | $0.00 | 197741 |
+| 248 | $-0.01 | 200373 |
+| 249 | $0.11 | 207306 |
+| 250 | $0.05 | 211558 |
+| 251 | $0.12 | 218057 |
+| 252 | $0.04 | 221341 |
+| 253 | $0.29 | 233101 |
+| 254 | $0.00 | 234676 |
+| 255 | $0.32 | 246544 |
+| 256 | $0.07 | 249609 |
+| 257 | $0.06 | 252075 |
+| 258 | $0.09 | 255621 |
+| 259 | $0.03 | 257039 |
+| 260 | $0.09 | 260124 |
+| 261 | $0.16 | 265362 |
+| 262 | $0.04 | 266698 |
+| 263 | $0.09 | 269366 |
+| 264 | $0.11 | 272490 |
+| 265 | $0.13 | 276207 |
+| 266 | $0.10 | 278958 |
+| 267 | $0.12 | 282080 |
+| 268 | $0.12 | 284823 |
+| 269 | $0.11 | 287618 |
+| 270 | $0.18 | 292006 |
+| 271 | $0.27 | 299683 |
+| 272 | $0.14 | 302498 |
+| 273 | $0.27 | 309430 |
+| 274 | $0.24 | 314780 |
+| 275 | $0.14 | 316992 |
+| 276 | $0.15 | 318934 |
+| 277 | $0.09 | 319128 |
+| 278 | $1.39 | 61096 |
+| 279 | $-0.13 | 64133 |
+| 280 | $-0.10 | 67967 |
+| 281 | $0.01 | 75569 |
+| 282 | $-0.16 | 76669 |
+| 283 | $-0.03 | 82256 |
+| 284 | $0.04 | 89743 |
+| 285 | $0.31 | 106031 |
+| 286 | $0.24 | 119200 |
+| 287 | $0.05 | 125403 |
+| 288 | $0.09 | 132343 |
+| 289 | $-0.06 | 134321 |
+| 290 | $0.02 | 138432 |
+| 291 | $-0.03 | 141018 |
+| 292 | $-0.06 | 142253 |
+| 293 | $-0.14 | 61096 |
+| 294 | $-0.04 | 64133 |
+| 295 | $0.01 | 69041 |
+| 296 | $0.24 | 81306 |
+| 297 | $0.18 | 90857 |
+| 298 | $0.07 | 96235 |
+| 299 | $0.10 | 102380 |
+| 300 | $0.15 | 109817 |
+| 301 | $0.26 | 120546 |
+| 302 | $0.18 | 128021 |
+| 303 | $0.01 | 129735 |
+| 304 | $0.00 | 130848 |
+| 305 | $0.06 | 133806 |
+| 306 | $0.04 | 136207 |
+| 307 | $0.01 | 137488 |
+| 308 | $-0.11 | 61096 |
+| 309 | $-0.03 | 64109 |
+| 310 | $0.03 | 68788 |
+| 311 | $0.49 | 88368 |
+| 312 | $0.18 | 97064 |
+| 313 | $-0.01 | 98547 |
+| 314 | $0.07 | 103033 |
+| 315 | $0.01 | 104809 |
+| 316 | $-0.02 | 105766 |
+| 317 | $1.43 | 61096 |
+| 318 | $-0.09 | 64115 |
+| 319 | $-0.07 | 67913 |
+| 320 | $0.21 | 80474 |
+| 321 | $0.04 | 86820 |
+| 322 | $-0.13 | 87380 |
+| 323 | $-0.03 | 91144 |
+| 324 | $0.05 | 97191 |
+| 325 | $0.13 | 105766 |
+| 326 | $-0.09 | 106548 |
+| 327 | $-0.09 | 107256 |
+| 328 | $-0.08 | 108260 |
+| 329 | $-0.09 | 109239 |
+| 330 | $-0.09 | 61096 |
+| 331 | $0.00 | 64095 |
+| 332 | $-0.03 | 65804 |
+| 333 | $0.48 | 84579 |
+| 334 | $0.06 | 88332 |
+| 335 | $-0.01 | 89578 |
+| 336 | $0.12 | 94922 |
+| 337 | $-0.02 | 95705 |
+| 338 | $0.00 | 96871 |
+| 339 | $-0.10 | 61096 |
+| 340 | $-0.01 | 64195 |
+| 341 | $0.06 | 69492 |
+| 342 | $0.43 | 86768 |
+| 343 | $-0.03 | 87801 |
+| 344 | $-0.06 | 88164 |
+| 345 | $0.18 | 96155 |
+| 346 | $0.10 | 101084 |
+| 347 | $-0.01 | 102285 |
+| 348 | $0.09 | 61096 |
+| 349 | $0.18 | 64111 |
+| 350 | $0.15 | 65766 |
+| 351 | $0.66 | 84343 |
+| 352 | $0.18 | 85988 |
+| 353 | $0.18 | 87686 |
+| 354 | $0.27 | 92441 |
+| 355 | $1.13 | 125577 |
+| 356 | $0.67 | 141537 |
+| 357 | $0.25 | 142735 |
+| 358 | $0.25 | 144021 |
+| 359 | $0.24 | 144943 |
+| 360 | $0.35 | 149352 |
+| 361 | $0.27 | 150834 |
+| 362 | $0.35 | 155011 |
 
 #### Conductor comments, by family
 
@@ -304,7 +400,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | --- | ---: | ---: | ---: |
 | ✅ Step done | 0 | 0 | $0.00 |
 | ✅ Done | 0 | 0 | $0.00 |
-| 🔴 Red | 1 | 8 | $0.00 |
+| 🔴 Red | 1 | 1057 | $0.08 |
 | 🟢 Green | 0 | 0 | $0.00 |
 | 🛠️ Refactor | 0 | 0 | $0.00 |
 | 🔎 verify-green | 0 | 0 | $0.00 |
@@ -315,19 +411,20 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | ▶️ Resuming | 0 | 0 | $0.00 |
 | ⛔ Bailed | 0 | 0 | $0.00 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 2 | 440 | $0.01 |
+| Total | 2 | 1489 | $0.09 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 233 | 25.50 |
+| between | 315 | 21.80 |
 | preflight | 4 | 0.10 |
 | plan | 20 | 1.02 |
-| untimed | 1 | 0.00 |
+| untimed | 78 | 0.00 |
 | push | 3 | 0.12 |
-| refactor-loop | 11 | 4.50 |
-| structural | 2 | 1.18 |
+| refactor-loop | 11 | 0.96 |
+| structural | 8 | 2.10 |
+| verify-branch | 1 | 0.05 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-5, claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -335,37 +432,37 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 5 | 4 | 1 | 0 | 99 | 69 | 16 | 24 | 9224 | 287381 | 194404 | 0.61 |
-| diff | 10 | 5 | 0 | 0 | 724 | 116 | 59 | 114 | 14954 | 899453 | 148600 | 0.61 |
-| red | 30 | 11 | 0 | 0 | 1621 | 511 | 200 | 370 | 71547 | 3518325 | 598025 | 2.68 |
-| green | 25 | 9 | 2 | 0 | 2182 | 516 | 191 | 350 | 67898 | 3922381 | 584962 | 2.83 |
-| refactor | 13 | 4 | 0 | 0 | 471 | 189 | 59 | 96 | 26552 | 935983 | 343231 | 1.22 |
+| plan | 8 | 6 | 2 | 0 | 226 | 172 | 38 | 50 | 24147 | 860004 | 405975 | 1.34 |
+| diff | 12 | 6 | 0 | 0 | 910 | 150 | 72 | 136 | 19711 | 1135474 | 200876 | 0.81 |
+| red | 34 | 13 | 0 | 0 | 1963 | 636 | 239 | 438 | 89458 | 4425400 | 739098 | 3.30 |
+| green | 29 | 11 | 2 | 0 | 2480 | 591 | 221 | 404 | 77879 | 4581088 | 702514 | 3.29 |
+| refactor | 15 | 4 | 0 | 0 | 514 | 227 | 71 | 114 | 31973 | 1150602 | 427321 | 1.50 |
 | pin | 6 | 6 | 0 | 0 | 61 | 26 | 13 | 24 | 3339 | 121791 | 58579 | 0.19 |
 | test-quality | 1 | 0 | 0 | 0 | 12 | 9 | 2 | 4 | 1026 | 19952 | 18334 | 0.06 |
-| branch | 3 | 1 | 2 | 0 | 1176 | 105 | 35 | 48 | 15642 | 707207 | 217297 | 0.77 |
+| branch | 5 | 1 | 4 | 0 | 2029 | 201 | 64 | 80 | 29872 | 1216401 | 407437 | 1.44 |
 | exhausted | 1 | 0 | 0 | 0 | 90 | 20 | 8 | 8 | 2417 | 71059 | 27560 | 0.20 |
-| cover | 12 | 0 | 0 | 0 | 859 | 216 | 79 | 154 | 30428 | 1386072 | 239122 | 1.04 |
-| structural | 12 | 0 | 0 | 0 | 468 | 185 | 80 | 142 | 25357 | 1378502 | 265015 | 1.05 |
-| predicate | 1 | 0 | 0 | 0 | 10 | 8 | 3 | 6 | 821 | 36353 | 9586 | 0.04 |
-| transform | 1 | 1 | 0 | 0 | 73 | 12 | 6 | 10 | 1615 | 73758 | 11511 | 0.05 |
+| cover | 13 | 0 | 0 | 0 | 891 | 233 | 85 | 166 | 32753 | 1498180 | 260251 | 1.13 |
+| structural | 13 | 0 | 0 | 0 | 577 | 216 | 89 | 160 | 29767 | 1614442 | 293951 | 1.19 |
+| predicate | 2 | 0 | 0 | 0 | 19 | 15 | 6 | 12 | 1703 | 68126 | 28688 | 0.10 |
+| transform | 2 | 2 | 0 | 0 | 157 | 26 | 13 | 20 | 3512 | 156595 | 28188 | 0.12 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| plan | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | green | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| branch | 4 | 0 | 0 | 0 | 4 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 24 | 20 | 4 | 0 | 2722 | 477 | 161 | 254 | 66695 | 2854623 | 786519 | 2.92 |
+| verifier | claude-sonnet-5-6 | 35 | 28 | 7 | 0 | 4246 | 793 | 257 | 386 | 111806 | 4689448 | 1338022 | 4.93 |
 | developer | claude-sonnet-5-5 | 26 | 0 | 0 | 0 | 1157 | 346 | 159 | 312 | 48310 | 2721251 | 457361 | 1.90 |
 | verifier | claude-sonnet-5-5 | 22 | 21 | 1 | 0 | 844 | 185 | 91 | 178 | 22807 | 1225423 | 251977 | 0.98 |
 | developer | claude-opus-5-5 | 2 | 0 | 0 | 0 | 79 | 52 | 18 | 32 | 7142 | 323637 | 46855 | 0.34 |
-| developer | claude-sonnet-5-6 | 45 | 0 | 0 | 0 | 2954 | 902 | 314 | 566 | 123449 | 6162224 | 1145954 | 5.02 |
+| developer | claude-sonnet-5-6 | 55 | 0 | 0 | 0 | 3513 | 1126 | 388 | 700 | 155075 | 7888296 | 1476997 | 6.33 |
 | developer | claude-opus-5-6 | 1 | 0 | 0 | 0 | 90 | 20 | 8 | 8 | 2417 | 71059 | 27560 | 0.20 |
 
 #### Revise-green, by model
@@ -379,18 +476,18 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| diff | 0 | 0.00 | 261 | 0.23 |
-| red | 0 | 0.00 | 111 | 0.33 |
-| green | 1267 | 1.70 | 0 | 0.00 |
-| refactor | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 447 | 0.43 |
+| red | 0 | 0.00 | 453 | 0.95 |
+| green | 1267 | 1.70 | 298 | 0.46 |
+| refactor | 0 | 0.00 | 43 | 0.29 |
 | pin | 0 | 0.00 | 44 | 0.13 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
 | exhausted | 0 | 0.00 | 0 | 0.00 |
-| cover | 0 | 0.00 | 0 | 0.00 |
-| structural | 0 | 0.00 | 0 | 0.00 |
-| predicate | 0 | 0.00 | 0 | 0.00 |
-| transform | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 32 | 0.09 |
+| structural | 0 | 0.00 | 109 | 0.14 |
+| predicate | 0 | 0.00 | 9 | 0.06 |
+| transform | 0 | 0.00 | 84 | 0.07 |
 
 #### By step
 
@@ -416,6 +513,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: `prune` deletes a `refs/veri/sessions/*` ref older than the limit when its commit is not already in the local clone ⟦branch-repair⟧ ⟦criterion 3⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 137 | 53 | 92 | 18625 | 992045 | 195308 | 0.77 | unknown | unknown | 1/5 | nothing-left |  |  | full |
 | fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧ | 12 | 3 | 0 | 0 | 0 | 0 | 277 | 94 | 166 | 38583 | 1801536 | 332525 | 1.40 | unknown | unknown | 2/5 | nothing-left |  |  | full |
 | `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧ | 18 | 3 | 0 | 0 | 0 | 0 | 317 | 115 | 206 | 45049 | 2013163 | 427921 | 1.72 | unknown | unknown | 4/5 | nothing-left |  |  | full |
+| In `skills/tdd/scripts/tests/py/test_session_record_process.py`, the four cases that compare origin's published session file with the local one (`test_a_stop_hook_appending_a_line_in_a_clone_with_a_reachable_origin_publishes_the_session_file_as_a_parentless_commit_under_refs_veri_sessions`, `test_a_second_appended_line_replaces_origins_session_ref_with_a_new_parentless_commit_holding_both_lines`, `test_in_a_cloud_session_the_appended_line_goes_to_origins_veri_sessions_branch_and_origin_gains_no_session_ref`, `test_a_stop_hook_appending_a_line_with_its_cwd_in_a_subdirectory_of_a_clone_with_an_origin_publishes_the_session_file_to_origin`) run the hook with a `HOME` that is not the directory holding the origin (for example `HOME=str(tmp_path / "home")`), so the account name the redaction derives from it no longer matches the owner in the line's `repo` and the cases hold both before and after the next step's change; every assertion and case name is unchanged; test-only, no production change ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 13 | 22 | 4757 | 236021 | 52276 | 0.20 | unknown | n/a | n/a | n/a |  |  | full |
+| fix what verify-branch rejected: UNPINNED: the published session file has local paths, host names and account names redacted, as the run record does ⟦branch-repair⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 123 | 41 | 68 | 17479 | 915650 | 185842 | 0.73 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| When the push of the session record gets no answer within `VERI_GIT_NETWORK_TIMEOUT` seconds, the push is ended at that limit: the line stays in the local session file, the hook writes exactly one line to stderr and exits 0 ⟦added⟧ ⟦criterion 1⟧ | 9 | 3 | 0 | 0 | 0 | 0 | 184 | 65 | 118 | 25348 | 1327409 | 242717 | 0.99 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -432,6 +532,8 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | fix what verify-branch rejected: UNPINNED: `prune` deletes a `refs/veri/sessions/*` ref older than the limit when its commit is not already in the local clone ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 84 | 0.20 |
 | fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 2/5 | nothing-left | PASS | 0 | 122 | 0.30 |
 | `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧ | 1 | 4/5 | nothing-left | PASS | 0 | 124 | 0.24 |
+| fix what verify-branch rejected: UNPINNED: the published session file has local paths, host names and account names redacted, as the run record does ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 20 | 0.14 |
+| When the push of the session record gets no answer within `VERI_GIT_NETWORK_TIMEOUT` seconds, the push is ended at that limit: the line stays in the local session file, the hook writes exactly one line to stderr and exits 0 ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.15 |
 
 #### Structural pass
 
@@ -450,36 +552,38 @@ Stopped: nothing-structural
 | fix what verify-branch rejected: UNPINNED: `prune` deletes a `refs/veri/sessions/*` ref older than the limit when its commit is not already in the local clone ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: a line appended with the hook's `cwd` in a subdirectory of a clone with an `origin` is published ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 2 | 0 | nothing-left 1 |
 | `event.origin_slug` still names the `(owner, repo)` of the `origin` remote for a linked worktree of a bare repository, as it did before this branch (it reads None there since the subdirectory lookup was added), so a line appended there keeps its `repo` and is published ⟦added⟧ ⟦criterion 3⟧ | 1 | 4 | 0 | nothing-left 1 |
-| issue | 10 | ? | ? | nothing-left 9, nothing-structural 1 |
+| fix what verify-branch rejected: UNPINNED: the published session file has local paths, host names and account names redacted, as the run record does ⟦branch-repair⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| When the push of the session record gets no answer within `VERI_GIT_NETWORK_TIMEOUT` seconds, the push is ended at that limit: the line stays in the local session file, the hook writes exactly one line to stderr and exits 0 ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 12 | ? | ? | nothing-left 11, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 46 | 46 | 48 | 51 | 51 | 0 | 43 | 48 | 0 | 40 | 42 | 0 | 41 | 43 | 0 | 41 | 44 | 0 | 43 | 44 | 0 | 40 | 39 | 39 | 42 | 46 | 50 | 50 | 43 | 51 | 46 | 52 | 44 | 39 | 40 | 42 | 41 | 49 | 40 | 43 | 0 | 39 | 41 | 43 | 0 | 43 | 51 | 50 | 0 | 46 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 10 | 4 | 10 | 10 | 10 | 12 | 11 | 11 | 0 | 7 | 9 | 9 | 11 | 9 | 10 | 11 | 9 | 10 | 10 | 9 | 0 | 9 | 10 | 11 | 10 | 0 | 9 | 7 | 10 | 9 | 0 | 12 | 9 | 9 | 10 | 8 | 0 | 9 | 9 | 24 | 31 | 19 | 21 | 23 | 29 | 23 | 4 | 6 | 25 | 39 | 26 | 12 | 29 | 13 | 40 | 22 | 37 | 35 | 9 | 66 | 7 | 6 | 10 | 8 | 9 | 9 | 9 | 9 | 10 | 7 | 22 | 9 | 9 | 111 | 24 | 23 | 0 | 25 | 26 | 26 | 29 | 29 | 28 | 4 | 22 | 22 | 23 | 21 | 19 | 23 | 24 | 10 | 11 | 27 | 23 | 53 | 21 | 23 | 35 | 23 | 20 | 20 | 29 | 20 | 21 | 22 | 21 | 22 | 22 | 22 | 23 | 22 | 21 |
-| target | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 4 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 46 | 46 | 48 | 51 | 51 | 0 | 43 | 48 | 0 | 40 | 42 | 0 | 41 | 43 | 0 | 41 | 44 | 0 | 43 | 44 | 0 | 40 | 39 | 39 | 42 | 46 | 50 | 50 | 43 | 51 | 46 | 52 | 44 | 39 | 40 | 42 | 41 | 49 | 40 | 43 | 0 | 39 | 41 | 43 | 0 | 43 | 51 | 50 | 0 | 46 | 40 | 39 | 44 | 48 | 0 | 54 | 54 | 0 | 56 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 10 | 4 | 10 | 10 | 10 | 12 | 11 | 11 | 0 | 7 | 9 | 9 | 11 | 9 | 10 | 11 | 9 | 10 | 10 | 9 | 0 | 9 | 10 | 11 | 10 | 0 | 9 | 7 | 10 | 9 | 0 | 12 | 9 | 9 | 10 | 8 | 0 | 9 | 9 | 24 | 31 | 19 | 21 | 23 | 29 | 23 | 4 | 6 | 25 | 39 | 26 | 12 | 29 | 13 | 40 | 22 | 37 | 35 | 9 | 66 | 7 | 6 | 10 | 8 | 9 | 9 | 9 | 9 | 10 | 7 | 22 | 9 | 9 | 111 | 24 | 23 | 0 | 25 | 26 | 26 | 29 | 29 | 28 | 4 | 22 | 22 | 23 | 21 | 19 | 23 | 24 | 10 | 11 | 27 | 23 | 53 | 21 | 23 | 35 | 23 | 20 | 20 | 29 | 20 | 21 | 22 | 21 | 22 | 22 | 22 | 23 | 22 | 21 | 9 | 47 | 9 | 9 | 10 | 10 | 0 | 11 | 11 | 54 | 12 | 12 | 58 | 10 | 9 | 10 | 10 |
+| target | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 4 | 3 | 3 | 3 | 3 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 10 | 10 | 0 | 0 | 0 | 0 | 2173 |
-| baseline | 10 | 10 | 0 | 0 | 0 | 0 | 519 |
+| preflight | 16 | 16 | 0 | 0 | 0 | 0 | 3759 |
+| baseline | 17 | 17 | 0 | 0 | 0 | 0 | 1043 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 130 |
-| push | 45 | 45 | 0 | 0 | 0 | 0 | 73 |
+| push | 60 | 60 | 0 | 0 | 0 | 0 | 95 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 15 | 2 | 0 | 2 | 11 | 0 | 19 |
-| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 2266 |
+| rebase | 26 | 5 | 0 | 3 | 18 | 0 | 46 |
+| refactor-loop | 11 | 11 | 0 | 0 | 0 | 0 | 2409 |
 | ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | ci-wait | 2 | 1 | 1 | 0 | 0 | 0 | 658 |
-| structural | 1 | 1 | 0 | 0 | 0 | 0 | 160 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 448 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 980 | 1810 | 355224 | 34031615 | 3205424 | 43.77 (estimate) |
+| total | 1346 | 2314 | 525330 | 54002029 | 4842435 | 40.84 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -500,6 +604,6 @@ Green rejects by check: 2 1, unnamed 1
 | verifier | claude-sonnet-5-5 | 28 | 329598 | 155662 | 56 |
 | developer | claude-sonnet-5-5 | 30 | 321057 | 143688 | 60 |
 | developer | claude-opus-5-5 | 2 | 32505 | 0 | 4 |
-| verifier | claude-sonnet-5-6 | 18 | 190188 | 112421 | 36 |
-| developer | claude-sonnet-5-6 | 40 | 347223 | 257907 | 80 |
+| verifier | claude-sonnet-5-6 | 29 | 358091 | 171938 | 58 |
+| developer | claude-sonnet-5-6 | 50 | 471598 | 290972 | 100 |
 | developer | claude-opus-5-6 | 2 | 24333 | 6145 | 4 |
