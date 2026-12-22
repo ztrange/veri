@@ -44,6 +44,10 @@ def boundary(monkeypatch, cloud_setup, fake_processes):
     return install
 
 
+def without_veri_venv_export(text):
+    return "".join(line for line in text.splitlines(keepends=True) if not line.startswith("export VERI_VENV="))
+
+
 def probe(name):
     return ["/fake/" + name, "-c", "import platform; print(platform.python_version())"]
 
@@ -62,7 +66,7 @@ def test_in_a_cloud_session_it_installs_with_the_first_interpreter_at_or_above_t
 
     assert (code, err) == (0, "")
     assert ["python3.13", "-m", "venv", str(venv)] in [args for args, env in processes.calls]
-    assert env_file.read_text() == 'export FOO=1\nexport PATH="' + str(venv) + '/bin:$PATH"\n'
+    assert without_veri_venv_export(env_file.read_text()) == 'export FOO=1\nexport PATH="' + str(venv) + '/bin:$PATH"\n'
 
 
 def test_called_again_with_the_same_venv_lock_it_runs_no_install_and_leaves_one_path_line(
@@ -80,7 +84,7 @@ def test_called_again_with_the_same_venv_lock_it_runs_no_install_and_leaves_one_
     assert (code, err) == (0, "")
     assert len(processes.calls) == first
     assert [args[0] for args, env in processes.calls].count("make") == 1
-    assert env_file.read_text() == 'export PATH="' + str(venv) + '/bin:$PATH"\n'
+    assert without_veri_venv_export(env_file.read_text()) == 'export PATH="' + str(venv) + '/bin:$PATH"\n'
 
 
 def test_with_no_interpreter_at_or_above_the_floor_and_no_uv_it_exits_2_naming_each_interpreter_tried_and_its_version(
