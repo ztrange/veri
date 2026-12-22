@@ -40,8 +40,10 @@ def unseen_ticks(ledger):
 
 
 def untick_ledgers():
+    changed = git.out("diff", "--name-only", "HEAD", "--", ".tdd").splitlines()
+    changed += git.out("ls-files", "--others", "--", ".tdd").splitlines()
     for ledger in sorted(Path(".tdd").glob("issue-*.md")):
-        if re.fullmatch(r"issue-\d+\.md", ledger.name):
+        if re.fullmatch(r"issue-\d+\.md", ledger.name) and ledger.as_posix() in changed:
             before = ledger.read_bytes()
             after = unseen_ticks(ledger).encode("utf-8")
             if after != before:
