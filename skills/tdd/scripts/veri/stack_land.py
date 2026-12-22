@@ -214,7 +214,7 @@ def _record_merged(stack, closed):
                       % (run_pr.number, " ".join("#%s" % issue for issue in issues)), file=sys.stderr)
                 continue
             for issue in issues:
-                event.record_merged(".", issue, url, "", "")
+                event.record_merged(".", issue, url)
     except Exception as failed:
         said = getattr(failed, "detail", "") or str(failed) or type(failed).__name__
         print("stack-land.sh: the merged events were not recorded: %s" % " ".join(said.split())[:300], file=sys.stderr)

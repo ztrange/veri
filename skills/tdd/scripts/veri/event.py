@@ -258,7 +258,7 @@ def main(argv):
     context[b"issue"] = context[b"issue"] or tunables.read_bytes("VERI_STATE_LABEL_ISSUE")
     if os.fsdecode(argv[0]) == "merged":
         fields = dict(os.fsdecode(a).partition("=")[::2] for a in argv[1:])
-        return record_merged("", os.fsdecode(context[b"issue"]), fields["pr"], "", "")
+        return record_merged("", os.fsdecode(context[b"issue"]), fields["pr"])
     return append_at(RunPlace("", context), argv[0], argv[1:])
 
 

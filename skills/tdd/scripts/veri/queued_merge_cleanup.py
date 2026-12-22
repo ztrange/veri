@@ -115,7 +115,8 @@ def _tag_and_record(failed, worktree, branch, message, pull, pr):
             failed.append("tag")
     issue = re.match(r"tdd/(\d+)-", branch)
     if issue:
-        event.record_merged(worktree, issue.group(1), pr, name or "", message if name else "")
+        event.record_merged(worktree, issue.group(1), pr,
+                            event.Release(name or "", message if name else ""))
 
 
 def cleanup(pid, pr, pull, worktree, branch, message):
