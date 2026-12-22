@@ -77,6 +77,14 @@ OFFLINE_ENV = PATH="$$git_bin:$$PATH" MAKEFLAGS= OFFLINE_REAL_GIT="$$real_git" G
 	GIT_CONFIG_KEY_3=maintenance.auto GIT_CONFIG_VALUE_3=false \
 	HTTP_PROXY=$(OFFLINE_PROXY) HTTPS_PROXY=$(OFFLINE_PROXY) NO_PROXY=127.0.0.1,localhost \
 	LC_ALL=C
+OFFLINE_SAFE := count=4; i=0; \
+	while [ "$$i" -lt "$$((GIT_CONFIG_COUNT))" ]; do \
+	  eval "key=\$$GIT_CONFIG_KEY_$$i value=\$$GIT_CONFIG_VALUE_$$i"; \
+	  if [ "$$key" = safe.directory ]; then \
+	    set -- "$$@" "GIT_CONFIG_KEY_$$count=$$key" "GIT_CONFIG_VALUE_$$count=$$value"; count=$$((count + 1)); \
+	  fi; \
+	  i=$$((i + 1)); \
+	done
 
 VENV_LIB := skills/tdd/scripts/lib/venv-python.sh
 VENV_DIR := $$(bash -c '. $(VENV_LIB) && venv_dir')
@@ -127,11 +135,12 @@ test unit:
 	fail=0; git_bin="$$(mktemp -d)"; \
 	trap 'rm -rf "$$git_bin"' EXIT; \
 	$(OFFLINE_GIT); \
+	$(OFFLINE_SAFE); \
 	skills/tdd/scripts/prose-owed.sh . || fail=1; \
 	if [ -n "$(PY_TESTS)" ]; then \
 	  py_bin="$(VENV_PY)" || exit 2; \
 	  printf '== pytest\n'; \
-	  PYTHONPYCACHEPREFIX="$$pycache" COLUMNS=200 $(OFFLINE_ENV) "$$py_bin" skills/tdd/scripts/tests/leg/pytest_leg.py $(if $(TESTS_NAMED),--subset) $(if $(PY_CAP),--cap=$(PY_CAP)) --timeout="$${VERI_PYTEST_TIMEOUT:-30}" $(PY_SELECT) $(PY_TESTS) < /dev/null || { leg=$$?; [ $$leg -ne 2 ] || exit 2; fail=1; }; \
+	  PYTHONPYCACHEPREFIX="$$pycache" COLUMNS=200 $(OFFLINE_ENV) env "$$@" GIT_CONFIG_COUNT="$$count" "$$py_bin" skills/tdd/scripts/tests/leg/pytest_leg.py $(if $(TESTS_NAMED),--subset) $(if $(PY_CAP),--cap=$(PY_CAP)) --timeout="$${VERI_PYTEST_TIMEOUT:-30}" $(PY_SELECT) $(PY_TESTS) < /dev/null || { leg=$$?; [ $$leg -ne 2 ] || exit 2; fail=1; }; \
 	fi; \
 	echo "----"; \
 	if [ $$fail -eq 0 ]; then echo "all suites green"; else echo "SUITES FAILED"; exit 1; fi
