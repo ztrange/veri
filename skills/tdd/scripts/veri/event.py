@@ -11,6 +11,7 @@ import time
 import entry
 import event_table
 import journal_files
+import run_mirror
 import tunables
 from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
 from run_mirror import add_state_label, branch_name, replace_run_record, run_record_interval, state_labels  # noqa: F401
@@ -171,10 +172,10 @@ def append_at(place, event, fields=(), ts=None):
     METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
     if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
         write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
-        replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
+        run_mirror.replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
     elif journal and args[0] == b"run-alive":
-        replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
-    state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
+        run_mirror.replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
+    run_mirror.state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0
 
 

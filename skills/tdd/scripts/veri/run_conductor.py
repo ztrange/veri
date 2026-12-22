@@ -42,6 +42,7 @@ import launch_floor
 import leaf_timeout
 import run_end as run_end
 import run_leaf
+import run_mirror
 import tunables
 from conductor_relay import relay as relay
 from context_limits import context_limits
@@ -502,7 +503,7 @@ def handle_verdict(issue, result):
         if event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
                       "bail", ["cause=needs-user"]) != 0:
             return 2
-        event.state_labels(b"bail", issue)
+        run_mirror.state_labels(b"bail", issue)
         paragraphs = [p for p in result.split("\n\n") if p.strip()]
         quoted = "\n".join("> " + line for line in (paragraphs[-1] if paragraphs else "").strip().splitlines())
         try:
@@ -516,7 +517,7 @@ def handle_verdict(issue, result):
 def conduct(text, issue, env, claim=None, title=""):
     prepare_environment(env)
     binary = tunables.claude_bin()
-    event.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
+    run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
     collectors = Collectors([], [], [], [])
     result = None
     terminated = []

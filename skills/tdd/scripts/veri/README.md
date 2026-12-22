@@ -327,7 +327,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `journal_schema`: what JOURNAL.md's table documents per event kind (keys, and their formats with `formats`/`context_formats`), and the literal kinds and fields writer calls pass, found with `ast`.
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
 - `pinned-scripts.sh`: the directory of a run's pinned scripts.
-- `run_mirror`: what a run mirrors off the machine: origin's run record (`replace_run_record`, with `branch_name` and `run_record_interval`) and the issue's state labels (`state_labels`, `add_state_label`); `event` imports them back.
+- `run_mirror`: what a run mirrors off the machine: origin's run record (`replace_run_record`, with `branch_name` and `run_record_interval`) and the issue's state labels (`state_labels`, `add_state_label`); callers import them from here, and `event` still imports them back.
 - `run_records`: a run's records (its journal lines, skill pin and timeout pin) carried on origin's `refs/veri/runs/<n>`, a commit on no branch.
 - `run_ref`: the ref a run's records travel on, `refs/veri/runs/<n>`, and reading a file from it; imports only `git`, so `metrics` reads the carried events without importing `run_records`.
 - `run_pins`: a run's per-issue pin files (skip-verify list, conductor model, launch environment, baseline full-tier mode) and the `.tdd/.gitignore` seed, written and read in one place.
@@ -346,7 +346,11 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `context(environ)`: the run's context fields (issue, step, …) read from an environment.
 - `stage(name, body, directory="", run_context=None, journal_only_on_main=False)`: runs `body()` (it returns an exit code) as stage `name`, a `stage-start` line before it and a `stage-end` line (`status`, whole `secs`) after it on every exit, a raise being status 2 and raised on, and a code outside 0 to 3 status 2 (the code returned unchanged); a line whose write exits the process (a short journal write) is dropped, never the body's code; returns the body's code whatever the writes did (`run_context` defaults to `context(os.environ)`, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset); a directory with no `.tdd/` runs the body unmarked; with `journal_only_on_main` (the merge-time stages ci-wait, release, rebase, merge) and the directory a main working tree (`.git` a directory), both lines go to the issue's journal alone, never to that tree's `.tdd/events.jsonl` (#4866).
 - `line(args, context, ts, awake)`, `awake_reading()`, `toplevel()`: the JSON line (bytes); the uptime reading (bytes, or an int exit code on a failed clock); the repo top (`""` outside one).
-- `state_labels`: `run_mirror`'s, imported back.
+
+## run_mirror
+- `replace_run_record(top, issue, ts, event=b"")`: replaces origin's run record on a `tdd/<issue>-<slug>` branch, at most once per `run_record_interval()` seconds bar a `bail` or a `done`.
+- `state_labels(event, issue)`: mirrors a `bail`, `stop`, `resume` or `start` onto the issue's labels; no issue, no call.
+- `branch_name(top)`, `run_record_interval()`, `add_state_label(issue, label)`: the branch read from HEAD, the replacement interval, and a state label added only when the repository has it.
 
 ## journal_files
 - `common_dir`: the git common directory of a clone or linked worktree, read from its `.git` without a process; OSError when unreadable.
