@@ -65,15 +65,17 @@ def grader_reply(prompt_path):
 
 def contradictions(unit, rows):
     """`<new-row-id> contradicts held row <held-row-id>` for each contradiction the grader names between the unit's
-    held rows the issue does not reword and the issue's rows that are neither <reword>-marked nor held with the
-    same text."""
+    held rows the issue neither rewords nor drops and the issue's rows that are not <reword>-marked, dropped or
+    held with the same text."""
     path = requirements.list_path(unit)
     held = skill_edit_rows.listed_texts(path, unit)
     reword = skill_edit_rows.REWORD
-    reworded = {skill_edit_rows.row_id(r)[:-len(reword)] for r in rows if skill_edit_rows.row_id(r).endswith(reword)}
+    dropped = skill_edit_rows.DROPPED
+    replaced = {skill_edit_rows.row_id(r).removesuffix(reword) for r in rows
+                if skill_edit_rows.row_id(r).endswith(reword) or skill_edit_rows.row_text(r) == dropped}
     added = [r for r in rows if not skill_edit_rows.row_id(r).endswith(reword)
-             and held.get(skill_edit_rows.row_id(r)) != requirements.split_cells(r)[2]]
-    held = {k: v for k, v in held.items() if k not in reworded}
+             and skill_edit_rows.row_text(r) not in (dropped, held.get(skill_edit_rows.row_id(r)))]
+    held = {k: v for k, v in held.items() if k not in replaced}
     if not held or not added:
         return []
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
