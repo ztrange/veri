@@ -281,6 +281,10 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
                 or ((name, case) in helper_digests
                     and _helpers_stale(releg, name, case, helper_digests[(name, case)], text, "\n".join(nows), moved))):
             entry = "%s (%s)" % (case, owner)
+            if os.path.exists(record_path(step)) and _left_to_verify_green(name, case, digests, nows, text,
+                                                                          helper_digests):
+                write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
+                continue
             if nows and case_identity.changed_by_refactor(name, case):
                 entry += ": the record is stale against a verified refactor"
             changed.append(entry)
@@ -567,13 +571,26 @@ def _only_earlier_cases_changed(name, base, cases, helpers):
         outside_base, outside_text = outside_base.replace(before, "\0", 1), outside_text.replace(after, "\0", 1)
     if outside_base != outside_text:
         return False
-    return all(before == after or (
-        body_digest(before) in cases[case]
-        and tests_frozen_rerecord.assertions_kept(before, after)
-        and not ((name, case) in helpers
-                 and _helpers_stale({}, name, case, helpers[(name, case)], text, after, name))
-        and not _helper_modules_changed(after))
-        for (case, before), (_, after) in zip(befores, afters, strict=True))
+    return all(before == after or _keeps_assertions(name, case, cases[case], before, after, text, helpers)
+               for (case, before), (_, after) in zip(befores, afters, strict=True))
+
+
+def _keeps_assertions(name, case, digests, before, after, text, helpers):
+    """True when the body `before` is a frozen one, `after` keeps its assertion statements and no helper it calls
+    lost or changed one."""
+    return (body_digest(before) in digests
+            and tests_frozen_rerecord.assertions_kept(before, after)
+            and not ((name, case) in helpers
+                     and _helpers_stale({}, name, case, helpers[(name, case)], text, after, name))
+            and not _helper_modules_changed(after))
+
+
+def _left_to_verify_green(name, case, digests, nows, text, helpers):
+    """True when each body `nows` of `case` keeps the assertions of its frozen body at HEAD."""
+    befores = [body for c, body in _head_cases_all(name) if c == case]
+    return bool(nows) and len(befores) == len(nows) and all(
+        _keeps_assertions(name, case, digests, before, after, text, helpers)
+        for before, after in zip(befores, nows, strict=True))
 
 
 def _helper_modules_changed(body):

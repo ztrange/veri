@@ -1086,3 +1086,23 @@ def test_check_earlier_exits_0_printing_nothing_when_a_later_step_adds_a_quote_b
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (0, "")
+
+
+def test_check_earlier_exits_0_naming_on_stderr_an_earlier_frozen_case_that_keeps_its_assertions_once_the_step_has_its_own_record_059_4(
+        tmp_path, run_cli, tests_frozen, based, monkeypatch):
+    earlier, current = "step one adds a case", "step two adds another"
+    frozen = OLDER + "\n\ndef test_total_059_4():\n    items = [1, 2]\n    assert sum(items) == 3\n"
+    monkeypatch.setenv("VERI_ISSUE", "5980")
+    (tmp_path / SUITE).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    based.add("tests")
+    based.commit("step one")
+    ledger = tmp_path / ".tdd/issue-5980.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    (tmp_path / FIXTURE).write_text("def test_new_059_4():\n    assert False\n")
+    run_cli(tests_frozen, ["record", "--step", current, FIXTURE], cwd=tmp_path)
+    (tmp_path / SUITE).write_text(frozen.replace("[1, 2]", "[2, 1]"))
+
+    code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out, "test_total_059_4" in err) == (0, "", True), out + err
