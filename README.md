@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="veri" width="96">
+
 # veri
 
 A Claude Code skill suite that solves GitHub issues by strict **TDD/XP** discipline.
