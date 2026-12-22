@@ -357,6 +357,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 ## journal_files
 - `common_dir`: the git common directory of a clone or linked worktree, read from its `.git` without a process; OSError when unreadable.
 - `veri_home`: veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); `journal_files` is the only module that names it, so `session_cost` and `journal_path` both get it here.
+- `HOME_SETTING`: the name `veri_home` reads, for `run_pins` to record.
 - `journal_path`: issue `<issue>`'s shared journal, `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` from the clone's `origin` remote; `None` when the git config is unreadable, there is no `origin` or no issue.
 - `origin_slug`: `(owner, repo)` of the `origin` remote of the clone at or above the one given, read from its git config without a process; `None` when the config is unreadable or names none.
 - `journals`: `(path, events)` of every shared journal beside the main tree's, sorted by path; a torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`. `run_name`: the run a journal's path names, `#<n>`.
@@ -435,7 +436,7 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together. The hard-timeout pin is `leaf_timeout`'s.
 - `write_skip_verify(root, issue, listed)`, `skip_verify(issue, *roots, unreadable_raises=False)`: the VERI_SKIP_VERIFY list; an unreadable pin answers `None`, or raises its `OSError` with `unreadable_raises`; the read answers the stripped text of the first root holding the pin, `None` when none does.
 - `write_conductor_model(root, issue, model)`, `conductor_model(issue, *roots)`: the conductor's model, read the same way.
-- `write_launch_env(root, issue, environment)`, `launch_env(issue, root)`: the `VERI_*` environment a restart relaunches with (VERI_NEW_SKILL and credential-shaped names left out); the read is `{name: value}`, `None` when the run recorded none.
+- `write_launch_env(root, issue, environment)`, `launch_env(issue, root)`: the `VERI_*` settings veri reads that a restart relaunches with (VERI_NEW_SKILL and credential-shaped names left out); the read is `{name: value}`, `None` when the run recorded none.
 - `credential_shaped(name)`: whether `name` contains `TOKEN`, `KEY`, `SECRET` or `PASSWORD`.
 - `write_baseline_full_tier(root, issue, mode)`, `baseline_full_tier(issue, root)`: the baseline full-tier mode, `None` when unpinned.
 - `write_snapshot_digest(root, issue, digest)`, `snapshot_digest(issue, root)`, at the suffix `SNAPSHOT_DIGEST`: the digest of the launch's skill snapshot, as written; `None` when none was recorded, other `OSError`s raised.

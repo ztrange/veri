@@ -6,7 +6,7 @@ already read, so they never change. (The hard-timeout pin is owned by leaf_timeo
 
     issue-<n>-skip-verify         the VERI_SKIP_VERIFY list the run was launched with
     issue-<n>-conductor-model     the model the conductor was launched on
-    issue-<n>-launch-env          the VERI_* environment a restarted conductor is relaunched with
+    issue-<n>-launch-env          the VERI_* settings a restarted conductor is relaunched with
     issue-<n>-baseline-full-tier  the VERI_BASELINE_FULL_TIER mode the run was launched with
     issue-<n>-snapshot-digest     the digest of the skill snapshot the launch extracted (pinned_scripts.snapshot_digest)
     issue-<n>-branch-base         the run's branch base sha, in the main working tree, written by preflight at the cut
@@ -16,7 +16,9 @@ A new pin's suffix is a constant below and joins IGNORED, which derives the `.td
 import contextlib
 import os
 
+import journal_files
 import run_dir
+import tunables
 
 SKIP_VERIFY = "-skip-verify"
 CONDUCTOR_MODEL = "-conductor-model"
@@ -71,16 +73,22 @@ def conductor_model(issue, *roots):
     return _read(issue, CONDUCTOR_MODEL, roots, tolerant=True)
 
 
+RELAUNCH_SETTINGS = ("VERI_VENV", journal_files.HOME_SETTING, "VERI_POLL", "VERI_PUSH_BACKOFF", "VERI_PUSH_RETRIES",
+                     "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT")
+
+
 def credential_shaped(name):
     return any(word in name for word in ("TOKEN", "KEY", "SECRET", "PASSWORD"))
 
 
 def write_launch_env(root, issue, environment):
     """Record the launch environment: one `NAME=value` line per `VERI_*` name of `environment`
+    that is a tunable or in RELAUNCH_SETTINGS,
     except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name."""
     with open(run_dir.issue_file(root, issue, LAUNCH_ENV), "w") as record:
         record.write("".join("%s=%s\n" % kv for kv in sorted(environment.items())
-                             if kv[0].startswith("VERI_") and kv[0] != "VERI_NEW_SKILL"
+                             if kv[0].startswith("VERI_") and (kv[0] in tunables.TUNABLES or kv[0] in RELAUNCH_SETTINGS)
+                             and kv[0] != "VERI_NEW_SKILL"
                              and not credential_shaped(kv[0])))
 
 
