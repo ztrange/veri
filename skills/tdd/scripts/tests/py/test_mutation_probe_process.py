@@ -397,12 +397,14 @@ def test_issue_2900_before_state_probe_exits_1_for_a_test_stubbing_the_quote_and
 @pytest.mark.process("git, mutation-probe.sh applying an event.py mutant and a copied timed-test-run.sh in a scratch repo")
 @pytest.mark.tree_audit("copies the veri scripts and lib trees into a temporary repo")
 def test_issue_3383_probe_dropping_o_append_from_event_py_leaves_the_live_journal_append_only(tmp_path):
+    import importlib
     import json
     import shutil
 
     def git(*words):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
                               capture_output=True, text=True, timeout=20, check=True).stdout.strip()
+    appender = importlib.import_module("veri.event").append_once.__module__.rpartition(".")[2]
     scripts = tmp_path / "skills" / "tdd" / "scripts"
     scripts.mkdir(parents=True)
     shutil.copy(PROBE.parent / "timed-test-run.sh", scripts)
@@ -417,7 +419,7 @@ def test_issue_3383_probe_dropping_o_append_from_event_py_leaves_the_live_journa
     before = "".join(json.dumps({"ts": 1794156370 + n, "event": "step", "note": "x" * 200}) + "\n" for n in range(3))
     journal.write_text(before)
 
-    subprocess.run([str(PROBE), str(scripts / "veri" / "event.py"), "os.O_WRONLY | os.O_APPEND | os.O_CREAT", "os.O_WRONLY | os.O_CREAT",
+    subprocess.run([str(PROBE), str(scripts / "veri" / f"{appender}.py"), "os.O_WRONLY | os.O_APPEND | os.O_CREAT", "os.O_WRONLY | os.O_CREAT",
                     "--", str(scripts / "timed-test-run.sh"), "changed", "suite", "true"],
                    cwd=tmp_path, capture_output=True, text=True, timeout=60,
                    env={**os.environ, "VERI_MUTATION_RECORD": str(tmp_path.parent / (tmp_path.name + "-mutations.md"))})
