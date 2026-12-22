@@ -558,6 +558,11 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `.tdd/pinned-scripts/.snapshot-dir`, only when that path is a directory (not a symlink) named `veri-snapshot-*` whose
   `.veri-snapshot` marker names this worktree; any other recorded path that exists is left in place with one stderr line
   naming it, and the exit code is the worktree removal's own, except that a snapshot it fails to remove is exit 2 with one stderr line naming that snapshot, the worktree already gone.
+  **In a cloud-root session** (root with `CLAUDE_CODE_REMOTE=true`) every cut and every hand-back also lets uid 1000
+  and root commit in turn: it makes uid 1000 and group 1000 the **owner** of the worktree and everything in it; it gives
+  everything in the clone's shared `.git` (`git rev-parse --git-common-dir`) group 1000 and group write, and its
+  directories setgid, the owning user unchanged; and it sets `core.sharedRepository=group` in the clone's git config.
+  Outside such a session it changes none of these owners, modes or settings.
   **Where `stack-branch.sh` exits 0** (the repository's `CLAUDE.md` names a stack branch `<stack>`), a new run's branch
   is cut from **`origin/<stack>` as just fetched** in place of `origin/<default>`. When origin has no such branch, it is
   first pushed there at the default branch's tip as just fetched, **never forced**: a refused or unanswered push is
