@@ -186,3 +186,4 @@ applied | 3df474f9d706041d79ef3a010de9b36fca799b19 | Long Parameter List: Introd
 taken | Data Clumps: Introduce Parameter Object — `name`, `case`, `text` and `helpers` travel together through `_helpers_stale`, `_keeps_assertions` and `_left_to_verify_green`
 applied | ea4e6a142e75594d7dcadb4ae641645654cce9aa | Data Clumps: Introduce Parameter Object — `name`, `case`, `text` and `helpers` travel together through `_helpers_stale`, `_keeps_assertions` and `_left_to_verify_green`	chore: record the structural pass's taken candidate (#5980)
 taken | Long Function: Extract Function — `_check_earlier` is far over 30 lines; move the per-case judgement in its loop into its own function
+not-done | transform-rejected | Long Function: Extract Function — `_check_earlier` is far over 30 lines; move the per-case judgement in its loop into its own function
