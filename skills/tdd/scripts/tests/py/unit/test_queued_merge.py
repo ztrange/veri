@@ -1050,6 +1050,25 @@ def test_6040_queued_merge_that_can_cut_no_tag_still_emits_one_merged_with_the_p
     assert (code, merged) == (2, [("6040", PR, "", "")])
 
 
+def test_6040_queued_merge_whose_pr_never_reads_merged_over_the_settle_window_writes_no_merged_event(
+        fake_processes, run_cli, tmp_path):
+    BRANCH = "tdd/6040-not-landed"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    events = worktree / ".tdd" / "events.jsonl"
+
+    def renamed(answer):
+        return fake_processes(lambda line, **kwargs: answer(line.replace(BRANCH, "feature"), **kwargs))
+
+    scenario(renamed, merged=json.dumps({"state": "open", "merged": False}))
+
+    code, _, _ = run_cli(queued_merge, [PR, str(worktree), BRANCH, "the capability"],
+                         env={"VERI_MERGE_SETTLE_READS": "3", "VERI_MERGE_SETTLE_SLEEP": "0"})
+
+    rows = [json.loads(r) for r in events.read_text().splitlines()] if events.exists() else []
+    assert (code, [r for r in rows if r.get("event") == "merged"]) == (1, [])
+
+
 @pytest.mark.parametrize("merged, deleted", [
     (json.dumps({"merged": True, "merge_commit_sha": "fedcba9"}), True),
     (json.dumps({"state": "open", "merged": False}), False),
