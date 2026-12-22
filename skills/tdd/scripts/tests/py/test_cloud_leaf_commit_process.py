@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 import pytest
+from repo_builder import new_repo
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "issue-worktree.sh"
 
@@ -29,7 +30,7 @@ def test_uid_1000_commits_an_edit_in_the_worktree_a_cloud_root_session_cut_issue
     env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    new_repo(repo)
     (repo / "file").write_text("base\n")
     for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
         subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
@@ -54,7 +55,7 @@ def test_outside_a_cloud_root_session_a_cut_and_a_hand_back_change_no_owner_mode
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid",
                CLAUDE_CODE_REMOTE="false" if os.geteuid() == 0 else "true")
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    new_repo(repo)
     (repo / "file").write_text("base\n")
     for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
         subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
@@ -91,7 +92,7 @@ def test_uid_1000_commits_again_after_root_commits_in_the_worktree_a_cloud_root_
     env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    new_repo(repo)
     (repo / "file").write_text("base\n")
     for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
         subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
@@ -131,7 +132,7 @@ def test_uid_1000_commits_an_edit_in_a_root_owned_worktree_a_cloud_root_session_
     env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    new_repo(repo)
     (repo / "file").write_text("base\n")
     for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
         subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
@@ -158,7 +159,7 @@ def test_uid_1000_commits_after_root_makes_the_first_commit_in_the_worktree_a_cl
     env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], cwd=scratch, env=env, check=True)
+    new_repo(repo)
     (repo / "file").write_text("base\n")
     for argv in (["add", "file"], ["commit", "-q", "-m", "base"]):
         subprocess.run(["git", "-C", str(repo), *argv], cwd=repo, env=env, check=True)
