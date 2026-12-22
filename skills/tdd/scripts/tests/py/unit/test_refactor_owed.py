@@ -812,3 +812,13 @@ def test_clear_drops_the_coupling_row_keeps_every_other_row_and_refuses_another_
              refactor_owed.main(["clear", str(owed), "budget-spent"]),
              refactor_owed.main(["clear", str(tmp_path / "missing.md"), "coupling"])]
     assert (codes, owed.read_text()) == ([0, 2, 0], "### step A\n- inline x\nnot-done | budget-spent | inline x\n")
+
+
+def test_render_prints_no_line_for_a_taken_row_and_the_candidate_only_as_its_step_bullet_6009(
+        capsys, tmp_path, refactor_owed):
+    owed = tmp_path / "owed.md"
+    owed.write_text("### S1\n- extract venv_path_advice\ntaken | extract venv_path_advice\n")
+
+    code = refactor_owed.main(["render", str(owed)])
+
+    assert (code, capsys.readouterr().out) == (0, "## Refactor owed\n\n### S1\n- extract venv_path_advice\n")
