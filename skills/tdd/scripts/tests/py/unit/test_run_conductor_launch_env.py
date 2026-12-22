@@ -6,6 +6,7 @@ def fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(run_conductor.event, "toplevel", lambda: str(tmp_path))
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda event, issue: None)
+    monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda event, issue: None)
     monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "")
     monkeypatch.setattr(run_conductor, "prompt", lambda base, issue, commit: b"prompt")
     monkeypatch.setattr(run_conductor, "sweep_dead_runs", lambda run_state: None)
@@ -20,6 +21,7 @@ def test_3402_a_launch_with_veri_step_growth_18_leaves_a_record_under_dot_tdd_ho
     for module, name, fake in (
             (importlib.import_module("event"), "toplevel", lambda: str(tmp_path)),
             (importlib.import_module("event"), "state_labels", lambda event, issue: None),
+            (importlib.import_module("run_mirror"), "state_labels", lambda event, issue: None),
             (importlib.import_module("github"), "gh_issue_view", lambda issue, field: "")):
         monkeypatch.setattr(module, name, fake)
     fake_processes.answers({}, default=(0, "", ""))

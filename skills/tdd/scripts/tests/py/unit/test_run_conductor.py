@@ -335,6 +335,7 @@ def test_conduct_exits_2_and_sets_no_state_label_when_a_launch_ends_with_no_verd
     monkeypatch.setattr(run_conductor.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
     monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: labels.append(args))
+    monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: labels.append(args))
 
     code = run_conductor.conduct("", "7", {})
 
@@ -353,6 +354,7 @@ def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(tmp_path
                             "git for-each-ref": (0, "tdd/7-x\n", "")})
     monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: None)
+    monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: None)
     monkeypatch.setattr(run_conductor, "launch_and_relay", lambda *args: 0)
     monkeypatch.setattr(run_conductor, "record_conductor_usage", lambda *args: None)
     before = {sig: signal.signal(sig, handler) for sig, handler in marks.items()}

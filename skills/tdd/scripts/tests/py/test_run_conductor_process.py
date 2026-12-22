@@ -6049,6 +6049,7 @@ def test_cli_a_trusted_parked_comment_posted_since_the_last_resume_with_no_done_
     gh_calls = conductor_over_a_thread(monkeypatch, tmp_path, {"1": [parked]})
     labelled = []
     monkeypatch.setattr(run_conductor.event, "add_state_label", lambda issue, label: labelled.append((issue, label)))
+    monkeypatch.setattr(importlib.import_module("run_mirror"), "add_state_label", lambda issue, label: labelled.append((issue, label)))
 
     code, _, stderr = run_cli(run_conductor, ["4242"], cwd=tmp_path)
 

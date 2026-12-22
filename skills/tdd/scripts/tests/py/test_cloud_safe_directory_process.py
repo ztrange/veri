@@ -44,6 +44,7 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
     monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
     monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda *args: "")
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: None)
+    monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: None)
 
     def git(env, directory, *args):
         return subprocess.run(["git", "-C", str(directory), *args], capture_output=True, text=True,
