@@ -30,6 +30,7 @@ USAGE = (
     "       suite-red-resume.sh pre-existing <pre-rebase-sha> <test-file>..."
 )
 SEPARATOR = " — "
+SKILL_EDIT_MARK = "⟦skill-edit⟧"
 GRADE_SUITES = {"test_prd_015_prose_signed.py", "test_prd_016_short_names.py"}
 ROWS_SUITES = {"test_scripts_md_rows.py": "skills/tdd/SCRIPTS.md"}
 
@@ -63,7 +64,7 @@ def suites(text):
 
 
 def skill_edit_step(unit, reds):
-    return f"fix the full-suite failure by editing `{unit}`: " + "; ".join(reds) + " ⟦skill-edit⟧"
+    return f"fix the full-suite failure by editing `{unit}`: " + "; ".join(reds) + " " + SKILL_EDIT_MARK
 
 
 def reads_file(suite, path):
@@ -127,7 +128,7 @@ def names_unit(red, unit):
 def pending_coverage(unchecked, candidates):
     pending = []
     for line in unchecked:
-        if not has_kind(line, "⟦skill-edit⟧"):
+        if not has_kind(line, SKILL_EDIT_MARK):
             break
         pending.append(line)
     def covered_by(lines):
@@ -135,7 +136,7 @@ def pending_coverage(unchecked, candidates):
 
     if covered_by(pending):
         return 0
-    every = [line for line in unchecked if has_kind(line, "⟦skill-edit⟧")]
+    every = [line for line in unchecked if has_kind(line, SKILL_EDIT_MARK)]
     if covered_by(every):
         named = [line for line in every if any(names_unit(line, unit) for unit in candidates)]
         complain("a non-skill-edit step separates the pending skill-edit steps " + "; ".join(named)
@@ -154,7 +155,7 @@ def insert(ledger, branch_file):
     if any("fix the full-suite failure by editing" in line
            for line, tick in zip(steps, ticks, strict=True) if tick != " "):
         return 1
-    done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, "⟦skill-edit⟧")]
+    done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, SKILL_EDIT_MARK)]
     reds, candidates, pinned, ambiguous = candidate_units(text, done)
     if ambiguous:
         complain("the red suites " + "; ".join(suites(text)) + " read a file that several ticked skill-edit steps "
