@@ -19,14 +19,15 @@ USAGE = ("refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds
 
 
 STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE = CLASSES
+BULLET = "- "
 TEST_ONLY_PREFIX = "test-only | "
 OUT_OF_SCOPE_PREFIX = "out-of-scope | "
 OUT_OF_BOUNDS = "out-of-bounds"
 OUT_OF_BOUNDS_PREFIX = "out-of-bounds | "
 IN_STEP = "in-step"
 KNOWN_CLASSES = (*CLASSES, "in-step", "out-of-bounds", "none")
-TEST_ONLY_MARK = "- " + TEST_ONLY_PREFIX
-OUT_OF_SCOPE_MARK = "- " + OUT_OF_SCOPE_PREFIX
+TEST_ONLY_MARK = BULLET + TEST_ONLY_PREFIX
+OUT_OF_SCOPE_MARK = BULLET + OUT_OF_SCOPE_PREFIX
 APPLIED_MARK = "applied | "
 NOT_DONE_MARK = "not-done | "
 TAKEN_MARK = "taken | "
@@ -48,7 +49,7 @@ def joined(lines):
 
 
 def bullets(transforms):
-    return joined(f"- {t}" for t in transforms)
+    return joined(f"{BULLET}{t}" for t in transforms)
 
 
 def write(file, text):
@@ -157,12 +158,12 @@ def render(file):
         if line.startswith((NOT_DONE_MARK, TAKEN_MARK)):
             continue
         if line.startswith(APPLIED_MARK) or (
-                line.startswith("- ") and (line[2:] in done or line[2:] in skipped_transforms)):
+                line.startswith(BULLET) and (line[len(BULLET):] in done or line[len(BULLET):] in skipped_transforms)):
             continue
         if line.startswith(OUT_OF_SCOPE_MARK):
             text = line[len(OUT_OF_SCOPE_MARK):]
             if text not in done and text not in skipped_transforms:
-                kept.append("- " + text)
+                kept.append(BULLET + text)
             continue
         if line.startswith(TEST_ONLY_MARK):
             test_only.append(line[len(TEST_ONLY_MARK):])
@@ -194,11 +195,11 @@ def structural_lines(file):
     lines = owed_lines(file)
     done = applied_records(lines)
     handled = done.keys() | {t for _, _, t in not_done_records(lines)}
-    counts = Counter(line[2:].removeprefix(OUT_OF_SCOPE_PREFIX) for line in lines
-                     if line.startswith("- ") and not line.startswith(TEST_ONLY_MARK)
-                     and not line.startswith("- " + OUT_OF_BOUNDS_PREFIX)
-                     and line[2:] not in handled
-                     and line[2:].removeprefix(OUT_OF_SCOPE_PREFIX) not in handled)
+    counts = Counter(line[len(BULLET):].removeprefix(OUT_OF_SCOPE_PREFIX) for line in lines
+                     if line.startswith(BULLET) and not line.startswith(TEST_ONLY_MARK)
+                     and not line.startswith(BULLET + OUT_OF_BOUNDS_PREFIX)
+                     and line[len(BULLET):] not in handled
+                     and line[len(BULLET):].removeprefix(OUT_OF_SCOPE_PREFIX) not in handled)
     listed = "\n".join(t for t, _ in counts.most_common()).rstrip("\n")
     return (0, listed.split("\n")) if listed else (3, [])
 
