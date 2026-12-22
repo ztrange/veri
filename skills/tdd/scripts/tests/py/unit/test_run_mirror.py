@@ -126,7 +126,7 @@ def test_state_labels_without_an_issue_calls_nothing(labels):
 
 def test_state_labels_names_an_unanswered_call_and_returns(monkeypatch, capsys, labels):
     def unanswered(issue, label):
-        raise github.NoAnswer
+        raise github.NoAnswer("502")
 
     monkeypatch.setattr(github, "gh_issue_remove_label", unanswered)
 
