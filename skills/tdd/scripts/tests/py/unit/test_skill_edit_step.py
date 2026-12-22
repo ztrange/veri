@@ -1440,7 +1440,6 @@ def test_a_change_step_on_a_unit_already_graded_pass_grades_the_authors_edit_tho
     original = BULLET_UNIT
     edited = "The widget is painted a deep blue.\n"
     skill_edit_step = skill_edit(unit=original, stubbed=False).step
-    skill_edit_guard = skill_edit_step.skill_edit_guard
     leaf = importlib.import_module("veri.leaf")
     grade_prose = skill_edit_step.grade_prose
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
@@ -1459,13 +1458,17 @@ def test_a_change_step_on_a_unit_already_graded_pass_grades_the_authors_edit_tho
         return subprocess.CompletedProcess([name], 0, b"", None)
 
     def run(line, **kw):
+        cmd = fake.argvs[-1]
+        if cmd[:2] == ["git", "ls-files"]:
+            return 0, "".join(p.name + "\n" for p in sorted(tmp_path.iterdir())
+                              if p.name not in (".tdd", "skills")), ""
+        if cmd[:2] == ["git", "diff"]:
+            return 0, "", ""
         return 0, "abc1234\n", ""
 
     monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
-    monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
-        p.name for p in tmp_path.iterdir() if p.name not in (".tdd", "skills")) if a[0] == "ls-files" else [])
     monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
-    fake_processes.answers({"": run})
+    fake = fake_processes.answers({"": run})
     monkeypatch.setattr(leaf, "launch", launch)
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
