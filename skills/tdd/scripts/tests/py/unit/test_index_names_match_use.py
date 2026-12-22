@@ -22,7 +22,6 @@ USED_ONLY_BY_TESTS = {
     "tests_frozen.check": "typed form of the `check` subcommand; the shim's main and the suite drive it",
     "tests_frozen.record": "typed form of the `record` subcommand; the shim's main and the suite drive it",
     "tunables.TABLE": "the table the tunable audits read; code reads it through get and resolve",
-    "tunables.TUNABLES": "the table the tunable audits read; code reads it through get and resolve",
     "tunables.Tunable": "the table's entry type, built by the table and read by the tunable audits",
 }
 MOST_ALLOWANCES = 9

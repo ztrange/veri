@@ -60,6 +60,15 @@ def test_6021_write_launch_env_records_no_credential_shaped_name(tmp_path, run_p
     assert ({"VERI_OAUTH_TOKEN", "VERI_SOME_API_KEY"} & set(recorded), recorded.get("VERI_REPLAN_BUDGET")) == (set(), "3")
 
 
+def test_6021_write_launch_env_records_exactly_the_names_veri_reads(tmp_path, run_pins):
+    _tdd(tmp_path)
+    read = ["VERI_REFACTOR_BUDGET", "VERI_VENV", "VERI_HOME", "VERI_POLL", "VERI_PUSH_BACKOFF", "VERI_PUSH_RETRIES",
+            "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT"]
+    run_pins.write_launch_env(str(tmp_path), 7, dict.fromkeys([*read, "VERI_NOBODY_READS"], "1"))
+
+    assert sorted(run_pins.launch_env(7, str(tmp_path))) == sorted(read)
+
+
 def test_launch_env_answers_the_recorded_pairs_skipping_lines_without_an_equals_and_none_when_unpinned(tmp_path, run_pins):
     assert run_pins.launch_env(7, str(tmp_path)) is None
     (_tdd(tmp_path) / "issue-7-launch-env").write_text("VERI_STEP_GROWTH=18\nVERI_STRAY_LINE\nVERI_X=a=b\nVERI_E=\n")
