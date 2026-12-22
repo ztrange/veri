@@ -1,6 +1,7 @@
 """run-leaf.sh's logic, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
+import dataclasses
 import json
 import os
 import pwd
@@ -174,34 +175,69 @@ def as_cloud_uid(argv, env, environ):
     return command
 
 
-def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
-                own_dir=None, euid=None):
+@dataclasses.dataclass(frozen=True)
+class LeafCommand:
+    """What the leaf's argv is made of."""
+
+    binary: str
+    model: str = ""
+    extra: tuple = ()
+    toplevel: str = None
+    own_dir: str = None
+
+
+@dataclasses.dataclass(frozen=True)
+class LeafHost:
+    """What the leaf's environment and user are made of."""
+
+    git_path: str
+    shell: str
+    seconds: str
+    coerce_marker: str = ""
+    euid: int = None
+
+
+def launch_spec(environ, *args, **kwargs):
+    """`launch_spec(environ, command, host)`, a LeafCommand and a LeafHost (`_grouped_launch_spec`), or the ten
+    separate inputs after `environ` (`_separate_launch_spec`)."""
+    if args and isinstance(args[0], LeafCommand):
+        return _grouped_launch_spec(environ, *args, **kwargs)
+    return _separate_launch_spec(environ, *args, **kwargs)
+
+
+def _separate_launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
+                          own_dir=None, euid=None):
+    return _grouped_launch_spec(environ, LeafCommand(binary, model, extra, toplevel, own_dir),
+                                LeafHost(git_path, shell, seconds, coerce_marker, euid))
+
+
+def _grouped_launch_spec(environ, command, host):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
 
     `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes (`leaf_passes`), stripped
     of the conductor's session variables, with the leaf's private git config, bytecode, caching, background-task,
-    shell and Bash-tool timeout settings and the guard first on PATH; the shim's locale marker, when `coerce_marker`
-    (its value, read by the caller) is "1", is removed together with PYTHONCOERCECLOCALE. `toplevel`
-    is the leaf's working tree's top level (None: outside one), above which no
-    `CLAUDE.md` is loaded; `own_dir`, when given, is a directory whose project memory files are not
-    loaded either (the grader's). `seconds` is the hard cap as text: raises ValueError when it is not a whole number;
+    shell and Bash-tool timeout settings and the guard first on PATH; the shim's locale marker, when
+    `host.coerce_marker` (its value, read by the caller) is "1", is removed together with PYTHONCOERCECLOCALE.
+    `command.toplevel` is the leaf's working tree's top level (None: outside one), above which no `CLAUDE.md` is
+    loaded; `command.own_dir`, when given, is a directory whose project memory files are not loaded either (the
+    grader's). `host.seconds` is the hard cap as text: raises ValueError when it is not a whole number;
     UnmergeableSettings for a caller's `--settings` that is not a JSON object (`callers_settings`)."""
     env = leaf_environment(environ)
-    env["GIT_CONFIG_GLOBAL"] = git_path
+    env["GIT_CONFIG_GLOBAL"] = host.git_path
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["FORCE_PROMPT_CACHING_5M"] = "1"
     env["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] = "1"
-    env["SHELL"] = env["CLAUDE_CODE_SHELL"] = shell
-    cap_ms = str(int(seconds) * 1000)
+    env["SHELL"] = env["CLAUDE_CODE_SHELL"] = host.shell
+    cap_ms = str(int(host.seconds) * 1000)
     env.setdefault("BASH_DEFAULT_TIMEOUT_MS", cap_ms)
     env.setdefault("BASH_MAX_TIMEOUT_MS", cap_ms)
     env["PATH"] = GUARD + os.pathsep + env.get("PATH", "")
-    if coerce_marker == "1":
+    if host.coerce_marker == "1":
         env.pop("VERI_SHIM_SET_COERCE", None)
         env.pop("PYTHONCOERCECLOCALE", None)
-    own = [] if own_dir is None else claude_mds(own_dir)
-    argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
-    if pinned_scripts.is_cloud_root(euid, environ):
+    own = [] if command.own_dir is None else claude_mds(command.own_dir)
+    argv = leaf_argv(command.binary, command.model, command.extra, own + above_top_level(command.toplevel))
+    if pinned_scripts.is_cloud_root(host.euid, environ):
         argv = as_cloud_uid(argv, env, environ)
     return argv, env
 
