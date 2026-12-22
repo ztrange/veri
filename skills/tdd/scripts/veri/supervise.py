@@ -467,6 +467,9 @@ def preserve_killed_attempt(name, attempt, env):
               f" (issue {issue} step {step} {name} attempt {attempt})", file=sys.stderr)
 
 
+OWNER_EXIT_WAIT = 30.0
+
+
 def still_alive_owner(ownerfile, root=""):
     """(pid, name) of the leaf <ownerfile> names while it is alive: its pid answers `kill 0` under the start time on
     line 2, when there is one, and `<root>/.tdd/<name>.exit` does not exist; None otherwise."""
@@ -827,6 +830,10 @@ def launch_plan(argv):
                        " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
     ownerfile = run_dir.run_file("", "leaf.owner")
     owner = still_alive_owner(ownerfile)
+    deadline = time.monotonic() + OWNER_EXIT_WAIT
+    while owner is not None and owner[1] == name and time.monotonic() < deadline:
+        time.sleep(0.1)
+        owner = still_alive_owner(ownerfile)
     if owner is not None:
         owner_pid, owner_name = owner
         return Refusal(f"{refusing}leaf {owner_name or '?'} (pid {owner_pid}) is still alive in this worktree",
