@@ -1260,3 +1260,22 @@ def test_rerecord_refactored_still_exits_1_naming_a_case_whose_multi_line_assert
 
     assert (code, _skip_lines(err, "test_suite.py test_one"), record.read_bytes() == before, logged) == (
         1, 1, True, [])
+
+
+def test_rerecord_refactored_records_nothing_for_a_case_with_its_assertion_kept_and_its_diff_shown_when_verify_green_rejected_or_was_skipped_5980(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    new_body = (BODY % ("one", 1)).replace("x = 1\n", "x = 2 - 1\n")
+    green, record, before = _ordinary_green_rewrite(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, new_body, new_body)
+    (tmp_path / VERDICT).unlink()
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    outcomes = []
+
+    for verdict in ("1", "skipped"):
+        (tmp_path / ".tdd/verdict-green.exit").write_text(verdict)
+        code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
+        lines = journal.read_text().splitlines() if journal.exists() else []
+        logged = [e for e in map(json.loads, filter(str.strip, lines)) if e["event"] == "tests-frozen-rerecorded"]
+        outcomes.append((code, record.read_bytes() == before, logged))
+
+    assert outcomes == [(3, True, []), (3, True, [])]
