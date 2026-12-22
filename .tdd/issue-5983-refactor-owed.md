@@ -97,3 +97,4 @@ taken | Long Function: Extract Function — take the run-temp setup and environm
 applied | 7d4d9d3fceaa2bce0b6812848ee4578a00501e91 | Long Function: Extract Function — take the run-temp setup and environment building out of `launch` in `skills/tdd/scripts/veri/run_conductor.py`	refactor: Extract Function: take make_run_tmp and run_environment out of launch (#5983)
 taken | Long Function: Extract Function — take the cloud-root argv and environment changes out of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`
 applied | 64b8ad0189173b2d3113c56b42da7ff3a73d0196 | Long Function: Extract Function — take the cloud-root argv and environment changes out of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`	refactor: Extract Function: take as_cloud_uid out of launch_spec (#5983)
+taken | Long Parameter List: Introduce Parameter Object — group the inputs of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`
