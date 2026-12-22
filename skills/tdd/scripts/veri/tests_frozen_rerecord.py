@@ -301,6 +301,13 @@ def _assertions_kept(frozen, new):
         case_identity.assertion_lines(new))
 
 
+def _head_record(name, case, head):
+    head_text = case_history.text_at("HEAD", name, quiet=True)
+    return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
+        name, case, case_identity.helper_digest_beside(
+            name, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
+
+
 def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept=None):
     def skip(name, case, record, reason):
         write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
@@ -330,21 +337,15 @@ def _refactored_rewrite(lines, green, exempt, recorded_helpers, rerecorded, kept
             frozen = nth(green + "^", name, case, k)
             if frozen is not None and body_digest(frozen) == digest and _assertions_kept(frozen, head):
                 kept[1].append((case, name))
-                head_text = case_history.text_at("HEAD", name, quiet=True)
-                return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
-                    name, case, case_identity.helper_digest_beside(
-                        name, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
+                return _head_record(name, case, head)
         if kept is not None and not kept[2]:
             return record
         reason = _refactor_skip_reason(green, (name, at, case), (digest, verified, head, before), recorded_helpers)
         if reason:
             return skip(name, case, record, reason)
-        head_text = case_history.text_at("HEAD", at, quiet=True)
         if repaired and digest != body_digest(head):
             rerecorded.append((case, at))
-        return body_line(at, case, head) + "\n" + frozen_record.helpers_line(
-            at, case,
-            case_identity.helper_digest_beside(at, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
+        return _head_record(at, case, head)
     return rewrite
 
 
