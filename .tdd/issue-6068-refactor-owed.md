@@ -13,3 +13,4 @@ applied | 691ee0b134296d199331d18e96ff5e9a3d437460 | Long Function: Extract Func
 taken | Long Function: Extract Function — `issue_worktree.main` is now 34 lines; move the `cloud_root()` sharing block into its own function
 applied | bea8aa03224119a87daeed8725a2ce812ac1cdda | Long Function: Extract Function — `issue_worktree.main` is now 34 lines; move the `cloud_root()` sharing block into its own function	chore: record the structural pass's taken candidate (#6068)
 taken | Large Module: Extract Class — `issue_worktree.py` is 542 lines and was already over 400 before this cycle; move the claim and refusal functions into their own module
+not-done | transform-rejected | Large Module: Extract Class — `issue_worktree.py` is 542 lines and was already over 400 before this cycle; move the claim and refusal functions into their own module
