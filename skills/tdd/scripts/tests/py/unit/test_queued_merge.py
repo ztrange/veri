@@ -345,6 +345,37 @@ def test_5636_queued_merge_cuts_the_tag_after_one_origin_holds_that_the_clone_la
     assert (code, tags) == (0, ["git -C /wt tag -a v0.8 -m the capability %s" % MERGE_SHA])
 
 
+def test_queued_merge_cuts_the_tag_after_one_only_the_main_trees_owed_tags_file_holds_6016(
+        fake_processes, run_cli, monkeypatch, tmp_path):
+    from veri import github
+
+    main_tree, linked = tmp_path / "main", tmp_path / "linked"
+    gitdir = main_tree / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: %s\n" % gitdir)
+    (main_tree / ".tdd").mkdir()
+    (main_tree / ".tdd" / "owed-tags").write_text("77 v0.90 %s\n" % ("a" * 40))
+    monkeypatch.chdir(linked)
+
+    def linked_world(answer):
+        def wrapped(line, **kwargs):
+            if "--git-common-dir" in line:
+                return 0, "%s\n" % (main_tree / ".git"), ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    monkeypatch.setattr(queued_merge_read("stack_tag"), "undrained_tags", lambda repo: [])
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    calls = scenario(linked_world, tags="v0.89\nv0.88\n")
+
+    code, _, _ = run_cli(queued_merge, [PR, str(linked), "feature", "the capability"])
+
+    tags = [c for c in calls if " tag -a " in c]
+    assert (code, tags) == (0, ["git -C %s tag -a v0.91 -m the capability %s" % (linked, MERGE_SHA)])
+
+
 def test_2372_queued_merge_whose_worktree_lacks_a_commit_on_origin_branch_exits_2_naming_it_and_pushes_nothing(fake_processes, run_cli):
     calls = scenario(fake_processes, diverged=True)
 
