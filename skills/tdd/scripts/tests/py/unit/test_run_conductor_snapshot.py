@@ -202,3 +202,17 @@ def test_main_hands_the_snapshot_directory_it_creates_to_uid_1000_as_root_in_a_c
                       lambda snapshot: handed.append((snapshot, 1000, 1000) in chowned))
 
     assert (answer, handed) == ((0, []), [True])
+
+
+@pytest.mark.parametrize("remote, euid", [("true", 1000), ("false", 0)])
+def test_main_creates_the_snapshot_directory_with_no_chown_outside_a_cloud_root_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary, remote, euid):
+    chowned, created = [], []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary,
+                      lambda snapshot: created.append(os.path.isdir(snapshot)))
+
+    assert (answer, created, chowned) == ((0, []), [True], [])
