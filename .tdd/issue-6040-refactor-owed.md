@@ -9,3 +9,4 @@
 - Long Function: Extract Function — `cleanup` is over 30 lines; move the tag cut with its exception handling, and the `merged` record, into helpers
 - test-only | Duplicated Code: Extract Function — in `test_queued_merge.py`, the #6040 no-tag and refused-push cases repeat the worktree and events setup, the "worktree remove" spy wrapper and the `merged`-row parsing; extract shared helpers, keeping assertions and expected values unchanged
 taken | Long Function: Extract Function — `cleanup` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` is over 30 lines; extract the tag cut and `merged` event record into its own function
+applied | ae7a1862f3807d54b0f66a51940c80b116b08472 | Long Function: Extract Function — `cleanup` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` is over 30 lines; extract the tag cut and `merged` event record into its own function	refactor: Extract Function, move the tag cut and merged record out of cleanup (#6040)
