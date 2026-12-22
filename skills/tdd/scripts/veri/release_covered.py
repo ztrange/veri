@@ -68,7 +68,7 @@ def amend_test_command(covering, refactor):
                          % " ".join(missing))
         return None
     for name in missing:
-        lines[at] += " && sh -c '%s' _ %s" % (os.fsdecode(one), name)
+        lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
     with tempfile.TemporaryDirectory() as scratch:
         path = os.path.join(scratch, "body.md")
         with open(path, "w") as out:

@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from conftest import started_for_real
+
 COVERING = "repos/{owner}/{repo}/issues/77"
 REFACTOR = "repos/{owner}/{repo}/issues/60"
 
@@ -188,3 +190,34 @@ def test_5934_added_test_files_with_no_declared_one_test_file_command_exit_2_nam
     assert code == 2
     assert "tests/characterization/a.test.ts" in err and "tests/characterization/b.test.ts" in err
     assert (out, writes, edits) == ("", [], [])
+
+
+@pytest.mark.process("sh running the Test command: line release-covered.sh wrote")
+def test_6011_the_amended_test_command_passes_without_running_the_one_file_command_once_the_added_test_file_is_deleted(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `echo first "$1" >> ran.log && echo second "$1" >> ran.log`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="Extract.\n\nTest command: true\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/characterization/a.test.ts", "status": "added"}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+    run_cli(module, ["77"])
+    [(number, body)] = edits
+    line = body.partition("Test command: ")[2].splitlines()[0]
+
+    ran = started_for_real(["sh", "-c", line], cwd=tmp_path, capture_output=True, text=True)
+
+    log = tmp_path / "ran.log"
+    assert (ran.returncode, log.read_text() if log.exists() else "") == (0, ""), ran.stderr
