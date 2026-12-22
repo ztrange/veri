@@ -211,6 +211,33 @@ def test_5866_in_a_cloud_session_run_as_root_it_creates_the_uid_1000_user_with_a
     assert "1000" in useradds[0] and ({"-m", "--create-home"} & set(useradds[0]))
 
 
+def test_5995_the_account_it_creates_leaves_veris_own_name_refs_and_knobs_unredacted(
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    import getpass
+    import platform
+    import pwd
+    import socket
+    redaction = importlib.import_module("veri.redaction")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+
+    def no_such_account(name):
+        raise KeyError(name)
+
+    monkeypatch.setattr(pwd, "getpwnam", no_such_account)
+    processes = boundary({"python3", "useradd"}, [(PROBE, (0, "3.12.7\n"))])
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv")})
+    assert (code, err) == (0, "")
+    [account] = [args[-1] for args, env in processes.calls if os.path.basename(args[0]) == "useradd"]
+    monkeypatch.setenv("HOME", "/home/" + account)
+    monkeypatch.setattr(getpass, "getuser", lambda: account)
+    monkeypatch.setattr(socket, "gethostname", lambda: "faked-host")
+    monkeypatch.setattr(platform, "node", lambda: "faked-host")
+    monkeypatch.setattr(redaction, "PREFERENCES", str(tmp_path / "no-preferences.plist"))
+    text = "veri refs/veri/runs/7 VERI_TIMEOUT"
+
+    assert redaction.redact_local(text, str(tmp_path)) == text
+
+
 def test_5866_in_a_cloud_session_run_as_root_it_writes_the_user_a_git_config_with_signing_off_and_no_signing_helper(
         tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
     import configparser
