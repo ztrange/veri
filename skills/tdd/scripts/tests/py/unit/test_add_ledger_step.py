@@ -113,7 +113,7 @@ def test_main_inserts_the_line_veri_ledger_new_step_returns_for_the_text_and_the
     code = add_ledger_step.main([str(ledger), "after", "a lamp glows", "a lamp dims"])
     capsys.readouterr()
     assert code == 0
-    assert ledger.read_bytes().split(b"\n")[3] == importlib.import_module("veri.ledger").new_step("a lamp dims", "2").encode()
+    assert ledger.read_bytes().split(b"\n")[3] == "- [ ] a lamp dims ⟦added⟧ ⟦criterion 2⟧".encode()
 
 
 def test_main_puts_the_texts_above_below_or_in_place_of_the_anchor_and_gives_none_a_criterion_the_anchor_lacks(tmp_path, monkeypatch, capsys, add_ledger_step):
