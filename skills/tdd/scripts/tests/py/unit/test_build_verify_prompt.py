@@ -2368,3 +2368,32 @@ def test_5363_the_green_and_transform_verifiers_render_a_compound_fast_command_a
 
     assert (code, err, b" fast '' sh -c 'make unit && a/b'" in out, b" fast '' make unit && a/b" in out) == (
         0, b"", True, False)
+
+
+def test_green_prompt_carries_the_full_diff_of_an_earlier_frozen_case_the_uncommitted_tree_changes_under_its_own_heading_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two reshapes it"
+    frozen = "def test_pinned_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    changed = "def test_pinned_5980():\n    data = [1]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(changed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "green", str(spec), suite,
+                                                 "test_pinned_5980"], cwd=tmp_path)
+
+    section = out.partition("### Earlier frozen cases this step changed")[2]
+    assert (code, "-    data = [1, 2, 3]" in section, "+    data = [1]" in section) == (0, True, True)
