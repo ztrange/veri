@@ -8,6 +8,8 @@ import sys
 import pytest
 import veri.paths
 
+import process_fakes
+
 
 @pytest.fixture
 def run_leaf(monkeypatch):
@@ -543,3 +545,40 @@ def test_6004_a_root_cloud_leaf_gets_all_five_ca_bundle_variables_naming_one_rea
     run_cli(run_leaf, [str(prompt)])
 
     assert seen == [(True, "certificate\n", True)]
+
+
+def test_6004_the_ca_bundle_copy_of_a_root_cloud_leaf_is_there_while_it_runs_and_gone_once_run_leaf_returns(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    bundle = tmp_path / "session-ca.pem"
+    bundle.write_text("certificate\n")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true"), ("NODE_EXTRA_CA_CERTS", str(bundle))):
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    output = tmp_path / "leaf-output"
+    output.write_text('{"type": "result", "result": "done"}\n')
+    seen = []
+
+    with open(output, "rb") as stdout:
+        class RunningLeaf(process_fakes.FakePopen):
+            def __init__(self, args, kwargs, *answer):
+                super().__init__(args, kwargs, *answer)
+                self.stdout = stdout
+                self.copy = kwargs["env"]["NODE_EXTRA_CA_CERTS"]
+                seen.append(("started", self.copy != str(bundle), os.path.isfile(self.copy)))
+
+            def _finish(self, timeout=None):
+                seen.append(("ending", self.copy != str(bundle), os.path.isfile(self.copy)))
+                return super()._finish(timeout)
+
+        monkeypatch.setattr(process_fakes, "FakePopen", RunningLeaf)
+        launched = fake_processes.answers({"setpriv": (0, "", "")})
+
+        code, out, _ = run_cli(run_leaf, [str(prompt)])
+
+    [leaf] = launched.popens
+    assert (code, "done" in out, seen, os.path.exists(leaf.copy)) == (
+        0, True, [("started", True, True), ("ending", True, True)], False)
