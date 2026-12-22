@@ -355,8 +355,8 @@ NAMED_ELSEWHERE = {
 def test_4025_every_inner_call_in_the_ordered_list_is_a_script_skill_md_steps_2_2b_and_2c_name():
     from pathlib import Path
     plan_publish = importlib.import_module("veri.plan_publish")
-    skill = (Path(plan_publish.__file__).resolve().parents[2] / "SKILL.md").read_text()
-    steps = skill[skill.index("### 2. Scope & plan"):skill.index("### 3. The cycle loop")]
+    plan = (Path(plan_publish.__file__).resolve().parents[2] / "PLAN.md").read_text()
+    steps = plan[plan.index("## 2. Scope & plan"):]
 
     assert [name for name in plan_publish.CALLS if "$S/" + name not in steps and name not in NAMED_ELSEWHERE] == []
 

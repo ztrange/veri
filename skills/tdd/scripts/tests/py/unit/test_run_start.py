@@ -229,7 +229,9 @@ def test_4024_every_inner_call_in_the_ordered_list_is_a_script_skill_md_step_1_n
     from pathlib import Path
     run_start = importlib.import_module("veri.run_start")
     root = Path(run_start.__file__).resolve().parents[2]
-    step_1 = _section((root / "SKILL.md").read_text(), "### 1. Read the issue", "### 2. Scope & plan")
+    skill = (root / "SKILL.md").read_text()
+    start = skill.index("### 1. Read the issue")
+    step_1 = skill[start:skill.index("\n### ", start + 1)]
     named = step_1 + (root / "RESUME.md").read_text()
 
     assert [name for name in run_start.CALLS if "$S/" + name not in named] == []
