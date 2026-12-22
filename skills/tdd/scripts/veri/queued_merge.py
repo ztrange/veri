@@ -1,5 +1,6 @@
 """queued-merge.sh's logic, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import glob
 import json
 import os
@@ -27,6 +28,8 @@ SCRIPTS = paths.resolved_scripts_of(__file__)
 RELEASE_FILES = cleanup.RELEASE_FILES
 
 RELEASE, LEAVE = "release", "leave"
+
+_Run = collections.namedtuple("_Run", "pid repo pr worktree branch")
 
 
 def _merged(repo, pr):
@@ -66,8 +69,9 @@ def _before_rebase(repo, pr, worktree, branch):
     return lease, None
 
 
-def _before_merge(pid, repo, pr, worktree, branch, before, head):
+def _before_merge(run, before, head):
     """The checks between the pushed head's CI and the merge call: None to go, (message, code) to refuse."""
+    pid, repo, pr, worktree, branch = run
     if ci_on_pr.declared(worktree) == "0" and before != head:
         found = subprocess.run([os.path.join(SCRIPTS, "detect-test-command.sh"), "--tier", "all"],
                                cwd=worktree, capture_output=True, text=True)
@@ -131,9 +135,10 @@ def _await_ci(pid, pr, worktree, head):
     return None
 
 
-def _to_merge(pid, repo, pr, worktree, branch):
+def _to_merge(run):
     """Fetch, rebase, push, wait for CI and check before the merge: (head, None) to merge, ("", (code, outcome)) to
     stop."""
+    pid, repo, pr, worktree, branch = run
     fetch = common.network_gate(pid, "git", "-C", worktree, "fetch", "origin")
     if fetch.returncode:
         # A gate killed at the bound never released the lock its failure releases: main does.
@@ -157,13 +162,13 @@ def _to_merge(pid, repo, pr, worktree, branch):
     stop = _await_ci(pid, pr, worktree, head)
     if stop:
         return "", stop
-    refusal = _before_merge(pid, repo, pr, worktree, branch, before, head)
+    refusal = _before_merge(run, before, head)
     if refusal:
         return "", _refused(*refusal)
     return head, None
 
 
-def _locked(pid, repo, pr, worktree, branch, message, window):
+def _locked(run, message, window):
     """Everything after the lock is taken: returns (exit code, RELEASE | LEAVE), never releasing itself.
 
     main releases the lock exactly once when the outcome is RELEASE. LEAVE means the lock needs
@@ -183,8 +188,9 @@ def _locked(pid, repo, pr, worktree, branch, message, window):
     a rebase is stopped mid-way in the worktree, kept as a rebase stop keeps it;
     after the call, cleanup.cleanup releases from a copy of the scripts, so no blanket release is safe there.
     """
+    pid, repo, pr, worktree, branch = run
     try:
-        head, stop = _to_merge(pid, repo, pr, worktree, branch)
+        head, stop = _to_merge(run)
     except Exception as error:
         sys.stderr.write(entry.refusal(main, error))
         if common.rebasing(worktree):
@@ -292,7 +298,7 @@ def _merge(pr, worktree, branch, message, skip=None):
     if code:
         common.say("taking the merge lock failed (exit %d)" % code)
         return code
-    code, outcome = _locked(pid, repo, pr, worktree, branch, message, window)
+    code, outcome = _locked(_Run(pid, repo, pr, worktree, branch), message, window)
     if outcome is RELEASE:
         common.release(pid)
     return code
