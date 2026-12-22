@@ -11,8 +11,6 @@ import run_dir
 import tunables
 from tests_frozen_rerecord import earlier_records
 
-HEADING = "### Earlier frozen cases this step changed"
-
 
 def _frozen(name, case, digest):
     for rev in reversed(case_history.revisions(name)):
@@ -98,4 +96,5 @@ def section(step, phase):
         return b""
     with open(".tdd/verify-%s-frozen-shown" % phase, "w", encoding="utf-8") as handle:
         handle.write("\n".join(shown) + "\n")
-    return ("%s\n\n%s\n" % (HEADING, "\n\n".join(parts))).encode()
+    heading = "### Earlier frozen cases this step changed"
+    return ("%s\n\n%s\n" % (heading, "\n\n".join(parts))).encode()
