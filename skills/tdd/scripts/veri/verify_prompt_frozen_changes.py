@@ -45,6 +45,21 @@ def _imported(text):
                          for m in (module, name, (module + "." + name).lstrip(".")))
 
 
+def _case_diff(rev, old_body, old_text, body, text, name):
+    diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
+    folders = name.split("/")[:-1]
+    helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in _imported(text))]
+    old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
+    for depth in range(len(folders), -1, -1):
+        for helper in helpers:
+            path = "/".join([*folders[:depth], helper])
+            if helper != "conftest.py" and not case_reader.is_test_path(path):
+                continue
+            diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
+                          _used(case_identity._tree_text(path), reach), path)
+    return diff
+
+
 def section(step, phase):
     lines = []
     shown = []
@@ -69,21 +84,12 @@ def section(step, phase):
             if now:
                 body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
                 digest = frozen_record.body_digest(body)
-                diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
-                folders = name.split("/")[:-1]
-                helpers = ["conftest.py", *(m.replace(".", "/") + ".py" for m in _imported(text))]
-                old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
-                for depth in range(len(folders), -1, -1):
-                    for helper in helpers:
-                        path = "/".join([*folders[:depth], helper])
-                        if helper != "conftest.py" and not case_reader.is_test_path(path):
-                            continue
-                        diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
-                                      _used(case_identity._tree_text(path), reach), path)
+                diff = _case_diff(rev, old_body, old_text, body, text, name)
             else:
                 new_case, new_body = _renamed(old_body, old_text, text)
                 title += " renamed to " + new_case if new_case else " deleted"
-                diff = _diff(old_body, new_body, name)
+                diff = (_case_diff(rev, old_body, old_text, new_body, text, name) if new_case
+                        else _diff(old_body, new_body, name))
             if not diff:
                 continue
             shown.append("%s\t%s\t%s" % (name, case, digest))
