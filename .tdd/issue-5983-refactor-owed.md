@@ -2,3 +2,8 @@
 - Magic Literal: Replace Magic Literal — the uid/gid `1000` written out in `pinned_scripts.hand_to_leaf_user` becomes a named constant, shared with `run_leaf.CLOUD_UID`
 - Magic Literal: Replace Magic Literal — the `refs/remotes/origin/` ref prefix written out repeatedly in `issue_worktree.py` becomes one named constant
 - test-only | Duplicated Code: Extract Function — the cloud-root monkeypatch setup (`CLAUDE_CODE_REMOTE`, `os.geteuid`, `os.chown` recorder) repeated in `test_run_conductor_snapshot.py` and `test_issue_worktree.py` becomes one shared fixture
+### With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, the conductor's launch (`run-conductor.sh`) makes `$VERI_VENV` readable and searchable by uid 1000 before any leaf runs (the ownership or mode change recorded through a monkeypatch of `os.chown`/`os.chmod`) ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — the uid/gid `1000` written out in `pinned_scripts.hand_to_leaf_user` and `give_leaf_group` becomes a named constant shared with `run_leaf.CLOUD_UID`
+- Repeated Switch: Extract Function — `run_leaf.launch_spec` still tests the cloud-root condition on its passed-in `euid` and `environ`; it could share one predicate with `pinned_scripts.cloud_root`
+- test-only | Duplicated Code: Extract Function — the cloud-root monkeypatch setup (`CLAUDE_CODE_REMOTE`, `os.geteuid`, `os.chown` recorder) repeated across the three `_issue_5983` tests in `test_run_conductor_snapshot.py` becomes one shared helper
+not-done | out-of-bounds | Large Module: Extract Class — `run_conductor.py` is over 400 lines; move the snapshot launch stage into its own module
