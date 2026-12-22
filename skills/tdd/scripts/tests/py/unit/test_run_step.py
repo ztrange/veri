@@ -65,7 +65,7 @@ def test_4343_a_cycle_step_runs_the_four_stages_in_order_and_ends_on_step_closes
 
 
 RED = importlib.import_module("veri.run_step").RED
-GREEN = "SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+GREEN = importlib.import_module("veri.run_step").GREEN
 REFACTOR = importlib.import_module("veri.run_step").REFACTOR
 
 
