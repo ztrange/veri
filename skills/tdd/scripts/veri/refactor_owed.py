@@ -31,8 +31,8 @@ APPLIED_MARK = "applied | "
 NOT_DONE_MARK = "not-done | "
 TAKEN_MARK = "taken | "
 SUBJECT_SEP = "\t"
-NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "out-of-bounds", "testability", "transform-rejected",
-                    "uncovered")
+NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", "out-of-bounds", "testability",
+                    "transform-rejected", "uncovered")
 
 
 def all_tests(bounds):
