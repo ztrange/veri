@@ -470,6 +470,16 @@ def preserve_killed_attempt(name, attempt, env):
 OWNER_EXIT_WAIT = 30.0
 
 
+def owner_ended(alive):
+    """Whether `alive()` turns false within OWNER_EXIT_WAIT seconds, asked every 0.1 s."""
+    deadline = time.monotonic() + OWNER_EXIT_WAIT
+    while alive():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 def still_alive_owner(ownerfile, root=""):
     """(pid, name) of the leaf <ownerfile> names while it is alive: its pid answers `kill 0` under the start time on
     line 2, when there is one, and `<root>/.tdd/<name>.exit` does not exist; None otherwise."""
@@ -829,11 +839,14 @@ def launch_plan(argv):
         return Refusal(f"{refusing}step {step or '(unset)'} has no current check-earlier pass marker"
                        " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
     ownerfile = run_dir.run_file("", "leaf.owner")
-    owner = still_alive_owner(ownerfile)
-    deadline = time.monotonic() + OWNER_EXIT_WAIT
-    while owner is not None and owner[1] == name and time.monotonic() < deadline:
-        time.sleep(0.1)
+    owner = None
+
+    def same_name_alive():
+        nonlocal owner
         owner = still_alive_owner(ownerfile)
+        return owner is not None and owner[1] == name
+
+    owner_ended(same_name_alive)
     if owner is not None:
         owner_pid, owner_name = owner
         return Refusal(f"{refusing}leaf {owner_name or '?'} (pid {owner_pid}) is still alive in this worktree",
