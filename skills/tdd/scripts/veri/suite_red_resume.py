@@ -247,6 +247,18 @@ def red_cases(command, name, cwd):
     return list(dict.fromkeys(cases)) or None
 
 
+def rerun_file(command, name, sha, tree):
+    tip = red_cases(command, name, None)
+    if tip == []:
+        return [], [], []
+    before = red_cases(command, name, tree) if os.path.isfile(os.path.join(tree, name)) else []
+    broken = [f"{name} on {where}: a red run that names no failing case"
+              for where, cases in (("the rebased tip", tip), (sha, before)) if cases is None]
+    if tip is None or before is None:
+        return [], [], broken
+    return [case for case in tip if case in before], [case for case in tip if case not in before], broken
+
+
 def rerun_alone(command, sha, files):
     tree = os.path.join(".tdd", f"pre-rebase-{sha}")
     subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
@@ -257,17 +269,10 @@ def rerun_alone(command, sha, files):
     old, new, broken = [], [], []
     try:
         for name in files:
-            tip = red_cases(command, name, None)
-            if tip == []:
-                continue
-            before = red_cases(command, name, tree) if os.path.isfile(os.path.join(tree, name)) else []
-            for where, cases in (("the rebased tip", tip), (sha, before)):
-                if cases is None:
-                    broken.append(f"{name} on {where}: a red run that names no failing case")
-            if tip is None or before is None:
-                continue
-            old += [case for case in tip if case in before]
-            new += [case for case in tip if case not in before]
+            was_red, now_red, unanswered = rerun_file(command, name, sha, tree)
+            old += was_red
+            new += now_red
+            broken += unanswered
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
     return old, new, broken
