@@ -16,7 +16,6 @@ _Frozen = collections.namedtuple("_Frozen", "rev body text")
 _Definition = collections.namedtuple("_Definition", "names source implicit setup")
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _JS_VALUE = re.compile(r"^(?:let|var|([ \t]*)(?:export\s+)?const)\s+(\w+)", re.M)
-_JS_TOKEN = re.compile(r"`(?:\\.|[^`\\])*`|[(\[{)\]}\n]")
 
 
 def _frozen(name, case, digest):
@@ -59,11 +58,10 @@ def _class(node, lines):
 
 def _js_value(text, declared):
     depth, deeper = 0, re.compile((declared.group(1) or "") + r"[ \t\]})]")
-    for token in _JS_TOKEN.finditer(text, declared.end()):
-        found = token.group()
-        depth += (found in ("(", "[", "{")) - (found in (")", "]", "}"))
-        if found == "\n" and depth <= 0 and not deeper.match(text, token.end()):
-            return text[declared.start():token.start()]
+    for i, char in case_reader.code_chars(text, declared.end()):
+        depth += (char in "([{") - (char in ")]}")
+        if char == "\n" and depth <= 0 and not deeper.match(text, i + 1):
+            return text[declared.start():i]
     return text[declared.start():]
 
 

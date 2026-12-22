@@ -3296,3 +3296,37 @@ def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_or_ts_cases_read_
         results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
 
     assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("member", [
+    '")",', "`)`,", r"/\)/,", "0, // 1)", "0, /* ] */",
+], ids=["quoted_string", "template_literal", "regex_literal", "line_comment", "block_comment"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_cases_value_change_past_a_bracket_in_a_literal_or_comment_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, member):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    suite, old, new = "tests/suite.test.js", "  2,", "  7,"
+    frozen = "const ROWS_5980 = [\n  %s\n\n%s\n];\n\n" % (member, old) + _READS_ROWS_5980
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("// base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "pins 5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]

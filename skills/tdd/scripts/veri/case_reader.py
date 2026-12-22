@@ -133,40 +133,46 @@ def _regex_end(text, slash):
     return i if text[i:i + 1] == "/" else None
 
 
-def _literal_call_end(text, opening):
-    depth, braces, quote, escaped, i = 0, 0, None, False, opening
+def code_chars(text, start):
+    """(index, character) of each character from `start` outside a JS string, template, regex or comment."""
+    quote, i = None, start
     while i < len(text):
         if quote:
-            if escaped:
-                escaped = False
-            elif text[i] == "\\":
-                escaped = True
+            if text[i] == "\\":
+                i += 1
             elif text[i] == quote:
                 quote = None
         elif text.startswith("//", i):
-            i += len(text[i:].partition("\n")[0])
+            i += len(text[i:].partition("\n")[0]) - 1
         elif text.startswith("/*", i):
             i = text.find("*/", i + 2)
             if i < 0:
-                return None
+                return
             i += 1
-        elif text[i] == "/" and not _divides(text, opening, i) and (end := _regex_end(text, i)) is not None:
+        elif text[i] == "/" and not _divides(text, start, i) and (end := _regex_end(text, i)) is not None:
             i = end
         elif text[i] in "'\"`":
             quote = text[i]
-        elif text[i] == "(":
+        else:
+            yield i, text[i]
+        i += 1
+
+
+def _literal_call_end(text, opening):
+    depth, braces = 0, 0
+    for i, char in code_chars(text, opening):
+        if char == "(":
             depth += 1
-        elif text[i] == ")":
+        elif char == ")":
             depth -= 1
             if depth == 0:
                 return i + 1
-        elif text[i] == "{":
+        elif char == "{":
             braces += 1
-        elif text[i] == "}":
+        elif char == "}":
             braces -= 1
             if braces < 0:
                 return False
-        i += 1
     return None
 
 
