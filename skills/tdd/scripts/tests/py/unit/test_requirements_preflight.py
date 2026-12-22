@@ -1013,3 +1013,16 @@ def test_5244_an_added_skill_edit_step_whose_unit_only_ends_a_listed_unit_is_not
     code, out, err = run_cli(requirements_preflight, [str(issue), str(ledger)], cwd=tmp_path)
 
     assert (code, "## Requirements has no ### heading for unit: unit.md" in err) == (2, True), (code, out, err)
+
+
+def test_a_row_another_unit_holds_listed_with_the_same_id_and_text_under_a_new_unit_exits_0_as_a_move_5973(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "a.md").write_text("Intro.\n")
+    table = "| ID | Requirement | Why |\n|---|---|---|\n| RF1 | The loop repeats. | because |\n"
+    (tmp_path / "REQUIREMENTS.md").write_text("## a.md\n\n" + table)
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Requirements\n\n### loop.md (new)\n\n" + table)
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)
