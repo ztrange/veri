@@ -415,3 +415,33 @@ def test_when_the_push_gets_no_answer_within_the_network_timeout_it_is_ended_and
     assert (code, stdout, len(stderr.splitlines()), git(origin, "for-each-ref", "--format=%(refname)")) == (
         0, "", 1, "")
     assert len((home / "sessions" / "abc-123.jsonl").read_text().splitlines()) == 1
+
+
+@pytest.mark.process("session_cost.py run in-process, pushing with a real git to a real bare local origin")
+def test_the_session_records_commit_carries_veris_identity_and_utc_dates_not_the_operators(
+        tmp_path, monkeypatch, run_cli):
+    origin = tmp_path / "origin.git"
+    clone = tmp_path / "clone"
+    new_repo(origin)
+    new_repo(clone)
+    git(clone, "remote", "add", "origin", str(origin))
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    env = {"VERI_HOME": str(tmp_path / "veri-home"), "HOME": str(tmp_path), "GIT_CONFIG_NOSYSTEM": "1",
+           "TZ": "EXP-05:30",
+           "GIT_AUTHOR_NAME": "Zelda Operator", "GIT_AUTHOR_EMAIL": "zelda@example.com",
+           "GIT_COMMITTER_NAME": "Zelda Operator", "GIT_COMMITTER_EMAIL": "zelda@example.com"}
+
+    done = run_cli(session_cost, [], stdin=json.dumps(payload), env=env, cwd=clone)
+
+    assert done == (0, "", "")
+    written = git(origin, "log", "-n1", "--date=format:%z", "--format=%an <%ae> %ad|%cn <%ce> %cd",
+                  "refs/veri/sessions/abc-123")
+    assert written == "veri <veri@localhost> +0000|veri <veri@localhost> +0000"
