@@ -221,3 +221,37 @@ def test_6011_the_amended_test_command_passes_without_running_the_one_file_comma
 
     log = tmp_path / "ran.log"
     assert (ran.returncode, log.read_text() if log.exists() else "") == (0, ""), ran.stderr
+
+
+@pytest.mark.process("sh running the Test command: line release-covered.sh wrote")
+def test_6011_the_amended_test_command_runs_the_added_test_file_while_it_exists_and_its_red_is_the_commands_red(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `sh "$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="Extract.\n\nTest command: true\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/characterization/a.test.ts", "status": "added"}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+    run_cli(module, ["77"])
+    [(number, body)] = edits
+    line = body.partition("Test command: ")[2].splitlines()[0]
+    added = tmp_path / "tests" / "characterization" / "a.test.ts"
+    added.parent.mkdir(parents=True)
+    added.write_text("echo ran >> ran.log\nexit 7\n")
+
+    ran = started_for_real(["sh", "-c", line], cwd=tmp_path, capture_output=True, text=True)
+
+    log = tmp_path / "ran.log"
+    assert (ran.returncode, log.read_text() if log.exists() else "") == (7, "ran\n"), ran.stderr
