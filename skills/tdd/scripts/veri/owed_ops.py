@@ -108,6 +108,8 @@ def _drain(number, mover):
     failed = not all(results)
     if not failed:
         github.gh_issue_remove_label(number, LABEL)
+        if any(_unanswered(number)):
+            github.gh_issue_add_label(number, LABEL)
     return failed
 
 
