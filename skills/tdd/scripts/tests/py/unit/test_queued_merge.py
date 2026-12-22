@@ -290,7 +290,8 @@ def test_2372_queued_merge_reports_a_failed_cleanup_step_on_stderr_and_exits_2_r
 
     ran = {step: first(calls, needle) is not None for step, needle in (
         ("branch delete", "--delete feature"), ("worktree remove", "worktree remove"), ("release", "merge-lock.sh release"))}
-    assert (code, named in err, ran) == (2, True, {"branch delete": True, "worktree remove": True, "release": True})
+    summary = [line.split("cleanup failed: ", 1)[1] for line in err.splitlines() if "cleanup failed: " in line]
+    assert (code, summary, ran) == (2, [named], {"branch delete": True, "worktree remove": True, "release": True})
 
 
 def test_2372_queued_merge_tags_the_merge_commit_github_reports_for_the_pr_fetched_after_the_merge(fake_processes, run_cli):
