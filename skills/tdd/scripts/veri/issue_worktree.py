@@ -180,7 +180,16 @@ def give_to_leaf_user(path):
     if pinned_scripts.cloud_root():
         common = git("rev-parse", "--git-common-dir", stdout=subprocess.PIPE, text=True).stdout.strip()
         git("config", "core.sharedRepository", "group")
+        create_commit_message_file(path)
         pinned_scripts.share_with_leaf_user(common)
+
+
+def create_commit_message_file(path):
+    if not os.path.isfile(path + "/.git"):
+        return
+    with open(path + "/.git") as pointer:
+        own = pointer.read().removeprefix("gitdir: ").rstrip("\n")
+    open(own + "/COMMIT_EDITMSG", "a").close()
 
 
 def main(argv):
