@@ -91,15 +91,18 @@ def copy_writable(source, destination):
     for root, dirs, files in os.walk(source, onerror=raise_error):
         target = os.path.join(destination, os.path.relpath(root, source))
         for name in dirs + files:
-            path, copy = os.path.join(root, name), os.path.join(target, name)
-            mode = os.lstat(path).st_mode
-            if stat.S_ISLNK(mode):
-                os.symlink(os.readlink(path), copy)
-            elif stat.S_ISDIR(mode):
-                os.mkdir(copy)
-            else:
-                shutil.copyfile(path, copy)
-                change_mode(copy, lambda _, mode=mode: stat.S_IMODE(mode) | stat.S_IWUSR)
+            copy_entry_writable(os.path.join(root, name), os.path.join(target, name))
+
+
+def copy_entry_writable(path, copy):
+    mode = os.lstat(path).st_mode
+    if stat.S_ISLNK(mode):
+        os.symlink(os.readlink(path), copy)
+    elif stat.S_ISDIR(mode):
+        os.mkdir(copy)
+    else:
+        shutil.copyfile(path, copy)
+        change_mode(copy, lambda _: stat.S_IMODE(mode) | stat.S_IWUSR)
 
 
 def take_bits(path, bits):
