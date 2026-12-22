@@ -54,14 +54,20 @@ def bullets(transforms):
     return joined(f"{BULLET}{t}" for t in transforms)
 
 
-def write(file, text):
+def reporting_os_error(file, change):
     try:
-        with open(file, "a", errors="surrogateescape") as out:
-            out.write(text)
+        change()
     except OSError as error:
         print(f"refactor-owed.sh: {file}: {error.strerror}", file=sys.stderr)
         return 1
     return 0
+
+
+def write(file, text):
+    def add():
+        with open(file, "a", errors="surrogateescape") as out:
+            out.write(text)
+    return reporting_os_error(file, add)
 
 
 def append(file, step, bounds):
@@ -105,15 +111,13 @@ def clear(file, reason):
     if not os.path.isfile(file):
         return 0
     stale = f"{NOT_DONE_MARK}{reason} | "
-    try:
+
+    def drop():
         with open(file, errors="surrogateescape") as owed:
             kept = [line for line in owed.read().splitlines(keepends=True) if not line.startswith(stale)]
         with open(file, "w", errors="surrogateescape") as owed:
             owed.write("".join(kept))
-    except OSError as error:
-        print(f"refactor-owed.sh: {file}: {error.strerror}", file=sys.stderr)
-        return 1
-    return 0
+    return reporting_os_error(file, drop)
 
 
 def not_done(file, candidate, reason):
