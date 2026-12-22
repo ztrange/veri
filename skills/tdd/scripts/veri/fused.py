@@ -4,7 +4,6 @@ import contextlib
 import os
 import subprocess
 import sys
-import time
 
 SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
 
@@ -217,9 +216,9 @@ def refused_by(where, wt):
 
 
 def await_finished_owner(where, wt, name):
-    """Wait up to OWNER_EXIT_WAIT seconds for the process `.tdd/leaf.owner` names for <name> to exit, its `.exit`
-    already written; Stop at <where> with exit 2 naming the leaf and its pid when it has not."""
-    from supervise import OWNER_EXIT_WAIT
+    """Wait, as `supervise.owner_ended` bounds it, for the process `.tdd/leaf.owner` names for <name> to exit, its
+    `.exit` already written; Stop at <where> with exit 2 naming the leaf and its pid when it has not."""
+    from supervise import owner_ended
     try:
         with open(os.path.join(wt, ".tdd", "leaf.owner")) as f:
             fields = f.readline().split(None, 1)
@@ -227,15 +226,16 @@ def await_finished_owner(where, wt, name):
         return
     if len(fields) < 2 or fields[1].strip() != name or not fields[0].isdigit() or int(fields[0]) < 1:
         return
-    deadline = time.monotonic() + OWNER_EXIT_WAIT
-    while True:
+
+    def alive():
         try:
             os.kill(int(fields[0]), 0)
         except OSError:
-            return
-        if time.monotonic() >= deadline:
-            raise Stop(where, "leaf %s (pid %s) is still alive in this worktree" % (name, fields[0]), 2)
-        time.sleep(0.1)
+            return False
+        return True
+
+    if not owner_ended(alive):
+        raise Stop(where, "leaf %s (pid %s) is still alive in this worktree" % (name, fields[0]), 2)
 
 
 def wait(wt, n, owner, name, rejected_step=None):

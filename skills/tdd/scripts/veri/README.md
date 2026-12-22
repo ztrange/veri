@@ -594,7 +594,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## supervise
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule `supervise.sh` refuses a second launch by; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).
-- `OWNER_EXIT_WAIT`: the seconds a same-name launch waits for its owner's process to end, in `launch_plan` and in `fused.await_finished_owner`.
+- `owner_ended(alive)`: whether `alive()` turns false within `OWNER_EXIT_WAIT` seconds; the one wait a same-name launch makes for its owner's process to end, in `launch_plan` and in `fused.await_finished_owner`.
 
 # Prompts and leaf reports
 
