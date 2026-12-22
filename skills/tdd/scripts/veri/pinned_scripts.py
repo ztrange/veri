@@ -92,10 +92,14 @@ def open_libraries(interpreter):
             if ".so" in name:
                 open_if_closed(path)
             elif name.startswith("python"):
-                for root, _, files in os.walk(path):
-                    open_if_closed(root)
-                    for file in files:
-                        open_if_closed(os.path.join(root, file))
+                open_tree_if_closed(path)
+
+
+def open_tree_if_closed(tree):
+    for root, _, files in os.walk(tree):
+        open_if_closed(root)
+        for file in files:
+            open_if_closed(os.path.join(root, file))
 
 
 def open_if_closed(path):
