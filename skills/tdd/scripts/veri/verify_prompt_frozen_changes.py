@@ -13,6 +13,8 @@ import tunables
 from tests_frozen_rerecord import earlier_records
 
 _Frozen = collections.namedtuple("_Frozen", "rev body text")
+_Definition = collections.namedtuple("_Definition", "names source implicit setup")
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def _frozen(name, case, digest):
@@ -24,22 +26,68 @@ def _frozen(name, case, digest):
     return None
 
 
-def _setup(text):
+def _source(node, lines):
+    first = min(d.lineno for d in [node, *getattr(node, "decorator_list", [])])
+    return "\n".join(lines[first - 1:node.end_lineno])
+
+
+def _statement(node, lines):
+    assigned = isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign))
+    holders = (node.targets if isinstance(node, ast.Assign) else [node.target]) if assigned else [node]
+    names = {n.id for holder in holders for n in ast.walk(holder) if isinstance(n, ast.Name)}
+    implicit = assigned and any(name.startswith("pytest") for name in names)
+    return _Definition(names, _source(node, lines), implicit, assigned)
+
+
+def _function(node, lines):
+    marks = " ".join(ast.unparse(d) for d in node.decorator_list)
+    implicit = node.name.lower().startswith(("setup", "pytest_")) or "autouse=True" in marks
+    names = set() if node.name.startswith("test") else {node.name, *re.findall(r"\bname='(\w+)'", marks)}
+    return _Definition(names, _source(node, lines), implicit, implicit or "fixture" in marks)
+
+
+def _class(node, lines):
+    cases = {n.name for n in ast.walk(node) if isinstance(n, _FUNCTIONS) and n.name.startswith("test")}
+    values = [n for n in node.body if not isinstance(n, (*_FUNCTIONS, ast.ClassDef))]
+    around = [*node.decorator_list, *node.bases, *values]
+    return [_Definition({node.name}, _source(node, lines), False, False),
+            _Definition(cases, "\n".join(map(ast.unparse, around)), False, False)]
+
+
+def _definitions(text):
     try:
         tree = ast.parse(text)
     except SyntaxError:
-        return ""
-    nodes = [node for node in tree.body if isinstance(node, ast.Assign)]
-    nodes += [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
-              and (node.name.startswith("setup") or any("fixture" in ast.unparse(d) for d in node.decorator_list))]
+        return []
     lines = text.splitlines()
-    return "\n".join("\n".join(lines[min(d.lineno for d in [node, *getattr(node, "decorator_list", [])]) - 1:
-                                      node.end_lineno]) for node in nodes)
+    found = [_statement(node, lines) for node in tree.body
+             if not isinstance(node, (*_FUNCTIONS, ast.ClassDef, ast.Import, ast.ImportFrom))]
+    for node in ast.walk(tree):
+        if isinstance(node, _FUNCTIONS):
+            found.append(_function(node, lines))
+        elif isinstance(node, ast.ClassDef):
+            found += _class(node, lines)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            found += [_Definition({a.asname}, a.name, False, False) for a in node.names if a.asname]
+    return found
 
 
-def _used(text, body):
-    helpers = case_identity.helpers_in(text, body + "(".join(["", *re.findall(r"\w+", body), ""]))
-    return helpers + "\n" + _setup(text)
+def _reached(definition, words):
+    return definition.implicit or not definition.names.isdisjoint(words)
+
+
+def _reach(body, texts):
+    words = set(re.findall(r"\w+", body))
+    pending = [definition for text in texts for definition in _definitions(text)]
+    while reached := [d for d in pending if _reached(d, words)]:
+        pending = [d for d in pending if not _reached(d, words)]
+        words.update(word for d in reached for word in re.findall(r"\w+", d.source))
+    return words
+
+
+def _used(text, words):
+    helpers = case_identity.helpers_in(text, "(".join(["", *sorted(words), ""]))
+    return "\n".join([helpers, *(d.source for d in _definitions(text) if d.setup and _reached(d, words))])
 
 
 def _diff(old, new, name):
@@ -70,11 +118,13 @@ def _helper_paths(name, text):
 
 def _case_diff(frozen, body, text, name):
     rev, old_body, old_text = frozen
-    diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
-    old_reach, reach = old_body + _used(old_text, old_body), body + _used(text, body)
-    for path in _helper_paths(name, text):
-        diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
-                      _used(case_identity._tree_text(path), reach), path)
+    paths = _helper_paths(name, text)
+    old_texts = [old_text, *(case_history.text_at(rev, path, quiet=True) for path in paths)]
+    texts = [text, *map(case_identity._tree_text, paths)]
+    old_words, words = _reach(old_body, old_texts), _reach(body, texts)
+    diff = _diff(old_body, body, name)
+    for path, old, new in zip([name, *paths], old_texts, texts, strict=True):
+        diff += _diff(_used(old, old_words), _used(new, words), path)
     return diff
 
 
