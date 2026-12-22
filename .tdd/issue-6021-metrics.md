@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6021
 
-Wall time for the issue: 1090 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 2498 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 12 of 13 planned.
-Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6072.
+Steps done: 12 of 14 planned.
+Outcome: the run bailed — ci-red, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $19.46 over 378 turns, in 19 sessions, on opus (estimate).
+Conductor own spending: $23.30 over 389 turns, in 19 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 42290 tokens, largest 133191 tokens
 Conductor context: first turn 42290 tokens, largest 76959 tokens
@@ -26,7 +26,7 @@ Conductor context: first turn 42290 tokens, largest 109943 tokens
 Conductor context: first turn 42290 tokens, largest 91966 tokens
 Conductor context: first turn 42290 tokens, largest 164949 tokens
 Conductor context: first turn 42290 tokens, largest 151133 tokens
-Conductor context: first turn 42290 tokens, largest 108613 tokens
+Conductor context: first turn 42290 tokens, largest 164002 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -266,6 +266,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 231 | $0.54 | 89637 |
 | 232 | $0.22 | 92652 |
 | 233 | $0.62 | 108613 |
+| 234 | $0.38 | 115954 |
+| 235 | $0.26 | 118682 |
+| 236 | $0.24 | 120847 |
+| 237 | $0.25 | 123118 |
+| 238 | $0.38 | 129777 |
+| 239 | $0.33 | 134200 |
+| 240 | $0.42 | 141336 |
+| 241 | $0.25 | 142712 |
+| 242 | $0.47 | 151154 |
+| 243 | $0.54 | 161431 |
+| 244 | $0.32 | 164002 |
 
 #### Conductor comments, by family
 
@@ -290,7 +301,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 201 | 16.91 |
+| between | 212 | 20.75 |
 | untimed | 145 | 0.00 |
 | develop-green | 3 | 0.20 |
 | refactor-loop | 15 | 1.34 |
@@ -307,8 +318,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 3 | 3 | 0 | 0 | 124 | 104 | 27 | 36 | 16975 | 921817 | 201523 | 0.77 |
 | diff | 9 | 5 | 0 | 0 | 1273 | 126 | 64 | 104 | 20176 | 1056477 | 202255 | 0.81 |
-| red | 14 | 6 | 0 | 0 | 761 | 261 | 109 | 180 | 42024 | 2367406 | 396449 | 1.65 |
-| green | 14 | 6 | 1 | 0 | 3319 | 282 | 106 | 194 | 45047 | 2343195 | 401428 | 1.77 |
+| red | 15 | 6 | 0 | 0 | 798 | 290 | 118 | 196 | 45969 | 2555474 | 439655 | 1.81 |
+| green | 16 | 7 | 1 | 0 | 3745 | 329 | 125 | 226 | 52239 | 2815881 | 475004 | 2.07 |
 | refactor | 8 | 2 | 0 | 0 | 585 | 163 | 51 | 82 | 25272 | 1023004 | 248456 | 0.98 |
 | cover | 5 | 0 | 0 | 0 | 442 | 59 | 28 | 54 | 9535 | 456366 | 88603 | 0.36 |
 | structural | 5 | 0 | 0 | 0 | 637 | 98 | 34 | 68 | 15405 | 806183 | 127718 | 0.55 |
@@ -330,8 +341,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 31 | 28 | 3 | 0 | 4345 | 668 | 242 | 378 | 107096 | 5083564 | 1023374 | 4.14 |
-| developer | claude-sonnet-5-6 | 36 | 0 | 0 | 0 | 3673 | 650 | 250 | 442 | 103671 | 5370733 | 981795 | 4.03 |
+| verifier | claude-sonnet-5-6 | 32 | 29 | 3 | 0 | 4556 | 684 | 250 | 392 | 109463 | 5244842 | 1049621 | 4.24 |
+| developer | claude-sonnet-5-6 | 38 | 0 | 0 | 0 | 3925 | 710 | 270 | 476 | 112441 | 5870209 | 1072330 | 4.39 |
 | developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 638 | 47 | 15 | 30 | 7304 | 453413 | 73048 | 0.38 |
 | adjudicator | claude-opus-5-6 | 1 | 0 | 0 | 0 | 32 | 16 | 7 | 6 | 1774 | 33219 | 37691 | 0.23 |
 
@@ -347,8 +358,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 1273 | 0.81 |
-| red | 0 | 0.00 | 547 | 1.02 |
-| green | 0 | 0.00 | 2934 | 1.61 |
+| red | 0 | 0.00 | 584 | 1.19 |
+| green | 0 | 0.00 | 3360 | 1.92 |
 | refactor | 0 | 0.00 | 575 | 0.90 |
 | cover | 0 | 0.00 | 442 | 0.36 |
 | structural | 0 | 0.00 | 637 | 0.55 |
@@ -375,6 +386,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_restart_conductor.py::test_3382_when_the_watcher_asked_and_the_run_is_not_stopped_at_the_conductors_exit_the_at_ledger_stop_it_wrote_is_removed_with_restart_pending: It replaces the private `restart_conductor._growth`.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 30 | 17 | 26 | 4691 | 316893 | 56883 | 0.22 | unknown | n/a | n/a | n/a |  |  | full |
 | fix what verify-branch rejected: UNPINNED: a relaunch keeps every non-credential setting veri reads, including those outside `tunables.TUNABLES` such as `VERI_LEAF_TOOLS` ⟦branch-repair⟧ | 13 | 4 | 0 | 0 | 0 | 0 | 214 | 78 | 138 | 34665 | 1429815 | 306762 | 1.26 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | A `VERI_MODEL_AUTHOR` set at launch is written by `run_pins.write_launch_env` and read back by `launch_env`: `leaf_model.resolve` reads it under a name built from the leaf's actor (`"VERI_MODEL_" + actor`), so it is in neither `tunables.TUNABLES` nor the relaunch settings, and a relaunch drops it today; pinned by one case in `skills/tdd/scripts/tests/py/unit/test_run_pins.py` ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 59 | 29 | 50 | 9183 | 473884 | 108350 | 0.41 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_tunable_defaults_audit.py — FAILED test_no_module_writes_a_literal_default_for_any_veri_name - AssertionError: an exemption names a site that no longer writes a literal default (the `VERI_POLL` sites); skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py — FAILED test_the_only_import_cycles_are_the_known_ones - AssertionError: a new import cycle joins journal_files, metrics, metrics_print, metrics_runs, metrics_sessions, metrics_tally and run_pins ⟦ci-repair⟧ ⟦criterion 1⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 76 | 28 | 48 | 11137 | 660754 | 116782 | 0.47 | unknown | unknown | unknown | unknown |  |  | full |
 
 Adjudications: retry 0, bail 0, route 0, unparsed 0
 
@@ -409,11 +421,11 @@ Stopped: nothing-structural
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 54 | 51 | 51 | 57 | 50 | 49 | 0 | 54 | 57 | 55 | 51 | 53 | 0 | 52 | 46 | 46 | 41 | 47 | 43 | 45 | 0 | 47 | 40 | 41 | 0 | 50 | 42 | 44 | 46 | 49 | 47 | 0 | 48 | 41 | 45 | 45 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 3 | 13 | 12 | 11 | 13 | 11 | 12 | 13 | 11 | 0 | 12 | 13 | 163 | 158 | 148 | 141 | 132 | 0 | 10 | 9 | 7 | 8 | 132 | 11 | 11 | 137 | 145 | 134 | 140 | 137 | 142 | 154 | 133 | 144 | 53 | 154 | 9 | 8 | 126 | 125 | 150 | 10 | 12 | 145 | 146 | 8 | 150 | 12 | 10 | 148 | 135 | 158 | 139 | 149 | 147 | 49 | 132 | 125 | 7 | 10 | 135 | 139 | 148 |
-| target | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 54 | 51 | 51 | 57 | 50 | 49 | 0 | 54 | 57 | 55 | 51 | 53 | 0 | 52 | 46 | 46 | 41 | 47 | 43 | 45 | 0 | 47 | 40 | 41 | 0 | 50 | 42 | 44 | 46 | 49 | 47 | 0 | 48 | 41 | 45 | 45 | 0 | 40 | 38 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 3 | 13 | 12 | 11 | 13 | 11 | 12 | 13 | 11 | 0 | 12 | 13 | 163 | 158 | 148 | 141 | 132 | 0 | 10 | 9 | 7 | 8 | 132 | 11 | 11 | 137 | 145 | 134 | 140 | 137 | 142 | 154 | 133 | 144 | 53 | 154 | 9 | 8 | 126 | 125 | 150 | 10 | 12 | 145 | 146 | 8 | 150 | 12 | 10 | 148 | 135 | 158 | 139 | 149 | 147 | 49 | 132 | 125 | 7 | 10 | 135 | 139 | 148 | 124 | 138 |
+| target | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -422,17 +434,19 @@ Stopped: nothing-structural
 | preflight | 19 | 19 | 0 | 0 | 0 | 0 | 1485 |
 | baseline | 19 | 19 | 0 | 0 | 0 | 0 | 1110 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| push | 41 | 41 | 0 | 0 | 0 | 0 | 35 |
+| push | 43 | 43 | 0 | 0 | 0 | 0 | 38 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 22 | 6 | 0 | 0 | 16 | 0 | 37 |
 | refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 1423 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 1103 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 0 | 2 | 0 | 0 | 0 | 787 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 882 | 1302 | 362557 | 28558416 | 3385767 | 28.24 (estimate) |
+| total | 910 | 1350 | 373694 | 29219170 | 3502549 | 32.55 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -449,7 +463,7 @@ Green rejects by check: 5 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 31 | 361006 | 185164 | 62 |
-| developer | claude-sonnet-5-6 | 37 | 348195 | 244681 | 74 |
+| verifier | claude-sonnet-5-6 | 32 | 370358 | 191777 | 64 |
+| developer | claude-sonnet-5-6 | 39 | 375107 | 251294 | 78 |
 | adjudicator | claude-opus-5-6 | 1 | 11828 | 0 | 2 |
 | developer | claude-opus-5-6 | 1 | 16507 | 0 | 2 |
