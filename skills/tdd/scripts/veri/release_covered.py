@@ -11,6 +11,7 @@ import tempfile
 import case_reader
 import detect_test_command
 import github
+import issue_body
 import release_issue
 
 USAGE = "usage: release-covered.sh <issue-number>\n"
@@ -54,12 +55,14 @@ def added_test_files(covering):
 
 def amend_test_command(covering, refactor):
     """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
-    line; the files appended, None when no one-file command resolves."""
+    line and a criterion to delete them to its acceptance criteria; the files appended, None when no one-file command
+    resolves."""
     lines = github.gh_issue_view(refactor, "body").split("\n")
     at = max((i for i, line in enumerate(lines) if line.startswith("Test command:")), default=None)
     if at is None:
         return []
-    missing = [name for name in added_test_files(covering) if name not in lines[at]]
+    added = added_test_files(covering)
+    missing = [name for name in added if name not in lines[at]]
     if not missing:
         return []
     one = detect_test_command.resolved("one test file", None, ".")
@@ -69,6 +72,11 @@ def amend_test_command(covering, refactor):
         return None
     for name in missing:
         lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
+    criteria = issue_body.criteria("\n".join(lines))
+    if criteria:
+        criterion = ("- [ ] The characterization test files #%s added are deleted once every refactoring step is done:"
+                     " %s" % (covering, ", ".join(added)))
+        lines.insert(criteria[-1][0] + 1, criterion)
     with tempfile.TemporaryDirectory() as scratch:
         path = os.path.join(scratch, "body.md")
         with open(path, "w") as out:

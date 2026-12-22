@@ -3,7 +3,8 @@
 #
 # When issue <n>'s title is `Cover the behaviour #<m> refactors` (the title coverage-blocker.sh files) and #<m> is
 # open and labelled `bailed`, first appends ` && { test ! -f <file> || sh -c '<one-file command>' _ <file>; }` to #<m>'s last `Test command:` line for
-# each test file the coverage issue's merged PR added that the line does not name, and prints `amended #<m> test command: <files>`;
+# each test file the coverage issue's merged PR added that the line does not name, and prints `amended #<m> test command: <files>`,
+# in the same edit adding after the last `## Acceptance criteria` checkbox one unchecked criterion to delete the added files;
 # then releases #<m> as release-issue.sh <m> does and prints `released #<m>`. With no `veri: one test file:` command declared it
 # releases nothing and exits 2 naming the files.
 #
