@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 import pytest
+
 from repo_builder import new_repo
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "issue-worktree.sh"
