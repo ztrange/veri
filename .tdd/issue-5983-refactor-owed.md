@@ -62,3 +62,4 @@ not-done | out-of-bounds | Data Clumps: Introduce Parameter Object — `rows`, `
 - test-only | Duplicated Code: Extract Function — move the `answers` / `calls` / `run_script` stub and the cloud-root environment setup, repeated across the same #5983 cases in `test_preflight.py`, into one helper
 - test-only | Long Function: Extract Function — the new symlink case in `test_preflight.py` is longer than 30 lines; extracting the two helpers above would shorten it
 - test-only | Large Module: Extract Class — `test_preflight.py` is longer than 400 lines; move the #5983 reach-check cases into their own test file
+applied | e6bdc4395a4c5676201208655a44c423adf38f72 | Magic Literal: Replace Magic Literal — the uid/gid `1000` written out in `pinned_scripts.hand_to_leaf_user` and `give_leaf_group` becomes a named constant shared with `run_leaf.CLOUD_UID`	refactor: Replace Magic Literal: name the leaf uid/gid CLOUD_UID in pinned_scripts, imported by run_leaf (#5983)
