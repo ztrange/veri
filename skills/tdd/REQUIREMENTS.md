@@ -5,6 +5,7 @@
 | EV182 | In the whole-file view (the text above the first heading and the own text of every section no heading unit claims: today the title section, *Procedure* and *3. The cycle loop*), every sentence that sends the run into an event (a bail, phrased as "**bail**", "bails as …", "bail with cause …", "bails with cause …", "→ bail", "is a bail" or a bare "bail" instruction, bolded or not; a resume; a skill-edit step) names the file to Read for that event under `<base directory>/` (`BAIL.md`, `RESUME.md`, `SKILL-EDIT.md`). | Split from EV1. A leaf or conductor that reaches an event with no pointer improvises the procedure instead of reading it (PRD 010). |
 | EV195 | In *3. The cycle loop*, the code block that hands the conductor the next step with `next-unchecked.sh` also carries `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-<n>.md)" $S/event.sh step-start`, the step's mark in the event log, and the paragraph after it says that mark starts the step's clock because the step has no issue comment of its own. | Without the mark beside the hand-over the event log has no step start, so a step's duration cannot be read from the log. |
 | EV196 | Beside *3. The cycle loop*, one pointer says: on a `seam=<stage>` line, or a `--hand <stage>` run, `Read` `<base directory>/` plus the file its `next=` (or the stage) names, then and not before. | PRD 058 D1: `run-step.sh` drives Red, Green and the Refactor loop, so their prose is read only when a stage is handed back. |
+| EV197 | §1's step that sends a fresh run (no ledger yet) to planning says: `Read` and run `<base directory>/PLAN.md`, then and not before. | PRD 058 D1: a resume never plans, so the plan's prose is read only on a fresh run. |
 
 ## skills/tdd/SKILL.md#The two roles, and why the verifier is blind
 
@@ -113,29 +114,6 @@
 | PL263 | At its start, step 1 tells the conductor to run `$S/run-start.sh <n>` first (it has no exit 3, so no call again), to take sub-steps 2–5's values (the recorded timeout, the spec path, the `.gitignore` outcome, `run=` and `verify_plan=`) from its last lines on exit 0, and on any other exit to continue by step 1 from the sub-step its last line names; every sentence of step 1 stays. | Four fixed calls become one request (PRD 027.13), and the prose remains the path for everything not clean (PRD 027 D4). |
 | PL267 | Step 1 spells the timeout record as `leaf-timeout.sh "$baseline" --full "$full"`, ending in `--reused` when the preflight file holds `full_tier_mode=reuse` and without it when it holds `full_tier_mode=run`. | #4835: a skipped baseline must size from a freshly run full tier, and from the ceiling record only when the full-tier time was reused. |
 | PL273 | Step 5 (Resume check) points to `<base directory>/RESUME.md` for a resume (`.tdd/issue-<n>.md` already exists in the worktree), telling the reader to `Read` and follow it, and to continue to step 2 otherwise; the step itself states no resume rule. | The resume rules are needed only when a ledger exists, so the step read on every run stays short. |
-
-## skills/tdd/SKILL.md#2. Scope & plan → the ledger
-
-| ID | Requirement | Why |
-|---|---|---|
-| GR-L1 | Every ledger commit after the plan commit is checked: each step line the plan commit did not hold has a matching record written by `add-ledger-step.sh` itself, and carries `⟦added⟧` unless that record shows it was inserted as a `⟦suite-repair⟧` or `⟦ci-repair⟧` step or with `--planned`; a line that fails either is a bail with cause `step-added-off-route`. | Plan growth stays auditable whatever wrote the line, while repair steps and planned insertions still pass. |
-| GR-L2 | `<plan-sha>` is the newest plan commit naming this issue, as `$S/ledger-growth.sh plan-sha <n>` prints it: after a verify-plan REJECT, the `plan: rewrite` commit is that baseline, so a rewritten plan's own lines are never checked as added, and a plan commit of another issue merged into the branch is never the baseline. | The growth check measures from the plan the run is actually following (PR #2158: the procedure never said which commit that is); after the default branch was merged into a run branch the newest plan commit was another issue's and the resume stopped at sub-step 1. |
-| GR-L3 | Every commit that inserts a ledger step stages the tracked record file `.tdd/issue-<n>-added.md` together with the ledger (`git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md`): the `⟦suite-repair⟧` and `⟦ci-repair⟧` plan commits and the resume's `--planned` commit included. | A resume in a fresh worktree still has every insertion's record, so the growth check never bails a legitimate step as off-route (PR #2158 review). |
-| GR-L4 | The growth check's records are the ones `ledger-growth.sh` reads: the tracked `.tdd/issue-<n>-added.md` that `add-ledger-step.sh` writes, and the run's `step-added` events. | The procedure names where the check looks, so a reader of a bail knows which record was missing. |
-| GR-L5 | `ledger-growth.sh` exit 2 (no answer: an unreadable ledger, plan file or record) bails with cause `no-verdict`. | A check that could not answer never lets a commit through, and never reads as a pass. |
-| GR-L6 | A plan step the conductor rewords after the plan commit and before verify-plan is committed as `plan: rewrite #<n> …`, never under another subject: `plan-sha <n>` takes only `plan: scope` and `plan: rewrite` commits naming `#<n>` as a baseline (stated in the growth-check paragraph of the ledger commit). | Run #2825's `plan: state where…` reword left the baseline on the first wording, so the reworded line read as an added step and the run bailed `step-added-off-route` with no step added; the subject must also carry `#<n>` for the scoped lookup. |
-| GR-L7 | The growth check and the ledger commit are not one chained command: the conductor runs `ledger-growth.sh`, keeps its exit status, and makes the commit only when that status is 0 (stated in the growth-check paragraph of the ledger commit). | Run #2825 committed and pushed green commit `2fa3809` over a failed check, though a commit is never made over it. |
-| GR-L8 | The section states no growth cap: neither "never exceed the growth cap" nor a bad growth cap as a preflight failure (GR-L1 drops its cap clause). | A run's plan grows as far as it needs (ADR-0042). |
-
-## skills/tdd/SKILL.md#2b. Start comment
-
-| ID | Requirement | Why |
-|---|---|---|
-
-## skills/tdd/SKILL.md#2c. Verify the plan (blind)
-
-| ID | Requirement | Why |
-|---|---|---|
 
 ## skills/tdd/SKILL.md#The step's cost check
 
