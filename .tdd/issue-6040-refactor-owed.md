@@ -3,3 +3,8 @@
 - Long Function: Extract Function — `_tag` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` is over 30 lines; extract the tag push and its failure reporting
 - Long Parameter List: Introduce Parameter Object — `cleanup(pid, pr, pull, worktree, branch, message)` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` takes 6 parameters; group the PR and run fields
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py`, `test_6040_…can_cut_no_tag…` repeats the `spied` before-remove capture and the `rows`/`merged` read of both `test_2749_…emits_merged…` tests; move them into one helper, keeping each test's expected values literal
+### When the merge lands and the tag push is refused in a cloud session (`CLAUDE_CODE_REMOTE=true`), cleanup appends one `merged` event with `pr=<url>`, the name of the tag that was cut before its push was refused (the tag that is owed) and its message ⟦criterion 1⟧
+- Long Parameter List: Introduce Parameter Object — `_tag` in `queued_merge_cleanup.py` now takes 5 parameters (`failed, worktree, message, pull, pr`); group the PR values (`pull`, `pr`)
+- Long Function: Extract Function — `_tag` is over 30 lines; move the push and refusal handling into its own function
+- Long Function: Extract Function — `cleanup` is over 30 lines; move the tag cut with its exception handling, and the `merged` record, into helpers
+- test-only | Duplicated Code: Extract Function — in `test_queued_merge.py`, the #6040 no-tag and refused-push cases repeat the worktree and events setup, the "worktree remove" spy wrapper and the `merged`-row parsing; extract shared helpers, keeping assertions and expected values unchanged
