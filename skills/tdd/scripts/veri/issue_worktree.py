@@ -307,6 +307,13 @@ def create_stack_branch(stack):
     return None
 
 
+def add_and_record(path, branch, start, base):
+    code = worktree_add("--no-track", "-b", branch, path, start)
+    if code == 0:
+        record_base(path, issue_of(branch), *base)
+    return code
+
+
 def stack_cut(path, branch, stack):
     """Cut <branch> at <path> from origin/<stack> as just fetched. Every network call is bounded by
     VERI_GIT_NETWORK_TIMEOUT."""
@@ -326,10 +333,7 @@ def stack_cut(path, branch, stack):
     if not base_sha:
         return entry.refuse("git rev-parse origin/%s got no answer (exit %d) — no branch and no worktree made"
                             % (stack, read.returncode), prefix=PREFIX)
-    code = worktree_add("--no-track", "-b", branch, path, "origin/" + stack)
-    if code == 0:
-        record_base(path, issue_of(branch), stack, base_sha)
-    return code
+    return add_and_record(path, branch, "origin/" + stack, (stack, base_sha))
 
 
 def local_stack_cut(path, branch, stack):
@@ -341,10 +345,7 @@ def local_stack_cut(path, branch, stack):
     if not base_sha:
         return entry.refuse("GitHub reports a Git Operations outage and this clone holds no local %s branch to cut"
                             " from — no branch and no worktree made" % stack, prefix=PREFIX)
-    code = worktree_add("--no-track", "-b", branch, path, stack)
-    if code == 0:
-        record_base(path, issue_of(branch), stack, base_sha)
-    return code
+    return add_and_record(path, branch, stack, (stack, base_sha))
 
 
 def record_base(path, issue, stack, base_sha):
