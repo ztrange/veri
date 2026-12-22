@@ -967,6 +967,24 @@ def test_a_bare_row_the_unit_already_holds_under_another_id_is_neither_refused_n
     assert (tmp_path / "REQUIREMENTS.md").read_text() == listing
 
 
+def test_apply_moves_a_row_another_section_holds_with_the_same_text_into_the_named_listed_unit_keeping_its_id_5973(tmp_path, skill_edit):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    skill_edit_step = skill_edit(
+        unit=None,
+        listing="## a.md\n\n" + table + "| EV182 | x | y |\n\n"
+        "## a.md#H\n\n" + table + "| EV183 | p | q |\n| EV184 | r | s |\n",
+        issue="## Requirements\n\n### a.md\n\n" + table + "| EV183 | p | q |\n",
+        stubbed=False).step
+    (tmp_path / "a.md").write_text("Intro.\n\n## H\n\nBody.\n")
+    requirements = importlib.import_module("veri.requirements")
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "a.md")
+
+    held = {unit: requirements.claims(str(tmp_path / "REQUIREMENTS.md"), unit).splitlines()
+            for unit in ("a.md", "a.md#H")}
+    assert held == {"a.md": ["EV182\tx", "EV183\tp"], "a.md#H": ["EV184\tr"]}, held
+
+
 def test_apply_numbers_two_next_rows_of_one_prefix_in_issue_order_as_max_plus_1_then_max_plus_2_2262(tmp_path, skill_edit):
     skill_edit_step = _next_case_2262(
         skill_edit,
