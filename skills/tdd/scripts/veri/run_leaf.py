@@ -157,6 +157,23 @@ def leaf_environment(environ):
     return env
 
 
+def as_cloud_uid(argv, env, environ):
+    """`argv` run as CLOUD_UID, with `env` changed in place to suit that user."""
+    pinned_scripts.trust(env, pinned_scripts.safe_directories(environ))
+    command = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
+    with contextlib.suppress(KeyError):
+        env["HOME"] = pwd.getpwnam("veri").pw_dir
+    venv = environ.get("VERI_VENV")
+    if venv:
+        env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
+    bundle = environ.get("NODE_EXTRA_CA_CERTS")
+    if bundle:
+        for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE",
+                     "REQUESTS_CA_BUNDLE"):
+            env[name] = bundle
+    return command
+
+
 def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_marker="", toplevel=None,
                 own_dir=None, euid=None):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
@@ -185,18 +202,7 @@ def launch_spec(environ, git_path, shell, seconds, binary, model, extra, coerce_
     own = [] if own_dir is None else claude_mds(own_dir)
     argv = leaf_argv(binary, model, extra, own + above_top_level(toplevel))
     if pinned_scripts.is_cloud_root(euid, environ):
-        pinned_scripts.trust(env, pinned_scripts.safe_directories(environ))
-        argv = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
-        with contextlib.suppress(KeyError):
-            env["HOME"] = pwd.getpwnam("veri").pw_dir
-        venv = environ.get("VERI_VENV")
-        if venv:
-            env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
-        bundle = environ.get("NODE_EXTRA_CA_CERTS")
-        if bundle:
-            for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE",
-                         "REQUESTS_CA_BUNDLE"):
-                env[name] = bundle
+        argv = as_cloud_uid(argv, env, environ)
     return argv, env
 
 
