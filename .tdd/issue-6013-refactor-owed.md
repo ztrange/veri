@@ -2,3 +2,5 @@
 - test-only | Dead Code: Remove Dead Code — drop the `gh_label_ensure` fake in `test_drain_leaves_the_label_on_an_issue_given_an_owed_line_while_the_label_is_being_removed_6013`; `drain` never calls it (only `record` does)
 - test-only | Long Parameter List: Introduce Parameter Object — `_owed` in `test_owed_ops.py` takes 6 parameters
 - test-only | Large Module: Extract Class — `test_owed_ops.py` is 1324 lines; split its `drain`, `record` and `prune` cases into separate files
+### when GitHub gives no answer to `owed-ops.sh drain`'s second read of an issue's comments, the issue carries the `veri-owed` label when the drain ends with exit 2, so an owed line that read would have shown is not lost; pinned by one small case in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py`
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` (over 400 lines) into separate drain, record and prune test files
