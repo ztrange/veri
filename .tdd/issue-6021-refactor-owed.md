@@ -10,3 +10,4 @@
 - test-only | Large Module: Extract Class — `test_restart_conductor.py` is over 400 lines; move the launch-env relaunch cases into their own test file
 taken | Leaky Scope: Move Statements into Function — `RELAUNCH_SETTINGS` in `skills/tdd/scripts/veri/run_pins.py` is a module-level name read only by `write_launch_env`
 applied | f8888af17fcd531b6904314efb86b4d943cb41c1 | Leaky Scope: Move Statements into Function — `RELAUNCH_SETTINGS` in `skills/tdd/scripts/veri/run_pins.py` is a module-level name read only by `write_launch_env`	refactor: Move Statements into Function: the relaunch settings tuple into write_launch_env (#6021)
+taken | Magic Literal: Replace Magic Literal — `"VERI_LEAF_TOOLS"` is written out in `run_pins.py`, `run_leaf.py` and `grader_leaf.py`, so it could be named once
