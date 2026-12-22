@@ -445,3 +445,30 @@ def test_the_session_records_commit_carries_veris_identity_and_utc_dates_not_the
     written = git(origin, "log", "-n1", "--date=format:%z", "--format=%an <%ae> %ad|%cn <%ce> %cd",
                   "refs/veri/sessions/abc-123")
     assert written == "veri <veri@localhost> +0000|veri <veri@localhost> +0000"
+
+
+@pytest.mark.process("session_cost.py run in-process, pushing with a real git to an origin that does not exist")
+def test_when_the_push_fails_the_stderr_line_says_the_line_was_kept_locally_and_not_published_never_that_none_was_recorded(
+        tmp_path, monkeypatch, run_cli):
+    clone = tmp_path / "clone"
+    new_repo(clone)
+    git(clone, "remote", "add", "origin", str(tmp_path / "missing-origin.git"))
+    usage = {"input_tokens": 1000000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+             "output_tokens": 0}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "veri-home"
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    env = {"VERI_HOME": str(home), "HOME": str(tmp_path), "GIT_CONFIG_NOSYSTEM": "1"}
+
+    code, stdout, stderr = run_cli(session_cost, [], stdin=json.dumps(payload), env=env, cwd=clone)
+
+    assert (code, stdout, len(stderr.splitlines())) == (0, "", 1)
+    assert len((home / "sessions" / "abc-123.jsonl").read_text().splitlines()) == 1
+    assert "no line recorded" not in stderr
+    assert "kept in the local session file" in stderr
+    assert "not published" in stderr

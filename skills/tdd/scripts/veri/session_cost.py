@@ -72,7 +72,10 @@ def append_line():
     with open(path, "a") as out:
         out.write(json.dumps(record) + "\n")
     if record["repo"]:
-        publish(payload, path)
+        try:
+            publish(payload, path)
+        except Exception as exc:
+            entry.refuse(f"the line was kept in the local session file and not published: {exc!r}", prefix=PREFIX)
     return 0
 
 

@@ -25,6 +25,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: the published session file has local paths, host names and account names redacted, as the run record does ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] When the push of the session record gets no answer within `VERI_GIT_NETWORK_TIMEOUT` seconds, the push is ended at that limit: the line stays in the local session file, the hook writes exactly one line to stderr and exits 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] The session record's commit is made with the run record's identity (`run_records.IDENTITY`) and UTC `+0000` author and committer dates, so the operator's git name, email and local time zone never reach origin's session ref ⟦added⟧ ⟦criterion 1⟧
-- [ ] When the push of the session record fails or times out, the hook's one stderr line says the line was kept in the local session file and not published, never `no line recorded` ⟦added⟧ ⟦criterion 1⟧
+- [x] When the push of the session record fails or times out, the hook's one stderr line says the line was kept in the local session file and not published, never `no line recorded` ⟦added⟧ ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] A `VERI_SESSION_RECORD_DAYS` that is not a whole number makes `owed-ops.sh prune` skip only the session refs, with one stderr line naming the value; run refs are still pruned and the exit is not changed by the session half ⟦added⟧ ⟦criterion 2⟧
 - [ ] When the `git fetch` of the session refs in `owed-ops.sh prune` fails, `prune` exits 2 (no answer) with one stderr line, never 3 (nothing to do) ⟦added⟧ ⟦criterion 2⟧
