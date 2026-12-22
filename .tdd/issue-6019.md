@@ -2,4 +2,4 @@
 
 - [x] The `revise` fixture of skills/tdd/scripts/tests/py/unit/test_revise.py removes `REVISE_BUDGET` from the environment as it is set up (a case that sets its own value afterwards keeps it), so with `REVISE_BUDGET=4` in the environment `make test TESTS="skills/tdd/scripts/tests/py/unit/test_revise.py"` passes; the diff changes no production file, no case's assertions and adds no case ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] With `REVISE_BUDGET`, `VERI_REPLAN_BUDGET`, `VERI_REPLAN_STEP_BUDGET`, `VERI_REFACTOR_BUDGET`, `VERI_SKILL_EDIT_BUDGET`, `VERI_ADJUDICATE_BUDGET`, `VERI_DEVIATION_BUDGET`, `VERI_STEP_BUDGET`, `VERI_UNIT_BUDGET` and `VERI_ISSUE_REFACTOR_BUDGET` each set in the environment to double its default in skills/tdd/scripts/veri/tunables.py, `make unit` passes: any case still red under them has the variable it reads removed in its own setup, no assertion or production file changed, and when none is red nothing is changed ⟦diff-checked⟧ ⟦criterion 2⟧
-- [ ] With no budget variable set, `test_revise.py` passes as today ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] With no budget variable set, `test_revise.py` passes as today ⟦full-suite⟧ ⟦criterion 3⟧
