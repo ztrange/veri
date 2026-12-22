@@ -269,6 +269,7 @@ def main(argv):
     git_fd, git_path = tempfile.mkstemp(dir=tmpdir)
     os.close(git_fd)
     gitconfig = os.path.join(os.environ["HOME"], ".gitconfig")
+    tree = top_level(os.getcwd())
     try:
         try:
             if os.path.isfile(gitconfig):
@@ -278,6 +279,8 @@ def main(argv):
                     text = handle.read()
                 with open(git_path, "w") as handle:
                     handle.write(without_signing(text))
+                    if tree:
+                        handle.write(f"[safe]\n\tdirectory = {tree}\n")
                 os.chmod(git_path, 0o644)
         except OSError as error:
             complain(git_path, error)
@@ -295,7 +298,7 @@ def main(argv):
             return 2
         try:
             command, env = launch_spec(tunables.environment(), git_path, shell, seconds, binary, model, argv[1:],
-                                      coerce_marker, top_level(os.getcwd()), own_dir, os.geteuid())
+                                      coerce_marker, tree, own_dir, os.geteuid())
         except UnmergeableSettings as bad:
             print(f"run-leaf.sh: --settings {bad.value!r} is not a JSON object, so it cannot be merged into the"
                   " leaf's one --settings", file=sys.stderr)
