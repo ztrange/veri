@@ -16,13 +16,38 @@ SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
 
 
+def cloud_root():
+    return os.geteuid() == 0 and os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+
+
 def hand_to_leaf_user(path):
-    if os.geteuid() != 0 or os.environ.get("CLAUDE_CODE_REMOTE") != "true":
+    if not cloud_root():
         return
     os.chown(path, 1000, 1000)
     for directory, names, files in os.walk(path):
         for name in names + files:
             os.chown(os.path.join(directory, name), 1000, 1000, follow_symlinks=False)
+
+
+def open_to_leaf_user(tree):
+    """In a cloud-root session, give others search on each directory above <tree>, and group 1000 read (search, where
+    the owner has execute) on everything in <tree>, adding no write bit."""
+    if not cloud_root():
+        return
+    parent = os.path.dirname(tree)
+    while parent != os.path.dirname(parent):
+        add_bits(parent, stat.S_IXOTH)
+        parent = os.path.dirname(parent)
+    for root, _, files in os.walk(tree):
+        give_leaf_group(root, stat.S_IRGRP | stat.S_IXGRP)
+        for name in files:
+            path = os.path.join(root, name)
+            give_leaf_group(path, stat.S_IRGRP | (stat.S_IXGRP if os.lstat(path).st_mode & stat.S_IXUSR else 0))
+
+
+def give_leaf_group(path, bits):
+    os.chown(path, -1, 1000, follow_symlinks=False)
+    add_bits(path, bits)
 
 
 def make_snapshot(worktree):
@@ -103,6 +128,12 @@ def copy_entry_writable(path, copy):
     else:
         shutil.copyfile(path, copy)
         change_mode(copy, lambda _: stat.S_IMODE(mode) | stat.S_IWUSR)
+
+
+def add_bits(path, bits):
+    """Add <bits> to the mode of <path> when it lacks any of them."""
+    if os.lstat(path).st_mode & bits != bits:
+        change_mode(path, lambda mode: mode | bits)
 
 
 def take_bits(path, bits):

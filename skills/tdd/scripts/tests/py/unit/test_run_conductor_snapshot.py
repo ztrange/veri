@@ -216,3 +216,43 @@ def test_main_creates_the_snapshot_directory_with_no_chown_outside_a_cloud_root_
                       lambda snapshot: created.append(os.path.isdir(snapshot)))
 
     assert (answer, created, chowned) == ((0, []), [True], [])
+
+
+def beyond_uid_1000(home, venv, chowned):
+    """The paths, relative to <home>, that uid 1000 cannot use to run <venv>, every entry counting as root's until
+    a recorded chown hands it over: a directory above <venv> needs search, one in it read and search, a file read,
+    and execute too when its owner has it."""
+    def granted(path):
+        owner, group = 0, 0
+        for target, uid, gid in chowned:
+            if target == str(path):
+                owner, group = (owner if uid == -1 else uid), (group if gid == -1 else gid)
+        shift = 6 if owner == 1000 else 3 if group == 1000 else 0
+        return (path.stat().st_mode >> shift) & 7
+
+    needed = {path: 1 for path in [home, *venv.parents] if path.is_relative_to(home)}
+    for path in [venv, *venv.rglob("*")]:
+        needed[path] = 5 if path.is_dir() else 4 | (path.stat().st_mode >> 6 & 1)
+    return sorted(str(path.relative_to(home)) for path, bits in needed.items() if granted(path) & bits != bits)
+
+
+def test_main_makes_the_venv_readable_and_searchable_by_uid_1000_before_the_launch_as_root_in_a_cloud_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "bin" / "python3").write_text("")
+    for path in [home, home / ".veri-tools", venv, venv / "bin", venv / "bin" / "python3"]:
+        path.chmod(0o700)
+    (venv / "pyvenv.cfg").chmod(0o600)
+    chowned, unreachable = [], []
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary,
+                      lambda snapshot: unreachable.append(beyond_uid_1000(home, venv, chowned)))
+
+    assert (answer, unreachable) == ((0, []), [[]])

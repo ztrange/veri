@@ -281,6 +281,7 @@ def snapshot_run_stage(issue, claim, pinned):
         extracted = pinned_scripts.snapshot_digest(snapshot)
         run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
         skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
+        pinned_scripts.open_to_leaf_user(tunables.venv_dir())
         code = launch(snapshot, issue, commit, claim=claim, **pinned)
         changed = snapshot_change(snapshot, issue, extracted)
         if changed is None:
