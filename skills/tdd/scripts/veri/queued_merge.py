@@ -273,6 +273,20 @@ def _settle_window_of_valid_tunables():
     return window, None
 
 
+def _offline_join(run, skip):
+    """The offline join's exit code, or None when this merge is not an offline join."""
+    if not offline.outage(run.worktree):
+        return None
+    try:
+        stack = offline.offline_stack(run.worktree)
+    except stack_branch.Refused as refused:
+        common.say("%s; nothing joined" % refused)
+        return 2
+    if not stack:
+        return None
+    return offline.join_offline(run.pid, run.pr, run.worktree, run.branch, stack, skip)
+
+
 def _merge(pr, worktree, branch, message, skip=None):
     window, refusal = _settle_window_of_valid_tunables()
     if refusal:
@@ -280,14 +294,10 @@ def _merge(pr, worktree, branch, message, skip=None):
         return 2
     repo = common.repo(pr)
     pid = str(os.getpid())
-    if offline.outage(worktree):
-        try:
-            stack = offline.offline_stack(worktree)
-        except stack_branch.Refused as refused:
-            common.say("%s; nothing joined" % refused)
-            return 2
-        if stack:
-            return offline.join_offline(pid, pr, worktree, branch, stack, skip)
+    run = _Run(pid, repo, pr, worktree, branch)
+    code = _offline_join(run, skip)
+    if code is not None:
+        return code
     if skip:
         common.say("--skip-suite skips only the offline join's gate, and this join is not offline (no "
                    ".tdd/github-outage, or the run's recorded base names no stack); nothing done")
@@ -302,7 +312,7 @@ def _merge(pr, worktree, branch, message, skip=None):
     if code:
         common.say("taking the merge lock failed (exit %d)" % code)
         return code
-    code, outcome = _locked(_Run(pid, repo, pr, worktree, branch), message, window)
+    code, outcome = _locked(run, message, window)
     if outcome is RELEASE:
         common.release(pid)
     return code
