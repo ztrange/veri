@@ -1096,6 +1096,33 @@ def test_6040_queued_merge_in_a_cloud_session_whose_tag_push_is_refused_emits_on
     assert merged == [("6040", PR, "v0.11", "the capability")]
 
 
+def test_6040_queued_merge_outside_a_cloud_session_whose_tag_push_is_refused_emits_one_merged_with_the_pr_the_cut_tag_and_its_message(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    BRANCH = "tdd/6040-tag-refused-local"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    events = worktree / ".tdd" / "events.jsonl"
+    seen = {}
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+
+    def refusing(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("push origin v0.11"):
+                return 1, "", "! [remote rejected] v0.11 -> v0.11 (protected tag)\n"
+            if "worktree remove" in line:
+                seen["before_remove"] = events.read_text() if events.exists() else ""
+            return answer(line.replace(BRANCH, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(refusing)
+
+    run_cli(queued_merge, [PR, str(worktree), BRANCH, "the capability"])
+
+    rows = [json.loads(r) for r in seen.get("before_remove", "").splitlines()]
+    merged = [(r["issue"], r["pr"], r["tag"], r["message"]) for r in rows if r.get("event") == "merged"]
+    assert merged == [("6040", PR, "v0.11", "the capability")]
+
+
 @pytest.mark.parametrize("merged, deleted", [
     (json.dumps({"merged": True, "merge_commit_sha": "fedcba9"}), True),
     (json.dumps({"state": "open", "merged": False}), False),
