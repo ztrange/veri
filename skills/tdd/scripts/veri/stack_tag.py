@@ -50,6 +50,10 @@ def _json(path, what):
         raise _Unanswered("%s got no answer: %s" % (what, error)) from None
 
 
+class _NotMerged(Exception):
+    """A pull request not merged into the default branch; the message says which it is."""
+
+
 class UnknownType(Exception):
     """A commit of an issue whose type is neither TAGGED nor UNTAGGED; the message is its subject."""
 
@@ -82,6 +86,23 @@ def _subjects(repo, number):
         page += 1
 
 
+def _merged_pull(pr, repo, number, default):
+    """(pull request <number>, its commits' subjects); _NotMerged when it is not merged into <default>, _Unanswered when
+    a read gets no answer."""
+    pull = _json("repos/%s/pulls/%s" % (repo, number), "reading pull request " + pr)
+    base = (pull.get("base") or {}).get("ref")
+    if pull.get("merged") is not True or base != default:
+        raise _NotMerged("%s is %s" % (
+            pr, "not merged" if pull.get("merged") is not True else "merged into %s, not %s" % (base, default)))
+    return pull, _subjects(repo, number)
+
+
+def _titles(repo, issues, messages):
+    """{issue: its <messages> text, else its title} for <issues>; _Unanswered when a title's read gets no answer."""
+    return {issue: messages.get(issue) or _json("repos/%s/issues/%s" % (repo, issue), "reading issue #%s" % issue)
+            ["title"] for issue in issues}
+
+
 def main(argv):
     parsed = arguments(argv)
     if parsed is None:
@@ -90,15 +111,9 @@ def main(argv):
     repo, number = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)
     default = git.default_branch(cwd=".")
     try:
-        pull = _json("repos/%s/pulls/%s" % (repo, number), "reading pull request " + pr)
-        base = (pull.get("base") or {}).get("ref")
-        if pull.get("merged") is not True or base != default:
-            return entry.refuse("%s is %s; nothing tagged" % (
-                pr, "not merged" if pull.get("merged") is not True else "merged into %s, not %s" % (base, default)),
-                prefix="stack-tag: ")
-        subjects = _subjects(repo, number)
-    except _Unanswered as unanswered:
-        return entry.refuse("%s; nothing tagged" % unanswered, prefix="stack-tag: ")
+        pull, subjects = _merged_pull(pr, repo, number, default)
+    except (_NotMerged, _Unanswered) as refused:
+        return entry.refuse("%s; nothing tagged" % refused, prefix="stack-tag: ")
     try:
         owed = owing(subjects)
     except UnknownType as unknown:
@@ -109,8 +124,7 @@ def main(argv):
               file=sys.stderr)
         return 3
     try:
-        titles = {issue: messages.get(issue) or _json("repos/%s/issues/%s" % (repo, issue), "reading issue #%s" % issue)
-                  ["title"] for issue in owed}
+        titles = _titles(repo, owed, messages)
     except _Unanswered as unanswered:
         return entry.refuse("%s; nothing tagged" % unanswered, prefix="stack-tag: ")
     code, _ = stack_fix.script("merge-lock.sh", "take", "--pid", str(os.getpid()))
