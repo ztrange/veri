@@ -189,3 +189,4 @@ taken | Long Function: Extract Function — `_check_earlier` is far over 30 line
 not-done | transform-rejected | Long Function: Extract Function — `_check_earlier` is far over 30 lines; move the per-case judgement in its loop into its own function
 taken | Long Function: Extract Function — split `_check_earlier` in `skills/tdd/scripts/veri/tests_frozen.py` into collecting the latest records, judging each case and writing the outcome
 not-done | transform-rejected | Long Function: Extract Function — split `_check_earlier` in `skills/tdd/scripts/veri/tests_frozen.py` into collecting the latest records, judging each case and writing the outcome
+taken | Deep Nesting: Extract Function — move the lookup of a case's current bodies (the `try` block in `_check_earlier`'s loop) into its own function
