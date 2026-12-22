@@ -54,7 +54,8 @@ def probe(name):
 
 
 def test_in_a_cloud_session_it_installs_with_the_first_interpreter_at_or_above_the_floor_and_writes_the_path_line(
-        tmp_path, run_cli, cloud_setup, boundary):
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
     env_file = tmp_path / "claude-env"
     env_file.write_text("export FOO=1\n")
     venv = tmp_path / "venv"
@@ -120,7 +121,8 @@ def test_with_no_interpreter_at_or_above_the_floor_and_no_uv_it_exits_2_naming_e
 
 
 def test_with_no_interpreter_at_or_above_the_floor_but_uv_it_installs_one_with_uv_and_uses_it(
-        tmp_path, run_cli, cloud_setup, boundary):
+        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
     venv = tmp_path / "venv"
     found = "/root/.local/share/uv/python/cpython-3.12.7/bin/python3.12"
     processes = boundary({"python3", "uv"}, [
@@ -160,6 +162,7 @@ def test_with_no_venv_it_creates_one_with_the_interpreter_found_and_runs_make_in
 
 def test_with_a_venv_holding_bin_python3_but_no_stamp_it_runs_make_install_dev_without_creating_the_venv_again(
         tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
     venv = tmp_path / "venv"
     (venv / "bin").mkdir(parents=True)
     (venv / "bin" / "python3").write_text("")
@@ -211,6 +214,7 @@ def test_given_an_argument_it_exits_2_naming_it_and_runs_nothing(tmp_path, run_c
 
 
 def test_with_veri_venv_unset_it_hands_make_the_default_venv_as_veri_venv(tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
     monkeypatch.delenv("VERI_VENV", raising=False)
     home = tmp_path / "home"
     processes = boundary({"python3"}, [(PROBE, (0, "3.12.7\n"))])
