@@ -5,6 +5,7 @@ import re
 import shutil
 import tempfile
 import time
+from dataclasses import dataclass
 
 import event
 import git
@@ -18,6 +19,12 @@ FETCH_ATTEMPTS = 5
 
 RELEASE_FILES = ("merge-lock.sh", "lib/shim-python.sh", "lib/venv-python.sh", "veri/merge_lock.py",
                  "veri/tunables.py", "veri/entry.py", "veri/pycache_prefix.py")
+
+
+@dataclass(frozen=True)
+class MergedPull:
+    pull: dict
+    pr: str
 
 
 def _merge_commit(worktree, pull, pr):
@@ -41,14 +48,14 @@ def _merge_commit(worktree, pull, pr):
     return ""
 
 
-def _tag(failed, worktree, message, pull, pr):
+def _tag(failed, worktree, message, merged):
     """Tag the PR's own merge commit, never a re-read origin/main: a concurrent merge may already sit on it."""
-    target = _merge_commit(worktree, pull, pr)
+    target = _merge_commit(worktree, merged.pull, merged.pr)
     if not target:
         return False
     common.network_git(worktree, "fetch", "--tags", "origin")
-    tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split() + stack_tag.undrained_tags(common.repo(pr))
-    tags += owed_ops.kept_tags(worktree)
+    tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split()
+    tags += stack_tag.undrained_tags(common.repo(merged.pr)) + owed_ops.kept_tags(worktree)
     name = stack_tag.next_tag(sorted(tags, reverse=True, key=stack_tag.version_key))
     if name is None:
         common.say("no vN.M tag to bump from; no tag cut")
@@ -100,7 +107,7 @@ def _tag_and_record(failed, worktree, branch, message, pull, pr):
     name = ""
     if message != "-":
         try:
-            name = _tag(failed, worktree, message, pull, pr)
+            name = _tag(failed, worktree, message, MergedPull(pull, pr))
         except Exception as error:
             common.say("cutting the tag raised %s: %s" % (type(error).__name__, error))
             name = ""
