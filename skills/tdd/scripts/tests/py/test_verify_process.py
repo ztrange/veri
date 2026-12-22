@@ -1054,10 +1054,11 @@ def test_verify_sh_does_not_accept_a_pass_from_a_verifier_leaf_that_left_an_unre
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", **checked_head(repo)}
     verify = importlib.import_module("veri.verify")
 
-    code, out, _ = run_cli(verify, [*based(repo), "--fast-cmd", "make unit", "green", str(tmp_path / "spec.md"),
+    code, out, err = run_cli(verify, [*based(repo), "--fast-cmd", "make unit", "green", str(tmp_path / "spec.md"),
                                     "tests/test_slugify.py", "test_lowercases"], env=env, cwd=repo)
 
-    assert (code, "full suite are green" in out) == (2, False)
+    refusal = "could not read the tree after the verify-green leaf; its verdict is not accepted"
+    assert (code, refusal in err, "full suite are green" in out) == (2, True, False)
 
 
 @pytest.mark.process("a real git scratch repository whose verifier leaf edits a tracked file and makes an untracked one unreadable")
