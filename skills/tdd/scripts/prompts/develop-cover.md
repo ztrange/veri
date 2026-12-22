@@ -23,10 +23,17 @@ some existing test goes red when that behaviour breaks. Write **NO** production 
 
        {{INCLUDE:_timed-test-run-affected.md}}
 
+   When those files show no red, also run the test command under "The test command" above,
+   `{{TEST_CMD}}`.
+
    Expect red. Note the test that caught the mutation.
 4. **Restore** the file exactly — `mv <file>.orig <file>` — and prove the edit is gone: `git diff`
    must print what it printed before the mutation. The working tree must be exactly as you found it.
-5. If no mutation you can make turns any test red, the code is not covered: report
+5. When a break turns no test red, restore the file and try another, different break of the
+   code the step will move — in another function or branch of it when it has more than one —
+   up to three in all. The first break a test catches is enough for `COVERED: yes`, whatever
+   survived before it. Only when three different breaks (or every different break the code
+   allows, when it allows fewer) turned no test red is the code not covered: report
    `COVERED: no`. Do not write a test to cover it — that is not this phase's work.
 6. Answer `COVERED: unreachable` only for a step that only deletes code no caller reaches,
    with a `PROOF:` naming every caller and why none reaches the code: none exists,
@@ -41,7 +48,7 @@ REPORT-FORMAT cover | keys MUTATION: COVERED: CAUGHT_BY: PROOF: | suite exempt: 
 
 ### Report (last lines of your output)
 
-MUTATION: <the edit you made, in one line>
+MUTATION: <file, old text and new text of one break, in one line; one such line per break tried>
 COVERED: yes | no | unreachable | type-only
 CAUGHT_BY: <the test that went red under the mutation, or NONE on no>
 PROOF: <the callers and why none reaches the code, or the type-check command you ran green; NONE otherwise>
