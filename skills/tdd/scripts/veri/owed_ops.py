@@ -10,6 +10,7 @@ import time
 import entry
 import git
 import github
+import run_dir
 import run_records
 import tunables
 
@@ -158,11 +159,21 @@ def _label(issue):
     github.gh_issue_add_label(issue, LABEL)
 
 
+def _keep_owed_tag(issue, operation):
+    kind, _, tag = operation.partition(" ")
+    if kind == "tag":
+        path = run_dir.main_file(run_dir.main_tree_from_files(), "owed-tags")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a") as handle:
+            handle.write("%s %s\n" % (issue, tag))
+
+
 def record(issue, operation, message=""):
     if not re.match(r"(tag \S+ \S+|delete (refs/veri/runs/\d+|refs/heads/\S+))$", operation):
         sys.stderr.write("owed-ops.sh: malformed operation: %s\n" % operation)
         return 2
     if not _held(issue, operation):
+        _keep_owed_tag(issue, operation)
         with contextlib.suppress(github.NoAnswer):
             _label(issue)
         github.gh_comment_post(issue, github.published("veri-owed: %s\n%s" % (operation, message)))
