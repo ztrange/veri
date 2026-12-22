@@ -97,16 +97,21 @@ def _log_size(run):
     return os.path.getsize(_log_path(run))
 
 
+def _log_records(run, offset):
+    records = []
+    with open(_log_path(run)) as f:
+        f.seek(offset)
+        for line in f:
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                continue
+    return records
+
+
 def _growth(run, offset=0):
     try:
-        with open(_log_path(run)) as f:
-            f.seek(offset)
-            records = []
-            for line in f:
-                try:
-                    records.append(json.loads(line))
-                except ValueError:
-                    continue
+        records = _log_records(run, offset)
     except FileNotFoundError:
         return None
     return growth.growth(records)
