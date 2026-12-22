@@ -147,7 +147,9 @@ def _stale_sessions(sessions):
         sys.stderr.write("owed-ops.sh: session refs kept: VERI_SESSION_RECORD_DAYS=%r is not a whole number\n" % raw)
         return []
     cutoff = time.time() - days * 86400
-    git.network("fetch", REMOTE, *[ref for _, ref in sessions])
+    if git.network("fetch", REMOTE, *[ref for _, ref in sessions]).returncode:
+        sys.stderr.write("owed-ops.sh: fetching origin's session refs failed: no answer from origin\n")
+        return None
     stale = []
     for sha, ref in sessions:
         said = git.git("log", "-1", "--format=%ct", sha, capture_output=True, text=True)
@@ -167,6 +169,8 @@ def _prune():
     listing = [line.split("\t", 1) for line in listed.stdout.splitlines()]
     refs = [ref for _, ref in listing if re.match(r"refs/veri/(runs|attempts)/", ref)]
     stale = _stale_sessions([(sha, ref) for sha, ref in listing if re.match(r"refs/(veri/|heads/veri-)sessions/", ref)])
+    if stale is None:
+        return 2
     states, unread = {}, set()
     for number in {ref.split("/")[3] for ref in refs}:
         try:

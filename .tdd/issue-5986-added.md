@@ -11,4 +11,4 @@
 - [x] The session record's commit is made with the run record's identity (`run_records.IDENTITY`) and UTC `+0000` author and committer dates, so the operator's git name, email and local time zone never reach origin's session ref ⟦added⟧ ⟦criterion 1⟧
 - [x] When the push of the session record fails or times out, the hook's one stderr line says the line was kept in the local session file and not published, never `no line recorded` ⟦added⟧ ⟦criterion 1⟧
 - [x] A `VERI_SESSION_RECORD_DAYS` that is not a whole number makes `owed-ops.sh prune` skip only the session refs, with one stderr line naming the value; run refs are still pruned and the exit is not changed by the session half ⟦added⟧ ⟦criterion 2⟧
-- [ ] When the `git fetch` of the session refs in `owed-ops.sh prune` fails, `prune` exits 2 (no answer) with one stderr line, never 3 (nothing to do) ⟦added⟧ ⟦criterion 2⟧
+- [x] When the `git fetch` of the session refs in `owed-ops.sh prune` fails, `prune` exits 2 (no answer) with one stderr line, never 3 (nothing to do) ⟦added⟧ ⟦criterion 2⟧
