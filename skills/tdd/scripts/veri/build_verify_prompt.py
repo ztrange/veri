@@ -331,7 +331,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
                                (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh"))))
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
-    if phase == "green":
+    if phase in ("green", "refactor"):
         changed = frozen_changes(step_arg)
         if changed:
             out += b"\n\n" + changed
