@@ -255,3 +255,22 @@ def test_main_leaves_a_crlf_ledger_byte_identical_when_there_is_no_tick_to_chang
 
     assert code == 0
     assert ledger.read_bytes() == b"# plan\r\n- [x] one\r\n- [ ] two\r\n"
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("ignore", [".tdd/issue-7.md\n", ""], ids=["ignored", "not-ignored"])
+def test_main_unticks_a_ledger_on_disk_that_head_does_not_hold_ignored_or_not_6034(ignore, tmp_path, run_cli):
+    resume_clean = importlib.import_module("veri.resume_clean")
+    repo = tmp_path / "repo"
+    (repo / ".tdd").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    (repo / ".gitignore").write_text(ignore)
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "base")
+    ledger = repo / ".tdd" / "issue-7.md"
+    ledger.write_bytes(b"# plan\n- [x] one\n- [ ] two\n")
+
+    code, out, err = run_cli(resume_clean, [], cwd=repo)
+
+    assert (code, err) == (0, "")
+    assert ledger.read_bytes() == b"# plan\n- [ ] one\n- [ ] two\n"
