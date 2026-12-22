@@ -58,6 +58,26 @@ def _case_diff(rev, old_body, old_text, body, text, name):
     return diff
 
 
+def _record_diff(name, case, digest):
+    text = case_identity._tree_text(name)
+    now = [b for c, b in case_reader.cut_cases(text) if c == case]
+    frozen = _frozen(name, case, digest)
+    if frozen is None:
+        return None
+    rev, old_body, old_text = frozen
+    title = "%s (%s)" % (case, name)
+    if now:
+        body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
+        digest = frozen_record.body_digest(body)
+        diff = _case_diff(rev, old_body, old_text, body, text, name)
+    else:
+        new_case, new_body = _renamed(old_body, old_text, text)
+        title += " renamed to " + new_case if new_case else " deleted"
+        diff = (_case_diff(rev, old_body, old_text, new_body, text, name) if new_case
+                else _diff(old_body, new_body, name))
+    return (title, digest, diff) if diff else None
+
+
 def section(step, phase):
     lines = []
     shown = []
@@ -72,24 +92,10 @@ def section(step, phase):
     for _, _, held in earlier_records(lines, step):
         records = [r for r in map(frozen_record.body_record, held) if r]
         for name, case, digest in records:
-            text = case_identity._tree_text(name)
-            now = [b for c, b in case_reader.cut_cases(text) if c == case]
-            frozen = _frozen(name, case, digest)
-            if frozen is None:
+            changed = _record_diff(name, case, digest)
+            if changed is None:
                 continue
-            rev, old_body, old_text = frozen
-            title = "%s (%s)" % (case, name)
-            if now:
-                body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
-                digest = frozen_record.body_digest(body)
-                diff = _case_diff(rev, old_body, old_text, body, text, name)
-            else:
-                new_case, new_body = _renamed(old_body, old_text, text)
-                title += " renamed to " + new_case if new_case else " deleted"
-                diff = (_case_diff(rev, old_body, old_text, new_body, text, name) if new_case
-                        else _diff(old_body, new_body, name))
-            if not diff:
-                continue
+            title, digest, diff = changed
             shown.append("%s\t%s\t%s" % (name, case, digest))
             parts.append("#### %s\n\n```diff\n%s\n```" % (title, "\n".join(diff)))
     if not parts:
