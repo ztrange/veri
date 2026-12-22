@@ -225,6 +225,34 @@ def _parse_replaces(step):
     return replaces_case.parse(step) if replaces_case.is_replaces_case_step(step) else None
 
 
+def _current_bodies(key, held, consumed):
+    """(path, text, bodies now, bodies cut as recorded) of the case `key` holds; None when it is in no revision."""
+    name, case = key
+    digests, owner, marked = held
+    text = ""
+    moved = name
+    try:
+        moved = case_identity.moved_path(name, case, digests)
+        with open(moved, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        nows = case_identity.bodies_of(text, case)
+        olds = [body for c, body in old_cut_cases_all(text, marked) if c == case]
+        if moved != name:
+            nows = [case_identity.as_recorded(b, digests) for b in nows]
+            olds = [case_identity.as_recorded(b, digests) for b in olds]
+        if not nows:
+            other = case_identity.renamed_to(name, case, digests[-1], text, consumed)
+            if other:
+                nows = olds = [dict(cut_cases(text))[other].replace(other, case, 1)]
+            elif not any(case in case_history.cases_at(rev, name) for rev in case_history.revisions(name)):
+                write(sys.stderr, "tests-frozen.sh: %s (%s, %s) is in no revision of this branch: skipped"
+                      % (case, owner, record_path(owner)))
+                return None
+    except OSError:
+        nows = olds = []
+    return moved, text, nows, olds
+
+
 def _check_earlier(ledger, step, exempt=(), sanctioned=()):
     root = _toplevel()
     if root is None:
@@ -264,29 +292,14 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
     releg = {}
     for (name, case), (digests, owner, marked) in latest.items():
         try:
-            moved = case_identity.moved_path(name, case, digests)
-            with open(moved, encoding="utf-8", errors="replace") as handle:
-                text = handle.read()
-            nows = case_identity.bodies_of(text, case)
-            olds = [body for c, body in old_cut_cases_all(text, marked) if c == case]
-            if moved != name:
-                nows = [case_identity.as_recorded(b, digests) for b in nows]
-                olds = [case_identity.as_recorded(b, digests) for b in olds]
-            digest = digests[-1]
-            if not nows:
-                other = case_identity.renamed_to(name, case, digest, text, consumed)
-                if other:
-                    nows = olds = [dict(cut_cases(text))[other].replace(other, case, 1)]
-                elif not any(case in case_history.cases_at(rev, name) for rev in case_history.revisions(name)):
-                    write(sys.stderr, "tests-frozen.sh: %s (%s, %s) is in no revision of this branch: skipped"
-                          % (case, owner, record_path(owner)))
-                    continue
-        except OSError:
-            nows = olds = []
+            current = _current_bodies((name, case), (digests, owner, marked), consumed)
         except UnclosedCase as error:
             remove_pass_marker(step)
             write(sys.stderr, "tests-frozen.sh: %s: %s" % (name, error))
             return 2
+        if current is None:
+            continue
+        moved, text, nows, olds = current
         accepted = _accepted_per_digest(digests, nows, olds) if nows else []
         if case not in exempt and (name, case) not in sanctioned and not (fixture and name == fixture.group(1)) and (
                 not nows or any(d not in held for d, held in zip(digests, accepted, strict=True))
