@@ -239,6 +239,24 @@ def write_private_git_config(gitconfig, git_path, tree):
         os.chmod(git_path, 0o644)
 
 
+def with_readable_ca_bundle(environ, tmpdir, temporaries):
+    """`environ`, for a cloud root's leaf naming a copy of its CA bundle readable by any user, made in `tmpdir` and
+    added to `temporaries`; None, after complaining, when the bundle cannot be copied."""
+    bundle = environ.get("NODE_EXTRA_CA_CERTS")
+    if not bundle or not pinned_scripts.cloud_root():
+        return environ
+    ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
+    os.close(ca_fd)
+    temporaries.append(ca_path)
+    try:
+        shutil.copyfile(bundle, ca_path)
+    except OSError as error:
+        complain(bundle, error)
+        return None
+    os.chmod(ca_path, 0o644)
+    return {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
+
+
 def read_prompt(path):
     if path == "-":
         data = sys.stdin.buffer.read()
@@ -290,18 +308,9 @@ def main(argv):
     try:
         try:
             write_private_git_config(gitconfig, git_path, tree)
-            if pinned_scripts.cloud_root():
-                bundle = environ.get("NODE_EXTRA_CA_CERTS")
-                if bundle:
-                    ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
-                    os.close(ca_fd)
-                    temporaries.append(ca_path)
-                    try:
-                        shutil.copyfile(bundle, ca_path)
-                    except OSError as error:
-                        return complain(bundle, error)
-                    os.chmod(ca_path, 0o644)
-                    environ = {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
+            environ = with_readable_ca_bundle(environ, tmpdir, temporaries)
+            if environ is None:
+                return 2
         except OSError as error:
             return complain(git_path, error)
         binary = tunables.claude_bin()
