@@ -667,6 +667,13 @@ def _main(argv):
     if mode == "path":
         write(sys.stdout, record_path(record_file))
         return 0
+    return _step_mode(argv)
+
+
+def _step_mode(argv):
+    """`record`, `check`, `diff`, `snapshot` and `restore`, with `--step <step>` or a record file; the exit code,
+    USAGE and 2 for any other argv."""
+    mode, record_file = argv[:2]
     step, files = None, argv[2:]
     if record_file == "--step":
         step = argv[2] if len(argv) > 2 else ""
