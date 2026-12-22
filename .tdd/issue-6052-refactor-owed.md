@@ -1,0 +1,2 @@
+### A fresh, unstacked `preflight.sh` with Git Operations up, in a clone with no `refs/remotes/origin/HEAD` whose remote names no default branch, exits 2 at step 3 with a line naming `refs/remotes/origin/HEAD` and writes no branch-base record, pinned by a process case in `skills/tdd/scripts/tests/py/test_preflight_process.py` ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/test_preflight_process.py` (632 lines) so the branch-base cases live in their own test file
