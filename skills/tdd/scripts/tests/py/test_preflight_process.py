@@ -118,6 +118,29 @@ def test_a_fresh_launch_with_no_origin_head_and_a_remote_naming_no_default_branc
         (2, None), 3, True, False), stop and stop.what
 
 
+@pytest.mark.process("git init, commit, clone --bare, fetch and remote set-head run for real in a scratch repository with"
+                     " a bare origin whose default branch is trunk, then preflight.set_up's git and"
+                     " detect-test-command.sh calls in it")
+def test_a_fresh_launch_with_no_origin_head_records_the_merge_base_with_the_remotes_default_branch_6052(
+        tmp_path, monkeypatch):
+    repo = new_repo(tmp_path / "repo", branch="trunk")
+    base = commit_all(repo, "base", **{"CLAUDE.md": "veri: fast tests: pytest -q\n"})
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
+    git(repo, "remote", "add", "origin", str(origin))
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "remote", "set-head", "origin", "--delete")
+    commit_all(repo, "the local default branch ahead of origin's", **{"ahead.txt": "local\n"})
+    git(repo, "checkout", "-q", "-b", "issue-12")
+    commit_all(repo, "the issue's work", **{"work.txt": "done\n"})
+    record = repo / ".tdd" / "issue-12-branch-base"
+
+    answer = set_up_in(repo, monkeypatch)
+
+    assert (answer, record.read_text() if record.exists() else None,
+            git(repo, "for-each-ref", "refs/remotes/origin/HEAD")) == ((0, "pytest -q"), base + "\n", "")
+
+
 @pytest.mark.process("git init, commit, checkout, update-ref and symbolic-ref run for real in a scratch repository, then"
                      " preflight.set_up's git and detect-test-command.sh calls in it")
 def test_a_fresh_launch_records_the_merge_base_of_head_and_origin_head_and_reads_its_fast_command_there_4374(
