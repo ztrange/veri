@@ -415,3 +415,29 @@ def test_5866_a_root_cloud_launch_has_the_non_root_users_home_as_home_where_setu
     _, env = run_leaf.launch_spec({"PATH": "/usr/bin", "HOME": "/root", "CLAUDE_CODE_REMOTE": "true"},
                                   "/tmp/gitcfg", "/opt/bash", "900", "claude", "", [], euid=0)
     assert env["HOME"] == str(user_home)
+
+
+def test_6004_a_root_cloud_leaf_launched_outside_any_git_working_tree_is_launched_with_no_safe_directory_in_its_git_config(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    import configparser
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    seen = []
+
+    def launch(line, **kwargs):
+        seen.append(open(kwargs["env"]["GIT_CONFIG_GLOBAL"]).read())
+        raise FileNotFoundError(2, "No such file or directory")
+
+    fake_processes.answers({"setpriv": launch})
+    assert run_leaf.top_level(str(tmp_path)) is None
+
+    run_cli(run_leaf, [str(prompt)], cwd=tmp_path)
+
+    [text] = seen
+    config = configparser.ConfigParser(strict=False)
+    config.read_string(text)
+    assert not config.has_option("safe", "directory")
