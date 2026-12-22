@@ -5,3 +5,11 @@
 - Magic Literal: Replace Magic Literal — name the bullet prefix `"- "` and its width `2` (`line[2:]`), written out repeatedly in `render` and `structural_lines` of `skills/tdd/scripts/veri/refactor_owed.py`
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py`, which is 824 lines
 - test-only | Long Function: Extract Function — `test_main_answers_every_refactor_owed_contract_case_outside_the_floor_as_the_bash_suite_asserts` has a 90-line body
+### `refactor-owed.sh not-done <file> '<candidate>' no-progress` is accepted, and `render` shows that candidate under `### Not done` with the reason `no-progress`; pinned by a fast-tier case in `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` ⟦criterion 4⟧
+- Long Function: Extract Function — `render` in `skills/tdd/scripts/veri/refactor_owed.py` has a body over 30 lines; extract the loop that splits the owed lines into kept and test-only
+- Duplicated Code: Extract Function — `write` and `clear` in `skills/tdd/scripts/veri/refactor_owed.py` repeat the same `except OSError` block; extract one helper that reports the error
+- Magic Literal: Replace Magic Literal — name the step-heading prefix `"### "`, written out in `append` and `render` of `skills/tdd/scripts/veri/refactor_owed.py`
+- Magic Literal: Replace Magic Literal — name the bullet prefix `"- "` and its width `2`, written out repeatedly in `render` and `structural_lines` of `skills/tdd/scripts/veri/refactor_owed.py`
+- test-only | Duplicated Code: Extract Function — `test_not_done_records_an_out_of_bounds_candidate_and_render_shows_it_under_not_done_with_its_reason_3237` (lines 759-768) and `test_not_done_records_a_no_progress_candidate_and_render_shows_it_under_not_done_with_its_reason_6009` (lines 827-836) of `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` repeat the same record-then-render body; extract a helper, keeping the assertion lines unchanged
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py`, which is 836 lines
+- test-only | Long Function: Extract Function — `test_main_answers_every_refactor_owed_contract_case_outside_the_floor_as_the_bash_suite_asserts` has a body over 30 lines
