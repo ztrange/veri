@@ -2504,3 +2504,15 @@ def test_main_builds_a_rebase_revise_prompt_non_empty_with_no_unfilled_placehold
 
     out, err = capsysbinary.readouterr()
     assert (code, err, bool(out.strip()), re.findall(rb"\{\{[^}]*\}\}", out)) == (0, b"", True, [])
+
+
+def test_main_5943_renders_a_cover_prompt_naming_the_test_command_inside_the_numbered_steps(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+
+    code = build_develop_prompt.main(["cover", str(spec), "zorblat frobs a nitz", "zorblat-suite --all-tiers"])
+
+    out, _ = capsysbinary.readouterr()
+    steps = out.split(b"\n### What to do\n", 1)[1].split(b"\n### Report", 1)[0]
+    assert (code, b"zorblat-suite --all-tiers" in steps) == (0, True)
