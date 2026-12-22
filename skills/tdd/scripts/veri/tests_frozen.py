@@ -494,10 +494,25 @@ def _changed(record_file, step=None):
                       and (name not in exempt
                            or (name in subjects and not os.path.exists(name)))]
         changed += [(name, None) for name in unrecorded]
-        held, helpers = _earlier_frozen(step) if changed else ({}, {})
-        changed = [(name, expected) for name, expected in changed
-                   if not _only_earlier_cases_changed(record_file, name, expected, held, helpers)]
+        changed = _beyond_earlier_cases(record_file, changed, step)
     return changed
+
+
+def _beyond_earlier_cases(record_file, changed, step):
+    """The entries of `changed` whose file differs from its base (`_base_text`) by more than
+    `_only_earlier_cases_changed` allows, or whose base cannot be read."""
+    held, helpers = _earlier_frozen(step) if changed else ({}, {})
+    beyond = []
+    for name, expected in changed:
+        if name in held:
+            try:
+                base = _base_text(record_file, name, expected) or ""
+            except OSError:
+                base = None
+            if base is not None and _only_earlier_cases_changed(name, base, held[name], helpers):
+                continue
+        beyond.append((name, expected))
+    return beyond
 
 
 def _earlier_frozen(step):
@@ -522,16 +537,12 @@ def _earlier_frozen(step):
     return held, helpers
 
 
-def _only_earlier_cases_changed(record_file, name, expected, held, helpers):
-    """True when `name` differs from its base (`_base_text`) only inside cases in `held`, each frozen at its base
-    body, keeping every assertion statement of it, with helpers that are not stale."""
-    cases = held.get(name)
-    if not cases:
-        return False
+def _only_earlier_cases_changed(name, base, cases, helpers):
+    """True when `name` differs from the text `base` only inside `cases`, each frozen at its `base` body, keeping
+    every assertion statement of it, with helpers that are not stale."""
     try:
         with open(name, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
-        base = _base_text(record_file, name, expected) or ""
         befores, afters = ([(c, body) for c, body in cut_cases(source) if c in cases] for source in (base, text))
     except (OSError, UnclosedCase):
         return False
