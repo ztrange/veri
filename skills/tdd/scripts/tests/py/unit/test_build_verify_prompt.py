@@ -2485,7 +2485,7 @@ def test_green_prompt_that_prints_an_earlier_frozen_case_diff_writes_verify_gree
     shown = tmp_path / ".tdd" / "verify-green-frozen-shown"
     lines = shown.read_text().splitlines() if shown.exists() else []
     fields = lines[0].replace("\t", " ").split() if lines else []
-    assert (code, len(lines), fields[:2], len(fields[-1]) if fields else 0) == (0, 1, [suite, "test_pinned_5980"], 64)
+    assert (code, len(lines), fields) == (0, 1, [suite, "test_pinned_5980", "f8c6263bd5710552f0d068d5eae9eaae5aa197c5c366ad97d78503ac74727295"])
 
 
 def test_green_prompt_carries_the_diff_of_a_helper_and_a_fixture_an_earlier_frozen_case_uses_when_only_their_text_changes_059_4(
