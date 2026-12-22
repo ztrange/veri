@@ -235,7 +235,8 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     pr, worktree, branch, message = argv
-    pinned_scripts.trust(os.environ, [worktree])
+    if pinned_scripts.cloud_root():
+        pinned_scripts.trust(os.environ, [worktree])
     issue = run_dir.branch_issue(branch)
     by_issue = issue is not None and pr == "issue#" + issue  # branch_issue is digits only: no second digit check
     if by_issue and not offline.outage(worktree):

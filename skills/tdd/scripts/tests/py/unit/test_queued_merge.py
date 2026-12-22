@@ -6,7 +6,7 @@ import os
 import pathlib
 
 import pytest
-from veri import queued_merge
+from veri import pinned_scripts, queued_merge
 
 from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS, gh_query
@@ -623,6 +623,25 @@ def test_2425_queued_merge_refuses_a_pr_argument_that_is_not_a_pr_url_before_any
     code, _, err = run_cli(queued_merge, ["2415", "/wt", "feature", "the capability"])
 
     assert (code, "<pr-url|issue#<n>> <worktree>" in err, calls) == (2, True, [])
+
+
+def test_6069_queued_merge_outside_a_cloud_root_session_adds_no_safe_directory_to_the_environment_its_git_calls_run_in(
+        fake_processes, run_cli):
+    trusted_at_git_calls = []
+
+    def recording(answer):
+        def recorded(line, **kwargs):
+            if "git -C /wt" in line:
+                trusted_at_git_calls.append("/wt" in pinned_scripts.safe_directories(os.environ))
+            return answer(line, **kwargs)
+
+        return fake_processes(recorded)
+
+    scenario(recording)
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    assert (code, set(trusted_at_git_calls)) == (0, {False}), err
 
 
 def test_2425_queued_merge_deletes_the_local_branch_from_the_main_clone_after_the_worktree_is_removed(fake_processes, run_cli):
