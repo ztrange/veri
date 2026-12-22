@@ -2,3 +2,4 @@
 - Long Function: Extract Function — move the same-name owner wait loop in `supervise.launch_plan` into its own function beside `still_alive_owner`, which `fused.await_finished_owner` can then share under the plan's "defined once" step
 - test-only | restore the space in `LSTART = f"ps -o lstart= -p {os.getpid()}"` in `skills/tdd/scripts/tests/py/unit/test_supervise_launch_plan.py`
 taken | Long Function: Extract Function — move the same-name owner wait loop in `supervise.launch_plan` into its own function beside `still_alive_owner`, which `fused.await_finished_owner` can then share under the plan's "defined once" step
+applied | e73c5f6404938ddbcd190b68448e8c53274a16d1 | Long Function: Extract Function — move the same-name owner wait loop in `supervise.launch_plan` into its own function beside `still_alive_owner`, which `fused.await_finished_owner` can then share under the plan's "defined once" step	chore: record the structural pass's taken candidate (#6025)
