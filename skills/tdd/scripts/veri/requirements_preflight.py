@@ -26,7 +26,6 @@ def names_path(line, path):
     return re.search(r"(?<![\w./-])%s(?![\w/-]|\.\w)" % re.escape(path), line) is not None
 
 
-GRADER = "grade-contradiction"
 MARKER = "CONTRADICTION:"
 
 
@@ -43,14 +42,15 @@ def contradiction_prompt(unit, held, added):
 def grader_reply(prompt_path):
     """(reply, None) from the first launch whose `MARKER` lines all read, else (None, the last miss) once
     `VERI_NO_VERDICT_RETRIES` is spent."""
+    grader = "grade-contradiction"
     effort = grade_prose.grader_conf().get("effort")
     for _ in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
-        ran = leaf.launch(GRADER, prompt_path, *(() if effort is None else ("--effort", effort)),
+        ran = leaf.launch(grader, prompt_path, *(() if effort is None else ("--effort", effort)),
                           env=grader_leaf.grader_env(grade_prose.grader_model()))
         if ran.returncode:
             miss = "its leaf exited %d" % ran.returncode
             continue
-        with open(os.path.join(".tdd", GRADER + ".log"), encoding="utf-8") as log:
+        with open(os.path.join(".tdd", grader + ".log"), encoding="utf-8") as log:
             reply = extract(log.read())
         answers = re.findall(r"^%s(.*)$" % MARKER, reply, re.M)
         unreadable = [a for a in answers if not re.fullmatch(r" (none|\S+ \S+)", a)]
