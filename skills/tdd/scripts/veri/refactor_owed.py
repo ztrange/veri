@@ -221,6 +221,8 @@ def main(argv):
         return applied(file, *args[:3])
     if verb == "not-done":
         return not_done(file, *args[:2])
+    if verb == "taken":
+        return write(file, f"{TAKEN_MARK}{args[0]}\n")
     if verb == "clear":
         return clear(file, args[0])
     if verb in ("render", "list"):
