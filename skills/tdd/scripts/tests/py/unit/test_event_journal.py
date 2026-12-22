@@ -509,7 +509,7 @@ def test_nothing_in_skills_outside_the_tests_deletes_from_veri_home_or_copies_a_
 
 
 @pytest.mark.tree_audit("every non-test .py and .sh file under skills/ that names $VERI_HOME")
-def test_only_event_py_outside_the_tests_names_veri_home_so_nothing_else_writes_there():
+def test_only_journal_files_py_outside_the_tests_names_veri_home_so_nothing_else_writes_there():
     namers = sorted(
         str(path.relative_to(ROOT)) for path in (ROOT / "skills").rglob("*")
         if path.suffix in (".py", ".sh") and "tests" not in path.relative_to(ROOT).parts

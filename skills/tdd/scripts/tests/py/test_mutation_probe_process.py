@@ -394,9 +394,10 @@ def test_issue_2900_before_state_probe_exits_1_for_a_test_stubbing_the_quote_and
         ""), result.stderr
 
 
-@pytest.mark.process("git, mutation-probe.sh applying an event.py mutant and a copied timed-test-run.sh in a scratch repo")
+@pytest.mark.process("git, mutation-probe.sh applying a journal_files.py mutant and a copied timed-test-run.sh in a "
+                     "scratch repo")
 @pytest.mark.tree_audit("copies the veri scripts and lib trees into a temporary repo")
-def test_issue_3383_probe_dropping_o_append_from_event_py_leaves_the_live_journal_append_only(tmp_path):
+def test_issue_3383_probe_dropping_o_append_from_journal_files_py_leaves_the_live_journal_append_only(tmp_path):
     import json
     import shutil
 
