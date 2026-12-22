@@ -99,3 +99,7 @@ taken | Long Function: Extract Function — take the cloud-root argv and environ
 applied | 64b8ad0189173b2d3113c56b42da7ff3a73d0196 | Long Function: Extract Function — take the cloud-root argv and environment changes out of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`	refactor: Extract Function: take as_cloud_uid out of launch_spec (#5983)
 taken | Long Parameter List: Introduce Parameter Object — group the inputs of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — group the inputs of `launch_spec` in `skills/tdd/scripts/veri/run_leaf.py`
+taken | Large Module: Extract Class — split `skills/tdd/scripts/veri/run_conductor.py`, which is over 400 lines
+not-done | out-of-bounds | Large Module: Extract Class — split `skills/tdd/scripts/veri/run_conductor.py`, which is over 400 lines
+taken | Large Module: Extract Class — `skills/tdd/scripts/veri/run_conductor.py` is over 400 lines; move the `Claim` class, or the fetch and pin stages, into a module of their own
+not-done | out-of-bounds | Large Module: Extract Class — `skills/tdd/scripts/veri/run_conductor.py` is over 400 lines; move the `Claim` class, or the fetch and pin stages, into a module of their own
