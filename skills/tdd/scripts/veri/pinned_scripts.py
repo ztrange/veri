@@ -15,6 +15,7 @@ import run_dir
 SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
 CLOUD_UID = 1000
+GIT_COUNT = "GIT_CONFIG_COUNT"
 
 
 def is_cloud_root(euid, environ):
@@ -36,17 +37,17 @@ def hand_to_leaf_user(path):
 
 def safe_directories(environ):
     """The `safe.directory` values <environ>'s GIT_CONFIG_* variables hold."""
-    return [environ["GIT_CONFIG_VALUE_%d" % n] for n in range(int(environ.get("GIT_CONFIG_COUNT") or 0))
+    return [environ["GIT_CONFIG_VALUE_%d" % n] for n in range(int(environ.get(GIT_COUNT) or 0))
             if environ["GIT_CONFIG_KEY_%d" % n] == "safe.directory"]
 
 
 def trust(env, directories):
     """Add each of <directories> to git's `safe.directory` through GIT_CONFIG_* variables of <env>."""
     for directory in directories:
-        count = int(env.get("GIT_CONFIG_COUNT") or 0)
+        count = int(env.get(GIT_COUNT) or 0)
         env["GIT_CONFIG_KEY_%d" % count] = "safe.directory"
         env["GIT_CONFIG_VALUE_%d" % count] = directory
-        env["GIT_CONFIG_COUNT"] = str(count + 1)
+        env[GIT_COUNT] = str(count + 1)
 
 
 def leaf_user_has(path, bits):
