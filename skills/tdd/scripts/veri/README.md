@@ -1071,8 +1071,8 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` 
 - `refusal(issue, unit)`, `malformed_row(rows)`, `unknown_heading(issue)`: the words refusing the issue's table for the unit or its first row of other than three cells, and the first heading naming no existing unit; each `None` when sound.
 - `claimed(path, unit)`, `listed_texts(path, unit)`, `listed_ids(path, unit)`: what the list holds for the unit.
 - `filled_sections(path)`: the names of the list's sections holding a row.
-- `clashes(rows, path, unit)`, `duplicated_rewords(issue_rows, path, unit)`, `foreign_rows(rows, path, unit)`: the rows the list refuses.
-- `apply(issue, unit)`: writes the issue's rows for the unit into its list; true when it moved the unit's own table there or created the unit.
+- `clashes(rows, path, unit)`, `duplicated_rewords(issue_rows, path, unit)`, `foreign_rows(rows, path, unit)`: the rows the list refuses. A plain `<old> | (dropped)` row is a drop, not a clash. A row whose ID another section holds is refused when that section holds it with different text, and is a move when its ID, Requirement and Why are held there.
+- `apply(issue, unit)`: writes the issue's rows for the unit into its list; true when it moved the unit's own table there or created the unit. A row whose ID, Requirement and Why another section of the list holds is moved to the named unit with its ID; `skill_edit_step` drops the `GRADED` line of a section so emptied.
 
 # Conductors and operator tools
 
