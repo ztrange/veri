@@ -1360,3 +1360,27 @@ def test_record_labels_the_issue_before_the_owed_comment_and_again_after_it_6016
     assert (code, seen[0], [entry for entry in seen if entry[0] != "ensure"]) == (
         0, ("ensure", "veri-owed"),
         [("label", 77, "veri-owed"), ("comment", 77), ("label", 77, "veri-owed")])
+
+
+def test_record_from_a_linked_worktree_writes_only_the_owed_tags_line_to_the_main_trees_owed_tags_file_6016(
+        run_cli, monkeypatch, tmp_path):
+    main_tree, linked = tmp_path / "main", tmp_path / "linked"
+    gitdir = main_tree / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: %s\n" % gitdir)
+    monkeypatch.chdir(linked)
+    module = importlib.import_module("veri.owed_ops")
+    github = module.github
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: None)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    sha = "a" * 40
+
+    codes = [run_cli(module, ["record", "77", operation])[0]
+             for operation in ("delete refs/heads/feature-x", "tag v1.2 " + sha)]
+
+    owed = main_tree / ".tdd" / "owed-tags"
+    assert (codes, owed.read_text() if owed.exists() else None) == ([0, 0], "77 v1.2 %s\n" % sha)
