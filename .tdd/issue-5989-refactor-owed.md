@@ -1,0 +1,2 @@
+### `suite-red-resume.sh test-only` given a `<suite>` that is no test file (a red naming no failing case, such as `make check (nilaway)`) and no `--full` exits 1, naming that suite on stderr, although `<alone-cmd>` passes on it and the diff touches test files only (a small case with faked processes in `unit/test_suite_red_resume.py`) ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_suite_red_resume.py` is over 400 lines; the `test-only` and `pre-existing` cases could move to their own files
