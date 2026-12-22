@@ -3247,3 +3247,52 @@ def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_or_ts_cases_hook_
                         [line for line in wanted if line not in section.splitlines()]))
 
     assert results == [(0, carried, []), (0, carried, [])]
+
+
+_READS_ROWS_5980 = "it('pins 5980', () => {\n  expect(ROWS_5980).toBeDefined();\n});\n"
+
+
+@pytest.mark.parametrize("suite, frozen, old, new", [
+    ("tests/suite.test.js", "let ROWS_5980 = [1, 2, 3];\n\n" + _READS_ROWS_5980,
+     "let ROWS_5980 = [1, 2, 3];", "let ROWS_5980 = [1];"),
+    ("tests/suite.test.js", "var ROWS_5980 = [1, 2, 3];\n\n" + _READS_ROWS_5980,
+     "var ROWS_5980 = [1, 2, 3];", "var ROWS_5980 = [1];"),
+    ("tests/suite.test.ts", "export const ROWS_5980 = [1, 2, 3];\n\n" + _READS_ROWS_5980,
+     "export const ROWS_5980 = [1, 2, 3];", "export const ROWS_5980 = [1];"),
+    ("tests/suite.test.js",
+     "describe('rows', () => {\n  const ROWS_5980 = [1, 2, 3];\n\n"
+     "  it('pins 5980', () => {\n    expect(ROWS_5980).toBeDefined();\n  });\n});\n",
+     "  const ROWS_5980 = [1, 2, 3];", "  const ROWS_5980 = [1];"),
+    ("tests/suite.test.js", "const ROWS_5980 = [\n  1,\n\n  2,\n];\n\n" + _READS_ROWS_5980, "  2,", "  0,"),
+    ("tests/suite.test.ts", "const ROWS_5980 = {\n  a: 1,\n// second\n  b: 2,\n};\n\n" + _READS_ROWS_5980,
+     "  b: 2,", "  b: 0,"),
+    ("tests/suite.test.js", "const ROWS_5980 = `\nalpha\nbeta\n`;\n\n" + _READS_ROWS_5980, "beta", "gamma"),
+], ids=["top_let", "top_var", "export_const", "describe_const", "below_blank_line", "below_unindented_line",
+        "template_literal"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_or_ts_cases_read_value_change_whole_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, suite, frozen, old, new):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("// base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    results = []
+    for argv in (["green", str(spec), suite, "pins 5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
+
+    assert results == [(0, []), (0, [])]

@@ -15,6 +15,8 @@ from tests_frozen_rerecord import earlier_records
 _Frozen = collections.namedtuple("_Frozen", "rev body text")
 _Definition = collections.namedtuple("_Definition", "names source implicit setup")
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_JS_VALUE = re.compile(r"^(?:let|var|([ \t]*)(?:export\s+)?const)\s+(\w+)", re.M)
+_JS_TOKEN = re.compile(r"`(?:\\.|[^`\\])*`|[(\[{)\]}\n]")
 
 
 def _frozen(name, case, digest):
@@ -55,11 +57,20 @@ def _class(node, lines):
             _Definition(cases, "\n".join(map(ast.unparse, around)), False, False)]
 
 
+def _js_value(text, declared):
+    depth, deeper = 0, re.compile((declared.group(1) or "") + r"[ \t\]})]")
+    for token in _JS_TOKEN.finditer(text, declared.end()):
+        found = token.group()
+        depth += (found in ("(", "[", "{")) - (found in (")", "]", "}"))
+        if found == "\n" and depth <= 0 and not deeper.match(text, token.end()):
+            return text[declared.start():token.start()]
+    return text[declared.start():]
+
+
 def _js_definitions(text):
     hooks = [_Definition(set(), text[m.start():case_reader._call_end(text, m.end() - 1)], True, True)
              for m in re.finditer(r"^[ \t]*before(?:Each|All)\(", text, re.M)]
-    consts = re.finditer(r"^const\s+(\w+)[^\n]*(?:\n[ \t\]})][^\n]*)*", text, re.M)
-    return hooks + [_Definition({m.group(1)}, m.group(), False, True) for m in consts]
+    return hooks + [_Definition({m.group(2)}, _js_value(text, m), False, True) for m in _JS_VALUE.finditer(text)]
 
 
 def _definitions(text):
