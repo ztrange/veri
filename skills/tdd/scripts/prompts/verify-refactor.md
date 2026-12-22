@@ -88,6 +88,12 @@ Render one verdict on the settled result.
    outside that list is a REJECT, unless its hunk removes duplication between that file and
    code in the list — the one reason a transform was allowed to leave the list for.
 9. {{INCLUDE:_verify-comments-lead.md}} range {{INCLUDE:_verify-comments-allowed.md}} range {{INCLUDE:_verify-comments-never-reject.md}}
+10. **Earlier frozen cases changed.** When the refactor changed a test case an earlier step
+   froze, this prompt carries that case's full diff, setup and fixtures included, under the
+   heading `### Earlier frozen cases this step changed`. Judge that diff: REJECT, naming the
+   case, if the change weakens what the case checks: a narrower input, a removed or loosened
+   setup step, a fixture made to fit, or a case that no longer reaches the code it pinned.
+   With no such heading, no earlier frozen case was changed and this check is met.
 
 PASS if the suite is green and the range's code meets no catalogue smell. REJECT if the
 tidy-up altered behavior, or if it left a catalogue smell met, naming that smell and the file
