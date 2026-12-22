@@ -232,6 +232,36 @@ def test_gate_19_a_same_name_leaf_whose_pid_ends_within_the_bound_launches_6025(
     assert isinstance(plan, supervise.Launch), plan
 
 
+def test_gate_19_a_same_name_leaf_whose_pid_outlives_the_bound_is_refused_without_its_exit_6025(
+        work_tree, monkeypatch, fake_processes):
+    fake_clock(monkeypatch)
+    advance = time.sleep
+
+    def sleep(secs):
+        advance(secs)
+        if time.monotonic() > 60.0:
+            pytest.fail("the wait for the owner has no bound")
+
+    real_kill = os.kill
+
+    def kill(pid, sig):
+        if pid != 4242:
+            return real_kill(pid, sig)
+        if time.monotonic() >= 31.0:
+            raise ProcessLookupError
+
+    monkeypatch.setattr(time, "sleep", sleep)
+    monkeypatch.setattr(os, "kill", kill)
+    (work_tree / ".tdd").mkdir()
+    (work_tree / ".tdd" / "leaf.owner").write_text("4242 develop-red\n")
+    fake_processes.answers({HEAD: (0, "abc\n", "")})
+
+    assert shape(supervise.launch_plan(["develop-red", "true"])) == (
+        (REFUSING.format("develop-red", "leaf develop-red (pid 4242) is still alive in this worktree"),),
+        2, False, None)
+    assert nothing_written(work_tree)
+
+
 LSTART =f"ps -o lstart= -p {os.getpid()}"
 
 
