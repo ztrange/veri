@@ -54,6 +54,20 @@ def added_test_files(covering):
     return found
 
 
+def add_deletion_criterion(lines, covering, added):
+    """Insert into the issue body <lines> an unchecked criterion to delete the test files <added>; False when there
+    is none to add."""
+    criteria = issue_body.criteria("\n".join(lines))
+    deletion = ("The characterization test files #%s added are deleted once every refactoring step is done: %s"
+                % (covering, ", ".join(added)))
+    if not criteria or not added or any(line.endswith(deletion) for _, line in criteria):
+        return False
+    at = criteria[-1][0] + 1
+    at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
+    lines.insert(at, "- [ ] " + deletion)
+    return True
+
+
 def amend_refactor_issue(covering, refactor):
     """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
     line and a criterion to delete them to its acceptance criteria; the files appended, None when no one-file command
@@ -70,14 +84,7 @@ def amend_refactor_issue(covering, refactor):
             return None
         for name in missing:
             lines[at] += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
-    criteria = issue_body.criteria("\n".join(lines))
-    deletion = ("The characterization test files #%s added are deleted once every refactoring step is done: %s"
-                % (covering, ", ".join(added)))
-    if criteria and added and not any(line.endswith(deletion) for _, line in criteria):
-        at = criteria[-1][0] + 1
-        at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
-        lines.insert(at, "- [ ] " + deletion)
-    elif not missing:
+    if not add_deletion_criterion(lines, covering, added) and not missing:
         return []
     with tempfile.TemporaryDirectory() as scratch:
         path = os.path.join(scratch, "body.md")
