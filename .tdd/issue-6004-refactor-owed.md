@@ -23,3 +23,4 @@ taken | Long Parameter List: Introduce Parameter Object — `launch_spec` in `ru
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `launch_spec` in `run_leaf.py` takes far more than 4 parameters
 taken | Long Function: Extract Function — `main` in `run_leaf.py` is far over 30 lines and this cycle lengthened it; the same cloud-root extraction is the first cut
 not-done | transform-rejected | Long Function: Extract Function — `main` in `run_leaf.py` is far over 30 lines and this cycle lengthened it; the same cloud-root extraction is the first cut
+taken | Long Function: Extract Function — move the private git config writing in `run_leaf.main` (copy `.gitconfig`, strip signing, append `safe.directory`, chmod) into its own function
