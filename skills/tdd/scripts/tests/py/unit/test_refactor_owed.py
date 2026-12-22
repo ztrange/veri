@@ -822,3 +822,15 @@ def test_render_prints_no_line_for_a_taken_row_and_the_candidate_only_as_its_ste
     code = refactor_owed.main(["render", str(owed)])
 
     assert (code, capsys.readouterr().out) == (0, "## Refactor owed\n\n### S1\n- extract venv_path_advice\n")
+
+
+def test_not_done_records_a_no_progress_candidate_and_render_shows_it_under_not_done_with_its_reason_6009(
+        capsys, tmp_path, refactor_owed):
+    owed = tmp_path / "owed.md"
+    candidate = "inline the one-use wrapper in lib"
+    code = refactor_owed.main(["not-done", str(owed), candidate, "no-progress"])
+    capsys.readouterr()
+    rendered = refactor_owed.main(["render", str(owed)])
+    lines = capsys.readouterr().out.splitlines()
+    head = lines.index("### Not done") if "### Not done" in lines else len(lines)
+    assert (code, rendered, f"- {candidate} — no-progress" in lines[head + 1:]) == (0, 0, True)
