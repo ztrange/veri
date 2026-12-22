@@ -1740,7 +1740,12 @@ def test_5983_a_cloud_root_preflight_write_check_answers_what_uid_1000_gid_1000_
     shut_in = closed / "wt"
     for wt in (shared, shut_in):
         (wt / ".tdd").mkdir(parents=True)
+    snapshot = tmp_path / "veri-snapshot-0123456789abcdef"
+    venv = tmp_path / "venv"
+    (snapshot / "scripts").mkdir(parents=True)
+    venv.mkdir()
     faked = {path: (0, 0, 0o755) for wt in (shared, shut_in) for path in wt.parents}
+    faked.update({path: (0, 0, 0o755) for path in (snapshot, snapshot / "scripts", venv)})
     faked.update({shared: (0, 1000, 0o775), shut_in: (1000, 1000, 0o755), closed: (0, 0, 0o700)})
     by_inode = {(found.st_dev, found.st_ino): faked[path] for path, found in [(p, p.stat()) for p in faked]}
 
@@ -1758,6 +1763,8 @@ def test_5983_a_cloud_root_preflight_write_check_answers_what_uid_1000_gid_1000_
     monkeypatch.setattr(os, "lstat", owned_as_faked(os.lstat))
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "SCRIPTS", str(snapshot / "scripts"))
+    monkeypatch.setenv("VERI_VENV", str(venv))
 
     def launch(wt):
         calls = []

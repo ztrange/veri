@@ -1,7 +1,9 @@
 """git in a cloud-root run's worktree and main repository, under the environments the run hands its processes."""
 import importlib
+import json
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -25,7 +27,18 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
     prompt = tmp_path / "leaf.prompt"
     prompt.write_text("hello")
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("CLAUDE_BIN", "/stub/claude")
+    stub = tmp_path / "bin" / "setpriv"
+    stub.parent.mkdir()
+    private, launched = tmp_path / "leaf.gitconfig", tmp_path / "leaf.env"
+    stub.write_text(f"#!{sys.executable}\n"
+                    "import json, os, shutil, sys\n"
+                    f"shutil.copyfile(os.environ['GIT_CONFIG_GLOBAL'], {str(private)!r})\n"
+                    f"with open({str(launched)!r}, 'w') as out:\n"
+                    "    json.dump(dict(os.environ), out)\n"
+                    "sys.exit(1)\n")
+    stub.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{stub.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
     monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda *args: "")
     monkeypatch.setattr(run_conductor.event, "state_labels", lambda *args: None)
@@ -35,28 +48,16 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
                               env={**env, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"})
 
     def leaf_launched_from(conductor_env, look):
-        seen = []
-        real_popen = subprocess.Popen
-
-        def popen(argv, *args, **kwargs):
-            if argv[0] not in ("setpriv", "/stub/claude"):
-                return real_popen(argv, *args, **kwargs)
-            with open(kwargs["env"]["GIT_CONFIG_GLOBAL"]) as config:
-                private = tmp_path / "leaf.gitconfig"
-                private.write_text(config.read())
-            seen.append(look({**kwargs["env"], "GIT_CONFIG_GLOBAL": str(private)}))
-            raise FileNotFoundError(2, "No such file or directory")
-
         with monkeypatch.context() as leaf:
             for name in set(os.environ) - set(conductor_env):
                 leaf.delenv(name)
             for name, value in conductor_env.items():
                 leaf.setenv(name, value)
             leaf.chdir(worktree)
-            leaf.setattr(subprocess, "Popen", popen)
             run_leaf.main([str(prompt)])
-        [answer] = seen
-        return answer
+        env = json.loads(launched.read_text())
+        launched.unlink()
+        return look({**env, "GIT_CONFIG_GLOBAL": str(private)})
 
     def run_seen(euid, remote, look):
         seen = []
