@@ -498,3 +498,29 @@ def test_main_opens_the_closed_standard_library_and_shared_libraries_an_outside_
     answer = launched(tmp_path, monkeypatch, capfdbinary, probe)
 
     assert (answer, unreadable) == ((0, []), [[]])
+
+
+@pytest.mark.parametrize("remote, euid", [("true", 1000), ("false", 0)])
+def test_main_changes_neither_owner_nor_mode_of_a_closed_venv_outside_a_cloud_root_session_issue_5983(
+        tmp_path, monkeypatch, capfdbinary, remote, euid):
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "bin" / "python3").write_text("")
+    entries = [home, *home.rglob("*")]
+    for path in entries:
+        path.chmod(0o700 if path.is_dir() else 0o600)
+
+    def modes():
+        return {str(path.relative_to(tmp_path)): path.stat().st_mode & 0o7777 for path in entries}
+
+    before, chowned, during = modes(), [], []
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+
+    answer = launched(tmp_path, monkeypatch, capfdbinary, lambda snapshot: during.append(modes()))
+
+    assert (answer, chowned, during, modes()) == ((0, []), [], [before], before)
