@@ -2957,3 +2957,38 @@ def test_refactor_prompt_names_a_deleted_earlier_frozen_case_as_deleted_and_prin
              if any(name in line and "deleted" in line.lower() for line in section.splitlines())]
     missing = ["-" + line for line in (cut + gone).splitlines() if "-" + line not in section.splitlines()]
     assert (code, named, missing) == (0, ["test_cut_5980", "test_gone_5980"], [])
+
+
+def test_refactor_prompt_names_old_and_new_name_and_the_full_diff_of_a_renamed_earlier_frozen_case_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    suite = "tests/test_suite.py"
+    earlier, current = "step one adds a case", "step two renames it"
+    frozen = "def test_old_5980():\n    data = [1, 2, 3]\n    assert sum(data) == 6\n"
+    renamed = "def test_new_5980():\n    data = [3, 3]\n    assert sum(data) == 6\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(renamed)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", "--step-green",
+                                                 "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"],
+                           cwd=tmp_path)
+
+    section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+    named = [name for name in ("test_old_5980", "test_new_5980")
+             if any(line.startswith("#### ") and name in line for line in section.splitlines())]
+    wanted = ["-def test_old_5980():", "+def test_new_5980():", "-    data = [1, 2, 3]", "+    data = [3, 3]",
+              "     assert sum(data) == 6"]
+    missing = [line for line in wanted if line not in section.splitlines()]
+    assert (code, named, missing) == (0, ["test_old_5980", "test_new_5980"], [])
