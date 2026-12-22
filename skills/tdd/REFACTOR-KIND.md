@@ -23,7 +23,8 @@
    never Cover. Otherwise the conductor resets the transform with `git reset --hard <base-sha>`
    and the step runs Cover → Transform → Verify as every other refactoring step does.
    Each refactoring step but a Move, or a `⟦phases: …⟧` step, opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
-   expects red, restores and reports `COVERED:` and `CAUGHT_BY:`:
+   expects red, restores and reports `COVERED:` and `CAUGHT_BY:`. Its `<test-cmd>` is the all-tier
+   command, the one `$S/detect-test-command.sh --tier all` prints:
 
    ```
    $S/build-develop-prompt.sh cover .tdd/issue-<n>-spec.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" '<test-cmd>' > .tdd/develop-cover.prompt
@@ -38,7 +39,11 @@
    on to Transform without bailing or running `coverage-blocker.sh`, posting the proof it
    prints in the step's Cover comment, and for a `type-only` step saves to
    `.tdd/issue-<n>-proof` the text `cover-outcome.sh` printed after `type-only: ` — the
-   proof command the transform is checked against; exit 1, `COVERED: no`, refuses the step:
+   proof command the transform is checked against. On exit 1, `COVERED: no`, first run
+   `$S/mutation-probe.sh <file> <old> <new> -- sh -c '<the all-tier command>'` on each break the report's
+   `MUTATION:` lines name, stopping at the first kill. Probe exit 0 (the mutant was killed)
+   counts as `COVERED: yes`: go on to Transform and file no coverage issue. When no probe exits 0,
+   refuse the step:
    **bail with cause `uncovered`**, narrating the remedy —
    find a seam and surround the behaviour with tests first — and run
    `$S/coverage-blocker.sh <n>`, which files the coverage issue as a `legacy` issue, run as
