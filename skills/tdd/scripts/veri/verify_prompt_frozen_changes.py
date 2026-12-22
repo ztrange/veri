@@ -55,11 +55,18 @@ def _class(node, lines):
             _Definition(cases, "\n".join(map(ast.unparse, around)), False, False)]
 
 
+def _js_definitions(text):
+    hooks = [_Definition(set(), text[m.start():case_reader._call_end(text, m.end() - 1)], True, True)
+             for m in re.finditer(r"^[ \t]*before(?:Each|All)\(", text, re.M)]
+    consts = re.finditer(r"^const\s+(\w+)[^\n]*(?:\n[ \t\]})][^\n]*)*", text, re.M)
+    return hooks + [_Definition({m.group(1)}, m.group(), False, True) for m in consts]
+
+
 def _definitions(text):
     try:
         tree = ast.parse(text)
     except SyntaxError:
-        return []
+        return _js_definitions(text)
     lines = text.splitlines()
     found = [_statement(node, lines) for node in tree.body
              if not isinstance(node, (*_FUNCTIONS, ast.ClassDef, ast.Import, ast.ImportFrom))]

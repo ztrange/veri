@@ -3198,3 +3198,52 @@ def test_green_and_refactor_prompts_carry_an_earlier_frozen_cases_setup_change_r
         results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
 
     assert results == [(0, []), (0, [])]
+
+
+@pytest.mark.parametrize("suite, frozen, old, new, carried", [
+    ("tests/suite.test.js",
+     "describe('rows', () => {\n  let rows;\n  beforeEach(() => {\n    rows = [1, 2, 3];\n  });\n\n"
+     "  it('pins 5980', () => {\n    expect(rows.length).toBeGreaterThan(0);\n  });\n});\n",
+     "    rows = [1, 2, 3];", "    rows = [1];", True),
+    ("tests/suite.test.ts",
+     "let rows: number[];\nbeforeAll(async () => {\n  rows = [1, 2, 3];\n});\n\n"
+     "it('pins 5980', () => {\n  expect(rows.length).toBeGreaterThan(0);\n});\n",
+     "  rows = [1, 2, 3];", "  rows = [1];", True),
+    ("tests/suite.test.ts",
+     "const ROWS_5980: number[] = [1, 2, 3];\n\n"
+     "it('pins 5980', () => {\n  expect(ROWS_5980.length).toBeGreaterThan(0);\n});\n",
+     "const ROWS_5980: number[] = [1, 2, 3];", "const ROWS_5980: number[] = [1];", True),
+    ("tests/suite.test.js",
+     "const UNREAD_5980 = [1, 2, 3];\n\n"
+     "it('pins 5980', () => {\n  expect(1 + 1).toBe(2);\n});\n",
+     "const UNREAD_5980 = [1, 2, 3];", "const UNREAD_5980 = [1];", False),
+], ids=["before_each", "before_all", "read_const", "unread_const"])
+def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_or_ts_cases_hook_or_read_const_change_and_no_unread_const_059_4(
+        tmp_path, run_cli, fed_commits, build_verify_prompt, suite, frozen, old, new, carried):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    earlier, current = "step one adds a case", "step two reshapes its setup"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("// base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    repo.add("tests", ".tdd")
+    repo.commit("red")
+    (tmp_path / suite).write_text(frozen.replace(old, new))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    wanted = ["-" + old, "+" + new] if carried else []
+    results = []
+    for argv in (["green", str(spec), suite, "pins 5980"],
+                 ["--step-green", "1a2b3c4d5e6f", "refactor", str(spec), suite, "6f5e4d3c2b1a"]):
+        code, out, _ = run_cli(build_verify_prompt, ["--step", current, "--fast-cmd", "make unit", *argv], cwd=tmp_path)
+        section = out.partition("\n### Earlier frozen cases this step changed\n")[2]
+        results.append((code, "\n### Earlier frozen cases this step changed\n" in out,
+                        [line for line in wanted if line not in section.splitlines()]))
+
+    assert results == [(0, carried, []), (0, carried, [])]
