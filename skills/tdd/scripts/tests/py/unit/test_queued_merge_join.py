@@ -186,7 +186,8 @@ def test_a_join_calls_stack_pr_once_after_its_stack_push_and_merged_read_and_a_m
 
     code, _, err = run_cli(queued_merge, [PR, world.wt, BRANCH, "-"], env=ENV)
 
-    assert (code, tracked) == (0, [(world.wt, True, 2)] if stacked else []), err
+    launched = [c for c in world.calls if "stack-pr" in c]
+    assert (code, tracked, launched) == (0, [(world.wt, True, 2)] if stacked else [], []), err
 
 
 @pytest.mark.parametrize("answer", [(2, "stack-pr: HTTP 502 from api.github.com; nothing opened\n"), (3, ""), (1, "a\nb\n")])
