@@ -87,6 +87,8 @@ def fresh_base(wt, main):
             ref = git.default_branch(cwd=wt, remote=False)
             if ref is None:
                 raise Stop(3, "branch base: no refs/remotes/origin/HEAD names the local default branch", 2)
+        elif git.default_branch(cwd=wt) is None:
+            raise Stop(3, "branch base: no refs/remotes/origin/HEAD, and the remote names no default branch", 2)
         else:
             ref = "origin/HEAD"
     except stack_branch.Refused as refused:
