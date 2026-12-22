@@ -299,9 +299,7 @@ def test_insert_adds_no_suite_repair_step_when_the_red_is_only_a_stale_grade_of_
 
     code, _, _ = run_cli(module, ["insert", str(ledger), str(branch)])
 
-    assert code == 0
-    assert "⟦suite-repair⟧" not in ledger.read_text()
-    assert [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")][0] == f"- [ ] ⟦skill-edit⟧ regrade `{unit}` against SC48"
+    assert (code, ledger.read_text()) == (0, text)
 
 
 def test_insert_still_adds_the_suite_repair_step_before_the_skill_edit_step_when_a_branch_red_suite_is_red_for_another_reason_3004(run_cli, tmp_path, monkeypatch):
