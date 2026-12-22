@@ -144,6 +144,7 @@ def preflight_and_launch(argv, claim=None):
     snap = skill_snapshot(base, head_rev, record_path(issue), mode, git=git)
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
+        pinned_scripts.open_to_leaf_user(tunables.venv_dir())
         return launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
     status = pin_stage(issue, snap)
     if status is not None:

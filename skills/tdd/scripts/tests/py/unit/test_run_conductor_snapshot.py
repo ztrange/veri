@@ -259,6 +259,41 @@ def test_main_makes_the_venv_readable_and_searchable_by_uid_1000_before_the_laun
     assert (answer, unreachable) == ((0, []), [[]])
 
 
+def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid_1000_before_the_launch_issue_5983(
+        tmp_path, monkeypatch, capfdbinary):
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "bin" / "python3").write_text("")
+    for path in [home, home / ".veri-tools", venv, venv / "bin", venv / "bin" / "python3"]:
+        path.chmod(0o700)
+    (venv / "pyvenv.cfg").chmod(0o600)
+    past_the_guards(monkeypatch)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    fake_pin(monkeypatch, COMMIT, set())
+    run_conductor = importlib.import_module("veri.run_conductor")
+    faked = run_conductor.git
+
+    def git_with_no_commit(base, *args, **kwargs):
+        if args[:1] == ("rev-parse",) and args[-1] == "HEAD":
+            return subprocess.CompletedProcess(args, 128, "", "")
+        return faked(base, *args, **kwargs)
+    monkeypatch.setattr(run_conductor, "git", git_with_no_commit)
+    chowned, launches = [], []
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
+    monkeypatch.setattr(run_conductor, "launch", lambda base, issue, commit, **exports: launches.append(
+        (exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned))) or 0)
+
+    code = run_conductor.main(["4242"])
+
+    assert (code, launches) == (0, [("1", [])])
+
+
 def test_main_opens_the_targets_a_symlinked_venv_and_its_interpreter_link_to_for_uid_1000_before_the_launch_issue_5983(
         tmp_path, monkeypatch, capfdbinary):
     home = tmp_path / "root"
