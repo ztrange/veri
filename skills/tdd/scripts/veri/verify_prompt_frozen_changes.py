@@ -49,21 +49,26 @@ def section(step, phase):
                 with open(name, encoding="utf-8", errors="replace") as handle:
                     text = handle.read()
             except OSError:
-                continue
+                text = ""
             now = [b for c, b in case_reader.cut_cases(text) if c == case]
-            frozen = _frozen(name, case, digest) if now else None
+            frozen = _frozen(name, case, digest)
             if frozen is None:
                 continue
             rev, old_body, old_text = frozen
-            body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
-            diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
-            conftest = os.path.join(os.path.dirname(name), "conftest.py")
-            diff += _diff(_used(case_history.text_at(rev, conftest, quiet=True), old_body),
-                          _used(case_identity._tree_text(conftest), body), conftest)
+            title = "%s (%s)" % (case, name)
+            if now:
+                body = old_body if any(frozen_record.body_digest(b) == digest for b in now) else now[0]
+                diff = _diff(old_body, body, name) + _diff(_used(old_text, old_body), _used(text, body), name)
+                conftest = os.path.join(os.path.dirname(name), "conftest.py")
+                diff += _diff(_used(case_history.text_at(rev, conftest, quiet=True), old_body),
+                              _used(case_identity._tree_text(conftest), body), conftest)
+            else:
+                title += " deleted"
+                diff = _diff(old_body, "", name)
             if not diff:
                 continue
             shown.append("%s\t%s\t%s" % (name, case, digest))
-            parts.append("#### %s (%s)\n\n```diff\n%s\n```" % (case, name, "\n".join(diff)))
+            parts.append("#### %s\n\n```diff\n%s\n```" % (title, "\n".join(diff)))
     if not parts:
         return b""
     with open(".tdd/verify-%s-frozen-shown" % phase, "w", encoding="utf-8") as handle:
