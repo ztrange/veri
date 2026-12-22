@@ -333,3 +333,15 @@ def test_record_records_a_finding_whose_case_is_a_prefix_of_one_case_under_its_f
     assert (code, written) == (
         0, "weak-assertion | tests/test_alpha.py::test_adds_two_numbers_together | asserts nothing\n")
     assert "test_adds_two_numbers_together" in err
+
+
+def test_record_refuses_a_finding_whose_case_is_a_prefix_of_two_cases_its_file_defines(
+        run_cli, test_quality, worktree):
+    (worktree / "tests" / "test_alpha.py").write_text(
+        "def test_adds_two_numbers():\n    assert True\n\n\ndef test_adds_two_strings():\n    assert True\n")
+    report = "FINDING: weak-assertion | tests/test_alpha.py::test_adds_two | asserts nothing\n"
+
+    code, err, written = record(run_cli, test_quality, worktree, report)
+
+    assert (code, written) == (2, None)
+    assert "does not define tests/test_alpha.py::test_adds_two" in err
