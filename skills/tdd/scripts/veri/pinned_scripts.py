@@ -4,6 +4,7 @@ import errno
 import hashlib
 import json
 import os
+import pathlib
 import shutil
 import stat
 import sys
@@ -29,10 +30,19 @@ def hand_to_leaf_user(path):
             os.chown(os.path.join(directory, name), 1000, 1000, follow_symlinks=False)
 
 
-def leaf_user_can_write(directory):
-    found = os.stat(directory)
-    shift = 6 if found.st_uid == 1000 else 0
-    return found.st_mode >> shift & 0o3 == 0o3
+def leaf_user_has(path, bits):
+    found = os.stat(path)
+    shift = 6 if found.st_uid == 1000 else 3 if found.st_gid == 1000 else 0
+    return found.st_mode >> shift & bits == bits
+
+
+def leaf_user_blocked_at(directory):
+    """The first parent of the absolute <directory>, from the root down, that uid 1000 and gid 1000 cannot search,
+    else <directory> when they cannot write and search it, else None."""
+    for parent in reversed(pathlib.Path(directory).parents):
+        if not leaf_user_has(parent, 0o1):
+            return str(parent)
+    return None if leaf_user_has(directory, 0o3) else directory
 
 
 def open_to_leaf_user(tree):

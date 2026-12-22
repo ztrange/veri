@@ -98,9 +98,10 @@ def fresh_base(wt, main):
 
 
 def refuse_unwritable(wt):
-    if pinned_scripts.cloud_root() and not pinned_scripts.leaf_user_can_write(wt):
-        sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot write the worktree %s, owned by uid %d\n"
-                         % (wt, os.stat(wt).st_uid))
+    blocked = pinned_scripts.leaf_user_blocked_at(wt) if pinned_scripts.cloud_root() else None
+    if blocked:
+        sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot write the worktree %s: %s is owned by uid %d\n"
+                         % (wt, blocked, os.stat(blocked).st_uid))
         raise Stop(3, "setup-failed", 2)
 
 
