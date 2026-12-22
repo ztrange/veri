@@ -251,13 +251,13 @@ def _host_forms():
 
 def _account_names():
     """The account's name: the home directory's last component, and getpass.getuser() when it differs; a name under
-    3 characters is left out."""
+    3 characters, or veri's own, is left out."""
     names = {os.path.basename(os.path.expanduser("~").rstrip("/"))}
     try:
         names.add(getpass.getuser())
     except (KeyError, OSError):
         pass
-    return {name for name in names if len(name) >= 3}
+    return {name for name in names if len(name) >= 3 and name != "veri"}
 
 
 def _sensitive(run):
