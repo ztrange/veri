@@ -39,6 +39,7 @@ SUITE_REPAIR = "suite-repair"
 REPAIR_MARKS = ("ci-repair", SUITE_REPAIR, "branch-repair", "quality-repair")
 BYTES = "surrogateescape"
 INSTEAD_OF = "instead-of"
+PREFIX = "add-ledger-step.sh: "
 USAGE = ("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> after|before|instead-of "
          "<anchor-substring> <text> [<text> …]  (--planned goes with --criterion <k>)")
 
@@ -100,7 +101,7 @@ def added_since_last_resume(path, steps, mark):
     except OSError:
         return True
     except ValueError as error:
-        raise UnreadableLog(f"add-ledger-step.sh: cannot read {log}, line: {error.line}") from error
+        raise UnreadableLog(f"{PREFIX}cannot read {log}, line: {error.line}") from error
     names = [event.get("event") for event in events]
     if "resume" not in names:
         return True
@@ -169,7 +170,7 @@ def record_insertions(path, steps, awake):
 
 
 def commit_amendment(path):
-    NOT_DURABLE = ("add-ledger-step.sh: the added step is not durable "
+    NOT_DURABLE = (f"{PREFIX}the added step is not durable "
                    "(uncommitted, so a bail's revert would drop it until someone commits it)")
     tree = os.path.dirname(os.path.dirname(os.path.abspath(path)))
     live = pid_file.recorded_started(tree)
@@ -183,7 +184,7 @@ def commit_amendment(path):
     if done.returncode == 0:
         head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=tree,
                               capture_output=True, text=True).stdout.strip()
-        print(f"add-ledger-step.sh: the added step is durable (committed in {head})", file=sys.stderr)
+        print(f"{PREFIX}the added step is durable (committed in {head})", file=sys.stderr)
     else:
         print(NOT_DURABLE, file=sys.stderr)
 
@@ -210,25 +211,25 @@ def argument_refusal(request):
     if "" in (request.path, request.where, request.anchor):
         return USAGE
     if request.where not in ("after", "before", INSTEAD_OF):
-        return "add-ledger-step.sh: position must be after, before or instead-of: " + request.where
+        return f"{PREFIX}position must be after, before or instead-of: " + request.where
     for text in request.texts:
         if CRITERION_TAG in text:
-            return "add-ledger-step.sh: the text already holds a criterion tag: " + text
+            return f"{PREFIX}the text already holds a criterion tag: " + text
         if step_body(text) != text:
-            return "add-ledger-step.sh: the text holds the refactor-pending delimiter ' ⟂ ': " + text
+            return f"{PREFIX}the text holds the refactor-pending delimiter ' ⟂ ': " + text
     return None
 
 
 def planned_refusal(path, lines, criterion):
     known, ticked = spec_criteria(path)
     if known is None:
-        return "add-ledger-step.sh: --planned: cannot read the spec file " + spec_path(path)
+        return f"{PREFIX}--planned: cannot read the spec file " + spec_path(path)
     if criterion in ticked:
-        return f"add-ledger-step.sh: --planned: criterion {criterion} is already ticked in the issue body"
+        return f"{PREFIX}--planned: criterion {criterion} is already ticked in the issue body"
     if int(criterion) > known:
-        return f"add-ledger-step.sh: --planned: criterion {criterion} is not in the issue body ({known} criteria)"
+        return f"{PREFIX}--planned: criterion {criterion} is not in the issue body ({known} criteria)"
     if any(criterion_of(line) == criterion for line in lines if ledger_steps(line)):
-        return "add-ledger-step.sh: --planned: a step already serves criterion " + criterion
+        return f"{PREFIX}--planned: a step already serves criterion " + criterion
     return None
 
 
@@ -238,16 +239,16 @@ def skill_edit_refusal(path, texts):
             continue
         unit = unit_of(text)
         if unit is None and "`" in text:
-            return "add-ledger-step.sh: no unit path was found in step: " + text.replace("\n", " ")
+            return f"{PREFIX}no unit path was found in step: " + text.replace("\n", " ")
         if unit is None:
-            return ("add-ledger-step.sh: a skill-edit step must name its unit path in backticks: "
+            return (f"{PREFIX}a skill-edit step must name its unit path in backticks: "
                     + text.replace("\n", " "))
         try:
             restated = restates_list(path, unit)
         except MissingUnit:
-            return f"add-ledger-step.sh: {unit}: the unit file does not exist"
+            return f"{PREFIX}{unit}: the unit file does not exist"
         if restated:
-            return (f"add-ledger-step.sh: {unit}: the issue's Requirements restate no row that differs "
+            return (f"{PREFIX}{unit}: the issue's Requirements restate no row that differs "
                     "from the unit's list; a requirements row is needed")
     return None
 
@@ -264,7 +265,7 @@ def one_per_run_exit(request, lines):
         except UnreadableLog as unreadable:
             return entry.refuse(str(unreadable))
         if this_run and any(is_one_per_run(text, mark) for text in request.texts):
-            warn(f"add-ledger-step.sh: this run already inserted a {mark} step: "
+            warn(f"{PREFIX}this run already inserted a {mark} step: "
                  + (earlier[0] if this_run is True else this_run))
             return 1
     return None
@@ -314,9 +315,9 @@ def main(argv):
     if len(argv) < 4 or "" in argv[:3]:
         return entry.refuse(USAGE)
     if criterion is not None and not re.fullmatch("[1-9][0-9]*", criterion):
-        return entry.refuse("add-ledger-step.sh: --criterion must be a whole number >= 1: " + criterion)
+        return entry.refuse(f"{PREFIX}--criterion must be a whole number >= 1: " + criterion)
     if planned and not criterion:
-        return entry.refuse("add-ledger-step.sh: --planned requires --criterion")
+        return entry.refuse(f"{PREFIX}--planned requires --criterion")
     path, where, anchor, *texts = argv
     return add(path, where, anchor, texts, criterion=criterion, planned=planned)
 
@@ -342,22 +343,22 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     try:
         lines = read_ledger(path).split("\n")
     except OSError as error:
-        warn(f"add-ledger-step.sh: {path}: {error.strerror}")
+        warn(f"{PREFIX}{path}: {error.strerror}")
         lines = [""]
     if lines[-1] == "":
         lines = lines[:-1]
     records = ledger_steps("\n".join(lines))
     refusal = multi_tag_refusal(records)
     if refusal:
-        return entry.refuse("add-ledger-step.sh: " + refusal)
+        return entry.refuse(PREFIX + refusal)
     refusal = planned_refusal(path, lines, criterion) if planned else None
     if refusal:
         return entry.refuse(refusal)
     if sum(1 for line in lines if is_anchor_step(line, anchor)) != 1:
-        return entry.refuse("add-ledger-step.sh: anchor matches no single step: " + anchor)
+        return entry.refuse(f"{PREFIX}anchor matches no single step: " + anchor)
     for text in texts:
         if has_mark(text, ("replaces-case",)) and replaces_case.parse(text) is None:
-            warn("add-ledger-step.sh: cannot read the case names of step: " + text.replace("\n", " "))
+            warn(f"{PREFIX}cannot read the case names of step: " + text.replace("\n", " "))
             return 1
     refusal = None if regrade else skill_edit_refusal(path, texts)
     if refusal:
@@ -370,7 +371,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
                  if has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
                  and not has_mark(line, ("branch-repair", SUITE_REPAIR))), None)
     if bare:
-        return entry.refuse("add-ledger-step.sh: a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
+        return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
     awake = event.awake_reading()
     if isinstance(awake, int):
         return 2
