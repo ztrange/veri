@@ -148,6 +148,12 @@ def _id_sections(path):
     return holders
 
 
+def filled_sections(path):
+    lines = requirements.read_lines(path) if os.path.exists(path) else []
+    names = [line[len(SECTION_PREFIX):] for line in lines if line.startswith(SECTION_PREFIX)]
+    return {n for n in names if len(list(_section_table_lines(lines, n))) > len(TABLE_HEAD)}
+
+
 def _append_section(path, unit, table):
     existing = _trimmed(requirements.read_lines(path)) if os.path.exists(path) else []
     _write(path, existing + [""] * bool(existing) + [SECTION_PREFIX + unit, ""] + table + [""])
