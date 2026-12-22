@@ -31,6 +31,7 @@ USAGE = (
 )
 SEPARATOR = " — "
 SKILL_EDIT_MARK = "⟦skill-edit⟧"
+REPAIR_PREFIX = "fix the full-suite failure"
 GRADE_SUITES = {"test_prd_015_prose_signed.py", "test_prd_016_short_names.py"}
 ROWS_SUITES = {"test_scripts_md_rows.py": "skills/tdd/SCRIPTS.md"}
 
@@ -64,7 +65,7 @@ def suites(text):
 
 
 def skill_edit_step(unit, reds):
-    return f"fix the full-suite failure by editing `{unit}`: " + "; ".join(reds) + " " + SKILL_EDIT_MARK
+    return f"{REPAIR_PREFIX} by editing `{unit}`: " + "; ".join(reds) + " " + SKILL_EDIT_MARK
 
 
 def reads_file(suite, path):
@@ -152,7 +153,7 @@ def insert(ledger, branch_file):
     steps = [line for line in read_ledger(ledger).split("\n") if STEP_RE.fullmatch(line)]
     ticks = [STEP_RE.fullmatch(line).group(2) for line in steps]
     unchecked = [line for line, tick in zip(steps, ticks, strict=True) if tick == " "]
-    if any("fix the full-suite failure by editing" in line
+    if any(f"{REPAIR_PREFIX} by editing" in line
            for line, tick in zip(steps, ticks, strict=True) if tick != " "):
         return 1
     done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, SKILL_EDIT_MARK)]
@@ -165,7 +166,7 @@ def insert(ledger, branch_file):
     if covered is not None:
         return covered
     where, anchor = ("before", unchecked[0]) if unchecked else ("after", steps[-1])
-    step = "fix the full-suite failure: " + "; ".join(reds) + " ⟦suite-repair⟧"
+    step = f"{REPAIR_PREFIX}: " + "; ".join(reds) + " ⟦suite-repair⟧"
     if pinned:
         step = skill_edit_step(max(pinned, key=len), reds)
     return add_ledger_step.add(ledger, where, anchor, [step])
