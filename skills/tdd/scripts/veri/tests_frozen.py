@@ -295,7 +295,7 @@ def _check_earlier(ledger, step, exempt=(), sanctioned=()):
                         name, case, helper_digests[(name, case)], text, "\n".join(nows), moved)))):
             entry = "%s (%s)" % (case, owner)
             if (os.path.exists(record_path(step)) and not _verify_green_skipped(issue())
-                    and _left_to_verify_green(name, case, digests, nows, text, helper_digests)):
+                    and _left_to_verify_green(_FrozenCase(name, case, digests, text, helper_digests), nows)):
                 write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
                 continue
             if nows and case_identity.changed_by_refactor(name, case):
@@ -595,26 +595,37 @@ def _only_earlier_cases_changed(name, base, cases, helpers):
         outside_base, outside_text = outside_base.replace(before, "\0", 1), outside_text.replace(after, "\0", 1)
     if outside_base != outside_text:
         return False
-    return all(before == after or _keeps_assertions(name, case, cases[case], before, after, text, helpers)
+    return all(before == after or _keeps_assertions(_FrozenCase(name, case, cases[case], text, helpers), before, after)
                for (case, before), (_, after) in zip(befores, afters, strict=True))
 
 
-def _keeps_assertions(name, case, digests, before, after, text, helpers):
+@dataclasses.dataclass(frozen=True)
+class _FrozenCase:
+    """`case` of `name` as frozen at `digests`, read in the file text `text` against the `helpers` digests."""
+    name: str
+    case: str
+    digests: list
+    text: str
+    helpers: dict
+
+
+def _keeps_assertions(frozen, before, after):
     """True when the body `before` is a frozen one, `after` keeps its assertion statements and no helper it calls
     lost or changed one."""
-    return (body_digest(before) in digests
+    name, case = frozen.name, frozen.case
+    return (body_digest(before) in frozen.digests
             and tests_frozen_rerecord.assertions_kept(before, after)
-            and not ((name, case) in helpers
-                     and _helpers_stale({}, _HelperRecord(name, case, helpers[(name, case)], text, after, name)))
+            and not ((name, case) in frozen.helpers
+                     and _helpers_stale({}, _HelperRecord(
+                         name, case, frozen.helpers[(name, case)], frozen.text, after, name)))
             and not _helper_modules_changed(after))
 
 
-def _left_to_verify_green(name, case, digests, nows, text, helpers):
-    """True when each body `nows` of `case` keeps the assertions of its frozen body at HEAD."""
-    befores = [body for c, body in _head_cases_all(name) if c == case]
+def _left_to_verify_green(frozen, nows):
+    """True when each body `nows` of the case keeps the assertions of its frozen body at HEAD."""
+    befores = [body for c, body in _head_cases_all(frozen.name) if c == frozen.case]
     return bool(nows) and len(befores) == len(nows) and all(
-        _keeps_assertions(name, case, digests, before, after, text, helpers)
-        for before, after in zip(befores, nows, strict=True))
+        _keeps_assertions(frozen, before, after) for before, after in zip(befores, nows, strict=True))
 
 
 def _helper_modules_changed(body):
