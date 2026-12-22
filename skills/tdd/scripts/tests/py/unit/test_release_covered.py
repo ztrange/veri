@@ -328,3 +328,30 @@ def test_6011_the_deletion_criterion_follows_the_last_continuation_line_of_a_wra
     assert (code, added) == (0, [len(kept)]), err
     assert lines[:len(kept)] == kept
     assert lines[len(kept) + 1:-2] == rest
+
+
+def test_6011_a_coverage_pr_adding_no_test_file_leaves_a_body_with_acceptance_criteria_unedited_and_releases(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="Extract.\n\n## Acceptance criteria\n\n- [ ] The parser is its own module.\n\n"
+                                  "Test command: make unit\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "docs/notes.md", "status": "added"}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    assert (code, out, edits) == (0, "released #60\n", []), err
