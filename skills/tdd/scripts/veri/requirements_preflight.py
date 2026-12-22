@@ -114,10 +114,9 @@ def row_checks(issue, units):
                 malformed.append(defect)
             else:
                 rows.append(row)
-        clashing += [skill_edit_rows.row_id(r)
-                     for r in skill_edit_rows.clashes(rows, requirements.list_path(unit), unit)]
-        foreign += skill_edit_rows.foreign_rows(rows, requirements.list_path(unit),
-                                                unit.removesuffix(skill_edit_rows.NEW_SUFFIX))
+        incoming = skill_edit_rows.IncomingRows(rows, requirements.list_path(unit), unit)
+        clashing += [skill_edit_rows.row_id(r) for r in skill_edit_rows.clashes(incoming)]
+        foreign += skill_edit_rows.foreign_rows(incoming._replace(unit=unit.removesuffix(skill_edit_rows.NEW_SUFFIX)))
         contradicted += contradictions(unit, rows)
     return malformed, clashing, foreign, contradicted
 

@@ -1,4 +1,5 @@
 """The REQUIREMENTS.md row tables a skill-edit step edits: an issue's rows, their checks and applying them."""
+import collections
 import os
 
 import pinned_scripts
@@ -12,6 +13,7 @@ ROW_MARK = "|"
 REQUIREMENTS_HEADING = SECTION_PREFIX + "Requirements"
 NO_HEADING = "## Requirements has no ### heading for unit: "
 DROPPED = "(dropped)"
+IncomingRows = collections.namedtuple("IncomingRows", "rows path unit")
 
 
 def row_id(row):
@@ -112,8 +114,9 @@ def listed_texts(path, unit):
     return dict(row.split("\t", 1) for row in (claimed(path, unit) or "").splitlines())
 
 
-def clashes(rows, path, unit):
+def clashes(incoming):
     """The rows whose ID the unit holds with other text, save a row whose Requirement and Why it holds under any ID."""
+    rows, path, unit = incoming
     texts = listed_texts(path, unit)
     held = _unit_held_texts(path, unit)
     return [r for r in rows if row_id(r) in texts and row_text(r) not in (texts[row_id(r)], DROPPED)
@@ -232,7 +235,8 @@ def _holders(lines, unit):
     return holders
 
 
-def duplicated_rewords(issue_rows, path, unit):
+def duplicated_rewords(incoming):
+    issue_rows, path, unit = incoming
     if not os.path.exists(path):
         return []
     lines = requirements.read_lines(path)
@@ -294,9 +298,10 @@ def _edit_section(path, unit, rows):
     _write(path, lines)
 
 
-def foreign_rows(rows, path, unit):
+def foreign_rows(incoming):
     """The lines refusing each row whose ID is new to the unit but held by another section of the list, save a row
     whose Requirement and Why the unit holds under any ID, or the list holds under that ID."""
+    rows, path, unit = incoming
     listed, sections = listed_ids(path, unit), _id_sections(path)
     held = _unit_held_texts(path, unit)
     listed_rows = {(row_id(line), _full_text(line)) for line in _file_rows(path)}
