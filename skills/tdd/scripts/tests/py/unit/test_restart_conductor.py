@@ -1619,3 +1619,29 @@ def test_4848_the_conductor_restart_event_records_the_growth_read_when_the_stop_
     run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert [e.get("growth") for e in _restart_events(run_tdd)] == ["59500"]
+
+
+def test_6021_a_relaunch_keeps_the_settings_veri_reads_outside_the_tunables_table(tmp_path, monkeypatch, fake_processes):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    run_pins = importlib.import_module("veri.run_pins")
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    start = main / ".tdd" / "wt" / "7"
+    start.mkdir(parents=True)
+    (start / ".git").write_text(f"gitdir: {gitdir}\n")
+    (main / ".tdd").mkdir(exist_ok=True)
+    launched_with = {"VERI_LEAF_TOOLS": "Read,Grep", "VERI_EVENT_STRICT": "1", "VERI_SKILL_REF": "origin/next"}
+    run_pins.write_launch_env(str(main), "7", launched_with)
+    fake = fake_processes.answers({"": (0, "", "")})
+
+    for name in launched_with:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(start)
+
+    restart_conductor.detach_leaf("7")
+
+    relaunched = [{name: seen.get(name) for name in launched_with} for seen in launched_envs(fake)]
+
+    assert relaunched == [launched_with]
