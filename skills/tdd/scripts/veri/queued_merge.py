@@ -187,7 +187,9 @@ def _locked(pid, repo, pr, worktree, branch, message, window):
     def merge(*cmd):
         return common.network_gate(pid, *cmd, keep=True, limit="VERI_GH_TIMEOUT").returncode
 
-    code = merge_common.merge(merge, pr, repo, common.number(pr), head)
+    count = common.git(worktree, "rev-list", "--count", "origin/main..%s" % head).stdout.strip()
+    method = "merge" if (entry.whole_number(count) or 0) > 100 else "rebase"
+    code = merge_common.merge(merge, pr, repo, common.number(pr), head, method=method)
     answers = merge_common.settle(lambda: common.pull(repo, pr), window, wait_first=bool(code))
     pull = answers[-1] if merge_common.merged(answers[-1]) else None
     answered = any(read is not None for read in answers)
