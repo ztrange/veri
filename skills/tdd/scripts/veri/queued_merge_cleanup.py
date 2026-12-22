@@ -109,10 +109,9 @@ def cleanup(pid, pr, pull, worktree, branch, message):
             name = ""
         if not name:
             failed.append("tag")
-    if message == "-" or name:
-        issue = re.match(r"tdd/(\d+)-", branch)
-        if issue:
-            event.record_merged(worktree, issue.group(1), pr, name, message if name else "")
+    issue = re.match(r"tdd/(\d+)-", branch)
+    if issue:
+        event.record_merged(worktree, issue.group(1), pr, name or "", message if name else "")
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
