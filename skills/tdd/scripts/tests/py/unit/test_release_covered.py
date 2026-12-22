@@ -289,7 +289,8 @@ def test_6011_releasing_adds_one_unchecked_criterion_to_delete_the_added_test_fi
     lines = records[REFACTOR]["body"].split("\n")
     new = lines[len(kept)]
     assert (code, new[:6]) == (0, "- [ ] "), err
-    assert all(part in new for part in ["#77", "delet", "refactoring step", *added]) and "old.test.ts" not in new
+    assert all(part in new for part in ["#77", "deleted once every refactoring step is done", *added])
+    assert "old.test.ts" not in new
     assert lines[:len(kept)] == kept
     assert lines[len(kept) + 1:-2] == rest
     assert lines[-2].startswith("Test command: make unit && ") and lines[-1] == ""
