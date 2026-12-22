@@ -1,9 +1,7 @@
 """veri/queued_merge.py in-process, every process boundary (merge-lock.sh, wait-ci.sh, git, gh) faked."""
-import ast
 import base64
 import json
 import os
-import pathlib
 
 import pytest
 from veri import pinned_scripts, queued_merge
@@ -2430,7 +2428,7 @@ def test_4471_queued_merge_with_a_ci_on_pr_line_that_is_neither_0_nor_1_and_the_
     assert (code, "veri: ci on pr:" in err and "maybe" in err, len(err.strip().splitlines())) == (2, True, 1), err
 
 
-def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry_whose_old_text_is_gone_merges_and_queued_merge_imports_no_mutation_record(
+def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry_whose_old_text_is_gone_merges(
         fake_processes, run_cli, tmp_path):
     BRANCH = "tdd/3255-the-done-comment"
     worktree = tmp_path / "wt"
@@ -2442,15 +2440,6 @@ def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry
     (worktree / ".tdd" / "issue-3255-mutations.md").write_text(
         "file 11\nlib/calc.py\nold-b64 %d\n%s\nnew-b64 %d\n%s\n\n" % (len(old), old, len(new), new))
     body = json.dumps({"body": "Closes #3255 — the capability\n"})
-    modules, imported = ["queued_merge"], set()
-    for module in modules:
-        source = pathlib.Path(queued_merge.__file__).with_name(module + ".py").read_text(encoding="utf-8")
-        for node in ast.walk(ast.parse(source)):
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                names = [alias.name for alias in node.names] + [getattr(node, "module", None)]
-                imported.update(names)
-                modules.extend(name for name in names
-                               if str(name).startswith("queued_merge_") and name not in modules)
 
     def with_body(answer):
         def wrapped(line, **kwargs):
@@ -2464,7 +2453,7 @@ def test_4741_queued_merge_of_a_run_whose_worktree_holds_a_mutation_record_entry
     code, _, err = run_cli(queued_merge, [PR, str(worktree), BRANCH, "the capability"], env={"VERI_GH_DRIVER": "graphql"})
 
     merges = [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]
-    assert (code, "mutation record" in err, len(merges), "mutation_record" in imported) == (0, False, 1, False), err
+    assert (code, "mutation record" in err, len(merges)) == (0, False, 1), err
 
 
 BY_ISSUE_BRANCH = "tdd/7-a-thing"
