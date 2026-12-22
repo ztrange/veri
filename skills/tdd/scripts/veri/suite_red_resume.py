@@ -212,7 +212,7 @@ def test_only(base, alone_cmd, named, full_cmd, no_case):
         complain(f"{error.filename}: {error.strerror}")
         return 2
     red = []
-    for name in named:
+    for name in named or [""]:
         by_full = full_cmd and (no_case or not is_test_path(name))
         if subprocess.run(["sh", "-c", full_cmd if by_full else alone_cmd, "sh", name]).returncode:
             red.append(f"{full_cmd} is still red" if by_full else f"{name} is still red alone")
