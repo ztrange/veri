@@ -814,3 +814,29 @@ def test_6051_a_case_that_runs_git_after_hermetic_environment_still_sees_every_i
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert [line for line in json.loads(seen.read_text()) if line.startswith("command\t")] == [
         "command\t/planted/second", "command\t/planted/first"]
+
+
+@pytest.mark.process("a child pytest session whose case runs a real git config over settings inherited through GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM and GIT_CONFIG_PARAMETERS")
+def test_6051_a_case_that_runs_git_after_hermetic_environment_sees_no_setting_inherited_through_git_config_global_system_or_parameters(tmp_path):
+    probe = tmp_path / "test_probe.py"
+    seen = tmp_path / "seen.json"
+    look = ["git", "config", "--get-regexp", "^planted[.]"]
+    probe.write_text(
+        "import json, subprocess\n"
+        "import pytest\n"
+        "@pytest.mark.process('git config over every scope')\n"
+        "def test_probe():\n"
+        "    ran = subprocess.run(%r, capture_output=True, text=True)\n"
+        "    open(%r, 'w').write(json.dumps([ran.returncode, ran.stdout.splitlines()]))\n" % (look, str(seen)))
+    for scope in ("global", "system"):
+        (tmp_path / scope).write_text("[planted]\n\t%s = yes\n" % scope)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG_")}
+    env.update(GIT_CONFIG_GLOBAL=str(tmp_path / "global"), GIT_CONFIG_SYSTEM=str(tmp_path / "system"),
+               GIT_CONFIG_PARAMETERS="'planted.parameters=yes'")
+    inherited = subprocess.run(look, env=env, cwd=tmp_path, capture_output=True, text=True)
+    assert inherited.stdout.splitlines() == ["planted.system yes", "planted.global yes", "planted.parameters yes"]
+
+    ran = child_pytest(tmp_path, probe, env)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert json.loads(seen.read_text()) == [1, []]
