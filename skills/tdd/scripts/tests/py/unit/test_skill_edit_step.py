@@ -1001,6 +1001,24 @@ def test_apply_leaves_another_sections_row_that_shares_its_id_with_the_issues_ro
     assert kept.rstrip("\n") == other.rstrip("\n"), kept
 
 
+@pytest.mark.parametrize("named", ["| EV182 | x | y |\n", ""], ids=["into_a_listed_unit", "into_an_unlisted_unit"])
+def test_apply_removes_the_section_a_move_empties_from_the_list_5973(tmp_path, skill_edit, named):
+    table = "| ID | Requirement | Why |\n|---|---|---|\n"
+    listing = "## b.md\n\n" + table + named if named else "## c.md\n\n" + table + "| EV181 | v | w |\n"
+    skill_edit_step = skill_edit(
+        unit=None,
+        listing=listing + "\n## a.md\n\n" + table + "| EV183 | p | q |\n",
+        issue="## Requirements\n\n### b.md\n\n" + table + "| EV183 | p | q |\n",
+        stubbed=False).step
+    (tmp_path / "a.md").write_text("Intro.\n")
+    (tmp_path / "b.md").write_text("Intro.\n")
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "b.md")
+
+    listed = (tmp_path / "REQUIREMENTS.md").read_text()
+    assert [line for line in listed.splitlines() if line == "## a.md"] == [], listed
+
+
 @pytest.mark.parametrize("heading, unit_exists", [("b.md", True), ("b.md (new)", False)],
                          ids=["unit_file_exists", "unit_file_missing"])
 def test_apply_moves_a_row_another_section_holds_into_a_named_unit_the_list_has_no_section_for_keeping_its_id_5973(tmp_path, skill_edit, heading, unit_exists):
