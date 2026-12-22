@@ -178,14 +178,15 @@ def test_a_join_calls_stack_pr_once_after_its_stack_push_and_merged_read_and_a_m
         tmp_path, fake_processes, monkeypatch, run_cli, stack_line):
     unmerged = {"state": "open", "merged": False, "head": {"sha": "9999999"}}
     stacked = stack_line.startswith("veri")
-    world = World(tmp_path, stack_line=stack_line, **({} if stacked else dict(reads=(unmerged,) * 20, extra={
-        "git -C <wt> merge-base --is-ancestor 9999999 origin/main": (1, "", "")}))).install(fake_processes, monkeypatch)
+    world = World(tmp_path, stack_line=stack_line, **({} if stacked else dict(
+        reads=(unmerged, unmerged, {"merged": True}), extra={
+            "git -C <wt> merge-base --is-ancestor 9999999 origin/main": (1, "", ""),
+            "gh api repos/o/r/pulls/7": (0, '{"body": "Closes #7"}', "")}))).install(fake_processes, monkeypatch)
     tracked = spy_tracking(monkeypatch, world)
 
-    code, _, err = join(run_cli, world)
+    code, _, err = run_cli(queued_merge, [PR, world.wt, BRANCH, "-"], env=ENV)
 
-    assert tracked == ([(world.wt, True, 2)] if stacked else []), err
-    assert code == 0 or not stacked
+    assert (code, tracked) == (0, [(world.wt, True, 2)] if stacked else []), err
 
 
 @pytest.mark.parametrize("answer", [(2, "stack-pr: HTTP 502 from api.github.com; nothing opened\n"), (3, ""), (1, "a\nb\n")])
