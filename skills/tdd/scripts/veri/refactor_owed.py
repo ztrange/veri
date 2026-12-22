@@ -226,7 +226,7 @@ def main(argv):
         row = f"{TAKEN_MARK}{args[0]}"
         if row in owed_lines(file):
             return 1
-        return write(file, f"{row}\n")
+        return 2 if write(file, f"{row}\n") else 0
     if verb == "clear":
         return clear(file, args[0])
     if verb in ("render", "list"):
