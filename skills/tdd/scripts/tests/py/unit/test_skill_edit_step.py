@@ -3287,6 +3287,24 @@ def test_a_step_dropping_every_row_of_a_claimed_section_exits_0_committing_the_l
         (code, out, err, case.commands)
 
 
+def test_a_step_dropping_every_row_of_a_heading_unit_commits_the_list_without_its_section_and_leaving_no_graded_line_5992(tmp_path, skill_edit, run_cli):
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    before = "## other.md\n\n" + head + "| B1 | The gadget is red. | because |\n\n"
+    emptied = "## unit.md#Part A\n\n" + head + "| A1 | The widget is blue. | because |\n\n"
+    after = "## unit.md#Part B\n\n" + head + "| C1 | The widget is other. | because |\n"
+    case = skill_edit(
+        unit=HEADED_UNIT, listing=before + emptied + after,
+        issue="## Requirements\n\n### unit.md#Part A\n\n" + head + "| A1<reword> | (dropped) | Gone. |\n")
+    kept = "other.md sig 2026-01-01 id1 tpl\nunit.md#Part%20B sig 2026-01-01 id3 tpl\n"
+    (tmp_path / "GRADED").write_text(kept + "unit.md#Part%20A sig 2026-01-01 id2 tpl\n")
+
+    code, out, err = run_cli(case.step, [str(tmp_path / "issue.md"), "unit.md#Part A"])
+
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    assert (code, len(commits), (tmp_path / "REQUIREMENTS.md").read_text(), (tmp_path / "GRADED").read_text()) == \
+        (0, 1, before + after, kept), (code, out, err, case.commands)
+
+
 def test_a_step_dropping_only_some_rows_of_a_claimed_section_keeps_the_rest_listed_and_commits_with_its_graded_line_5984(tmp_path, skill_edit, run_cli):
     def author(*a):
         (tmp_path / "unit.md").write_text("The widget is round.\n")
