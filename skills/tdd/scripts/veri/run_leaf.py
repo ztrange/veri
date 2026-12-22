@@ -289,7 +289,11 @@ def main(argv):
                     ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
                     os.close(ca_fd)
                     temporaries.append(ca_path)
-                    shutil.copyfile(bundle, ca_path)
+                    try:
+                        shutil.copyfile(bundle, ca_path)
+                    except OSError as error:
+                        complain(bundle, error)
+                        return 2
                     os.chmod(ca_path, 0o644)
                     environ = {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
         except OSError as error:

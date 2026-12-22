@@ -582,3 +582,21 @@ def test_6004_the_ca_bundle_copy_of_a_root_cloud_leaf_is_there_while_it_runs_and
     [leaf] = launched.popens
     assert (code, "done" in out, seen, os.path.exists(leaf.copy)) == (
         0, True, [("started", True, True), ("ending", True, True)], False)
+
+
+def test_6004_a_root_cloud_leaf_whose_node_extra_ca_certs_file_cannot_be_read_is_not_launched_and_the_file_is_named(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    bundle = tmp_path / "absent-ca.pem"
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true"), ("NODE_EXTRA_CA_CERTS", str(bundle))):
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    launched = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
+
+    code, _, err = run_cli(run_leaf, [str(prompt)])
+
+    lines = err.splitlines()
+    assert (code, len(launched.seen), len(lines), str(bundle) in err) == (2, 0, 1, True)
