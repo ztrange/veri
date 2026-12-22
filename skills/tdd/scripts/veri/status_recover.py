@@ -10,7 +10,7 @@ import github
 import markdown_sections
 import role_state
 import run_dir
-from event import journals, run_name
+from journal_files import journals, run_name
 
 RECOVER_HEADINGS = ["Runs", "Bailed", "PRs", "Merge lock", "State", "Pending decisions", "Pending messages",
                     "Questions", "Unasked questions", "Answered questions"]

@@ -323,7 +323,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `event.sh`: append one event to a run's journal.
 - `event_fields`: the field helpers of an event's line: byte escaping, the `structural-pass` check and the journal readers.
 - `event_table`: the one table of every event veri emits, its keys, which are required and each key's format (`EVENTS`, the run context's in `CONTEXT`); `format(event, key)` and `valid(event, key, value)` read it; imports no veri module.
-- `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_identity`, `write_journal`); `event` imports them back.
+- `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_identity`, `write_journal`); callers import them from here, and `event` still re-exports them.
 - `journal_schema`: what JOURNAL.md's table documents per event kind (keys, and their formats with `formats`/`context_formats`), and the literal kinds and fields writer calls pass, found with `ast`.
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
 - `pinned-scripts.sh`: the directory of a run's pinned scripts.
@@ -345,11 +345,16 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `context(environ)`: the run's context fields (issue, step, …) read from an environment.
 - `stage(name, body, directory="", run_context=None, journal_only_on_main=False)`: runs `body()` (it returns an exit code) as stage `name`, a `stage-start` line before it and a `stage-end` line (`status`, whole `secs`) after it on every exit, a raise being status 2 and raised on, and a code outside 0 to 3 status 2 (the code returned unchanged); a line whose write exits the process (a short journal write) is dropped, never the body's code; returns the body's code whatever the writes did (`run_context` defaults to `context(os.environ)`, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset); a directory with no `.tdd/` runs the body unmarked; with `journal_only_on_main` (the merge-time stages ci-wait, release, rebase, merge) and the directory a main working tree (`.git` a directory), both lines go to the issue's journal alone, never to that tree's `.tdd/events.jsonl` (#4866).
 - `line(args, context, ts, awake)`, `awake_reading()`, `toplevel()`: the JSON line (bytes); the uptime reading (bytes, or an int exit code on a failed clock); the repo top (`""` outside one).
+- `state_labels(event, issue)`: mirrors a bail, resume or start onto the issue's labels.
+
+## journal_files
 - `common_dir`: the git common directory of a clone or linked worktree, read from its `.git` without a process; OSError when unreadable.
 - `veri_home`: veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); `journal_files` is the only module that names it, so `session_cost` and `journal_path` both get it here.
 - `journal_path`: issue `<issue>`'s shared journal, `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` from the clone's `origin` remote; `None` when the git config is unreadable, there is no `origin` or no issue.
 - `origin_slug`: `(owner, repo)` of the `origin` remote of the clone at or above the one given, read from its git config without a process; `None` when the config is unreadable or names none.
-- `journals`: `(path, events)` of every shared journal beside the main tree's, sorted by path; a torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`. `run_name`: the run a journal's path names, `#<n>`. `state_labels(event, issue)`: mirrors a bail, resume or start onto the issue's labels.
+- `journals`: `(path, events)` of every shared journal beside the main tree's, sorted by path; a torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`. `run_name`: the run a journal's path names, `#<n>`.
+- `append_once(path, data)`: appends `data` to `path` in one write; a short write is one stderr line and exit 2.
+- `write_journal(top, context, text)`: appends `text` to the issue's journal, after which `write_identity` leaves `identity.json` beside it; the journal's path when written, else None.
 
 ## event_log
 - `path(run)`: the journal of a run directory, `<run>/.tdd/events.jsonl`.

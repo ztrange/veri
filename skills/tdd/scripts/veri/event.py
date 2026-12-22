@@ -10,15 +10,17 @@ import time
 
 import entry
 import event_table
+import journal_files
 import tunables
 from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
 from journal_files import (
-    append_once,
-    journal_path,
-    write_journal,
+    append_once as append_once,
 )
 from journal_files import (
     common_dir as common_dir,
+)
+from journal_files import (
+    journal_path as journal_path,
 )
 from journal_files import (
     journals as journals,
@@ -34,6 +36,9 @@ from journal_files import (
 )
 from journal_files import (
     write_identity as write_identity,
+)
+from journal_files import (
+    write_journal as write_journal,
 )
 
 USAGE = "usage: event.sh <event> [key=value …]\n".encode()
@@ -187,8 +192,8 @@ def append_at(place, event, fields=(), ts=None):
         args += done_fields(tdd + "/events.jsonl", ts, awake.decode())
     text = line(args, context, ts, awake)
     if local:
-        append_once(tdd + "/events.jsonl", text)
-    journal = write_journal(top, context, text)
+        journal_files.append_once(tdd + "/events.jsonl", text)
+    journal = journal_files.write_journal(top, context, text)
     METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
     if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
         write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
@@ -307,7 +312,7 @@ def mark_at(place, event, fields=(), ts=None):
 
 
 def record_merged(directory, issue, pr, tag, message):
-    journal = journal_path(os.fspath(directory) or toplevel(), str(issue))
+    journal = journal_files.journal_path(os.fspath(directory) or toplevel(), str(issue))
     if any(m.get("event") == "merged" and m.get("pr") == pr for m in (journal_marks(journal) if journal else [])):
         return 0
     place = RunPlace(directory, {"issue": str(issue)})
