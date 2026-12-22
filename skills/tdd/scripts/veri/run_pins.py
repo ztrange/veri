@@ -74,11 +74,6 @@ def conductor_model(issue, *roots):
 
 
 POLL_SETTING = "VERI_POLL"
-RELAUNCH_SETTINGS = ("VERI_VENV", journal_files.HOME_SETTING, POLL_SETTING, "VERI_PUSH_BACKOFF", "VERI_PUSH_RETRIES",
-                     "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT", "VERI_LEAF_TOOLS",
-                     "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT", "VERI_SKILL_REF", "VERI_SKILL_CLONE",
-                     "VERI_SKILL_UNPINNED", "VERI_AWAKE_CLOCK", "VERI_WALL_CLOCK", "VERI_PYTHON_VERSION",
-                     "VERI_BASH_MAJOR", "VERI_GH_JSON")
 
 
 def credential_shaped(name):
@@ -87,13 +82,18 @@ def credential_shaped(name):
 
 def write_launch_env(root, issue, environment):
     """Record the launch environment: one `NAME=value` line per `VERI_*` name of `environment`
-    that is a tunable or in RELAUNCH_SETTINGS,
+    that is a tunable or a relaunch setting,
     except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name.
     The file is left at mode 0600."""
+    relaunch_settings = ("VERI_VENV", journal_files.HOME_SETTING, POLL_SETTING, "VERI_PUSH_BACKOFF",
+                         "VERI_PUSH_RETRIES", "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT",
+                         "VERI_LEAF_TOOLS", "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT",
+                         "VERI_SKILL_REF", "VERI_SKILL_CLONE", "VERI_SKILL_UNPINNED", "VERI_AWAKE_CLOCK",
+                         "VERI_WALL_CLOCK", "VERI_PYTHON_VERSION", "VERI_BASH_MAJOR", "VERI_GH_JSON")
     with open(run_dir.issue_file(root, issue, LAUNCH_ENV), "w") as record:
         os.fchmod(record.fileno(), 0o600)
         record.write("".join("%s=%s\n" % kv for kv in sorted(environment.items())
-                             if kv[0].startswith("VERI_") and (kv[0] in tunables.TUNABLES or kv[0] in RELAUNCH_SETTINGS)
+                             if kv[0].startswith("VERI_") and (kv[0] in tunables.TUNABLES or kv[0] in relaunch_settings)
                              and kv[0] != "VERI_NEW_SKILL"
                              and not credential_shaped(kv[0])))
 
