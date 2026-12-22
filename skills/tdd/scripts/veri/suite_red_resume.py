@@ -202,17 +202,18 @@ def outside_tests(paths, complaint):
     return found
 
 
-def test_only(base, alone_cmd, named):
+def test_only(base, alone_cmd, named, full_cmd=None):
     try:
         diff = git_lines("diff", base)
         touched = git_lines("diff", "--name-only", base) + git_lines("ls-files", "--others", "--exclude-standard")
     except OSError as error:
         complain(f"{error.filename}: {error.strerror}")
         return 2
-    red = [name for name in named if subprocess.run(["sh", "-c", alone_cmd, "sh", name]).returncode]
+    red = [name for name in named if subprocess.run(
+        ["sh", "-c", full_cmd if full_cmd and not is_test_path(name) else alone_cmd, "sh", name]).returncode]
     for name in red:
         complain(f"{name} is still red alone")
-    unseen = outside_tests(named, "is no test file")
+    unseen = [] if full_cmd else outside_tests(named, "is no test file")
     production = outside_tests(touched, "is a production file")
     cases = [m.groups() for m in map(CASE_RE.match, diff) if m]
     gone = {name for sign, name in cases if sign == "-"} - {name for sign, name in cases if sign == "+"}
@@ -312,6 +313,8 @@ def main(argv):
     if len(argv) >= 1 and argv[0] == "pre-existing":
         return pre_existing(argv[1] if len(argv) > 1 else "", argv[2:])
     if len(argv) >= 4 and argv[0] == "test-only":
+        if argv[-2] == "--full":
+            return test_only(argv[1], argv[2], argv[3:-2], argv[-1])
         return test_only(argv[1], argv[2], argv[3:])
     if len(argv) == 4 and argv[0] == "flake":
         return flake(argv[1], argv[2], argv[3])
