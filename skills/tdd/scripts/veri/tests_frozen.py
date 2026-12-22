@@ -496,24 +496,31 @@ def _changed(record_file, step=None):
             write(sys.stderr, "tests-frozen.sh: %s: %s" % (name, error))
             return None
     if by_step:
-        recorded = {name for _, name in entries}
-        parsed = _parse_replaces(step)
-        exempt = {parsed[1]} if parsed else set()
-        if fixture:
-            exempt.add(fixture.group(1))
-        exempt.update(subjects)
-        try:
-            differing = differing_tests()
-        except OSError as error:
-            _no_answer(error)
+        unrecorded = _unrecorded_changes(entries, step, loose, subjects)
+        if unrecorded is None:
             return None
-        unrecorded = [name for name in differing
-                      if name not in recorded
-                      and (name not in exempt
-                           or (name in subjects and not os.path.exists(name)))]
-        changed += [(name, None) for name in unrecorded]
-        changed = _beyond_earlier_cases(record_file, changed, step)
+        changed = _beyond_earlier_cases(record_file, changed + unrecorded, step)
     return changed
+
+
+def _unrecorded_changes(entries, step, loose, subjects):
+    """The differing test files outside `entries` that `step` does not exempt, each as (name, None); None when no
+    answer could be obtained, the reason said on stderr."""
+    recorded = {name for _, name in entries}
+    parsed = _parse_replaces(step)
+    exempt = {parsed[1]} if parsed else set()
+    if loose:
+        exempt.add(loose)
+    exempt.update(subjects)
+    try:
+        differing = differing_tests()
+    except OSError as error:
+        _no_answer(error)
+        return None
+    return [(name, None) for name in differing
+            if name not in recorded
+            and (name not in exempt
+                 or (name in subjects and not os.path.exists(name)))]
 
 
 def _beyond_earlier_cases(record_file, changed, step):
