@@ -327,7 +327,7 @@ the ledger from the reason alone, up to `REVISE_BUDGET` times. For each attempt:
    ```
    git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: rewrite #<n> after verify-plan REJECT (#<n>)"
    ```
-5. Post the revised plan to the thread, and re-verify with step 2c's verify-plan launch (`Read` `<base directory>/SKILL.md`, step 2c).
+5. Post the revised plan to the thread, and re-verify with PLAN.md step 2c's verify-plan launch (`Read` `<base directory>/PLAN.md`, step 2c).
 
 If the last re-verification is still REJECT, **bail** as a **process** failure (see `<base directory>/BAIL.md`).
 
@@ -367,7 +367,7 @@ The re-plan:
    - **diff:** write `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard <step-base-sha>`, the step base being `git log -1 --format=%H -- .tdd/issue-<n>.md`, which drops every `develop-diff` and `revise-diff-<k>` commit of the step.
    - **interface phase** (expand, beside, cover-new, dual-stub, migrate, contract-a, contract-b): write `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard <phased-base>`, `<phased-base>` being what `$S/replan.sh phased-base <n> "<STEP>"` prints; this drops every phase commit and every phase mark of the step, so a step the re-plan keeps starts again from its first listed phase. An exit 2 from `phased-base` bails as a system failure.
 2. Saves `git show HEAD:.tdd/issue-<n>.md > <temp file>`, then rewrites `.tdd/issue-<n>.md` from the issue spec and the revise leaf's `OUTCOME:` reason.
-3. Launches step 2c's verify-plan on the rewritten ledger, step 2c's spec refresh included (`Read` `<base directory>/SKILL.md`, step 2c).
+3. Launches PLAN.md step 2c's verify-plan on the rewritten ledger, PLAN.md step 2c's spec refresh included (`Read` `<base directory>/PLAN.md`, step 2c).
 
 The revise leaf's reason reaches the re-plan only. verify-plan's inputs stay the issue spec and the
 ledger: pass it no file holding the revise leaf's report or reason, and write the rewritten ledger's
@@ -388,4 +388,4 @@ them, and verify-pin judges them before `tick-ledger.sh --already-holds` retires
 **verify-plan REJECT.** Restore the ledger with `git checkout HEAD -- .tdd/issue-<n>.md`, write the
 `replanned` event with `verdict=reject`, then **bail** with cause `revise-impossible`; the bail comment
 carries both the revise leaf's reason and verify-plan's. That REJECT never goes through the section
-above's rewrite. A verify-plan exit 2 bails as step 2c's exit 2 does (see `<base directory>/BAIL.md`).
+above's rewrite. A verify-plan exit 2 bails as PLAN.md step 2c's exit 2 does (see `<base directory>/BAIL.md`).
