@@ -66,7 +66,7 @@ def _js_value(text, declared):
 
 
 def _js_definitions(text):
-    hooks = [_Definition(set(), text[m.start():case_reader._call_end(text, m.end() - 1)], True, True)
+    hooks = [_Definition(set(), text[m.start():case_reader.call_end(text, m.end() - 1)], True, True)
              for m in re.finditer(r"^[ \t]*before(?:Each|All)\(", text, re.M)]
     values = re.finditer(r"^(?:let|var|([ \t]*)(?:export\s+)?const)\s+(\w+)", text, re.M)
     return hooks + [_Definition({m.group(2)}, _js_value(text, m), False, True) for m in values]

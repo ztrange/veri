@@ -107,7 +107,7 @@ def _plain_call_end(text, opening):
     return None
 
 
-def _call_end(text, opening):
+def call_end(text, opening):
     # Literal-aware scan first; when it runs off the end of the text inside a string or comment (a regex
     # literal it reads as a division can hold a quote), fall back to the plain paren count. A scan that reaches the
     # enclosing block's "}" first (False) found a call that never closes: no fallback may cut it at a later ")".
@@ -181,7 +181,7 @@ def cut_cases(text):
     for m, start, end in zip(found, starts, ends, strict=False):
         body = text[start:end]
         span = def_ends.get(text.count("\n", 0, start) + 1)
-        closed = _call_end(text, text.rfind("(", start, m.start(3))) if m.group(3) else None
+        closed = call_end(text, text.rfind("(", start, m.start(3))) if m.group(3) else None
         if m.group(1) and span:
             body = "".join(lines[span[0] - 1:span[1]]).rstrip()
         elif closed:

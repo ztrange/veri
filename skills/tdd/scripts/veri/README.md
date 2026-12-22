@@ -92,6 +92,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## case_reader
 - `is_test_file(name)`, `is_test_path(path)`, `is_go_test_file(name)`, `is_js_test_file(name, root="")`: whether a name or path is a Python, Go or JavaScript test file (bool). `JS_EXT`: the regex source matching a JavaScript or TypeScript file's extension.
 - `cut_cases(text)`: `[(case name, source)]` of a test source, a JS case cut at its call's closing paren past its strings, comments and regex literals (a `/` after a name, a number, `)` or `]`, or with no closing `/` on its line, divides, unless the name is a keyword no expression ends in: `return`, `typeof`, `instanceof`, `in`, `of`, `new`, `delete`, `void`, `throw`, `case`, `do`, `else`, `yield`, `await`); raises `UnclosedCase` when a JS call never closes.
+- `call_end(text, opening)`: the offset just past the `)` closing the JS call whose `(` is at `opening`, `None` when it never closes.
 - `code_chars(text, start)`: yields `(index, character)` for each character from `start` outside a JS string, template literal, regex literal or comment (the newline ending a `//` comment is yielded); stops at a `/*` that never closes.
 - `CASE_HEAD`: the compiled pattern of a case's head line (a Python `test*` def, a Go `Test*` func, a JS `it(`/`test(` call with its title), indented or not; `case_identity` ends a helper at the first one after its own lines.
 - `old_cut_cases_all(text, call_form_only=False)`: the earlier cutter, kept for comparing old and new records.
@@ -619,6 +620,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `suite-reported.sh`: read a suite's reported result.
 - `tidy-first.sh`: read a green leaf's `TIDY_FIRST:` answer into the step it asks for.
 - `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
+- `verify_prompt_frozen_changes`: build-verify-prompt.sh: the section carrying the diff of each earlier frozen case the step changed, and the `.tdd/verify-<phase>-frozen-shown` record of the cases shown.
 - `verify_prompt_pins`: build-verify-prompt.sh and verify.sh: the commit-name pattern and the `pin` phase's test ids, split off the arguments and checked.
 - `verify_prompt_touching`: build-verify-prompt.sh: the `plan` phase's section naming the test cases touching the files the plan names.
 
