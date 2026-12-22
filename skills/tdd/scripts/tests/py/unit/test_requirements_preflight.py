@@ -1072,3 +1072,17 @@ def test_a_held_row_listed_as_dropped_beside_a_new_row_puts_neither_it_nor_the_r
 
     held_and_new = ("(dropped)", "The widget is blue.", "The widget is round.", "The widget is shiny.")
     assert [tuple(text in p for text in held_and_new) for p in prompts] == [(False, False, True, True)], (code, out, err)
+
+
+def test_a_held_row_listed_as_dropped_with_no_reword_exits_0_with_empty_stderr_5973(tmp_path, run_cli, grader_finds_no_contradiction):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n" + head + "| F7 | The widget is blue. | because |\n| F8 | The widget is round. | shape |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Requirements\n\n### unit.md\n\n" + head + "| F7 | (dropped) | obsolete |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (0, ""), (code, out, err)
