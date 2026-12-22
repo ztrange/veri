@@ -91,15 +91,18 @@ def session_record(payload, rows, turns, dollars):
 
 
 def publish(payload, path):
-    if github_outage.git_operations_down(run_dir.main_tree_from_files(payload["cwd"])):
+    main_tree = run_dir.main_tree_from_files(payload["cwd"])
+    if github_outage.git_operations_down(main_tree):
         return
     name = f"{payload['session_id']}.jsonl"
 
     def run(*args, data=None):
         return git.git(*args, cwd=payload["cwd"], input=data, capture_output=True, text=True, check=True).stdout.strip()
 
+    redactions = redaction.redactions_for(main_tree)
     with open(path) as recorded:
-        blob = run("hash-object", "-w", "--stdin", data=redaction.redact(recorded.read()))
+        lines = [json.dumps(redaction.redact_value(json.loads(line), redactions)) + "\n" for line in recorded]
+    blob = run("hash-object", "-w", "--stdin", data="".join(lines))
     inner = run("mktree", data=f"100644 blob {blob}\t{name}\n")
     tree = run("mktree", data=f"040000 tree {inner}\tsessions\n")
     commit = run("commit-tree", tree, "-m", f"session {payload['session_id']}")
