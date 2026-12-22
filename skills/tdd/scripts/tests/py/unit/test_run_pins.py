@@ -47,9 +47,9 @@ def test_conductor_model_answers_none_when_the_run_recorded_none(tmp_path, run_p
 
 def test_write_launch_env_records_sorted_veri_pairs_but_not_veri_new_skill_nor_foreign_names(tmp_path, run_pins):
     _tdd(tmp_path)
-    run_pins.write_launch_env(str(tmp_path), 7, {"VERI_B": "2", "HOME": "/h", "VERI_NEW_SKILL": "1", "VERI_A": "x=y"})
+    run_pins.write_launch_env(str(tmp_path), 7, {"VERI_TIMEOUT": "2", "HOME": "/h", "VERI_NEW_SKILL": "1", "VERI_MODEL": "x=y"})
 
-    assert (tmp_path / ".tdd" / "issue-7-launch-env").read_bytes() == b"VERI_A=x=y\nVERI_B=2\n"
+    assert (tmp_path / ".tdd" / "issue-7-launch-env").read_bytes() == b"VERI_MODEL=x=y\nVERI_TIMEOUT=2\n"
 
 
 def test_launch_env_answers_the_recorded_pairs_skipping_lines_without_an_equals_and_none_when_unpinned(tmp_path, run_pins):
