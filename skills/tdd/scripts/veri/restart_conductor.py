@@ -141,6 +141,39 @@ def _clean_up_unstopped_exit(run, mark):
         pass
 
 
+def _watch(run, knob, offset):
+    asked, foreign, misses, reasons = False, False, 0, []
+    mark = asked_growth = None
+    while misses < 3:
+        if asked and _stop_mark(run) not in (None, mark):
+            foreign = True
+        if not conductor_alive(run):
+            misses += 1
+            reasons.append(pid_file.not_live_reason(_run_dir(run)))
+            if misses >= 3 and (reasons[-1] in ("parent command", "own command", "lstart unreadable")
+                                or (set(reasons) == {"pid file unreadable"} and _process_live(run))):
+                misses = 0
+            sleep(1)
+            continue
+        misses = 0
+        reasons = []
+        try:
+            g = _growth(run, offset)
+        except OSError as e:
+            print(f"restart-conductor.sh: cannot read conductor-{run}.log: {e}", file=sys.stderr)
+            return None
+        if not asked and not foreign and g is not None and g >= 0.85 * int(knob):
+            foreign = _stop_mark(run) is not None
+            if not foreign:
+                restart_marker.claim(_run_dir(run), os.getpid(), _head_sha(run))
+                stop_run("at-ledger", run)
+                asked = True
+                asked_growth = g
+                mark = _stop_mark(run)
+        sleep(5)
+    return asked, foreign, reasons, mark, asked_growth
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -163,37 +196,10 @@ def main(argv):
     restarts = 0
     offset = 0
     while True:
-        asked = False
-        foreign = False
-        misses = 0
-        reasons = []
-        while misses < 3:
-            if asked and _stop_mark(run) not in (None, mark):  # noqa: F821 -- set on an earlier pass, when asked
-                foreign = True
-            if not conductor_alive(run):
-                misses += 1
-                reasons.append(pid_file.not_live_reason(_run_dir(run)))
-                if misses >= 3 and (reasons[-1] in ("parent command", "own command", "lstart unreadable")
-                                    or (set(reasons) == {"pid file unreadable"} and _process_live(run))):
-                    misses = 0
-                sleep(1)
-                continue
-            misses = 0
-            reasons = []
-            try:
-                g = _growth(run, offset)
-            except OSError as e:
-                print(f"restart-conductor.sh: cannot read conductor-{run}.log: {e}", file=sys.stderr)
-                return 2
-            if not asked and not foreign and g is not None and g >= 0.85 * int(knob):
-                foreign = _stop_mark(run) is not None
-                if not foreign:
-                    restart_marker.claim(_run_dir(run), os.getpid(), _head_sha(run))
-                    stop_run("at-ledger", run)
-                    asked = True
-                    asked_growth = g
-                    mark = _stop_mark(run)
-            sleep(5)
+        watched = _watch(run, knob, offset)
+        if watched is None:
+            return 2
+        asked, foreign, reasons, mark, asked_growth = watched
         for reason in reasons:
             print(f"restart-conductor.sh: conductor read not-live: {reason}")
         unstopped = not asked or foreign or run_state(run) != "stopped"
