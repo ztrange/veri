@@ -201,7 +201,7 @@ def main(argv):
                          " — another conductor owns it\n" % (branch, holder))
         return 2
     with seeded_log_set_aside(path):
-        code = cut(Checkout(path, branch, main_tree), take_over)
+        code = (guarded_take_over if take_over else ordinary_cut)(Checkout(path, branch, main_tree))
     if code == 0:
         pinned_scripts.hand_to_leaf_user(path)
     return code
@@ -510,13 +510,17 @@ def outage_cut(checkout):
     return handed_out(local_stack_cut(checkout.path, checkout.branch, stack), checkout.path)
 
 
-def cut(checkout, take_over=False):
-    if take_over and github_outage.git_operations_down(checkout.root):
+def guarded_take_over(checkout):
+    """take_over_cut, refused during a Git Operations outage."""
+    if github_outage.git_operations_down(checkout.root):
         return entry.refuse("GitHub reports a Git Operations outage, so origin's branch for the issue can be neither"
                             " listed nor fetched — nothing to take over until it ends", prefix=PREFIX)
-    if take_over:
-        return take_over_cut(checkout.path, checkout.branch)
-    found, names, on_origin = resumable(checkout.branch)
+    return take_over_cut(checkout.path, checkout.branch)
+
+
+def ordinary_cut(checkout):
+    """Resume the issue's own branch when there is one, else cut a new one."""
+    found,names, on_origin = resumable(checkout.branch)
     if found:
         resume, resumed = found
         return resume(checkout.path, resumed)
