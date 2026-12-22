@@ -18,8 +18,8 @@ import run_end
 import stack_branch
 import status_stack
 import tunables
-from event import journals, run_name
 from event_log import read_events, usage_totals
+from journal_files import journals, run_name
 from ledger import ledger_steps
 from pid_file import conductor_alive, live_conductor
 from run_activity import activity

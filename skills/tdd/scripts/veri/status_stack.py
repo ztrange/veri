@@ -13,7 +13,7 @@ import paths
 import run_dir
 import stack_branch
 import stack_green
-from event import journals, run_name
+from journal_files import journals, run_name
 from status_snapshot import printed_field, status_last_time
 
 ISO_UTC = "%Y-%m-%dT%H:%M:%SZ"

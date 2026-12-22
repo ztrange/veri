@@ -11,6 +11,7 @@ import entry
 import event
 import git
 import github
+import journal_files
 import merge_common
 import pid_file
 import run_dir
@@ -39,10 +40,10 @@ def _living_conductors():
     """The runs (`#<n>`) whose journal's last conductor-start names a living conductor, as status.sh's Running section
     reads them."""
     lives = []
-    for path, events in event.journals("stack-land.sh"):
+    for path, events in journal_files.journals("stack-land.sh"):
         starts = [e for e in events if e.get("event") == "conductor-start"]
         if starts and pid_file.conductor_alive(starts[-1]):
-            lives.append(event.run_name(path))
+            lives.append(journal_files.run_name(path))
     return lives
 
 

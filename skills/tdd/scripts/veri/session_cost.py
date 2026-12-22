@@ -9,9 +9,9 @@ import sys
 import time
 
 import entry
-import event
 import git
 import github_outage
+import journal_files
 import redaction
 import run_dir
 import run_records
@@ -61,7 +61,7 @@ def append_line():
     if not turns:
         return 0
     record = session_record(payload, rows, turns, dollars)
-    directory = os.path.join(event.veri_home(), "sessions")
+    directory = os.path.join(journal_files.veri_home(), "sessions")
     os.makedirs(directory, exist_ok=True)
     path = os.path.join(directory, payload["session_id"] + ".jsonl")
     if os.path.exists(path):
@@ -84,7 +84,7 @@ def session_record(payload, rows, turns, dollars):
     text = content if isinstance(content, str) else content[0]["text"]
     named = re.search("<command-name>(.*?)</command-name>", text)
     command = named[1] if named else text.split()[0]
-    repo = "/".join(event.origin_slug(payload["cwd"]) or ())
+    repo = "/".join(journal_files.origin_slug(payload["cwd"]) or ())
     issues = {int(number)
               for row in rows if row["type"] == "assistant"
               for block in row["message"].get("content", []) if block["type"] == "tool_use"

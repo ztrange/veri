@@ -11,7 +11,7 @@ import paths
 import pid_file
 import run_dir
 import tunables
-from event import journals
+from journal_files import journals
 
 ISO_UTC = "%Y-%m-%dT%H:%M:%SZ"
 

@@ -5,8 +5,8 @@ import os
 import sys
 import time
 
-import event
 import github_outage
+import journal_files
 import restart_marker
 import run_dir
 import tunables
@@ -163,7 +163,7 @@ def verified_relaunch(n, wt):
     if not marked or call("git", "rev-parse", "HEAD", cwd=wt)[1].strip() != marked:
         return None
     tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
-    journal = event.journal_path(run_dir.main_tree_from_files(wt), n)
+    journal = journal_files.journal_path(run_dir.main_tree_from_files(wt), n)
     try:
         with open(journal) as f:
             lines = f.read().splitlines()

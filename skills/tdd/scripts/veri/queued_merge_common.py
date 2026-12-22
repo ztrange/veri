@@ -6,6 +6,7 @@ import sys
 
 import event
 import github
+import journal_files
 import owed_ops
 import paths
 import run_dir
@@ -215,6 +216,6 @@ def main_clone(worktree):
     stage is run there, never in the worktree the merge removes, and its lines reach only the issue's journal, never
     the main clone's `.tdd/events.jsonl` (event.stage's journal_only_on_main). None when it cannot be read."""
     try:
-        return os.path.dirname(os.path.normpath(os.path.abspath(event.common_dir(worktree))))
+        return os.path.dirname(os.path.normpath(os.path.abspath(journal_files.common_dir(worktree))))
     except (OSError, UnicodeDecodeError):
         return None
