@@ -1732,3 +1732,16 @@ def test_6039_a_diff_checked_suite_repair_text_after_an_anchor_with_no_criterion
     code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", text])
 
     assert (code, out, ledger.read_bytes().decode()) == (0, "", untagged + f"- [ ] {text}\n"), err
+
+
+def test_6039_a_second_diff_checked_suite_repair_in_one_run_exits_1_naming_the_first_and_leaves_the_ledger(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    first = "fix the static-analysis finding in first.go ⟦suite-repair⟧ ⟦diff-checked⟧"
+    before = f"# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [x] b two\n- [x] {first}\n".encode()
+    ledger.write_bytes(before)
+    text = "fix the static-analysis finding in second.go ⟦suite-repair⟧ ⟦diff-checked⟧"
+
+    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", text])
+
+    assert (code, out, ledger.read_bytes()) == (1, "", before), err
+    assert "this run already inserted a suite-repair step" in err and first in err
