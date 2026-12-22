@@ -1262,3 +1262,25 @@ def test_prune_with_session_record_days_set_to_3_deletes_a_session_ref_whose_com
 
     pushes = [call for call in fake.calls if call.startswith("git push")]
     assert (code, out.splitlines(), len(pushes)) == (0, ["pruned refs/veri/sessions/mid"], 1)
+
+
+def test_prune_with_session_record_days_not_a_whole_number_prunes_run_refs_only_and_names_the_value_in_one_line(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_SESSION_RECORD_DAYS", "a-fortnight")
+    module = importlib.import_module("veri.owed_ops")
+    monkeypatch.setattr(module.github, "gh_issue_view", lambda number, field: "CLOSED")
+    listing = "%040d\trefs/veri/runs/12\n%040d\trefs/veri/sessions/old\n%040d\trefs/heads/veri-sessions/old\n" % (1, 2, 3)
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git fetch": (0, "", ""),
+        "git log": (0, "0\n", ""),
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out, pushes, len(err.splitlines()), "a-fortnight" in err) == (
+        0, "pruned refs/veri/runs/12\n", ["git push origin --delete refs/veri/runs/12"], 1, True)
