@@ -167,3 +167,4 @@ applied | e5f8b7cd08abc39fff60ef975e3747f7cac69095 | Long Parameter List: Introd
 - test-only | Duplicated Code: Extract Function — the `_059_4` cases in `test_tests_frozen_check_earlier.py`, including this step's, repeat the record, commit and ledger setup; move it into one helper
 taken | Large Module: Extract Class — `skills/tdd/scripts/veri/tests_frozen.py` is over 400 lines; move `_earlier_frozen`, `_only_earlier_cases_changed` and the `_helpers_stale` they call into their own module
 not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/tests_frozen.py` is over 400 lines; move `_earlier_frozen`, `_only_earlier_cases_changed` and the `_helpers_stale` they call into their own module
+taken | Long Function: Extract Function — `_changed` in `skills/tdd/scripts/veri/tests_frozen.py` is over 30 lines; pull its `if by_step:` unrecorded-file block into its own function
