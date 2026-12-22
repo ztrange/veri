@@ -417,57 +417,54 @@ def test_5866_a_root_cloud_launch_has_the_non_root_users_home_as_home_where_setu
     assert env["HOME"] == str(user_home)
 
 
+@pytest.fixture
+def root_cloud_git_config(run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    def launched_from(cwd):
+        prompt = tmp_path / "leaf.prompt"
+        prompt.write_text("hello")
+        for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                            ("CLAUDE_CODE_REMOTE", "true")):
+            monkeypatch.setenv(name, value)
+        monkeypatch.setattr(os, "geteuid", lambda: 0)
+        seen = []
+
+        def launch(line, **kwargs):
+            seen.append(open(kwargs["env"]["GIT_CONFIG_GLOBAL"]).read())
+            raise FileNotFoundError(2, "No such file or directory")
+
+        fake_processes.answers({"setpriv": launch})
+
+        run_cli(run_leaf, [str(prompt)], cwd=cwd)
+
+        [text] = seen
+        return text
+
+    return launched_from
+
+
 def test_6004_a_root_cloud_leaf_launched_outside_any_git_working_tree_is_launched_with_no_safe_directory_in_its_git_config(
-        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+        run_leaf, tmp_path, root_cloud_git_config):
     import configparser
-    prompt = tmp_path / "leaf.prompt"
-    prompt.write_text("hello")
-    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
-                        ("CLAUDE_CODE_REMOTE", "true")):
-        monkeypatch.setenv(name, value)
-    monkeypatch.setattr(os, "geteuid", lambda: 0)
-    seen = []
-
-    def launch(line, **kwargs):
-        seen.append(open(kwargs["env"]["GIT_CONFIG_GLOBAL"]).read())
-        raise FileNotFoundError(2, "No such file or directory")
-
-    fake_processes.answers({"setpriv": launch})
     assert run_leaf.top_level(str(tmp_path)) is None
 
-    run_cli(run_leaf, [str(prompt)], cwd=tmp_path)
+    text = root_cloud_git_config(tmp_path)
 
-    [text] = seen
     config = configparser.ConfigParser(strict=False)
     config.read_string(text)
     assert not config.has_option("safe", "directory")
 
 
 def test_6004_a_root_cloud_leaf_launched_inside_a_git_working_tree_has_its_top_level_as_safe_directory_in_its_git_config(
-        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+        tmp_path, monkeypatch, root_cloud_git_config):
     import configparser
     tree = tmp_path / "tree"
     below = tree / "below"
     below.mkdir(parents=True)
     (tree / ".git").write_text("gitdir: elsewhere\n")
-    prompt = tmp_path / "leaf.prompt"
-    prompt.write_text("hello")
-    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
-                        ("CLAUDE_CODE_REMOTE", "true")):
-        monkeypatch.setenv(name, value)
     monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
-    monkeypatch.setattr(os, "geteuid", lambda: 0)
-    seen = []
 
-    def launch(line, **kwargs):
-        seen.append(open(kwargs["env"]["GIT_CONFIG_GLOBAL"]).read())
-        raise FileNotFoundError(2, "No such file or directory")
+    text = root_cloud_git_config(below)
 
-    fake_processes.answers({"setpriv": launch})
-
-    run_cli(run_leaf, [str(prompt)], cwd=below)
-
-    [text] = seen
     config = configparser.ConfigParser(strict=False, interpolation=None)
     config.read_string(text)
     assert config.get("safe", "directory", fallback="").strip('"') == str(tree)
