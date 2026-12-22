@@ -190,30 +190,28 @@ def main(argv):
 @contextlib.contextmanager
 def seeded_log_set_aside(path):
     tdd = path + "/.tdd"
-    aside = None
-    names = []
-    if os.path.isdir(tdd) and os.listdir(path) == [".tdd"]:
-        found = os.listdir(tdd)
-        # A launch may seed the run directory with its journal, its pid and the timeout pin it restored from origin.
-        if all(name in ("events.jsonl", "conductor.pid") or re.fullmatch(r"issue-\d+-timeout", name) for name in found):
-            names = found
-            aside = tempfile.mkdtemp()
-            for name in names:
-                shutil.move(tdd + "/" + name, aside + "/" + name + ".kept")
-            os.rmdir(tdd)
-            os.rmdir(path)
+    found = os.listdir(tdd) if os.path.isdir(tdd) and os.listdir(path) == [".tdd"] else None
+    # A launch may seed the run directory with its journal, its pid and the timeout pin it restored from origin.
+    if found is None or not all(name in ("events.jsonl", "conductor.pid") or re.fullmatch(r"issue-\d+-timeout", name)
+                                for name in found):
+        yield
+        return
+    aside = tempfile.mkdtemp()
+    for name in found:
+        shutil.move(tdd + "/" + name, aside + "/" + name + ".kept")
+    os.rmdir(tdd)
+    os.rmdir(path)
     try:
         yield
     finally:
-        if aside is not None:
-            os.makedirs(tdd, exist_ok=True)
-            for name in names:
-                if name == "events.jsonl":
-                    with open(aside + "/" + name + ".kept", "rb") as src:
-                        event_log.append_bytes(tdd + "/" + name, src.read())
-                else:
-                    shutil.move(aside + "/" + name + ".kept", tdd + "/" + name)
-            shutil.rmtree(aside)
+        os.makedirs(tdd, exist_ok=True)
+        for name in found:
+            if name != "events.jsonl":
+                shutil.move(aside + "/" + name + ".kept", tdd + "/" + name)
+                continue
+            with open(aside + "/" + name + ".kept", "rb") as src:
+                event_log.append_bytes(tdd + "/" + name, src.read())
+        shutil.rmtree(aside)
 
 
 def issue_of(branch):
