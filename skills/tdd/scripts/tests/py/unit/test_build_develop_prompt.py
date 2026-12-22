@@ -1353,6 +1353,8 @@ def test_main_renders_a_revise_red_prompt_for_a_replaces_case_step_without_an_in
     plain = "zorblat frobs a nitz ⟦criterion 1⟧"
     fragment_line = re.sub(rb"\s+", b" ", (SCRIPTS / "prompts" / "_develop-red-cases-replaces-case.md")
                            .read_bytes()).split(b". ")[0]
+    lead = _fragment("_develop-red-lead.md")
+    one_case = _fragment("_develop-red-cases.md")
 
     def rendered(step):
         code = build_develop_prompt.main(["revise", "red", str(spec), step, "make test", str(reason)])
@@ -1360,11 +1362,11 @@ def test_main_renders_a_revise_red_prompt_for_a_replaces_case_step_without_an_in
         return code, re.sub(rb"\s+", b" ", out)
 
     code, prompt = rendered(marked)
-    marked_result = code
+    marked_result = (code, lead in prompt, one_case in prompt)
     code, prompt = rendered(plain)
     plain_result = (code, fragment_line not in prompt)
 
-    assert (marked_result, plain_result) == (0, (0, True))
+    assert (marked_result, plain_result) == ((0, False, False), (0, True))
 
 
 def _staged_builder(root, drop, strip=()):
