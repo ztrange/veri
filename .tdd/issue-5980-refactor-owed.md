@@ -165,3 +165,4 @@ applied | e5f8b7cd08abc39fff60ef975e3747f7cac69095 | Long Parameter List: Introd
 - Long Parameter List: Introduce Parameter Object — `_left_to_verify_green` (6 parameters), `_keeps_assertions` (7) and `_helpers_stale` (7) pass the same case fields along
 - Large Module: Extract Class — `tests_frozen.py` is over 400 lines; the `check-earlier` judging could move to its own module
 - test-only | Duplicated Code: Extract Function — the `_059_4` cases in `test_tests_frozen_check_earlier.py`, including this step's, repeat the record, commit and ledger setup; move it into one helper
+taken | Large Module: Extract Class — `skills/tdd/scripts/veri/tests_frozen.py` is over 400 lines; move `_earlier_frozen`, `_only_earlier_cases_changed` and the `_helpers_stale` they call into their own module
