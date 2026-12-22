@@ -357,6 +357,27 @@ def main(argv):
     return code
 
 
+def _file_case_lines(record_file, name, step):
+    """The case lines `record` writes for `name` at `step`; None, the reason said on stderr, when every case
+    recorded for it is gone."""
+    try:
+        added = _added_cases(name)
+        if name in _guard_subjects(step):
+            added = [c for c in added if c[0] not in _head_and_new_cases(name)[0]]
+        kept = [c for c in _kept_cases(record_file, name, step, [a[0] for a in added])
+                if c[0] not in {a[0] for a in added}]
+    except UnclosedCase as error:
+        raise LookupError("%s: %s" % (name, error)) from error
+    if _recorded_digests(record_file, name) and not kept and not added:
+        write(sys.stderr, "tests-frozen.sh: step %s: every case recorded for %s is gone from HEAD "
+              "with no renamed successor: nothing left to record\n" % (step, name))
+        return None
+    lines = []
+    for case, body in added + kept:
+        lines += frozen_record.case_lines(name, case, body)
+    return lines
+
+
 def record(record_file, files, step=None):
     """`record`: freeze `files` (and the steps's cases when `step` is given) in `record_file`; the exit code.
 
@@ -390,20 +411,10 @@ def record(record_file, files, step=None):
             if files:
                 lines.append(frozen_record.format_line())
             for name in files:
-                try:
-                    added = _added_cases(name)
-                    if name in _guard_subjects(step):
-                        added = [c for c in added if c[0] not in _head_and_new_cases(name)[0]]
-                    kept = [c for c in _kept_cases(record_file, name, step, [a[0] for a in added])
-                            if c[0] not in {a[0] for a in added}]
-                except UnclosedCase as error:
-                    raise LookupError("%s: %s" % (name, error)) from error
-                if _recorded_digests(record_file, name) and not kept and not added:
-                    write(sys.stderr, "tests-frozen.sh: step %s: every case recorded for %s is gone from HEAD "
-                          "with no renamed successor: nothing left to record\n" % (step, name))
+                case_lines = _file_case_lines(record_file, name, step)
+                if case_lines is None:
                     return 2
-                for case, body in added + kept:
-                    lines += frozen_record.case_lines(name, case, body)
+                lines += case_lines
         with open(record_file, "w") as handle:
             handle.writelines(lines)
         if by_step:
