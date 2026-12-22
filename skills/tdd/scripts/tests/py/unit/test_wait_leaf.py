@@ -4,6 +4,7 @@ import importlib
 import pytest
 
 from conftest import SCRIPTS
+from skill_sections import skill_and_red
 
 USAGE = "usage: wait-leaf.sh <name> [max-seconds]\n"
 
@@ -402,7 +403,7 @@ def test_cli_with_its_default_budget_answers_0_1_or_2_as_soon_as_recorded_and_2_
 
 
 def test_skill_md_launches_every_leaf_detached_and_waits_for_it_with_wait_leaf_sh_in_the_foreground():
-    lines = (SCRIPTS.parent / "SKILL.md").read_text().split("\n")
+    lines = skill_and_red(SCRIPTS.parent / "SKILL.md").split("\n")
     sites = [i for i, line in enumerate(lines)
              if ("$S/supervise.sh" in line or "$S/verify.sh" in line) and ".tdd/" in line]
     misses = [i + 1 for i in sites

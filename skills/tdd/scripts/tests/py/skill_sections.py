@@ -40,6 +40,15 @@ def heading_window(doc, heading, start):
     raise AssertionError(f"{heading!r} in {doc} has no line matching {start!r}")
 
 
+def without_red(text):
+    return re.sub(r"^#### Red — .*\n(?:(?!#{1,4} ).*\n)*", "", text, flags=re.M)
+
+
+def skill_and_red(skill):
+    skill = pathlib.Path(skill)
+    return without_red(skill.read_text()).rstrip("\n") + "\n" + skill.with_name("RED.md").read_text()
+
+
 def lines_of(path):
     lines = pathlib.Path(path).read_text().split("\n")
     return lines[:-1] if lines and lines[-1] == "" else lines

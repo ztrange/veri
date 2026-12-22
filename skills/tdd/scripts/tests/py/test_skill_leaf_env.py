@@ -13,6 +13,7 @@ import pytest
 
 from conftest import ROOT, SCRIPTS
 from repo_builder import origin_head_at
+from skill_sections import skill_and_red
 
 SKILL = ROOT / "skills" / "tdd" / "SKILL.md"
 SKILL_MD = "skills/tdd/SKILL.md"
@@ -187,7 +188,7 @@ def launched_test_cmd(probe, lineno, line, leaf, launch, *files, scripts=SCRIPTS
 
 
 def scan_launches(probe, pattern, shape, check):
-    numbered = [(n, line) for n, line in enumerate(SKILL.read_text().splitlines(), 1) if re.search(pattern, line)]
+    numbered = [(n, line) for n, line in enumerate(skill_and_red(SKILL).splitlines(), 1) if re.search(pattern, line)]
     if not numbered:
         probe.problems.append(f"{SKILL_MD} has no line launching {shape} — the launch this case is about could not be found")
         return
@@ -405,7 +406,7 @@ def flat(err):
 
 
 def skill_and_refactor_text():
-    return SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
+    return skill_and_red(SKILL) + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
 
 
 def numbered_lines(pattern, text=None):
@@ -1245,7 +1246,7 @@ def scan_reverted_step_title(probe):
     if probe.problems:
         probe.problems[:] = ["the document's own develop-red line already fails the probe, so its #431 revert shows nothing: " + " ".join(probe.problems)]
         return
-    lines = SKILL.read_text().split("\n")
+    lines = skill_and_refactor_text().split("\n")
     n = numbered_lines(r"\$S/supervise\.sh develop-red \$S/run-leaf\.sh")[0][0]
     lines[n - 1] = re.sub(r"VERI_STEP=.* \$S/detach-leaf\.sh", lambda _: 'VERI_STEP="<STEP>" $S/detach-leaf.sh', lines[n - 1], count=1)
     scan_step_title(probe, EXPANDING_STEP, "reverted-431", text="\n".join(lines))
