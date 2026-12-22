@@ -1,4 +1,5 @@
 """In-process cases for run_leaf.launch_spec: what a leaf is launched with, decided without a pipe or a process."""
+import dataclasses
 import importlib
 import json
 import os
@@ -602,3 +603,71 @@ def test_6004_a_root_cloud_leaf_whose_node_extra_ca_certs_file_cannot_be_read_is
 
     lines = err.splitlines()
     assert (code, len(launched.seen), len(lines), str(bundle) in err) == (2, 0, 1, True)
+
+
+def test_6038_launch_spec_given_a_leaf_command_and_a_leaf_host_holding_only_the_required_fields_launches_with_their_defaults(
+        run_leaf):
+    environ = {"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true", "VERI_SHIM_SET_COERCE": "1",
+               "PYTHONCOERCECLOCALE": "0"}
+    argv, env = run_leaf.launch_spec(environ, run_leaf.LeafCommand("/stub/claude"),
+                                     run_leaf.LeafHost("/tmp/private", "/opt/bash", "120"))
+
+    [settings] = leaf_settings(argv)
+    assert (argv[0], "--model" in argv, argv[-2:]) == ("/stub/claude", False, ["--tools", "Bash,Read,Edit,Write,Grep,Glob"])
+    assert settings["claudeMdExcludes"] == [os.path.join(os.path.expanduser("~"), ".claude", "CLAUDE.md")]
+    assert (env["GIT_CONFIG_GLOBAL"], env["SHELL"], env["CLAUDE_CODE_SHELL"], env["BASH_MAX_TIMEOUT_MS"]) == (
+        "/tmp/private", "/opt/bash", "/opt/bash", "120000")
+    assert (env["VERI_SHIM_SET_COERCE"], env["PYTHONCOERCECLOCALE"]) == ("1", "0")
+
+
+def test_6038_launch_spec_builds_the_argv_and_env_from_every_field_of_a_leaf_command_and_a_leaf_host(run_leaf):
+    command = run_leaf.LeafCommand("/stub/claude", model="a model", extra=("--x",), toplevel="/top/tree",
+                                   own_dir="/grader")
+    host = run_leaf.LeafHost("/tmp/private", "/opt/bash", "120", coerce_marker="1", euid=0)
+
+    argv, env = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true", "VERI_SHIM_SET_COERCE": "1",
+                                      "PYTHONCOERCECLOCALE": "0"}, command, host)
+
+    [settings] = leaf_settings(argv)
+    assert argv[0] == "setpriv" and "/stub/claude" in argv
+    assert argv[-3:] == ["--model", "a model", "--x"]
+    assert {"/grader/CLAUDE.md", "/top/CLAUDE.md", "/CLAUDE.md"} <= set(settings["claudeMdExcludes"])
+    assert "/top/tree/CLAUDE.md" not in settings["claudeMdExcludes"]
+    assert (env["GIT_CONFIG_GLOBAL"], env["CLAUDE_CODE_SHELL"], env["BASH_DEFAULT_TIMEOUT_MS"]) == (
+        "/tmp/private", "/opt/bash", "120000")
+    assert "VERI_SHIM_SET_COERCE" not in env and "PYTHONCOERCECLOCALE" not in env
+
+
+def test_6038_launch_spec_given_parameter_objects_takes_the_user_and_the_environment_from_its_arguments_alone(
+        run_leaf, monkeypatch):
+    def unread():
+        raise AssertionError("launch_spec read os.geteuid")
+
+    monkeypatch.setattr(os, "geteuid", unread)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("VERI_PROCESS_ONLY", "x")
+    command = run_leaf.LeafCommand("claude")
+
+    for environ, euid in (({"PATH": "/usr/bin"}, 0), ({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, None)):
+        argv, env = run_leaf.launch_spec(environ, command, run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900",
+                                                                             euid=euid))
+        assert (argv[0], "VERI_PROCESS_ONLY" in env) == ("claude", False)
+
+
+@pytest.mark.parametrize("extra,seconds,error", [
+    ((), "1.5", "ValueError"),
+    (("--settings", "[1]"), "900", "UnmergeableSettings"),
+])
+def test_6038_launch_spec_given_parameter_objects_raises_for_a_bad_cap_or_unmergeable_settings(
+        run_leaf, extra, seconds, error):
+    expected = {"ValueError": ValueError, "UnmergeableSettings": run_leaf.UnmergeableSettings}[error]
+    with pytest.raises(expected):
+        run_leaf.launch_spec({"PATH": "/usr/bin"}, run_leaf.LeafCommand("claude", extra=extra),
+                             run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", seconds))
+
+
+@pytest.mark.parametrize("name,fields", [("LeafCommand", ("claude",)), ("LeafHost", ("/g", "/opt/bash", "900"))])
+def test_6038_a_launch_spec_parameter_object_cannot_be_changed_after_it_is_made(run_leaf, name, fields):
+    made = getattr(run_leaf, name)(*fields)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(made, dataclasses.fields(made)[0].name, "other")
