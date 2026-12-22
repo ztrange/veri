@@ -305,7 +305,7 @@ def main(argv):
             warn("%s '%s' is not a non-negative whole number" % (which, given))
             return 2
         numbers.append(value)
-    return event.stage("ci-wait", lambda: wait(argv[0], want, *numbers), journal_only_on_main=True)
+    return event.stage("ci-wait", lambda: wait(argv[0], want, *numbers), event.RunPlace("", None, True))
 
 
 def whole_number_tunables(*names):

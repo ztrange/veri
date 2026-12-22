@@ -155,8 +155,8 @@ def main(argv):
         # Unmarked: the stage's lines would create the worktree's directory, which a stop before step 3 must not leave.
         # A conductor's launch has made it (its pid file) before preflight runs, so every launched preflight is marked.
         return stopping(run, argv, wt)
-    return event.stage("preflight", lambda: stopping(run, argv, wt), wt,
-                       event.context(tunables.with_values(VERI_ISSUE=n)))
+    return event.stage("preflight", lambda: stopping(run, argv, wt),
+                       event.RunPlace(wt, event.context(tunables.with_values(VERI_ISSUE=n))))
 
 
 def stopping(step, *args):
@@ -193,7 +193,7 @@ def run(argv, wt):
         wt, fast, body_file = ready
     got = {}
     code = event.stage("baseline", lambda: stopping(baseline_suite, n, wt, saved, fast, body_file, detect, env, got),
-                       wt, event.context(env))
+                       event.RunPlace(wt, event.context(env)))
     if code != 0:
         return code
     return stopping(finish, n, wt, got["baseline"], got["full"], got["fast"], got["alone"], got["reused"],

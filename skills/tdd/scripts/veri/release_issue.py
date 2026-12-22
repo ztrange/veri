@@ -70,8 +70,8 @@ def _pointer_names(number, session):
 
 def released(number, session=None):
     """release(<number>) run as stage `release` carrying the issue: the exit code release-issue.sh <number> gives."""
-    return event.stage("release", lambda: release(number, session), "",
-                       event.context(tunables.with_values(VERI_ISSUE=number)), journal_only_on_main=True)
+    return event.stage("release", lambda: release(number, session),
+                       event.RunPlace("", event.context(tunables.with_values(VERI_ISSUE=number)), True))
 
 
 def _owe_delete(number):

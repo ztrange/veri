@@ -248,9 +248,9 @@ def main(argv):
     clone = common.main_clone(worktree)
     if clone is None:
         return _merge(pr, worktree, branch, message, skip)
-    return event.stage("merge", lambda: _merge(pr, worktree, branch, message, skip), clone,
-                       event.context(tunables.with_values(VERI_ISSUE=issue)) if issue else None,
-                       journal_only_on_main=True)
+    context = event.context(tunables.with_values(VERI_ISSUE=issue)) if issue else None
+    return event.stage("merge", lambda: _merge(pr, worktree, branch, message, skip),
+                       event.RunPlace(clone, context, True))
 
 
 def _settle_window_of_valid_tunables():
