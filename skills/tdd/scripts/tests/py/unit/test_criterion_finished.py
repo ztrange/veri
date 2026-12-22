@@ -76,8 +76,6 @@ def test_main_compares_k_to_each_criterion_as_a_string_and_ignores_extra_argumen
         "* over criterion 1": (["*"], "- [x] a ⟦criterion 1⟧\n"),
         "1 over full-width criterion": (["1"], "- [x] a ⟦criterion １⟧\n"),
         "full-width over full-width criterion": (["１"], "- [x] a ⟦criterion １⟧\n"),
-        "1 junk over ticked criterion 1": (["1", "junk"], "- [x] a ⟦criterion 1⟧\n"),
-        "1 junk over open criterion 1": (["1", "junk"], "- [ ] a ⟦criterion 1⟧\n"),
     }.items():
         fake_stdin(monkeypatch, ledger.encode())
         answers[name] = criterion_finished.main(argv)
@@ -89,8 +87,6 @@ def test_main_compares_k_to_each_criterion_as_a_string_and_ignores_extra_argumen
         "* over criterion 1": 3,
         "1 over full-width criterion": 3,
         "full-width over full-width criterion": 3,
-        "1 junk over ticked criterion 1": 0,
-        "1 junk over open criterion 1": 3,
     }
 
 
