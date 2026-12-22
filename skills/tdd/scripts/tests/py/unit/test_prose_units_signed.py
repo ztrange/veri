@@ -102,6 +102,7 @@ def test_2782_the_eleven_wording_rows_sit_under_their_units_and_the_seven_units_
         "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)":
             ("skills/tdd/REQUIREMENTS.md", ["CY129"]),
         "skills/tdd/PREFLIGHT.md": ("skills/tdd/REQUIREMENTS.md", ["PF37", "PF38"]),
+        "skills/tdd/RED.md": ("skills/tdd/REQUIREMENTS.md", ["RD39"]),
         "skills/tdd/REFACTOR-KIND.md": ("skills/tdd/REQUIREMENTS.md", ["PL64"]),
         "skills/tdd/scripts/prompts/develop-revise.md": ("skills/tdd/scripts/prompts/REQUIREMENTS.md", ["DV5"]),
         "skills/vdev/SKILL.md": ("skills/vdev/REQUIREMENTS.md", ["D22"]),

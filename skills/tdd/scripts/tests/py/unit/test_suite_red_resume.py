@@ -1289,10 +1289,10 @@ def test_5599_insert_still_adds_the_suite_repair_step_when_the_bare_red_suites_n
 def test_5599_insert_adds_no_step_and_exits_2_naming_the_red_suites_and_both_units_when_two_ticked_skill_edit_steps_edited_units_of_the_file_the_bare_red_suites_read(run_cli, tmp_path):
     module = importlib.import_module("veri.suite_red_resume")
     first = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
-    second = "skills/tdd/SKILL.md#Red — one failing test"
+    second = "skills/tdd/SKILL.md#Guardrails"
     ledger = tmp_path / "issue-7.md"
     before = (f"# Plan for #7\n\n- [x] edit the green section `{first}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
-              f"- [x] edit the red section `{second}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
+              f"- [x] edit the guardrails section `{second}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
     ledger.write_text(before)
     branch = tmp_path / "branch-red"
     branch.write_text("unit/test_skill_event_marks.py\nunit/test_skill_green_split.py\n")
@@ -1310,11 +1310,11 @@ def test_5599_insert_narrows_to_the_heading_unit_holding_the_skill_md_line_the_r
     module = importlib.import_module("veri.suite_red_resume")
     skill = tmp_path / "skills" / "tdd" / "SKILL.md"
     skill.parent.mkdir(parents=True)
-    skill.write_text("# title\n\n## Red — one failing test\nred text\n\n## Green — minimum implementation\ngreen text\nmore green\n")
-    red_unit = "skills/tdd/SKILL.md#Red — one failing test"
+    skill.write_text("# title\n\n## Guardrails\nguardrails text\n\n## Green — minimum implementation\ngreen text\nmore green\n")
+    guardrails_unit = "skills/tdd/SKILL.md#Guardrails"
     green_unit = "skills/tdd/SKILL.md#Green — minimum implementation"
     ledger = tmp_path / "issue-7.md"
-    ledger.write_text(f"# Plan for #7\n\n- [x] edit red `{red_unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
+    ledger.write_text(f"# Plan for #7\n\n- [x] edit guardrails `{guardrails_unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
                       f"- [x] edit green `{green_unit}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
     suite = tmp_path / "test_prose_audit.py"
     suite.write_text("def test_audit():\n    open('SKILL.md')\n")
