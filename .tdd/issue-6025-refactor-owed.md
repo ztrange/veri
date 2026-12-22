@@ -1,0 +1,3 @@
+### With `.tdd/leaf.owner` naming a live pid under the new leaf's own name, no `.exit` present, and that pid ending within the bound, `supervise.launch_plan` answers a launch: one new small case in `skills/tdd/scripts/tests/py/unit/test_supervise_launch_plan.py`, the clock and sleep faked ⟦criterion 1⟧
+- Long Function: Extract Function — move the same-name owner wait loop in `supervise.launch_plan` into its own function beside `still_alive_owner`, which `fused.await_finished_owner` can then share under the plan's "defined once" step
+- test-only | restore the space in `LSTART = f"ps -o lstart= -p {os.getpid()}"` in `skills/tdd/scripts/tests/py/unit/test_supervise_launch_plan.py`
