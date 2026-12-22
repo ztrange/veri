@@ -6,6 +6,7 @@ import re
 import sys
 import time
 
+import entry
 import git
 import github
 import run_records
@@ -140,7 +141,11 @@ def record(issue, operation, message=""):
 def _stale_sessions(sessions):
     if not sessions:
         return []
-    days = int(tunables.get("VERI_SESSION_RECORD_DAYS", unless_empty=True))
+    raw = tunables.get("VERI_SESSION_RECORD_DAYS", unless_empty=True)
+    days = entry.whole_number(raw, 0)
+    if days is None:
+        sys.stderr.write("owed-ops.sh: session refs kept: VERI_SESSION_RECORD_DAYS=%r is not a whole number\n" % raw)
+        return []
     cutoff = time.time() - days * 86400
     git.network("fetch", REMOTE, *[ref for _, ref in sessions])
     stale = []
@@ -213,5 +218,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
