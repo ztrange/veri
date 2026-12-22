@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+from typing import NamedTuple
 
 import entry
 import git
@@ -131,7 +132,8 @@ def main(argv):
     if code:
         return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix="stack-tag: ")
     try:
-        return _tag(pull["merge_commit_sha"], subjects, owed, titles, undrained_tags(repo) + owed_ops.kept_tags("."))
+        return _tag(_Slice(pull["merge_commit_sha"], subjects, owed, titles),
+                    undrained_tags(repo) + owed_ops.kept_tags("."))
     finally:
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 
@@ -180,9 +182,20 @@ class _NotLanded(Exception):
     """The landed range is not the pull request's commits; the message says so."""
 
 
-def _untagged(merge, subjects, owed):
-    """{issue: its last commit of the landed range ending at <merge>} for the issues in <owed>, in order, whose commit
-    carries no tag, each other one reported skipped; _NotLanded when that range's subjects are not <subjects>."""
+class _Slice(NamedTuple):
+    """A merged pull request: its merge commit, its commits' subjects, the issues owing a tag, {issue: tag message}."""
+
+    merge: str
+    subjects: list
+    owed: list
+    titles: dict
+
+
+def _untagged(slice_):
+    """{issue: its last commit of the landed range ending at <slice_>'s merge} for its owed issues, in order, whose
+    commit carries no tag, each other one reported skipped; _NotLanded when that range's subjects are not
+    <slice_>'s."""
+    merge, subjects, owed = slice_.merge, slice_.subjects, slice_.owed
     landed = git.out("log", "--format=%H %s", "-n", str(len(subjects)), merge, cwd=".").splitlines()[::-1]
     if [line.split(" ", 1)[-1] for line in landed] != subjects:
         raise _NotLanded("the %d commits ending at the merge commit %s are not the pull request's %d subjects in order"
@@ -198,14 +211,14 @@ def _untagged(merge, subjects, owed):
     return untagged
 
 
-def _tag(merge, subjects, owed, titles, owed_names):
-    """Under the merge lock: fetch tags, then cut and push one tag per issue in <owed> that _untagged lists."""
+def _tag(slice_, owed_names):
+    """Under the merge lock: fetch tags, then cut and push one tag per owed issue of <slice_> that _untagged lists."""
     fetched = git.network("fetch", "--tags", "origin", cwd=".")
     if fetched.returncode:
         return entry.refuse("git fetch --tags origin failed (exit %d): %s; nothing tagged"
                             % (fetched.returncode, " ".join(fetched.stderr.split())), prefix="stack-tag: ")
     try:
-        commit = _untagged(merge, subjects, owed)
+        commit = _untagged(slice_)
     except _NotLanded as refused:
         return entry.refuse("%s; nothing tagged" % refused, prefix="stack-tag: ")
     if not commit:
@@ -217,10 +230,10 @@ def _tag(merge, subjects, owed, titles, owed_names):
         if name is None:
             return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
                                 prefix="stack-tag: ")
-        git.out("tag", "-a", name, "-m", titles[issue], commit[issue], cwd=".")
+        git.out("tag", "-a", name, "-m", slice_.titles[issue], commit[issue], cwd=".")
         pushed = git.network("push", "origin", "refs/tags/" + name, cwd=".")
         if pushed.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-            owed_ops.record(int(issue), "tag %s %s" % (name, commit[issue]), titles[issue])
+            owed_ops.record(int(issue), "tag %s %s" % (name, commit[issue]), slice_.titles[issue])
             continue
         if pushed.returncode:
             git.out("tag", "-d", name, cwd=".")
