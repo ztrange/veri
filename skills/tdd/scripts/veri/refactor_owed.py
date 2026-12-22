@@ -21,6 +21,7 @@ USAGE = ("refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds
 
 STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE = CLASSES
 BULLET = "- "
+STEP_HEADING = "### "
 TEST_ONLY_PREFIX = "test-only | "
 OUT_OF_SCOPE_PREFIX = "out-of-scope | "
 OUT_OF_BOUNDS = "out-of-bounds"
@@ -87,7 +88,7 @@ def append(file, step, bounds):
                 group.append(prefix + transform)
     owed = ([text for at, text in enumerate(in_step) if answers.get(at) == "no"]
             + structural + test_only + out_of_scope + out_of_bounds)
-    return write(file, f"### {step}\n" + bullets(owed)) if owed else 0
+    return write(file, f"{STEP_HEADING}{step}\n" + bullets(owed)) if owed else 0
 
 
 def applied(file, transform, sha, subject=""):
@@ -170,8 +171,8 @@ def render(file):
             test_only.append(line[len(TEST_ONLY_MARK):])
         else:
             kept.append(line)
-    kept = [line for line, after in zip(kept, kept[1:] + ["### "], strict=False)
-            if not (line.startswith("### ") and after.startswith("### "))]
+    kept = [line for line, after in zip(kept, kept[1:] + [STEP_HEADING], strict=False)
+            if not (line.startswith(STEP_HEADING) and after.startswith(STEP_HEADING))]
     sections = test_only or done or skipped
     if not (kept or sections or os.path.isdir(file)):
         return 0
