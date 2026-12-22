@@ -175,3 +175,4 @@ taken | Large Module: Extract Class — `skills/tdd/scripts/veri/tests_frozen.py
 not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/tests_frozen.py` is over 400 lines. The earlier-frozen-case rules (`_earlier_frozen`, `_beyond_earlier_cases`, `_only_earlier_cases_changed`, `_helper_modules_changed`) could move to their own module.
 taken | Long Function: Extract Function — `_check_earlier`, `_changed` and `record` in `skills/tdd/scripts/veri/tests_frozen.py` are each over 30 non-blank lines.
 not-done | transform-rejected | Long Function: Extract Function — `_check_earlier`, `_changed` and `record` in `skills/tdd/scripts/veri/tests_frozen.py` are each over 30 non-blank lines.
+taken | Duplicated Code: Extract Function — `diff`, `snapshot` and `restore` in `skills/tdd/scripts/veri/tests_frozen.py` each repeat the same opening: make the record path absolute, call `_changed`, and return 2 on None.
