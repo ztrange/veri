@@ -199,11 +199,7 @@ class Release:
     message: str = ""
 
 
-def record_merged(directory, issue, pr, release=Release(), message="", tag=""):
-    if isinstance(release, str):
-        release = Release(release, message)
-    elif tag or message:
-        release = Release(tag, message)
+def record_merged(directory, issue, pr, release=Release()):
     journal = journal_files.journal_path(os.fspath(directory) or toplevel(), str(issue))
     if any(m.get("event") == "merged" and m.get("pr") == pr for m in (journal_marks(journal) if journal else [])):
         return 0
