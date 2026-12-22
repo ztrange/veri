@@ -12,7 +12,6 @@ import traceback
 import entry
 import paths
 import run_dir
-import run_pins
 import tunables
 from context_budget import START, watch
 from event import toplevel
@@ -27,7 +26,7 @@ def _tdd(*parts):
     return os.path.join(toplevel(), ".tdd", *parts)
 
 
-PASSED_THROUGH = ("VERI_HEARTBEAT", "VERI_TIMEOUT", "VERI_STUCK_RETRIES", run_pins.POLL_SETTING)
+PASSED_THROUGH = ("VERI_HEARTBEAT", "VERI_TIMEOUT", "VERI_STUCK_RETRIES", "VERI_POLL")
 
 
 class _Conductor:
@@ -250,7 +249,7 @@ def _run(continue_on_bail, parallel, max_issues):
                 if _is_failure(got):
                     stopped = "#%s %s" % (c.n, got.split()[0])
         if not done:
-            time.sleep(float(tunables.read(run_pins.POLL_SETTING) or "1"))
+            time.sleep(float(tunables.read("VERI_POLL") or "1"))
 
 
 if __name__ == "__main__":

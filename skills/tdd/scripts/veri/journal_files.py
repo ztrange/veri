@@ -42,12 +42,9 @@ def origin_slug(clone):
     return (owner, repo) if owner and repo else None
 
 
-HOME_SETTING = "VERI_HOME"
-
-
 def veri_home():
-    """veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); the one place that names it."""
-    return tunables.read(HOME_SETTING) or os.path.expanduser("~/.veri")
+    """veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); the one place that resolves it."""
+    return tunables.read("VERI_HOME") or os.path.expanduser("~/.veri")
 
 
 def journal_path(clone, issue):
