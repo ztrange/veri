@@ -1,0 +1,4 @@
+### With `os.geteuid` answering 0 and `CLAUDE_CODE_REMOTE=true`, the skill snapshot directory the conductor's launch creates (`pinned_scripts.make_snapshot`, `/tmp/veri-snapshot-*`) is handed to uid 1000 when created (`os.chown(<snapshot>, 1000, 1000)` recorded through a monkeypatch) ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — the uid/gid `1000` written out in `pinned_scripts.hand_to_leaf_user` becomes a named constant, shared with `run_leaf.CLOUD_UID`
+- Magic Literal: Replace Magic Literal — the `refs/remotes/origin/` ref prefix written out repeatedly in `issue_worktree.py` becomes one named constant
+- test-only | Duplicated Code: Extract Function — the cloud-root monkeypatch setup (`CLAUDE_CODE_REMOTE`, `os.geteuid`, `os.chown` recorder) repeated in `test_run_conductor_snapshot.py` and `test_issue_worktree.py` becomes one shared fixture
