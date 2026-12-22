@@ -23,8 +23,11 @@
    never Cover. Otherwise the conductor resets the transform with `git reset --hard <base-sha>`
    and the step runs Cover → Transform → Verify as every other refactoring step does.
    Each refactoring step but a Move, or a `⟦phases: …⟧` step, opens with a cover leaf, launched as below, which mutates the code the step will move, runs the suite,
-   expects red, restores and reports `COVERED:` and `CAUGHT_BY:`. Its `<test-cmd>` is the all-tier
-   command, the one `$S/detect-test-command.sh --tier all` prints:
+   expects red, restores and reports `COVERED:` and `CAUGHT_BY:`. Save the issue body first, with
+   `gh api repos/{owner}/{repo}/issues/<n> -q .body > .tdd/issue-<n>-body`. The all-tier command is
+   the one `$S/detect-test-command.sh --tier all --issue .tdd/issue-<n>-body` prints, so the
+   issue's `Test command:` line comes first. The cover leaf's `<test-cmd>` and the command
+   `mutation-probe.sh` runs below are both that one command:
 
    ```
    $S/build-develop-prompt.sh cover .tdd/issue-<n>-spec.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)" '<test-cmd>' > .tdd/develop-cover.prompt
