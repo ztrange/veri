@@ -529,3 +529,24 @@ def test_6051_under_make_test_git_sees_the_four_offline_settings_and_no_other_se
     assert (code, [line for line in ran if line.startswith("command\t")]) == (0, [
         "command\thttp.proxy=http://127.0.0.1:1", "command\tmaintenance.auto=false",
         "command\tprotocol.allow=never", "command\tprotocol.file.allow=always"]), output
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree whose case asks a real git for the settings its environment carries")
+def test_6051_under_make_test_git_sees_every_inherited_safe_directory_entry_in_order_beside_the_four_offline_settings(tmp_path):
+    tree, log = planted_tree(tmp_path, small=COMMAND_SCOPE_CASE), tmp_path / "ran.log"
+    inherited = [("safe.directory", "/planted/second"), ("http.proxy", "http://planted.invalid:8080"),
+                 ("safe.directory", "/planted/first")]
+    env = {"GIT_CONFIG_COUNT": str(len(inherited))}
+    for index, (key, value) in enumerate(inherited):
+        env.update({"GIT_CONFIG_KEY_%d" % index: key, "GIT_CONFIG_VALUE_%d" % index: value})
+
+    code, ran, output = make(tree, log, "test", **env)
+
+    in_git_order = log.read_text().splitlines()  # `ran` is sorted
+    safe = [line for line in in_git_order if line.startswith("command\tsafe.directory=")]
+    others = [line for line in ran if line.startswith("command\t") and line not in safe]
+    assert (code, safe, others) == (
+        0, ["command\tsafe.directory=/planted/second", "command\tsafe.directory=/planted/first"],
+        ["command\thttp.proxy=http://127.0.0.1:1", "command\tmaintenance.auto=false",
+         "command\tprotocol.allow=never", "command\tprotocol.file.allow=always"]), output
