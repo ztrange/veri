@@ -93,15 +93,17 @@ class UnclosedCase(LookupError):
     pass
 
 
-def _plain_call_end(text, opening):
+def _paren_depths(chars):
     depth = 0
-    for i in range(opening, len(text)):
-        if text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
+    for i, char in chars:
+        depth += (char == "(") - (char == ")")
+        yield i, char, depth
+
+
+def _plain_call_end(text, opening):
+    for i, char, depth in _paren_depths((i, text[i]) for i in range(opening, len(text))):
+        if char == ")" and depth == 0:
+            return i + 1
     return None
 
 
@@ -159,14 +161,10 @@ def code_chars(text, start):
 
 
 def _literal_call_end(text, opening):
-    depth, braces = 0, 0
-    for i, char in code_chars(text, opening):
-        if char == "(":
-            depth += 1
-        elif char == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
+    braces = 0
+    for i, char, depth in _paren_depths(code_chars(text, opening)):
+        if char == ")" and depth == 0:
+            return i + 1
         elif char == "{":
             braces += 1
         elif char == "}":
