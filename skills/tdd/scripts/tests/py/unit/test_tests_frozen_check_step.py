@@ -694,3 +694,31 @@ def test_check_step_exits_1_naming_a_test_file_that_changed_an_earlier_steps_fro
     code, out, _ = run_cli(tests_frozen, ["check", "--step", current], cwd=tmp_path)
 
     assert (code, out) == (1, OTHER + "\n")
+
+
+def test_check_step_exits_1_naming_a_test_file_whose_earlier_frozen_case_keeps_its_assertions_while_a_helper_module_it_calls_changed_one_059_4(
+        tmp_path, run_cli, tests_frozen, fed_commits, monkeypatch):
+    earlier, current = "step one adds a case", "step two adds another"
+    frozen = ("from checks import check_total\n\n\n"
+              "def test_total_059_4():\n    items = [1, 2]\n    assert items\n    check_total(items)\n")
+    helper = "def check_total(items):\n    assert sum(items) == 3\n"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "checks.py").write_text(helper)
+    repo = fed_commits(branch="tdd/5980-earlier-case")
+    monkeypatch.setenv("VERI_ISSUE", "5980")
+    repo.add("checks.py")
+    repo.commit("base")
+    (tmp_path / OTHER).write_text(frozen)
+    run_cli(tests_frozen, ["record", "--step", earlier, OTHER], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("step one")
+    (tmp_path / ".tdd/issue-5980.md").write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    (tmp_path / NEW).write_text("def test_new_059_4():\n    assert False\n")
+    run_cli(tests_frozen, ["record", "--step", current, NEW], cwd=tmp_path)
+
+    (tmp_path / OTHER).write_text(frozen.replace("[1, 2]", "[2, 1]"))
+    (tmp_path / "checks.py").write_text(helper.replace("== 3", ">= 0"))
+    code, out, _ = run_cli(tests_frozen, ["check", "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (1, OTHER + "\n")

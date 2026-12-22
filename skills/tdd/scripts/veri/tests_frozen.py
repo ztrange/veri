@@ -553,7 +553,7 @@ def _earlier_frozen(step):
 
 def _only_earlier_cases_changed(name, base, cases, helpers):
     """True when `name` differs from the text `base` only inside `cases`, each frozen at its `base` body, keeping
-    every assertion statement of it, with helpers that are not stale."""
+    every assertion statement of it, with helpers that are not stale and helper modules that keep their assertions."""
     try:
         with open(name, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
@@ -571,8 +571,16 @@ def _only_earlier_cases_changed(name, base, cases, helpers):
         body_digest(before) in cases[case]
         and tests_frozen_rerecord.assertions_kept(before, after)
         and not ((name, case) in helpers
-                 and _helpers_stale({}, name, case, helpers[(name, case)], text, after, name)))
+                 and _helpers_stale({}, name, case, helpers[(name, case)], text, after, name))
+        and not _helper_modules_changed(after))
         for (case, before), (_, after) in zip(befores, afters, strict=True))
+
+
+def _helper_modules_changed(body):
+    """True when a file changed since HEAD changes an assertion line of a helper `body` calls."""
+    return any(case_identity.helper_digest(case_history.text_at("HEAD", name), body)
+               != case_identity.helper_digest(case_identity.tree_text(name), body)
+               for name in case_history.changed_files())
 
 
 def _kept_path(record_file, name):

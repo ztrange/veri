@@ -138,7 +138,7 @@ def _case_diff(frozen, body, text, name):
     rev, old_body, old_text = frozen
     paths = _helper_paths(name, text)
     old_texts = [old_text, *(case_history.text_at(rev, path, quiet=True) for path in paths)]
-    texts = [text, *map(case_identity._tree_text, paths)]
+    texts = [text, *map(case_identity.tree_text, paths)]
     old_words, words = _reach(old_body, old_texts), _reach(body, texts)
     diff = _diff(old_body, body, name)
     for path, old, new in zip([name, *paths], old_texts, texts, strict=True):
@@ -148,7 +148,7 @@ def _case_diff(frozen, body, text, name):
 
 def _record_diff(record):
     name, case, digest = record
-    text = case_identity._tree_text(name)
+    text = case_identity.tree_text(name)
     now = [b for c, b in case_reader.cut_cases(text) if c == case]
     frozen = _frozen(record)
     if frozen is None:

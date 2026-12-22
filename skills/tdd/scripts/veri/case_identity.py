@@ -69,6 +69,7 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           first. A Python or JS case never reads a sibling test file: its helper may be
                                           imported from anywhere, and a sibling's same-named one is not it. "" when git
                                           can show none of them. Asks case_history.
+  tree_text(path)                         the text of the tree's file `path`; "" when it cannot be read. Reads it.
   helper_digest_beside(name, text, body, transitive=True, scoped=True)
                                           helper_digest over `text` (the file `name`) plus, for a Go `_test.go` file,
                                           the tree's other `_test.go` files in its directory, each name taken once,
@@ -316,7 +317,7 @@ def called_helpers(rev, name, body, transitive=True, scoped=True):
     return _first_named(texts, body, transitive, scoped)
 
 
-def _tree_text(path):
+def tree_text(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
             return handle.read()
@@ -328,5 +329,5 @@ def helper_digest_beside(name, text, body, transitive=True, scoped=True):
     directory = os.path.dirname(name)
     listed = sorted(os.path.normpath(os.path.join(directory, f)) for f in os.listdir(directory or "."))
     siblings = _go_siblings(os.path.normpath(name), listed)
-    helpers = _first_named([text] + [_tree_text(path) for path in siblings], body, transitive, scoped)
+    helpers = _first_named([text] + [tree_text(path) for path in siblings], body, transitive, scoped)
     return body_digest("\n".join(sorted(assertion_lines(helpers))))
