@@ -361,8 +361,8 @@ def main(argv):
                   file=sys.stderr)
             return 2
         try:
-            command, env = launch_spec(environ, git_path, shell, seconds, binary, model, argv[1:],
-                                      coerce_marker, tree, own_dir, os.geteuid())
+            command, env = launch_spec(environ, LeafCommand(binary, model, argv[1:], tree, own_dir),
+                                       LeafHost(git_path, shell, seconds, coerce_marker, os.geteuid()))
         except UnmergeableSettings as bad:
             print(f"run-leaf.sh: --settings {bad.value!r} is not a JSON object, so it cannot be merged into the"
                   " leaf's one --settings", file=sys.stderr)
