@@ -191,3 +191,4 @@ taken | Long Function: Extract Function — split `_check_earlier` in `skills/td
 not-done | transform-rejected | Long Function: Extract Function — split `_check_earlier` in `skills/tdd/scripts/veri/tests_frozen.py` into collecting the latest records, judging each case and writing the outcome
 taken | Deep Nesting: Extract Function — move the lookup of a case's current bodies (the `try` block in `_check_earlier`'s loop) into its own function
 applied | cc81f526aba22f5b325ca0d83d0910ae1d1aa270 | Deep Nesting: Extract Function — move the lookup of a case's current bodies (the `try` block in `_check_earlier`'s loop) into its own function	refactor: Extract Function for a frozen case's current bodies in _check_earlier (#5980)
+taken | Long Parameter List: Introduce Parameter Object — `_left_to_verify_green` (6 parameters), `_keeps_assertions` (7) and `_helpers_stale` (7) pass the same case fields along
