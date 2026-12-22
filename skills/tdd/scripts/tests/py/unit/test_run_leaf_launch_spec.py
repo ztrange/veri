@@ -505,3 +505,41 @@ def test_6004_a_root_cloud_leaf_with_no_node_extra_ca_certs_is_launched_with_no_
     run_cli(run_leaf, [str(prompt)])
 
     assert [sorted(set(names) & set(kwargs["env"])) for _, kwargs in launched.seen] == [[]]
+
+
+def test_6004_a_root_cloud_leaf_gets_all_five_ca_bundle_variables_naming_one_readable_copy_in_tmpdir_of_roots_bundle(
+        run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    import pathlib
+    import stat
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    root_home, tmpdir = tmp_path / "roothome", tmp_path / "tmp"
+    (root_home / ".ccr").mkdir(parents=True)
+    tmpdir.mkdir()
+    bundle = root_home / ".ccr" / "ca-bundle.crt"
+    bundle.write_text("certificate\n")
+    bundle.chmod(0o600)
+    for name, value in (("HOME", str(root_home)), ("TMPDIR", str(tmpdir)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true"), ("NODE_EXTRA_CA_CERTS", str(bundle))):
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    names = ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")
+    seen = []
+
+    def launch(line, **kwargs):
+        named = {kwargs["env"].get(name) for name in names}
+        [copy] = named if len(named) == 1 else [None]
+        if copy is None or copy == str(bundle):
+            seen.append((named, None, None))
+        else:
+            info = os.stat(copy)
+            seen.append((pathlib.Path(copy).is_relative_to(tmpdir), pathlib.Path(copy).read_text(),
+                         info.st_uid == 1000 or bool(info.st_mode & stat.S_IROTH)))
+        raise FileNotFoundError(2, "No such file or directory")
+
+    fake_processes.answers({"setpriv": launch})
+
+    run_cli(run_leaf, [str(prompt)])
+
+    assert seen == [(True, "certificate\n", True)]

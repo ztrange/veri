@@ -270,6 +270,8 @@ def main(argv):
     os.close(git_fd)
     gitconfig = os.path.join(os.environ["HOME"], ".gitconfig")
     tree = top_level(os.getcwd())
+    temporaries = [stream_path, git_path]
+    environ = tunables.environment()
     try:
         try:
             if os.path.isfile(gitconfig):
@@ -282,6 +284,14 @@ def main(argv):
                     if tree:
                         handle.write(f"[safe]\n\tdirectory = {tree}\n")
                 os.chmod(git_path, 0o644)
+                bundle = environ.get("NODE_EXTRA_CA_CERTS")
+                if bundle:
+                    ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
+                    os.close(ca_fd)
+                    temporaries.append(ca_path)
+                    shutil.copyfile(bundle, ca_path)
+                    os.chmod(ca_path, 0o644)
+                    environ = {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
         except OSError as error:
             complain(git_path, error)
             return 2
@@ -297,7 +307,7 @@ def main(argv):
                   file=sys.stderr)
             return 2
         try:
-            command, env = launch_spec(tunables.environment(), git_path, shell, seconds, binary, model, argv[1:],
+            command, env = launch_spec(environ, git_path, shell, seconds, binary, model, argv[1:],
                                       coerce_marker, tree, own_dir, os.geteuid())
         except UnmergeableSettings as bad:
             print(f"run-leaf.sh: --settings {bad.value!r} is not a JSON object, so it cannot be merged into the"
@@ -345,7 +355,7 @@ def main(argv):
             return 2
     finally:
         os.close(stream_fd)
-        for path in (stream_path, git_path):
+        for path in temporaries:
             with contextlib.suppress(OSError):
                 os.remove(path)
     text = stream.decode(sys.__stdin__.encoding, sys.__stdin__.errors)
