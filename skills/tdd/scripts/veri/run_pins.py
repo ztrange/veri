@@ -90,7 +90,8 @@ def write_launch_env(root, issue, environment):
                          "VERI_PUSH_RETRIES", "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT",
                          LEAF_TOOLS_SETTING, "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT",
                          "VERI_SKILL_REF", "VERI_SKILL_CLONE", "VERI_SKILL_UNPINNED", "VERI_AWAKE_CLOCK",
-                         "VERI_WALL_CLOCK", "VERI_PYTHON_VERSION", "VERI_BASH_MAJOR", "VERI_GH_JSON")
+                         "VERI_WALL_CLOCK", "VERI_PYTHON_VERSION", "VERI_BASH_MAJOR", "VERI_GH_JSON",
+                         "VERI_MODEL_AUTHOR")
     with open(run_dir.issue_file(root, issue, LAUNCH_ENV), "w") as record:
         os.fchmod(record.fileno(), 0o600)
         record.write("".join("%s=%s\n" % kv for kv in sorted(environment.items())
