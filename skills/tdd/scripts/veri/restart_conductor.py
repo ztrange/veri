@@ -76,9 +76,13 @@ def run_state(run):
     return run_activity.state(_run_dir(run))
 
 
+def _credential_shaped(name):
+    return any(word in name for word in ("TOKEN", "KEY", "SECRET", "PASSWORD"))
+
+
 def _launch_env(run):
-    env = {k: v for k, v in tunables.environment().items() if not k.startswith("VERI_")}
-    env.update(run_pins.launch_env(run, _main_tree()) or {})
+    env = {k: v for k, v in tunables.environment().items() if not k.startswith("VERI_") or _credential_shaped(k)}
+    env.update((k, v) for k, v in (run_pins.launch_env(run, _main_tree()) or {}).items() if not _credential_shaped(k))
     return env
 
 
