@@ -1377,3 +1377,20 @@ def test_5989_test_only_with_full_exits_1_naming_a_red_test_file_still_red_alone
 
     assert code == 1
     assert "pkg/a_test.go is still red alone" in err
+
+
+def test_5989_test_only_with_full_exits_1_naming_the_full_command_as_still_red_when_it_fails_though_alone_would_pass(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": lambda line, **kwargs: (1 if "make check test" in line else 0, "", ""),
+    })
+
+    code, _, err = run_cli(
+        module, ["test-only", "abc1234", 'go test "$1"', "make check (nilaway)", "--full", "make check test"],
+        cwd=tmp_path)
+
+    assert code == 1
+    assert any("make check test" in line and "still red" in line for line in err.splitlines()), err

@@ -209,10 +209,13 @@ def test_only(base, alone_cmd, named, full_cmd=None):
     except OSError as error:
         complain(f"{error.filename}: {error.strerror}")
         return 2
-    red = [name for name in named if subprocess.run(
-        ["sh", "-c", full_cmd if full_cmd and not is_test_path(name) else alone_cmd, "sh", name]).returncode]
-    for name in red:
-        complain(f"{name} is still red alone")
+    red = []
+    for name in named:
+        by_full = full_cmd and not is_test_path(name)
+        if subprocess.run(["sh", "-c", full_cmd if by_full else alone_cmd, "sh", name]).returncode:
+            red.append(f"{full_cmd} is still red" if by_full else f"{name} is still red alone")
+    for message in red:
+        complain(message)
     unseen = [] if full_cmd else outside_tests(named, "is no test file")
     production = outside_tests(touched, "is a production file")
     cases = [m.groups() for m in map(CASE_RE.match, diff) if m]
