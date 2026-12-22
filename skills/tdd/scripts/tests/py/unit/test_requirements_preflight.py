@@ -1026,3 +1026,17 @@ def test_a_row_another_unit_holds_listed_with_the_same_id_and_text_under_a_new_u
     code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
 
     assert (code, err) == (0, ""), (code, out, err)
+
+
+def test_a_row_another_unit_holds_with_the_same_requirement_and_a_different_why_exits_2_naming_id_and_section_5973(tmp_path, run_cli):
+    requirements_preflight = importlib.import_module("veri.requirements_preflight")
+    (tmp_path / "a.md").write_text("Intro.\n")
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    (tmp_path / "REQUIREMENTS.md").write_text("## a.md\n\n" + head + "| RF1 | The loop repeats. | because |\n")
+    issue = tmp_path / "issue.md"
+    issue.write_text("## Requirements\n\n### loop.md (new)\n\n" + head + "| RF1 | The loop repeats. | another reason |\n")
+
+    code, out, err = run_cli(requirements_preflight, [str(issue)], cwd=tmp_path)
+
+    assert (code, err) == (
+        2, "Requirement row ID new to the unit but already held by another section: RF1 (section: a.md)\n"), (code, out, err)
