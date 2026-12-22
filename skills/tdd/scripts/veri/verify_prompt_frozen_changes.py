@@ -61,6 +61,8 @@ def section(step, phase):
                 for depth in range(len(folders), -1, -1):
                     for helper in helpers:
                         path = "/".join([*folders[:depth], helper])
+                        if helper != "conftest.py" and not case_reader.is_test_path(path):
+                            continue
                         diff += _diff(_used(case_history.text_at(rev, path, quiet=True), old_reach),
                                       _used(case_identity._tree_text(path), reach), path)
             else:
