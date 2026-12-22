@@ -238,9 +238,30 @@ def _outside_scope(job, old, new):
     blocks = _blocks(old)
     if not any(span in b for b in blocks for span in job.scope):
         return None
-    outside = [b for b in blocks if not any(span in b for span in job.scope)]
+    outside = [b for i, b in enumerate(blocks) if i not in _scoped_indexes(blocks, job.scope)]
     kept = [_trimmed(b) for b in _blocks(new)]
     return next((b.splitlines()[0] for b in outside if _trimmed(b) not in kept), None)
+
+
+def _level(block):
+    match = re.match(r"(#+) ", block)
+    return len(match.group(1)) if match else 0
+
+
+def _scoped_indexes(blocks, scope):
+    """Indexes of blocks in a section holding a scope span; the span's own block if no heading is above."""
+    scoped = set()
+    for i, block in enumerate(blocks):
+        if not any(span in block for span in scope):
+            continue
+        scoped.add(i)
+        above = next((j for j in range(i, -1, -1) if _level(blocks[j])), None)
+        if above is None:
+            continue
+        level = _level(blocks[above])
+        end = next((k for k in range(i + 1, len(blocks)) if 0 < _level(blocks[k]) <= level), len(blocks))
+        scoped.update(range(above, end))
+    return scoped
 
 
 def _trimmed(block):
