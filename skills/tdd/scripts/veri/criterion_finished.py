@@ -8,7 +8,7 @@ USAGE = "usage: criterion-finished.sh <k> < .tdd/issue-<n>.md"
 
 
 def main(argv):
-    if not argv or not argv[0]:
+    if len(argv) != 1 or not argv[0]:
         print(USAGE, file=sys.stderr)
         return 2
     if sys.stdin is None:
