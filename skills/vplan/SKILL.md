@@ -154,7 +154,8 @@ File the sub-PRDs in dependency order, blockers first, so each child's `## Block
 blocker's real `#N`.
 
 - A sub-PRD that is **fully defined** (its rows on the default branch, its blockers filed) is
-  opted in, unless the human said not to.
+  opted in, unless the human said not to, and only once its body passes the requirements
+  preflight (*The opt-in preflight*, below).
 - A sub-PRD **not yet fully defined** (an outline, rows on an unmerged PR, an open decision, a
   measurement still owed) is filed through `/vfile`'s draft mode.
 
@@ -162,4 +163,20 @@ blocker's real `#N`.
 
 A later `/vplan` that settles a draft promotes it in place: rewrite the same issue's body with
 its rows and the issue body `/vfile` defines, remove the `draft` label, and add the opt-in label
-unless the human said not to. File no second issue for it.
+unless the human said not to, and only once its body passes the requirements preflight (below).
+File no second issue for it.
+
+### The opt-in preflight
+
+`$S` is `skills/tdd/scripts/`, reached from this skill's base directory as `../tdd/scripts/`.
+Before a sub-PRD is opted in, whether filed fully defined or promoted from a draft, write its
+body to a file and pass it to `$S/requirements-preflight.sh <body-file>`. The opt-in label is
+added only on exit 0.
+
+- **exit 2** — when every refusal line is a contradiction with a held row and an approved
+  decision (a PRD `D<k>` row, or the human's quoted words) states the new rule, apply the reword
+  as `/vgroom` applies it (`../vgroom/SKILL.md`, *Settling a contradiction by a reword*): add
+  the held row's `<ID><reword>` row, with the full text the decision implies, under that unit's
+  `###` heading, write the body back, and run the preflight again.
+- An exit 2 that cannot be settled so, or a second exit 2, files the sub-PRD **without** the
+  opt-in label, and the report names each line the preflight printed on stderr.
