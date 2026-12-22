@@ -3,3 +3,8 @@
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_restart_conductor.py`, which is over 400 lines, moving the launch-environment cases into their own file
 ### The launch-env file has mode 0600 after `run_pins.write_launch_env`, whether the write creates it or rewrites one an older launch left at 0644; pinned by one case in `skills/tdd/scripts/tests/py/unit/test_run_pins.py`, parametrized over the two starts ⟦criterion 2⟧
 - test-only | Magic Literal: Replace Magic Literal — the record file name `"issue-7-launch-env"` is written out in 3 cases of `skills/tdd/scripts/tests/py/unit/test_run_pins.py` (the sorted-pairs case, the mode-0600 case and the `launch_env` reading case); it could be named once
+### fix what verify-branch rejected: UNPINNED: a relaunch keeps every non-credential setting veri reads, including those outside `tunables.TUNABLES` such as `VERI_LEAF_TOOLS` ⟦branch-repair⟧
+- Leaky Scope: Move Statements into Function — `RELAUNCH_SETTINGS` in `skills/tdd/scripts/veri/run_pins.py` is a module-level name read only by `write_launch_env`
+- Magic Literal: Replace Magic Literal — `"VERI_LEAF_TOOLS"` is written out in `run_pins.py`, `run_leaf.py` and `grader_leaf.py`, so it could be named once
+- test-only | Duplicated Code: Extract Function — the new relaunch case in `test_restart_conductor.py` repeats the fake main-repo and linked-worktree setup of the earlier relaunch cases; extract one helper for it
+- test-only | Large Module: Extract Class — `test_restart_conductor.py` is over 400 lines; move the launch-env relaunch cases into their own test file
