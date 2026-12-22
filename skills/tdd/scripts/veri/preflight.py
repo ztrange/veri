@@ -102,7 +102,8 @@ def refuse_unreachable(wt):
     if not pinned_scripts.cloud_root():
         return
     snapshot = os.path.dirname(preflight_support.SCRIPTS)
-    for need, path, bits in (("write the worktree", wt, 0o3), ("read the skill snapshot", snapshot, 0o5)):
+    for need, path, bits in (("write the worktree", wt, 0o3), ("read the skill snapshot", snapshot, 0o5),
+                             ("read $VERI_VENV", tunables.venv_dir(), 0o5)):
         blocked = pinned_scripts.leaf_user_blocked_at(path, bits)
         if blocked:
             sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot %s %s: %s is owned by uid %d\n"

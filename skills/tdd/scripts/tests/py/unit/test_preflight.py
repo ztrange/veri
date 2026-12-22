@@ -1835,3 +1835,56 @@ def test_5983_a_cloud_root_preflight_whose_skill_snapshot_uid_1000_cannot_read_e
     rest = refusals[0].replace(str(snapshot), "").replace(str(wt), "").replace("1000", "")
     assert re.search(r"\b(0|root)\b", rest)
     assert "detach-command.sh" not in calls
+
+
+def test_5983_a_cloud_root_preflight_whose_venv_uid_1000_cannot_search_down_to_exits_2_naming_the_closed_parent_and_its_owner(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    support = importlib.import_module("veri.preflight_support")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    snapshot = tmp_path / "veri-snapshot-0123456789abcdef"
+    (snapshot / "scripts").mkdir(parents=True)
+    home = tmp_path / "root"
+    venv = home / ".veri-tools" / "venv"
+    (venv / "bin").mkdir(parents=True)
+    faked = {path: (0, 0, 0o755) for path in (*venv.parents, venv, venv / "bin", snapshot, snapshot / "scripts")}
+    faked.update({wt: (1000, 1000, 0o755), home: (0, 0, 0o700)})
+    by_inode = {(found.st_dev, found.st_ino): faked[path] for path, found in [(p, p.stat()) for p in faked]}
+
+    def owned_as_faked(real):
+        def stat_faked(path, *args, **kwargs):
+            found = real(path, *args, **kwargs)
+            if (found.st_dev, found.st_ino) not in by_inode:
+                return found
+            uid, gid, mode = by_inode[found.st_dev, found.st_ino]
+            return os.stat_result((stat.S_IFMT(found.st_mode) | mode, *found[1:4], uid, gid, *found[6:10]))
+
+        return stat_faked
+
+    monkeypatch.setattr(os, "stat", owned_as_faked(os.stat))
+    monkeypatch.setattr(os, "lstat", owned_as_faked(os.lstat))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("VERI_VENV", str(venv))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(support, "SCRIPTS", str(snapshot / "scripts"))
+    calls = []
+    answers = {"issue-worktree.sh": str(wt) + "\n", "detect-test-command.sh": "make unit\n",
+               "baseline-full-tier.sh": "run\n"}
+
+    def run_script(name, *args, **kwargs):
+        calls.append(os.path.basename(name))
+        return 0, answers.get(os.path.basename(name), ""), ""
+
+    monkeypatch.setattr(support, "run_script", run_script)
+
+    code, _, err = run_cli(preflight, ["12", "my-slug"])
+
+    refusals = [line for line in err.splitlines() if "setup-failed" in line]
+    assert len(refusals) == 1
+    assert code == 2
+    rest = refusals[0].replace(str(venv), "").replace(str(wt), "")
+    assert str(home) in rest
+    assert str(home / ".veri-tools") not in rest
+    assert re.search(r"\b(0|root)\b", rest.replace(str(home), "").replace("1000", ""))
+    assert "detach-command.sh" not in calls
