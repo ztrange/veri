@@ -85,8 +85,10 @@ def credential_shaped(name):
 def write_launch_env(root, issue, environment):
     """Record the launch environment: one `NAME=value` line per `VERI_*` name of `environment`
     that is a tunable or in RELAUNCH_SETTINGS,
-    except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name."""
+    except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name.
+    The file is left at mode 0600."""
     with open(run_dir.issue_file(root, issue, LAUNCH_ENV), "w") as record:
+        os.fchmod(record.fileno(), 0o600)
         record.write("".join("%s=%s\n" % kv for kv in sorted(environment.items())
                              if kv[0].startswith("VERI_") and (kv[0] in tunables.TUNABLES or kv[0] in RELAUNCH_SETTINGS)
                              and kv[0] != "VERI_NEW_SKILL"

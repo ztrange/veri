@@ -1,5 +1,6 @@
 """In-process cases for veri/run_pins.py, the owner of a run's per-issue pin files."""
 import importlib
+import os
 
 import pytest
 
@@ -67,6 +68,21 @@ def test_6021_write_launch_env_records_exactly_the_names_veri_reads(tmp_path, ru
     run_pins.write_launch_env(str(tmp_path), 7, dict.fromkeys([*read, "VERI_NOBODY_READS"], "1"))
 
     assert sorted(run_pins.launch_env(7, str(tmp_path))) == sorted(read)
+
+
+@pytest.mark.parametrize("older_mode", [None, 0o644], ids=["created", "rewritten_from_0644"])
+def test_6021_write_launch_env_leaves_the_file_at_mode_0600(tmp_path, run_pins, older_mode):
+    record = _tdd(tmp_path) / "issue-7-launch-env"
+    if older_mode is not None:
+        record.write_text("VERI_TIMEOUT=1\n")
+        record.chmod(older_mode)
+    umask = os.umask(0o022)
+    try:
+        run_pins.write_launch_env(str(tmp_path), 7, {"VERI_TIMEOUT": "2"})
+    finally:
+        os.umask(umask)
+
+    assert oct(record.stat().st_mode & 0o777) == oct(0o600)
 
 
 def test_launch_env_answers_the_recorded_pairs_skipping_lines_without_an_equals_and_none_when_unpinned(tmp_path, run_pins):
