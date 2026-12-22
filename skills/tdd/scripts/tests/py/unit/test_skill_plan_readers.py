@@ -10,12 +10,14 @@ import subsection_readers
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
-HEADINGS = (
-    "### 1. Read the issue, enter the issue's worktree, capture the spec (or resume)",
-    "### 2. Scope & plan → the ledger",
-    "### 2b. Start comment",
-    "### 2c. Verify the plan (blind)",
+PLAN_MD = SKILL_MD.with_name("PLAN.md")
+STEP_1 = "### 1. Read the issue, enter the issue's worktree, capture the spec (or resume)"
+PLAN_HEADINGS = (
+    "## 2. Scope & plan → the ledger",
+    "## 2b. Start comment",
+    "## 2c. Verify the plan (blind)",
 )
+HEADINGS = (STEP_1,) + PLAN_HEADINGS
 
 ALLOWED = {}
 
@@ -31,9 +33,11 @@ def _flat(text):
 def _sections_and_rest(flatten=None):
     flatten = flatten or _flat
     text = SKILL_MD.read_text(encoding="utf-8")
-    inside = [skill_sections.section_of(text, heading, str(SKILL_MD)) for heading in HEADINGS]
+    plan = PLAN_MD.read_text(encoding="utf-8")
+    inside = [skill_sections.section_of(text, STEP_1, str(SKILL_MD))]
+    inside += [skill_sections.section_of(plan, heading, str(PLAN_MD)) for heading in PLAN_HEADINGS]
     rest = text
-    for block in inside:
+    for block in [inside[0]] + [skill_sections.section_of(text, "###" + h[2:], str(SKILL_MD)) for h in PLAN_HEADINGS if ("###" + h[2:]) in text]:
         rest = rest.replace(block, "\n")
     return flatten("\n".join(inside)), flatten(rest)
 

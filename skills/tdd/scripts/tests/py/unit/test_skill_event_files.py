@@ -180,7 +180,7 @@ def test_the_send_scoped_placement_check_finds_no_misplaced_pointer_in_skill_md_
 
 def test_the_structural_phased_and_refactor_kind_files_exist_and_skill_md_tells_the_run_to_read_each_2218():
     """Subject is source text: each of the three files exists, and SKILL.md holds a sentence naming it under <base directory>/ that says to Read it."""
-    text = SKILL.read_text() + "\n" + DRAFT_PR.read_text()
+    text = SKILL.read_text() + "\n" + SKILL.with_name("PLAN.md").read_text() + "\n" + DRAFT_PR.read_text()
     sentences = re.split(r"\.(?=\s|\Z)", text)
     missing = []
     for name in ("STRUCTURAL.md", "PHASED.md", "REFACTOR-KIND.md"):
