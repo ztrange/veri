@@ -1517,3 +1517,23 @@ def test_5989_test_only_with_full_and_a_red_file_listing_no_test_file_and_no_sui
 
     assert code == 1, err
     assert any("make check test" in line and "still red" in line for line in err.splitlines()), err
+
+
+def test_5989_test_only_with_full_and_a_red_file_listing_a_test_file_exits_0_judged_by_alone_though_full_would_fail(run_cli, tmp_path, fake_processes):
+    module = importlib.import_module("veri.suite_red_resume")
+    red = tmp_path / "red"
+    red.write_text("pkg/a_test.go — --- FAIL: TestX\n")
+    fake = fake_processes.answers({
+        "git diff --name-only": (0, "pkg/a_test.go\n", ""),
+        "git diff": (0, '+\tif len(calls) == 0 { t.Fatal("no calls") }\n', ""),
+        "git ls-files": (0, "", ""),
+        "sh -c": lambda line, **kwargs: (
+            0 if "make check test" not in line and fake.argvs[-1][-1] == "pkg/a_test.go" else 1, "", ""),
+    })
+
+    code, _, err = run_cli(
+        module,
+        ["test-only", "abc1234", 'go test "$1"', "pkg/a_test.go", "--full", "make check test", "--red-file", str(red)],
+        cwd=tmp_path)
+
+    assert code == 0, err
