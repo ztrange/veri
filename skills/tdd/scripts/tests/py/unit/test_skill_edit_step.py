@@ -3305,6 +3305,22 @@ def test_a_step_dropping_every_row_of_a_heading_unit_commits_the_list_without_it
         (0, 1, before + after, kept), (code, out, err, case.commands)
 
 
+def test_apply_dropping_only_some_rows_of_a_heading_unit_keeps_its_heading_and_table_header_with_the_rows_still_held_5992(tmp_path, skill_edit):
+    head = "| ID | Requirement | Why |\n|---|---|---|\n"
+    before = "## other.md\n\n" + head + "| B1 | The gadget is red. | because |\n\n"
+    dropped = "| A1 | The widget is blue. | because |\n"
+    held = "| A2 | The widget is round. | shape |\n\n"
+    after = "## unit.md#Part B\n\n" + head + "| C1 | The widget is other. | because |\n"
+    skill_edit_step = skill_edit(
+        unit=HEADED_UNIT, listing=before + "## unit.md#Part A\n\n" + head + dropped + held + after,
+        issue="## Requirements\n\n### unit.md#Part A\n\n" + head + "| A1<reword> | (dropped) | Gone. |\n",
+        stubbed=False).step
+
+    skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md#Part A")
+
+    assert (tmp_path / "REQUIREMENTS.md").read_text() == before + "## unit.md#Part A\n\n" + head + held + after
+
+
 def test_a_step_dropping_only_some_rows_of_a_claimed_section_keeps_the_rest_listed_and_commits_with_its_graded_line_5984(tmp_path, skill_edit, run_cli):
     def author(*a):
         (tmp_path / "unit.md").write_text("The widget is round.\n")
