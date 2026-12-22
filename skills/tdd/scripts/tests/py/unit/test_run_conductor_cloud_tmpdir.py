@@ -59,7 +59,7 @@ def test_5922_the_tmpdir_owner_and_setpriv_reuid_both_follow_the_one_cloud_uid_n
     monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": 0)
 
     run_conductor.launch(str(tmp_path), "7", None)
-    argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, "/tmp/gitcfg", "/opt/bash",
-                                   "900", "claude", "", [], euid=0)
+    argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, run_leaf.LeafCommand("claude"),
+                                   run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
 
     assert (chowned, "--reuid=4321" in argv, "--regid=4321" in argv) == ([(4321, 4321)], True, True)
