@@ -339,7 +339,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `CATEGORIES`: dict from a bail cause to `"system"` or `"process"`; an absent cause is unclassified.
 
 ## event
-- `record_merged(directory, issue, pr, tag, message)`: the one writer of the `merged` event for PR `pr` of run `issue`, a no-op returning 0 when the issue's journal already holds one; else returns 0, or 2 after printing the refusal on any exception.
+- `record_merged(directory, issue, pr, release=Release(), message="", tag="")`: the one writer of the `merged` event for PR `pr` of run `issue`, a no-op returning 0 when the issue's journal already holds one; else returns 0, or 2 after printing the refusal on any exception.
 - `RunPlace(directory, context, journal_only_on_main=False)`: the frozen run location `append_at` and `mark_at` take.
 - `append_at(place, event, fields=(), ts=None)`: appends an event to the run journal at `place`, and to its issue's journal; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why); after a metrics-rewriting line on a `tdd/<n>-` branch it replaces the run record, as `SCRIPTS.md`'s `event.sh` entry says.
 - `mark_at(place, event, fields=(), ts=None)`: `append_at` with a catch; returns 0, or 2 after printing the refusal on any exception.
