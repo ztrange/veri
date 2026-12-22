@@ -208,11 +208,11 @@ def test_suite_repair_md_exists_beside_skill_md_and_skill_md_names_it_3176():
     assert "`<base directory>/SUITE-REPAIR.md`" in SKILL.read_text()
 
 
-SKILL_CEILING_058 = 85_000
+SKILL_CEILING_058 = 67_000
 
 
 def test_skill_md_stays_under_its_85000_byte_ceiling_058():
-    """Subject is source text: PRD 058.3 criterion 4, SKILL.md stays under 85,000 bytes."""
+    """Subject is source text: PRD 058.3 criterion 4, SKILL.md stays under 67,000 bytes."""
     assert SKILL.stat().st_size < SKILL_CEILING_058
 
 
