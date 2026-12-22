@@ -1262,7 +1262,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `/Library/Preferences/SystemConfiguration/preferences.plist` (read with `plistlib`; no process is started), each with
   its first DNS label, `.local` and `-` or space either way, never a form that is all digits or under 3 characters and
   never an IP-form name split into labels; the account's name is the home directory's last component and
-  `getpass.getuser()`, when at least 3 characters. A journal line that is not JSON is not carried. The records commit is by `veri <veri@localhost>`, its
+  `getpass.getuser()`, when at least 3 characters; the name `veri` is never redacted. A journal line that is not JSON is not carried. The records commit is by `veri <veri@localhost>`, its
   author and committer dates in UTC (`+0000`). The push ends after `VERI_GIT_NETWORK_TIMEOUT` seconds. `metrics.sh <n>` reads that ref's events when the
   local journal has none for the issue, and `run-conductor.sh <n>`, on a first launch with no local
   `.tdd/issue-<n>-skill-commit`, pins the run to the commit the ref records, so a run resumed on another machine
