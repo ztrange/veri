@@ -1304,7 +1304,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   when it matches. Otherwise it probes `python3`, then `python3.13` down to the floor's minor, and takes the first at or
   above `VENV_FLOOR`; with none, and `uv` on PATH, it installs one with `uv python install` and takes `uv python find`'s.
   It creates the venv with that interpreter when it has no `bin/python3`, runs `make install-dev` into it and writes the
-  stamp. Then it appends `export PATH="$VERI_VENV/bin:$PATH"` to `$CLAUDE_ENV_FILE` unless the line is there already.
+  stamp. Then it appends `export PATH="$VERI_VENV/bin:$PATH"` and `export VERI_VENV="<venv>"` to `$CLAUDE_ENV_FILE`,
+  each unless the line is there already.
   Run as root, it creates the `veri` user at uid 1000 with a home directory, writes its git config with signing off and
   shares the git and gh credentials; it succeeds when uid 1000 is already taken by another account (it creates `veri`
   with a non-unique uid) or when the `veri` user already exists (it calls no `useradd`).

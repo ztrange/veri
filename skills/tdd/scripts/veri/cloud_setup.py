@@ -36,10 +36,10 @@ def main(argv):
         _write_git_config("veri", 1000)
         _share_credentials("veri")
     env_file = os.environ.get("CLAUDE_ENV_FILE")
-    line = 'export PATH="' + venv + '/bin:$PATH"\n'
-    if env_file and line not in _read(env_file).splitlines(True):
-        with open(env_file, "a") as out:
-            out.write(line)
+    for line in ('export PATH="' + venv + '/bin:$PATH"\n', 'export VERI_VENV="' + venv + '"\n'):
+        if env_file and line not in _read(env_file).splitlines(True):
+            with open(env_file, "a") as out:
+                out.write(line)
     return 0
 
 
