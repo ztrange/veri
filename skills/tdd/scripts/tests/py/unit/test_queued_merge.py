@@ -1123,6 +1123,27 @@ def test_6040_queued_merge_outside_a_cloud_session_whose_tag_push_is_refused_emi
     assert merged == [("6040", PR, "v0.11", "the capability")]
 
 
+def test_6040_queued_merge_in_a_cloud_session_whose_tag_push_is_refused_on_a_run_branch_still_reports_cleanup_failed_tag(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    BRANCH = "tdd/6040-tag-refused-report"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    def refusing(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("push origin v0.11"):
+                return 1, "", "remote: Write access not permitted through this proxy\n"
+            return answer(line.replace(BRANCH, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(refusing)
+
+    code, _, err = run_cli(queued_merge, [PR, str(worktree), BRANCH, "the capability"])
+
+    assert (code, "merged, but cleanup failed: tag" in err) == (2, True), err
+
+
 @pytest.mark.parametrize("merged, deleted", [
     (json.dumps({"merged": True, "merge_commit_sha": "fedcba9"}), True),
     (json.dumps({"state": "open", "merged": False}), False),
