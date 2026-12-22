@@ -19,8 +19,9 @@ def _frozen_body(name, case, digest):
     return None
 
 
-def section(step):
+def section(step, phase):
     lines = []
+    shown = []
     for ledger in (run_dir.ledger("", tunables.read("VERI_ISSUE")), ".tdd/ledger.md"):
         try:
             with open(ledger, encoding="utf-8") as handle:
@@ -42,6 +43,11 @@ def section(step):
             frozen = _frozen_body(name, case, digest)
             if frozen is None:
                 continue
+            shown.append("%s\t%s\t%s" % (name, case, digest))
             parts.append("#### %s (%s)\n\n```diff\n%s\n```" % (case, name, "\n".join(difflib.unified_diff(
                 frozen.splitlines(), now[0].splitlines(), "frozen/" + name, name, lineterm=""))))
-    return ("%s\n\n%s\n" % (HEADING, "\n\n".join(parts))).encode() if parts else b""
+    if not parts:
+        return b""
+    with open(".tdd/verify-%s-frozen-shown" % phase, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(shown) + "\n")
+    return ("%s\n\n%s\n" % (HEADING, "\n\n".join(parts))).encode()

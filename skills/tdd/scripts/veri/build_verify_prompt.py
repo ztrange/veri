@@ -332,7 +332,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
     if phase in ("green", "refactor"):
-        changed = frozen_changes(step_arg)
+        changed = frozen_changes(step_arg, phase)
         if changed:
             out += b"\n\n" + changed
     return 0, out + b"\n\n" + _read(f"{prompts}/_verify-output-contract.md") + b"\n"
