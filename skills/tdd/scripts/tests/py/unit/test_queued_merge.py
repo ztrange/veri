@@ -644,6 +644,32 @@ def test_6069_queued_merge_outside_a_cloud_root_session_adds_no_safe_directory_t
     assert (code, set(trusted_at_git_calls)) == (0, {False}), err
 
 
+def test_6069_queued_merge_adds_no_safe_directory_for_its_git_calls_as_a_non_root_cloud_user_nor_as_root_outside_the_cloud(
+        fake_processes, run_cli, monkeypatch):
+    monkeypatch.delenv(pinned_scripts.GIT_COUNT, raising=False)
+
+    def merged_as(euid, remote):
+        trusted = set()
+
+        def recording(answer):
+            def recorded(line, **kwargs):
+                if line.startswith("git "):
+                    trusted.add(tuple(pinned_scripts.safe_directories(kwargs.get("env") or os.environ)))
+                return answer(line, **kwargs)
+
+            return fake_processes(recorded)
+
+        scenario(recording)
+        monkeypatch.setattr(os, "geteuid", lambda: euid)
+        code, _, _ = run_cli(queued_merge, ARGV, env={"CLAUDE_CODE_REMOTE": remote})
+        return code, trusted
+
+    not_root = merged_as(1000, "true")
+    not_cloud = merged_as(0, "false")
+
+    assert (not_root, not_cloud) == ((0, {()}), (0, {()}))
+
+
 def test_2425_queued_merge_deletes_the_local_branch_from_the_main_clone_after_the_worktree_is_removed(fake_processes, run_cli):
     calls = scenario(fake_processes)
 
