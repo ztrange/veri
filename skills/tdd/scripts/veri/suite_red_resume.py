@@ -198,6 +198,9 @@ def test_only(base, alone_cmd, named):
     red = [name for name in named if subprocess.run(["sh", "-c", alone_cmd, "sh", name]).returncode]
     for name in red:
         complain(f"{name} is still red alone")
+    unseen = [name for name in named if not is_test_path(name)]
+    for name in unseen:
+        complain(f"{name} is no test file")
     production = [path for path in touched if not is_test_path(path)]
     for path in production:
         complain(f"{path} is a production file")
@@ -215,7 +218,7 @@ def test_only(base, alone_cmd, named):
             weakened.add(current)
     for name in weakened:
         complain(f"{name} has an assertion removed")
-    return 1 if red or production or gone or weakened else 0
+    return 1 if red or unseen or production or gone or weakened else 0
 
 
 def red_cases(command, name, cwd):
