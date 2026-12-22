@@ -133,6 +133,8 @@ def test_with_no_interpreter_at_or_above_the_floor_but_uv_it_installs_one_with_u
 
     assert (code, err) == (0, "")
     assert [found, "-m", "venv", str(venv)] in [args for args, env in processes.calls]
+    assert in_order(processes.calls, [
+        ["/fake/uv", "python", "install", "3.12"], ["/fake/uv", "python", "find", "3.12"]])
 
 
 def in_order(calls, wanted):
