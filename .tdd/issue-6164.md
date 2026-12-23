@@ -2,4 +2,4 @@
 
 - [x] On a `verify-branch` REJECT whose reason holds `UNPINNED:` lines, each step `verify-branch.sh` appends to the ledger carries `⟦passes-at-base⟧` beside `⟦branch-repair⟧` in its trailing marks, for every such line when there are several (one small case in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py`) ⟦criterion 1⟧
 - [x] On a `verify-branch` REJECT whose reason holds no `UNPINNED:` line, `verify-branch.sh` still appends exactly one step, marked `⟦diff-checked⟧ ⟦branch-repair⟧` and without `⟦passes-at-base⟧` (one small case in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py`, already holding; no production change) ⟦passes-at-base⟧ ⟦criterion 2⟧
-- [ ] The `verify-branch.sh` entry in `skills/tdd/SCRIPTS.md` says the steps appended for `UNPINNED:` lines carry `⟦passes-at-base⟧` beside `⟦branch-repair⟧`, and no graded unit is changed ⟦diff-checked⟧ ⟦criterion 3⟧
+- [x] The `verify-branch.sh` entry in `skills/tdd/SCRIPTS.md` says the steps appended for `UNPINNED:` lines carry `⟦passes-at-base⟧` beside `⟦branch-repair⟧`, and no graded unit is changed ⟦diff-checked⟧ ⟦criterion 3⟧
