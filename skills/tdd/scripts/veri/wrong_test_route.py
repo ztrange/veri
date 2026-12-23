@@ -59,12 +59,11 @@ def _exists(case):
     cut = cut_prefix(case)
     titles = set()
     for root, name, py_file, go_file, js_file in test_files():
-        with open(os.path.join(root, name), encoding="utf-8", errors="replace") as handle:
-            text = handle.read()
-        defined = defined_name(case, text, py_file, go_file)
+        content = text(os.path.join(root, name))
+        defined = defined_name(case, content, py_file, go_file)
         if defined:
             return defined
-        found = live_titles(case, text) if js_file else []
+        found = live_titles(case, content) if js_file else []
         if found and cut is None:
             return found[0]
         titles.update(found)
@@ -81,9 +80,8 @@ def _seen_as_title(name):
     title = _js_title_pattern(name)
     emit = re.compile(r"\bemit\([^)\n]*?" + re.escape(name))
     for root, file in files():
-        with open(os.path.join(root, file), encoding="utf-8", errors="replace") as handle:
-            text = handle.read()
-        if name in text and (title.search(text) or emit.search(text)):
+        content = text(os.path.join(root, file))
+        if name in content and (title.search(content) or emit.search(content)):
             return True
     return False
 
