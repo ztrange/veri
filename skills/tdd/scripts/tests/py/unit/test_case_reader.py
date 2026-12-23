@@ -136,6 +136,29 @@ def test_cut_cases_reads_a_slash_after_a_name_spelling_or_holding_a_keyword_as_a
     assert cases == [("y", first), ("z", second)]
 
 
+@pytest.mark.parametrize("operand", ["a!", "a_!", "a$!", "f(x)!", "arr[0]!", "a!!"])
+def test_cut_cases_reads_a_slash_after_a_non_null_assertion_inside_a_describe_as_a_division(operand):
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "it('r', () => {\n  const q = f((%s / 24) * 100) / 100;\n  expect(q).toBe(q);\n})" % operand
+    second = "it('s', () => {\n  expect(1).toBe(1);\n})"
+
+    cases = case_reader.cut_cases("describe('v', () => {\n" + first + ";\n" + second + ";\n});\n")
+
+    assert cases == [("r", first), ("s", second)]
+
+
+@pytest.mark.parametrize("negation", ["f(!/')/.test(x))", "(a && !/')/.test(x))", "(() => { return !/')/.test(x); })",
+                                      "(() => { return!/')/.test(x); })", "(() => { if (a) !/')/.test(x); })"])
+def test_cut_cases_reads_a_slash_after_a_negation_as_a_regex_holding_a_quote_and_a_paren(negation):
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "it('t', () => {\n  const q = %s;\n  expect(q).toBeDefined();\n})" % negation
+    second = "it('u', () => {\n  expect(')').toBe(')');\n})"
+
+    cases = case_reader.cut_cases(first + ";\n" + second + ";\n")
+
+    assert cases == [("t", first), ("u", second)]
+
+
 def test_cut_cases_reads_a_division_after_a_returned_operand_as_a_division_4294():
     case_reader = importlib.import_module("veri.case_reader")
     first = ("it('p', () => {\n  const half = (a) => { return f(a / 2) / 2; };\n  // ) closes nothing\n"

@@ -120,9 +120,10 @@ _ENDS_NO_OPERAND = re.compile(
 
 
 def _divides(text, opening, slash):
-    # A "/" right after an operand (a name, a number, a closing paren or bracket) is a division; else, or right
-    # after a keyword no expression can end in (return, throw, typeof, ...), a regex opens.
-    before = text[opening:slash].rstrip()
+    # A "/" right after an operand (a name, a number, a closing paren or bracket, any of them with TypeScript's
+    # postfix "!") is a division; else, or right after a keyword no expression can end in (return, throw,
+    # typeof, ...), a regex opens.
+    before = text[opening:slash].rstrip().rstrip("!")
     return (before[-1:].isalnum() or before[-1:] in "_$)]") and not _ENDS_NO_OPERAND.search(before)
 
 
