@@ -481,3 +481,18 @@ def test_6105_a_parametrized_test_named_whole_and_one_of_its_instances_are_the_s
     assert code == 1, out + err
     assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
                                     "tests/test_a.py::test_x[1] | tests/test_a.py::test_two")
+
+
+def test_6105_a_case_with_two_redundant_findings_of_different_kept_cases_is_named_once(checks):
+    source = "".join("def %s():\n    assert True\n\n\n" % case for case in ("test_one", "test_kept", "test_other"))
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
+        "redundant | tests/test_a.py::test_one | tests/test_a.py::%s | same break\n" % kept
+        for kept in ("test_kept", "test_other")))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+                                    "tests/test_a.py::test_one")
