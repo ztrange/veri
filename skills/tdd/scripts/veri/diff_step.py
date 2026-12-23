@@ -62,7 +62,7 @@ def run(n):
             raise fused.Stop("develop", "wait-leaf.sh develop-diff exit %d" % code, code)
         fused.checked("develop", fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
-        at = verify(n, wt, settled, step, values)
+        at = verify(StepRun(n, wt, step, values), settled)
     if at == "verdict-diff":
         await_verdict(StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
@@ -96,8 +96,8 @@ def resume(n, wt, settled, step):
     if at != "develop-diff-killed":
         return at, values
     if committed_since(n, wt, values["step_base"]):
-        return verify(n, wt, settled, step, values), values
-    return develop(n, wt, settled, step, values["step_base"])
+        return verify(StepRun(n, wt, step, values), settled), values
+    return develop(StepRun(n, wt, step, values), settled)
 
 
 def committed_since(n, wt, base):
@@ -140,7 +140,7 @@ def flip(step_run):
     leaf that made the step's last commit, probed with the `veri: one test file:` command on that file, else the
     all-tier one. The probe's 0 goes on; its 1, or no readable FLIP: line, is a verify-diff REJECT; its 2, or a
     detect-test-command.sh 2, no answer. The FLIP: line is read here, never handed to a verifier (DST12)."""
-    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+    wt = step_run.wt
     path, old, new = checked_flip(step_run)
     code, alone, _= fused.call(fused.script("detect-test-command.sh"), "--tier", "one test file", cwd=wt)
     if code == 0:
@@ -153,9 +153,9 @@ def flip(step_run):
     code, _, probe_err = fused.call(fused.script("mutation-probe.sh"), path, old, new, "--", *command, cwd=wt,
                                     out=".tdd/flip-probe.out")
     if code == 1:
-        reject(n, wt, step, values, "flip", "REJECT: flipping %s→%s in %s left %s green\n" % (old, new, path, path))
+        reject(step_run, "flip", "REJECT: flipping %s→%s in %s left %s green\n" % (old, new, path, path))
     if code == 2 and "the mutated file failed to load" in probe_err:
-        reject(n, wt, step, values, "flip", "REJECT: flipping %s→%s in %s left the test file unloadable\n"
+        reject(step_run, "flip", "REJECT: flipping %s→%s in %s left the test file unloadable\n"
                "Make <old> and <new> differ only in the text meant to change.\n" % (old, new, path))
     if code != 0:
         raise fused.Stop("flip", "mutation-probe.sh exit %d" % code, 2)
@@ -164,17 +164,16 @@ def flip(step_run):
 def checked_flip(step_run):
     """(test file, old, new) of the leaf's FLIP: line, <old> occurring once in the file; else a verify-diff
     REJECT."""
-    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    leaf = values["leaf"]
+    wt, leaf = step_run.wt, step_run.values["leaf"]
     said = fused.report("flip", wt, REPORT % leaf, "FLIP")["FLIP"]
     parsed = parse_flip(said or "")
     if parsed is None:
-        reject(n, wt, step, values, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
+        reject(step_run, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
     path, old, new = parsed
     with open(os.path.join(wt, path), encoding="utf-8") as f:
         count = f.read().count(old)
     if count != 1:
-        reject(n, wt, step, values, "flip", "REJECT: the FLIP: line's <old> `%s` occurs %d times in %s, not once\n"
+        reject(step_run, "flip", "REJECT: the FLIP: line's <old> `%s` occurs %d times in %s, not once\n"
                "Widen <old> with text from its own line until it occurs once.\n" % (old, count, path))
     return path, old, new
 
@@ -189,11 +188,12 @@ def parse_flip(value):
     return path, old, new
 
 
-def reject(n, wt, step, values, where, reason):
+def reject(step_run, where, reason):
     """A verify-diff REJECT the stage itself finds (the flip): <reason> written to
     .tdd/verify-diff.reason, the step's rejected record left as a verifier's REJECT leaves it, so revise.sh <n> diff
     takes the step up; then a stop with exit 1."""
     import json
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:
         f.write(reason)
     with open(fused.wait_record(wt, n, NAME + "-rejected"), "w") as f:
@@ -206,8 +206,9 @@ def step_base(n, wt):
     return fused.checked("develop", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
 
 
-def develop(n, wt, settled, step, base):
-    """The develop-diff leaf's launch over the step base <base>. (at, values) for the wait."""
+def develop(step_run, settled):
+    """The develop-diff leaf's launch over <step_run>'s step base. (at, values) for the wait."""
+    n, wt, step, base = step_run.n, step_run.wt, step_run.step, step_run.values["step_base"]
     fast = settled["fast_cmd"]
     fused.checked("develop", fused.script("build-develop-prompt.sh"), "diff", SPEC % n, step, fast, fast, cwd=wt,
                   out=".tdd/develop-diff.prompt")
@@ -219,15 +220,15 @@ def develop(n, wt, settled, step, base):
     return "develop-diff", values
 
 
-def verify(n, wt, settled, step, values):
+def verify(step_run, settled):
     """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both going on),
     then, unless a ⟦test-quality⟧ step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (one
     over a commit is no answer, exit 2: the claim that nothing was committed is checked, never trusted), verdict-diff,
     or its recorded skip with `diff` switched off (ADR-0033): the leaf launched, or None."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     leaf = values["leaf"]
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    step_run = StepRun(n, wt, step, values)
     if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(step_run) and prove_removal(step_run)):
         drop_leaf_commits(wt, values)
         return None
