@@ -358,6 +358,23 @@ def test_queued_merge_refuses_a_tag_given_with_the_message_dash_with_2_saying_it
     assert (code, "a named tag needs a message" in err, bool(calls)) == (2, True, False), (err, calls[:3])
 
 
+def test_queued_merge_refuses_a_tag_already_on_origin_with_2_naming_it_before_the_lock_6078(fake_processes, run_cli):
+    def holding_v0_8(answer):
+        def wrapped(line, **kwargs):
+            if "ls-remote" in line and "refs/tags/v0.8" in line:
+                return 0, "%s\trefs/tags/v0.8\n" % TAG_OID, ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(holding_v0_8)
+
+    code, _, err = run_cli(queued_merge, ["--tag", "v0.8", *ARGV])
+
+    needles = ("merge-lock.sh take", "rebase origin/main", " push ", "pr merge", "pulls/7/merge")
+    acted = [needle for needle in needles if first(calls, needle) is not None]
+    assert (code, "v0.8" in err, acted) == (2, True, []), err
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 
