@@ -272,7 +272,8 @@ def prove_removal(step_run):
     """mutation-parity.sh on the leaf's `covered` REMOVED: row of each case <step> names, a table of that row alone,
     every case file put as the step base holds it for the calls. False when no row is readable and exits 0. Else True:
     a file with every case proven then as the leaf's commit holds it, in any other each unproven case put back as the
-    step base holds it, in a test: commit of its own."""
+    step base holds it, in a test: commit of its own. A proven instance of such a file that singled_out refuses counts
+    as unproven."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     said = fused.report(DEVELOP, wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
     fields = [[field.strip() for field in line.split("|")] for line in said]
@@ -290,14 +291,17 @@ def prove_removal(step_run):
             f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
         if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] == 0:
             proven.append(deleted)
-    if not proven:
+    unproven = [deleted for deleted, _ in pairs if deleted not in proven]
+    partial = {case.partition(NODE_SEPARATOR)[0] for case in unproven}
+    inseparable = [case for case in proven if case.partition(NODE_SEPARATOR)[0] in partial and case.endswith("]")
+                   and not singled_out(wt, case)]
+    if len(inseparable) == len(proven):
         return False
-    partial = {deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in pairs if deleted not in proven}
     if suites - partial:
         fused.checked(DEVELOP, "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
-    gone = [deleted for deleted, _ in pairs]
-    for case in [deleted for deleted, _ in pairs if deleted not in proven]:
+    gone = [deleted for deleted, _ in pairs if deleted not in inseparable]
+    for case in unproven:
         gone.remove(case)
         suite = case.partition(NODE_SEPARATOR)[0]
         fused.checked(DEVELOP, "git", "checkout", values["step_base"], "--", suite, cwd=wt)
@@ -325,14 +329,27 @@ def cut_cases_from(wt, suite, cases):
         f.write(rest)
 
 
+def singled_out(wt, case):
+    """True when the parametrized <case>'s test has one parametrize decorator, its value list written out in it."""
+    suite = case.partition(NODE_SEPARATOR)[0]
+    with open(os.path.join(wt, suite)) as f:
+        marks = parametrize_marks(f.read(), suite, case)
+    return len(marks) == 1 and hasattr(marks[0].args[1], "elts")
+
+
+def parametrize_marks(text, suite, case):
+    """The parametrize decorators of the test in <text>, <suite>'s source, that the parametrized <case> is of."""
+    node = ast.parse(text)
+    for part in case[len(suite + NODE_SEPARATOR):].partition("[")[0].split(NODE_SEPARATOR):
+        node = next(child for child in node.body if getattr(child, "name", None) == part)
+    return [d for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize(")]
+
+
 def cut_value(text, suite, case):
     """<text>, <suite>'s source, without the entry that gives the parametrized <case> its id in its test's value
     list, and that entry's `ids=` one."""
-    name, _, instance = case[len(suite + NODE_SEPARATOR):].partition("[")
-    node = ast.parse(text)
-    for part in name.split(NODE_SEPARATOR):
-        node = next(child for child in node.body if getattr(child, "name", None) == part)
-    mark = next(d for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize("))
+    instance = case[len(suite + NODE_SEPARATOR):].partition("[")[2]
+    mark = parametrize_marks(text, suite, case)[0]
     values = mark.args[1]
     ids = next((keyword.value for keyword in mark.keywords if keyword.arg == "ids"), None)
     named = values if ids is None else ids
