@@ -298,3 +298,18 @@ def test_6120_a_non_python_case_whose_own_result_line_says_passed_exits_1_though
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 1, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6120_a_non_python_run_exiting_0_that_never_prints_the_cases_own_result_exits_2_naming_the_case(tmp_path):
+    claude = ("veri: one test file: [ -f \"$1\" ] || { echo \"No tests found, exiting with code 1. Pattern: $1\"; "
+              "exit 1; }; echo \"PASS $1\"\n")
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude, "a.test.ts": "ok\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
