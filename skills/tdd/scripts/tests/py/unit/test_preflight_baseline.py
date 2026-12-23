@@ -235,3 +235,43 @@ def test_a_red_baseline_says_that_leaves_are_not_given_node_options_and_names_ve
 
     refused = (1, "stopped at 3 detach-command.sh wait", 1, False)
     assert [refusal_with_red("fast"), refusal_with_red("full")] == [refused, refused]
+
+
+@pytest.mark.parametrize("node_options, leaf_names, wait_code, expected", [
+    (None, None, 1, (1, "stopped at 3 detach-command.sh wait")),
+    ("--max-old-space-size=4096", "NODE_OPTIONS", 1, (1, "stopped at 3 detach-command.sh wait")),
+    ("--max-old-space-size=4096", None, 0, (0, None)),
+    ("--max-old-space-size=4096", None, 2, (2, "stopped at 3 detach-command.sh wait"))],
+    ids=["red-unset", "red-given-to-leaves", "green-withheld", "no-answer-withheld"])
+def test_preflight_has_no_withheld_node_options_line_where_the_red_baseline_line_does_not_apply_issue_6122(
+        monkeypatch, run_cli, tmp_path, node_options, leaf_names, wait_code, expected):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "wait":
+            return wait_code, "", ""
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+    for name, value in (("NODE_OPTIONS", node_options), ("VERI_LEAF_ENV", leaf_names)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+
+    code, out, err = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
+
+    stop = next((line for line in out.splitlines() if line.startswith("stopped at ")), None)
+    assert ((code, stop), [line for line in err.splitlines() if "NODE_OPTIONS" in line]) == (expected, [])
