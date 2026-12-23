@@ -179,7 +179,7 @@ def quality(wt, n, base):
         if owes_fix(findings, said(wt, LEDGER % n)):
             raise fused.Stop("test-quality", record + " owes a fix step", 1)
         removal = owed_removal(wt, base, findings)
-        if removal:
+        if removal and not any(has_kind(line, "⟦redundant-case⟧") for line in said(wt, LEDGER % n).splitlines()):
             raise fused.Stop("test-quality", "%s owes a removal step for %s" % (record, removal), 1)
         return
     files = (fused.script("test-quality.sh"), "files", base)

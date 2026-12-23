@@ -378,3 +378,19 @@ def test_6104_a_redundant_finding_that_does_not_qualify_stops_it_for_no_removal_
     code, out, err, fake = checks(answers={("git", ("show", BASE + ":" + name)): (0, at_base)})
 
     assert code == 0, out + err
+
+
+@pytest.mark.parametrize("box", [" ", "x"], ids=["open", "ticked"])
+def test_6104_a_ledger_already_holding_a_removal_step_stops_it_for_no_other_one(checks, box):
+    source = "def test_two():\n    assert True\n\n\ndef test_kept():\n    assert True\n"
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text(
+        "redundant | tests/test_a.py::test_two | tests/test_a.py::test_kept | same break\n")
+    removal = ("- [%s] delete the redundant case tests/test_a.py::test_one, covered by tests/test_a.py::test_kept: "
+               "same break ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧\n" % box)
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)},
+                                  ledger=LEDGER + removal)
+
+    assert code == 0, out + err
