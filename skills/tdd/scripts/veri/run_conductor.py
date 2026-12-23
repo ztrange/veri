@@ -490,21 +490,29 @@ def launch_and_relay(text, issue, env, claim, binary, collectors, title=""):
                                conductor_model()],
                               input=text, env=env, preexec_fn=record_pid).returncode
     finally:
-        os.close(recorded_write)
-        with os.fdopen(recorded_read, "rb") as recorded:
-            ours = recorded.read()
-        if ours and claim is not None:
-            claim.hand_off()
-        try:
-            with open(pid_file, "rb") as handle:
-                if handle.read() == ours:
-                    os.remove(pid_file)
-        except FileNotFoundError:
-            pass
-        os.dup2(terminal, 1)
-        os.close(write_end)
-        reader.join()
-        os.close(terminal)
+        release_pid_file(recorded_read, recorded_write, pid_file, claim)
+        restore_stdout(terminal, write_end, reader)
+
+
+def release_pid_file(recorded_read, recorded_write, pid_file, claim):
+    os.close(recorded_write)
+    with os.fdopen(recorded_read, "rb") as recorded:
+        ours = recorded.read()
+    if ours and claim is not None:
+        claim.hand_off()
+    try:
+        with open(pid_file, "rb") as handle:
+            if handle.read() == ours:
+                os.remove(pid_file)
+    except FileNotFoundError:
+        pass
+
+
+def restore_stdout(terminal, write_end, reader):
+    os.dup2(terminal, 1)
+    os.close(write_end)
+    reader.join()
+    os.close(terminal)
 
 
 def handle_verdict(issue, result):
