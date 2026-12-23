@@ -59,3 +59,4 @@ taken | Magic Literal: Replace Magic Literal — `"VERI_OAUTH_TOKEN_FILE"` is wr
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — `"VERI_OAUTH_TOKEN_FILE"` is written out in `run_conductor.py`, `run_leaf.py`, `redaction.py` and `tunables.py`
 taken | Long Function: Extract Function — move the stdout-relay setup in `launch_and_relay` (32 counted lines in `run_conductor.py`, limit 30) into a helper beside `restore_stdout`, keeping its error-path removal of the token file
 not-done | transform-rejected | Long Function: Extract Function — move the stdout-relay setup in `launch_and_relay` (32 counted lines in `run_conductor.py`, limit 30) into a helper beside `restore_stdout`, keeping its error-path removal of the token file
+taken | Large Module: Extract Class — move `token_file_path`, `remove_token_file`, `token_file_removed_on_error` and `write_token_file` out of `run_conductor.py` (682 lines, limit 400) into their own module
