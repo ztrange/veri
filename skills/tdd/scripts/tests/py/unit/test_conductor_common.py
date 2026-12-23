@@ -27,15 +27,8 @@ def main_tree(tmp_path, monkeypatch):
     return main
 
 
-def git_answering(monkeypatch, returncode, stdout):
-    calls = []
-
-    def run(argv, **kwargs):
-        calls.append((argv, kwargs))
-        return subprocess.CompletedProcess(argv, returncode, stdout)
-
-    monkeypatch.setattr(subprocess, "run", run)
-    return calls
+def git_answering(fake_processes, returncode, stdout):
+    return fake_processes.answers({"git ": (returncode, stdout, "")}).seen
 
 
 def test_pid_file_path_is_conductor_pid_in_the_state_of_the_issues_worktree(common, main_tree):
@@ -54,8 +47,8 @@ def test_git_argv_runs_git_in_the_base_directory_with_the_arguments_in_order(com
     assert common.git_argv("/clone", "rev-parse", "HEAD") == ["git", "-C", "/clone", "rev-parse", "HEAD"]
 
 
-def test_git_runs_that_command_line_with_the_callers_keywords_and_returns_the_answer(common, monkeypatch):
-    calls = git_answering(monkeypatch, 3, "out")
+def test_git_runs_that_command_line_with_the_callers_keywords_and_returns_the_answer(common, fake_processes):
+    calls = git_answering(fake_processes, 3, "out")
 
     answer = common.git("/clone", "status", "--short", text=True, stdout=subprocess.PIPE)
 
@@ -69,21 +62,21 @@ def test_git_runs_that_command_line_with_the_callers_keywords_and_returns_the_an
     (0, "other", False),
 ])
 def test_is_registered_worktree_holds_only_when_git_names_the_issues_worktree_as_its_top_level(
-        common, main_tree, monkeypatch, returncode, named, registered):
+        common, main_tree, monkeypatch, fake_processes, returncode, named, registered):
     monkeypatch.setattr(importlib.import_module("pinned_scripts"), "cloud_root", lambda: False)
     run_wt = str(main_tree / ".tdd" / "wt" / "4242")
-    calls = git_answering(monkeypatch, returncode, str(main_tree / ".tdd" / "wt" / named) + "\n")
+    calls = git_answering(fake_processes, returncode, str(main_tree / ".tdd" / "wt" / named) + "\n")
 
     assert common.is_registered_worktree("4242") is registered
     assert [argv for argv, _ in calls] == [["git", "-C", run_wt, "rev-parse", "--show-toplevel"]]
 
 
 def test_is_registered_worktree_in_a_cloud_root_session_has_git_trust_the_worktree_without_changing_the_environment(
-        common, main_tree, monkeypatch):
+        common, main_tree, monkeypatch, fake_processes):
     monkeypatch.setattr(importlib.import_module("pinned_scripts"), "cloud_root", lambda: True)
     monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
     run_wt = str(main_tree / ".tdd" / "wt" / "4242")
-    calls = git_answering(monkeypatch, 0, run_wt + "\n")
+    calls = git_answering(fake_processes, 0, run_wt + "\n")
     before = dict(os.environ)
 
     common.is_registered_worktree("4242")

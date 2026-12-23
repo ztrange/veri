@@ -1319,9 +1319,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `launch(base, issue, commit, claim=None, **exports)`: the conductor's launch from `<base>` and what follows its exit.
 - `pinned_tmpdir()`, `restore_carried_timeout(issue)`: the pinned temporary directory, and the restoring of the carried timeout pin.
 
-## conductor_relay
-- `relay(stream, terminal, collectors)`: copies the child's stdout to the terminal and feeds `collectors`.
-
 ## skill_pin
 - `pin_mode(record, released)`, `skill_snapshot(base, head_rev, record, mode, git=None)`: which skill commit the launch pins, answered as a `Snapshot` tuple.
 - `carried_pin(issue)`, `carried_record(issue, name)`, `adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None)`: the pin and records origin carries for a run, and their adoption.
