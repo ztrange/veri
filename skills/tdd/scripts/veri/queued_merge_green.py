@@ -50,11 +50,17 @@ def local_green(argv):
     if code:
         common.say("taking the merge lock failed (exit %d)" % code)
         return code
-    try:
-        code = _green_tip(clone, stack, red, pid)
-    finally:
-        released = common.release(pid)
+    code, released = _run_then(lambda: _green_tip(clone, stack, red, pid), lambda: common.release(pid))
     return 2 if released else code
+
+
+def _run_then(run, cleanup):
+    """(run's answer, cleanup's answer): <cleanup> is called even when <run> raises or is interrupted."""
+    try:
+        answer = run()
+    finally:
+        cleaned = cleanup()
+    return answer, cleaned
 
 
 def _frozen_stack():
@@ -97,11 +103,8 @@ def _green_tip(clone, stack, red, pid):
         common.say("git worktree add --detach %s %s failed (exit %d): %s; %s kept" % (
             worktree, tip, added.returncode, " ".join(added.stderr.split())[:200], red))
         return 2
-    try:
-        code = _green_run(worktree, stack, tip, red)
-    finally:
-        # An error or Ctrl-C mid-suite still removes the worktree this run added, and only it.
-        removed = common.git(clone, "worktree", "remove", "--force", worktree)
+    code, removed = _run_then(lambda: _green_run(worktree, stack, tip, red),
+                              lambda: common.git(clone, "worktree", "remove", "--force", worktree))
     if removed.returncode:
         common.say("git worktree remove --force %s failed (exit %d): %s" % (
             worktree, removed.returncode, " ".join(removed.stderr.split())[:200]))
