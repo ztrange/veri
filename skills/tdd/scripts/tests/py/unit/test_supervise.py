@@ -235,6 +235,19 @@ def test_tree_cpu_seconds_gives_none_for_a_root_with_no_descendant_6130(monkeypa
     assert supervise.tree_cpu_seconds(100) is None
 
 
+def test_tree_cpu_seconds_counts_a_descendant_ps_lists_before_its_parent_and_the_processes_under_it_6130(
+        monkeypatch, supervise):
+    reproduction = [" 90 200 00:05:00 node",
+                    " 100 1 00:00:01 claude",
+                    " 200 100 00:00:01 sh"]
+    answers = []
+    for rows in (reproduction, [" 80 90 00:01:00 esbuild", *reproduction]):
+        ps_answering(monkeypatch, supervise, rows)
+        answers.append(supervise.tree_cpu_seconds(100))
+
+    assert answers == [301.0, 361.0]
+
+
 def test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_returns_its_stdout_through_bin_sh_when_it_is_not_executable_4129(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     import errno
