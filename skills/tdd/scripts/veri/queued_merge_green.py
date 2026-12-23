@@ -42,27 +42,9 @@ def local_green(argv):
     if argv:
         print(USAGE, file=sys.stderr)
         return 2
-    try:
-        clone = run_dir.main_tree_from_files()
-    except OSError as error:
-        common.say("the main working tree cannot be read (%s); nothing run" % error)
-        return 2
-    if not os.path.exists(os.path.join(clone, ".tdd", "github-outage")):
-        common.say("--local-green runs only during a GitHub outage (.tdd/github-outage exists); online, CI's answer "
-                   "on the stack lifts a freeze; nothing run")
-        return 2
-    try:
-        stack = stack_branch.named(clone, remote=False)
-    except stack_branch.Refused as refused:
-        common.say("%s; nothing run" % refused)
-        return 2
-    if not stack:
-        common.say("the repository's CLAUDE.md names no stack branch, so there is no local stack to run; nothing run")
-        return 2
-    red = os.path.join(clone, ".tdd", "stack-local-red")
-    if not os.path.exists(red):
-        common.say("%s does not exist, so the local %s is not frozen; nothing run" % (red, stack))
-        return 3
+    clone, stack, red, code = _frozen_stack()
+    if code is not None:
+        return code
     pid = str(os.getpid())
     code = common.script("merge-lock.sh", "take", "--pid", pid)
     if code:
@@ -73,6 +55,33 @@ def local_green(argv):
     finally:
         released = common.release(pid)
     return 2 if released else code
+
+
+def _frozen_stack():
+    """(clone, stack, red, None) for an outage's frozen local stack, else (None, None, None, code): 2 or 3 as
+    local_green's."""
+    try:
+        clone = run_dir.main_tree_from_files()
+    except OSError as error:
+        common.say("the main working tree cannot be read (%s); nothing run" % error)
+        return None, None, None, 2
+    if not os.path.exists(os.path.join(clone, ".tdd", "github-outage")):
+        common.say("--local-green runs only during a GitHub outage (.tdd/github-outage exists); online, CI's answer "
+                   "on the stack lifts a freeze; nothing run")
+        return None, None, None, 2
+    try:
+        stack = stack_branch.named(clone, remote=False)
+    except stack_branch.Refused as refused:
+        common.say("%s; nothing run" % refused)
+        return None, None, None, 2
+    if not stack:
+        common.say("the repository's CLAUDE.md names no stack branch, so there is no local stack to run; nothing run")
+        return None, None, None, 2
+    red = os.path.join(clone, ".tdd", "stack-local-red")
+    if not os.path.exists(red):
+        common.say("%s does not exist, so the local %s is not frozen; nothing run" % (red, stack))
+        return None, None, None, 3
+    return clone, stack, red, None
 
 
 def _green_tip(clone, stack, red, pid):
