@@ -107,7 +107,7 @@ def main(argv):
     body = run_records.redact_local(grouped(kept), os.getcwd()) + "\n"
     emptied = "Every candidate of this run is already listed in %s.\n" % ", ".join("#%s" % number for number in holders)
     url = replace_or_create(title, body, emptied)
-    if url is None:
+    if not kept:
         return 3
     sys.stdout.write(url)
     return 0

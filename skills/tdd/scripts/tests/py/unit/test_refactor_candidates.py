@@ -607,3 +607,24 @@ def test_when_every_row_is_left_out_the_runs_own_issue_body_becomes_one_line_nam
     line = edited[0][1][0]
     assert sorted(re.findall(r"\b(?:731|852)\b", line)) == ["731", "852"]
     assert "cmd/main.go" not in line and "src/parse.py" not in line
+
+
+def test_when_every_row_is_left_out_replacing_the_runs_own_issue_body_exits_3_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    row = "- out-of-bounds | Large Module: split cmd/main.go"
+    listed = [{"number": 5, "title": "Refactor candidates left by #42", "url": "https://x/issues/5",
+               "body": "## cmd\n%s\n" % row},
+              {"number": 731, "title": "Refactor candidates left by #7", "url": "https://x/issues/731",
+               "body": "## cmd\n%s\n" % row}]
+    edited = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edited.append(str(number)))
+    owed = tmp_path / "owed.md"
+    owed.write_text(row + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (edited, code) == (["5"], 3)
