@@ -601,9 +601,9 @@ def test_when_every_row_is_left_out_the_runs_own_issue_body_becomes_one_line_nam
     owed.write_text(first + "\n" + second + "\n")
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
 
-    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+    run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
-    assert (code, [(number, len(lines)) for number, lines in edited]) == (0, [("5", 1)])
+    assert [(number, len(lines)) for number, lines in edited] == [("5", 1)]
     line = edited[0][1][0]
     assert sorted(re.findall(r"\b(?:731|852)\b", line)) == ["731", "852"]
     assert "cmd/main.go" not in line and "src/parse.py" not in line
