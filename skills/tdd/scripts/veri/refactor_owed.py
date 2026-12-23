@@ -1,6 +1,7 @@
 """refactor-owed.sh's owed-file append, render and list, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
 import sys
 from collections import Counter
 
@@ -222,10 +223,18 @@ def list_owed(file):
     return code
 
 
+def step_line(candidate):
+    paths = re.findall("`([^`]*)`", candidate)
+    emit(f"{candidate.partition(' — ')[0]} — in {', '.join(paths)}\n")
+    return 0
+
+
 def main(argv):
     verb, file, *args = (list(argv) + ["", "", "", "", ""])[:5]
     if not verb or not file:
         return entry.refuse(usage=USAGE)
+    if verb == "step":
+        return step_line(file)
     if verb == "append":
         step, bounds = args[:2]
         return append(file, step, bounds)
