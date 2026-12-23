@@ -1,7 +1,7 @@
 # Plan for #6121 — A cancelled or timed-out CI job reads as a red suite, so the run gets a ci-repair step no test can satisfy
 
 - [x] `ci_decision.decide`, given an observation whose state is `cancelled` and whose failed names are the cancelled checks, exits 2 with one stderr line naming those checks and the word `cancelled`, and prints nothing on stdout ⟦criterion 3⟧
-- [x] `wait_ci.sha_state` answers `cancelled` with the cancelled checks' names, not `red`, for a head whose checks are all completed and whose only non-passing conclusions are `cancelled` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] `wait_ci.sha_state` answers `cancelled` with the cancelled checks' names, not `red`, for a head whose checks are all completed and whose only non-passing conclusions are `cancelled` ⟦criterion 1⟧
 - [ ] `wait_ci.sha_state` still answers `red`, naming every non-passing check, for a head with a `cancelled` check beside a check that concluded `failure` ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] `wait_ci.sha_state` answers `pending` for a head whose only non-passing conclusion is `cancelled` while another check of it has not completed, since GitHub refuses to re-run a run still in progress ⟦criterion 1⟧
 - [ ] On a cancelled-only head whose cancelled checks belong to one Actions run (read from their `details_url`), with the run's issue known (`VERI_ISSUE`, else `VERI_STATE_LABEL_ISSUE`) and a re-run left, `wait-ci.sh` re-runs that run's failed or cancelled jobs once with `gh run rerun <run-id> --failed`, writes a `ci-rerun` event (`head`, `run`, `files` the cancelled checks' names) and goes on waiting, so the re-run's green checks end it with exit 0 ⟦criterion 2⟧

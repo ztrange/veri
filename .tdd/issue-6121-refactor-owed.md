@@ -3,3 +3,7 @@
 - Duplicated Code: Extract Function — the head, none and queued first-sighting blocks in `decide` repeat "read the mark or `now`, record it if absent"; extract one helper
 - Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
 - Magic Literal: Replace Magic Literal — exit code `2` is written out in 3 or more places in `ci_decision.py`
+### `wait_ci.sha_state` answers `cancelled` with the cancelled checks' names, not `red`, for a head whose checks are all completed and whose only non-passing conclusions are `cancelled` ⟦criterion 1⟧
+- Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
+- Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 3700 lines; split its `sha_state` cases into their own test file
