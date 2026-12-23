@@ -39,7 +39,8 @@ def touched_files(span):
     return [p for p in diff.stdout.splitlines() if not p.startswith(".tdd/")]
 
 
-def main(argv):
+def parse_options(argv):
+    """(check_only, candidate, positional arguments); candidate is None without `--candidate`."""
     candidate = None
     check_only = "--check" in argv
     argv = [a for a in argv if a != "--check"]
@@ -47,6 +48,11 @@ def main(argv):
         i = argv.index("--candidate")
         candidate = argv[i + 1] if i + 1 < len(argv) else ""
         argv = argv[:i] + argv[i + 2:]
+    return check_only, candidate, argv
+
+
+def main(argv):
+    check_only, candidate, argv = parse_options(argv)
     if check_only and candidate is None:
         return entry.refuse(usage=USAGE)
     rev = argv[0] if argv else ""
