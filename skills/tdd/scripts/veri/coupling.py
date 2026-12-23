@@ -11,13 +11,6 @@ import stem_walk
 
 USAGE = "usage: coupling.sh <branch-base>"
 PROSE = frozenset((".md", ".txt", ".rst"))
-# A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
-# opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
-# `lib/*`): a `#` line, or, outside Python, whose `//` is floor division and which has no `/* */`, a `//` line or a
-# `/* */` across lines.
-_STRING = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
-_COMMENT = {True: re.compile(_STRING + rb"|(?<!\S)(?:#.*|//.*|/\*[\s\S]*?\*/)"),
-            False: re.compile(_STRING + rb"|(?<!\S)#.*")}
 _RELATIVE = re.compile(rb"(?:^[ \t]*import\b[^'\"]*?(?:\bfrom\s*|require\())?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
 
 
@@ -41,14 +34,21 @@ def invoking(stem_, ext, text):
     literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`); an unquoted path
     after a `/` ending a word outside any quote on its line, as a shell command line has it; or, extensionless, after a
     `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`; only `#` when <ext> is `.py`,
-    since pairs() reads <text> from a file of <ext>'s language; see _COMMENT) or a longer string
+    since pairs() reads <text> from a file of <ext>'s language) or a longer string
     (a message, `"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"` label, a `"x.py" in command`
     test) runs nothing."""
+    # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
+    # opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
+    # `lib/*`): a `#` line, or, outside Python, whose `//` is floor division and which has no `/* */`, a `//` line or a
+    # `/* */` across lines.
+    string = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
+    comments = {True: re.compile(string + rb"|(?<!\S)(?:#.*|//.*|/\*[\s\S]*?\*/)"),
+                False: re.compile(string + rb"|(?<!\S)#.*")}
     word = re.escape(os.fsencode(stem_))
     name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
     literal = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1|[(\[,][ \t]*(['\"])" + name + rb"\2")
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
-    uncommented = _COMMENT[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
+    uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
     if literal.search(uncommented) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
