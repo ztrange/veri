@@ -5,5 +5,5 @@
 - [x] A red output with a pytest `FAILED tests/test_x.py::test_y - boom` line, a `FAIL src/a.test.ts` line and a Playwright failure reruns all three targets, no kind of failure line hiding another
 - [x] A file the output shows only as passed is never a target: a red output holding `✓ src/a.test.ts` lines and `1 failed` but naming no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦criterion 2⟧
 - [x] A red output that shows a file only as passed with a `PASS src/b.test.ts` line and names no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦added⟧ ⟦criterion 2⟧
-- [x] A Vitest failure line naming a spec file, `FAIL src/a.spec.ts > S > c`, reruns `src/a.spec.ts` alone ⟂ refactor pending
+- [x] A Vitest failure line naming a spec file, `FAIL src/a.spec.ts > S > c`, reruns `src/a.spec.ts` alone
 - [ ] The `rerun-alone.sh` entry of `skills/tdd/SCRIPTS.md` states the target rules the code now follows: the pytest, `FAIL ` and Playwright failure lines are read together, a file named only elsewhere in the output is no target, and an output naming no failed test exits 1 ⟦diff-checked⟧

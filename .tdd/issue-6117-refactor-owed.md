@@ -10,3 +10,5 @@
 ### A red output that shows a file only as passed with a `PASS src/b.test.ts` line and names no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦added⟧ ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — the two "only passed files" cases at the end of `test_rerun_alone.py` (the `✓` case and the `PASS ` case) repeat the `.git` setup, fake, `rerun_in` call and combined assertion, differing only in the red text
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_rerun_alone.py` is over 400 lines; the target-naming cases could move to their own file
+### A Vitest failure line naming a spec file, `FAIL src/a.spec.ts > S > c`, reruns `src/a.spec.ts` alone
+- test-only | Duplicated Code: Extract Function — the `_6117` cases in `skills/tdd/scripts/tests/py/unit/test_rerun_alone.py` repeat the same setup (make `.git`, fake the alone command, call `rerun_in` with `alone-cmd.sh`); move it into one helper, keeping the assertion lines unchanged
