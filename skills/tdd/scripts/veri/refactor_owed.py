@@ -26,9 +26,9 @@ STEP_HEADING = "### "
 TEST_ONLY_PREFIX = "test-only | "
 OUT_OF_SCOPE_PREFIX = "out-of-scope | "
 OUT_OF_BOUNDS = "out-of-bounds"
-OUT_OF_BOUNDS_PREFIX = "out-of-bounds | "
+OUT_OF_BOUNDS_PREFIX = f"{OUT_OF_BOUNDS} | "
 IN_STEP = "in-step"
-KNOWN_CLASSES = (*CLASSES, "in-step", "out-of-bounds", "none")
+KNOWN_CLASSES = (*CLASSES, "in-step", OUT_OF_BOUNDS, "none")
 TEST_ONLY_MARK = BULLET + TEST_ONLY_PREFIX
 OUT_OF_SCOPE_MARK = BULLET + OUT_OF_SCOPE_PREFIX
 APPLIED_MARK = "applied | "
@@ -37,7 +37,7 @@ TAKEN_MARK = "taken | "
 SUBJECT_SEP = "\t"
 DASH_SEP = " — "
 FIELD_SEP = " | "
-NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", "out-of-bounds", "testability",
+NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", OUT_OF_BOUNDS, "testability",
                     "transform-rejected", "uncovered")
 
 
