@@ -88,16 +88,24 @@ def rerun_failed(n, head, run_id, files):
     return rerun, written
 
 
-def main(argv):
+def checked_budget(argv):
+    """VERI_CI_FLAKE_RERUNS for a well-formed <argv>, or None after saying on stderr why the call is refused."""
     if len(argv) != 5 or not WHOLE.fullmatch(argv[0]) or not WHOLE.fullmatch(argv[2]) \
             or not re.fullmatch(r"[0-9a-f]{40}", argv[1]):
         print(USAGE, file=sys.stderr)
-        return 2
-    n, head, run_id, alone_cmd, log_file = argv
+        return None
     budget, refusal = rerun_budget()
     if refusal:
         sys.stderr.write("ci-flake: %s\n" % refusal)
+        return None
+    return budget
+
+
+def main(argv):
+    budget = checked_budget(argv)
+    if budget is None:
         return 2
+    n, head, run_id, alone_cmd, log_file = argv
     if no_rerun_left(n, head, budget):
         return 3
     refusal = not_the_ci_head(head)
