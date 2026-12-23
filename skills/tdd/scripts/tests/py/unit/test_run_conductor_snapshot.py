@@ -19,16 +19,16 @@ COMMIT = "1" * 40
 SKILL = {"SKILL.md": "# skill\n", "scripts/status.sh": "echo status\n"}
 
 
-def fake_registered_worktree(monkeypatch, run_conductor):
+def fake_registered_worktree(monkeypatch):
     """git's `rev-parse --show-toplevel` in a run worktree answers that worktree's real path."""
-    faked = run_conductor.git
+    conductor_common = importlib.import_module("veri.conductor_common")
+    faked = conductor_common.git
 
     def git(base, *args, **kwargs):
         if args == ("rev-parse", "--show-toplevel"):
             return subprocess.CompletedProcess(args, 0, os.path.realpath(base) + "\n", "")
         return faked(base, *args, **kwargs)
-    monkeypatch.setattr(run_conductor, "git", git)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_common"), "git", git)
+    monkeypatch.setattr(conductor_common, "git", git)
 
 
 def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKILL, registered=False):
@@ -43,7 +43,7 @@ def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKIL
     fake_snapshot(monkeypatch, calls, 0, 0, files=files)
     run_conductor = importlib.import_module("veri.run_conductor")
     if registered:
-        fake_registered_worktree(monkeypatch, run_conductor)
+        fake_registered_worktree(monkeypatch)
     monkeypatch.setattr(run_conductor, "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
     code = run_conductor.main([issue])
     capfdbinary.readouterr()
@@ -275,14 +275,14 @@ def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid
     monkeypatch.chdir(tmp_path)
     fake_pin(monkeypatch, COMMIT, set())
     run_conductor = importlib.import_module("veri.run_conductor")
-    faked = run_conductor.git
+    conductor_common = importlib.import_module("veri.conductor_common")
+    faked = conductor_common.git
 
     def git_with_no_commit(base, *args, **kwargs):
         if args[:1] == ("rev-parse",) and args[-1] == "HEAD":
             return subprocess.CompletedProcess(args, 128, "", "")
         return faked(base, *args, **kwargs)
-    monkeypatch.setattr(run_conductor, "git", git_with_no_commit)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_common"), "git", git_with_no_commit)
+    monkeypatch.setattr(conductor_common, "git", git_with_no_commit)
     chowned, launches = [], []
     monkeypatch.setenv("VERI_VENV", str(venv))
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")

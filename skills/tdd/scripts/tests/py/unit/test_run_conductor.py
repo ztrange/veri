@@ -219,7 +219,7 @@ def test_cli_a_claim_whose_ps_gives_no_start_time_writes_the_pid_alone_on_one_li
     claimed = []
 
     def read_the_claim(line, **_):
-        claimed.append(pathlib.Path(run_conductor.pid_file_path("4242")).read_bytes())
+        claimed.append(pathlib.Path(importlib.import_module("veri.conductor_common").pid_file_path("4242")).read_bytes())
         return RuntimeError("the run ends here")
 
     fake_processes.answers({"ps -o lstart= -p %d" % os.getpid(): (0, "\n", ""), "": read_the_claim}, exact=False)
@@ -240,7 +240,7 @@ def test_main_ending_by_an_exit_code_or_an_exception_removes_its_own_claim_and_t
     claimed = []
 
     def ending_the_run(line, **_):
-        claimed.append(pathlib.Path(run_conductor.pid_file_path("4242")).is_file())
+        claimed.append(pathlib.Path(importlib.import_module("veri.conductor_common").pid_file_path("4242")).is_file())
         raise RuntimeError("the run broke")
 
     fake_processes.answers({"ps -o lstart= -p %d" % os.getpid(): (0, "Tue Oct 27 13:40:12 2026\n", ""),
