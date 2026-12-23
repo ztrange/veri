@@ -25,6 +25,8 @@ RELEASE_FILES = ("merge-lock.sh", "lib/shim-python.sh", "lib/venv-python.sh", "v
 class MergedPull:
     pull: dict
     pr: str
+    message: str
+    assigned: str
 
 
 def _merge_commit(worktree, pull, pr):
@@ -48,7 +50,7 @@ def _merge_commit(worktree, pull, pr):
     return ""
 
 
-def _tag(failed, worktree, message, merged, assigned):
+def _tag(failed, worktree, merged):
     """Tag the PR's own merge commit, never a re-read origin/main: a concurrent merge may already sit on it."""
     target = _merge_commit(worktree, merged.pull, merged.pr)
     if not target:
@@ -56,11 +58,11 @@ def _tag(failed, worktree, message, merged, assigned):
     common.network_git(worktree, "fetch", "--tags", "origin")
     tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split()
     tags += stack_tag.undrained_tags(common.repo(merged.pr)) + owed_ops.kept_tags(worktree)
-    name = assigned or stack_tag.next_tag(sorted(tags, reverse=True, key=stack_tag.version_key))
+    name = merged.assigned or stack_tag.next_tag(sorted(tags, reverse=True, key=stack_tag.version_key))
     if name is None:
         common.say("no vN.M tag to bump from; no tag cut")
         return False
-    if common.git(worktree, "tag", "-a", name, "-m", message, target).returncode:
+    if common.git(worktree, "tag", "-a", name, "-m", merged.message, target).returncode:
         common.say("git tag failed; tag %s not published" % name)
         return False
     try:
@@ -102,12 +104,12 @@ def _untag(worktree, name, oid):
     return "removed"
 
 
-def _tag_and_record(failed, worktree, branch, message, pull, pr, assigned):
-    """Cut the tag unless <message> is "-", and record the `merged` event of a run branch."""
+def _tag_and_record(failed, worktree, branch, merged):
+    """Cut the tag unless the merge's message is "-", and record the `merged` event of a run branch."""
     name = ""
-    if message != "-":
+    if merged.message != "-":
         try:
-            name = _tag(failed, worktree, message, MergedPull(pull, pr), assigned)
+            name = _tag(failed, worktree, merged)
         except Exception as error:
             common.say("cutting the tag raised %s: %s" % (type(error).__name__, error))
             name = ""
@@ -115,11 +117,11 @@ def _tag_and_record(failed, worktree, branch, message, pull, pr, assigned):
             failed.append("tag")
     issue = re.match(r"tdd/(\d+)-", branch)
     if issue:
-        event.record_merged(worktree, issue.group(1), pr,
-                            event.Release(name or "", message if name else ""))
+        event.record_merged(worktree, issue.group(1), merged.pr,
+                            event.Release(name or "", merged.message if name else ""))
 
 
-def cleanup(pid, pr, pull, worktree, branch, message, assigned):
+def cleanup(pid, merged, worktree, branch):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
     failed = []
     clone = os.path.dirname(
@@ -129,7 +131,7 @@ def cleanup(pid, pr, pull, worktree, branch, message, assigned):
     for name in RELEASE_FILES:
         os.makedirs(os.path.dirname(os.path.join(scripts, name)), exist_ok=True)
         shutil.copy2(os.path.join(common.SCRIPTS, name), os.path.join(scripts, name))
-    _tag_and_record(failed, worktree, branch, message, pull, pr, assigned)
+    _tag_and_record(failed, worktree, branch, merged)
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
