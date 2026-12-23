@@ -78,3 +78,4 @@ taken | Magic Literal: Replace Magic Literal — `"ci-rerun"` is written out in 
 applied | 1c308a2dc9cf0226fbb66684e8f832384c647ff1 | Magic Literal: Replace Magic Literal — `"ci-rerun"` is written out in `wait_ci.since_rerun`, `ci_flake.no_rerun_left` and `ci_flake.rerun_failed`	refactor: name the ci-rerun event once as ci_flake.RERUN_EVENT (#6121)
 taken | Magic Literal: Replace Magic Literal — `"cancelled"` is written out 3 or more times across `wait_ci.sha_state`, `wait_ci.wait` and `ci_decision.decide`
 applied | 2be957abfbe5f7a4634b5a15d7dffd06c27311e0 | Magic Literal: Replace Magic Literal — `"cancelled"` is written out 3 or more times across `wait_ci.sha_state`, `wait_ci.wait` and `ci_decision.decide`	refactor: name the cancelled conclusion once as ci_decision.CANCELLED (#6121)
+taken | Long Function: Extract Function — `ci_decision.decide` is over 30 lines; move the deadline handling into its own function
