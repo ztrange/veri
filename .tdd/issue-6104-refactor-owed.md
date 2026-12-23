@@ -1,0 +1,2 @@
+### a `redundant` finding whose kept case name contains spaces is recorded with that whole name, not cut at the first space by `with_kept` in `skills/tdd/scripts/veri/quality_findings.py` ⟦added⟧ ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"::"` node-id separator as a module constant in `skills/tdd/scripts/veri/quality_findings.py`, where `refusal`, `located`, `resolved`, `completed` and `with_kept` write it out
