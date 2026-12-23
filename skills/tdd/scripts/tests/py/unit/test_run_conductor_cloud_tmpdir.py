@@ -13,6 +13,7 @@ def test_5922_a_root_cloud_launch_chowns_the_tmpdir_it_hands_conduct_to_1000_100
     monkeypatch.setattr(run_conductor.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
     handed = []
     monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": handed.append(env["TMPDIR"]) or 0)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "conduct", lambda text, issue, env, claim=None, title="": handed.append(env["TMPDIR"]) or 0)
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
@@ -27,6 +28,7 @@ def test_5922_a_root_launch_outside_a_cloud_session_leaves_the_tmpdir_ownership_
     chowned = []
     monkeypatch.setattr(run_conductor.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
     monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": 0)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "conduct", lambda text, issue, env, claim=None, title="": 0)
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
@@ -41,6 +43,7 @@ def test_5922_a_cloud_launch_run_as_non_root_leaves_the_tmpdir_ownership_alone(t
     chowned = []
     monkeypatch.setattr(run_conductor.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
     monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": 0)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "conduct", lambda text, issue, env, claim=None, title="": 0)
 
     code = run_conductor.launch(str(tmp_path), "7", None)
 
@@ -57,6 +60,7 @@ def test_5922_the_tmpdir_owner_and_setpriv_reuid_both_follow_the_one_cloud_uid_n
     chowned = []
     monkeypatch.setattr(run_conductor.os, "chown", lambda path, uid, gid: chowned.append((uid, gid)))
     monkeypatch.setattr(run_conductor, "conduct", lambda text, issue, env, claim=None, title="": 0)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "conduct", lambda text, issue, env, claim=None, title="": 0)
 
     run_conductor.launch(str(tmp_path), "7", None)
     argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, run_leaf.LeafCommand("claude"),

@@ -95,6 +95,7 @@ def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
 
     run_conductor.conduct("", "5164", dict(os.environ))
 
@@ -138,6 +139,7 @@ def test_conduct_relays_a_stream_with_a_non_utf8_line_before_the_result_record_i
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
 
     run_conductor.conduct("", "5164", dict(os.environ))
 
@@ -202,6 +204,7 @@ def test_conduct_rewrites_the_metrics_file_beside_the_journal_after_the_conducto
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
 
     run_conductor.conduct("", "5164", dict(os.environ))
 
@@ -6591,6 +6594,7 @@ def test_conduct_puts_the_first_assistant_records_cache_read_and_creation_tokens
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     run_conductor = importlib.import_module("veri.run_conductor")
     monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
 
     run_conductor.conduct("", "5913", dict(os.environ))
 
@@ -6723,6 +6727,7 @@ def test_6132_main_sent_sigterm_after_conduct_restores_the_earlier_handler_and_b
     child.write_text("""\
 import os, pathlib, signal, sys
 sys.path[:0] = [%r, %r]
+import conductor_launch
 from veri import run_conductor
 
 real_install_handlers = run_conductor.install_handlers
@@ -6735,7 +6740,7 @@ def install_handlers(*args):
     return real_install_handlers(*args)
 
 
-run_conductor.install_handlers = install_handlers
+run_conductor.install_handlers = conductor_launch.install_handlers = install_handlers
 run_conductor.run_mirror.state_labels = lambda *_: None
 run_conductor.github.gh_issue_view = lambda issue, field: "title\\n"
 run_conductor.preflight_and_launch = lambda argv, claim=None: run_conductor.launch(%r, argv[0], None, claim=claim)

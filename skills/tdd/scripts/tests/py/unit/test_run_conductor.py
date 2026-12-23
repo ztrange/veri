@@ -354,7 +354,9 @@ def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(tmp_path
     monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
     monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: None)
     monkeypatch.setattr(run_conductor, "launch_and_relay", lambda *args: 0)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch_and_relay", lambda *args: 0)
     monkeypatch.setattr(run_conductor, "record_conductor_usage", lambda *args: None)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "record_conductor_usage", lambda *args: None)
     before = {sig: signal.signal(sig, handler) for sig, handler in marks.items()}
     try:
         assert run_conductor.conduct("", "7", {}) == 0
