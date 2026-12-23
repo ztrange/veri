@@ -364,15 +364,19 @@ def test_4025_every_inner_call_in_the_ordered_list_is_a_script_skill_md_steps_2_
 
 
 def test_4025_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(publish):
-    plan_publish = importlib.import_module("veri.plan_publish")
     code, out, err, fake = publish()
 
-    made = [c[0] for c in fake.calls if c[0] not in ("git", "gh")]
-    made += [os.path.basename(a) for c in fake.calls if c[0] == "detach-leaf.sh" for a in c[1] if a.endswith(".sh")]
+    made = []
+    for name, args, *_ in fake.calls:
+        if name not in ("git", "gh"):
+            made.append(name)
+        if name == "detach-leaf.sh":
+            made += [os.path.basename(a) for a in args if a.endswith(".sh")]
     assert code == 0
-    assert set(made) == set(plan_publish.CALLS)
-    firsts = [made.index(name) for name in plan_publish.CALLS if name not in ("supervise.sh", "run-verdict.sh")]
-    assert firsts == sorted(firsts)
+    assert list(dict.fromkeys(made)) == [
+        "scope-check.sh", "ledger-steps.sh", "push-branch.sh", "stack-branch.sh", "event.sh", "comment.sh",
+        "refresh-spec.sh", "stop-requested.sh", "detach-leaf.sh",
+        "supervise.sh", "run-verdict.sh", "wait-leaf.sh"]
 
 
 def test_4025_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_stderr(publish):
