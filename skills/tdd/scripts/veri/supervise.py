@@ -141,7 +141,10 @@ def mtime_of(path):
 
 
 def descendants(pid):
-    rows = [line.split() for line in captured("ps", "-A", "-o", "pid=,ppid=").stdout.splitlines()]
+    return walk_down(pid, [line.split() for line in captured("ps", "-A", "-o", "pid=,ppid=").stdout.splitlines()])
+
+
+def walk_down(pid, rows):
     children = {}
     for child, parent in rows:
         children.setdefault(int(parent), []).append(int(child))
@@ -223,13 +226,9 @@ def cpu_seconds(field):
 def tree_cpu_seconds(pid):
     done = captured("ps", "-A", "-o", "pid=,ppid=,time=,comm=")
     rows = [fields for fields in (line.split(None, 3) for line in done.stdout.splitlines()) if len(fields) == 4]
-    tree, total = {str(pid)}, 0.0
-    for child, parent, cpu, comm in rows:
-        if parent in tree:
-            tree.add(child)
-            if os.path.basename(comm) != "claude":
-                total += cpu_seconds(cpu)
-    return total if len(tree) > 1 else None
+    found = walk_down(pid, [fields[:2] for fields in rows])
+    spent = {int(child): cpu_seconds(cpu) for child, _, cpu, comm in rows if os.path.basename(comm) != "claude"}
+    return sum(spent.get(child, 0) for child in found) if found else None
 
 
 def log_growth(log, offset):
