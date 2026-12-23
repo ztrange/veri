@@ -12,6 +12,8 @@ import tunables
 
 USAGE = "usage: mutation-parity.sh <pairs-table>"
 COUNT_LINE = re.compile(r"^(\d+) passed, (\d+) failed$")
+OWED = "owed"
+UNPROVEN = "unproven"
 
 
 def venv_python():
@@ -105,14 +107,14 @@ def runner_passes(command, suite):
 def file_level(suite, patch):
     one = detect_test_command.resolved("one test file", None, os.getcwd())
     if one is None or not suite.endswith(".py"):
-        return "owed"
+        return OWED
     command = os.fsdecode(one)
     if not runner_passes(command, suite):
         print(f"already failing unmutated: {suite}", file=sys.stderr)
-        return "unproven"
+        return UNPROVEN
     with applied(patch):
         passes = runner_passes(command, suite)
-    return "owed" if passes else "proven"
+    return OWED if passes else "proven"
 
 
 def check(row):
@@ -120,7 +122,7 @@ def check(row):
     bad = unmutated_failures(suite, old, fate, kept)
     if bad:
         print(f"already failing unmutated: {', '.join(bad)}", file=sys.stderr)
-        return "unproven"
+        return UNPROVEN
     died = None
     with applied(patch):
         try:
@@ -132,13 +134,13 @@ def check(row):
     if died:
         if failed_cases(suite)[2] != 1:
             raise died
-        return "owed"
+        return OWED
     if named(old, failed) and (passed > 0 or total == 1 or fate == "covered"):
         if caught:
             return "proven"
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
-        return "unproven"
-    return "unproven" if fate == "covered" else file_level(suite, patch)
+        return UNPROVEN
+    return UNPROVEN if fate == "covered" else file_level(suite, patch)
 
 
 def main(argv):
