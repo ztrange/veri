@@ -93,18 +93,23 @@ def normalised(value):
 
 def with_kept(fields):
     """A row's stripped fields, with the kept case that opens a redundant finding's why as its own field, its file
-    resolved() and its case completed(); its name is the longest run of words its file defines, else one word."""
+    resolved() and its case completed(); its name is the longest run of words its file defines, else one word.
+    A redundant finding with no other defined case to keep holds no separator in its why."""
     kind, case, why = fields
-    words = why.split(" ")
-    if kind != "redundant" or "::" not in words[0]:
+    if kind != "redundant":
         return fields
+    words = why.split(" ")
 
-    def defined(end):
-        path, *classes, name = resolved(["", " ".join(words[:end]), ""])[1].strip().split("::")
+    def defined(named):
+        path, *classes, name = resolved(["", named, ""])[1].strip().split("::")
         return os.path.isfile(path) and file_defines(path, strip_param_suffix(name), tuple(classes))
 
-    end = next((end for end in range(len(words), 1, -1) if defined(end)), 1)
-    return [kind, case, completed(resolved(["", " ".join(words[:end]), ""]))[1].strip(), " ".join(words[end:])]
+    if "::" in words[0]:
+        end = next((end for end in range(len(words), 1, -1) if defined(" ".join(words[:end]))), 1)
+        kept = completed(resolved(["", " ".join(words[:end]), ""]))[1].strip()
+        if kept != case and defined(kept):
+            return [kind, case, kept, " ".join(words[end:])]
+    return [kind, case, why.replace(SEPARATOR, "/")]
 
 
 def record(issue, report):
