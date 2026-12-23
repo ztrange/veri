@@ -80,7 +80,8 @@ def repair(n, wt):
     except OSError:
         reason = ""
     unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
-    steps = ["fix what verify-branch rejected: %s ⟦branch-repair⟧" % behaviour for behaviour in unpinned] or [
+    steps = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧" % behaviour
+             for behaviour in unpinned] or [
         "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
             flat(reason) or "see .tdd/verify-branch.reason")]
     here = fused_step.StageRun("1", wt, n)
