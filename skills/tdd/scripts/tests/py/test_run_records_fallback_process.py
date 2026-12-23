@@ -1,5 +1,6 @@
 """Cases for where `run_records.after_push` leaves a run record, against a real bare origin."""
 import importlib
+import subprocess
 
 import pytest
 
@@ -20,7 +21,7 @@ def test_6135_with_claude_code_remote_unset_an_origin_accepting_the_veri_ref_get
     origin = tmp_path / "origin.git"
     repo = tmp_path / "run"
     new_repo(repo)
-    git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
+    subprocess.run(["git", "clone", "-q", "--bare", str(repo), str(origin)], cwd=tmp_path, check=True)
     commit_all(repo, "initial", allow_empty=True)
     git(repo, "checkout", "-q", "-b", "tdd/7-x")
     git(repo, "remote", "add", "origin", str(origin))
