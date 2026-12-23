@@ -83,6 +83,19 @@ def _stopping_now():
         return False
 
 
+def _on_code(code, red, alone, stem):
+    """The status to answer a recorded <code> with, or the (exit file, pid file) of the rerun to wait on next."""
+    if red is None and code != "0" and alone:
+        return _ensure_rerun(alone, stem)
+    if red is not None:
+        _pass_on(stem)
+        code = "0" if code == "0" else red
+    if code == "0":
+        return 0
+    print(code)
+    return 1
+
+
 def _wait(exit_file, pid_file, text, alone=None, total=None):
     start = int(time.time())
     poll = tunables.read("VERI_POLL") or "1"
@@ -100,16 +113,11 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
             if code is None:
                 return 2
         if code is not None:
-            if red is None and code != "0" and alone:
-                red, (done_file, running) = code, _ensure_rerun(alone, stem)
-                continue
-            if red is not None:
-                _pass_on(stem)
-                code = "0" if code == "0" else red
-            if code == "0":
-                return 0
-            print(code)
-            return 1
+            answer = _on_code(code, red, alone, stem)
+            if isinstance(answer, int):
+                return answer
+            red, (done_file, running) = code, answer
+            continue
         if _stopping_now():
             return 2
         if total is not None and int(time.time()) - _started(pid_file, start) >= total:
