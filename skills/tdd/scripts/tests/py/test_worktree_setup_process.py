@@ -4,6 +4,9 @@ import subprocess
 
 import pytest
 
+import worktree_setup
+from repo_builder import new_repo
+
 SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "worktree-setup.sh"))
 
 
@@ -118,3 +121,24 @@ def test_5935_edited_setup_line_that_fails_exits_1_and_runs_again_on_the_next_ca
         third.returncode,
         (tmp_path / "setup-marker").read_text(),
     ) == (1, True, 1, "old\nbad\nbad\n")
+
+
+@pytest.mark.process("worktree-setup.sh's setup command creates directories and files in a cloud-root run worktree")
+def test_setup_hands_everything_the_command_created_to_uid_and_gid_1000_in_a_cloud_root_run_issue_6124(
+        tmp_path, monkeypatch, run_cli):
+    new_repo(tmp_path)
+    (tmp_path / "CLAUDE.md").write_text(
+        "# notes\n\nveri: setup: `mkdir -p node_modules/.cache && touch node_modules/top node_modules/.cache/nested`\n")
+    owners = {}
+
+    def record_owner(path, uid, gid, **kwargs):
+        owners[os.path.abspath(path)] = (uid, gid)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+
+    code, _, _ = run_cli(worktree_setup, ["6124"], env={"CLAUDE_CODE_REMOTE": "true"}, cwd=tmp_path)
+
+    created = ["node_modules", "node_modules/top", "node_modules/.cache", "node_modules/.cache/nested"]
+    assert (code, {name: owners.get(str(tmp_path / name)) for name in created}) == (
+        0, {name: (1000, 1000) for name in created})
