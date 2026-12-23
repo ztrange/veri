@@ -19,9 +19,10 @@
 # Once the probe launches, it asks the same binary `claude auth status` and refuses unless the
 # JSON it prints reports "loggedIn": true: a leaf that launches signed out dies at its first turn
 # just as surely as one that cannot launch. It runs with the CLAUDE_CODE_OAUTH_TOKEN a leaf would
-# be given (VERI_OAUTH_TOKEN's value when no CLAUDE_CODE_OAUTH_TOKEN is set), and a cloud session holding none of
-# VERI_OAUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY is told to store a
-# `claude setup-token` token as VERI_OAUTH_TOKEN.
+# be given when none is set (VERI_OAUTH_TOKEN's value, else the token that travels in the owner-only file
+# VERI_OAUTH_TOKEN_FILE names: run-conductor.sh writes and deletes it, this check and run-leaf.sh read it, as does
+# veri's redaction, and a leaf gets neither name). A cloud session with no token from either, and no
+# CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY, is told to store a `claude setup-token` token as VERI_OAUTH_TOKEN.
 #
 # Usage:   leaf-launchable.sh
 # Exit 2, with a diagnostic on stderr, when the probe launch failed or the sign-in check did not
