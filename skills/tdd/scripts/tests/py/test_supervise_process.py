@@ -5743,6 +5743,24 @@ def test_issue_4860_a_signalled_supervise_deletes_the_record_file_with_one_test_
         True, 2, False, [("develop-green-1", str(file))]), err
 
 
+LOCK_WAIT_ONLY_CLOCK = """#!/bin/sh
+touch %(dir)s/ticks
+if [ -f %(dir)s/waiting ] && [ ! -f %(dir)s/done ]; then printf x >>%(dir)s/ticks; fi
+printf '%%d\\n' "$(wc -c <%(dir)s/ticks)"
+"""
+
+
+TICKING_WAIT_STUB = """#!/bin/sh
+: >"$PYTEST_LEG_LOCK_WAIT_MARKER"
+: >%(dir)s/waiting
+while [ "$(wc -c <%(dir)s/ticks)" -lt 20 ]; do sleep 0.05; done
+: >%(dir)s/done
+sleep 1
+rm -f "$PYTEST_LEG_LOCK_WAIT_MARKER"
+exit 0
+"""
+
+
 @pytest.mark.process("a real verdict-rebase supervise.sh around a real inner supervise.sh whose stub holds the leg's lock-wait marker past VERI_TIMEOUT")
 @pytest.mark.timeout(60)
 def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds_the_lock_wait_marker_past_the_hard_timeout(tmp_path):
@@ -5750,11 +5768,15 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds
     work.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     stub = tmp_path / "waiting-verifier"
-    stub.write_text('#!/bin/sh\n: > "$PYTEST_LEG_LOCK_WAIT_MARKER"\nsleep 4\nrm -f "$PYTEST_LEG_LOCK_WAIT_MARKER"\nexit 0\n')
+    stub.write_text(TICKING_WAIT_STUB % {"dir": tmp_path})
     stub.chmod(0o755)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(LOCK_WAIT_ONLY_CLOCK % {"dir": tmp_path})
+    clock.chmod(0o755)
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
-           "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+           "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1",
+           "VERI_AWAKE_CLOCK": str(clock)}
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-rebase", str(SCRIPTS / "supervise.sh"),
                           "verify-rebase", str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40, env=env)
