@@ -174,3 +174,25 @@ def test_wait_total_kills_a_command_that_ignores_term_once_the_grace_passes_and_
 
     assert (result, gone) == (
         (2, "", "detach-command.sh: still running past --total 0 seconds; stopped its process group\n"), True)
+
+
+@pytest.mark.process("a real detached red command and a real alone command held open until the case releases it")
+def test_wait_alone_exits_3_at_its_max_seconds_while_a_rerun_is_still_going_and_the_rerun_goes_on_after_it_returned_6118(
+        tmp_path, run):
+    release, finished = tmp_path / "release", tmp_path / "finished"
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text(f'#!/bin/sh\ni=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n'
+                     f'echo "$1" > "{finished}"\n')
+    alone.chmod(0o755)
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 3")
+    try:
+        code = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
+        finished_at_return = finished.is_file()
+    finally:
+        release.touch()
+    deadline = time.monotonic() + 10
+    while not finished.is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+    assert (code, finished_at_return, finished.is_file()) == (3, False, True)
