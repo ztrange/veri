@@ -17,6 +17,7 @@ from ledger import STEP_RE, added_file, handed_out, has_kind, read_ledger
 NAME = "diff-step"
 USAGE = "usage: diff-step.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
+REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
@@ -121,7 +122,7 @@ def flip(n, wt, step, values):
     all-tier one. The probe's 0 goes on; its 1, or no readable FLIP: line, is a verify-diff REJECT; its 2, or a
     detect-test-command.sh 2, no answer. The FLIP: line is read here, never handed to a verifier (DST12)."""
     leaf = values["leaf"]
-    said = fused.report("flip", wt, ".tdd/%s.out" % leaf, "FLIP")["FLIP"]
+    said = fused.report("flip", wt, REPORT % leaf, "FLIP")["FLIP"]
     parsed = parse_flip(said or "")
     if parsed is None:
         reject(n, wt, step, values, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
@@ -234,7 +235,7 @@ def prove_removal(n, wt, step, values):
     """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
     holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again; False with no call
     when that line is unreadable or its two cases are not the two <step> names first."""
-    said = fused.report("develop", wt, ".tdd/%s.out" % values["leaf"], "REMOVED")["REMOVED"]
+    said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED")["REMOVED"]
     row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
     named = re.findall(r"[^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?", step)[:2]
     if not row or [row[2].strip(), row[3].strip()] != named:
@@ -288,7 +289,7 @@ def fast_tier_clean(n, wt):
 def possible_bug(wt, leaf):
     """The last `POSSIBLE-BUG:` line of <leaf>'s report, or None: a strengthened case the leaf found red, reverted and
     left uncommitted (SG2), so no verdict-diff judges the step."""
-    return fused.report("develop", wt, ".tdd/%s.out" % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
+    return fused.report("develop", wt, REPORT % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
 
 
 def launch_verdict(where, n, wt, settled, step, values):
