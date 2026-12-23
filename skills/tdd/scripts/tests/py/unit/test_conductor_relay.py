@@ -36,3 +36,17 @@ def test_a_working_terminal_leaves_the_stream_read(monkeypatch):
 
     assert written == [b"not json\n"]
     assert collectors.unread == []
+
+
+def test_6127_a_stream_holding_no_listed_variables_value_reaches_the_terminal_byte_for_byte(monkeypatch):
+    relay_mod = importlib.import_module("veri.conductor_relay")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "example-value-123")
+    written = []
+    monkeypatch.setattr(relay_mod.os, "write", lambda fd, data: written.append(data))
+    unlisted_token = b"ghp_" + b"A" * 36
+    lines = [b"caf\xe9 \xff\xfe not UTF-8\n",
+             b'{"type":"user","message":{"content":[{"type":"tool_result","content":"' + unlisted_token + b'"}]}}\n']
+
+    relay_mod.relay(iter(lines), 7, _collectors())
+
+    assert b"".join(written) == b"".join(lines)
