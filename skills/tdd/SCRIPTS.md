@@ -107,7 +107,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   unless the caller already set them.
   Besides the names it sets itself, the leaf's environment holds only allow-listed names
   (`LEAF_ENV_NAMES` in `run_leaf.py`): `PATH`, `HOME`, `TMPDIR`, `PWD`, `USER`, `LOGNAME`, `LANG`,
-  every `LC_*`, every `VERI_*`, `CLAUDE_BIN`, `REVISE_BUDGET`, `VERIFY_LEAF_ARGS`,
+  every `LC_*`, every `VERI_*` but `VERI_OAUTH_TOKEN` and `VERI_OAUTH_TOKEN_FILE` (withheld even
+  when `VERI_LEAF_ENV` names them), `CLAUDE_BIN`, `REVISE_BUDGET`, `VERIFY_LEAF_ARGS`,
   `PYTHONCOERCECLOCALE`, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
   `CLAUDE_CONFIG_DIR`, `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS`,
   `IS_SANDBOX` (passed only when the parent has it, since Claude Code refuses `bypassPermissions` as
