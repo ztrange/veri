@@ -170,6 +170,7 @@ TUNABLES = {
                                 "GH_TOKEN GITHUB_TOKEN ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN VERI_OAUTH_TOKEN"),
     "VERI_LEAF_ENV": Tunable(text, ""),
     "VERI_OAUTH_TOKEN": Tunable(text, ""),
+    "VERI_OAUTH_TOKEN_FILE": Tunable(text, ""),
     "VERI_GIT_NETWORK_TIMEOUT": Tunable(text, "600"),
     "VERI_RUN_RECORDS_INTERVAL": Tunable(text, "60"),
     "VERI_RUN_ALIVE_INTERVAL": Tunable(isdigit_seconds, "300"),

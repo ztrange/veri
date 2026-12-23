@@ -208,6 +208,26 @@ def test_in_a_cloud_session_auth_status_sees_claude_code_oauth_token_set_from_ve
     assert (code, capsys.readouterr().err) == (0, "")
 
 
+def test_6132_with_veri_oauth_token_unset_auth_status_sees_the_token_in_the_file_veri_oauth_token_file_names(
+        capsys, monkeypatch, tmp_path, leaf_launchable, fake_processes):
+    token_file = tmp_path / "oauth-token-6132"
+    token_file.write_text("fake-file-token")
+    token_file.chmod(0o600)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN_FILE", str(token_file))
+    for name in ("VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+
+    def auth_status(line, **kwargs):
+        seen = (kwargs.get("env") or os.environ).get("CLAUDE_CODE_OAUTH_TOKEN")
+        return 0, '{"loggedIn": %s}\n' % ("true" if seen == "fake-file-token" else "false"), ""
+
+    fake_processes.answers({"stub-claude --version": (0, "", ""), "stub-claude auth status": auth_status}, exact=True)
+    code = leaf_launchable.main([])
+    token = leaf_launchable.run_leaf.cloud_oauth_token(os.environ)
+    assert (token, code) == ("fake-file-token", 0), capsys.readouterr().err
+
+
 def test_in_a_cloud_session_with_no_token_and_no_api_key_the_sign_in_refusal_names_veri_oauth_token_and_claude_setup_token(
         capsys, monkeypatch, leaf_launchable, fake_processes):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")

@@ -140,11 +140,16 @@ def leaf_argv(binary, model, extra, excludes=()):
 
 def cloud_oauth_token(environ):
     """The `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: `VERI_OAUTH_TOKEN`'s value,
-    since Claude Code strips `CLAUDE_CODE_OAUTH_TOKEN` from every tool shell but passes `VERI_*` names, when it is
-    non-empty and `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not."""
-    if environ.get("VERI_OAUTH_TOKEN") and not environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
-        return environ["VERI_OAUTH_TOKEN"]
-    return None
+    or when that is unset or empty the content of the file `VERI_OAUTH_TOKEN_FILE` names, since Claude Code strips
+    `CLAUDE_CODE_OAUTH_TOKEN` from every tool shell but passes `VERI_*` names, when `environ` holds no non-empty
+    `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not."""
+    if environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        return None
+    token = environ.get("VERI_OAUTH_TOKEN")
+    if not token and environ.get("VERI_OAUTH_TOKEN_FILE"):
+        with open(environ["VERI_OAUTH_TOKEN_FILE"]) as token_file:
+            token = token_file.read()
+    return token or None
 
 
 def leaf_environment(environ):
