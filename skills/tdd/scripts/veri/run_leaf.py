@@ -270,21 +270,19 @@ def with_readable_ca_bundle(environ, tmpdir, temporaries):
     ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
     os.close(ca_fd)
     temporaries.append(ca_path)
-    try:
-        shutil.copyfile(bundle, ca_path)
-    except OSError as error:
-        complain(bundle, error)
+    if done_or_complained(bundle, shutil.copyfile, bundle, ca_path) is None:
         return None
     os.chmod(ca_path, 0o644)
     return {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
 
 
+def read_bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
 def read_prompt(path):
-    if path == "-":
-        data = sys.stdin.buffer.read()
-    else:
-        with open(path, "rb") as f:
-            data = f.read()
+    data = sys.stdin.buffer.read() if path == "-" else read_bytes(path)
     return os.fsdecode(data.replace(b"\0", b"").rstrip(b"\n"))
 
 
@@ -302,6 +300,15 @@ def effective_timeout():
 def complain(name, error):
     print(f"run-leaf.sh: {name}: {error.strerror}", file=sys.stderr)
     return 2
+
+
+def done_or_complained(name, action, *args):
+    """What `action(*args)` returns; None, after complaining of `name`, when it raises an OSError."""
+    try:
+        return action(*args)
+    except OSError as error:
+        complain(name, error)
+        return None
 
 
 def launch_and_relay(command, env, prompt, stream_fd):
@@ -332,12 +339,8 @@ def launch_and_relay(command, env, prompt, stream_fd):
 
 def prompt_from(path):
     """The prompt `path` holds; None, after complaining, when it cannot be read or is empty."""
-    try:
-        prompt = read_prompt(path)
-    except OSError as error:
-        complain(path, error)
-        return None
-    if not prompt:
+    prompt = done_or_complained(path, read_prompt, path)
+    if prompt == "":
         print(f"run-leaf.sh: {path}: the prompt is empty", file=sys.stderr)
         return None
     return prompt
@@ -348,12 +351,12 @@ def prepared_environment(git_path, tree, tmpdir, temporaries):
     after complaining, when they cannot be."""
     gitconfig = os.path.join(os.environ["HOME"], ".gitconfig")
     environ = tunables.environment()
-    try:
+
+    def prepare():
         write_private_git_config(gitconfig, git_path, tree)
         return with_readable_ca_bundle(environ, tmpdir, temporaries)
-    except OSError as error:
-        complain(git_path, error)
-        return None
+
+    return done_or_complained(git_path, prepare)
 
 
 def decided_launch(environ, extra, git_path, tree):
@@ -397,12 +400,8 @@ def relayed_stream(launch, prompt, stream_fd, stream_path):
     None, after complaining, when it cannot be read."""
     status = launch_and_relay(*launch, prompt, stream_fd)
     os.write(1, b"\n")
-    try:
-        with open(stream_path, "rb") as f:
-            return status, f.read()
-    except OSError as error:
-        complain(stream_path, error)
-        return None
+    stream = done_or_complained(stream_path, read_bytes, stream_path)
+    return None if stream is None else (status, stream)
 
 
 def report_result(status, stream):
