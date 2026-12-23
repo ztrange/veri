@@ -1159,6 +1159,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `step-close.sh`: a step's close-out after a passing verify-refactor, in one call.
 - `seam-settle.sh`: after a stage done by hand, the record its script would have written.
 - `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam.
+- `step_answers`: what `run-step.sh` answers a REJECT or a Green route with, and the seam record and stage call its series loop shares with that.
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
@@ -1223,6 +1224,15 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## seam_contract
 - `CONTRACTS`: per record-writing stage (`red-half`, `green-half`, `refactor-half`), the keys of its record the next stage reads that no committed fact holds (PRD 038.1 SC5). `READS`: per reading stage (`green-half`, `revise`, `reroute`, `refactor-half`, `step-close`), the stages whose records it reads, in order (`refactor-half`: `green-half`, then `red-half` for a Green `green-half.sh` did not finish).
 - `table()`: the contracts as `script-help.sh seam-settle.sh` prints them.
+
+## reroute
+- `NAME`: the owner of `reroute.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
+- `answered(wt, n)`: a verify-green REJECT a reroute answered: `.tdd/verdict-green.exit` and green-half's rejected record removed.
+- `pending(wt, n, step)`: the reroute's wait record when it names `step`, else `None`, a record another step left removed.
+
+## revise
+- `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
+- `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
 
 ## pr_finish
 - `close(wt, n, url)`: the run's record closed for PR `url` before it is readied: the `⟦full-suite⟧` ticks (under `ci`, or under `local` after a green last full run), the `metrics-cut` mark (never `done`, which `pr-finish.sh` writes once CI's first wait is green), the metrics commit, the tree check and the push; `metrics.sh`'s exit code. `LEDGER`, `METRICS`: the ledger and metrics paths, `%s` for the issue.
