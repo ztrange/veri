@@ -4189,8 +4189,7 @@ def test_main_5471_prints_red_for_a_nested_describe_separator_then_double_quoted
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
-    case = "store.test.ts::reads every item"
-    assert (code, stdout) in [(0, "red %s\n" % case), (0, "red %s\n" % shlex.quote(case))]
+    assert (code, stdout) == (0, "red 'store.test.ts::reads every item'\n")
 
 
 def test_main_5631_prints_red_for_a_nested_describe_greater_than_separated_title_line(
