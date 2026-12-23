@@ -61,7 +61,7 @@ def check_touched(argv, paths):
 
 def main(argv):
     base = argv[0] if argv else ""
-    if not base:
+    if not base or argv[-1] == "--candidate":
         return entry.refuse(usage=USAGE)
     check = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
                            stdout=subprocess.DEVNULL)
