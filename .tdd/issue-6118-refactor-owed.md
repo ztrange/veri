@@ -34,3 +34,4 @@ applied | a3fc9703e99e0b333d6f717de232a60dbd342564 | Long Parameter List: Introd
 taken | Long Function: Extract Function — `_wait` in `detach_command.py` is 42 lines; extract the still-running checks (stop, `--total`, run-alive, max-seconds) from its poll loop
 applied | 328ad494e4ea2a852a0978e668dd5f5cd12cb7a7 | Long Function: Extract Function — `_wait` in `detach_command.py` is 42 lines; extract the still-running checks (stop, `--total`, run-alive, max-seconds) from its poll loop	refactor: extract _still_running from _wait's poll loop (#6118)
 taken | Long Parameter List: Introduce Parameter Object — `_wait` takes 5 parameters (`exit_file, pid_file, text, alone, total`)
+applied | fab7790a56eaab8552f144b7c00c3586b5b1ace7 | Long Parameter List: Introduce Parameter Object — `_wait` takes 5 parameters (`exit_file, pid_file, text, alone, total`)	chore: record the structural pass's taken candidate (#6118)
