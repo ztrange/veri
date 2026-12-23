@@ -48,11 +48,14 @@ VARIABLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 SET_NAMES = frozenset(("GIT_CONFIG_GLOBAL", "PYTHONDONTWRITEBYTECODE", "FORCE_PROMPT_CACHING_5M",
                        "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "SHELL", "CLAUDE_CODE_SHELL",
                        "BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"))
+WITHHELD_NAMES = frozenset(("VERI_OAUTH_TOKEN", "VERI_OAUTH_TOKEN_FILE"))
 
 
 def leaf_passes(name, added=()):
     """Whether the allow-list, the names `added` (VERI_LEAF_ENV's) or launch_spec's own names let `name` into a
-    leaf's environment."""
+    leaf's environment; never a name in WITHHELD_NAMES."""
+    if name in WITHHELD_NAMES:
+        return False
     return name in LEAF_ENV_NAMES or name in SET_NAMES or name in added or name.startswith(LEAF_ENV_PREFIXES)
 
 

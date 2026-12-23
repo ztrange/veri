@@ -715,3 +715,9 @@ def test_6132_a_token_file_holding_another_value_changes_no_answer(run_leaf, tmp
     token_file = tmp_path / "oauth-token-6132"
     token_file.write_text("file-token")
     assert run_leaf.cloud_oauth_token({**environ, "VERI_OAUTH_TOKEN_FILE": str(token_file)}) == expected
+
+
+def test_6132_a_leaf_holds_neither_veri_oauth_token_name_even_when_veri_leaf_env_names_them(run_leaf):
+    _, env = spec(run_leaf, {"PATH": "/p", "VERI_OAUTH_TOKEN": "tok", "VERI_OAUTH_TOKEN_FILE": "/t/oauth-token-6132",
+                             "VERI_LEAF_ENV": "VERI_OAUTH_TOKEN VERI_OAUTH_TOKEN_FILE"})
+    assert sorted({"VERI_OAUTH_TOKEN", "VERI_OAUTH_TOKEN_FILE"} & set(env)) == []
