@@ -157,7 +157,7 @@ def _listed_values():
     """The values, 8 characters or more, of the variables VERI_REDACT_VARS names (`listed_names`) and of the token
     `VERI_OAUTH_TOKEN_FILE` holds, each also as a JSON string escapes it, non-ASCII characters as `\\u` escapes or
     raw."""
-    values = [tunables.read(name) for name in listed_names()] + [oauth_token_in_file(os.environ)]
+    values = [tunables.read(name) for name in listed_names()] + [oauth_token_in_file(tunables.environment())]
     values = [value for value in values if len(value) >= 8]
     escaped = [json.dumps(value, ensure_ascii=ascii_only)[1:-1] for value in values for ascii_only in (True, False)]
     return values + [form for form in escaped]

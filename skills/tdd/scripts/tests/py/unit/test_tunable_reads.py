@@ -221,3 +221,7 @@ def test_restart_conductor_takes_its_veri_values_from_the_one_reader_3402():
 
 def test_role_state_takes_its_veri_values_from_the_one_reader_3241():
     assert direct_reads(VERI / "role_state.py") == []
+
+
+def test_redaction_takes_its_veri_values_from_the_one_reader_6132():
+    assert direct_reads(VERI / "redaction.py") == []
