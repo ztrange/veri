@@ -903,6 +903,11 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `blockers(body, repo)`: the issue numbers under `## Blocked by`, as `#<n>` or `repo`'s issue URL.
 - `add(body, new)`: `body` with `- #<new>` listed under that heading.
 
+## issue_thread
+- `run_worktree(issue)`: the run's directory.
+- `closed(issue)`: whether the run has a standing end mark; `verdict_posted(issue)`: whether a trusted Done or Parked comment was posted since the last resume, `None` when GitHub gave no answer.
+- `last_resume(issue)`: the `ts` of the run's latest `resume` event; `posted_at(comment)`: a comment's creation time.
+
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer(answer, detail="")`.
 - `gh_issue_view(number, field)`, `gh_issue_list(*args)`, `gh_rest_list(path, empty)`, `gh_json(fixture, path, *args)`, `gh_json_page(...)`: reads; return text, or parsed pages for the `*_list`/`_json` forms. A `gh_json_page(...)` call with no gh arguments is a REST read of `path` (`gh api <path>`) under every driver.
@@ -1130,6 +1135,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` 
 
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
+- `conductor_common`: the helpers `run-conductor.sh`'s stages share: `pid_file_path`, `record_path`, `released_path`, `is_registered_worktree`, `git` and `git_argv`.
 - `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `run_conductor` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
 - `comment.sh`: post the run's Done or Bail comment on the issue.
 - `deny-ask-user.sh`: the `PreToolUse` hook that denies `AskUserQuestion`, naming P21.
