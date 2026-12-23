@@ -28,6 +28,7 @@ def fake_registered_worktree(monkeypatch, run_conductor):
             return subprocess.CompletedProcess(args, 0, os.path.realpath(base) + "\n", "")
         return faked(base, *args, **kwargs)
     monkeypatch.setattr(run_conductor, "git", git)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_common"), "git", git)
 
 
 def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKILL, registered=False):
@@ -281,6 +282,7 @@ def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid
             return subprocess.CompletedProcess(args, 128, "", "")
         return faked(base, *args, **kwargs)
     monkeypatch.setattr(run_conductor, "git", git_with_no_commit)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_common"), "git", git_with_no_commit)
     chowned, launches = [], []
     monkeypatch.setenv("VERI_VENV", str(venv))
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
