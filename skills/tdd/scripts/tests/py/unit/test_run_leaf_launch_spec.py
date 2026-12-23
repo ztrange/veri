@@ -701,3 +701,8 @@ def test_6038_a_launch_spec_parameter_object_cannot_be_changed_after_it_is_made(
     made = getattr(run_leaf, name)(*fields)
     with pytest.raises(dataclasses.FrozenInstanceError):
         setattr(made, dataclasses.fields(made)[0].name, "other")
+
+
+@pytest.mark.parametrize("name", ["missing", "."], ids=["a missing file", "a directory"])
+def test_6132_a_token_file_that_cannot_be_read_reads_as_no_token(run_leaf, tmp_path, name):
+    assert run_leaf.cloud_oauth_token({"VERI_OAUTH_TOKEN_FILE": str(tmp_path / name)}) is None
