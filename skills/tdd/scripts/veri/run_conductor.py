@@ -120,10 +120,6 @@ def main(argv):
         return preflight_and_launch(argv, claim)
 
 
-def pid_file_path(issue):
-    return run_dir.run_file(run_worktree(issue), "conductor.pid")
-
-
 def preflight_and_launch(argv, claim=None):
     if disk_refusal():
         return 2
@@ -633,24 +629,6 @@ def record_conductor_usage(issue, records, first_turn):
             event.mark_at(place, "usage", pairs)
 
 
-def record_path(issue):
-    return run_dir.issue_file(event.toplevel(), issue, "-skill-commit")
-
-
-def released_path(issue):
-    return run_dir.issue_file(event.toplevel(), issue, "-released")
-
-
-def is_registered_worktree(issue):
-    run_wt = run_worktree(issue)
-    env = dict(os.environ)
-    if pinned_scripts.cloud_root():
-        pinned_scripts.trust(env, [run_wt])
-    top = git(run_wt, "rev-parse", "--show-toplevel",
-              env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    return top.returncode == 0 and top.stdout.rstrip("\n") == os.path.realpath(run_wt)
-
-
 def past_preflight(issue):
     if conductor_common.is_registered_worktree(issue):
         return True
@@ -674,14 +652,6 @@ def extract(base, commit, snapshot):
 def verifies(base, ref):
     return conductor_common.git(base, "rev-parse", "-q", "--verify", ref,
                                 stdout=subprocess.DEVNULL).returncode == 0
-
-
-def git(base, *args, **kwargs):
-    return subprocess.run(git_argv(base, *args), **kwargs)
-
-
-def git_argv(base, *args):
-    return ["git", "-C", base] + list(args)
 
 
 def refuse_unpinned(base, why):
