@@ -65,3 +65,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 taken | Magic Literal: Replace Magic Literal — exit code `2` is written out in 3 or more places in `ci_decision.py`
 applied | 05e4244d100ca469d801d2594f0606c1e1a3875e | Magic Literal: Replace Magic Literal — exit code `2` is written out in 3 or more places in `ci_decision.py`	refactor: Replace Magic Literal: NO_ANSWER for exit code 2 in ci_decision (#6121)
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
+not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
