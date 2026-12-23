@@ -173,7 +173,7 @@ def test_4120_test_quality_fixes_not_a_whole_number_makes_run_conductor_exit_2_n
 
     assert ((entry.refusal, unset, tunables.parses("VERI_TEST_QUALITY_FIXES", "0")),
             (code, out, len(err.splitlines()), "VERI_TEST_QUALITY_FIXES" in err, "'%s'" % value in err,
-             tuple(calls))) == (("a whole number", (int(entry.default), None), True), (2, "", 1, True, True, ()))
+             tuple(calls))) == (("a whole number", (3, None), True), (2, "", 1, True, True, ()))
 
 
 @pytest.mark.parametrize("value", ["0", "abc", "1.5", "-3"])
