@@ -43,10 +43,18 @@ def unheld(run_rows, own_title):
     if not any(mine):
         return run_rows
     listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
-                                             "--limit", "1000", "--json", "title,body"))
+                                             "--limit", "1000", "--json", "number,title,body"))
     others = [other for other in listed if other.get("title") != own_title]
-    held = set().union(*(claims(line) for other in others for line in other["body"].split("\n")))
-    return [row for row, claimed in zip(run_rows, mine, strict=True) if not claimed or not claimed <= held]
+    held = {claim: other.get("number") for other in others for line in other["body"].split("\n")
+            for claim in claims(line)}
+    kept = []
+    for row, claimed in zip(run_rows, mine, strict=True):
+        if claimed and claimed <= held.keys():
+            holders = ", ".join("#%s" % number for number in {held[claim] for claim in claimed})
+            sys.stderr.write("refactor-candidates: left out, held by %s: %s\n" % (holders, row))
+        else:
+            kept.append(row)
+    return kept
 
 
 def grouped(run_rows):

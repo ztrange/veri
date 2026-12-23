@@ -506,3 +506,29 @@ def test_a_row_naming_no_one_file_or_no_smell_is_filed_even_when_another_issue_h
     code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
+
+
+def test_each_row_left_out_is_named_on_stderr_with_the_number_of_the_issue_holding_it_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    import re
+    held = [{"number": 731, "title": "Refactor candidates left by #7", "url": "https://x/issues/731",
+             "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"},
+            {"number": 852, "title": "Refactor candidates left by #8", "url": "https://x/issues/852",
+             "body": "## src\n- budget-spent | Long Function: shorten parse() in src/parse.py\n"}]
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    left_out = {"- out-of-bounds | Large Module: split cmd/main.go": "731",
+                "- out-of-bounds | Long Function: split parse() in src/parse.py": "852"}
+    owed = tmp_path / "owed.md"
+    owed.write_text("".join(row + "\n" for row in left_out)
+                    + "- out-of-bounds | Large Module: split src/parse.py\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    named = {row: [number for line in err.split("\n") if row in line
+                   for number in re.findall(r"\b(?:731|852)\b", line)] for row in left_out}
+    assert (code, named) == (0, {row: [number] for row, number in left_out.items()})
