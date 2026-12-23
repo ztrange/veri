@@ -34,13 +34,6 @@ class Branch:
     base: str
 
 
-@dataclass(frozen=True)
-class LintRun:
-    wt: str
-    n: str
-    section: str
-
-
 def main(argv):
     return fused.entry(argv, NAME + ".sh", run)
 
@@ -53,7 +46,7 @@ def run(n):
     base = branch_base(wt)
     branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
-    lint(wt, n)
+    lint(branch)
     quality(branch)
     coupling(branch, owed)
     url = answered("refactor-candidates", fused.script("refactor-candidates.sh"), n, owed, ok=(0, 3), cwd=wt)
@@ -114,75 +107,78 @@ def said(wt, name, absent=None):
         return absent
 
 
-def lint(wt, n):
+def lint(branch):
     """The lint run: the repo's declared lint command started detached, waited on within VERI_LINT_TIMEOUT, its
     `lint` event and its `### Lint` section. No `veri: lint:` line runs nothing; a command that cannot be read, or
     that records no exit code, writes its sentence and goes on, unless a stop is `now`."""
-    lint_run = LintRun(wt, n, ".tdd/issue-%s-lint.md" % n)
-    command = started_lint(lint_run)
+    command = started_lint(branch)
     if command is None:
         return
     bound = tunables.get("VERI_LINT_TIMEOUT", unless_empty=True)
     waited = (DETACH, "wait", LINT, "--total", bound)
     files = {"out": "/dev/null", "err": ".tdd/lint.wait.err"}
-    waited_code = fused.call(*waited, cwd=wt, **files)[0]
+    waited_code = fused.call(*waited, cwd=branch.wt, **files)[0]
     if waited_code == 3:
         raise fused.Waiting(LINT)
-    os.remove(fused.wait_record(wt, n, NAME))
+    os.remove(fused.wait_record(branch.wt, branch.n, NAME))
     if waited_code not in (0, 1):
-        unrecorded(lint_run, command, bound)
+        unrecorded(branch, command, bound)
         return
-    if lint_written(lint_run, command) != "0":
+    if lint_written(branch, command) != "0":
         raise fused.Stop(LINT, fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
 
 
-def lint_written(lint_run, command):
+def write_lint_section(branch, text):
+    write(branch.wt, ".tdd/issue-%s-lint.md" % branch.n, text)
+
+
+def lint_written(branch, command):
     """The recorded exit code, after its `lint` event and its `### Lint` section are written."""
-    code = said(lint_run.wt, ".tdd/lint.exit").strip()
-    answered(LINT, fused.script("event.sh"), LINT, "exit=" + code, cwd=lint_run.wt,
-             env=tunables.with_values(VERI_ISSUE=lint_run.n, VERI_ACTOR="conductor"))
+    code = said(branch.wt, ".tdd/lint.exit").strip()
+    answered(LINT, fused.script("event.sh"), LINT, "exit=" + code, cwd=branch.wt,
+             env=tunables.with_values(VERI_ISSUE=branch.n, VERI_ACTOR="conductor"))
     if code == "0":
-        write(lint_run.wt, lint_run.section, "### Lint\n\n`%s` passed.\n" % command)
+        write_lint_section(branch, "### Lint\n\n`%s` passed.\n" % command)
         return code
-    tail = "".join(line[:300] + "\n" for line in said(lint_run.wt, ".tdd/lint.out").splitlines()[-20:])
-    write(lint_run.wt, lint_run.section,
-          "### Lint\n\n`%s` exited %s. The last 20 lines of its output:\n\n~~~text\n%s~~~\n"
-          % (command, code, tail))
+    tail = "".join(line[:300] + "\n" for line in said(branch.wt, ".tdd/lint.out").splitlines()[-20:])
+    write_lint_section(branch,
+                       "### Lint\n\n`%s` exited %s. The last 20 lines of its output:\n\n~~~text\n%s~~~\n"
+                       % (command, code, tail))
     return code
 
 
-def started_lint(lint_run):
+def started_lint(branch):
     """The lint command to wait on: the wait record's, else the declared one, started detached; None when none is
     declared or it cannot be read, the latter written to its section."""
-    resumed = fused.load_wait(lint_run.wt, lint_run.n, NAME)
+    resumed = fused.load_wait(branch.wt, branch.n, NAME)
     if resumed is not None:
         return resumed[1][LINT]
-    write(lint_run.wt, lint_run.section, "")
-    found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", LINT, cwd=lint_run.wt)
+    write_lint_section(branch, "")
+    found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", LINT, cwd=branch.wt)
     command = command.strip()
     if found == 3:
         return None
     if found != 0:
-        write(lint_run.wt, lint_run.section,
-              "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint "
-              "exited %d.\n" % found)
+        write_lint_section(branch,
+                           "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint "
+                           "exited %d.\n" % found)
         return None
-    answered(LINT, DETACH, "start", LINT, "sh", "-c", command, cwd=lint_run.wt)
-    fused.save_wait(lint_run.wt, lint_run.n, NAME, LINT, {LINT: command})
+    answered(LINT, DETACH, "start", LINT, "sh", "-c", command, cwd=branch.wt)
+    fused.save_wait(branch.wt, branch.n, NAME, LINT, {LINT: command})
     return command
 
 
-def unrecorded(lint_run, command, bound):
+def unrecorded(branch, command, bound):
     """A lint wait with no exit code recorded: a stop of `now` stops it at lint; else the section says the command was
     stopped past VERI_LINT_TIMEOUT or could not be run, and no event is written."""
-    mode = answered(LINT, fused.script("stop-requested.sh"), ok=(0, 3), cwd=lint_run.wt)
+    mode = answered(LINT, fused.script("stop-requested.sh"), ok=(0, 3), cwd=branch.wt)
     if mode.strip() == "now":
         raise fused.Stop(LINT, "stop-requested.sh exit 0 now", 1)
-    if "still running past --total" in said(lint_run.wt, ".tdd/lint.wait.err", ""):
+    if "still running past --total" in said(branch.wt, ".tdd/lint.wait.err", ""):
         why = "did not finish within VERI_LINT_TIMEOUT (%s seconds) and was stopped" % bound
     else:
         why = "could not be run: no exit code was recorded"
-    write(lint_run.wt, lint_run.section, "### Lint\n\n`%s` %s.\n" % (command, why))
+    write_lint_section(branch, "### Lint\n\n`%s` %s.\n" % (command, why))
 
 
 def found(wt, where, out, *args):
