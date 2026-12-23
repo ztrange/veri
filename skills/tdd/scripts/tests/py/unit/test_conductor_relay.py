@@ -86,3 +86,19 @@ def test_6127_a_listed_variables_value_reaches_the_terminal_redacted(monkeypatch
     relay_mod.relay(iter([line]), 7, _collectors())
 
     assert b"".join(written) == b"\xff one=[redacted] two=[redacted] end\n"
+
+
+def test_6127_a_listed_value_inside_a_longer_listed_value_leaves_none_of_the_longer_one_on_the_terminal(monkeypatch):
+    relay_mod = importlib.import_module("veri.conductor_relay")
+    values = {"FAKE_SHORT": "inner-value", "FAKE_LONG": "head-inner-value-tail"}
+    for name, value in values.items():
+        monkeypatch.setenv(name, value)
+    written = []
+    monkeypatch.setattr(relay_mod.os, "write", lambda fd, data: written.append(data))
+    line = b"one=%s end\n" % values["FAKE_LONG"].encode()
+
+    for order in ("FAKE_SHORT FAKE_LONG", "FAKE_LONG FAKE_SHORT"):
+        monkeypatch.setenv("VERI_REDACT_VARS", order)
+        relay_mod.relay(iter([line]), 7, _collectors())
+
+    assert written == [b"one=[redacted] end\n"] * 2
