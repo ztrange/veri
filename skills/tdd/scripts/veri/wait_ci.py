@@ -400,6 +400,41 @@ def reready_stalled(observation, decision, now, options):
     return loop, False
 
 
+def retry_unread(observation, unread, options, backoff):
+    """Waits out the <unread>th unanswered read in a row, under the head's deadline; returns the exit code ending the
+    wait when the reads and the deadline are spent, else None."""
+    head = observation.head
+    key = options.want or head
+    if key and not observation.draft and not ci_marks.exists(RUN, "deadline", key):
+        ci_marks.record(RUN, "deadline", key, epoch() + options.total)
+    if unread >= UNREAD_LIMIT and not before_deadline(key):
+        return unreadable(head or options.pr)
+    subprocess.run(["sleep", retry_sleep(options.poll, unread, backoff)])
+    return None
+
+
+def decide_and_apply(repo, observation, loop, options):
+    """Decides on <observation>, reading what the decision needs, and applies its mark effects; returns the decision
+    and the time read for it, None when it needed none."""
+    head = observation.head
+    marks = ci_marks.load(RUN, options.want or head, head)
+    now = None
+    while True:
+        decision = decide(observation, marks, now, loop, options)
+        if not isinstance(decision.outcome, Need):
+            break
+        if decision.outcome.what == "workflow":
+            observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
+        else:
+            now = epoch()
+    for effect in decision.effects:
+        if isinstance(effect, Record):
+            ci_marks.record(RUN, effect.kind, effect.key, effect.value)
+        else:
+            ci_marks.remove(RUN, effect.kind, effect.key)
+    return decision, now
+
+
 def wait(pr, want, slice_arg, total):
     try:
         stated = declared()
@@ -448,12 +483,9 @@ def wait(pr, want, slice_arg, total):
         head = observation.head
         if observation.state is None:
             unread += 1
-            key = want or head
-            if key and not observation.draft and not ci_marks.exists(RUN, "deadline", key):
-                ci_marks.record(RUN, "deadline", key, epoch() + options.total)
-            if unread >= UNREAD_LIMIT and not before_deadline(want or head):
-                return unreadable(head or pr)
-            subprocess.run(["sleep", retry_sleep(poll, unread, backoff)])
+            code = retry_unread(observation, unread, options, backoff)
+            if code is not None:
+                return code
             continue
         unread = 0
         if observation.state == "cancelled":
@@ -463,21 +495,7 @@ def wait(pr, want, slice_arg, total):
                 return 2
             if rerun_cancelled(head, observation.cancelled, budget):
                 continue
-        marks = ci_marks.load(RUN, want or head, head)
-        now = None
-        while True:
-            decision = decide(observation, marks, now, loop, options)
-            if not isinstance(decision.outcome, Need):
-                break
-            if decision.outcome.what == "workflow":
-                observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
-            else:
-                now = epoch()
-        for effect in decision.effects:
-            if isinstance(effect, Record):
-                ci_marks.record(RUN, effect.kind, effect.key, effect.value)
-            else:
-                ci_marks.remove(RUN, effect.kind, effect.key)
+        decision, now = decide_and_apply(repo, observation, loop, options)
         loop, restart = reready_stalled(observation, decision, now, options)
         if restart:
             continue
