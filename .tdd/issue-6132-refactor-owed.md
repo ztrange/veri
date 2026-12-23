@@ -20,3 +20,7 @@ not-done | out-of-bounds | skills/tdd/scripts/veri/run_leaf.py | Large Module: E
 - Long Parameter List: Introduce Parameter Object — `run_conductor.launch_and_relay` and `run_conductor.conduct` each take more than 4 parameters
 - Magic Literal: Replace Magic Literal — `"VERI_OAUTH_TOKEN_FILE"` is written out in `run_conductor.py`, `run_leaf.py`, `redaction.py` and `tunables.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_run_conductor.py` is over 400 lines
+### A token file left by a killed run, one whose mode is looser than 0600 included, holds the new `VERI_OAUTH_TOKEN` value alone at mode 0600 when the issue's next run starts `claude` (one small parametrized case in `skills/tdd/scripts/tests/py/unit/test_run_conductor.py`) ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_run_conductor.py`, the fake `claude` child, the `fake_processes.answers` call and the `conduct` call are repeated across `token_the_claude_process_started_with` and the three `test_6132_*` cases; extract one helper that takes the environment and what the child observes
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_run_conductor.py` is 523 lines, over the 400-line threshold; move the token cases into their own test file
+not-done | out-of-bounds | skills/tdd/scripts/veri/run_conductor.py | Large Module: Move Function — `run_conductor.py` is 634 lines; move `write_token_file` and the other environment-preparation functions into their own module
