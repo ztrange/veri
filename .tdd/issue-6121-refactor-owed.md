@@ -89,3 +89,4 @@ not-done | budget-spent | Long Function: Extract Function — move `wait`'s canc
 not-done | budget-spent | Long Function: Extract Function — split `sha_state` into reading the checks and statuses, and classifying them
 not-done | budget-spent | Large Module: Move Function — `wait_ci.py` is 492 lines; move the CI bound lookup (`ci_bound`, `pull_request_workflow_name`, `fall_back`) into its own module
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion once in `skills/tdd/scripts/veri/wait_ci.py`; `sha_state` and `wait` write it out repeatedly
+not-done | budget-spent | Long Function: Extract Function — split `wait_ci.sha_state` into reading the checks and statuses, and classifying them
