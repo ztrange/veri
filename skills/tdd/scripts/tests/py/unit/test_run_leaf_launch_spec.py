@@ -374,6 +374,16 @@ def test_6110_a_root_cloud_leaf_with_veri_venv_unset_gets_the_session_homes_defa
         venv, [run_leaf.GUARD, venv + "/bin"] + session_path)
 
 
+def test_6110_a_root_cloud_leaf_with_veri_venv_set_keeps_it_and_gets_its_bin_right_after_the_guard(run_leaf):
+    session_path = ["/usr/local/bin", "/usr/bin", "/bin"]
+    _, env = run_leaf.launch_spec({"PATH": os.pathsep.join(session_path), "HOME": "/session-home",
+                                   "CLAUDE_CODE_REMOTE": "true", "VERI_VENV": "/opt/veri-venv"},
+                                  run_leaf.LeafCommand("claude"),
+                                  run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+    assert (env.get("VERI_VENV"), env["PATH"].split(os.pathsep)) == (
+        "/opt/veri-venv", [run_leaf.GUARD, "/opt/veri-venv/bin"] + session_path)
+
+
 def test_5866_a_root_cloud_launch_hands_the_token_to_the_dropped_claude_through_its_env_alone(
         run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
     prompt = tmp_path / "leaf.prompt"
