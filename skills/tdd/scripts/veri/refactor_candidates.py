@@ -31,7 +31,7 @@ def module_of(row):
 
 
 def unheld(run_rows, own_title):
-    """`run_rows` less each row whose smells and tracked files other open refactor-owed issues already name."""
+    """`run_rows` less each row other open refactor-owed issues name by smell and file, and those issues' numbers."""
     smells = [smell for smell, _ in tidy_first.catalogue()]
 
     def claims(line):
@@ -41,20 +41,22 @@ def unheld(run_rows, own_title):
 
     mine = [claims(row) for row in run_rows]
     if not any(mine):
-        return run_rows
+        return run_rows, []
     listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
                                              "--limit", "1000", "--json", "number,title,body"))
     others = [other for other in listed if other.get("title") != own_title]
     held = {claim: other.get("number") for other in others for line in other["body"].split("\n")
             for claim in claims(line)}
-    kept = []
+    kept, holding = [], set()
     for row, claimed in zip(run_rows, mine, strict=True):
         if claimed and claimed <= held.keys():
-            holders = ", ".join("#%s" % number for number in {held[claim] for claim in claimed})
+            numbers = {held[claim] for claim in claimed}
+            holding |= numbers
+            holders = ", ".join("#%s" % number for number in numbers)
             sys.stderr.write("refactor-candidates: left out, held by %s: %s\n" % (holders, row))
         else:
             kept.append(row)
-    return kept
+    return kept, holding
 
 
 def grouped(run_rows):
@@ -64,8 +66,8 @@ def grouped(run_rows):
     return "\n\n".join("## %s\n%s" % (name, "\n".join(group)) for name, group in modules.items())
 
 
-def replace_or_create(title, body):
-    """The url of the issue titled `title`, its body replaced or, when none is open, created; None with no body."""
+def replace_or_create(title, body, emptied):
+    """The url of issue `title`, its body replaced (`emptied` with no body) or, if none is open, created, else None."""
     found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
                                             "--json", "number,title,url"))
     existing = [row for row in found if row["title"] == title]
@@ -74,7 +76,7 @@ def replace_or_create(title, body):
         with tempfile.TemporaryDirectory() as scratch:
             body_file = os.path.join(scratch, "body.md")
             with open(body_file, "w") as handle:
-                handle.write(body)
+                handle.write(body if body.strip() else emptied)
             github.gh_issue_edit(number, body_file)
         url = existing[0].get("url") or "/issues/" + number
     elif not body.strip():
@@ -101,8 +103,10 @@ def main(argv):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
     title = "Refactor candidates left by #" + issue
-    body = run_records.redact_local(grouped(unheld(list(rows(owed)), title)), os.getcwd()) + "\n"
-    url = replace_or_create(title, body)
+    kept, holders = unheld(list(rows(owed)), title)
+    body = run_records.redact_local(grouped(kept), os.getcwd()) + "\n"
+    emptied = "Every candidate of this run is already listed in %s.\n" % ", ".join("#%s" % number for number in holders)
+    url = replace_or_create(title, body, emptied)
     if url is None:
         return 3
     sys.stdout.write(url)
