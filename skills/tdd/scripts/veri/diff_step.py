@@ -62,12 +62,7 @@ def run(n):
                       err=".tdd/suite-reported.err")
         at = verify(n, wt, settled, step, values)
     if at == "verdict-diff":
-        removal = has_kind(step, "⟦redundant-case⟧")
-        code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if removal else step)
-        if removal and code == 1:
-            drop_leaf_commits(wt, values)
-        elif code != 0:
-            raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
+        await_verdict(StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = possible_bug(wt, values["leaf"])
         if found:
@@ -76,6 +71,18 @@ def run(n):
             flip(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
+
+
+def await_verdict(step_run):
+    """The verdict-diff wait: a removal step's REJECT (exit 1) drops the leaf's commits and goes on; any other
+    non-zero exit is a stop."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+    removal = has_kind(step, "⟦redundant-case⟧")
+    code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if removal else step)
+    if removal and code == 1:
+        drop_leaf_commits(wt, values)
+    elif code != 0:
+        raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
 
 
 def resume(n, wt, settled, step):
