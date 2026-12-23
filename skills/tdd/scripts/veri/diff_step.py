@@ -269,8 +269,8 @@ def only_case_file(step_run):
 def prove_removal(step_run):
     """mutation-parity.sh on the leaf's `covered` REMOVED: row of each case <step> names, a table of that row alone,
     every case file put as the step base holds it for the calls. False when no row is readable and exits 0. Else True:
-    a file with every case proven then as the leaf's commit holds it, any other as the step base holds it less its
-    proven cases, in a test: commit."""
+    a file with every case proven then as the leaf's commit holds it, in any other each unproven case put back as the
+    step base holds it, in a test: commit of its own."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
     fields = [[field.strip() for field in line.split("|")] for line in said]
@@ -294,11 +294,14 @@ def prove_removal(step_run):
     if suites - partial:
         fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
-    if partial:
-        for suite in partial:
-            cut_cases_from(wt, suite, proven)
-        fused.checked("develop", "git", "commit", "-m", "test: restore the unproven redundant cases", "--",
-                      *partial, cwd=wt)
+    gone = [deleted for deleted, _ in pairs]
+    for case in [deleted for deleted, _ in pairs if deleted not in proven]:
+        gone.remove(case)
+        suite = case.partition(NODE_SEPARATOR)[0]
+        fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
+        cut_cases_from(wt, suite, gone)
+        fused.checked("develop", "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
+                      cwd=wt)
     return True
 
 
