@@ -578,3 +578,15 @@ def test_a_vitest_fail_line_naming_a_spec_file_reruns_that_spec_file_alone_6117(
                           "  1 failed\n")
 
     assert (targets(fake), code) == (["src/a.spec.ts"], 0)
+
+
+def test_a_bare_pass_line_leaves_the_pytest_failed_line_after_it_to_be_rerun_alone_6117(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          "PASS\n"
+                          "FAILED tests/test_x.py::test_a - boom\n"
+                          "FAILED tests/test_x.py::test_b - boom\n")
+
+    assert (targets(fake), code) == (["tests/test_x.py::test_a", "tests/test_x.py::test_b"], 0)
