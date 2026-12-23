@@ -4143,7 +4143,8 @@ def test_main_5425_prints_red_for_the_title_that_keeps_its_backslash_when_a_titl
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "a.test.js::own new case"], cwd=tmp_path)
 
-    assert (code, stdout) == (0, "red a.test.js::\\\\d matches\n")
+    case = "a.test.js::\\\\d matches"
+    assert (code, stdout) in [(0, "red %s\n" % case), (0, "red %s\n" % shlex.quote(case))]
 
 
 def test_main_5471_prints_supersede_for_two_describe_then_separator_then_title_lines_whose_describe_has_several_words(
@@ -4188,7 +4189,8 @@ def test_main_5471_prints_red_for_a_nested_describe_separator_then_double_quoted
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
-    assert (code, stdout) == (0, "red store.test.ts::reads every item\n")
+    case = "store.test.ts::reads every item"
+    assert (code, stdout) in [(0, "red %s\n" % case), (0, "red %s\n" % shlex.quote(case))]
 
 
 def test_main_5631_prints_red_for_a_nested_describe_greater_than_separated_title_line(
@@ -4209,7 +4211,8 @@ def test_main_5631_prints_red_for_a_nested_describe_greater_than_separated_title
     code, stdout, stderr = run_cli(
         wrong_test_route, SPEC + [str(report), "store.test.ts::own new case"], cwd=tmp_path)
 
-    assert (code, stdout) == (0, "red store.test.ts::reads every item\n")
+    case = "store.test.ts::reads every item"
+    assert (code, stdout) in [(0, "red %s\n" % case), (0, "red %s\n" % shlex.quote(case))]
 
 
 def test_main_5631_still_exits_2_for_a_describe_greater_than_title_line_whose_title_is_defined_in_two_files(

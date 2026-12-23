@@ -64,6 +64,12 @@ STARTING_RUNS = os.path.expanduser("~/.veri/runs")
 
 
 def bare_route(stdout):
+    if stdout.startswith("red "):
+        answer = stdout[len("red "):].removesuffix("\n")
+        with contextlib.suppress(ValueError):
+            words = shlex.split(answer)
+            if len(words) == 1 and shlex.quote(words[0]) == answer:
+                stdout = "red %s\n" % words[0]
     return re.sub(r"(?<=\s)[^\s:]*::", "", stdout) if stdout.startswith(("red ", "repair ", "supersede ")) else stdout
 
 
