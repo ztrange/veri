@@ -138,7 +138,8 @@ def _target(issue):
 
 def push(run, issue):
     """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records, or, when origin refuses that ref,
-    its branch `veri-runs/<issue>`; GitFailed on a git error, a push ended at VERI_GIT_NETWORK_TIMEOUT included."""
+    its branch `veri-runs/<issue>`; returns the ref pushed; GitFailed on a git error, a push ended at
+    VERI_GIT_NETWORK_TIMEOUT included."""
     made = commit(run, issue)
     for target in (_target(issue), _branch(issue)):
         args = ("push", "-q", "--force", "origin", "%s:%s" % (made, target))
@@ -147,6 +148,7 @@ def push(run, issue):
             break
     if done.returncode != 0:
         raise git.GitFailed(args, done.returncode, done.stderr or "")
+    return target
 
 
 def read(issue, name, cwd, fetch=True):
@@ -242,9 +244,9 @@ def after_push():
     try:
         issue = run_dir.branch_issue(git.out("rev-parse", "--abbrev-ref", "HEAD"))
         if issue:
-            push(".", issue)
+            pushed = push(".", issue)
             marker = ".tdd/issue-%s-move-owed" % issue
-            if os.environ.get("CLAUDE_CODE_REMOTE") == "true" and not _move_unanswered(issue):
+            if pushed == _branch(issue) and not _move_unanswered(issue):
                 github.gh_comment_post(
                     issue, github.published("veri-owed: move %s %s" % (_branch(issue), ref(issue))))
                 github.gh_issue_add_label(issue, "veri-owed")
