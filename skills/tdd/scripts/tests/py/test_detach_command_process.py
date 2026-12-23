@@ -354,3 +354,32 @@ def test_a_wait_alone_after_the_rerun_is_killed_with_no_answer_exits_2_not_3_611
             break
 
     assert (first, later) == (3, (2, "", ""))
+
+
+@pytest.mark.process("a real detached red command and a real alone command held open until the case releases it")
+def test_wait_alone_exits_2_when_stop_holds_now_while_a_rerun_is_still_going_6118(tmp_path, run):
+    release, finished = tmp_path / "release", tmp_path / "finished"
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text(f'#!/bin/sh\ni=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n'
+                     f'echo "$1" > "{finished}"\n')
+    alone.chmod(0o755)
+    tdd = tmp_path / ".tdd"
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 7")
+    deadline = time.monotonic() + 10
+    while not (tdd / "red.exit").is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    (tdd / "stop").write_text("now\n")
+    try:
+        result = run("wait", "red", "30", "--alone", f'{alone} "$1"')
+        going_at_return = (tdd / "red.rerun.pid").is_file() and not finished.is_file()
+    finally:
+        release.touch()
+
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            break
+
+    assert (result, going_at_return) == ((2, "", ""), True)
