@@ -3,7 +3,13 @@
 # veri/fails_at_base.py.
 #
 # Usage:   fails-at-base.sh <n> '<case-id>'
-# Exit:    0 the case fails at the base (its run exited 1 to 125); 1 it passes there; 2 no answer (bad arguments, no
-#          usable .tdd/issue-<n>-branch-base, or a run that exited 126 or above or was killed by a signal)
+#          The `veri: one test file:` command gets as $1 a pytest case id (its file ends `.py`) whole, else the file's
+#          path alone.
+# Exit:    0 the case fails at the base; 1 it passes there; 2 no answer.
+#          Non-pytest case id: the case's own result line decides (failed 0, passed 1), whatever the run's exit code
+#          from 0 to 125, except that a run exiting 0 that shows it only as failed is 2.
+#          Pytest id: a run exiting 0 is 1; one exiting 1 to 125 is 0 when its output holds the case's name.
+#          2 also: the result is not shown, or shown both ways; bad arguments; no usable .tdd/issue-<n>-branch-base;
+#          a failed setup command; a run that exited 126 or above or was killed by a signal.
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/fails_at_base.py" "$@"
