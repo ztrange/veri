@@ -13,7 +13,6 @@ import run_records
 import tidy_first
 
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
-LABELS = ("refactor", "refactor-owed")
 
 
 def rows(owed):
@@ -68,6 +67,7 @@ def grouped(run_rows):
 
 def replace_or_create(title, body, emptied):
     """The url of issue `title`, its body replaced (`emptied` with no body) or, if none is open, created, else None."""
+    labels = ("refactor", "refactor-owed")
     found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
                                             "--json", "number,title,url"))
     existing = [row for row in found if row["title"] == title]
@@ -84,7 +84,7 @@ def replace_or_create(title, body, emptied):
     else:
         url = github.gh_issue_create(title, body)
         number = re.search(r"([0-9]+)\s*$", url).group(1)
-        for label in LABELS:
+        for label in labels:
             github.gh_issue_add_label(number, label)
     return url
 
