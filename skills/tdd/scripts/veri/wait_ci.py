@@ -321,6 +321,58 @@ def whole_number_tunables(*names):
     return values
 
 
+def read_observation(repo, pr, want, on_limit):
+    """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
+    mergeable, draft = None, False
+    try:
+        mergeable, head, draft = pr_head(repo, pr, lambda err, is_draft: on_limit(err, want, is_draft))
+    except NoAnswer as error:
+        if str(error) == "permanent":
+            return unreadable(want or pr)
+        if str(error) == "slice":
+            return 3
+        head = ""
+    except Exception:
+        print_crash()
+        head = ""
+    state, failed, queued = None, "", False
+    if head:
+        try:
+            state, failed, queued = sha_state(
+                repo, head, lambda err, is_draft: on_limit(err, want or head, is_draft), draft)
+        except NoAnswer as error:
+            if str(error) == "permanent":
+                return unreadable(head)
+            if str(error) == "slice":
+                return 3
+        except Exception:
+            print_crash()
+    return Observation(state, head, failed, queued, mergeable, draft)
+
+
+def reready_stalled(observation, decision, now, options):
+    """Re-readies a PR whose head got no CI run, or only skipped checks, within REREADY_BOUND; returns the loop to go
+    on with and whether to read the head again before acting on <decision>."""
+    head, outcome, loop = observation.head, decision.outcome, decision.loop
+    key = options.want or head
+    re_readied = ci_marks.seconds(RUN, "reready", head) or 0
+    if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
+            and not observation.draft and re_readied < REREADY_BOUND):
+        reready(options.pr, head, re_readied, key, now + options.total)
+        ci_marks.remove(RUN, "none", head)
+        return replace(loop, none_head=None, first_none=None, deadline=""), True
+    if observation.state != "skipped":
+        ci_marks.remove(RUN, "skipped", head)
+    elif observation.mergeable and not observation.draft and re_readied < REREADY_BOUND and now is not None:
+        first = ci_marks.seconds(RUN, "skipped", head)
+        if first is None:
+            ci_marks.record(RUN, "skipped", head, now)
+        elif now - first >= SKIPPED_GRACE:
+            reready(options.pr, head, re_readied, key, now + options.total)
+            loop = replace(loop, deadline="")
+    return loop, False
+
+
 def wait(pr, want, slice_arg, total):
     try:
         stated = declared()
@@ -363,46 +415,21 @@ def wait(pr, want, slice_arg, total):
     loop = Loop()
     unread = 0
     while True:
-        draft = False
-        try:
-            mergeable, head, draft = pr_head(
-                repo, pr, lambda err, is_draft: wait_for_reset(err, want, is_draft, total, bound, call_end))
-        except NoAnswer as error:
-            if str(error) == "permanent":
-                return unreadable(want or pr)
-            if str(error) == "slice":
-                return 3
-            head = ""
-        except Exception:
-            print_crash()
-            head = ""
-        state = None
-        failed = ""
-        queued = False
-        if head:
-            try:
-                state, failed, queued = sha_state(
-                    repo, head, lambda err, is_draft, head=head: wait_for_reset(
-                        err, want or head, is_draft, total, bound, call_end), draft)
-            except NoAnswer as error:
-                if str(error) == "permanent":
-                    return unreadable(head)
-                if str(error) == "slice":
-                    return 3
-            except Exception:
-                print_crash()
-        if state is None:
+        observation = read_observation(
+            repo, pr, want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, total, bound, call_end))
+        if isinstance(observation, int):
+            return observation
+        head = observation.head
+        if observation.state is None:
             unread += 1
             key = want or head
-            if key and not draft and not ci_marks.exists(RUN, "deadline", key):
+            if key and not observation.draft and not ci_marks.exists(RUN, "deadline", key):
                 ci_marks.record(RUN, "deadline", key, epoch() + options.total)
             if unread >= UNREAD_LIMIT and not before_deadline(want or head):
                 return unreadable(head or pr)
             subprocess.run(["sleep", retry_sleep(poll, unread, backoff)])
             continue
         unread = 0
-        re_readied = ci_marks.seconds(RUN, "reready", head) or 0
-        observation = Observation(state, head, failed, queued, mergeable, draft)
         marks = ci_marks.load(RUN, want or head, head)
         now = None
         while True:
@@ -413,28 +440,15 @@ def wait(pr, want, slice_arg, total):
                 observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
             else:
                 now = epoch()
-        loop = decision.loop
         for effect in decision.effects:
             if isinstance(effect, Record):
                 ci_marks.record(RUN, effect.kind, effect.key, effect.value)
             else:
                 ci_marks.remove(RUN, effect.kind, effect.key)
-        outcome = decision.outcome
-        if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
-                and not draft and re_readied < REREADY_BOUND):
-            reready(pr, head, re_readied, want or head, now + options.total)
-            ci_marks.remove(RUN, "none", head)
-            loop = replace(loop, none_head=None, first_none=None, deadline="")
+        loop, restart = reready_stalled(observation, decision, now, options)
+        if restart:
             continue
-        if state != "skipped":
-            ci_marks.remove(RUN, "skipped", head)
-        elif mergeable and not draft and re_readied < REREADY_BOUND and now is not None:
-            first = ci_marks.seconds(RUN, "skipped", head)
-            if first is None:
-                ci_marks.record(RUN, "skipped", head, now)
-            elif now - first >= SKIPPED_GRACE:
-                reready(pr, head, re_readied, want or head, now + options.total)
-                loop = replace(loop, deadline="")
+        outcome = decision.outcome
         if isinstance(outcome, Crash):
             raise outcome.error
         if isinstance(outcome, Sleep):
