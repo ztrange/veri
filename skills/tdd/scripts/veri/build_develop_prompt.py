@@ -215,6 +215,70 @@ def fragments(phase, revised_phase, step, has_bug):
     return chosen
 
 
+def _argument_values(parsed):
+    """The values the arguments after the test command, and the files they name, give the placeholders."""
+    phase, revised_phase, names, args = parsed.phase, parsed.revised_phase, parsed.names, parsed.args
+    values = {}
+    for name, value in zip(names[3:], args[3:], strict=False):
+        if name in ARGUMENT_PLACEHOLDERS:
+            values[ARGUMENT_PLACEHOLDERS[name]] = os.fsencode(
+                run_line.wrap_fast(value) if name == "<fast-cmd>" else value)
+    if phase == "test-quality":
+        values["TEST_FILES"] = os.fsencode(_bullets(args[3:]).lstrip("\n"))
+    if phase == "red-supersede":
+        values["CASES"] = os.fsencode(_bullets(args[4:]))
+    if phase == "red-repair":
+        reason = re.search(rb"^WRONG_TEST:[ \t]*(.*)$", _read(args[4]), re.MULTILINE)
+        values["WRONG_TEST_REASON"] = reason.group(1) if reason else b""
+        if args[5:]:
+            values["SUPERSEDED_CASES"] = os.fsencode(
+                "\n\nThe step also supersedes these older cases:" + _bullets(args[5:]))
+    if phase == "refactor":
+        values["REFACTOR_BUDGET"] = os.fsencode(tunables.get("VERI_REFACTOR_BUDGET", unless_empty=True))
+        values["NEAR_DUPLICATES"] = (_read(args[4]).strip() if args[4:] else b"") or b"none"
+    values["REVISE_PHASE"] = os.fsencode(revised_phase)
+    return values
+
+
+def _step_argument(step):
+    """The quoted step, followed by an --except for each case the event log records as rerouted from it."""
+    try:
+        rerouted = [e.get("case") for e in event_log.events(".", "reroute")
+                    if e.get("step") == step
+                    and e.get("kind") in ("red", "repair", "supersede") and e.get("case")]
+    except OSError:
+        rerouted = []
+    ids = dict.fromkeys(w for field in rerouted for w in shlex.split(field))
+    return os.fsencode(" ".join([shlex.quote(step)] + ["--except " + shlex.quote(c) for c in ids]))
+
+
+def _replaces_case_addendum(parsed, chosen, step):
+    """What follows the replaces-case paragraph: the cases the step names, then those still owed for deletion."""
+    phase, args = parsed.phase, parsed.args
+    addendum = b""
+    named = parse_replaces_case(step) if "REPLACES_CASE" in chosen.marked else None
+    if named:
+        names, suite = named
+        listing = "".join(f"\n- {name}" for name in names)
+        addendum += (f"\n\nThe step names these cases in {suite}:{listing}\n\n"
+                     "Delete each listed case whose replacement verify-pin passed, not only the case "
+                     "your target test id replaces.").encode()
+    if phase == "green" and "REPLACES_CASE" in chosen.marked and len(args) > 6 and args[6]:
+        addendum += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
+    return addendum
+
+
+def _run_values(spec, step, test_cmd):
+    """The values of the spec, the step, the test command, the scripts a prompt names and the run lines."""
+    values = {"ISSUE_SPEC": _without_test_command(_read(spec)), "STEP": os.fsencode(step),
+              "TEST_CMD": os.fsencode(test_cmd), "TIMED_TEST_RUN": os.fsencode(f"{HERE}/timed-test-run.sh"),
+              "AFFECTED_SUITES": os.fsencode(f"{HERE}/affected-suites.sh"),
+              "TESTS_FROZEN": os.fsencode(f"{HERE}/tests-frozen.sh"),
+              "PRE_EXISTING_RED": os.fsencode(f"{HERE}/suite-red-resume.sh")}
+    values["AFFECTED_RUN_LINE"], values["RUN_LINE"] = run_line.run_lines()
+    return values
+
+
 def render(parsed, chosen):
     """The prompt text (bytes, no trailing newline) for the
     checked `Arguments` and their `Fragments`, or a `Refusal` with
@@ -226,7 +290,7 @@ def render(parsed, chosen):
     carries ISSUE_NUMBER, the inline fragments are expanded (the first missing partial is refused), and last the
     placeholders are filled in the order of `values`, a later value seeing what an earlier one inserted. A revise
     prompt that renders empty is refused."""
-    phase, revised_phase, names, args = parsed.phase, parsed.revised_phase, parsed.names, parsed.args
+    phase, revised_phase, args = parsed.phase, parsed.revised_phase, parsed.args
     prompts = f"{HERE}/prompts"
     spec, step = args[0], args[1]
     paths = [f"{prompts}/{chosen.template}", f"{prompts}/_develop-shared.md", spec]
@@ -259,24 +323,7 @@ def render(parsed, chosen):
                             "ISSUE_NUMBER", "STEP_ARGUMENT",
                             "AFFECTED_RUN_LINE", "RUN_LINE", "TEST_FILES", "SMELL_NAMES", "NEAR_DUPLICATES",
                             "PRE_EXISTING_RED"), b"")
-    for name, value in zip(names[3:], args[3:], strict=False):
-        if name in ARGUMENT_PLACEHOLDERS:
-            values[ARGUMENT_PLACEHOLDERS[name]] = os.fsencode(
-                run_line.wrap_fast(value) if name == "<fast-cmd>" else value)
-    if phase == "test-quality":
-        values["TEST_FILES"] = os.fsencode(_bullets(args[3:]).lstrip("\n"))
-    if phase == "red-supersede":
-        values["CASES"] = os.fsencode(_bullets(args[4:]))
-    if phase == "red-repair":
-        reason = re.search(rb"^WRONG_TEST:[ \t]*(.*)$", _read(args[4]), re.MULTILINE)
-        values["WRONG_TEST_REASON"] = reason.group(1) if reason else b""
-        if args[5:]:
-            values["SUPERSEDED_CASES"] = os.fsencode(
-                "\n\nThe step also supersedes these older cases:" + _bullets(args[5:]))
-    if phase == "refactor":
-        values["REFACTOR_BUDGET"] = os.fsencode(tunables.get("VERI_REFACTOR_BUDGET", unless_empty=True))
-        values["NEAR_DUPLICATES"] = (_read(args[4]).strip() if args[4:] else b"") or b"none"
-    values["REVISE_PHASE"] = os.fsencode(revised_phase)
+    values.update(_argument_values(parsed))
     try:
         text = expand_includes(_read(paths[0]), prompts_b)
         values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
@@ -293,15 +340,7 @@ def render(parsed, chosen):
                 return Refusal("build-develop-prompt: a revise prompt needs VERI_ISSUE, the run's issue number",
                                usage=False)
             values["ISSUE_NUMBER"] = issue.encode()
-            try:
-                rerouted = [e.get("case") for e in event_log.events(".", "reroute")
-                            if e.get("step") == step
-                            and e.get("kind") in ("red", "repair", "supersede") and e.get("case")]
-            except OSError:
-                rerouted = []
-            ids = dict.fromkeys(w for field in rerouted for w in shlex.split(field))
-            values["STEP_ARGUMENT"] = os.fsencode(" ".join(
-                [shlex.quote(step)] + ["--except " + shlex.quote(c) for c in ids]))
+            values["STEP_ARGUMENT"] = _step_argument(step)
         if ("RED_CASES" in splice(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE")) and chosen.replaces_red
                 and phase == "revise"):
             values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
@@ -318,21 +357,8 @@ def render(parsed, chosen):
     except IncludeRefused as refusal:
         return Refusal(refusal.args[0], usage=False)
     values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
-    named = parse_replaces_case(step) if "REPLACES_CASE" in marked else None
-    if named:
-        names, suite = named
-        listing = "".join(f"\n- {name}" for name in names)
-        values["REPLACES_CASE"] += (f"\n\nThe step names these cases in {suite}:{listing}\n\n"
-                                    "Delete each listed case whose replacement verify-pin passed, not only the case "
-                                    "your target test id replaces.").encode()
-    if phase == "green" and "REPLACES_CASE" in marked and len(args) > 6 and args[6]:
-        values["REPLACES_CASE"] += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
-    values.update(ISSUE_SPEC=_without_test_command(_read(spec)), STEP=os.fsencode(step), TEST_CMD=os.fsencode(args[2]),
-                  TIMED_TEST_RUN=os.fsencode(f"{HERE}/timed-test-run.sh"),
-                  AFFECTED_SUITES=os.fsencode(f"{HERE}/affected-suites.sh"),
-                  TESTS_FROZEN=os.fsencode(f"{HERE}/tests-frozen.sh"),
-                  PRE_EXISTING_RED=os.fsencode(f"{HERE}/suite-red-resume.sh"))
-    values["AFFECTED_RUN_LINE"], values["RUN_LINE"] = run_line.run_lines()
+    values["REPLACES_CASE"] += _replaces_case_addendum(parsed, chosen, step)
+    values.update(_run_values(spec, step, args[2]))
     if b"{{SMELL_NAMES}}" in text:
         values["SMELL_NAMES"] = tidy_first.catalogue_names().encode()
     lazy = {}
