@@ -165,9 +165,8 @@ def as_cloud_uid(argv, env, environ):
     command = ["setpriv", f"--reuid={CLOUD_UID}", f"--regid={CLOUD_UID}", "--clear-groups"] + argv
     with contextlib.suppress(KeyError):
         env["HOME"] = pwd.getpwnam("veri").pw_dir
-    venv = environ.get("VERI_VENV")
-    if venv:
-        env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
+    venv = env["VERI_VENV"] = tunables.venv_dir(environ)
+    env["PATH"] = os.pathsep.join([GUARD, os.path.join(venv, "bin"), env["PATH"][len(GUARD) + 1:]])
     bundle = environ.get("NODE_EXTRA_CA_CERTS")
     if bundle:
         for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE",
