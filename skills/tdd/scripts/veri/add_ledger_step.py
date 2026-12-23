@@ -51,6 +51,8 @@ class Request:
     where: str
     anchor: str
     texts: tuple
+    criterion: str | None
+    planned: bool
 
 
 def warn(message):
@@ -268,14 +270,15 @@ def one_per_run_exit(request, lines):
     return None
 
 
-def insert_steps(request, lines, criterion, planned):
+def insert_steps(request, lines):
     out = []
     inserted_lines = []
     for line in lines:
         if not is_anchor_step(line, request.anchor):
             out.append(line)
             continue
-        inserted = [added_step(text, criterion or criterion_of(line), planned) for text in request.texts]
+        inserted = [added_step(text, request.criterion or criterion_of(line), request.planned)
+                    for text in request.texts]
         if request.where == "after":
             out.append(line)
         out.extend(inserted)
@@ -328,7 +331,7 @@ def main(argv):
     return add(path, where, anchor, texts, criterion=criterion, planned=planned)
 
 
-def checked_ledger(request, criterion, planned):
+def checked_ledger(request):
     refusal = argument_refusal(request)
     if refusal:
         return [], refusal
@@ -343,7 +346,7 @@ def checked_ledger(request, criterion, planned):
     refusal = multi_tag_refusal(records)
     if refusal:
         return [], PREFIX + refusal
-    refusal = planned_refusal(request.path, lines, criterion) if planned else None
+    refusal = planned_refusal(request.path, lines, request.criterion) if request.planned else None
     if refusal:
         return [], refusal
     if sum(1 for line in lines if is_anchor_step(line, request.anchor)) != 1:
@@ -365,8 +368,8 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     conductor is live. Prints refusals and notes to stderr, as the script does; an empty path, position or anchor
     is refused with the usage line (exit 2), as on the command line.
     """
-    request = Request(path, where, anchor, tuple(texts))
-    lines, refusal = checked_ledger(request, criterion, planned)
+    request = Request(path, where, anchor, tuple(texts), criterion, planned)
+    lines, refusal = checked_ledger(request)
     if refusal:
         return entry.refuse(refusal)
     for text in texts:
@@ -379,7 +382,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     code = one_per_run_exit(request, lines)
     if code is not None:
         return code
-    out, inserted_lines = insert_steps(request, lines, criterion, planned)
+    out, inserted_lines = insert_steps(request, lines)
     bare = untagged_diff_checked(lines, anchor, inserted_lines)
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
