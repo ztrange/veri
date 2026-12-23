@@ -1012,6 +1012,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.
 - `no_rerun_left(n, head, budget)`: whether issue `n` spent its `budget` of re-runs since its last conductor-start, or ever re-ran `head`.
+- `rerun_failed(n, head, run_id, files)`: re-runs the run's failed or cancelled jobs and writes issue `n`'s `ci-rerun` event; returns gh's result and `mark_at`'s answer.
 
 ## queued_merge_checks
 The content and tip checks both of `queued_merge`'s joins share.

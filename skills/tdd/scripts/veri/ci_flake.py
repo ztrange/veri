@@ -71,6 +71,16 @@ def no_rerun_left(n, head, budget):
     return spent >= budget or head_rerun
 
 
+def rerun_failed(n, head, run_id, files):
+    """Re-runs run <run_id>'s failed or cancelled jobs and writes issue <n>'s `ci-rerun` event; returns (gh's result,
+    mark_at's answer). The attempt is counted whatever gh answered: a refusal may come after the re-run started (a
+    timeout), and an uncounted attempt could re-run the head again."""
+    rerun = github.gh_run_rerun_failed(run_id)
+    written = event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n))), "ci-rerun",
+                            ["head=" + head, "run=" + run_id, "files=" + ",".join(files)])
+    return rerun, written
+
+
 def main(argv):
     if len(argv) != 5 or not WHOLE.fullmatch(argv[0]) or not WHOLE.fullmatch(argv[2]) \
             or not re.fullmatch(r"[0-9a-f]{40}", argv[1]):
@@ -104,11 +114,7 @@ def main(argv):
     if None in alone:
         sys.stderr.write("ci-flake: an alone run got no answer (not done within VERI_TIMEOUT, or killed by a signal)\n")
         return 2
-    rerun = github.gh_run_rerun_failed(run_id)
-    # The attempt is counted whatever gh answered: a refusal may come after the re-run started (a timeout), and an
-    # uncounted attempt could re-run the head again.
-    written = event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n))), "ci-rerun",
-                            ["head=" + head, "run=" + run_id, "files=" + ",".join(targets)])
+    rerun, written = rerun_failed(n, head, run_id, targets)
     if rerun.returncode != 0:
         sys.stderr.write("ci-flake: gh run rerun %s --failed refused (exit %d): %s\n"
                          % (run_id, rerun.returncode, (rerun.stderr or "").strip()))

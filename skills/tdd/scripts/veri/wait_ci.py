@@ -341,9 +341,7 @@ def rerun_cancelled(head, checks):
     if len(runs) != 1 or None in runs or not n or ci_flake.no_rerun_left(n, head, budget):
         return False
     run_id = runs.pop()
-    github.gh_run_rerun_failed(run_id)
-    event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n))), "ci-rerun",
-                  ["head=" + head, "run=" + run_id, "files=" + ",".join(c.get("name", "") for c in checks)])
+    ci_flake.rerun_failed(n, head, run_id, [c.get("name", "") for c in checks])
     return True
 
 
