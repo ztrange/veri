@@ -1135,6 +1135,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` 
 
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
+- `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them.
 - `conductor_common`: the helpers `run-conductor.sh`'s stages share: `pid_file_path`, `record_path`, `released_path`, `is_registered_worktree`, `git` and `git_argv`; `run_conductor` imports it.
 - `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `run_conductor` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
 - `comment.sh`: post the run's Done or Bail comment on the issue.
@@ -1308,6 +1309,19 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## run_start
 - `preflight_file(n)`: the settled file `preflight.sh` wrote for issue `<n>`, under its worktree when called from the main tree, else under this directory's `.tdd/`.
+
+## conductor_common
+- `pid_file_path(issue)`, `record_path(issue)`, `released_path(issue)`: the run's pid file, skill-commit record and release mark.
+- `is_registered_worktree(issue)`: whether the run's directory is a git worktree of its own.
+- `git(base, *args, **kwargs)`, `git_argv(base, *args)`: git run in `<base>`, and its argument list.
+
+## conductor_relay
+- `relay(stream, terminal, collectors)`: copies the child's stdout to the terminal and feeds `collectors`.
+
+## skill_pin
+- `pin_mode(record, released)`, `skill_snapshot(base, head_rev, record, mode, git=None)`, `Snapshot`: which skill commit the launch pins, and the answer's type.
+- `carried_pin(issue)`, `carried_record(issue, name)`, `adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None)`: the pin and records origin carries for a run, and their adoption.
+- `snapshot_change(snapshot, issue, extracted)`, `keep_pinned_scripts(snapshot, worktree, registered)`: the path changed in a run's snapshot, and the keeping of its pinned scripts.
 
 ## decision_log
 - `read(main)`: the records of `<main>`'s decision log, oldest first, `[]` when the file is missing; raises `Malformed` for a line that is not a decision record and `Unreadable` for a log that cannot be read.
