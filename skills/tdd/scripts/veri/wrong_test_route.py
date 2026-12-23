@@ -1,5 +1,6 @@
 """wrong-test-route.sh's decision, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import os
 import re
 import shlex
@@ -38,6 +39,8 @@ USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test
          " fixture <path> <name>, repair <case> <superseded>…, supersede <cases>,"
          " supersede-diff <cases>, prep <cases>, test-text <path>:<line>… or revise; repair-exhausted <case> on exit 1;"
          " a WRONG_TEST naming no case gets one extra repair after the free reroute, then repair-exhausted and exit 1)")
+
+GreenStep = collections.namedtuple("GreenStep", "report own_id step")
 
 
 def _defining_files(case):
@@ -178,7 +181,8 @@ def _superseded_claim_case(claim):
     return _superseded_case(re.sub(r"^[-*]\s+", "", claim.strip()))
 
 
-def _superseded(report, step, own_id=None):
+def _superseded(green):
+    report, own_id, step = green
     own = _recorded_cases(step)
     cases = []
     for claim in claims(report, "SUPERSEDED"):
@@ -196,7 +200,8 @@ def _superseded(report, step, own_id=None):
     return cases
 
 
-def _unresolved_superseded(report, step, own_id):
+def _unresolved_superseded(green):
+    report, own_id, step = green
     own = _recorded_cases(step)
     cases = (_superseded_claim_case(claim) for claim in claims(report, "SUPERSEDED"))
     return [case for case in cases
@@ -250,7 +255,8 @@ def _contradicted_file(report, case):
     return given[-1] if given else _defining_file(case)
 
 
-def _routes_to_repair(report, own_id, step, rerouted):
+def _routes_to_repair(green, rerouted):
+    report, own_id, step = green
     return _unparseable_claim(report, own_id) or not rerouted and (
         _existing_other(named_cases(report), own_id)
         or any(cited_as_pattern(report, c) for c in named_cases(report))
@@ -260,8 +266,8 @@ def _routes_to_repair(report, own_id, step, rerouted):
 
 
 def _answer_repair(report, own_id, step, repair):
-    superseded = _superseded(report, step)
-    if superseded != _superseded(report, step, own_id):
+    superseded = _superseded(GreenStep(report, None, step))
+    if superseded != _superseded(GreenStep(report, own_id, step)):
         entry.write(sys.stdout, "revise")
         return 3
     entry.write(sys.stdout, " ".join(shlex.quote(c) for c in
@@ -307,7 +313,7 @@ def _answer_undefined(report, own_id, step):
     if ghosts:
         entry.write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
         return 2
-    unresolved = _unresolved_superseded(report, step, own_id)
+    unresolved = _unresolved_superseded(GreenStep(report, own_id, step))
     if unresolved:
         entry.write(
             sys.stderr, "the superseded case %s is defined in no test file or in several" % " ".join(unresolved)
@@ -317,7 +323,7 @@ def _answer_undefined(report, own_id, step):
 
 
 def _answer_prep(report, own_id, step):
-    cases = _superseded(report, step, own_id)
+    cases = _superseded(GreenStep(report, own_id, step))
     other = route(report, own_id)
     if other is not None:
         defining = _defining_files(other)
@@ -341,7 +347,7 @@ def _answer_without_case(report, own_id, step, rerouted):
         code = _answer_undefined(report, own_id, step)
     if code is not None:
         return code
-    if _routes_to_repair(report, own_id, step, rerouted):
+    if _routes_to_repair(GreenStep(report, own_id, step), rerouted):
         file, sep, _ = own_id.partition("::")
         entry.write(sys.stdout, "repair " + shlex.quote((file + sep if sep else "") + _case_name(own_id)))
         return 0
@@ -367,7 +373,7 @@ def main(argv):
     if repair is not None:
         return _answer_repair(report, own_id, step, repair)
     recorded = _recorded_cases(step)
-    older = [] if rerouted else [c for c in _superseded(report, step, own_id) if c not in recorded]
+    older = [] if rerouted else [c for c in _superseded(GreenStep(report, own_id, step)) if c not in recorded]
     if len(older) >= 2:
         return _supersede(report, own_id, older, recorded)
     case = None if rerouted else route(report, own_id)
