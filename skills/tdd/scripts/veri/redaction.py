@@ -132,6 +132,18 @@ def unfinished_length(raw):
     return max((size for value in values for size in range(1, len(value)) if raw.endswith(value[:size])), default=0)
 
 
+def settled_length(raw):
+    """How many bytes at the start of <raw> can be redacted before the bytes after it are known: up to an unfinished
+    listed value, and never into a complete one."""
+    cut = len(raw) - unfinished_length(raw)
+    spans = [(found.start(), found.start() + len(value)) for value in map(str.encode, _listed_values())
+             for found in re.finditer(b"(?=%s)" % re.escape(value), raw)]
+    for start, end in sorted(spans, key=lambda span: span[1], reverse=True):
+        if start < cut < end:
+            cut = start
+    return cut
+
+
 def _listed_values():
     """The values, 8 characters or more, of the variables VERI_REDACT_VARS names (`listed_names`), each also as a JSON
     string escapes it, non-ASCII characters as `\\u` escapes or raw."""

@@ -316,9 +316,9 @@ def relay_redacted(source, stream_fd):
     held = b""
     while True:
         chunk = os.read(source, 65536)
-        ready = redaction.redact_listed(held + chunk)
-        cut = len(ready) - (redaction.unfinished_length(ready) if chunk else 0)
-        ready, held = ready[:cut], ready[cut:]
+        data = held + chunk
+        cut = redaction.settled_length(data) if chunk else len(data)
+        ready, held = redaction.redact_listed(data[:cut]), data[cut:]
         os.write(1, ready)
         os.write(stream_fd, ready)
         if not chunk:
