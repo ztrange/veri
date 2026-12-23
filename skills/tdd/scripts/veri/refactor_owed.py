@@ -6,6 +6,7 @@ import sys
 from collections import Counter
 
 import entry
+import git
 from candidates import CLASSES, candidate
 from candidates import line as candidate_line
 from case_reader import is_test_path
@@ -229,7 +230,10 @@ def list_owed(file):
 def step_line(candidate):
     head, dash, _ = candidate.partition(DASH_SEP)
     head = head.removeprefix(OUT_OF_SCOPE_PREFIX).removeprefix(TEST_ONLY_PREFIX)
-    paths = re.findall("`([^`]*)`", candidate) if dash else []
+    spans = re.findall("`([^`]*)`", candidate) if dash else []
+    tracked = git.out("ls-files", "-z").split("\0") if any("/" not in span for span in spans) else []
+    names = {os.path.basename(path) for path in tracked}
+    paths = [span for span in spans if "/" in span or span in names]
     where = f"{DASH_SEP}in {', '.join(paths)}" if paths else ""
     emit(f"{head}{where}\n")
     return 0

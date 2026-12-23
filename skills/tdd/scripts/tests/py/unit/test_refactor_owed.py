@@ -917,3 +917,14 @@ def test_step_prints_for_a_prefixed_candidate_the_line_it_prints_without_the_pre
 
     assert (code, capsys.readouterr().out) == (
         0, "Long Method: Extract Function — in skills/tdd/scripts/veri/walk.py\n")
+
+
+def test_step_prints_a_slashless_span_as_a_path_only_when_it_is_the_file_name_of_a_tracked_file_6159(
+        capsys, fake_processes, monkeypatch, tmp_path, refactor_owed):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "skills/tdd/scripts/veri/run_leaf.py\0", "")})
+    text = "Long Method: Extract Function — `run_leaf.main` in `run_leaf.py` repeats `launch_and_relay`"
+
+    code = refactor_owed.main(["step", text])
+
+    assert (code, capsys.readouterr().out) == (0, "Long Method: Extract Function — in run_leaf.py\n")
