@@ -1007,10 +1007,14 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 ## ci_marks
 - `load(run, key, head)`: the `Marks` a poll of `head` reads. `seconds(run, kind, key)`: a mark's number, None when absent or not one; `exists(run, kind, key)`.
 - `record(run, kind, key, value)`, `remove(run, kind, key)`: write or drop one mark. `fresh_window(run, key)`: drop the deadline, queued, none and head marks of `key`, so the next wait records a fresh deadline.
-- Kinds: deadline, queued, none, head, reready (the re-readies of the head so far, at most `wait_ci.REREADY_BOUND`) and skipped (the first all-skipped sighting of the head).
+- Kinds: deadline, queued, none, head, reready (the re-readies of the head so far, at most `wait_ci.REREADY_BOUND`), skipped (the first all-skipped sighting of the head) and refused (gh refused the re-run of its cancelled checks).
 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.
+- `RERUN_EVENT`: the name of the event a re-run writes, `ci-rerun`.
+- `rerun_budget()`: `VERI_CI_FLAKE_RERUNS` and `None`, or `None` and the refusal of its value.
+- `no_rerun_left(n, head, budget)`: whether issue `n` spent its `budget` of re-runs since its last conductor-start, or ever re-ran `head`.
+- `rerun_failed(n, head, run_id, files)`: re-runs the run's failed or cancelled jobs and writes issue `n`'s `ci-rerun` event; returns gh's result and `mark_at`'s answer.
 
 ## queued_merge_checks
 The content and tip checks both of `queued_merge`'s joins share.

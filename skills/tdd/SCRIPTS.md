@@ -1006,13 +1006,26 @@ Row details of `CLAUDE.md`'s *Commands* table.
   is not so — a check in progress, no check yet, or only a commit status pending. The first
   queued sighting is recorded in `.tdd/ci-queued-<sha>`. A draft PR records no deadline. **Exit 0** every check completed
   `SUCCESS`, `NEUTRAL` or `SKIPPED`, not all `SKIPPED`. **Exit 1** a completed check concluded
-  anything else, or a commit status is `failure`/`error`; the failed check names go on stdout,
-  comma-separated. After a `ci-rerun` event for the head (`ci-flake.sh`'s re-run of its failed jobs), the
+  anything other than those and `cancelled`, or a commit status is `failure`/`error`; the names of every check run
+  concluded other than passing, `cancelled` ones included, go on stdout, comma-separated. A head whose only
+  non-passing checks are `cancelled` (every check run completed, no commit status `pending`, `failure` or `error`)
+  is not red; beside a check run not completed or a `pending` status, a `cancelled` one reads as pending. On each
+  cancelled-only read, of whatever head the PR reports, the call runs `gh run rerun <run-id> --failed` when the
+  cancelled checks' `details_url`s all name one Actions run, the issue is known (`VERI_ISSUE`, else
+  `VERI_STATE_LABEL_ISSUE`) and a re-run is left under the budget it shares with `ci-flake.sh`: the head never
+  re-run, and fewer than `VERI_CI_FLAKE_RERUNS` (default 1) re-runs made since the issue's last `conductor-start`.
+  The attempt writes a `ci-rerun` event, whatever gh answers. When gh accepts it and the event is written, the
+  call drops the recorded CI deadline (`<head-sha>`'s when given, else the head's) and waits on under a fresh one.
+  Otherwise (no re-run made, gh refusing it, which records `.tdd/ci-refused-<sha>`, or the event not written,
+  which stderr says) the call exits 2, except that a head other than a given `<head-sha>` reads as pending.
+  After a `ci-rerun` event for the head (that re-run, or `ci-flake.sh`'s of a red run's failed jobs), the
   check runs of the re-run's own CI run (`details_url` holding `/actions/runs/<run>/`, `<run>` the event's) that
   completed before the event are not read, so the failed attempt is never the answer; every other run's checks, of
   another workflow or app, are read as ever. While that filter has dropped a check of `<run>` and left none of
-  `<run>`, the re-run's new checks are not listed yet: a red among the other checks is still exit 1, and anything
-  else reads as pending, never as green or as no checks. **Exit 2** no answer: bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; the call exits 2 at once, naming the rate limit and its reset time, when the reset falls at or past the deadline; a 4xx other than 403 or 429 exits 2 at once), a
+  `<run>`, the re-run's new checks are not listed yet: a red among the other checks is still exit 1, other
+  checks whose only non-passing ones are `cancelled` (all completed, no commit status `pending`) are still a
+  cancelled-only read, as above (exit 2 once the issue has re-run the head), and anything
+  else reads as pending, never as green or as no checks. When gh refused `wait-ci.sh`'s own re-run of cancelled checks (`.tdd/ci-refused-<sha>`), nothing is filtered for that head. **Exit 2** no answer: a cancelled-only head not being re-run, as above (stderr `checks of <pr-url> were cancelled:` and their names), a `VERI_CI_FLAKE_RERUNS` the tunables refuse, read only on a cancelled-only head (stderr names it and its value), bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; the call exits 2 at once, naming the rate limit and its reset time, when the reset falls at or past the deadline; a 4xx other than 403 or 429 exits 2 at once), a
   PR with no checks (or only skipped ones) that conflicts with its base branch (stderr says
   `conflicts with its base branch`), a check still pending past the recorded deadline, an
   unreadable deadline file, a `pull_request` workflow lookup that fails when it is time to bound the wait (none or several workflows triggered on `pull_request`, or `gh` finding no workflow of the discovered name; stderr names them), or checks that never started — still queued more than

@@ -10,6 +10,8 @@ from dataclasses import dataclass, replace
 
 RETRY_CAP = 60
 UNREAD_LIMIT = 3
+NO_ANSWER = 2
+CANCELLED = "cancelled"
 
 
 @dataclass(frozen=True)
@@ -29,7 +31,10 @@ class Options:
 
 @dataclass(frozen=True)
 class Observation:
-    """One read of the head that answered: <state> is none, skipped, pending, green or red.
+    """One read of the head that answered: <state> is none, skipped, pending, green, red or cancelled (the only
+    non-passing checks are cancelled ones); <state> is None, and this no answer, when the check read failed.
+    <failed> is the comma-joined names of the non-passing check runs of a red or cancelled state, else empty, and
+    <cancelled> the cancelled check runs of a cancelled state, else empty.
     <no_workflow> is None until the probe for a pull_request workflow was made."""
     state: str
     head: str
@@ -38,6 +43,7 @@ class Observation:
     mergeable: object = None
     draft: bool = False
     no_workflow: object = None
+    cancelled: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -115,12 +121,72 @@ def _warn(message):
     return "wait-ci.sh: %s\n" % message
 
 
+def _first_sighting(mark, kind, key, now):
+    """When <mark> was first seen, else now, and the marks to write."""
+    if mark is None:
+        return now, (Record(kind, key, str(now)),)
+    return mark, ()
+
+
+def _queued_wait(key, marks, now, opts):
+    """The marks to write, and the outcome that ends the wait on checks still queued, else None."""
+    first, effects = _first_sighting(marks.queued, "queued", key, now)
+    try:
+        patience = int(opts.queue_wait)
+    except ValueError as error:
+        return effects, Crash(error)
+    if now - first > patience:
+        return effects, Exit(NO_ANSWER, "", _warn("checks of %s never started: queued since %s"
+                                                  % (opts.pr, first)))
+    return effects, None
+
+
+def _open_deadline(obs, marks, now, opts):
+    """The marks to write, then the Exit that refuses a deadline or else None with the Loop fields that hold it."""
+    key = opts.want or obs.head
+    inherited = marks.deadline is not None
+    effects = ()
+    if inherited:
+        deadline = decimal(marks.deadline.rstrip("\n"))
+        if deadline is None:
+            return effects, Exit(NO_ANSWER, "", _warn("deadline file %s is unreadable or not a non-negative "
+                                                      "whole number" % marks.deadline_path)), None
+    elif obs.draft:
+        return effects, Exit(NO_ANSWER, "", _warn("%s is a draft; mark it ready before waiting on its checks"
+                                                  % opts.pr)), None
+    else:
+        deadline = str(now + opts.total)
+        effects = (Record("deadline", key, deadline),)
+    return effects, None, {"deadline": deadline, "key": key, "inherited": inherited}
+
+
+def _deadline_wait(loop, now, opts):
+    """The outcome of a poll of pending checks, once the deadline is held."""
+    if now >= int(loop.deadline):
+        if loop.inherited:
+            return Exit(NO_ANSWER, "", _warn("checks of %s still pending past the deadline recorded for %s"
+                                             % (opts.pr, loop.key)))
+        return Exit(3)
+    return Exit(3) if now >= loop.slice_end else Sleep(opts.poll)
+
+
+def _deadline_poll(obs, marks, now, loop, opts):
+    """The marks to write, the outcome of a poll of pending checks, and the Loop that holds the deadline."""
+    effects = ()
+    if not loop.deadline:
+        effects, outcome, found = _open_deadline(obs, marks, now, opts)
+        if outcome:
+            return effects, outcome, loop
+        loop = replace(loop, **found)
+    return effects, _deadline_wait(loop, now, opts), loop
+
+
 def decide(obs, marks, now, loop, opts):
     state, head = obs.state, obs.head
     if state in ("none", "skipped") and obs.mergeable is False:
         return Decision(
-            Exit(2, "", _warn("%s conflicts with its base branch; no workflow will start until it is rebased"
-                              % opts.pr)), (), loop)
+            Exit(NO_ANSWER, "", _warn("%s conflicts with its base branch; no workflow will start until it is rebased"
+                                      % opts.pr)), (), loop)
     mismatched = bool(opts.want and head != opts.want)
     cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
     matched = () if mismatched else cleared
@@ -146,56 +212,33 @@ def decide(obs, marks, now, loop, opts):
         return done(Exit(0))
     if state == "red":
         return done(Exit(1, obs.failed + "\n" if obs.failed else ""))
+    if state == CANCELLED:
+        return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
     if now is None:
         return Decision(Need("now"), (), loop)
     if mismatched:
-        first = now if marks.head is None else marks.head
-        if marks.head is None:
-            effects.append(Record("head", opts.want, str(now)))
+        first, sighted = _first_sighting(marks.head, "head", opts.want, now)
+        effects.extend(sighted)
         if now - first >= opts.head_wait:
-            return done(Exit(2, "", _warn("%s still reports head %s, not the expected %s, "
-                                          "%d s after it was first seen differing"
-                                          % (opts.pr, head, opts.want, now - first))))
+            return done(Exit(NO_ANSWER, "", _warn("%s still reports head %s, not the expected %s, "
+                                                  "%d s after it was first seen differing"
+                                                  % (opts.pr, head, opts.want, now - first))))
     if none and obs.mergeable:
         if loop.none_head != head:
-            first = now if marks.none is None else marks.none
-            if marks.none is None:
-                effects.append(Record("none", head, str(now)))
+            first, sighted = _first_sighting(marks.none, "none", head, now)
+            effects.extend(sighted)
             loop = replace(loop, none_head=head, first_none=first)
         if now - loop.first_none >= opts.no_run_wait:
-            return done(Exit(2, "", _warn("no CI run for %s" % head)))
+            return done(Exit(NO_ANSWER, "", _warn("no CI run for %s" % head)))
     if loop.slice_end is None:
         loop = replace(loop, slice_end=now + opts.span)
     if obs.queued and not mismatched:
-        key = opts.want or head
-        first = now if marks.queued is None else marks.queued
-        if marks.queued is None:
-            effects.append(Record("queued", key, str(now)))
-        try:
-            patience = int(opts.queue_wait)
-        except ValueError as error:
-            return done(Crash(error))
-        if now - first > patience:
-            return done(Exit(2, "", _warn("checks of %s never started: queued since %s" % (opts.pr, first))))
+        queued_effects, outcome = _queued_wait(opts.want or head, marks, now, opts)
+        effects.extend(queued_effects)
+        if outcome:
+            return done(outcome)
     if mismatched or obs.queued:
         return done(Exit(3) if now >= loop.slice_end else Sleep(opts.poll))
-    if not loop.deadline:
-        key = opts.want or head
-        inherited = marks.deadline is not None
-        if inherited:
-            deadline = decimal(marks.deadline.rstrip("\n"))
-            if deadline is None:
-                return done(Exit(2, "", _warn("deadline file %s is unreadable or not a non-negative whole number"
-                                              % marks.deadline_path)))
-        elif obs.draft:
-            return done(Exit(2, "", _warn("%s is a draft; mark it ready before waiting on its checks" % opts.pr)))
-        else:
-            deadline = str(now + opts.total)
-            effects.append(Record("deadline", key, deadline))
-        loop = replace(loop, deadline=deadline, key=key, inherited=inherited)
-    if now >= int(loop.deadline):
-        if loop.inherited:
-            return done(Exit(2, "", _warn("checks of %s still pending past the deadline recorded for %s"
-                                          % (opts.pr, loop.key))))
-        return done(Exit(3))
-    return done(Exit(3) if now >= loop.slice_end else Sleep(opts.poll))
+    deadline_effects, outcome, loop = _deadline_poll(obs, marks, now, loop, opts)
+    effects.extend(deadline_effects)
+    return done(outcome)

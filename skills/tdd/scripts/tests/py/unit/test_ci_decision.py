@@ -185,6 +185,14 @@ def test_a_bad_queue_wait_is_a_crash_with_the_value_error():
     assert isinstance(outcome, Crash) and isinstance(outcome.error, ValueError)
 
 
+def test_a_cancelled_head_is_exit_2_with_one_stderr_line_naming_the_checks_and_cancelled_issue_6121():
+    outcome = run(obs("cancelled", failed="e2e,lint")).outcome
+
+    assert isinstance(outcome, Exit), outcome
+    assert (outcome.code, outcome.out, outcome.err.count("\n"), outcome.err.endswith("\n")) == (2, "", 1, True)
+    assert all(word in outcome.err for word in ("e2e", "lint", "cancelled")), outcome.err
+
+
 def test_a_mismatched_head_first_seen_records_a_head_mark_and_one_seen_differing_for_the_head_wait_is_exit_2_naming_both_shas_issue_3978():
     first = run(obs(), want=OTHER)
     later = run(obs(), dataclasses.replace(NO_MARKS, head=NOW - 600), want=OTHER, head_wait=600)

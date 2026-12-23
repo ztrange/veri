@@ -8,15 +8,17 @@ import re
 import subprocess
 import sys
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 
+import ci_flake
 import ci_marks
 import event
 import event_log
 import github
 import tunables
 from ci_decision import (
+    CANCELLED,
     UNREAD_LIMIT,
     Crash,
     Exit,
@@ -157,13 +159,13 @@ def pr_head(repo, pr, on_limit=None):
 
 def since_rerun(sha, check_runs):
     """(<check_runs> less every one of the re-run's own CI run that completed before the last `ci-rerun` event of <sha>,
-    whether it dropped one and left none of that run: the re-run has no check listed yet, so only a red elsewhere may
-    answer). A check run is the re-run's when its `details_url` holds
+    whether it dropped one and left none of that run: the re-run has no check listed yet, so only a red or
+    cancelled-only state elsewhere may answer). A check run is the re-run's when its `details_url` holds
     `/actions/runs/<run>/`, <run> the event's; any other run's checks, of another workflow or app, are kept, so their
     red is still read. A completed run of the re-run whose completion time cannot be read counts as before.
-    With no such event: (<check_runs>, False)."""
-    reruns = [e for e in event_log.events(RUN, "ci-rerun") if e.get("head") == sha]
-    if not reruns:
+    With no such event, or when gh refused that re-run: (<check_runs>, False)."""
+    reruns = [e for e in event_log.events(RUN, ci_flake.RERUN_EVENT) if e.get("head") == sha]
+    if not reruns or ci_marks.exists(RUN, "refused", sha):
         return check_runs, False
     at, marker = int(reruns[-1]["ts"]), "/actions/runs/%s/" % reruns[-1].get("run")
 
@@ -180,29 +182,43 @@ def since_rerun(sha, check_runs):
     return kept, dropped and not any(marker in (r.get("details_url") or "") for r in kept)
 
 
-def sha_state(repo, sha, on_limit=None, draft=False):
+def sha_state(repo, sha, on_limit=None, cancelled=None):
+    """(state, the comma-joined names of the non-passing check runs of a `red` or `cancelled` state, else empty, and
+    whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer when a
+    read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a state
+    neither `red` nor `cancelled` is `pending`, with False. The state is `cancelled` when every check run completed,
+    no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then
+    added to the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else
+    `none`, `skipped`, `pending` or `green`."""
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
     except NoAnswer as error:
         if on_limit:
-            on_limit(error.detail or "", draft)
+            on_limit(error.detail or "")
         raise
     status = gh_api("repos/%s/commits/%s/status" % (repo, sha), stderr=subprocess.PIPE)
     if status.returncode != 0:
         sys.stderr.write(status.stderr or "")
         refused = re.search(r"HTTP (4\d\d)", status.stderr or "")
         if on_limit:
-            on_limit(status.stderr or "", draft)
+            on_limit(status.stderr or "")
         raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
-    statuses = status.stdout
-    docs = documents(runs + statuses)
+    return classify_checks(sha, documents(runs + status.stdout), cancelled)
+
+
+def classify_checks(sha, docs, cancelled):
+    """sha_state's answer from <docs>, the check-run pages of <sha> followed by its commit status."""
     states = [s["state"] for s in docs[-1].get("statuses") or []]
     check_runs, emptied = since_rerun(sha, [r for p in docs[:-1] for r in p.get("check_runs") or []])
     outcomes = [r.get("conclusion") if r.get("status") == "completed" else None for r in check_runs]
     failed = [r.get("name", "") for r in check_runs
               if r.get("conclusion") and r["conclusion"].lower() not in PASSING]
-    if any(o is not None and o not in PASSING for o in outcomes) \
-            or any(s in ("failure", "error") for s in states):
+    unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
+    if unpassed == {CANCELLED} and "pending" not in states:
+        if cancelled is not None:
+            cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
+        return CANCELLED, ",".join(failed), False
+    if unpassed - {None, CANCELLED}:
         return "red", ",".join(failed), False
     if emptied:
         return "pending", "", False
@@ -217,7 +233,14 @@ def sha_state(repo, sha, on_limit=None, draft=False):
     return "green", "", False
 
 
-def wait_for_reset(stderr, key, draft, total, bound, slice_end=None):
+@dataclass(frozen=True)
+class ResetWindow:
+    total: str
+    bound: dict
+    slice_end: object = None
+
+
+def wait_for_reset(stderr, key, draft, window):
     """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
     (the key's mark, else the one made now and recorded unless a draft); raises NoAnswer("permanent") when it
     falls at or past it. An unknown reset, or any other refusal, returns for the caller's backoff retry."""
@@ -228,16 +251,16 @@ def wait_for_reset(stderr, key, draft, total, bound, slice_end=None):
         return
     limit = ci_marks.seconds(RUN, "deadline", key) if key else None
     if limit is None:
-        if "limit" not in bound:
-            bound["limit"] = epoch() + int(total)
-        limit = bound["limit"]
+        if "limit" not in window.bound:
+            window.bound["limit"] = epoch() + int(window.total)
+        limit = window.bound["limit"]
         if key and not draft and not ci_marks.exists(RUN, "deadline", key):
             ci_marks.record(RUN, "deadline", key, limit)
     if reset >= limit:
         warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
         raise NoAnswer("permanent")
-    if slice_end is not None and reset > slice_end:
-        time.sleep(max(0, slice_end - epoch()))
+    if window.slice_end is not None and reset > window.slice_end:
+        time.sleep(max(0, window.slice_end - epoch()))
         raise NoAnswer("slice")
     time.sleep(max(0, reset - epoch()))
 
@@ -268,13 +291,13 @@ def unreadable(what):
     return 2
 
 
-def reready(pr, head, count, key, deadline):
-    """Re-ready <pr> (draft, then ready), counting it on <head>'s reready mark, now <count> + 1, and give the run it
-    starts a fresh wait: <key>'s deadline at <deadline>, and no first skipped-only sighting."""
+def reready(head, count, now, options):
+    """Re-ready <options>' pr (draft, then ready), counting it on <head>'s reready mark, now <count> + 1, and give the
+    run it starts a fresh wait: a deadline its total after <now>, and no first skipped-only sighting."""
     ci_marks.record(RUN, "reready", head, count + 1)
-    ci_marks.record(RUN, "deadline", key, deadline)
+    ci_marks.record(RUN, "deadline", options.want or head, now + options.total)
     ci_marks.remove(RUN, "skipped", head)
-    github.gh_pr_reready(pr.rsplit("/", 1)[1])
+    github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
 
 
 def epoch():
@@ -319,28 +342,131 @@ def whole_number_tunables(*names):
     return values
 
 
-def wait(pr, want, slice_arg, total):
+def rerun_cancelled(head, checks, budget):
+    """Re-runs the failed or cancelled jobs of the one Actions run <checks> belong to, when the run's issue is known
+    and it has a re-run of <head> left; True when gh accepted the re-run and its `ci-rerun` event was written.
+    An attempt writes that event."""
+    found = [re.search(r"/actions/runs/([0-9]+)/", c.get("details_url") or "") for c in checks]
+    runs = {match and match.group(1) for match in found}
+    n = tunables.read("VERI_ISSUE") or tunables.read("VERI_STATE_LABEL_ISSUE")
+    if len(runs) != 1 or None in runs or not n or ci_flake.no_rerun_left(n, head, budget):
+        return False
+    run_id = runs.pop()
+    rerun, written = ci_flake.rerun_failed(n, head, run_id, [c.get("name", "") for c in checks])
+    if rerun.returncode != 0:
+        ci_marks.record(RUN, "refused", head, 1)
+    if written:
+        warn("a re-run of run %s was attempted but its ci-rerun event was not written" % run_id)
+    return rerun.returncode == 0 and not written
+
+
+def rerun_if_cancelled(observation, want):
+    """True when <observation> is cancelled-only and its checks were re-run, the deadline and queued marks then
+    removed; False when nothing was re-run; None, with a warning, when VERI_CI_FLAKE_RERUNS is refused."""
+    if observation.state != CANCELLED:
+        return False
+    budget, refusal = ci_flake.rerun_budget()
+    if refusal:
+        warn(refusal)
+        return None
+    if not rerun_cancelled(observation.head, observation.cancelled, budget):
+        return False
+    for kind in ("deadline", "queued"):
+        ci_marks.remove(RUN, kind, want or observation.head)
+    return True
+
+
+def read_observation(repo, pr, want, on_limit):
+    """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
+    mergeable, draft = None, False
     try:
-        stated = declared()
-    except ValueError as refusal:
-        warn(str(refusal))
-        return 2
-    explicit = bool(stated)
-    on_pr = stated or "1"
-    backoff = tunables.get("VERI_CI_RETRY_BACKOFF", unless_empty=True)
-    if backoff not in ("0", "1"):
-        warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
-        return 2
-    knobs = whole_number_tunables("VERI_CI_NO_RUN_WAIT", "VERI_CI_HEAD_WAIT", "VERI_CI_CEILING")
-    if knobs is None:
-        return 2
-    no_run_wait, head_wait, ceiling = knobs
-    repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
-    scope = {}
-    slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
-    span = capped(slice_arg or str(slice_cap), slice_cap, scope)
+        mergeable, head, draft = pr_head(repo, pr, lambda err, is_draft: on_limit(err, want, is_draft))
+    except NoAnswer as error:
+        if str(error) == "permanent":
+            return unreadable(want or pr)
+        if str(error) == "slice":
+            return 3
+        head = ""
+    except Exception:
+        print_crash()
+        head = ""
+    state, failed, queued, cancelled = None, "", False, []
+    if head:
+        try:
+            state, failed, queued = sha_state(
+                repo, head, lambda err: on_limit(err, want or head, draft), cancelled)
+        except NoAnswer as error:
+            if str(error) == "permanent":
+                return unreadable(head)
+            if str(error) == "slice":
+                return 3
+        except Exception:
+            print_crash()
+    return Observation(state, head, failed, queued, mergeable, draft, cancelled=tuple(cancelled))
+
+
+def reready_stalled(observation, decision, now, options):
+    """Re-readies a PR whose head got no CI run, or only skipped checks, within REREADY_BOUND; returns the loop to go
+    on with and whether to read the head again before acting on <decision>."""
+    head, outcome, loop = observation.head, decision.outcome, decision.loop
+    re_readied = ci_marks.seconds(RUN, "reready", head) or 0
+    if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
+            and not observation.draft and re_readied < REREADY_BOUND):
+        reready(head, re_readied, now, options)
+        ci_marks.remove(RUN, "none", head)
+        return replace(loop, none_head=None, first_none=None, deadline=""), True
+    if observation.state != "skipped":
+        ci_marks.remove(RUN, "skipped", head)
+    elif observation.mergeable and not observation.draft and re_readied < REREADY_BOUND and now is not None:
+        first = ci_marks.seconds(RUN, "skipped", head)
+        if first is None:
+            ci_marks.record(RUN, "skipped", head, now)
+        elif now - first >= SKIPPED_GRACE:
+            reready(head, re_readied, now, options)
+            loop = replace(loop, deadline="")
+    return loop, False
+
+
+def retry_unread(observation, unread, options, backoff):
+    """Waits out the <unread>th unanswered read in a row, under the head's deadline; returns the exit code ending the
+    wait when the reads and the deadline are spent, else None."""
+    head = observation.head
+    key = options.want or head
+    if key and not observation.draft and not ci_marks.exists(RUN, "deadline", key):
+        ci_marks.record(RUN, "deadline", key, epoch() + options.total)
+    if unread >= UNREAD_LIMIT and not before_deadline(key):
+        return unreadable(head or options.pr)
+    subprocess.run(["sleep", retry_sleep(options.poll, unread, backoff)])
+    return None
+
+
+def decide_and_apply(repo, observation, loop, options):
+    """Decides on <observation>, reading what the decision needs, and applies its mark effects; returns the decision
+    and the time read for it, None when it needed none."""
+    head = observation.head
+    marks = ci_marks.load(RUN, options.want or head, head)
+    now = None
+    while True:
+        decision = decide(observation, marks, now, loop, options)
+        if not isinstance(decision.outcome, Need):
+            break
+        if decision.outcome.what == "workflow":
+            observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
+        else:
+            now = epoch()
+    for effect in decision.effects:
+        if isinstance(effect, Record):
+            ci_marks.record(RUN, effect.kind, effect.key, effect.value)
+        else:
+            ci_marks.remove(RUN, effect.kind, effect.key)
+    return decision, now
+
+
+def wait_total(repo, total, ceiling, span):
+    """The wait's total seconds: <total> capped at <ceiling>, else ci_bound's, <span> when that crashes; None,
+    with a warning, when the pull_request workflow cannot be looked up."""
     if total:
-        total = capped(total, ceiling, scope)
+        total = capped(total, ceiling, {})
     else:
         try:
             total = ci_bound(repo, ceiling)
@@ -348,99 +474,92 @@ def wait(pr, want, slice_arg, total):
                 total = str(min(ceiling, int(total)))
         except WorkflowNotFound as lookup:
             warn("%s: %s" % (WORKFLOW_LOOKUP_REFUSAL, lookup))
-            return 2
+            return None
         except Exception:
             print_crash()
             total = span
+    return total
+
+
+def wait_setup(pr, want, slice_arg, total):
+    """(repo, options, reset window, backoff) of a wait; None, with a warning, when a tunable or lookup is
+    refused."""
+    try:
+        stated = declared()
+    except ValueError as refusal:
+        warn(str(refusal))
+        return None
+    explicit = bool(stated)
+    on_pr = stated or "1"
+    backoff = tunables.get("VERI_CI_RETRY_BACKOFF", unless_empty=True)
+    if backoff not in ("0", "1"):
+        warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
+        return None
+    knobs = whole_number_tunables("VERI_CI_NO_RUN_WAIT", "VERI_CI_HEAD_WAIT", "VERI_CI_CEILING")
+    if knobs is None:
+        return None
+    no_run_wait, head_wait, ceiling = knobs
+    repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
+    scope = {}
+    slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
+    span = capped(slice_arg or str(slice_cap), slice_cap, scope)
+    total = wait_total(repo, total, ceiling, span)
+    if total is None:
+        return None
     poll = tunables.read("VERI_POLL", unless_empty="10")
     options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
                       queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True), poll=poll,
                       span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)
-    bound = {}
-    call_end = epoch() + options.span
+    window = ResetWindow(total, {}, epoch() + options.span)
+    return repo, options, window, backoff
+
+
+def conclude(outcome):
+    """Acts on a decision's <outcome>: returns the exit code ending the wait, or None after a sleep."""
+    if isinstance(outcome, Crash):
+        raise outcome.error
+    if isinstance(outcome, Sleep):
+        subprocess.run(["sleep", outcome.seconds])
+        return None
+    sys.stdout.write(outcome.out)
+    sys.stderr.write(outcome.err)
+    return outcome.code
+
+
+def poll_checks(repo, options, window, backoff):
+    """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
     loop = Loop()
     unread = 0
     while True:
-        draft = False
-        try:
-            mergeable, head, draft = pr_head(
-                repo, pr, lambda err, is_draft: wait_for_reset(err, want, is_draft, total, bound, call_end))
-        except NoAnswer as error:
-            if str(error) == "permanent":
-                return unreadable(want or pr)
-            if str(error) == "slice":
-                return 3
-            head = ""
-        except Exception:
-            print_crash()
-            head = ""
-        state = None
-        failed = ""
-        queued = False
-        if head:
-            try:
-                state, failed, queued = sha_state(
-                    repo, head, lambda err, is_draft, head=head: wait_for_reset(
-                        err, want or head, is_draft, total, bound, call_end), draft)
-            except NoAnswer as error:
-                if str(error) == "permanent":
-                    return unreadable(head)
-                if str(error) == "slice":
-                    return 3
-            except Exception:
-                print_crash()
-        if state is None:
+        observation = read_observation(
+            repo, options.pr, options.want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
+        if isinstance(observation, int):
+            return observation
+        if observation.state is None:
             unread += 1
-            key = want or head
-            if key and not draft and not ci_marks.exists(RUN, "deadline", key):
-                ci_marks.record(RUN, "deadline", key, epoch() + options.total)
-            if unread >= UNREAD_LIMIT and not before_deadline(want or head):
-                return unreadable(head or pr)
-            subprocess.run(["sleep", retry_sleep(poll, unread, backoff)])
+            code = retry_unread(observation, unread, options, backoff)
+            if code is not None:
+                return code
             continue
         unread = 0
-        re_readied = ci_marks.seconds(RUN, "reready", head) or 0
-        observation = Observation(state, head, failed, queued, mergeable, draft)
-        marks = ci_marks.load(RUN, want or head, head)
-        now = None
-        while True:
-            decision = decide(observation, marks, now, loop, options)
-            if not isinstance(decision.outcome, Need):
-                break
-            if decision.outcome.what == "workflow":
-                observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
-            else:
-                now = epoch()
-        loop = decision.loop
-        for effect in decision.effects:
-            if isinstance(effect, Record):
-                ci_marks.record(RUN, effect.kind, effect.key, effect.value)
-            else:
-                ci_marks.remove(RUN, effect.kind, effect.key)
-        outcome = decision.outcome
-        if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
-                and not draft and re_readied < REREADY_BOUND):
-            reready(pr, head, re_readied, want or head, now + options.total)
-            ci_marks.remove(RUN, "none", head)
-            loop = replace(loop, none_head=None, first_none=None, deadline="")
+        rerun = rerun_if_cancelled(observation, options.want)
+        if rerun is None:
+            return 2
+        if rerun:
+            loop = replace(loop, deadline="")
             continue
-        if state != "skipped":
-            ci_marks.remove(RUN, "skipped", head)
-        elif mergeable and not draft and re_readied < REREADY_BOUND and now is not None:
-            first = ci_marks.seconds(RUN, "skipped", head)
-            if first is None:
-                ci_marks.record(RUN, "skipped", head, now)
-            elif now - first >= SKIPPED_GRACE:
-                reready(pr, head, re_readied, want or head, now + options.total)
-                loop = replace(loop, deadline="")
-        if isinstance(outcome, Crash):
-            raise outcome.error
-        if isinstance(outcome, Sleep):
-            subprocess.run(["sleep", outcome.seconds])
+        decision, now = decide_and_apply(repo, observation, loop, options)
+        loop, restart = reready_stalled(observation, decision, now, options)
+        if restart:
             continue
-        sys.stdout.write(outcome.out)
-        sys.stderr.write(outcome.err)
-        return outcome.code
+        code = conclude(decision.outcome)
+        if code is not None:
+            return code
+
+
+def wait(pr, want, slice_arg, total):
+    setup = wait_setup(pr, want, slice_arg, total)
+    return 2 if setup is None else poll_checks(*setup)
 
 
 if __name__ == "__main__":
