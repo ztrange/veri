@@ -876,3 +876,15 @@ def test_the_usage_text_names_the_taken_verb_on_its_own_line_right_after_not_don
     lines = [line.strip() for line in capsys.readouterr().err.splitlines()]
     after = lines.index("refactor-owed.sh not-done <file> '<candidate>' <reason>") + 1
     assert (code, lines[after]) == (2, "refactor-owed.sh taken <file> '<candidate>'")
+
+
+def test_step_prints_the_candidates_head_and_its_backtick_quoted_paths_and_none_of_its_other_prose_6159(
+        capsys, refactor_owed):
+    text = ("Deep Nesting: Extract Function — the loop in `skills/tdd/scripts/veri/walk.py` repeats what "
+            "`skills/tdd/scripts/lib/shim-python.sh` already does, so I would fold them")
+
+    code = refactor_owed.main(["step", text])
+
+    assert (code, capsys.readouterr().out) == (
+        0, "Deep Nesting: Extract Function — in skills/tdd/scripts/veri/walk.py, "
+           "skills/tdd/scripts/lib/shim-python.sh\n")
