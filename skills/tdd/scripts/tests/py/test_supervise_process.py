@@ -1282,6 +1282,11 @@ def test_main_hands_a_verify_leaf_veri_test_lock_0_and_a_develop_leaf_no_such_va
 
     assert (sorted(p.name for p in marks.iterdir()), codes) == (["started-after-release"], [0])
 
+    monkeypatch.delenv("VERI_TEST_LOCK", raising=False)
+    code = supervise.main(["develop-red", "sh", "-c",
+                           'printf "develop VERI_TEST_LOCK %s" "${VERI_TEST_LOCK-unset}" > develop-lock'])
+    assert (code, (work / "develop-lock").read_text()) == (0, "develop VERI_TEST_LOCK unset")
+
 
 def test_main_resolves_the_model_in_process_marks_it_on_the_launch_and_hands_the_leaf_its_own_environment_plus_veri_leaf_model_and_veri_skill_commit(
         monkeypatch, tmp_path, capsysbinary, supervise, events):
