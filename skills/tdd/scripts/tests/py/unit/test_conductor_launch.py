@@ -294,7 +294,8 @@ def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_
 def test_past_preflight_holds_for_a_registered_worktree_or_a_run_branch(
         launching, main_tree, monkeypatch, fake_processes, registered, branches, passed):
     monkeypatch.setattr(launching.conductor_common, "is_registered_worktree", lambda issue: registered)
-    fake_processes.answers({"git for-each-ref": (0, branches, "")})
+    fake_processes.answers({"git for-each-ref --format=%(refname) refs/heads/tdd/4242-*": (0, branches, "")},
+                           exact=True)
 
     assert launching.past_preflight("4242") is passed
 
