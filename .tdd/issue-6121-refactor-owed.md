@@ -75,3 +75,4 @@ applied | 10fbddc555b35b03a3dbde74557769e541c9e64e | Long Function: Extract Func
 taken | Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the CI-bound and workflow-lookup functions into their own module
 not-done | transform-rejected | Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the CI-bound and workflow-lookup functions into their own module
 taken | Magic Literal: Replace Magic Literal — `"ci-rerun"` is written out in `wait_ci.since_rerun`, `ci_flake.no_rerun_left` and `ci_flake.rerun_failed`
+applied | 1c308a2dc9cf0226fbb66684e8f832384c647ff1 | Magic Literal: Replace Magic Literal — `"ci-rerun"` is written out in `wait_ci.since_rerun`, `ci_flake.no_rerun_left` and `ci_flake.rerun_failed`	refactor: name the ci-rerun event once as ci_flake.RERUN_EVENT (#6121)
