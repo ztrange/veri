@@ -11,8 +11,9 @@ import git
 USAGE = "usage: refactor-touched.sh <commit> | --issue <base> [--candidate <text>]"
 
 
-def named_files(candidate):
-    tracked = git.out("ls-files", "-z").split("\0")
+def named_files(candidate, tracked=None):
+    if tracked is None:
+        tracked = git.out("ls-files", "-z").split("\0")
     by_base = {}
     for path in tracked:
         by_base.setdefault(os.path.basename(path), []).append(path)

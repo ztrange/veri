@@ -353,3 +353,20 @@ def test_6099_a_rename_of_an_outside_file_to_beside_the_split_one_exits_1_naming
         git(repo, "config", "diff.renames", renames)
         assert run_cli(transform_touches_tests, [base, "src/a.sh", "--candidate", SPLIT], cwd=repo) == (
             1, f"{OUTSIDE}lib/b.sh\n", ""), renames
+
+
+@pytest.mark.process("git rev-parse and git log over a scratch repository whose range splits a bound file, named with a period or deleted")
+@pytest.mark.parametrize("candidate, keeps_named_file", [
+    (SPLIT + ".", True),
+    (SPLIT, False),
+], ids=["period-after-the-path", "named-file-deleted"])
+def test_6099_a_split_whose_named_file_ends_a_sentence_or_is_deleted_may_add_a_file_beside_it(
+        tmp_path, transform_touches_tests, run_cli, candidate, keeps_named_file):
+    repo = new_repo(tmp_path / "split-allowed")
+    base = commit_all(repo, "feat: seed", **{"src__a.sh": "a\nb\n"})
+    if not keeps_named_file:
+        (repo / "src" / "a.sh").unlink()
+    kept = {"src__a.sh": "a\n"} if keeps_named_file else {}
+    commit_all(repo, "refactor: split a", **{**kept, "src__a-helpers.sh": "b\n"})
+
+    assert run_cli(transform_touches_tests, [base, "src/a.sh", "--candidate", candidate], cwd=repo) == (0, "", "")

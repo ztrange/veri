@@ -40,7 +40,8 @@ def split_files(argv, base, paths):
         return os.path.dirname(path), os.path.splitext(path)[1]
 
     at_base = set(git.out("ls-tree", "-r", "--full-tree", "--name-only", "-z", base).split("\0"))
-    places = {place(p.encode()) for p in named_files(candidate) if p in at_base}
+    unpunctuated = re.sub(r"\.+(?![\w./-])", "", candidate)
+    places = {place(p.encode()) for p in named_files(unpunctuated, at_base)}
     return {p for p in paths if p.decode(errors="surrogateescape") not in at_base and place(p) in places}
 
 
