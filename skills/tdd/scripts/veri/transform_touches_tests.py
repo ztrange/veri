@@ -74,7 +74,8 @@ def main(argv):
     if touched:
         print(f"transform changed a test file: {touched}")
         return 1
-    bound = set(argv[1].encode().split(b",")) if len(argv) > 1 and argv[1] and argv[1] != "--touched" else None
+    given = len(argv) > 1 and argv[1] not in ("", "--touched", "--candidate")
+    bound = set(argv[1].encode().split(b",")) if given else None
     if bound is not None:
         bound |= split_files(argv, base, paths)
         outside = sorted_names(line for line in paths

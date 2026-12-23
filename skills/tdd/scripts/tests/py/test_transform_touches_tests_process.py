@@ -320,3 +320,13 @@ def test_6099_a_file_the_split_allowance_does_not_cover_exits_1_naming_it(
     commit_all(repo, "refactor: split a", **{"src__a.sh": "a\n", path.replace("/", "__"): "moved\n"})
 
     assert run_cli(transform_touches_tests, [base, "src/a.sh", *options], cwd=repo) == (1, f"{said}{path}\n", "")
+
+
+@pytest.mark.process("git rev-parse and git log over a scratch repository whose range changes one non-test file, with no bound")
+def test_6099_candidate_option_with_no_bound_is_the_flag_and_exits_0_on_a_range_changing_a_non_test_file(
+        tmp_path, transform_touches_tests, run_cli):
+    repo = new_repo(tmp_path / "candidate-unbound")
+    base = commit_all(repo, "feat: seed", **{"src__a.sh": "a\n"})
+    commit_all(repo, "refactor: a", **{"src__a.sh": "a2\n"})
+
+    assert run_cli(transform_touches_tests, [base, "--candidate", SPLIT], cwd=repo) == (0, "", "")
