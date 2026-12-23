@@ -54,7 +54,7 @@ def invoking(stem_, ext, text):
                for line in uncommented.splitlines() for m in unquoted.finditer(line))
 
 
-def without_elsewhere(path, other, text):
+def without_non_references(path, other, text):
     """<text> of the file <path> less each `import type ... from`, `export type ... from` and `import { type ... } from`
     (every name typed) statement, and each quoted relative path that does not resolve to <other> with the
     `import ... from` or `import ... = require(` clause before it."""
@@ -81,7 +81,7 @@ def without_elsewhere(path, other, text):
 def refers(path, other):
     """Whether the file <path> imports the module of <other> or invokes its script by path."""
     stem_, ext = stem_walk.stem(other), os.path.splitext(other)[1]
-    texts = (without_elsewhere(path, other, text) for _, text in stem_walk.texts([path]))
+    texts = (without_non_references(path, other, text) for _, text in stem_walk.texts([path]))
     return any(importing(stem_, text) or invoking(stem_, ext, text) for text in texts)
 
 
