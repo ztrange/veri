@@ -242,3 +242,20 @@ def test_two_typescript_files_importing_values_from_each_other_by_js_extension_s
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: src/alpha/lambda.ts src/alpha/store.ts\n", "")
+
+
+def test_typescript_files_importing_values_from_each_other_by_mjs_cjs_or_jsx_specifier_are_a_pair_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/esm/lambda.mts": "import { save } from './store.mjs';\nexport const load = 1;\n",
+            "src/esm/store.mts": "import { load } from './lambda.mjs';\nexport const save = 1;\n",
+            "src/cjs/access.cts": "import { put } from './queue.cjs';\nexport const get = 1;\n",
+            "src/cjs/queue.cts": "import { get } from './access.cjs';\nexport const put = 1;\n",
+            "src/view/panel.tsx": "import { draw } from './button.jsx';\nexport const open = 1;\n",
+            "src/view/button.tsx": "import { open } from './panel.jsx';\nexport const draw = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: src/cjs/access.cts src/cjs/queue.cts\n"
+           "mutual: src/esm/lambda.mts src/esm/store.mts\n"
+           "mutual: src/view/button.tsx src/view/panel.tsx\n", "")
