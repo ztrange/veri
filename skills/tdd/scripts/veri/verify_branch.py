@@ -80,7 +80,7 @@ def repair(n, wt):
     except OSError:
         reason = ""
     unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
-    steps = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧" % behaviour
+    steps = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧" % unmarked(behaviour)
              for behaviour in unpinned] or [
         "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
             flat(reason) or "see .tdd/verify-branch.reason")]
@@ -89,8 +89,12 @@ def repair(n, wt):
     return code or 1
 
 
+def unmarked(text):
+    return text.replace("⟦", "[").replace("⟧", "]").replace("⟂", "")
+
+
 def flat(text):
-    return " ".join(text.replace("⟦", "[").replace("⟧", "]").replace("⟂", "").split())
+    return " ".join(unmarked(text).split())
 
 
 def launch(n, wt, settled):
