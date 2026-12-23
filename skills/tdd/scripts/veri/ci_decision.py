@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 RETRY_CAP = 60
 UNREAD_LIMIT = 3
 NO_ANSWER = 2
+CANCELLED = "cancelled"
 
 
 @dataclass(frozen=True)
@@ -200,7 +201,7 @@ def decide(obs, marks, now, loop, opts):
         return done(Exit(0))
     if state == "red":
         return done(Exit(1, obs.failed + "\n" if obs.failed else ""))
-    if state == "cancelled":
+    if state == CANCELLED:
         return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
     if now is None:
         return Decision(Need("now"), (), loop)

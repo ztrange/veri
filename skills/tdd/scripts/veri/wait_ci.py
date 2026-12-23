@@ -18,6 +18,7 @@ import event_log
 import github
 import tunables
 from ci_decision import (
+    CANCELLED,
     UNREAD_LIMIT,
     Crash,
     Exit,
@@ -213,11 +214,11 @@ def classify_checks(sha, docs, cancelled):
     failed = [r.get("name", "") for r in check_runs
               if r.get("conclusion") and r["conclusion"].lower() not in PASSING]
     unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
-    if unpassed == {"cancelled"} and "pending" not in states:
+    if unpassed == {CANCELLED} and "pending" not in states:
         if cancelled is not None:
-            cancelled.extend(r for r in check_runs if r.get("conclusion") == "cancelled")
-        return "cancelled", ",".join(failed), False
-    if unpassed - {None, "cancelled"}:
+            cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
+        return CANCELLED, ",".join(failed), False
+    if unpassed - {None, CANCELLED}:
         return "red", ",".join(failed), False
     if emptied:
         return "pending", "", False
@@ -362,7 +363,7 @@ def rerun_cancelled(head, checks, budget):
 def rerun_if_cancelled(observation, want):
     """True when <observation> is cancelled-only and its checks were re-run, the deadline mark then removed; False
     when nothing was re-run; None, with a warning, when VERI_CI_FLAKE_RERUNS is refused."""
-    if observation.state != "cancelled":
+    if observation.state != CANCELLED:
         return False
     budget, refusal = ci_flake.rerun_budget()
     if refusal:
