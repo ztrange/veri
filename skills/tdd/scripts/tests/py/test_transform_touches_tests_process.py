@@ -296,3 +296,27 @@ def test_6099_a_large_module_candidate_may_add_a_file_beside_the_one_it_names(
 
     candidate = "Large Module: Extract Class from src/a.sh"
     assert run_cli(transform_touches_tests, [base, "src/a.sh", "--candidate", candidate], cwd=repo) == (0, "", "")
+
+
+SPLIT = "Large Module: Extract Class from src/a.sh"
+OUTSIDE = "transform changed a file outside its bound: "
+
+
+@pytest.mark.process("git rev-parse and git log over a scratch repository whose range changes a file the split allowance does not cover")
+@pytest.mark.parametrize("path, options, said", [
+    ("src/a.test.sh", ["--candidate", SPLIT], "transform changed a test file: "),
+    ("lib/a-helpers.sh", ["--candidate", SPLIT], OUTSIDE),
+    ("src/a-helpers.py", ["--candidate", SPLIT], OUTSIDE),
+    ("lib/helpers.sh", ["--candidate", SPLIT + " into lib/helpers.sh"], OUTSIDE),
+    ("src/b.sh", ["--candidate", SPLIT], OUTSIDE),
+    ("src/a-helpers.sh", ["--candidate", "Long Function: Extract Function from src/a.sh"], OUTSIDE),
+    ("src/a-helpers.sh", [], OUTSIDE),
+], ids=["added-test-file", "other-directory", "other-extension", "new-file-the-candidate-names",
+        "existing-file", "another-smell", "no-candidate"])
+def test_6099_a_file_the_split_allowance_does_not_cover_exits_1_naming_it(
+        tmp_path, transform_touches_tests, run_cli, path, options, said):
+    repo = new_repo(tmp_path / "split-refused")
+    base = commit_all(repo, "feat: seed", **{"src__a.sh": "a\nb\n", "src__b.sh": "b\n"})
+    commit_all(repo, "refactor: split a", **{"src__a.sh": "a\n", path.replace("/", "__"): "moved\n"})
+
+    assert run_cli(transform_touches_tests, [base, "src/a.sh", *options], cwd=repo) == (1, f"{said}{path}\n", "")
