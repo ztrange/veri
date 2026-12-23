@@ -1,0 +1,1 @@
+- [ ] Two TypeScript files re-exporting values from each other by relative path (`export { a } from`, `export * from`) still make a pair, pinned in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, no production change ⟦passes-at-base⟧ ⟦criterion 3⟧
