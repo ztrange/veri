@@ -482,3 +482,52 @@ def test_6011_in_a_crlf_body_the_runs_of_the_added_test_files_go_before_the_cr_e
     assert (code, line.count("\r"), line[-2:]) == (0, 1, "\r\n"), err
     assert (before, marker) == ("Extract.\r\n\r\n", "Test command: ")
     assert line.startswith("make unit && ") and all(name in line for name in added)
+
+
+def test_6112_each_existing_test_file_the_coverage_pr_added_cases_to_gets_a_criterion_naming_them_in_patch_order(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="## Acceptance criteria\n\n- [ ] Extracted.\n\nTest command: make unit\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/unit/test_stack.py", "status": "modified", "patch": (
+                 "@@ -1,2 +1,10 @@\n"
+                 " def test_already_there():\n"
+                 "     assert True\n"
+                 "+\n"
+                 "+\n"
+                 "+def test_push_keeps_order():\n"
+                 "+    assert True\n"
+                 "+\n"
+                 "+\n"
+                 "+def test_pop_of_empty_raises():\n"
+                 "+    assert True")},
+             {"filename": "tests/unit/test_queue.py", "status": "modified", "patch": (
+                 "@@ -4,0 +5,4 @@\n"
+                 "+\n"
+                 "+\n"
+                 "+def test_drain_empties():\n"
+                 "+    assert True")}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    criteria = [(number, line) for number, body in edits
+                for _, line in importlib.import_module("veri.issue_body").criteria(body)]
+    deletion = "- [ ] The characterization cases #77 added to `%s` are deleted once every refactoring step is done: %s"
+    assert (code, sorted(criteria)) == (0, sorted([
+        ("60", "- [ ] Extracted."),
+        ("60", deletion % ("tests/unit/test_stack.py", "test_push_keeps_order, test_pop_of_empty_raises")),
+        ("60", deletion % ("tests/unit/test_queue.py", "test_drain_empties"))])), err

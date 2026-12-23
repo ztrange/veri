@@ -35,11 +35,12 @@ def issue(number):
     return record
 
 
-def added_test_files(covering):
-    """The test files the merged pull request that closed coverage issue <covering> added."""
+def coverage_test_files(covering):
+    """The test files the merged pull request that closed coverage issue <covering> added, and the cases it added to
+    each other test file, in patch order."""
     run = github.gh_api("repos/{owner}/{repo}/issues/%s/timeline?per_page=100" % covering)
     events = json.loads(run.stdout) if run.returncode == 0 else []
-    found = []
+    found, extended = [], {}
     for event in events:
         pull = (event.get("source") or {}).get("issue") or {}
         if event.get("event") != "cross-referenced" or not (pull.get("pull_request") or {}).get("merged_at"):
@@ -49,32 +50,37 @@ def added_test_files(covering):
         files = github.gh_api("repos/{owner}/{repo}/pulls/%s/files?per_page=100" % pull.get("number"))
         for entry in json.loads(files.stdout) if files.returncode == 0 else []:
             name = entry.get("filename") or ""
-            if entry.get("status") == "added" and case_reader.is_test_path(name):
+            if not case_reader.is_test_path(name):
+                continue
+            if entry.get("status") == "added":
                 found.append(name)
-    return found
+                continue
+            for line in entry.get("patch", "").split("\n"):
+                case = line.startswith("+") and case_reader.CASE_HEAD.match(line[1:])
+                if case:
+                    extended.setdefault(name, []).append(case.group(case.lastindex))
+    return found, extended
 
 
-def add_deletion_criterion(lines, covering, added):
-    """Insert into the issue body <lines> an unchecked criterion to delete the test files <added>; False when there
-    is none to add."""
+def add_criterion(lines, criterion):
+    """Insert <criterion> unchecked into the issue body <lines>; False when the body has no criteria or already has
+    it."""
     criteria = issue_body.criteria("\n".join(lines))
-    deletion = ("The characterization test files #%s added are deleted once every refactoring step is done: %s"
-                % (covering, ", ".join(added)))
-    if not criteria or not added or any(line.rstrip().endswith(deletion) for _, line in criteria):
+    if not criteria or any(line.rstrip().endswith(criterion) for _, line in criteria):
         return False
     at = criteria[-1][0] + 1
     at += len(list(itertools.takewhile(lambda line: line.startswith(" "), lines[at:])))
-    lines.insert(at, "- [ ] " + deletion)
+    lines.insert(at, "- [ ] " + criterion)
     return True
 
 
 def amend_refactor_issue(covering, refactor):
     """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
-    line and a criterion to delete them to its acceptance criteria; the files appended, None when no one-file command
-    resolves."""
+    line, and to its acceptance criteria the criteria to delete those files and the cases it added to other test
+    files; the files appended, None when no one-file command resolves."""
     lines = github.gh_issue_view(refactor, "body").split("\n")
     at = max((i for i, line in enumerate(lines) if line.startswith("Test command:")), default=None)
-    added = added_test_files(covering)
+    added, extended = coverage_test_files(covering)
     missing = [] if at is None else [name for name in added if name not in lines[at]]
     if missing:
         one = detect_test_command.resolved("one test file", None, ".")
@@ -87,7 +93,13 @@ def amend_refactor_issue(covering, refactor):
         for name in missing:
             command += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
         lines[at] = command + end
-    if not add_deletion_criterion(lines, covering, added) and not missing:
+    deletions = ["The characterization cases #%s added to `%s` are deleted once every refactoring step is done: %s"
+                 % (covering, name, ", ".join(cases)) for name, cases in extended.items()]
+    if added:
+        deletions.insert(0, "The characterization test files #%s added are deleted once every refactoring step is "
+                            "done: %s" % (covering, ", ".join(added)))
+    inserted = [add_criterion(lines, deletion) for deletion in deletions]
+    if not any(inserted) and not missing:
         return []
     with tempfile.TemporaryDirectory() as scratch:
         path = os.path.join(scratch, "body.md")
