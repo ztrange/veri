@@ -87,11 +87,11 @@ def test_6132_the_token_in_the_veri_oauth_token_file_is_redacted_from_text_and_b
     for name in ("VERI_REDACT_VARS", "VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"):
         monkeypatch.delenv(name, raising=False)
     token_file = tmp_path / "oauth-token-6132"
-    token_file.write_text("fake-veri-file-value")
+    token_file.write_text("fake-token-from-file-value")
     monkeypatch.setenv("VERI_OAUTH_TOKEN_FILE", str(token_file))
     redaction = importlib.import_module("veri.redaction")
 
-    assert (redaction.redact("t=fake-veri-file-value"), redaction.redact_listed(b"t=fake-veri-file-value")) == (
+    assert (redaction.redact("t=fake-token-from-file-value"), redaction.redact_listed(b"t=fake-token-from-file-value")) == (
         "t=[redacted]", b"t=[redacted]")
 
 
