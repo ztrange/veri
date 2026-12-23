@@ -307,17 +307,10 @@ def _offline_join(run, skip):
     return offline.join_offline(run.pid, run.pr, run.worktree, run.branch, stack, skip)
 
 
-def _merge(request):
-    pr, worktree, branch, message, skip, tag = request
-    window, refusal = _settle_window_of_valid_tunables()
-    if refusal:
-        print(refusal, file=sys.stderr)
-        return 2
-    repo = common.repo(pr)
-    pid = str(os.getpid())
-    run = _Run(pid, repo, pr, worktree, branch)
+def _ended_before_the_lock(run, skip, tag):
+    """The exit code of a merge refused or joined offline before the lock, or None to carry on."""
     if tag:
-        found = common.network_git(worktree, "ls-remote", "origin", "refs/tags/%s" % tag)
+        found = common.network_git(run.worktree, "ls-remote", "origin", "refs/tags/%s" % tag)
         if found.returncode:
             common.say("git ls-remote origin refs/tags/%s failed (exit %d); nothing done" % (tag, found.returncode))
             return 2
@@ -331,6 +324,21 @@ def _merge(request):
         common.say("--skip-suite skips only the offline join's gate, and this join is not offline (no "
                    ".tdd/github-outage, or the run's recorded base names no stack); nothing done")
         return 2
+    return None
+
+
+def _merge(request):
+    pr, worktree, branch, message, skip, tag = request
+    window, refusal = _settle_window_of_valid_tunables()
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return 2
+    repo = common.repo(pr)
+    pid = str(os.getpid())
+    run = _Run(pid, repo, pr, worktree, branch)
+    code = _ended_before_the_lock(run, skip, tag)
+    if code is not None:
+        return code
     stack, refusal = joining.stack_base(repo, pr, worktree, branch)
     if refusal:
         common.say(refusal[0])
