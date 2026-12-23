@@ -717,6 +717,34 @@ def test_main_writes_after_the_leaf_ends_a_newline_then_the_extraction_the_strea
     ]
 
 
+def test_6127_a_leafs_stream_holding_no_listed_variables_value_reaches_stdout_and_the_stream_file_byte_for_byte(
+        tmp_path, monkeypatch, capfdbinary):
+    run_leaf = importlib.import_module("veri.run_leaf")
+    work, tmp = _workspace(tmp_path, monkeypatch)
+    _write_prompt(work, "do the step\n")
+    monkeypatch.setenv("VERI_REDACT_VARS", "VERI_OAUTH_TOKEN")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "example-value-123")
+    unlisted_token = b"ghp_" + b"A" * 36
+    stream = (_INIT_LINE + b"caf\xe9 \xff\xfe not UTF-8\n"
+              + b'{"type":"result","subtype":"success","result":"' + unlisted_token + b'"}\n'
+              + b"cut short: example-value-")
+    monkeypatch.setattr(subprocess, "Popen",
+                        lambda argv, *args, **kwargs: _FakeLeaf([], argv, stream=stream, **kwargs))
+    removed = []
+    remove = os.remove
+
+    def keeping_what_it_removes(path):
+        removed.append(pathlib.Path(path).read_bytes())
+        remove(path)
+
+    monkeypatch.setattr(os, "remove", keeping_what_it_removes)
+
+    run_leaf.main(["prompt.txt"])
+
+    assert (capfdbinary.readouterr().out, stream in removed) == (
+        stream + b"\n" + _as_extract_result_sh_prints(stream), True)
+
+
 def test_main_writes_each_chunk_of_the_leafs_stdout_to_stdout_and_the_stream_temp_file_before_the_next_chunk_is_read(
         tmp_path, monkeypatch):
     run_leaf = importlib.import_module("veri.run_leaf")
