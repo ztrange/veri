@@ -35,7 +35,7 @@ step's cover-new phase has passed, nor until a listed dual-stub phase has passed
 never hands over migrate while a listed cover-new or dual-stub is unmarked.
 
 A contract-a phase deletes the old interface's cases, each deletion proved by mutation parity
-against a kept case; its PASS is accepted only by the mutation-parity gate `SKILL.md`'s *Green*
+against a kept case; its PASS is accepted only by the mutation-parity gate `GREEN.md`'s *Green*
 states for a `⟦replaces-case⟧` verify, run on that phase's pairs table.
 
 Contract-b starts only once `$S/no-product-caller.sh <old-interface>` on the old
