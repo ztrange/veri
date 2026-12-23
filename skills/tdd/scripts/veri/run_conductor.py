@@ -451,12 +451,30 @@ def prepare_environment(env, issue):
         env["VERI_OAUTH_TOKEN_FILE"] = write_token_file(issue, env.pop("VERI_OAUTH_TOKEN"))
 
 
-def write_token_file(issue, token):
+def token_file_path(issue):
     repository = hashlib.sha256(os.fsencode(event.toplevel())).hexdigest()[:16]
-    directory = os.path.join(journal_files.veri_home(), "tokens", repository)
+    return os.path.join(journal_files.veri_home(), "tokens", repository, "oauth-token-%s" % issue)
+
+
+def remove_token_file(issue):
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(token_file_path(issue))
+
+
+@contextlib.contextmanager
+def token_file_removed_on_error(issue):
+    try:
+        yield
+    except BaseException:
+        remove_token_file(issue)
+        raise
+
+
+def write_token_file(issue, token):
+    path = token_file_path(issue)
+    directory = os.path.dirname(path)
     os.makedirs(directory, exist_ok=True)
     os.chmod(directory, 0o700)
-    path = os.path.join(directory, "oauth-token-%s" % issue)
     with open(path, "w", opener=lambda name, flags: os.open(name, flags, 0o600)) as token_file:
         os.fchmod(token_file.fileno(), 0o600)
         token_file.write(token)
@@ -473,14 +491,15 @@ def install_handlers(collectors, terminated):
 
 def launch_and_relay(text, issue, env, relaying):
     (claim, title), binary, collectors = relaying
-    read_end, write_end = os.pipe()
-    sys.stdout.flush()
-    terminal = os.dup(1)
-    reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, collectors),
-                              daemon=True)
-    reader.start()
-    os.dup2(write_end, 1)
-    recorded_read, recorded_write = os.pipe()
+    with token_file_removed_on_error(issue):
+        read_end, write_end = os.pipe()
+        sys.stdout.flush()
+        terminal = os.dup(1)
+        reader = threading.Thread(target=relay, args=(os.fdopen(read_end, "rb"), terminal, collectors),
+                                  daemon=True)
+        reader.start()
+        os.dup2(write_end, 1)
+        recorded_read, recorded_write = os.pipe()
     try:
         pid_file = pid_file_path(issue)
         os.makedirs(os.path.dirname(pid_file), exist_ok=True)
@@ -501,6 +520,7 @@ def launch_and_relay(text, issue, env, relaying):
                                conductor_model()],
                               input=text, env=env, preexec_fn=record_pid).returncode
     finally:
+        remove_token_file(issue)
         release_pid_file(recorded_read, recorded_write, pid_file, claim)
         restore_stdout(terminal, write_end, reader)
 
@@ -548,12 +568,13 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, start=None):
-    prepare_environment(env, issue)
-    binary = tunables.claude_bin()
-    run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
     collectors = Collectors([], [], [], [])
     terminated = []
-    previous = install_handlers(collectors, terminated)
+    with token_file_removed_on_error(issue):
+        prepare_environment(env, issue)
+        binary = tunables.claude_bin()
+        run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
+        previous = install_handlers(collectors, terminated)
     try:
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
         record_conductor_usage(issue, collectors.records, collectors.first_turn)

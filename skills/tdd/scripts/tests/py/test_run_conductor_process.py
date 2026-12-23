@@ -6598,3 +6598,71 @@ def test_conduct_puts_the_first_assistant_records_cache_read_and_creation_tokens
     usage = [row for row in rows if row["event"] == "usage"]
     assert [(row.get("first_turn_cache_read_input_tokens"), row.get("first_turn_cache_creation_input_tokens"))
             for row in usage] == [("18600", "65000")]
+
+
+@pytest.mark.parametrize("first_exit, outcome, started", [
+    ("exit 0", 0, ["tok", "tok"]),
+    ("exit 3", 3, ["tok", "tok"]),
+    ("kill -TERM $PPID", 128 + signal.SIGTERM, ["tok", "tok"]),
+    ("cannot start", 127, ["tok"]),
+    ("raise", "raised", ["tok"]),
+], ids=["claude-exits-0", "claude-exits-non-zero", "sigterm", "claude-cannot-start", "exception"])
+@pytest.mark.process("two real run_conductor.main launches by one process over stub claude processes, the SIGTERM a real one")
+def test_6132_main_has_removed_the_token_file_when_it_releases_conductor_pid_and_writes_it_again_on_a_second_launch(
+        tmp_path, monkeypatch, first_exit, outcome, started):
+    (tmp_path / ".git").mkdir()
+    skill = tmp_path / "skill"
+    skill.mkdir()
+    (skill / "SKILL.md").write_text("procedure\n")
+    home = tmp_path / "home"
+    seen = tmp_path / "seen"
+    stub = tmp_path / "stub-claude"
+
+    def write_stub(last_line):
+        stub.write_text('#!/bin/sh\ncat > /dev/null\necho "$(cat "$VERI_OAUTH_TOKEN_FILE")" >> "%s"\n%s\n'
+                        % (seen, last_line))
+        stub.chmod(0o755)
+
+    write_stub(first_exit if first_exit.startswith(("exit", "kill")) else "exit 0")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_HOME", str(home))
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok")
+    monkeypatch.setenv("VERI_BASH_MAJOR", "5")
+    monkeypatch.setenv("CLAUDE_BIN", str(tmp_path / "missing-claude" if first_exit == "cannot start" else stub))
+    monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
+    monkeypatch.setattr(sys, "path", [str(SCRIPTS)] + sys.path)
+    from veri import run_conductor
+
+    failing = [first_exit == "raise"]
+
+    def state_labels(*_):
+        if failing.pop() if failing else False:
+            raise RuntimeError("after the token file is written")
+
+    monkeypatch.setattr(run_conductor.run_mirror, "state_labels", state_labels)
+    monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "title\n")
+    monkeypatch.setattr(run_conductor, "preflight_and_launch", lambda argv, claim=None: run_conductor.launch(
+        str(skill), argv[0], None, claim=claim))
+    token_files_at_release = []
+    real_remove = os.remove
+
+    def remove(path, *args, **kwargs):
+        if os.path.basename(path) == "conductor.pid":
+            token_files_at_release.append([found.name for found in home.rglob("oauth-token-*")])
+        real_remove(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "remove", remove)
+
+    def launch():
+        try:
+            return run_conductor.main(["6132"])
+        except RuntimeError:
+            return "raised"
+
+    first = launch()
+    monkeypatch.setenv("CLAUDE_BIN", str(stub))
+    second = launch()
+
+    after_a_failure_to_start = first_exit in ("cannot start", "raise")
+    assert (first, second, seen.read_text().split(), token_files_at_release) == (
+        outcome, 0 if after_a_failure_to_start else outcome, started, [[], []])
