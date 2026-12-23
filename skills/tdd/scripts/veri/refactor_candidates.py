@@ -65,7 +65,7 @@ def grouped(run_rows):
 
 
 def replace_or_create(title, body):
-    """The url of the open issue titled `title`, its body replaced with `body`; a new labelled one when none is open."""
+    """The url of the issue titled `title`, its body replaced or, when none is open, created; None with no body."""
     found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
                                             "--json", "number,title,url"))
     existing = [row for row in found if row["title"] == title]
@@ -77,6 +77,8 @@ def replace_or_create(title, body):
                 handle.write(body)
             github.gh_issue_edit(number, body_file)
         url = existing[0].get("url") or "/issues/" + number
+    elif not body.strip():
+        return None
     else:
         url = github.gh_issue_create(title, body)
         number = re.search(r"([0-9]+)\s*$", url).group(1)
@@ -100,7 +102,10 @@ def main(argv):
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
     title = "Refactor candidates left by #" + issue
     body = run_records.redact_local(grouped(unheld(list(rows(owed)), title)), os.getcwd()) + "\n"
-    sys.stdout.write(replace_or_create(title, body))
+    url = replace_or_create(title, body)
+    if url is None:
+        return 3
+    sys.stdout.write(url)
     return 0
 
 

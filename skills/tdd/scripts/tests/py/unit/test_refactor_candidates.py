@@ -553,3 +553,24 @@ def test_a_filed_row_is_not_named_on_stderr_though_another_issue_holds_its_file_
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")],
             filed in err) == (0, [filed], False)
+
+
+def test_when_every_row_is_left_out_and_the_run_has_no_candidates_issue_it_files_none_and_exits_3_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    held = [{"number": 7, "title": "Refactor candidates left by #7", "url": "https://x/issues/7",
+             "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}]
+    created = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list",
+                        lambda *args: json.dumps(held if "label:refactor-owed" in args else []))
+    monkeypatch.setattr(github, "gh_issue_create",
+                        lambda title, body: created.append(title) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    owed = tmp_path / "owed.md"
+    owed.write_text("- out-of-bounds | Large Module: split cmd/main.go\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, out, created) == (3, "", [])
