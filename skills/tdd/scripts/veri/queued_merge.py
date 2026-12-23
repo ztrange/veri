@@ -227,25 +227,33 @@ def _locked(run, message, tag, window):
     return cleanup.cleanup(pid, cleanup.MergedPull(pull, pr, message, tag, worktree, branch)), LEAVE
 
 
+def _tag_and_positionals(argv):
+    """(tag or None, [pr, worktree, branch, message], None) from argv, or (None, None, code) refusing it."""
+    tag = None
+    if len(argv) == 6 and argv[0] == "--tag":
+        tag, argv = argv[1], argv[2:]
+    if len(argv) != 4:
+        print(USAGE, file=sys.stderr)
+        return None, None, 2
+    if tag is not None and not stack_tag.VERSION.fullmatch(tag):
+        common.say("--tag takes a vN.M, not %r; nothing done" % tag)
+        return None, None, 2
+    if tag is not None and argv[3] == "-":
+        common.say("a named tag needs a message, not -; nothing done")
+        return None, None, 2
+    return tag, argv, None
+
+
 def main(argv):
     if argv[:1] == ["--local-green"]:
         return green.local_green(argv[1:])
     skip, argv, refused = green.skip_suite(argv)
     if refused is not None:
         return refused
-    tag = None
-    if len(argv) == 6 and argv[0] == "--tag":
-        tag, argv = argv[1], argv[2:]
-    if len(argv) != 4:
-        print(USAGE, file=sys.stderr)
-        return 2
-    if tag is not None and not stack_tag.VERSION.fullmatch(tag):
-        common.say("--tag takes a vN.M, not %r; nothing done" % tag)
-        return 2
-    pr, worktree, branch, message = argv
-    if tag is not None and message == "-":
-        common.say("a named tag needs a message, not -; nothing done")
-        return 2
+    tag, positionals, refused = _tag_and_positionals(argv)
+    if refused is not None:
+        return refused
+    pr, worktree, branch, message = positionals
     if pinned_scripts.cloud_root():
         worktree = os.path.realpath(worktree)
         pinned_scripts.trust(os.environ, [worktree])
