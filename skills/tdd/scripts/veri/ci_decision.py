@@ -29,7 +29,10 @@ class Options:
 
 @dataclass(frozen=True)
 class Observation:
-    """One read of the head that answered: <state> is none, skipped, pending, green or red.
+    """One read of the head that answered: <state> is none, skipped, pending, green, red or cancelled (the only
+    non-passing checks are cancelled ones); <state> is None, and this no answer, when the check read failed.
+    <failed> is the comma-joined names of the non-passing check runs, and <cancelled> the cancelled check runs of a
+    cancelled state, else empty.
     <no_workflow> is None until the probe for a pull_request workflow was made."""
     state: str
     head: str

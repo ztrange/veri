@@ -182,6 +182,11 @@ def since_rerun(sha, check_runs):
 
 
 def sha_state(repo, sha, on_limit=None, cancelled=None):
+    """(state, the comma-joined names of the non-passing check runs, whether checks are queued and none in progress)
+    of <sha>; raises NoAnswer when a read fails. The state is `cancelled` when every check run completed, no commit
+    status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then added to
+    the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else `none`,
+    `skipped`, `pending` or `green`."""
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
     except NoAnswer as error:
