@@ -3816,3 +3816,38 @@ def test_sha_state_answers_pending_while_a_legacy_status_is_pending_beside_a_can
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
     assert wait_ci.sha_state("o/r", SHA) == ("pending", "", False)
+
+
+def test_main_reruns_the_one_actions_run_of_a_cancelled_only_head_and_exits_0_on_its_green_checks_issue_6121(
+        monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "6121")
+    for name in ("VERI_STATE_LABEL_ISSUE", "VERI_CI_FLAKE_RERUNS", "VERI_POLL"):
+        monkeypatch.delenv(name, raising=False)
+    job = "https://github.com/o/r/actions/runs/77/job/%d"
+
+    def checks(conclusion, completed_at):
+        return json.dumps({"check_runs": [
+            {"name": name, "status": "completed", "conclusion": conclusion, "completed_at": completed_at,
+             "details_url": job % number} for number, name in enumerate(("e2e", "build"))]})
+
+    def answer(line, **_):
+        if line == PAGE_1:
+            rerun = "gh run rerun 77 --failed" in calls
+            return 0, checks("success", "2999-01-01T00:00:00Z") if rerun else checks(
+                "cancelled", "2000-01-01T00:00:00Z"), ""
+        bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+                  PAGE_2: json.dumps({"check_runs": []}), STATUS: json.dumps({"statuses": []}),
+                  "date +%s": "1000\n"}
+        return 0, bodies.get(line, ""), ""
+
+    calls = fake_processes(answer)
+    code = wait_ci.main([PR, "60", "120", SHA])
+    capsys.readouterr()
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    events = [json.loads(text) for text in journal.read_text().splitlines()] if journal.exists() else []
+    written = [(e.get("head"), str(e.get("run")), e.get("files")) for e in events if e.get("event") == "ci-rerun"]
+
+    assert (code, [c for c in calls if c.startswith("gh run rerun")], written) == (
+        0, ["gh run rerun 77 --failed"], [(SHA, "77", "e2e,build")])

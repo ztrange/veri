@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass, replace
 from datetime import datetime
 
+import ci_flake
 import ci_marks
 import event
 import event_log
@@ -180,7 +181,7 @@ def since_rerun(sha, check_runs):
     return kept, dropped and not any(marker in (r.get("details_url") or "") for r in kept)
 
 
-def sha_state(repo, sha, on_limit=None, draft=False):
+def sha_state(repo, sha, on_limit=None, draft=False, cancelled=None):
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
     except NoAnswer as error:
@@ -203,6 +204,8 @@ def sha_state(repo, sha, on_limit=None, draft=False):
               if r.get("conclusion") and r["conclusion"].lower() not in PASSING]
     unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
     if unpassed == {"cancelled"} and "pending" not in states:
+        if cancelled is not None:
+            cancelled.extend(r for r in check_runs if r.get("conclusion") == "cancelled")
         return "cancelled", ",".join(failed), False
     if unpassed - {None, "cancelled"}:
         return "red", ",".join(failed), False
@@ -328,6 +331,22 @@ def whole_number_tunables(*names):
     return values
 
 
+def rerun_cancelled(head, checks):
+    """Re-runs the failed or cancelled jobs of the one Actions run <checks> belong to, when the run's issue is known
+    and it has a re-run of <head> left; True when it did and wrote the `ci-rerun` event."""
+    found = [re.search(r"/actions/runs/([0-9]+)/", c.get("details_url") or "") for c in checks]
+    runs = {match and match.group(1) for match in found}
+    n = tunables.read("VERI_ISSUE") or tunables.read("VERI_STATE_LABEL_ISSUE")
+    budget, _ = tunables.resolve("VERI_CI_FLAKE_RERUNS")
+    if len(runs) != 1 or None in runs or not n or ci_flake.no_rerun_left(n, head, budget):
+        return False
+    run_id = runs.pop()
+    github.gh_run_rerun_failed(run_id)
+    event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n))), "ci-rerun",
+                  ["head=" + head, "run=" + run_id, "files=" + ",".join(c.get("name", "") for c in checks)])
+    return True
+
+
 def read_observation(repo, pr, want, on_limit):
     """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
     mergeable, draft = None, False
@@ -342,11 +361,11 @@ def read_observation(repo, pr, want, on_limit):
     except Exception:
         print_crash()
         head = ""
-    state, failed, queued = None, "", False
+    state, failed, queued, cancelled = None, "", False, []
     if head:
         try:
             state, failed, queued = sha_state(
-                repo, head, lambda err, is_draft: on_limit(err, want or head, is_draft), draft)
+                repo, head, lambda err, is_draft: on_limit(err, want or head, is_draft), draft, cancelled)
         except NoAnswer as error:
             if str(error) == "permanent":
                 return unreadable(head)
@@ -354,7 +373,7 @@ def read_observation(repo, pr, want, on_limit):
                 return 3
         except Exception:
             print_crash()
-    return Observation(state, head, failed, queued, mergeable, draft)
+    return Observation(state, head, failed, queued, mergeable, draft, cancelled=tuple(cancelled))
 
 
 def reready_stalled(observation, decision, now, options):
@@ -435,6 +454,8 @@ def wait(pr, want, slice_arg, total):
             subprocess.run(["sleep", retry_sleep(poll, unread, backoff)])
             continue
         unread = 0
+        if observation.state == "cancelled" and rerun_cancelled(head, observation.cancelled):
+            continue
         marks = ci_marks.load(RUN, want or head, head)
         now = None
         while True:

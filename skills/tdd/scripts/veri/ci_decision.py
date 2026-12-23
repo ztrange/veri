@@ -38,6 +38,7 @@ class Observation:
     mergeable: object = None
     draft: bool = False
     no_workflow: object = None
+    cancelled: tuple = ()
 
 
 @dataclass(frozen=True)
