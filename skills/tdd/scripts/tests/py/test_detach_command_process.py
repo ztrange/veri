@@ -286,3 +286,49 @@ def test_start_drops_the_answered_reruns_so_a_new_red_command_has_its_own_target
 
     assert (first, later, fresh, ran.read_text().splitlines()) == (
         3, (1, "7\n", ""), (0, "", ""), ["scripts/a.test.mjs", "scripts/c.test.mjs"])
+
+
+@pytest.mark.process("two real detached red commands under one name, the first one's rerun held open across the second start")
+def test_start_stops_a_rerun_still_going_so_it_runs_no_further_target_and_its_answer_never_reaches_the_new_wait_6118(
+        tmp_path, run):
+    release, ran = tmp_path / "release", tmp_path / "ran"
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text(f'#!/bin/sh\necho "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) ;; *) exit 0;; esac\n'
+                     f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 200 ]; do sleep 0.05; i=$((i+1)); done\nexit 1\n')
+    alone.chmod(0o755)
+    tdd = tmp_path / ".tdd"
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7")
+    deadline = time.monotonic() + 10
+    while not (tdd / "red.exit").is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    try:
+        first = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
+        deadline = time.monotonic() + 10
+        while not ran.is_file() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        earlier = int((tdd / "red.rerun.pid").read_text().splitlines()[0])
+        run("start", "red", "sh", "-c", "echo 'FAIL scripts/c.test.mjs'; exit 5")
+    finally:
+        release.touch()
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        try:
+            os.waitpid(earlier, os.WNOHANG)
+        except ChildProcessError:
+            pass
+        try:
+            os.killpg(earlier, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    fresh = run("wait", "red", "30", "--alone", f'{alone} "$1"')
+
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            break
+
+    assert (first, fresh, ran.read_text().splitlines()) == (
+        3, (0, "", ""), ["scripts/a.test.mjs", "scripts/c.test.mjs"])
