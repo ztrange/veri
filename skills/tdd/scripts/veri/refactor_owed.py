@@ -36,6 +36,7 @@ NOT_DONE_MARK = "not-done | "
 TAKEN_MARK = "taken | "
 SUBJECT_SEP = "\t"
 DASH_SEP = " — "
+FIELD_SEP = " | "
 NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", "out-of-bounds", "testability",
                     "transform-rejected", "uncovered")
 
@@ -88,7 +89,7 @@ def append(file, step, bounds):
             print(f"refactor-owed.sh: unknown candidate class '{cls}': {line}", file=sys.stderr)
             return 2
         if (match := candidate(line, IN_STEP)) is not None:
-            in_step.append(match.partition(" | ")[2])
+            in_step.append(match.partition(FIELD_SEP)[2])
         elif answer := report_read(line, ("COVERED",)).get("COVERED"):
             answers[len(in_step) - 1] = answer
         for cls, group, prefix in routes:
@@ -100,7 +101,7 @@ def append(file, step, bounds):
 
 
 def applied(file, transform, sha, subject=""):
-    return write(file, f"{APPLIED_MARK}{sha} | {transform}{SUBJECT_SEP + subject if subject else ''}\n")
+    return write(file, f"{APPLIED_MARK}{sha}{FIELD_SEP}{transform}{SUBJECT_SEP + subject if subject else ''}\n")
 
 
 ONE_PER_FILE = ("coupling",)
@@ -112,7 +113,7 @@ def clear(file, reason):
         return entry.refuse(usage=USAGE)
     if not os.path.isfile(file):
         return 0
-    stale = f"{NOT_DONE_MARK}{reason} | "
+    stale = f"{NOT_DONE_MARK}{reason}{FIELD_SEP}"
 
     def drop():
         with open(file, errors="surrogateescape") as owed:
@@ -127,7 +128,7 @@ def not_done(file, candidate, reason):
         return entry.refuse(usage=USAGE)
     if reason in ONE_PER_FILE and (code := clear(file, reason)) != 0:
         return code
-    return write(file, f"{NOT_DONE_MARK}{reason} | {candidate}\n")
+    return write(file, f"{NOT_DONE_MARK}{reason}{FIELD_SEP}{candidate}\n")
 
 
 def emit(text):
@@ -145,7 +146,7 @@ def owed_lines(file):
 
 
 def applied_records(lines):
-    rows = (line[len(APPLIED_MARK):].partition(" | ") for line in lines if line.startswith(APPLIED_MARK))
+    rows = (line[len(APPLIED_MARK):].partition(FIELD_SEP) for line in lines if line.startswith(APPLIED_MARK))
     records = {}
     for sha, _, rest in rows:
         transform, _, subject = rest.partition(SUBJECT_SEP)
@@ -154,7 +155,7 @@ def applied_records(lines):
 
 
 def not_done_records(lines):
-    return [line[len(NOT_DONE_MARK):].partition(" | ") for line in lines if line.startswith(NOT_DONE_MARK)]
+    return [line[len(NOT_DONE_MARK):].partition(FIELD_SEP) for line in lines if line.startswith(NOT_DONE_MARK)]
 
 
 def split_owed(lines, done, skipped_transforms):
