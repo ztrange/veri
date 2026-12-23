@@ -106,3 +106,4 @@ not-done | budget-spent | Duplicated Code: Extract Function — `read_observatio
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 4000 lines; move the cancelled re-run cases into their own test file
 not-done | budget-spent | Duplicated Code: Extract Function — `read_observation` in `skills/tdd/scripts/veri/wait_ci.py` repeats the `except NoAnswer` handling (`permanent` returns `unreadable(...)`, `slice` returns 3) around both the `pr_head` and `sha_state` reads; left because an earlier step wrote it, not this cycle
 not-done | budget-spent | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 567 lines; move the check-state reading (`since_rerun`, `sha_state`, `classify_checks`) into its own module
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the mark kind `"deadline"` is written out in 3 or more places in `skills/tdd/scripts/veri/wait_ci.py`; name it once
