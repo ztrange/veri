@@ -1,12 +1,14 @@
 """diff-step.sh's computation, run in-process: a ⟦diff-checked⟧ step's clean path (DIFF-CHECKED.md), sliced like the
 fused halves of a step, ending on step-tick.sh (PRD 038.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import ast
 import os
 import re
 import sys
 from dataclasses import dataclass
 
 import add_ledger_step
+import case_reader
 import fused
 import fused_step
 import run_dir
@@ -257,27 +259,54 @@ def only_case_file(step_run):
 
 
 def prove_removal(step_run):
-    """mutation-parity.sh on each `covered` row of the leaf's REMOVED: lines, a table of that row alone, every row's
-    case file put as the step base holds it for the calls. True when each exits 0, the files then as the leaf's commit
-    holds them again; False with no call when a line is unreadable, the lines' cases are not those <step> names, in its
-    order, or a suite is not its deleted case's file."""
+    """mutation-parity.sh on the leaf's `covered` REMOVED: row of each case <step> names, a table of that row alone,
+    every case file put as the step base holds it for the calls. False when no row is readable and exits 0. Else True:
+    a file with every case proven then as the leaf's commit holds it, any other as the step base holds it less its
+    proven cases, in a test: commit."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
-    rows = [[field.strip() for field in line.split("|")] for line in said]
-    if not all(len(row) == 4 and row[0] == row[1].partition("::")[0] for row in rows):
-        return False
-    if [(row[1], row[2]) for row in rows] != removal_pairs(step):
-        return False
-    suites = [row[0] for row in rows]
+    fields = [[field.strip() for field in line.split("|")] for line in said]
+    rows = {(row[1], row[2]): row for row in fields if len(row) == 4 and row[0] == row[1].partition("::")[0]}
+    pairs = removal_pairs(step)
+    suites = {deleted.partition("::")[0] for deleted, _ in pairs}
     table = ".tdd/issue-%s-redundant-pairs" % n
     fused.checked("develop", "git", "checkout", values["step_base"], "--", *suites, cwd=wt)
-    for suite, deleted, kept, patch in rows:
+    proven = []
+    for deleted, kept in pairs:
+        if (deleted, kept) not in rows:
+            continue
+        suite, _, _, patch = rows[deleted, kept]
         with open(os.path.join(wt, table), "w") as f:
             f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
-        if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] != 0:
-            return False
-    fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *suites, cwd=wt)
+        if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] == 0:
+            proven.append(deleted)
+    if not proven:
+        return False
+    partial = {deleted.partition("::")[0] for deleted, _ in pairs if deleted not in proven}
+    if suites - partial:
+        fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
+                      cwd=wt)
+    if partial:
+        for suite in partial:
+            cut_cases_from(wt, suite, proven)
+        fused.checked("develop", "git", "commit", "-m", "test: restore the unproven redundant cases", "--",
+                      *partial, cwd=wt)
     return True
+
+
+def cut_cases_from(wt, suite, cases):
+    """Rewrites <suite> without the top-level functions <cases> names, each with its decorators and the blank lines
+    above it."""
+    path = os.path.join(wt, suite)
+    with open(path) as f:
+        text = f.read()
+    lines, spans, cut = text.splitlines(keepends=True), case_reader._def_ends(text), set()
+    for node in ast.parse(text).body:
+        if isinstance(node, ast.FunctionDef) and suite + "::" + node.name in cases:
+            first, end = spans[node.lineno]
+            cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), end))
+    with open(path, "w") as f:
+        f.write("".join(line for index, line in enumerate(lines) if index not in cut))
 
 
 def owed_regrade(step_run):
