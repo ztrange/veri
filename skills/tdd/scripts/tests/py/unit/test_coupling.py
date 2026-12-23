@@ -269,3 +269,37 @@ def test_a_relative_js_specifier_in_a_shell_or_python_file_refers_to_no_same_nam
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_type_only_import_on_one_line_or_several_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/gamma/access.ts": "import type { D } from '../delta/store';\n",
+            "src/delta/store.ts": "import type { G } from '../gamma/access';\n",
+            "src/lines/panel.ts": "import type {\n  B,\n} from '@/lines/button';\n",
+            "src/lines/button.ts": "import type {\n  P,\n} from '@/lines/panel';\n",
+            "src/one/queue.ts": "import type { W } from './worker';\nexport const put = 1;\n",
+            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_value_import_beside_the_words_import_type_is_still_a_reference_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/note/a.ts": "// we import type names too\nimport { b } from './b';\n",
+            "src/note/b.ts": "import type from './a';\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: src/note/a.ts src/note/b.ts\n", "")
+
+
+def test_a_type_only_import_below_the_first_line_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/low/a.ts": "export const a = 1;\nimport type { B } from './b';\n",
+            "src/low/b.ts": "import { a } from './a';\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")

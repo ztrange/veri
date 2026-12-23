@@ -11,6 +11,7 @@ import stem_walk
 
 USAGE = "usage: coupling.sh <branch-base>"
 _RELATIVE = re.compile(rb"(?:^[ \t]*import\b[^'\"]*?(?:\bfrom\s*|require\())?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
+_TYPE_ONLY = re.compile(rb"^[ \t]*import\s+type\b\s*[\w{*][^'\"]*?\bfrom\s*(['\"])[^'\"\n]*\1", re.MULTILINE)
 
 
 def code(path):
@@ -56,8 +57,8 @@ def invoking(stem_, ext, text):
 
 
 def without_elsewhere(path, other, text):
-    """<text> of the file <path> less each quoted relative path that does not resolve to <other>, and the
-    `import ... from` or `import ... = require(` clause before it."""
+    """<text> of the file <path> less each `import type ... from` statement, and each quoted relative path that does
+    not resolve to <other> with the `import ... from` or `import ... = require(` clause before it."""
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
         target, named, bare = (n.replace("-", "_") for n in (target, other, os.path.splitext(other)[0]))
@@ -66,7 +67,7 @@ def without_elsewhere(path, other, text):
             return m.group(0)[:-len(os.path.splitext(target)[1] + "'")] + m.group(1)
         return m.group(0) if target in (named, bare) else b""
 
-    return _RELATIVE.sub(kept, text)
+    return _RELATIVE.sub(kept, _TYPE_ONLY.sub(b"", text))
 
 
 def refers(path, other):
