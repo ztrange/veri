@@ -72,7 +72,7 @@ def suite_results(suite):
 
 
 def replacement_fails(fate, kept, failed):
-    return node_fails(kept) if fate == "replaced" else named(kept, failed)
+    return node_fails(kept) if fate in ("replaced", "covered") else named(kept, failed)
 
 
 def unmutated_failures(suite, old, fate, kept):
