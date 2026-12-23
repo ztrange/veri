@@ -125,6 +125,19 @@ def test_wait_alone_on_a_red_command_whose_named_files_each_pass_alone_exits_0_s
         (0, "", ""), 1, True, True)
 
 
+@pytest.mark.process("a real detached red command and a real alone command that writes to stdout and fails")
+def test_wait_alone_prints_what_the_alone_command_wrote_to_stdout_ahead_of_the_recorded_code_and_exits_1_6118(
+        tmp_path, run):
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text('#!/bin/sh\necho "alone ran $1"\nexit 1\n')
+    alone.chmod(0o755)
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/b.test.mjs'; exit 3")
+    result = run("wait", "red", "--alone", f'{alone} "$1"')
+
+    assert result == (1, "alone ran scripts/b.test.mjs\n3\n", "")
+
+
 @pytest.mark.process("a real detached python3 that ignores TERM, under the sh wrapper, stopped by wait --total")
 def test_wait_total_kills_a_command_that_ignores_term_once_the_grace_passes_and_exits_2_naming_the_bound_4264(
         tmp_path, run_cli, detach_command):
