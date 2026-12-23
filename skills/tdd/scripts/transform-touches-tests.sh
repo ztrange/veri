@@ -7,7 +7,7 @@
 # `*_test.go`, and Python `test_*.py` or `*_test.py`, save in veri's own tree a path starting
 # `skills/tdd/scripts/tests/leg/` or `skills/tdd/scripts/veri/`.
 #
-# usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>]
+# usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]
 #
 # <bound> is a comma-separated file list; given one, a range that changed no test file is
 # checked next for files it changed outside the bound.
