@@ -23,11 +23,11 @@ def file_at_head(path):
 
 
 def added_lines(rev):
-    """{path: the HEAD line numbers the diff from <rev>^ to HEAD added}."""
+    """{path: the HEAD line numbers the diff from <rev>^ to HEAD added, whitespace ignored}."""
     added = {}
     path = None
     try:
-        diff = git.out("diff", "-U0", "--no-color", "--no-renames", f"{rev}^", "HEAD", errors="replace")
+        diff = git.out("diff", "-w", "-U0", "--no-color", "--no-renames", f"{rev}^", "HEAD", errors="replace")
     except git.GitFailed:
         return added
     for line in diff.splitlines():

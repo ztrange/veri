@@ -156,3 +156,23 @@ def test_5169_an_added_non_utf8_file_git_diffs_as_text_is_skipped_and_the_text_f
     (repo / "font.woff2").write_bytes(b"wOF2\xf0\x28\x8c\x28")
     added = commit_all(repo, "feat: weight and font", **{"src__calc.py": TOTAL + WEIGHT})
     assert run_cli(near_duplicates, [added], cwd=repo) == (0, "src/calc.py:8-12 src/calc.py:1-5\n", "")
+
+
+def store(head, indent, tail):
+    """Three methods of one class, each passing the same opening lines of an argument between <head> and <tail>."""
+    methods = "".join(
+        f"  async op{i}(id: string) {{\n{head}{indent}TableName: this.tables.leads,\n"
+        f"{indent}Key: {{ contactId: id }},\n{indent}UpdateExpression: 'SET f{i} = :v{i}',\n{tail}  }}\n"
+        for i in range(3))
+    return "export class Store {\n" + methods + "}\n// step\n"
+
+
+@pytest.mark.process("git over a scratch repository whose later commit re-indented lines that already repeated and changed the lines around them")
+def test_6149_a_refactor_that_only_reindents_lines_already_repeated_prints_no_pair(tmp_path, near_duplicates, run_cli):
+    old = store("    return held(\n      this.update({\n", "        ", "      }),\n    );\n")
+    new = store("    return this.conditional({\n", "      ", "    });\n")
+    repo = new_repo(tmp_path / "reindented")
+    commit_all(repo, "feat: store", **{"store.ts": old.removesuffix("// step\n")})
+    step = commit_all(repo, "feat: step", **{"store.ts": old})
+    commit_all(repo, "refactor: Extract Function conditional", **{"store.ts": new})
+    assert run_cli(near_duplicates, [step], cwd=repo) == (3, "", "")
