@@ -1262,7 +1262,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   After a push that exits 0 on a `tdd/<n>-<slug>` branch it also replaces origin's `refs/veri/runs/<n>`, a commit on no
   branch holding only what a reader restores: the run's `.tdd/events.jsonl` lines for issue `<n>` and those naming no
   issue, `.tdd/issue-<n>-skill-commit` and `.tdd/issue-<n>-timeout` (each pin read from the worktree, else from the main
-  tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. In a
+  tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. When origin refuses that ref,
+  other than by a push ended at `VERI_GIT_NETWORK_TIMEOUT`, the same commit goes to origin's branch `veri-runs/<n>`. In a
   session with `CLAUDE_CODE_REMOTE=true`, whose GitHub proxy refuses ref writes under `refs/veri/`, the same commit goes
   instead to origin's branch `veri-runs/<n>`, with one `veri-owed: move refs/heads/veri-runs/<n> refs/veri/runs/<n>`
   comment recorded on issue `<n>` when none is unanswered there by a later `veri-owed-done: move …` line, not once per
