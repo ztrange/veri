@@ -27,3 +27,5 @@
 - Long Function: Extract Function — move the `if tag:` origin lookup and its two refusals out of `_merge` in `skills/tdd/scripts/veri/queued_merge.py` (body over 30 lines) into a helper that returns the refusal
 - test-only | Duplicated Code: Extract Function — the two new `_in_an_offline_join_..._6078` cases in `skills/tdd/scripts/tests/py/unit/test_queued_merge_offline.py` repeat the `run_cli` call with `--tag v0.8` and the `acted` list of lock, rebase and update-ref calls; share it in one helper and keep each assertion where it is
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_queued_merge_offline.py` is over 400 lines; move the `Offline` fake world into its own support module
+### The usage text `queued-merge.sh` prints on stderr, with exit 2, when called with no argument shows `[--tag <vN.M>]` ahead of `<pr-url|issue#<n>>` ⟦criterion 5⟧
+- test-only | Large Module: Move Function — split the `--tag` cases of `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` into their own test file
