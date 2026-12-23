@@ -133,11 +133,14 @@ def _target(issue):
 
 
 def push(run, issue):
-    """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records; GitFailed on a git error, a push
-    ended at VERI_GIT_NETWORK_TIMEOUT included."""
-    target = _target(issue)
-    args = ("push", "-q", "--force", "origin", "%s:%s" % (commit(run, issue), target))
-    done = git.network(*args, cwd=run)
+    """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records, or, when origin refuses that ref,
+    its branch `veri-runs/<issue>`; GitFailed on a git error, a push ended at VERI_GIT_NETWORK_TIMEOUT included."""
+    made = commit(run, issue)
+    for target in (_target(issue), "refs/heads/veri-runs/%s" % issue):
+        args = ("push", "-q", "--force", "origin", "%s:%s" % (made, target))
+        done = git.network(*args, cwd=run)
+        if done.returncode == 0 or isinstance(done, git.TimedOut):
+            break
     if done.returncode != 0:
         raise git.GitFailed(args, done.returncode, done.stderr or "")
 
