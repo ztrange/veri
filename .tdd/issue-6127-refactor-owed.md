@@ -15,3 +15,4 @@ not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scri
 - Leaky Scope: Move Statements into Function — `redaction.unfinished_length` is now used only by `settled_length`, so its statements could move into that function
 - test-only | Duplicated Code: Extract Function — the four `test_6127_*` stream cases in `skills/tdd/scripts/tests/py/test_run_leaf_process.py` repeat the same `removed` / `keeping_what_it_removes` / `monkeypatch.setattr(os, "remove", …)` block; one helper returning the `removed` list would hold it
 - test-only | Duplicated Code: Extract Function — the two split-read cases in the same file each define a near-identical `_TwoReadLeaf`; one fake leaf taking its chunks would serve both
+taken | Leaky Scope: Move Statements into Function — `redaction.unfinished_length` is now used only by `settled_length`, so its statements could move into that function
