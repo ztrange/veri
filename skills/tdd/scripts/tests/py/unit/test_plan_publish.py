@@ -511,3 +511,12 @@ def test_6125_a_plan_whose_full_suite_and_human_owed_lines_carry_their_criterion
     code, out, err, fake = publish(fake=_ScopeChecked())
 
     assert (code, ("git", ("commit", "-m")) in _seq(fake), "push-branch.sh" in fake.names()) == (0, True, True)
+
+
+def test_6125_a_ticked_full_suite_line_with_no_criterion_tag_does_not_refuse_the_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] the whole suite is green ⟦full-suite⟧\n- [ ] one ⟦criterion 1⟧\n")
+
+    code, out, err, fake = publish(fake=_ScopeChecked())
+
+    assert (code, ("git", ("commit", "-m")) in _seq(fake), "push-branch.sh" in fake.names()) == (0, True, True)
