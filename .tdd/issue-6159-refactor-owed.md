@@ -2,3 +2,5 @@
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` (longer than 400 lines) into smaller test modules by verb
 ### `refactor-owed.sh step '<candidate>'` prints the head alone, with no ` — in `, for a candidate that has a ` — ` but no backtick-quoted path; `USAGE` stays unchanged in this step; one small case in `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` ⟦criterion 1⟧
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is 899 lines; move the `step` verb cases into their own test file
+### `refactor-owed.sh step '<candidate>'` prints a candidate with no ` — ` whole, exactly as given and with nothing appended, even when it holds a backtick-quoted path; `USAGE` stays unchanged in this step; one small case in `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py`, which is longer than 400 lines, by verb
