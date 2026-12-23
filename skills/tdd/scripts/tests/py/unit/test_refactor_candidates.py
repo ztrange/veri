@@ -500,12 +500,13 @@ def test_a_row_naming_no_one_file_or_no_smell_is_filed_even_when_another_issue_h
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     owed = tmp_path / "owed.md"
-    owed.write_text(row + "\n")
+    other = "- out-of-bounds | Large Module: split src/parse.py"
+    owed.write_text("%s\n%s\n" % (row, other))
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
 
     code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
-    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row, other])
 
 
 def test_each_row_left_out_is_named_on_stderr_with_the_number_of_the_issue_holding_it_6103(
