@@ -95,3 +95,4 @@ not-done | budget-spent | Duplicated Code: Extract Function — `read_observatio
 not-done | budget-spent | Magic Literal: Replace Magic Literal — `"cancelled"` is written out in `sha_state`, `rerun_cancelled`'s caller `wait` and the conclusion filter of `wait_ci.py`; name it once
 not-done | budget-spent | Long Function: Extract Function — `wait_ci.wait` is over 30 lines; move the cancelled-only budget check, re-run and deadline reset, and the argument and tunable setup, out of its body
 not-done | budget-spent | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; separate the two GitHub reads from the classification of check runs and statuses
+not-done | budget-spent | Large Module: Move Function — `wait_ci.py` is over 400 lines; move the check-state reading (`since_rerun`, `sha_state`) into its own module
