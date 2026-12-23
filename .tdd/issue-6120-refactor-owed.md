@@ -59,3 +59,4 @@ applied | f44ac6a3d7d277f5bfa3a1be3024141172396ad7 | Mysterious Name: Rename Var
 - Flag Argument: Remove Flag Argument — `read_result` in `skills/tdd/scripts/veri/fails_at_base.py` takes the boolean `is_python`, which picks between the pytest and non-pytest reading paths
 - test-only | Duplicated Code: Extract Function — the cases in `test_fails_at_base_process.py` repeat the same repository setup, branch-base record and `fails-at-base.sh` run; move these into a helper, keeping the assertions and expected values in each test
 - test-only | Large Module: Extract Class — `test_fails_at_base_process.py` is 408 lines, over 400; the non-pytest result-line cases could move to their own test file
+taken | Flag Argument: Remove Flag Argument — `read_result` in `skills/tdd/scripts/veri/fails_at_base.py` takes the boolean `is_python`, which picks between the pytest and non-pytest reading paths
