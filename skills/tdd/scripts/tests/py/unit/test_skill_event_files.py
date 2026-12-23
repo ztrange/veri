@@ -2,7 +2,7 @@
 import pathlib
 import re
 
-from skill_sections import without_red
+from skill_sections import section, without_red
 
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 DRAFT_PR = SKILL.with_name("DRAFT-PR.md")
@@ -10,6 +10,7 @@ REFACTOR_LOOP = SKILL.with_name("REFACTOR-LOOP.md")
 SUITE_REPAIR = SKILL.with_name("SUITE-REPAIR.md")
 RED = SKILL.with_name("RED.md")
 GREEN = SKILL.with_name("GREEN.md")
+PREFLIGHT = SKILL.with_name("PREFLIGHT.md")
 
 
 EVENT_FILES = {
@@ -69,6 +70,10 @@ def misplaced_send_pointers(text):
                         found.append((event_file, text.count("\n", 0, start + m.start()) + 1))
             start = end
     return found
+
+
+def _detect_section():
+    return section(PREFLIGHT, "## Detecting the test command")
 
 
 def _lines():
@@ -150,7 +155,7 @@ def test_every_line_sending_the_run_into_the_revise_loop_points_at_revise_md_185
 
 def test_the_guard_reports_no_unpointed_send_in_the_real_skill_md_2075():
     """Subject is source text: the event-pointer guard run over SKILL.md reports no place, for every row of its table."""
-    assert unpointed_sends(SKILL.read_text() + "\n" + DRAFT_PR.read_text() + "\n" + SUITE_REPAIR.read_text() + "\n" + RED.read_text() + "\n" + GREEN.read_text()) == []
+    assert unpointed_sends(SKILL.read_text() + "\n" + DRAFT_PR.read_text() + "\n" + SUITE_REPAIR.read_text() + "\n" + RED.read_text() + "\n" + GREEN.read_text() + "\n" + _detect_section()) == []
 
 
 def test_the_guard_reports_a_bolded_bails_and_a_bolded_bail_with_cause_without_a_pointer_2075():
@@ -175,13 +180,15 @@ def test_the_guard_ignores_a_bail_script_or_hyphenated_name_after_a_colon_2075()
 
 def test_the_guard_reports_no_misplaced_bail_pointer_in_the_real_skill_md_2075():
     """Subject is source text: the pointer-placement check run over SKILL.md reports no pointer that fails to end its sentence."""
-    assert [place for place in misplaced_pointers(SKILL.read_text() + "\n" + DRAFT_PR.read_text() + "\n" + SUITE_REPAIR.read_text() + "\n" + RED.read_text() + "\n" + GREEN.read_text()) if place[0] == "BAIL.md"] == []
+    assert [place for place in misplaced_pointers(SKILL.read_text() + "\n" + DRAFT_PR.read_text() + "\n" + SUITE_REPAIR.read_text() + "\n" + RED.read_text() + "\n" + GREEN.read_text() + "\n" + _detect_section()) if place[0] == "BAIL.md"] == []
 
 
 def test_the_send_scoped_placement_check_finds_no_misplaced_pointer_in_skill_md_or_any_event_file_2339():
     """Subject is source text: the send-scoped placement check over SKILL.md and every file a pointer names reports no misplaced pointer."""
     files = [SKILL, DRAFT_PR, SUITE_REPAIR, RED, GREEN] + [SKILL.parent / name for name in EVENT_FILES]
-    assert {f.name: misplaced_send_pointers(f.read_text()) for f in files} == {f.name: [] for f in files}
+    texts = {f.name: f.read_text() for f in files}
+    texts["PREFLIGHT.md section"] = _detect_section()
+    assert {name: misplaced_send_pointers(text) for name, text in texts.items()} == {name: [] for name in texts}
 
 
 def test_the_structural_phased_and_refactor_kind_files_exist_and_skill_md_tells_the_run_to_read_each_2218():
