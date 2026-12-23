@@ -52,3 +52,4 @@ not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scri
 taken | Long Function: Extract Function — `run_conductor.conduct` is just over 30 lines; extract the exit-code resolution that follows the signal handlers being restored
 applied | d844b7fcacfa8bf9a71c98e9ce90c1f5149a4c1c | Long Function: Extract Function — `run_conductor.conduct` is just over 30 lines; extract the exit-code resolution that follows the signal handlers being restored	chore: record the structural pass's taken candidate (#6132)
 taken | Long Function: Extract Function — `run_conductor.launch_and_relay` is over 30 lines; extract the cleanup of the pid file and pipe in its `finally` block
+not-done | transform-rejected | Long Function: Extract Function — `run_conductor.launch_and_relay` is over 30 lines; extract the cleanup of the pid file and pipe in its `finally` block
