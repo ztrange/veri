@@ -148,7 +148,7 @@ def preflight_and_launch(argv, claim=None):
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
-        return launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
+        return launch(base, issue, None, Handover(claim, {"VERI_SKILL_UNPINNED": "1"}))
     status = pin_stage(issue, snap)
     if status is not None:
         return status
@@ -286,7 +286,7 @@ def snapshot_run_stage(issue, claim, pinned):
         run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
         skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
-        code = launch(snapshot, issue, commit, claim=claim, **pinned)
+        code = launch(snapshot, issue, commit, Handover(claim, pinned))
         changed = snapshot_change(snapshot, issue, extracted)
         if changed is None:
             return code
@@ -374,7 +374,8 @@ def row_ids_accepted(issue):
     return False
 
 
-def launch(base, issue, commit, claim=None, **exports):
+def launch(base, issue, commit, handover=None):
+    claim, exports = handover or Handover()
     if not row_ids_accepted(issue):
         return 2
     try:
@@ -435,6 +436,7 @@ def sweep_dead_runs(run_state):
 
 Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
 Start = collections.namedtuple("Start", "claim title", defaults=(None, ""))
+Handover = collections.namedtuple("Handover", "claim exports", defaults=(None, ()))
 Relaying = collections.namedtuple("Relaying", "start binary collectors")
 
 
