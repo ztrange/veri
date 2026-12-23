@@ -35,6 +35,12 @@ def issue(number):
     return record
 
 
+def case_heads(patch, sign):
+    """The case names on the <patch> lines that start with <sign>, in patch order."""
+    matches = (case_reader.CASE_HEAD.match(line[1:]) for line in patch if line.startswith(sign))
+    return [match.group(match.lastindex) for match in matches if match]
+
+
 def coverage_test_files(covering):
     """The test files the merged pull request that closed coverage issue <covering> added, and the cases it added to
     each other test file, in patch order."""
@@ -55,10 +61,11 @@ def coverage_test_files(covering):
             if entry.get("status") == "added":
                 found.append(name)
                 continue
-            for line in entry.get("patch", "").split("\n"):
-                case = line.startswith("+") and case_reader.CASE_HEAD.match(line[1:])
-                if case:
-                    extended.setdefault(name, []).append(case.group(case.lastindex))
+            patch = entry.get("patch", "").split("\n")
+            removed = set(case_heads(patch, "-"))
+            for case in case_heads(patch, "+"):
+                if case not in removed:
+                    extended.setdefault(name, []).append(case)
     return found, extended
 
 
