@@ -470,6 +470,10 @@ def token_file_removed_on_error(issue):
         raise
 
 
+def exit_on_sigterm(*_):
+    sys.exit(128 + signal.SIGTERM)
+
+
 def write_token_file(issue, token):
     path = token_file_path(issue)
     directory = os.path.dirname(path)
@@ -571,9 +575,11 @@ def conduct(text, issue, env, start=None):
     collectors = Collectors([], [], [], [])
     terminated = []
     with token_file_removed_on_error(issue):
+        unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
         prepare_environment(env, issue)
         binary = tunables.claude_bin()
         run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
+        signal.signal(signal.SIGTERM, unhandled)
         previous = install_handlers(collectors, terminated)
     try:
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
