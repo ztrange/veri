@@ -278,3 +278,49 @@ def test_preflight_has_no_withheld_node_options_line_where_the_red_baseline_line
 
     stop = next((line for line in out.splitlines() if line.startswith("stopped at ")), None)
     assert ((code, stop), [line for line in err.splitlines() if "NODE_OPTIONS" in line]) == (expected, [])
+
+
+@pytest.mark.parametrize("waits", [[0], [3, 0]], ids=["one-call", "waits-run-out"])
+def test_preflight_hands_what_both_baseline_tiers_created_to_uid_and_gid_1000_in_a_cloud_root_run_issue_6124(
+        monkeypatch, run_cli, tmp_path, waits):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    wait_codes = {"preflight-fast-12": list(waits), "preflight-full-12": list(waits)}
+    owners = {}
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "wait":
+            code = wait_codes[args[1]].pop(0)
+            if code == 0:
+                made = wt / args[1] / "nested"
+                made.mkdir(parents=True)
+                (made / "file").touch()
+            return code, "", ""
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    def record_owner(path, uid, gid, **kwargs):
+        owners[os.path.abspath(path)] = (uid, gid)
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+    monkeypatch.setattr(preflight.pinned_scripts, "leaf_user_blocked_at", lambda path, bits: None)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    codes = [run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)[0] for _ in range(2 * len(waits) - 1)]
+
+    created = [tier + suffix for tier in ("preflight-fast-12", "preflight-full-12")
+               for suffix in ("", "/nested", "/nested/file")]
+    assert (codes[-1], {name: owners.get(str(wt / name)) for name in created}) == (
+        0, {name: (1000, 1000) for name in created})
