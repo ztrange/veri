@@ -339,3 +339,17 @@ def test_6099_candidate_option_with_no_value_exits_2_with_the_usage_line_and_no_
     commit_all(repo, "refactor: a", **{"src__a.sh": "a2\n"})
 
     assert run_cli(transform_touches_tests, [base, "src/a.sh", "--candidate"], cwd=repo) == (2, "", USAGE)
+
+
+@pytest.mark.process("git rev-parse and git log over a scratch repository whose range renames a file from outside the bound to beside the split one")
+def test_6099_a_rename_of_an_outside_file_to_beside_the_split_one_exits_1_naming_the_old_path(
+        tmp_path, transform_touches_tests, run_cli):
+    repo = new_repo(tmp_path / "renamed-in")
+    base = commit_all(repo, "feat: seed", **{"src__a.sh": "a\n", "lib__b.sh": "b\n"})
+    git(repo, "mv", "lib/b.sh", "src/a-helpers.sh")
+    git(repo, "commit", "-m", "refactor: move b beside a")
+
+    for renames in ("true", "copies", "false"):
+        git(repo, "config", "diff.renames", renames)
+        assert run_cli(transform_touches_tests, [base, "src/a.sh", "--candidate", SPLIT], cwd=repo) == (
+            1, f"{OUTSIDE}lib/b.sh\n", ""), renames
