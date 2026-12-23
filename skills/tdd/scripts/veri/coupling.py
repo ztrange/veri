@@ -11,7 +11,8 @@ import stem_walk
 
 USAGE = "usage: coupling.sh <branch-base>"
 _RELATIVE = re.compile(rb"(?:^[ \t]*import\b[^'\"]*?(?:\bfrom\s*|require\())?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
-_TYPE_ONLY = re.compile(rb"^[ \t]*(?:import\s+type\b\s*[\w{*][^'\"]*?\bfrom|export\s+type\s*[{*][^'\"}]*\}?\s*from)"
+_TYPE_ONLY = re.compile(rb"^[ \t]*(?:import\s+type\b\s*[\w{*][^'\"]*?\bfrom|export\s+type\s*[{*][^'\"}]*\}?\s*from"
+                        rb"|import\s*\{\s*(?:type\s+[^,{}'\"]+(?:,\s*|(?=\})))+\}\s*from)"
                         rb"\s*(['\"])[^'\"\n]*\1", re.MULTILINE)
 
 
@@ -58,9 +59,9 @@ def invoking(stem_, ext, text):
 
 
 def without_elsewhere(path, other, text):
-    """<text> of the file <path> less each `import type ... from` and `export type ... from` statement, and each quoted
-    relative path that does not resolve to <other> with the `import ... from` or `import ... = require(` clause before
-    it."""
+    """<text> of the file <path> less each `import type ... from`, `export type ... from` and `import { type ... } from`
+    (every name typed) statement, and each quoted relative path that does not resolve to <other> with the
+    `import ... from` or `import ... = require(` clause before it."""
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
         target, named, bare = (n.replace("-", "_") for n in (target, other, os.path.splitext(other)[0]))

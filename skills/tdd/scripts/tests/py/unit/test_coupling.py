@@ -328,3 +328,17 @@ def test_a_type_only_re_export_on_one_line_or_several_is_no_reference_exit_3_611
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_an_import_whose_every_name_carries_an_inline_type_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/gamma/access.ts": "import { type D, type E } from '../delta/store';\n",
+            "src/delta/store.ts": "import { type G } from '../gamma/access';\n",
+            "src/lines/panel.ts": "import {\n  type B,\n  type C,\n} from '@/lines/button';\n",
+            "src/lines/button.ts": "import {\n  type P,\n} from '@/lines/panel';\n",
+            "src/one/queue.ts": "import { type W } from './worker';\nexport const put = 1;\n",
+            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
