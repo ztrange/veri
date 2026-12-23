@@ -359,18 +359,24 @@ def conductor_model():
     return tunables.get("VERI_MODEL_CONDUCTOR", unless_empty=True)
 
 
-def launch(base, issue, commit, claim=None, **exports):
+def row_ids_accepted(issue):
     try:
         with contextlib.redirect_stderr(io.StringIO()):
             body = github.gh_issue_view(issue, "body")
     except github.NoAnswer:
         sys.stderr.write("run-conductor.sh: issue body unavailable, Requirements row IDs unchecked\n")
-    else:
-        bad = requirements.malformed_row_id(body.split("\n"))
-        if bad is not None:
-            sys.stderr.write("run-conductor.sh: Requirement row ID is none of <prefix><digits>, <prefix><next>"
-                             " or <prefix><digits><letters><reword>: %s\n" % bad)
-            return 2
+        return True
+    bad = requirements.malformed_row_id(body.split("\n"))
+    if bad is None:
+        return True
+    sys.stderr.write("run-conductor.sh: Requirement row ID is none of <prefix><digits>, <prefix><next>"
+                     " or <prefix><digits><letters><reword>: %s\n" % bad)
+    return False
+
+
+def launch(base, issue, commit, claim=None, **exports):
+    if not row_ids_accepted(issue):
+        return 2
     try:
         with contextlib.redirect_stderr(io.StringIO()):
             title = github.gh_issue_view(issue, "title").rstrip("\n")
