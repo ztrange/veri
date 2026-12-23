@@ -495,7 +495,7 @@ def install_handlers(collectors, terminated):
 
 
 def launch_and_relay(text, issue, env, relaying):
-    (claim, title), binary, collectors = relaying
+    (claim, _), _, collectors = relaying
     with token_file_removed_on_error(issue):
         read_end, write_end = os.pipe()
         sys.stdout.flush()
@@ -511,23 +511,29 @@ def launch_and_relay(text, issue, env, relaying):
         if claim is not None:
             claim.keep_directories()
 
-        def record_pid():
-            recorded = pids.record(pid_file, os.getpid())
-            os.write(recorded_write, recorded.encode())
-            event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
-                       "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1],
-                                           "title=%s" % title])
-        return subprocess.run([binary, "-p", "--output-format", "stream-json",
-                               "--verbose"] + context_limits() + [
-                               "--tools", "Bash,Read,Edit,Write",
-                               "--exclude-dynamic-system-prompt-sections",
-                               "--permission-mode", "bypassPermissions", "--model",
-                               conductor_model()],
-                              input=text, env=env, preexec_fn=record_pid).returncode
+        return launch_claude(issue, relaying, recorded_write, input=text, env=env)
     finally:
         remove_token_file(issue)
         release_pid_file(recorded_read, recorded_write, pid_file, claim)
         restore_stdout(terminal, write_end, reader)
+
+
+def launch_claude(issue, relaying, recorded_write, **streams):
+    (_, title), binary, _ = relaying
+
+    def record_pid():
+        recorded = pids.record(pid_file_path(issue), os.getpid())
+        os.write(recorded_write, recorded.encode())
+        event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
+                   "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1],
+                                       "title=%s" % title])
+    return subprocess.run([binary, "-p", "--output-format", "stream-json",
+                           "--verbose"] + context_limits() + [
+                           "--tools", "Bash,Read,Edit,Write",
+                           "--exclude-dynamic-system-prompt-sections",
+                           "--permission-mode", "bypassPermissions", "--model",
+                           conductor_model()],
+                          preexec_fn=record_pid, **streams).returncode
 
 
 def release_pid_file(recorded_read, recorded_write, pid_file, claim):
