@@ -126,6 +126,12 @@ def redact_listed(raw):
     return raw
 
 
+def unfinished_length(raw):
+    """How many bytes at the end of <raw> begin a listed value without finishing it."""
+    values = [value.encode() for value in _listed_values()]
+    return max((size for value in values for size in range(1, len(value)) if raw.endswith(value[:size])), default=0)
+
+
 def _listed_values():
     """The values, 8 characters or more, of the variables VERI_REDACT_VARS names (`listed_names`), each also as a JSON
     string escapes it, non-ASCII characters as `\\u` escapes or raw."""
