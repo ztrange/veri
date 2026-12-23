@@ -71,6 +71,7 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
         monkeypatch.setattr(os, "geteuid", lambda: euid)
         monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
         monkeypatch.setattr(run_conductor, "launch_and_relay", relay)
+        monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch_and_relay", relay)
         monkeypatch.chdir(main_tree)
         assert run_conductor.launch(str(tmp_path), "5983", None) == 0
         [answer] = seen

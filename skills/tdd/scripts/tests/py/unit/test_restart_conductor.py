@@ -1047,6 +1047,7 @@ def test_6021_a_resume_that_prints_the_launch_env_file_leaves_the_restarters_oau
     monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "")
     monkeypatch.setattr(run_conductor.pinned_scripts, "cloud_root", lambda: False)
     monkeypatch.setattr(run_conductor, "conduct", resuming_conductor_cats_the_record)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "conduct", resuming_conductor_cats_the_record)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     monkeypatch.setenv("VERI_OAUTH_TOKEN", marker)
     monkeypatch.chdir(start)

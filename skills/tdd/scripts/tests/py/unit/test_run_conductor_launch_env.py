@@ -8,7 +8,9 @@ def fake_the_boundaries(run_conductor, tmp_path, monkeypatch, fake_processes):
     monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda event, issue: None)
     monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "")
     monkeypatch.setattr(run_conductor, "prompt", lambda base, issue, commit: b"prompt")
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "prompt", lambda base, issue, commit: b"prompt")
     monkeypatch.setattr(run_conductor, "sweep_dead_runs", lambda run_state: None)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "sweep_dead_runs", lambda run_state: None)
     fake_processes.answers({}, default=(0, "", ""))
 
 

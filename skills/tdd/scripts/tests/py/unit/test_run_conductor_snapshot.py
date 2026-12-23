@@ -45,6 +45,7 @@ def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKIL
     if registered:
         fake_registered_worktree(monkeypatch)
     monkeypatch.setattr(run_conductor, "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
     code = run_conductor.main([issue])
     capfdbinary.readouterr()
     return code, sorted(os.listdir(scratch))
@@ -288,8 +289,11 @@ def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
-    monkeypatch.setattr(run_conductor, "launch", lambda base, issue, commit, **exports: launches.append(
-        (exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned))) or 0)
+    def launch(base, issue, commit, **exports):
+        launches.append((exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned)))
+        return 0
+    monkeypatch.setattr(run_conductor, "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch", launch)
 
     code = run_conductor.main(["4242"])
 
