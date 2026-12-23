@@ -10,9 +10,6 @@ import git
 import stem_walk
 
 USAGE = "usage: coupling.sh <branch-base>"
-_TYPE_ONLY = re.compile(rb"^[ \t]*(?:import\s+type\b\s*[\w{*][^'\"]*?\bfrom|export\s+type\s*[{*][^'\"}]*\}?\s*from"
-                        rb"|import\s*\{\s*(?:type\s+[^,{}'\"]+(?:,\s*|(?=\})))+\}\s*from)"
-                        rb"\s*(['\"])[^'\"\n]*\1", re.MULTILINE)
 
 
 def code(path):
@@ -71,7 +68,10 @@ def without_elsewhere(path, other, text):
 
     relative = re.compile(rb"(?:^[ \t]*import\b[^'\"]*?(?:\bfrom\s*|require\())?(['\"])(\.\.?/[^'\"\n]*)\1",
                           re.MULTILINE)
-    return relative.sub(kept, _TYPE_ONLY.sub(b"", text))
+    type_only = re.compile(rb"^[ \t]*(?:import\s+type\b\s*[\w{*][^'\"]*?\bfrom|export\s+type\s*[{*][^'\"}]*\}?\s*from"
+                           rb"|import\s*\{\s*(?:type\s+[^,{}'\"]+(?:,\s*|(?=\})))+\}\s*from)"
+                           rb"\s*(['\"])[^'\"\n]*\1", re.MULTILINE)
+    return relative.sub(kept, type_only.sub(b"", text))
 
 
 def refers(path, other):
