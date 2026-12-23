@@ -537,7 +537,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 
 How a leaf is launched through the supervisor, detached, waited for and timed, and how its stream log is read. Builds on Run state and journal, Ledger and plan, Target suites and tiers, Veri's own test runner, Frozen tests and case history and Foundations.
 
-- `detach-command.sh`: start a command detached and wait for it.
+- `detach-command.sh`: start a command detached and wait for it; `wait --alone <cmd>` reruns a red one's targets alone, detached: exit 3 at the wait's limit while they go on, a later `wait` carries on without running a target again, `start` with the same name stops and drops them, a rerun that died with no answer is exit 2, and a `now` stop ends the wait, `stop-run.sh --mode now` stopping the rerun's whole process group.
 - `detach-leaf.sh`: launch a leaf detached.
 - `fused`: what a fused script shares: an inner call from this skill's scripts directory, printed with its exit code, a `Stop` at the first call that is not clean, its `stopped at` line, and the settled `key=value` file.
 - `diff-leaf-deviation.sh`: check a leaf's diff stayed within what its phase may change.
