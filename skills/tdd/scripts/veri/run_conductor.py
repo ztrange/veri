@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import collections
 import contextlib
 import glob
+import hashlib
 import io
 import os
 import shutil
@@ -445,7 +446,8 @@ def prepare_environment(env, issue):
 
 
 def write_token_file(issue, token):
-    directory = os.path.join(journal_files.veri_home(), "tokens")
+    repository = hashlib.sha256(os.fsencode(event.toplevel())).hexdigest()[:16]
+    directory = os.path.join(journal_files.veri_home(), "tokens", repository)
     os.makedirs(directory, exist_ok=True)
     os.chmod(directory, 0o700)
     path = os.path.join(directory, "oauth-token-%s" % issue)
