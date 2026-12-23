@@ -375,6 +375,24 @@ def test_queued_merge_refuses_a_tag_already_on_origin_with_2_naming_it_before_th
     assert (code, "v0.8" in err, acted) == (2, True, []), err
 
 
+def test_queued_merge_refuses_a_tag_whose_origin_lookup_gets_no_answer_with_2_naming_the_lookup_before_the_lock_6078(fake_processes, run_cli):
+    def unanswered(answer):
+        def wrapped(line, **kwargs):
+            if "ls-remote" in line and "refs/tags/v0.8" in line:
+                return 128, "", "fatal: unable to access the remote\n"
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(unanswered)
+
+    code, _, err = run_cli(queued_merge, ["--tag", "v0.8", *ARGV])
+
+    acts = {"lock": ("merge-lock.sh take",), "rebase": ("rebase origin/main",), "push": (" push ",),
+            "merge": ("pr merge", "pulls/7/merge")}
+    acted = [act for act, needles in acts.items() if any(first(calls, needle) is not None for needle in needles)]
+    assert (code, "ls-remote" in err and "refs/tags/v0.8" in err, acted) == (2, True, []), err
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 
