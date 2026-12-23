@@ -87,11 +87,13 @@
    An out-of-bounds skip — the leaf left the tree as it found it and said so — is exempt and unadjudicated: it
    keeps its main outcome, a transform `REJECT` and the next candidate (a process outcome),
    never a `report-missing` bail. Its commits are checked with
-   `$S/transform-touches-tests.sh <base-sha> <bound> --touched "$($S/refactor-touched.sh --issue <issue-base>)"` — exit 1 rejects the transform (a test file,
-   or a file outside `<bound>`, or a range changing no issue-touched file), exit 2 is no
+   `$S/transform-touches-tests.sh <base-sha> <bound> --touched "$($S/refactor-touched.sh --issue <issue-base>)" --candidate '<candidate>'` — exit 1 rejects the transform (a test file,
+   a range changing no issue-touched file, or a file outside `<bound>`, save a new non-test file that a
+   candidate naming the Large Module smell adds in the directory and with the extension of a file it names), exit 2 is no
    answer — then judged by the long
    refactor's blind `transform` verifier against `<base-sha>`, one commit per transform —
-   both before the next candidate's leaf is launched. A `REJECT`, or a transform `transform-touches-tests.sh` rejected, resets to `<base-sha>`, records the
+   both before the next candidate's leaf is launched. The verifier is launched with `--fast-cmd '<fast-cmd>'`, so it
+   runs the fast tier and then the `changed` run. A `REJECT`, or a transform `transform-touches-tests.sh` rejected, resets to `<base-sha>`, records the
    candidate `transform-rejected` with `refactor-owed.sh not-done`, and moves on to the next candidate.
    ```
    rm -f .tdd/verdict-transform.exit .tdd/verdict-transform.pid
