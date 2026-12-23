@@ -39,3 +39,4 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`, move the repeated lines (make the repo, commit the base and the run, write `.tdd/issue-7-branch-base`, run `fails-at-base.sh`) into a helper, leaving each case's assertion unchanged
 taken | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/fails_at_base.py`, the module-level `USAGE` and `DETECT` are each used only by `main`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/fails_at_base.py`, the module-level `USAGE` and `DETECT` are each used only by `main`
+taken | Long Function: Extract Function — in `skills/tdd/scripts/veri/fails_at_base.py`, `main` is over 30 lines; move the scratch-worktree creation, preparation, case run and cleanup into its own function
