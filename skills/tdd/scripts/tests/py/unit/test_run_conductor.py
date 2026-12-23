@@ -498,3 +498,26 @@ def test_6132_conduct_writes_no_token_file_and_names_none_without_a_non_empty_ve
     run_conductor.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), **given})
 
     assert (named, list(home.rglob("oauth-token-*"))) == ([None], [])
+
+
+@pytest.mark.parametrize("left_mode", [0o600, 0o644])
+def test_6132_conduct_starts_claude_with_a_token_file_left_by_a_killed_run_holding_only_the_new_token_at_0600(
+        tmp_path, monkeypatch, fake_processes, left_mode):
+    run_conductor = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    home = tmp_path / "home"
+    left = home / "tokens" / "oauth-token-5409"
+    left.parent.mkdir(parents=True)
+    left.write_text("the-killed-runs-longer-token")
+    left.chmod(left_mode)
+    seen = []
+
+    def child(line, **kwargs):
+        kwargs["preexec_fn"]()
+        seen.append((left.read_text(), left.stat().st_mode & 0o777))
+        return 0, "", ""
+
+    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
+
+    run_conductor.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), "VERI_OAUTH_TOKEN": "tok"})
+
+    assert seen == [("tok", 0o600)]

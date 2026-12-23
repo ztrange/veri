@@ -448,6 +448,7 @@ def write_token_file(issue, token):
     os.chmod(directory, 0o700)
     path = os.path.join(directory, "oauth-token-%s" % issue)
     with open(path, "w", opener=lambda name, flags: os.open(name, flags, 0o600)) as token_file:
+        os.fchmod(token_file.fileno(), 0o600)
         token_file.write(token)
     return path
 
