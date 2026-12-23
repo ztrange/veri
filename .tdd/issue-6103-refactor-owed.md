@@ -16,3 +16,8 @@
 - test-only | Duplicated Code: Extract Function — move the repeated fake setup in `test_refactor_candidates.py` (the `gh_issue_create` body capture, the `gh_issue_add_label` stub and the owed-file write, then import and `run_cli`) into one helper
 - test-only | Large Module: Extract Class — split `test_refactor_candidates.py` (534 lines), for instance by moving the cases about rows held by other issues into their own test file
 - test-only | Long Function: Extract Function — `test_a_row_held_only_by_a_closed_or_an_unlabelled_issue_is_still_filed_6103` has 31 counted lines; move its fake `gh` search into a helper
+### When every row is left out and this run has no candidates issue yet, `refactor-candidates.sh` files no issue, prints nothing on stdout and exits 3 (one small case in `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py`; GitHub and `git ls-files` faked) ⟦criterion 2⟧
+- Leaky Scope: Move Statements into Function — `LABELS` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `replace_or_create`
+- Leaky Scope: Move Statements into Function — `USAGE` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `main`
+- test-only | Duplicated Code: Extract Function — the cases in skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py, including this step's, repeat the same lines that fake issue creation and labelling, write the owed file and import the module; move them into a helper
+- test-only | Large Module: Move Function — skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py is longer than 400 lines; move the held-row (#6103) cases into their own test file
