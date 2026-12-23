@@ -181,6 +181,11 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `ahead(root=".")`: `(stack, default, commits)`, the named stack, the default branch and `origin/<default>..origin/<stack>` as `[(sha, subject)]` oldest first, read after a fetch of origin; `commits` empty when origin has no stack; `None` when no stack is named; `Refused` (exit 2 to its callers) for a name that cannot be a stack, a fetch with no answer, a default branch told two ways or not on origin, or a failed log. `stack-pr.sh`'s and `stack-green.sh`'s range.
 - `recorded_base(root)`: `(path, text)` of the one `<root>/.tdd/issue-<n>-base` a stacked cut recorded, `None` when there is none; `Refused` when there are several.
 
+## tidy_first
+The one reader of SMELLS.md's smell table.
+- `catalogue(path=None)`: `[(smell, [refactoring, ...])]` in table order.
+- `catalogue_names(path=None)`: the develop-green prompt's list of the smells and their refactorings.
+
 ## tunables
 The one reader of `VERI_*` and related environment variables.
 - `read(name, default="", unless_empty=None)`: the value as a string. `read_bytes(name, default=b"")`: as bytes.
