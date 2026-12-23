@@ -84,3 +84,4 @@ taken | Long Function: Extract Function — `ci_flake.main` is over 30 lines; mo
 applied | 425d2689ee7c2937fede51a8506a5fdd7d72f365 | Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function	refactor: Extract Function checked_budget from ci_flake.main (#6121)
 not-done | budget-spent | Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the check-state reading (`since_rerun`, `sha_state`) into its own module
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion written out repeatedly in `wait_ci.py`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion once in `wait_ci.py`; it is written out in `sha_state` and again in `wait`
