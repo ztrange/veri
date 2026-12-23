@@ -106,9 +106,11 @@ def test_5039_held_green_skips_a_record_key_not_of_the_tier_command_lock_shape_w
     monkeypatch.setattr(green_record, "tree", lambda top: "a" * 40)
     file = tmp_path / ".tdd" / "test-records" / (tmp_path.name + ".json")
     file.parent.mkdir(parents=True)
-    file.write_text(json.dumps({"tree": "a" * 40, "records": {bad_key: {"exit": 0, "text": "x\n"}}}))
+    record = {"exit": 0, "text": "x\n"}
+    records = {bad_key: record, json.dumps(["fast", ["t"], None]): record}
+    file.write_text(json.dumps({"tree": "a" * 40, "records": records}))
 
-    assert green_record.held_green(str(tmp_path), ["t"], None) is False
+    assert green_record.held_green(str(tmp_path), ["t"], None) is True
 
 
 def test_issue_5256_a_run_key_gives_the_same_key_string_as_the_three_separate_values(tmp_path, green_record):
