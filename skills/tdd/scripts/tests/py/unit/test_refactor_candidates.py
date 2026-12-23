@@ -423,3 +423,32 @@ def test_a_row_held_only_by_a_closed_or_an_unlabelled_issue_is_still_filed_6103(
     code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
+
+
+def test_a_row_held_by_the_runs_own_open_candidates_issue_stays_in_the_body_that_replaces_it_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    kept = "- out-of-bounds | Large Module: split cmd/main.go"
+    held_elsewhere = "- out-of-bounds | Large Module: split src/parse.py"
+    listed = [{"number": 5, "title": "Refactor candidates left by #42", "url": "https://x/issues/5",
+               "body": "## cmd\n" + kept + "\n"},
+              {"number": 7, "title": "Refactor candidates left by #7", "url": "https://x/issues/7",
+               "body": "## src\n" + held_elsewhere + "\n"}]
+    created, edited = [], []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: created.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+
+    def edit(number, body_file):
+        with open(body_file) as handle:
+            edited.append((str(number), [line for line in handle.read().split("\n") if line.startswith("- ")]))
+
+    monkeypatch.setattr(github, "gh_issue_edit", edit)
+    owed = tmp_path / "owed.md"
+    owed.write_text(kept + "\n" + held_elsewhere + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, created, edited) == (0, [], [("5", [kept])])
