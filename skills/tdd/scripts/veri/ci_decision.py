@@ -170,6 +170,17 @@ def _deadline_wait(loop, now, opts):
     return Exit(3) if now >= loop.slice_end else Sleep(opts.poll)
 
 
+def _deadline_poll(obs, marks, now, loop, opts):
+    """The marks to write, the outcome of a poll of pending checks, and the Loop that holds the deadline."""
+    effects = ()
+    if not loop.deadline:
+        effects, outcome, found = _open_deadline(obs, marks, now, opts)
+        if outcome:
+            return effects, outcome, loop
+        loop = replace(loop, **found)
+    return effects, _deadline_wait(loop, now, opts), loop
+
+
 def decide(obs, marks, now, loop, opts):
     state, head = obs.state, obs.head
     if state in ("none", "skipped") and obs.mergeable is False:
@@ -228,10 +239,6 @@ def decide(obs, marks, now, loop, opts):
             return done(outcome)
     if mismatched or obs.queued:
         return done(Exit(3) if now >= loop.slice_end else Sleep(opts.poll))
-    if not loop.deadline:
-        deadline_effects, outcome, found = _open_deadline(obs, marks, now, opts)
-        effects.extend(deadline_effects)
-        if outcome:
-            return done(outcome)
-        loop = replace(loop, **found)
-    return done(_deadline_wait(loop, now, opts))
+    deadline_effects, outcome, loop = _deadline_poll(obs, marks, now, loop, opts)
+    effects.extend(deadline_effects)
+    return done(outcome)
