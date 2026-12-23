@@ -340,12 +340,12 @@ def test_4709_a_step_only_quoting_test_quality_in_its_prose_is_no_existing_test_
 def test_6104_the_first_of_two_redundant_findings_with_a_kept_case_stops_it_for_one_removal_step_with_the_budget_0(
         checks, monkeypatch):
     monkeypatch.setenv("VERI_TEST_QUALITY_FIXES", "0")
-    source = "".join("def %s():\n    assert True\n\n\n" % case for case in ("test_two", "test_one", "test_kept"))
+    source = "".join("def %s():\n    assert True\n\n\n" % case for case in ("test_two", "test_kept"))
     (checks.wt / "tests").mkdir()
     (checks.wt / "tests" / "test_a.py").write_text(source)
     (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
         "redundant | tests/test_a.py::%s | tests/test_a.py::test_kept | same break\n" % case
-        for case in ("test_added", "test_two", "test_one")))
+        for case in ("test_two", "test_added")))
 
     code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
 
