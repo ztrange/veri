@@ -89,3 +89,4 @@ not-done | transform-rejected | Sibling Asymmetry: Extract Function — the `red
 taken | Long Function: Extract Function — move the marker-to-fragment selection out of `fragments` in `skills/tdd/scripts/veri/build_develop_prompt.py`
 applied | 78644006d1eb147e214099d6152c7a4a75bf7cf2 | Long Function: Extract Function — move the marker-to-fragment selection out of `fragments` in `skills/tdd/scripts/veri/build_develop_prompt.py`	refactor: Extract Function _marker_fragments from fragments in build_develop_prompt (#6104)
 taken | Long Function: Extract Function — split the value-building stages out of `render` in `skills/tdd/scripts/veri/build_develop_prompt.py`
+applied | 2b82dc6c23ee852e672313a729c7c44ad380929c | Long Function: Extract Function — split the value-building stages out of `render` in `skills/tdd/scripts/veri/build_develop_prompt.py`	refactor: Extract Function the value-building stages from render in build_develop_prompt (#6104)
