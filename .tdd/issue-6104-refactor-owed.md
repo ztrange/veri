@@ -58,3 +58,4 @@
 - Long Function: Extract Function — split the value-building stages out of `render` in `skills/tdd/scripts/veri/build_develop_prompt.py`
 taken | Magic Literal: Replace Magic Literal — name the `".tdd/%s.out"` leaf-report path, written out in `flip`, `prove_removal` and `possible_bug` in `skills/tdd/scripts/veri/diff_step.py`
 applied | 980c66f2c3a094405da7727d86da57fe4b620d1a | Magic Literal: Replace Magic Literal — name the `".tdd/%s.out"` leaf-report path, written out in `flip`, `prove_removal` and `possible_bug` in `skills/tdd/scripts/veri/diff_step.py`	refactor: name the leaf report path in diff_step.py (#6104)
+taken | Magic Literal: Replace Magic Literal — name the `"::"` node-id separator as a module constant in `skills/tdd/scripts/veri/quality_findings.py`, where `refusal`, `located`, `resolved`, `completed` and `with_kept` write it out
