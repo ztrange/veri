@@ -267,7 +267,7 @@ def prove_removal(step_run):
     fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
     if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] != 0:
         return False
-    fused.checked("develop", "git", "checkout", "HEAD", "--", suite, cwd=wt)
+    fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", suite, cwd=wt)
     return True
 
 
