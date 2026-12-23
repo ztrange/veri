@@ -62,3 +62,4 @@ taken | Duplicated Code: Extract Function — the head, none and queued first-si
 applied | 4ee0a63b9b774d230c4437b072b89142e2c91bd6 | Duplicated Code: Extract Function — the head, none and queued first-sighting blocks in `decide` repeat "read the mark or `now`, record it if absent"; extract one helper	refactor: Extract Function: _first_sighting for the head, none and queued marks in ci_decision.decide (#6121)
 taken | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
+taken | Magic Literal: Replace Magic Literal — exit code `2` is written out in 3 or more places in `ci_decision.py`
