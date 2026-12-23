@@ -906,3 +906,14 @@ def test_step_prints_a_candidate_with_no_dash_whole_even_when_it_holds_a_backtic
     code = refactor_owed.main(["step", text])
 
     assert (code, capsys.readouterr().out) == (0, f"{text}\n")
+
+
+@pytest.mark.parametrize("prefix", ["out-of-scope | ", "test-only | "])
+def test_step_prints_for_a_prefixed_candidate_the_line_it_prints_without_the_prefix_6159(
+        capsys, refactor_owed, prefix):
+    text = "Long Method: Extract Function — the loop in `skills/tdd/scripts/veri/walk.py` does three things"
+
+    code = refactor_owed.main(["step", prefix + text])
+
+    assert (code, capsys.readouterr().out) == (
+        0, "Long Method: Extract Function — in skills/tdd/scripts/veri/walk.py\n")
