@@ -28,6 +28,7 @@ sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
 
 import conductor_common
 import conductor_launch
+import conductor_pin
 import event
 import github_outage
 import launch_floor
@@ -116,7 +117,7 @@ def preflight_and_launch(argv, claim=None):
     git_down = github_outage.git_operations_down(event.toplevel() or ".")
     if mode != "resume" and not git_down:
         update_veri(here)
-    head_rev, status = fetch_stage(base, git_down)
+    head_rev, status = conductor_pin.fetch_stage(base, git_down)
     if status is not None:
         return status
     if carried:
@@ -130,11 +131,11 @@ def preflight_and_launch(argv, claim=None):
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
         return conductor_launch.launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
-    status = pin_stage(issue, snap)
+    status = conductor_pin.pin_stage(issue, snap)
     if status is not None:
         return status
-    return snapshot_run_stage(issue, claim,
-                              {"VERI_SKILL_COMMIT": snap.commit, "VERI_SKILL_CLONE": base, "VERI_SKILL_REF": head_rev})
+    pinned = {"VERI_SKILL_COMMIT": snap.commit, "VERI_SKILL_CLONE": base, "VERI_SKILL_REF": head_rev}
+    return conductor_pin.snapshot_run_stage(issue, claim, pinned)
 
 
 def disk_refusal():
