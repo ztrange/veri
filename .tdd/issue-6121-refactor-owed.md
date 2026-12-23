@@ -61,3 +61,4 @@ applied | 9f182778b6f728993d2daeb3d707459d60e6e2df | Long Function: Extract Func
 taken | Duplicated Code: Extract Function — the head, none and queued first-sighting blocks in `decide` repeat "read the mark or `now`, record it if absent"; extract one helper
 applied | 4ee0a63b9b774d230c4437b072b89142e2c91bd6 | Duplicated Code: Extract Function — the head, none and queued first-sighting blocks in `decide` repeat "read the mark or `now`, record it if absent"; extract one helper	refactor: Extract Function: _first_sighting for the head, none and queued marks in ci_decision.decide (#6121)
 taken | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
