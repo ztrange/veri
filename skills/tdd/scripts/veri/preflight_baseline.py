@@ -4,6 +4,7 @@ import math
 import os
 import sys
 import time
+from dataclasses import dataclass
 
 import github_outage
 import journal_files
@@ -29,6 +30,22 @@ BASELINE_FULL_TIER = script("baseline-full-tier.sh")
 FAST_JOB = "preflight-fast-"
 FULL_JOB = "preflight-full-"
 ONE_FILE_TIER = "one test file"
+
+
+@dataclass
+class Tiers:
+    """One preflight's baseline: what both tiers are run with, and what starting them found."""
+    n: str
+    wt: str
+    env: dict
+    detect: str
+    fast: str
+    full: str = None
+    alone: str = None
+    baseline: int = 0
+    began: float = None
+    reused: int = None
+    code: int = None
 
 
 def recorded_green(n, wt, fast, body_file, detect):
@@ -89,44 +106,45 @@ def refused_wait(code, env):
     return stopped(3, "detach-command.sh wait", code)
 
 
-def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None):
+def start_full(tiers, body_file, fast_began, code):
+    """`tiers` with its full tier started or its time reused, else the exit code preflight stops with."""
+    n, wt = tiers.n, tiers.wt
     if code == 3:
         sys.stdout.write("waiting on %s%s\n" % (FAST_JOB, n))
         return 3
     if code != 0:
-        return refused_wait(code, env)
-    baseline = 0 if fast_began is None else math.ceil(time.monotonic() - fast_began)
+        return refused_wait(code, tiers.env)
+    tiers.baseline = 0 if fast_began is None else math.ceil(time.monotonic() - fast_began)
     if CARRIED.get("rebased_from"):
         leased_push(wt, CARRIED["rebased_from"])
     if body_file is None:
         body_file = issue_body(n, wt)
-    full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
-    verdict = checked(3, BASELINE_FULL_TIER, n, full, cwd=wt)
-    if alone is None:
-        alone = checked(3, detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
-    began = time.monotonic()
-    reused = None
-    code = None
+    tiers.full = checked(3, tiers.detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
+    verdict = checked(3, BASELINE_FULL_TIER, n, tiers.full, cwd=wt)
+    if tiers.alone is None:
+        tiers.alone = checked(3, tiers.detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
+    tiers.began = time.monotonic()
     if verdict.split()[:1] == ["reuse"]:
-        reused = int(verdict.split()[1])
+        tiers.reused = int(verdict.split()[1])
     else:
-        code = detached(FULL_JOB + n, full, wt, env, alone)
-    return baseline, full, alone, began, reused, code
+        tiers.code = detached(FULL_JOB + n, tiers.full, wt, tiers.env, tiers.alone)
+    return tiers
 
 
-def full_result(n, wt, baseline, full, fast, alone, began, reused, code, env):
+def full_result(tiers):
     """(0, the full tier's seconds) once it passed or its time was reused; else (the exit code preflight stops with,
     None)."""
-    if reused is not None:
-        return 0, reused
-    if code == 3:
-        save_pending(wt, n, "full", str(baseline), full, fast, alone)
-        sys.stdout.write("waiting on %s%s\n" % (FULL_JOB, n))
+    if tiers.reused is not None:
+        return 0, tiers.reused
+    if tiers.code == 3:
+        save_pending(tiers.wt, tiers.n, "full", str(tiers.baseline), tiers.full, tiers.fast, tiers.alone)
+        sys.stdout.write("waiting on %s%s\n" % (FULL_JOB, tiers.n))
         return 3, None
-    if code != 0:
-        return refused_wait(code, env), None
-    checked(3, script("full-tier-time.sh"), "--record", str(int(time.monotonic() - began)), full, cwd=wt)
-    return 0, math.ceil(time.monotonic() - began)
+    if tiers.code != 0:
+        return refused_wait(tiers.code, tiers.env), None
+    checked(3, script("full-tier-time.sh"), "--record", str(int(time.monotonic() - tiers.began)), tiers.full,
+            cwd=tiers.wt)
+    return 0, math.ceil(time.monotonic() - tiers.began)
 
 
 def checked_models(wt):
@@ -206,47 +224,39 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
         tiers = fresh_tiers(n, wt, fast, body_file, detect, env)
     if isinstance(tiers, int):
         return tiers
-    baseline, full, fast, alone, began, reused, code = tiers
-    code, full_secs = full_result(n, wt, baseline, full, fast, alone, began, reused, code, env)
-    got.update(baseline=baseline, full=full, fast=fast, alone=alone, reused=reused, full_secs=full_secs)
+    code, full_secs = full_result(tiers)
+    got.update(baseline=tiers.baseline, full=tiers.full, fast=tiers.fast, alone=tiers.alone, reused=tiers.reused,
+               full_secs=full_secs)
     # Only a baseline whose fast tier ran green, in this call or one a wait carried over, is recorded: one skipped on
     # CI's word or the record's never is, even once its full tier is waited on to green.
     if code == 0 and CARRIED.get("fast_ran"):
         tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
-        call(BASELINE_FULL_TIER, "--record-green", n, tree, fast, full, cwd=wt)
+        call(BASELINE_FULL_TIER, "--record-green", n, tree, tiers.fast, tiers.full, cwd=wt)
     return code
 
 
 def resumed_tiers(n, wt, saved, detect, env):
     """The tiers a waiting preflight saved: its full tier waited on, or its fast tier waited on and the full tier
-    started after it; (baseline, full, fast, alone, began, reused, code), else the exit code preflight stops with."""
+    started after it; a `Tiers`, else the exit code preflight stops with."""
     if saved[0] == "full":
         baseline, full, fast, alone = int(saved[1]), saved[2], saved[3], saved[4]
         began = time.monotonic()
-        return baseline, full, fast, alone, began, None, wait_on(FULL_JOB + n, wt, env, alone)
+        return Tiers(n, wt, env, detect, fast, full, alone, baseline, began,
+                     code=wait_on(FULL_JOB + n, wt, env, alone))
     fast = saved[1]
     fast_began = time.monotonic()
     alone = saved[2]
     code = wait_on(FAST_JOB + n, wt, env, alone)
     CARRIED["fast_ran"] = code == 0
-    return full_after(n, wt, fast, None, fast_began, code, detect, env)
+    return start_full(Tiers(n, wt, env, detect, fast), None, fast_began, code)
 
 
 def fresh_tiers(n, wt, fast, body_file, detect, env):
     """A fresh launch's tiers: the fast tier skipped on a recorded green or CI's word, else started, then the full tier
-    started after it; (baseline, full, fast, alone, began, reused, code), else the exit code preflight stops with."""
+    started after it; a `Tiers`, else the exit code preflight stops with."""
     if recorded_green(n, wt, fast, body_file, detect) or ci_green(wt):
         fast_began, code, alone = None, 0, None
     else:
         fast_began, code, alone = start_fast(n, wt, fast, body_file, detect, env)
         CARRIED["fast_ran"] = code == 0
-    return full_after(n, wt, fast, body_file, fast_began, code, detect, env, alone)
-
-
-def full_after(n, wt, fast, body_file, fast_began, code, detect, env, alone=None):
-    """`start_full` after the fast tier, its result carrying `fast`."""
-    started = start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone)
-    if isinstance(started, int):
-        return started
-    baseline, full, alone, began, reused, code = started
-    return baseline, full, fast, alone, began, reused, code
+    return start_full(Tiers(n, wt, env, detect, fast, alone=alone), body_file, fast_began, code)
