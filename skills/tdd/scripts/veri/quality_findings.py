@@ -22,7 +22,7 @@ from ledger import (
 from report import report_values
 
 USAGE = "usage: test-quality.sh files <branch-base> | anchor <ledger> | record <n> < <leaf-report>"
-KINDS = ("weak-assertion", "redundant", "implementation-coupled", "fixed-wait")
+KINDS = ("weak-assertion", "implementation-coupled", "redundant", "fixed-wait")
 
 
 def refusal(value):
@@ -103,6 +103,7 @@ def record(issue, report):
     kept = [value for value, refused in judged if not refused]
     if not kept:
         return 2, "; ".join(skipped), []
+    kept.sort(key=lambda value: KINDS.index(value.split("|", 1)[0].strip()))
     return 0, "".join(" | ".join(field.strip() for field in value.split("|", 2)) + "\n" for value in kept), skipped
 
 
