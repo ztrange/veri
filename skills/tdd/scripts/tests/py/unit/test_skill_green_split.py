@@ -2,7 +2,8 @@
 import pathlib
 import re
 
-from skill_sections import plain_lines as plain, without_green
+from skill_sections import plain_lines as plain
+from skill_sections import without_green
 
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 OVER_BUDGET = SKILL.with_name("OVER-BUDGET.md")
