@@ -602,3 +602,54 @@ def test_6105_an_unproven_instance_of_a_parametrized_test_is_put_back_without_it
 
     assert outside_the_values(text) == outside_the_values(suite)
     assert changes == ""
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6105_a_proven_parametrized_instance_stays_deleted_when_an_unproven_case_of_another_file_is_restored(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    test = SUITE + "::test_adds_value"
+    proven, proven_kept = test + "[1]", test + "[2]"
+    other, other_patch = "tests/test_more.py", ".tdd/redundant-2.patch"
+    unproven, unproven_kept = other + "::test_adds_once_more", "tests/test_sum.py::test_adds_twice"
+    suite = ("import pytest\n" + STAYS + '\n\n@pytest.mark.parametrize("value", [1, 2])\n'
+             "def test_adds_value(value):\n    assert add(value, 0) == value\n")
+    deleted_suite = suite.replace("[1, 2]", "[2]")
+    other_stays = "def test_nothing():\n    pass\n"
+    other_redundant = "\n\ndef test_adds_once_more():\n    pass\n"
+    step = ("delete the redundant cases %s, covered by kept %s: both add zero; %s, covered by kept %s: "
+            "both add twice; delete only those cases, no production code "
+            "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧" % (proven, proven_kept, unproven, unproven_kept))
+    report = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | %s\nREMOVED: %s | %s | %s | %s\n" % (
+        SUITE, proven, proven_kept, PATCH, other, unproven, unproven_kept, other_patch)
+    wt, base = removal_repo(tmp_path, **{SUITE: suite, other: other_stays + other_redundant})
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    repo_builder.commit_all(wt, "plan: one removal step for two cases")
+    launched, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+                return (1 if unproven in table.read() else 0), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                repo_builder.commit_all(wt, "test: delete the redundant cases (#12)",
+                                        **{SUITE: deleted_suite, other: other_stays})
+        if script == "step-tick.sh":
+            left["at_tick"] = ((wt / SUITE).read_text(), (wt / other).read_text(), tree_state(wt)[2])
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert left["at_tick"] == (deleted_suite, other_stays + other_redundant, "")

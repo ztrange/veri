@@ -319,7 +319,7 @@ def cut_cases_from(wt, suite, cases):
         cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), node.end_lineno))
     rest = "".join(line for index, line in enumerate(lines) if index not in cut)
     for case in cases:
-        if case.endswith("]"):
+        if case.startswith(suite + NODE_SEPARATOR) and case.endswith("]"):
             rest = cut_value(rest, suite, case)
     with open(path, "w") as f:
         f.write(rest)
