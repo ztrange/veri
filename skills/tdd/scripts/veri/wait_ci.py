@@ -277,21 +277,13 @@ def unreadable(what):
     return 2
 
 
-@dataclass(frozen=True)
-class Reready:
-    pr: str
-    head: str
-    count: int
-    key: str
-
-
-def reready(target, deadline):
-    """Re-ready <target>'s pr (draft, then ready), counting it on its head's reready mark, now its count + 1, and give
-    the run it starts a fresh wait: its key's deadline at <deadline>, and no first skipped-only sighting."""
-    ci_marks.record(RUN, "reready", target.head, target.count + 1)
-    ci_marks.record(RUN, "deadline", target.key, deadline)
-    ci_marks.remove(RUN, "skipped", target.head)
-    github.gh_pr_reready(target.pr.rsplit("/", 1)[1])
+def reready(head, count, now, options):
+    """Re-ready <options>' pr (draft, then ready), counting it on <head>'s reready mark, now <count> + 1, and give the
+    run it starts a fresh wait: a deadline its total after <now>, and no first skipped-only sighting."""
+    ci_marks.record(RUN, "reready", head, count + 1)
+    ci_marks.record(RUN, "deadline", options.want or head, now + options.total)
+    ci_marks.remove(RUN, "skipped", head)
+    github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
 
 
 def epoch():
@@ -369,12 +361,10 @@ def reready_stalled(observation, decision, now, options):
     """Re-readies a PR whose head got no CI run, or only skipped checks, within REREADY_BOUND; returns the loop to go
     on with and whether to read the head again before acting on <decision>."""
     head, outcome, loop = observation.head, decision.outcome, decision.loop
-    key = options.want or head
     re_readied = ci_marks.seconds(RUN, "reready", head) or 0
-    target = Reready(options.pr, head, re_readied, key)
     if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
             and not observation.draft and re_readied < REREADY_BOUND):
-        reready(target, now + options.total)
+        reready(head, re_readied, now, options)
         ci_marks.remove(RUN, "none", head)
         return replace(loop, none_head=None, first_none=None, deadline=""), True
     if observation.state != "skipped":
@@ -384,7 +374,7 @@ def reready_stalled(observation, decision, now, options):
         if first is None:
             ci_marks.record(RUN, "skipped", head, now)
         elif now - first >= SKIPPED_GRACE:
-            reready(target, now + options.total)
+            reready(head, re_readied, now, options)
             loop = replace(loop, deadline="")
     return loop, False
 
