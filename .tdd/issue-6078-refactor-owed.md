@@ -29,3 +29,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_queued_merge_offline.py` is over 400 lines; move the `Offline` fake world into its own support module
 ### The usage text `queued-merge.sh` prints on stderr, with exit 2, when called with no argument shows `[--tag <vN.M>]` ahead of `<pr-url|issue#<n>>` ⟦criterion 5⟧
 - test-only | Large Module: Move Function — split the `--tag` cases of `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` into their own test file
+taken | Long Parameter List: Introduce Parameter Object — `_tag` (5 parameters, the fifth being `assigned` from this cycle), `_tag_and_record` (7) and `cleanup` (7) in `skills/tdd/scripts/veri/queued_merge_cleanup.py` could take the merge's facts (pull, pr, message, assigned tag) as one object
