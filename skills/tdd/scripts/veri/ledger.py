@@ -330,7 +330,7 @@ def multi_tag_refusal(steps):
 def untagged_refusal(steps):
     """The refusal for the first open full-suite or human-owed step carrying no criterion tag, or ""."""
     for step in steps:
-        owed = has_kind(step.text, "⟦full-suite⟧") or has_kind(step.text, "⟦human-owed⟧")
+        owed = has_kind(step.text, "⟦full-suite⟧") or is_human_owed(step.text)
         if step.state == "open" and owed and not step.criterion:
             return f"step '{step.text}' carries no ⟦criterion k⟧ tag"
     return ""
