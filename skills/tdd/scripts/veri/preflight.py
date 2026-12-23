@@ -205,6 +205,7 @@ def run(argv, wt):
                        event.RunPlace(wt, event.context(env)))
     if code != 0:
         return code
+    pinned_scripts.hand_to_leaf_user(wt)
     return stopping(finish, n, wt, got["baseline"], got["full"], got["fast"], got["alone"], got["reused"],
                     got["full_secs"])
 
