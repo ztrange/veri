@@ -95,6 +95,17 @@ def test_6132_the_token_in_the_veri_oauth_token_file_is_redacted_from_text_and_b
         "t=[redacted]", b"t=[redacted]")
 
 
+def test_6132_a_missing_veri_oauth_token_file_leaves_text_and_bytes_holding_no_secret_unchanged(
+        monkeypatch, tmp_path):
+    for name in ("VERI_REDACT_VARS", "VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VERI_OAUTH_TOKEN_FILE", str(tmp_path / "oauth-token-6132"))
+    redaction = importlib.import_module("veri.redaction")
+
+    assert (redaction.redact("t=no secret here"), redaction.redact_listed(b"t=no secret here")) == (
+        "t=no secret here", b"t=no secret here")
+
+
 def posted(fake_processes, answer=(0, "https://github.com/o/r/issues/7#issuecomment-1\n", "")):
     """fake_processes answering every gh call with <answer>; the returned fake's argvs are what gh was handed."""
     return fake_processes.answers({"gh": answer})
