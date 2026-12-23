@@ -139,7 +139,8 @@ def test_the_baseline_tiers_are_started_and_waited_on_with_only_a_leafs_variable
         if base == "detach-command.sh":
             given = os.environ if env is None else env
             unlisted = [v for v in ("GH_TOKEN", "NODE_OPTIONS", "UNLISTED_SETTING") if v in given]
-            detached.append((args[0], args[1], unlisted, given.get("SUITE_SETTING")))
+            detached.append((args[0], args[1], unlisted, given.get("SUITE_SETTING"),
+                             given.get("PATH", "").split(os.pathsep)[0], given.get("HOME")))
             return (wait_codes[args[1]].pop(0) if args[0] == "wait" else 0), "", ""
         if base == "issue-worktree.sh":
             return 0, str(wt) + "\n", ""
@@ -157,11 +158,13 @@ def test_the_baseline_tiers_are_started_and_waited_on_with_only_a_leafs_variable
         monkeypatch.setenv(name, "kept-from-leaves")
     monkeypatch.setenv("SUITE_SETTING", "on")
     monkeypatch.setenv("VERI_LEAF_ENV", "SUITE_SETTING")
+    monkeypatch.setenv("PATH", "/leaf/bin" + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("HOME", "/leaf/home")
 
     for _ in range(3):
         run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
 
-    assert detached == [(mode, "preflight-%s-12" % tier, [], "on") for mode, tier in (
+    assert detached == [(mode, "preflight-%s-12" % tier, [], "on", "/leaf/bin", "/leaf/home") for mode, tier in (
         ("start", "fast"), ("wait", "fast"), ("wait", "fast"),
         ("start", "full"), ("wait", "full"), ("wait", "full"))]
 
