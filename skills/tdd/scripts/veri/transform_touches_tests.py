@@ -13,7 +13,6 @@ from refactor_touched import named_files
 USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]"
 TOUCHED_FLAG = "--touched"
 CANDIDATE_FLAG = "--candidate"
-REFACTOR_OWED = re.compile(rb"\.tdd/issue-[0-9]+-refactor-owed\.md")
 
 
 def changed_paths(base):
@@ -80,8 +79,9 @@ def main(argv):
     bound = set(argv[1].encode().split(b",")) if given else None
     if bound is not None:
         bound |= split_files(argv, base, paths)
+        refactor_owed = re.compile(rb"\.tdd/issue-[0-9]+-refactor-owed\.md")
         outside = sorted_names(line for line in paths
-                               if line and line not in bound and not REFACTOR_OWED.fullmatch(line))
+                               if line and line not in bound and not refactor_owed.fullmatch(line))
         if outside:
             print(f"transform changed a file outside its bound: {outside}")
             return 1
