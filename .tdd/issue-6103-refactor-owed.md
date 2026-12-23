@@ -25,3 +25,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_refactor_candidates.py`, share the fake `gh_issue_list`/`gh_issue_create`/`gh_issue_add_label`, owed-file and import setup repeated across the `_6103` cases
 - test-only | Duplicated Code: Extract Function — in `test_refactor_candidates.py`, share the `edit` fake that reads the body file, repeated in the two cases that replace the run's own issue
 - test-only | Large Module: Move Function — `test_refactor_candidates.py` is over 400 lines; move the `_6103` held-row cases to their own test file
+### When every row is left out and this run's own candidates issue is already open from an earlier entry, `refactor-candidates.sh` exits 3, not 0, once that issue's body is replaced (one small case in `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py`; GitHub and `git ls-files` faked) ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py`, the repeated lines that write the owed file, import `veri.refactor_candidates` and call `run_cli` could move into one helper
+- test-only | Duplicated Code: Extract Function — in the same file, the repeated fakes for `git ls-files`, `gh_issue_list`, `gh_issue_create` and `gh_issue_add_label` in the `_6103` cases could move into one helper
+- test-only | Large Module: Extract Class — the same file is longer than 400 lines; the `_6103` held-row cases could move to their own test file
