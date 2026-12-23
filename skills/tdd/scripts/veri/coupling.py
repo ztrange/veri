@@ -60,8 +60,10 @@ def without_elsewhere(path, other, text):
     `import ... from` or `import ... = require(` clause before it."""
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
-        named = (other, os.path.splitext(other)[0])
-        return m.group(0) if target.replace("-", "_") in [n.replace("-", "_") for n in named] else b""
+        target, named, bare = (n.replace("-", "_") for n in (target, other, os.path.splitext(other)[0]))
+        if target == bare + ".js":
+            return m.group(0)[:-len(".js'")] + m.group(1)
+        return m.group(0) if target in (named, bare) else b""
 
     return _RELATIVE.sub(kept, text)
 
