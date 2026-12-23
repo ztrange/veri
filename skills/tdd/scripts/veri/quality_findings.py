@@ -23,13 +23,14 @@ from report import report_values
 
 USAGE = "usage: test-quality.sh files <branch-base> | anchor <ledger> | record <n> < <leaf-report>"
 KINDS = ("weak-assertion", "implementation-coupled", "redundant", "fixed-wait")
+SEPARATOR = "|"
 
 
 def refusal(value):
     """Why the FINDING: value cannot be recorded, or None when it names a kind, a case its file defines and a why.
     A case the file does not define as written may be a space-joined name (Jest/Vitest `<describe> <it>`): it is
     accepted when exactly one live title of the file, after a space, ends the name."""
-    fields = [field.strip() for field in value.split("|", 2)]
+    fields = [field.strip() for field in value.split(SEPARATOR, 2)]
     if len(fields) < 3 or "::" not in fields[1] or not fields[2]:
         return f"names no <file>::<case> with a kind and a why: {value}"
     if fields[0] not in KINDS:
@@ -48,7 +49,7 @@ def refusal(value):
 
 def located(value):
     """The three `|`-fields of a FINDING: value whose middle field holds a `::`; None otherwise."""
-    fields = value.split("|", 2)
+    fields = value.split(SEPARATOR, 2)
     return fields if len(fields) == 3 and "::" in fields[1] else None
 
 
@@ -87,7 +88,7 @@ def completed(fields):
 def normalised(value):
     """The FINDING: value with its file resolved() and its case completed(); unchanged when it is not located()."""
     fields = located(value)
-    return value if fields is None else "|".join(completed(resolved(fields)))
+    return value if fields is None else SEPARATOR.join(completed(resolved(fields)))
 
 
 def record(issue, report):
@@ -103,8 +104,9 @@ def record(issue, report):
     kept = [value for value, refused in judged if not refused]
     if not kept:
         return 2, "; ".join(skipped), []
-    kept.sort(key=lambda value: KINDS.index(value.split("|", 1)[0].strip()))
-    return 0, "".join(" | ".join(field.strip() for field in value.split("|", 2)) + "\n" for value in kept), skipped
+    kept.sort(key=lambda value: KINDS.index(value.split(SEPARATOR, 1)[0].strip()))
+    rows = (f" {SEPARATOR} ".join(field.strip() for field in value.split(SEPARATOR, 2)) for value in kept)
+    return 0, "".join(row + "\n" for row in rows), skipped
 
 
 def files(base):
