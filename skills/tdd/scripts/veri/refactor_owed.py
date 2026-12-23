@@ -35,6 +35,7 @@ APPLIED_MARK = "applied | "
 NOT_DONE_MARK = "not-done | "
 TAKEN_MARK = "taken | "
 SUBJECT_SEP = "\t"
+DASH_SEP = " — "
 NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", "out-of-bounds", "testability",
                     "transform-rejected", "uncovered")
 
@@ -194,9 +195,9 @@ def render(file):
                 "Python test_*.py and *_test.py); the structural pass does not work them.\n\n"
                 + bullets(test_only))
     if skipped:
-        out += "\n### Not done\n\n" + bullets(f"{t} — {r}" for r, _, t in skipped)
+        out += "\n### Not done\n\n" + bullets(f"{t}{DASH_SEP}{r}" for r, _, t in skipped)
     if done:
-        out += "\n### Applied\n\n" + bullets(f"{t} — {sha}" for t, sha in done.items())
+        out += "\n### Applied\n\n" + bullets(f"{t}{DASH_SEP}{sha}" for t, sha in done.items())
     emit(out)
     return 0
 
@@ -225,7 +226,7 @@ def list_owed(file):
 
 def step_line(candidate):
     paths = re.findall("`([^`]*)`", candidate)
-    emit(f"{candidate.partition(' — ')[0]} — in {', '.join(paths)}\n")
+    emit(f"{candidate.partition(DASH_SEP)[0]}{DASH_SEP}in {', '.join(paths)}\n")
     return 0
 
 
