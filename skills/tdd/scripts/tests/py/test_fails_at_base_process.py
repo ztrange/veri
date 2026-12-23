@@ -250,3 +250,19 @@ def test_6120_a_pytest_node_id_still_reaches_the_one_test_file_command_whole_as_
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert (result.returncode, got.read_text()) == (1, "tests/test_calc.py::test_adds"), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6120_a_non_python_case_passing_at_the_base_runs_its_file_by_path_alone_and_exits_1(tmp_path):
+    claude = ("veri: one test file: [ -f \"$1\" ] || { echo \"No tests found, exiting with code 1. Pattern: $1\"; "
+              "exit 1; }; sh \"$1\"\n")
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"a.test.ts": "echo '✓ adds two numbers (2 ms)'\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 1, result.stderr

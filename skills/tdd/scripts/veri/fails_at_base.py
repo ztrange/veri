@@ -105,7 +105,9 @@ def main(argv):
         refusal = run_setup(wt)
         if refusal:
             return refusal
-        ran = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", case), cwd=wt, stdin=subprocess.DEVNULL,
+        path = case.split("::", 1)[0]
+        target = case if path.endswith(".py") else path
+        ran = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", target), cwd=wt, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         code = ran.returncode
         name = case.rsplit("::", 1)[-1]
