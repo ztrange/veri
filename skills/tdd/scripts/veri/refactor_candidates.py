@@ -7,8 +7,10 @@ import sys
 import tempfile
 
 import entry
+import git
 import github
 import run_records
+import tidy_first
 
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
 LABELS = ("refactor", "refactor-owed")
@@ -28,9 +30,29 @@ def module_of(row):
     return path.group(0).split("/")[0] if path else "unsorted"
 
 
-def grouped(owed):
+def unheld(run_rows):
+    """`run_rows` less each row whose smell and tracked file a row of an open refactor-owed issue already names."""
+    smells = [smell for smell, _ in tidy_first.catalogue()]
+    tracked = set()
+    if any(smell in row for row in run_rows for smell in smells):
+        tracked = set(git.out("ls-files", "-z").split("\0"))
+
+    def claims(line):
+        files = tracked.intersection(re.findall(r"[\w./-]+", line))
+        return {(smell, file) for smell in smells if smell in line for file in files}
+
+    mine = [claims(row) for row in run_rows]
+    if not any(mine):
+        return run_rows
+    listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
+                                             "--limit", "1000", "--json", "body"))
+    held = set().union(*(claims(line) for other in listed for line in other["body"].split("\n")))
+    return [row for row, claimed in zip(run_rows, mine, strict=True) if not claimed & held]
+
+
+def grouped(run_rows):
     modules = {}
-    for row in rows(owed):
+    for row in run_rows:
         modules.setdefault(module_of(row), []).append(row)
     return "\n\n".join("## %s\n%s" % (name, "\n".join(group)) for name, group in modules.items())
 
@@ -48,7 +70,7 @@ def main(argv):
     if not any(rows(owed)):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
-    body = run_records.redact_local(grouped(owed), os.getcwd()) + "\n"
+    body = run_records.redact_local(grouped(unheld(list(rows(owed)))), os.getcwd()) + "\n"
     title = "Refactor candidates left by #" + issue
     found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
                                             "--json", "number,title,url"))

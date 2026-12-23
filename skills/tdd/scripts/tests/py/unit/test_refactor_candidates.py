@@ -300,3 +300,37 @@ def test_a_rerun_finds_and_replaces_the_open_issue_through_the_rest_search_issue
     assert (code, out.strip()) == (0, url)
     assert all("repo:{owner}/{repo} is:issue" in s and "state:open" in s and "Refactor candidates left by #42" in s
                for s in searches) and searches
+
+
+def test_a_row_whose_smell_and_tracked_path_another_open_refactor_owed_issue_holds_is_left_out_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    held = [{"number": 7, "title": "Refactor candidates left by #7", "url": "https://x/issues/7",
+             "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}]
+
+    def issue_list(*args):
+        flags = dict(zip(args, args[1:], strict=False))
+        asked = (flags.get("--state") == "open" and "label:refactor-owed" in flags.get("--search", "").split()
+                 and int(flags.get("--limit", 30)) > 30 and "body" in flags.get("--json", "").split(","))
+        return json.dumps(held if asked else [])
+
+    def git(line, **kwargs):
+        end = "\0" if "-z" in line.split() else "\n"
+        return (0, "cmd/main.go" + end + "src/parse.py" + end, "")
+
+    bodies = []
+    fake_processes.answers({"git": git})
+    monkeypatch.setattr(github, "gh_issue_list", issue_list)
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    owed = tmp_path / "owed.md"
+    owed.write_text("- out-of-bounds | Large Module: split cmd/main.go\n"
+                    "- out-of-bounds | Long Function: shorten run() in cmd/main.go\n"
+                    "- out-of-bounds | Large Module: split src/parse.py\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [
+        "- out-of-bounds | Long Function: shorten run() in cmd/main.go",
+        "- out-of-bounds | Large Module: split src/parse.py"])
