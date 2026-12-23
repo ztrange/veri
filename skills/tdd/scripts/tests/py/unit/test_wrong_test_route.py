@@ -2669,8 +2669,8 @@ def test_main_5381_resolves_a_superseded_line_naming_a_js_case_by_the_unescaped_
 
     code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "test_other"], cwd=tmp_path)
 
-    assert (code, bare_route(stdout).startswith("red after a further transfer"),
-            "no defined test case resolves:" in stderr) == (0, True, False)
+    assert (code, bare_route(stdout), "no defined test case resolves:" in stderr) == (
+        0, "red after a further transfer, records one demerit against that transfer\\'s previous owner only\n", False)
 
 
 def test_main_2807_prints_red_over_the_go_case_a_superseded_line_names_from_a_go_test_file(
