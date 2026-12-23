@@ -21,3 +21,7 @@
 - Leaky Scope: Move Statements into Function — `USAGE` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `main`
 - test-only | Duplicated Code: Extract Function — the cases in skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py, including this step's, repeat the same lines that fake issue creation and labelling, write the owed file and import the module; move them into a helper
 - test-only | Large Module: Move Function — skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py is longer than 400 lines; move the held-row (#6103) cases into their own test file
+### When every row is left out and this run's own candidates issue is already open from an earlier entry, `refactor-candidates.sh` replaces that issue's body with one line that names the issues holding its rows and lists no row (one small case in `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py`; GitHub and `git ls-files` faked) ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — in `test_refactor_candidates.py`, share the fake `gh_issue_list`/`gh_issue_create`/`gh_issue_add_label`, owed-file and import setup repeated across the `_6103` cases
+- test-only | Duplicated Code: Extract Function — in `test_refactor_candidates.py`, share the `edit` fake that reads the body file, repeated in the two cases that replace the run's own issue
+- test-only | Large Module: Move Function — `test_refactor_candidates.py` is over 400 lines; move the `_6103` held-row cases to their own test file
