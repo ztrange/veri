@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 
 RETRY_CAP = 60
 UNREAD_LIMIT = 3
+NO_ANSWER = 2
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,8 @@ def _queued_wait(key, marks, now, opts):
     except ValueError as error:
         return effects, Crash(error)
     if now - first > patience:
-        return effects, Exit(2, "", _warn("checks of %s never started: queued since %s" % (opts.pr, first)))
+        return effects, Exit(NO_ANSWER, "", _warn("checks of %s never started: queued since %s"
+                                                  % (opts.pr, first)))
     return effects, None
 
 
@@ -146,11 +148,11 @@ def _open_deadline(obs, marks, now, opts):
     if inherited:
         deadline = decimal(marks.deadline.rstrip("\n"))
         if deadline is None:
-            return effects, Exit(2, "", _warn("deadline file %s is unreadable or not a non-negative whole number"
-                                              % marks.deadline_path)), None
+            return effects, Exit(NO_ANSWER, "", _warn("deadline file %s is unreadable or not a non-negative "
+                                                      "whole number" % marks.deadline_path)), None
     elif obs.draft:
-        return effects, Exit(2, "", _warn("%s is a draft; mark it ready before waiting on its checks"
-                                          % opts.pr)), None
+        return effects, Exit(NO_ANSWER, "", _warn("%s is a draft; mark it ready before waiting on its checks"
+                                                  % opts.pr)), None
     else:
         deadline = str(now + opts.total)
         effects = (Record("deadline", key, deadline),)
@@ -161,8 +163,8 @@ def _deadline_wait(loop, now, opts):
     """The outcome of a poll of pending checks, once the deadline is held."""
     if now >= int(loop.deadline):
         if loop.inherited:
-            return Exit(2, "", _warn("checks of %s still pending past the deadline recorded for %s"
-                                     % (opts.pr, loop.key)))
+            return Exit(NO_ANSWER, "", _warn("checks of %s still pending past the deadline recorded for %s"
+                                             % (opts.pr, loop.key)))
         return Exit(3)
     return Exit(3) if now >= loop.slice_end else Sleep(opts.poll)
 
@@ -171,8 +173,8 @@ def decide(obs, marks, now, loop, opts):
     state, head = obs.state, obs.head
     if state in ("none", "skipped") and obs.mergeable is False:
         return Decision(
-            Exit(2, "", _warn("%s conflicts with its base branch; no workflow will start until it is rebased"
-                              % opts.pr)), (), loop)
+            Exit(NO_ANSWER, "", _warn("%s conflicts with its base branch; no workflow will start until it is rebased"
+                                      % opts.pr)), (), loop)
     mismatched = bool(opts.want and head != opts.want)
     cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
     matched = () if mismatched else cleared
@@ -199,23 +201,23 @@ def decide(obs, marks, now, loop, opts):
     if state == "red":
         return done(Exit(1, obs.failed + "\n" if obs.failed else ""))
     if state == "cancelled":
-        return done(Exit(2, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
+        return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
     if now is None:
         return Decision(Need("now"), (), loop)
     if mismatched:
         first, sighted = _first_sighting(marks.head, "head", opts.want, now)
         effects.extend(sighted)
         if now - first >= opts.head_wait:
-            return done(Exit(2, "", _warn("%s still reports head %s, not the expected %s, "
-                                          "%d s after it was first seen differing"
-                                          % (opts.pr, head, opts.want, now - first))))
+            return done(Exit(NO_ANSWER, "", _warn("%s still reports head %s, not the expected %s, "
+                                                  "%d s after it was first seen differing"
+                                                  % (opts.pr, head, opts.want, now - first))))
     if none and obs.mergeable:
         if loop.none_head != head:
             first, sighted = _first_sighting(marks.none, "none", head, now)
             effects.extend(sighted)
             loop = replace(loop, none_head=head, first_none=first)
         if now - loop.first_none >= opts.no_run_wait:
-            return done(Exit(2, "", _warn("no CI run for %s" % head)))
+            return done(Exit(NO_ANSWER, "", _warn("no CI run for %s" % head)))
     if loop.slice_end is None:
         loop = replace(loop, slice_end=now + opts.span)
     if obs.queued and not mismatched:
