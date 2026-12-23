@@ -107,7 +107,7 @@ def _on_code(code, red, alone, stem):
 
 
 def _wait(request):
-    exit_file, pid_file, alone, total = request.exit_file, request.pid_file, request.alone, request.total
+    exit_file, pid_file, alone = request.exit_file, request.pid_file, request.alone
     start = int(time.time())
     poll = tunables.read("VERI_POLL") or "1"
     if not re.fullmatch(r"[0-9]+(\.[0-9]*)?|\.[0-9]+", poll):
@@ -129,22 +129,30 @@ def _wait(request):
                 return answer
             red, (done_file, running) = code, answer
             continue
-        if _stopping_now():
-            return 2
-        if total is not None and int(time.time()) - _started(pid_file, start) >= total:
-            if _stop_group(pid_file):
-                print(f"detach-command.sh: still running past --total {total} seconds; stopped its process group",
-                      file=sys.stderr)
-            return 2
-        now = time.time()
-        if alive_every and now - alive_at >= alive_every:
-            alive_at += alive_every
-            event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive",
-                          (f"name={os.path.basename(exit_file)[:-5]}",))
-        limit = _limit(request.text)
-        if limit is not None and int(now) - start >= limit:
-            return 3
+        status, alive_at = _still_running(request, start, alive_every, alive_at)
+        if status is not None:
+            return status
         time.sleep(float(poll))
+
+
+def _still_running(request, start, alive_every, alive_at):
+    """(the status that ends the wait, or None to poll again; what the next run-alive mark counts from)."""
+    if _stopping_now():
+        return 2, alive_at
+    if request.total is not None and int(time.time()) - _started(request.pid_file, start) >= request.total:
+        if _stop_group(request.pid_file):
+            print(f"detach-command.sh: still running past --total {request.total} seconds; stopped its process group",
+                  file=sys.stderr)
+        return 2, alive_at
+    now = time.time()
+    if alive_every and now - alive_at >= alive_every:
+        alive_at += alive_every
+        event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive",
+                      (f"name={os.path.basename(request.exit_file)[:-5]}",))
+    limit = _limit(request.text)
+    if limit is not None and int(now) - start >= limit:
+        return 3, alive_at
+    return None, alive_at
 
 
 def _stop_group(pid_file):
