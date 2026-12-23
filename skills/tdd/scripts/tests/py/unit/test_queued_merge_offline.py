@@ -369,12 +369,10 @@ def test_with_no_outage_file_issue_n_of_the_branchs_issue_joins_online_with_the_
         return plain(line, **kwargs)
     world.answer = answer
     fake_processes.answers({}, default=answer)
-    by_url = run_cli(queued_merge, [PR, world.wt, BRANCH, "-"])[0], list(world.pulls)
-    world.pulls.clear()
 
     code, _, err = run_cli(queued_merge, ["issue#7", world.wt, BRANCH, "-"])
 
-    assert (code, world.pulls) == by_url, err
+    assert (code, world.pulls) == (2, [PR]), err
 
 
 def test_with_no_outage_file_and_no_pull_request_headed_by_the_branch_issue_n_is_exit_2_naming_stack_recover_before_the_lock(
