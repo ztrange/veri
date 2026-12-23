@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
+from dataclasses import dataclass
 
 import add_ledger_step
 import fused
@@ -28,6 +29,14 @@ REGRADE = "regrade `%s` ⟦skill-edit⟧"
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", "prose-owed.sh",
          "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
+
+
+@dataclass(frozen=True)
+class StepRun:
+    n: str
+    wt: str
+    step: str
+    values: dict
 
 
 def main(argv):
@@ -64,7 +73,7 @@ def run(n):
         if found:
             route_possible_bug(n, wt, found)
         else:
-            flip(n, wt, step, values)
+            flip(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
 
@@ -117,11 +126,12 @@ def unrepaired(n, wt, found):
         record.write("possible-bug | %s | %s; not fixed: past VERI_QUALITY_REPAIRS\n" % (case, why))
 
 
-def flip(n, wt, step, values):
+def flip(step_run):
     """The flip of a ⟦test-quality⟧ step (DST3): the last `FLIP: <test file> '<old>→<new>'` line of the report of the
     leaf that made the step's last commit, probed with the `veri: one test file:` command on that file, else the
     all-tier one. The probe's 0 goes on; its 1, or no readable FLIP: line, is a verify-diff REJECT; its 2, or a
     detect-test-command.sh 2, no answer. The FLIP: line is read here, never handed to a verifier (DST12)."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     leaf = values["leaf"]
     said = fused.report("flip", wt, REPORT % leaf, "FLIP")["FLIP"]
     parsed = parse_flip(said or "")
@@ -200,11 +210,11 @@ def verify(n, wt, settled, step, values):
     leaf = values["leaf"]
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(n, wt, step, values)
-                                                    and prove_removal(n, wt, step, values)):
+    step_run = StepRun(n, wt, step, values)
+    if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(step_run) and prove_removal(step_run)):
         drop_leaf_commits(wt, values)
         return None
-    if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
+    if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
         committed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
@@ -226,16 +236,18 @@ def drop_leaf_commits(wt, values):
     fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
 
 
-def only_case_file(n, wt, step, values):
+def only_case_file(step_run):
     """True when no commit since the step base changes any file but that of the case <step> names first."""
-    suite = re.search(r"([^\s`]+?)::", step)[1]
-    return all(path == suite for path in committed_since(n, wt, values["step_base"]))
+    suite = re.search(r"([^\s`]+?)::", step_run.step)[1]
+    changed = committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
+    return all(path == suite for path in changed)
 
 
-def prove_removal(n, wt, step, values):
+def prove_removal(step_run):
     """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
     holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again; False with no call
     when that line is unreadable or its two cases are not the two <step> names first."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED")["REMOVED"]
     row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
     named = re.findall(r"[^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?", step)[:2]
@@ -252,10 +264,11 @@ def prove_removal(n, wt, step, values):
     return True
 
 
-def owed_regrade(n, wt, step, values):
+def owed_regrade(step_run):
     """True when `prose-owed.sh .` exits 1 listing only units whose files the step's diff changed, and the fast tier
     fails on nothing else: one ⟦skill-edit⟧ step per unit is added after <step>, committed as a plan: commit, in place
     of a verdict-diff."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     code, listing, _ = fused.call(fused.script("prose-owed.sh"), ".", cwd=wt)
     units = [line.strip() for line in listing.splitlines() if line.strip()]
     if code != 1 or not units:
