@@ -101,21 +101,9 @@ def lint(wt, n):
     `lint` event and its `### Lint` section. No `veri: lint:` line runs nothing; a command that cannot be read, or
     that records no exit code, writes its sentence and goes on, unless a stop is `now`."""
     section = ".tdd/issue-%s-lint.md" % n
-    resumed = fused.load_wait(wt, n, NAME)
-    if resumed is not None:
-        command = resumed[1]["lint"]
-    else:
-        write(wt, section, "")
-        found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", "lint", cwd=wt)
-        command = command.strip()
-        if found == 3:
-            return
-        if found != 0:
-            write(wt, section, "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint "
-                  "exited %d.\n" % found)
-            return
-        answered("lint", DETACH, "start", "lint", "sh", "-c", command, cwd=wt)
-        fused.save_wait(wt, n, NAME, "lint", {"lint": command})
+    command = started_lint(wt, n, section)
+    if command is None:
+        return
     bound = tunables.get("VERI_LINT_TIMEOUT", unless_empty=True)
     waited = (DETACH, "wait", "lint", "--total", bound)
     files = {"out": "/dev/null", "err": ".tdd/lint.wait.err"}
@@ -126,16 +114,42 @@ def lint(wt, n):
     if waited_code not in (0, 1):
         unrecorded(wt, section, command, bound)
         return
+    if lint_written(wt, n, section, command) != "0":
+        raise fused.Stop("lint", fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
+
+
+def lint_written(wt, n, section, command):
+    """The recorded exit code, after its `lint` event and its `### Lint` section are written."""
     code = said(wt, ".tdd/lint.exit").strip()
     answered("lint", fused.script("event.sh"), "lint", "exit=" + code, cwd=wt,
              env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
     if code == "0":
         write(wt, section, "### Lint\n\n`%s` passed.\n" % command)
-        return
+        return code
     tail = "".join(line[:300] + "\n" for line in said(wt, ".tdd/lint.out").splitlines()[-20:])
     write(wt, section, "### Lint\n\n`%s` exited %s. The last 20 lines of its output:\n\n~~~text\n%s~~~\n"
           % (command, code, tail))
-    raise fused.Stop("lint", fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
+    return code
+
+
+def started_lint(wt, n, section):
+    """The lint command to wait on: the wait record's, else the declared one, started detached; None when none is
+    declared or it cannot be read, the latter written to <section>."""
+    resumed = fused.load_wait(wt, n, NAME)
+    if resumed is not None:
+        return resumed[1]["lint"]
+    write(wt, section, "")
+    found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", "lint", cwd=wt)
+    command = command.strip()
+    if found == 3:
+        return None
+    if found != 0:
+        write(wt, section, "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint "
+              "exited %d.\n" % found)
+        return None
+    answered("lint", DETACH, "start", "lint", "sh", "-c", command, cwd=wt)
+    fused.save_wait(wt, n, NAME, "lint", {"lint": command})
+    return command
 
 
 def unrecorded(wt, section, command, bound):
