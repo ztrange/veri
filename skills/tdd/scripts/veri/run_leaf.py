@@ -147,8 +147,11 @@ def cloud_oauth_token(environ):
         return None
     token = environ.get("VERI_OAUTH_TOKEN")
     if not token and environ.get("VERI_OAUTH_TOKEN_FILE"):
-        with open(environ["VERI_OAUTH_TOKEN_FILE"]) as token_file:
-            token = token_file.read()
+        try:
+            with open(environ["VERI_OAUTH_TOKEN_FILE"]) as token_file:
+                token = token_file.read()
+        except OSError:
+            return None
     return token or None
 
 
