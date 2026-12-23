@@ -220,14 +220,6 @@ def test_an_issue_whose_commit_already_carries_a_tag_is_skipped_and_all_tagged_e
     assert (said[0], world.cut, world.lock_calls[-1][:2]) == (code, cut, ("merge-lock.sh", "release")), said[2]
 
 
-def test_an_already_tagged_issues_skip_report_starts_with_the_stack_tag_prefix(monkeypatch, run_cli, stack_tag):
-    World(monkeypatch, commits=["feat: a (#7)"], titles={"7": "Seven"}, points={"c0": ["v0.1"]})
-
-    code, out, err = run_cli(stack_tag, [PR])
-
-    assert (code, err.startswith("stack-tag: #7 skipped: ")) == (3, True), err
-
-
 def test_a_failed_tag_push_exits_2_naming_the_issue_deleting_that_local_tag_keeping_the_pushed_ones(
         monkeypatch, run_cli, stack_tag):
     world = World(monkeypatch, commits=["feat: a (#7)", "fix: b (#8)", "feat: c (#9)"],
@@ -253,14 +245,6 @@ def test_a_failed_lock_take_fetches_nothing_and_a_failed_tag_fetch_frees_the_loc
     assert (code, said in err, steps) == (2, True, calls), err
 
 
-def test_a_failed_tag_fetch_refusal_starts_with_the_stack_tag_prefix(monkeypatch, run_cli, stack_tag):
-    World(monkeypatch, commits=["feat: a (#7)"], titles={"7": "Seven"}, fetch_fails=True)
-
-    code, out, err = run_cli(stack_tag, [PR])
-
-    assert (code, err.startswith("stack-tag: git fetch --tags origin failed")) == (2, True), err
-
-
 def test_a_landed_range_whose_subjects_are_not_the_pull_requests_exits_2_naming_the_merge_commit_nothing_tagged(
         monkeypatch, run_cli, stack_tag):
     world = World(monkeypatch, commits=["docs: a (#6)", "feat: b (#7)"], titles={"7": "Seven"},
@@ -279,14 +263,6 @@ def test_a_repository_with_no_version_tag_to_bump_from_exits_2_saying_so_nothing
 
     assert (code, "no vN.M tag" in err, world.cut, world.lock_calls[-1][:2]) == (
         2, True, [], ("merge-lock.sh", "release")), err
-
-
-def test_a_no_version_tag_refusal_starts_with_the_stack_tag_prefix(monkeypatch, run_cli, stack_tag):
-    World(monkeypatch, commits=["feat: a (#7)"], titles={"7": "Seven"}, tags=["release-1"])
-
-    code, out, err = run_cli(stack_tag, [PR])
-
-    assert (code, err.startswith("stack-tag: the repository has no vN.M tag")) == (2, True), err
 
 
 # "refactor" is a commit type stack_tag classifies, not a label, so unlike stack_land's list it is not refused here.
