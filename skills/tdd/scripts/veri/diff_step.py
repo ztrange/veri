@@ -196,7 +196,7 @@ def verify(n, wt, settled, step, values):
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
     if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(n, wt, step, values)
-                                                    and prove_removal(n, wt, values)):
+                                                    and prove_removal(n, wt, step, values)):
         fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
         return None
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
@@ -223,11 +223,16 @@ def only_case_file(n, wt, step, values):
     return all(path == suite for path in committed_since(n, wt, values["step_base"]))
 
 
-def prove_removal(n, wt, values):
+def prove_removal(n, wt, step, values):
     """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
-    holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again."""
+    holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again; False with no call
+    when that line is unreadable or its two cases are not the two <step> names first."""
     said = fused.report("develop", wt, ".tdd/%s.out" % values["leaf"], "REMOVED")["REMOVED"]
-    suite, deleted, kept, patch = [field.strip() for field in said.split("|")]
+    row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
+    named = re.findall(r"[^\s`]+::[\w\[\]\-.:]*[\w\]]", step)[:2]
+    if not row or [row[2].strip(), row[3].strip()] != named:
+        return False
+    suite, deleted, kept, patch = [field.strip() for field in row.groups()]
     table = ".tdd/issue-%s-redundant-pairs" % n
     with open(os.path.join(wt, table), "w") as f:
         f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
