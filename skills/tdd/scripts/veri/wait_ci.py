@@ -163,7 +163,7 @@ def since_rerun(sha, check_runs):
     `/actions/runs/<run>/`, <run> the event's; any other run's checks, of another workflow or app, are kept, so their
     red is still read. A completed run of the re-run whose completion time cannot be read counts as before.
     With no such event, or when gh refused that re-run: (<check_runs>, False)."""
-    reruns = [e for e in event_log.events(RUN, "ci-rerun") if e.get("head") == sha]
+    reruns = [e for e in event_log.events(RUN, ci_flake.RERUN_EVENT) if e.get("head") == sha]
     if not reruns or ci_marks.exists(RUN, "refused", sha):
         return check_runs, False
     at, marker = int(reruns[-1]["ts"]), "/actions/runs/%s/" % reruns[-1].get("run")

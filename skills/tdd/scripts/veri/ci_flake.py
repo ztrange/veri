@@ -15,6 +15,7 @@ USAGE = "usage: ci-flake.sh <n> <head-sha> <run-id> '<alone-cmd>' <log-file>"
 WHOLE = re.compile(r"[0-9]+")
 # The check's overall bound: at most this many alone runs, each bounded by VERI_TIMEOUT; a log naming more is no answer.
 MAX_TARGETS = 5
+RERUN_EVENT = "ci-rerun"
 # An ANSI colour or style sequence, stripped from the runner's text before its targets are read.
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # One line of `gh run view --log-failed`: job, step and timestamp before the runner's own text.
@@ -66,7 +67,7 @@ def rerun_budget():
 def no_rerun_left(n, head, budget):
     """True when issue <n> made <budget> or more re-runs since its last conductor-start, or ever re-ran <head>."""
     spent, head_rerun = 0, False
-    for e in event_log.events(".", "conductor-start", "ci-rerun"):
+    for e in event_log.events(".", "conductor-start", RERUN_EVENT):
         if str(e.get("issue")) != n:
             continue
         if e.get("event") == "conductor-start":
@@ -82,7 +83,7 @@ def rerun_failed(n, head, run_id, files):
     mark_at's answer). The attempt is counted whatever gh answered: a refusal may come after the re-run started (a
     timeout), and an uncounted attempt could re-run the head again."""
     rerun = github.gh_run_rerun_failed(run_id)
-    written = event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n))), "ci-rerun",
+    written = event.mark_at(event.RunPlace(".", event.context(tunables.with_values(VERI_ISSUE=n))), RERUN_EVENT,
                             ["head=" + head, "run=" + run_id, "files=" + ",".join(files)])
     return rerun, written
 
