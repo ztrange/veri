@@ -15,6 +15,7 @@ import worktree_setup
 
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
 DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "detect-test-command.sh")
+NUL = "\0"
 
 
 def run_git(*args, cwd=None):
@@ -42,8 +43,8 @@ def as_at_base(wt, base, listed):
 
 def uncommitted_tests(top, wt):
     """Each test file the tree holds changed or untracked since HEAD, copied into <wt> as on disk."""
-    changed = run_git("diff", "--name-only", "-z", "--no-renames", "HEAD", cwd=top).stdout.decode().split("\0")
-    untracked = run_git("ls-files", "-z", "--others", "--exclude-standard", cwd=top).stdout.decode().split("\0")
+    changed = run_git("diff", "--name-only", "-z", "--no-renames", "HEAD", cwd=top).stdout.decode().split(NUL)
+    untracked = run_git("ls-files", "-z", "--others", "--exclude-standard", cwd=top).stdout.decode().split(NUL)
     for path in changed + untracked:
         source = os.path.join(top, path)
         if path and keeps_head(path) and os.path.isfile(source):
@@ -87,7 +88,7 @@ def read_branch_base(top, n):
 def run_at_base(top, base, command, target):
     """(run, None) of <command> on <target> in a scratch worktree of HEAD with the production files
     as at <base>, else (None, the refusal's exit code)."""
-    listed = run_git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
+    listed = run_git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split(NUL)
     scratch = tempfile.mkdtemp(prefix="fails-at-base-")
     wt = os.path.join(scratch, "wt")
     try:
