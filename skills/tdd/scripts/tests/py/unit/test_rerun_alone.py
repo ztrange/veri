@@ -529,3 +529,16 @@ def test_a_fail_line_file_and_a_projectless_playwright_failure_are_each_rerun_al
                           "  1 failed\n")
 
     assert (sorted(targets(fake)), code) == (["e2e/login.test.ts", "src/a.test.ts"], 0)
+
+
+def test_a_pytest_failed_line_a_fail_line_file_and_a_playwright_failure_are_each_rerun_alone_6117(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          "FAILED tests/test_x.py::test_y - boom\n"
+                          " FAIL  src/a.test.ts > S > c\n"
+                          "  1) [chromium] › e2e/settings.spec.ts:10:5 › two tabs\n"
+                          "  1 failed\n")
+
+    assert (sorted(targets(fake)), code) == (["e2e/settings.spec.ts", "src/a.test.ts", "tests/test_x.py::test_y"], 0)
