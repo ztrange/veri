@@ -1,5 +1,6 @@
-"""scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, plain steps naming a row
-of a unit a later skill-edit step signs, skill-edit units with no Requirements heading or no path-shaped unit."""
+"""scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite
+steps, plain steps naming a row of a unit a later skill-edit step signs, skill-edit units with no Requirements heading
+or no path-shaped unit."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
@@ -99,7 +100,8 @@ def main(argv):
     with open(path, encoding="utf-8") as lines:
         text = lines.read()
     steps = ledger.ledger_steps(text)
-    refusal = ledger.multi_tag_refusal(steps) or row_move_refusal(steps, root)
+    refusal = (ledger.multi_tag_refusal(steps) or ledger.untagged_refusal(steps)
+               or row_move_refusal(steps, root))
     if refusal:
         print("scope-check.sh: " + refusal, file=sys.stderr)
         return 1
