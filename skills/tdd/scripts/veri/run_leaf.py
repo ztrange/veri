@@ -324,6 +324,7 @@ def launch_and_relay(command, env, prompt, stream_fd):
             finally:
                 signal.signal(signal.SIGPIPE, previous)
         while chunk := os.read(leaf.stdout.fileno(), 65536):
+            chunk = redaction.redact_listed(chunk)
             os.write(1, chunk)
             os.write(stream_fd, chunk)
     return leaf.returncode

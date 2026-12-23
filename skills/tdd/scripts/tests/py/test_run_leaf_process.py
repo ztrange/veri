@@ -745,6 +745,38 @@ def test_6127_a_leafs_stream_holding_no_listed_variables_value_reaches_stdout_an
         stream + b"\n" + _as_extract_result_sh_prints(stream), True)
 
 
+def test_6127_a_listed_variables_value_held_whole_in_one_read_reaches_stdout_and_the_stream_file_as_redacted(
+        tmp_path, monkeypatch, capfdbinary):
+    run_leaf = importlib.import_module("veri.run_leaf")
+    work, tmp = _workspace(tmp_path, monkeypatch)
+    _write_prompt(work, "do the step\n")
+    monkeypatch.setenv("VERI_REDACT_VARS", "VERI_OAUTH_TOKEN FAKE_SECRET")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "example-value-123")
+    monkeypatch.setenv("FAKE_SECRET", "hunter22")
+
+    def stream_holding(token, secret):
+        return (_INIT_LINE + b"VERI_OAUTH_TOKEN=" + token + b"\n"
+                + b'{"type":"result","subtype":"success","result":"' + token + b" " + secret + b'"}\n')
+
+    stream = stream_holding(b"example-value-123", b"hunter22")
+    redacted = stream_holding(b"[redacted]", b"[redacted]")
+    monkeypatch.setattr(subprocess, "Popen",
+                        lambda argv, *args, **kwargs: _FakeLeaf([], argv, stream=stream, **kwargs))
+    removed = []
+    remove = os.remove
+
+    def keeping_what_it_removes(path):
+        removed.append(pathlib.Path(path).read_bytes())
+        remove(path)
+
+    monkeypatch.setattr(os, "remove", keeping_what_it_removes)
+
+    run_leaf.main(["prompt.txt"])
+
+    assert (capfdbinary.readouterr().out, redacted in removed) == (
+        redacted + b"\n" + _as_extract_result_sh_prints(redacted), True)
+
+
 def test_main_writes_each_chunk_of_the_leafs_stdout_to_stdout_and_the_stream_temp_file_before_the_next_chunk_is_read(
         tmp_path, monkeypatch):
     run_leaf = importlib.import_module("veri.run_leaf")
