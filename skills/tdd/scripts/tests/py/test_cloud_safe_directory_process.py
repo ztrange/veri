@@ -11,7 +11,7 @@ import pytest
 @pytest.mark.process("git")
 def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_directory_is_set_outside_one_issue_5983(
         tmp_path, monkeypatch):
-    run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     run_leaf = importlib.import_module("veri.run_leaf")
     main_tree = tmp_path / "repo"
     worktree = main_tree / ".tdd" / "wt" / "5983"
@@ -42,7 +42,7 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
     monkeypatch.setenv("PATH", f"{stub.parent}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
-    monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda *args: "")
+    monkeypatch.setattr(conductor_launch.github, "gh_issue_view", lambda *args: "")
     monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: None)
 
     def git(env, directory, *args):
@@ -70,10 +70,9 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
 
         monkeypatch.setattr(os, "geteuid", lambda: euid)
         monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
-        monkeypatch.setattr(run_conductor, "launch_and_relay", relay)
-        monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch_and_relay", relay)
+        monkeypatch.setattr(conductor_launch, "launch_and_relay", relay)
         monkeypatch.chdir(main_tree)
-        assert run_conductor.launch(str(tmp_path), "5983", None) == 0
+        assert conductor_launch.launch(str(tmp_path), "5983", None) == 0
         [answer] = seen
         return answer
 

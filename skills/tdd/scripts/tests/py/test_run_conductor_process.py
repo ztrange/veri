@@ -28,7 +28,7 @@ def test_run_conductor_sh_with_an_empty_issue_forwards_it_to_the_module_and_retu
     assert (ran.returncode, ran.stdout, ran.stderr) == (2, "", "usage: run-conductor.sh <issue>\n")
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_records_the_pid_of_the_claude_process_it_starts_in_the_worktree_conductor_pid_before_that_process_runs_issue_2249(
         tmp_path, monkeypatch):
     (tmp_path / ".git").mkdir()
@@ -41,14 +41,14 @@ def test_conduct_records_the_pid_of_the_claude_process_it_starts_in_the_worktree
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     sys.path[:0] = [str(SCRIPTS)]
-    from veri import run_conductor
+    from veri import conductor_launch
 
-    run_conductor.conduct("", "2249", dict(os.environ))
+    conductor_launch.conduct("", "2249", dict(os.environ))
 
     assert (tmp_path / "seen").read_text().splitlines()[0] == (tmp_path / "mine").read_text().strip() != ""
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_emits_conductor_start_with_the_pid_and_started_the_conductor_pid_lock_records_on_its_two_lines_issue_2749(
         tmp_path, monkeypatch):
     import json
@@ -63,9 +63,9 @@ def test_conduct_emits_conductor_start_with_the_pid_and_started_the_conductor_pi
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     sys.path[:0] = [str(SCRIPTS)]
-    from veri import run_conductor
+    from veri import conductor_launch
 
-    run_conductor.conduct("", "2749", dict(os.environ))
+    conductor_launch.conduct("", "2749", dict(os.environ))
 
     lock = (tmp_path / "seen").read_text().splitlines()
     events = [json.loads(row) for row in (tmp_path / ".tdd" / "wt" / "2749" / ".tdd" / "events.jsonl").read_text().splitlines()]
@@ -73,7 +73,7 @@ def test_conduct_emits_conductor_start_with_the_pid_and_started_the_conductor_pi
     assert [(e.get("pid"), e.get("started")) for e in starts] == [(lock[0], lock[1])]
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record_to_the_worktree_and_the_journal_5164(
         tmp_path, monkeypatch):
     record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
@@ -93,11 +93,10 @@ def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
-    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    monkeypatch.setattr(conductor_launch, "closed", lambda issue: True)
 
-    run_conductor.conduct("", "5164", dict(os.environ))
+    conductor_launch.conduct("", "5164", dict(os.environ))
 
     expected = {"event": "usage", "issue": "5164", "actor": "conductor", "phase": "", "step": "",
                 "duration_ms": "228265", "duration_api_ms": "84513", "num_turns": "12", "total_cost_usd": "1.2345",
@@ -116,7 +115,7 @@ def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record
     assert found == {"worktree": appended, "journal": appended}
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_relays_a_stream_with_a_non_utf8_line_before_the_result_record_in_full_and_appends_the_one_conductor_usage_line_5164(
         tmp_path, monkeypatch, capfdbinary):
     record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
@@ -137,11 +136,10 @@ def test_conduct_relays_a_stream_with_a_non_utf8_line_before_the_result_record_i
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
-    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    monkeypatch.setattr(conductor_launch, "closed", lambda issue: True)
 
-    run_conductor.conduct("", "5164", dict(os.environ))
+    conductor_launch.conduct("", "5164", dict(os.environ))
 
     relayed = capfdbinary.readouterr().out
     found = {}
@@ -153,7 +151,7 @@ def test_conduct_relays_a_stream_with_a_non_utf8_line_before_the_result_record_i
     assert (relayed, found) == (stream, {"worktree": appended, "journal": appended})
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_appends_no_usage_line_to_the_worktree_or_the_journal_when_the_stream_carries_no_result_record_5164(
         tmp_path, monkeypatch):
     turn = {"type": "assistant", "message": {"role": "assistant", "model": "claude-opus",
@@ -171,9 +169,9 @@ def test_conduct_appends_no_usage_line_to_the_worktree_or_the_journal_when_the_s
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
 
-    run_conductor.conduct("", "5164", dict(os.environ))
+    conductor_launch.conduct("", "5164", dict(os.environ))
 
     found = {}
     for name, path in (("worktree", worktree / ".tdd" / "events.jsonl"),
@@ -182,7 +180,7 @@ def test_conduct_appends_no_usage_line_to_the_worktree_or_the_journal_when_the_s
     assert found == {"worktree": ["conductor-start"], "journal": ["conductor-start"]}
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_rewrites_the_metrics_file_beside_the_journal_after_the_conductor_usage_line_with_its_exact_cost_5164(
         tmp_path, monkeypatch):
     record = {"type": "result", "subtype": "success", "is_error": False, "result": "ok", "duration_ms": 228265,
@@ -202,18 +200,17 @@ def test_conduct_rewrites_the_metrics_file_beside_the_journal_after_the_conducto
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
-    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    monkeypatch.setattr(conductor_launch, "closed", lambda issue: True)
 
-    run_conductor.conduct("", "5164", dict(os.environ))
+    conductor_launch.conduct("", "5164", dict(os.environ))
 
     published = tmp_path / "home" / "runs" / "acme-widgets" / "5164.metrics.json"
     conductor = json.loads(published.read_text())["conductor"] if published.exists() else {}
     assert (conductor.get("cost_usd"), conductor.get("estimated")) == (1.2345, False)
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stderr_line_when_the_usage_line_is_short_written_5164(
         tmp_path, monkeypatch, capfd):
     record = {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "no",
@@ -231,7 +228,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stde
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     write = os.write
 
     def short_on_the_usage_line(fd, data):
@@ -242,7 +239,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stde
     monkeypatch.setattr(os, "write", short_on_the_usage_line)
 
     try:
-        code = run_conductor.conduct("", "5164", dict(os.environ))
+        code = conductor_launch.conduct("", "5164", dict(os.environ))
     except SystemExit as exc:
         code = exc.code
 
@@ -250,7 +247,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stde
     assert (code, len(lines), all("events.jsonl" in line for line in lines)) == (1, 1, True), lines
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_keeps_the_conductors_exit_code_and_names_the_rewrite_in_one_stderr_line_when_the_metrics_file_cannot_be_written_after_the_usage_line_5164(
         tmp_path, monkeypatch, capfd):
     record = {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "no",
@@ -270,7 +267,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_rewrite_in_one_std
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     runs = tmp_path / "home" / "runs" / "acme-widgets"
     mkstemp = tempfile.mkstemp
 
@@ -282,7 +279,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_rewrite_in_one_std
     monkeypatch.setattr(tempfile, "mkstemp", refused_beside_the_journal)
 
     try:
-        code = run_conductor.conduct("", "5164", dict(os.environ))
+        code = conductor_launch.conduct("", "5164", dict(os.environ))
     except SystemExit as exc:
         code = exc.code
 
@@ -2714,6 +2711,7 @@ def test_main_conductor_launch_names_exactly_bash_read_edit_and_write_as_its_too
     cwd.mkdir()
     monkeypatch.chdir(cwd)
     run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     launches = fake_claude_exiting(monkeypatch, 0, 0)
 
     code = run_conductor.main(["4242"])
@@ -2728,7 +2726,7 @@ def test_main_conductor_launch_names_exactly_bash_read_edit_and_write_as_its_too
                 break
             named += [part for part in item.replace(",", " ").split() if part]
     assert (code, sorted(named), argv.count("--tools"), 0 <= at < argv.index("--permission-mode"),
-            argv[-4:], "--tools" in run_conductor.context_limits()) == (
+            argv[-4:], "--tools" in conductor_launch.context_limits()) == (
         0, ["Bash", "Edit", "Read", "Write"], 1, True,
         ["--permission-mode", "bypassPermissions", "--model", "opus"], False)
 
@@ -5808,7 +5806,8 @@ def test_cli_a_needs_user_comment_that_github_refuses_is_reported_on_stderr_nami
     past_the_guards(monkeypatch)
     scratch_tmpdir(tmp_path, monkeypatch)
     run_conductor = importlib.import_module("veri.run_conductor")
-    github = run_conductor.github
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    github = conductor_launch.github
     conductor_that_prints(monkeypatch, tmp_path, ["phase-start"], result_record("Which option do you want?"))
 
     def refuse(number, body):
@@ -5827,7 +5826,8 @@ def test_cli_a_needs_user_comment_posts_the_conductors_last_paragraph_with_no_ab
     scratch_tmpdir(tmp_path, monkeypatch)
     monkeypatch.setenv("HOME", "/Users/someone-else")
     run_conductor = importlib.import_module("veri.run_conductor")
-    github = run_conductor.github
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    github = conductor_launch.github
     conductor_that_prints(monkeypatch, tmp_path, ["phase-start"],
                           result_record("Earlier words.\n\nzulu leak: see /Users/someone/x.py and /tmp/y"))
     posted = []
@@ -6567,7 +6567,7 @@ def test_run_conductor_sh_hands_its_arguments_to_main(tmp_path, monkeypatch):
     assert ran.stderr == "run-conductor: VERI_MIN_FREE_GB must be a whole number >= 0, got 'x'\n"
 
 
-@pytest.mark.process("a real stub process standing in for claude -p, started by run_conductor.conduct")
+@pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
 def test_conduct_puts_the_first_assistant_records_cache_read_and_creation_tokens_on_the_conductor_usage_event_058_2(
         tmp_path, monkeypatch):
     def assistant(read, creation):
@@ -6592,11 +6592,10 @@ def test_conduct_puts_the_first_assistant_records_cache_read_and_creation_tokens
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
-    run_conductor = importlib.import_module("veri.run_conductor")
-    monkeypatch.setattr(run_conductor, "closed", lambda issue: True)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "closed", lambda issue: True)
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    monkeypatch.setattr(conductor_launch, "closed", lambda issue: True)
 
-    run_conductor.conduct("", "5913", dict(os.environ))
+    conductor_launch.conduct("", "5913", dict(os.environ))
 
     rows = [json.loads(row) for row in (worktree / ".tdd" / "events.jsonl").read_text().splitlines()]
     usage = [row for row in rows if row["event"] == "usage"]
@@ -6635,7 +6634,7 @@ def test_6132_main_has_removed_the_token_file_when_it_releases_conductor_pid_and
     monkeypatch.setenv("CLAUDE_BIN", str(tmp_path / "missing-claude" if first_exit == "cannot start" else stub))
     monkeypatch.setenv("PATH", os.path.dirname(sys.executable) + ":/usr/bin:/bin")
     monkeypatch.setattr(sys, "path", [str(SCRIPTS)] + sys.path)
-    from veri import run_conductor
+    from veri import conductor_launch, run_conductor
 
     failing = [first_exit == "raise"]
 
@@ -6643,9 +6642,9 @@ def test_6132_main_has_removed_the_token_file_when_it_releases_conductor_pid_and
         if failing.pop() if failing else False:
             raise RuntimeError("after the token file is written")
 
-    monkeypatch.setattr(run_conductor.run_mirror, "state_labels", state_labels)
-    monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "title\n")
-    monkeypatch.setattr(run_conductor, "preflight_and_launch", lambda argv, claim=None: run_conductor.launch(
+    monkeypatch.setattr(conductor_launch.run_mirror, "state_labels", state_labels)
+    monkeypatch.setattr(conductor_launch.github, "gh_issue_view", lambda issue, field: "title\n")
+    monkeypatch.setattr(run_conductor, "preflight_and_launch", lambda argv, claim=None: conductor_launch.launch(
         str(skill), argv[0], None, claim=claim))
     token_files_at_release = []
     real_remove = os.remove
@@ -6687,6 +6686,7 @@ def test_6132_main_sent_sigterm_while_labelling_the_issue_before_claude_starts_l
     child.write_text("""\
 import os, pathlib, signal, sys
 sys.path[:0] = [%r, %r]
+import conductor_launch
 from veri import run_conductor
 
 
@@ -6696,9 +6696,9 @@ def state_labels(*_):
     os.kill(os.getpid(), signal.SIGTERM)
 
 
-run_conductor.run_mirror.state_labels = state_labels
-run_conductor.github.gh_issue_view = lambda issue, field: "title\\n"
-run_conductor.preflight_and_launch = lambda argv, claim=None: run_conductor.launch(%r, argv[0], None, claim=claim)
+conductor_launch.run_mirror.state_labels = state_labels
+conductor_launch.github.gh_issue_view = lambda issue, field: "title\\n"
+run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, claim=claim)
 sys.exit(run_conductor.main(["6132"]))
 """ % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
 
@@ -6730,7 +6730,7 @@ sys.path[:0] = [%r, %r]
 import conductor_launch
 from veri import run_conductor
 
-real_install_handlers = run_conductor.install_handlers
+real_install_handlers = conductor_launch.install_handlers
 
 
 def install_handlers(*args):
@@ -6740,10 +6740,10 @@ def install_handlers(*args):
     return real_install_handlers(*args)
 
 
-run_conductor.install_handlers = conductor_launch.install_handlers = install_handlers
-run_conductor.run_mirror.state_labels = lambda *_: None
-run_conductor.github.gh_issue_view = lambda issue, field: "title\\n"
-run_conductor.preflight_and_launch = lambda argv, claim=None: run_conductor.launch(%r, argv[0], None, claim=claim)
+conductor_launch.install_handlers = install_handlers
+conductor_launch.run_mirror.state_labels = lambda *_: None
+conductor_launch.github.gh_issue_view = lambda issue, field: "title\\n"
+run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, claim=claim)
 sys.exit(run_conductor.main(["6132"]))
 """ % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
 
@@ -6771,6 +6771,7 @@ def test_6132_main_sent_sighup_while_labelling_the_issue_before_install_handlers
     child.write_text("""\
 import os, pathlib, signal, sys
 sys.path[:0] = [%r, %r]
+import conductor_launch
 from veri import run_conductor
 
 
@@ -6781,9 +6782,9 @@ def state_labels(*_):
 
 
 signal.signal(signal.SIGHUP, signal.SIG_DFL)
-run_conductor.run_mirror.state_labels = state_labels
-run_conductor.github.gh_issue_view = lambda issue, field: "title\\n"
-run_conductor.preflight_and_launch = lambda argv, claim=None: run_conductor.launch(%r, argv[0], None, claim=claim)
+conductor_launch.run_mirror.state_labels = state_labels
+conductor_launch.github.gh_issue_view = lambda issue, field: "title\\n"
+run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, claim=claim)
 sys.exit(run_conductor.main(["6132"]))
 """ % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
 
