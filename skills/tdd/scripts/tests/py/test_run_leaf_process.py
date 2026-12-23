@@ -814,6 +814,45 @@ def test_6127_a_listed_variables_value_split_across_two_reads_reaches_stdout_and
         redacted + b"\n" + _as_extract_result_sh_prints(redacted), True)
 
 
+def test_6127_a_listed_value_holding_another_split_across_two_reads_reaches_stdout_and_the_stream_file_wholly_redacted(
+        tmp_path, monkeypatch, capfdbinary):
+    run_leaf = importlib.import_module("veri.run_leaf")
+    work, tmp = _workspace(tmp_path, monkeypatch)
+    _write_prompt(work, "do the step\n")
+    monkeypatch.setenv("VERI_REDACT_VARS", "FAKE_SHORT FAKE_LONG")
+    monkeypatch.setenv("FAKE_SHORT", "inner-value")
+    monkeypatch.setenv("FAKE_LONG", "head-inner-value-tail")
+    head = _INIT_LINE + b'{"type":"result","subtype":"success","result":"'
+    tail = b'"}\n'
+    redacted = head + b"[redacted]" + tail
+
+    class _TwoReadLeaf(_FakeLeaf):
+        def __init__(self, argv, *args, **kwargs):
+            read_end, write_end = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+            with write_end:
+                for chunk in (head + b"head-inner-value-ta", b"il" + tail, b""):
+                    write_end.send(chunk)
+            self.stdin = _StdinSink()
+            self.stdout = read_end
+            self.returncode = 0
+            self.pid = 0
+
+    monkeypatch.setattr(subprocess, "Popen", _TwoReadLeaf)
+    removed = []
+    remove = os.remove
+
+    def keeping_what_it_removes(path):
+        removed.append(pathlib.Path(path).read_bytes())
+        remove(path)
+
+    monkeypatch.setattr(os, "remove", keeping_what_it_removes)
+
+    run_leaf.main(["prompt.txt"])
+
+    assert (capfdbinary.readouterr().out, redacted in removed) == (
+        redacted + b"\n" + _as_extract_result_sh_prints(redacted), True)
+
+
 def test_main_writes_each_chunk_of_the_leafs_stdout_to_stdout_and_the_stream_temp_file_before_the_next_chunk_is_read(
         tmp_path, monkeypatch):
     run_leaf = importlib.import_module("veri.run_leaf")
