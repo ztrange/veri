@@ -113,17 +113,13 @@ def test_4472_when_the_verdict_branch_leaf_passes_it_exits_0_and_adds_no_step_to
     (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
     (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
     (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
-    named = []
-
-    def call(name, *args, **kw):
-        named.append(name.rsplit("/", 1)[-1])
-        return (0, "", "")
-
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear meshes ⟦criterion 1⟧\n")
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
-    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert (code, "add-ledger-step.sh" in named) == (0, False)
+    ledger = (wt / ".tdd" / "issue-12.md").read_text()
+    assert (code, ledger) == (0, "- [x] a gear meshes ⟦criterion 1⟧\n")
 
 
 def test_4472_on_a_pass_it_writes_the_tips_head_sha_to_the_issues_branch_verified_file(
