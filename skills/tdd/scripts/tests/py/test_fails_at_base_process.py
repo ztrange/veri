@@ -234,3 +234,19 @@ def test_5967_a_changed_case_file_passing_against_the_base_conftest_is_kept_at_h
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 1, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6120_a_pytest_node_id_still_reaches_the_one_test_file_command_whole_as_its_first_argument(tmp_path):
+    got = tmp_path / "got"
+    claude = "veri: one test file: printf '%%s' \"$1\" > '%s'\n" % got
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"tests/test_calc.py": "def test_adds():\n    pass\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_calc.py::test_adds"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert (result.returncode, got.read_text()) == (1, "tests/test_calc.py::test_adds"), result.stderr
