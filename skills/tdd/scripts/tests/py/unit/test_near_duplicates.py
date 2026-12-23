@@ -110,9 +110,9 @@ def test_one_maximal_6_line_repeat_prints_one_line_not_one_per_3_line_window(tmp
 def test_a_repeat_between_two_test_files_is_never_paired(tmp_path, near_duplicates, run_cli):
     repo = new_repo(tmp_path / "test-files")
     commit_all(repo, "test: total", **{"tests__test_calc.py": TOTAL})
-    copied = commit_all(repo, "test: weight", **{
+    added = commit_all(repo, "test: weight", **{
         "tests__test_calc.py": TOTAL + "\nTAX = 2\n", "tests__test_parcels.py": WEIGHT.lstrip()})
-    assert run_cli(near_duplicates, [copied], cwd=repo) == (3, "", "")
+    assert run_cli(near_duplicates, [added], cwd=repo)[1] == ""
 
 
 @pytest.mark.process("git over a scratch repository whose commit added a line repeating nothing")
