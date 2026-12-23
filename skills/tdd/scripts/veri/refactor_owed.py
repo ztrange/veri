@@ -28,9 +28,7 @@ OUT_OF_SCOPE_PREFIX = "out-of-scope | "
 OUT_OF_BOUNDS = "out-of-bounds"
 OUT_OF_BOUNDS_PREFIX = f"{OUT_OF_BOUNDS} | "
 IN_STEP = "in-step"
-KNOWN_CLASSES = (*CLASSES, "in-step", OUT_OF_BOUNDS, "none")
 TEST_ONLY_MARK = BULLET + TEST_ONLY_PREFIX
-OUT_OF_SCOPE_MARK = BULLET + OUT_OF_SCOPE_PREFIX
 APPLIED_MARK = "applied | "
 NOT_DONE_MARK = "not-done | "
 TAKEN_MARK = "taken | "
@@ -38,8 +36,6 @@ SUBJECT_SEP = "\t"
 DASH_SEP = " — "
 FIELD_SEP = " | "
 BYTE_ERRORS = "surrogateescape"
-NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", OUT_OF_BOUNDS, "testability",
-                    "transform-rejected", "uncovered")
 
 
 def all_tests(bounds):
@@ -75,6 +71,7 @@ def write(file, text):
 
 
 def append(file, step, bounds):
+    KNOWN_CLASSES = (*CLASSES, "in-step", OUT_OF_BOUNDS, "none")
     structural, test_only, out_of_scope, out_of_bounds = [], [], [], []
     tests_bound = all_tests(bounds)
     stream = getattr(sys.stdin, "buffer", None)
@@ -125,6 +122,8 @@ def clear(file, reason):
 
 
 def not_done(file, candidate, reason):
+    NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", OUT_OF_BOUNDS, "testability",
+                        "transform-rejected", "uncovered")
     if reason not in NOT_DONE_REASONS:
         return entry.refuse(usage=USAGE)
     if reason in ONE_PER_FILE and (code := clear(file, reason)) != 0:
@@ -160,6 +159,7 @@ def not_done_records(lines):
 
 
 def split_owed(lines, done, skipped_transforms):
+    OUT_OF_SCOPE_MARK = BULLET + OUT_OF_SCOPE_PREFIX
     kept, test_only = [], []
     for line in lines:
         if line.startswith((NOT_DONE_MARK, TAKEN_MARK)):
