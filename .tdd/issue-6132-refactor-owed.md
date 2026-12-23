@@ -57,3 +57,4 @@ taken | Long Parameter List: Introduce Parameter Object — `run_conductor.launc
 applied | 6c31aa7b61b581c2ff22aba3fbff13566eb6fd1f | Long Parameter List: Introduce Parameter Object — `run_conductor.launch_and_relay` and `run_conductor.conduct` each take more than 4 parameters	chore: record the structural pass's taken candidate (#6132)
 taken | Magic Literal: Replace Magic Literal — `"VERI_OAUTH_TOKEN_FILE"` is written out in `run_conductor.py`, `run_leaf.py`, `redaction.py` and `tunables.py`
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — `"VERI_OAUTH_TOKEN_FILE"` is written out in `run_conductor.py`, `run_leaf.py`, `redaction.py` and `tunables.py`
+taken | Long Function: Extract Function — move the stdout-relay setup in `launch_and_relay` (32 counted lines in `run_conductor.py`, limit 30) into a helper beside `restore_stdout`, keeping its error-path removal of the token file
