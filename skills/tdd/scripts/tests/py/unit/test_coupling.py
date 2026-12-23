@@ -173,3 +173,19 @@ def test_a_file_runs_the_others_script_by_path_only_outside_comments_and_longer_
     monkeypatch.chdir(tmp_path)
     expected = (0, "mutual: %s %s\n" % tuple(sorted(tree)), "") if runs else (3, "", "")
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == expected
+
+
+@pytest.mark.parametrize("statement", [
+    "import { %s } from '%s';\n",
+    "import {\n  %s,\n} from '%s';\n",
+    "import { type T, %s } from '%s';\n",
+], ids=["one line", "several lines", "a type and a value"])
+def test_two_typescript_files_importing_values_from_each_other_by_parent_relative_path_are_a_pair_6114(
+        statement, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/beta/access.ts": statement % ("save", "../order-book/store") + "export const load = 1;\n",
+            "src/order-book/store.ts": statement % ("load", "../beta/access") + "export const save = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: src/beta/access.ts src/order-book/store.ts\n", "")
