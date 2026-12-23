@@ -790,7 +790,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `find(top, key, sha)`: the text recorded green for that key's tier, command and lock hash on tree `sha`, or `None`.
 - `held_green(top, command, digest)`: whether some tier's record holds `command` green on the worktree's current tree and that lock hash, `False` on any doubt; where `mutation-probe.sh` decides to skip its control run (#5039).
 - `only_adds(top, before, after)`: whether the tree `after` differs from `before`, and only by files added.
-- `write(top, key, sha, text, before=None)`: records a green run begun on the tree `before` and ended on `sha`, keeping both trees' records and dropping every other tree's.
+- `write(top, key, sha, text, before=None)`: records a green run begun on the tree `before` and ended on `sha`, keeping both trees' records and dropping every other tree's. In a cloud-root run it gives the records folder and file to uid 1000 and gid 1000. A record that cannot be written raises `OSError`, which `timed_test_run` turns into one stderr line, never a changed exit status.
 - `drop(top)`: deletes the worktree's record file, `<main>/.tdd/test-records/<worktree directory name>.json`; its path when one existed, else `None`. `supervise` calls it when a leaf not named `verify-*` exits.
 
 ## run_line

@@ -15,5 +15,7 @@
 #          The changed tier exits 2 before running anything when its command is `make test` with no TESTS= argument;
 #          when affected-suites.sh exits other than 0 or 3; or when <suites>, split on spaces, lacks a path
 #          affected-suites.sh prints against HEAD, each such path named (#4928).
+# Record:  a green run is recorded under the main tree's .tdd/test-records/; a record that cannot be written costs one
+#          stderr line, never the exit status. In a cloud-root run the folder and file are given to uid 1000, gid 1000.
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/timed_test_run.py" "$@"
