@@ -164,3 +164,39 @@ def test_the_baseline_tiers_are_started_and_waited_on_with_only_a_leafs_variable
     assert detached == [(mode, "preflight-%s-12" % tier, [], "on") for mode, tier in (
         ("start", "fast"), ("wait", "fast"), ("wait", "fast"),
         ("start", "full"), ("wait", "full"), ("wait", "full"))]
+
+
+def test_node_options_named_in_veri_leaf_env_reaches_both_baseline_tiers_and_a_leaf_issue_6122(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    run_leaf = importlib.import_module("veri.run_leaf")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    started = {}
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            started[args[1]] = (os.environ if env is None else env).get("NODE_OPTIONS")
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+    monkeypatch.setenv("NODE_OPTIONS", "--max-old-space-size=4096")
+    monkeypatch.setenv("VERI_LEAF_ENV", "NODE_OPTIONS")
+    _, leaf_env = run_leaf.launch_spec(dict(os.environ), run_leaf.LeafCommand("claude"),
+                                       run_leaf.LeafHost("/tmp/gitcfg", "/bin/bash", "900"))
+
+    run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
+
+    assert (started, leaf_env.get("NODE_OPTIONS")) == (
+        {"preflight-fast-12": "--max-old-space-size=4096", "preflight-full-12": "--max-old-space-size=4096"},
+        "--max-old-space-size=4096")
