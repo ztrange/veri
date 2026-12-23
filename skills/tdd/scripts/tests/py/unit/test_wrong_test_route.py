@@ -2177,7 +2177,7 @@ def test_main_2172_prints_repair_of_its_own_case_when_a_wrong_test_names_a_pytho
     assert (code, stdout) == (0, "repair test_session_expires\n")
 
 
-def test_main_2172_prints_fixture_for_a_ts_function_helper_in_a_test_ts_file_and_revise_when_it_sits_only_in_a_non_test_ts_file(
+def test_main_2172_prints_fixture_for_a_ts_function_helper_in_a_test_ts_file_and_repair_when_it_sits_only_in_a_non_test_ts_file(
         run_cli, tmp_path):
     wrong_test_route = importlib.import_module("veri.wrong_test_route")
     helper = "async function adminOnClock(app) {\n  await app.post('/admin/password');\n}\n"
@@ -2190,9 +2190,17 @@ def test_main_2172_prints_fixture_for_a_ts_function_helper_in_a_test_ts_file_and
     (with_test / "backend" / "src" / "router.test.ts").write_text(
         helper + "it('expires an idle session', () => {});\n")
 
+    without_test = tmp_path / "without-test"
+    (without_test / "backend" / "src").mkdir(parents=True)
+    (without_test / "backend" / "src" / "router.ts").write_text(helper)
+    (without_test / "backend" / "src" / "router.test.ts").write_text(
+        "it('expires an idle session', () => {});\n")
+
     found = run_cli(wrong_test_route, SPEC + [str(report), "expires an idle session"], cwd=with_test)
+    missed = run_cli(wrong_test_route, SPEC + [str(report), "expires an idle session"], cwd=without_test)
 
     assert (found[0], found[1]) == (0, "fixture backend/src/router.test.ts adminOnClock\n")
+    assert (missed[0], missed[1]) == (0, "repair 'expires an idle session'\n")
 
 
 def test_main_2172_prints_fixture_for_a_const_arrow_helper_in_a_spec_file_and_a_const_function_expression_helper_in_a_tests_directory_file(
