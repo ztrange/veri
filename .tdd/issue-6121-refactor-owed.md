@@ -25,3 +25,11 @@
 - Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the check-state reading (`since_rerun`, `sha_state`) into its own module
 - Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion written out repeatedly in `wait_ci.py`
 - test-only | Duplicated Code: Extract Function — share the cancelled-only head setup (tmp `.tdd`, `VERI_ISSUE`, the `PULL`, `PAGE_2`, `STATUS` and `date` bodies) between the two `test_main_*_issue_6121` cases in `test_wait_ci.py`
+### When `gh run rerun` refuses the re-run of a cancelled-only head, `wait-ci.sh` exits 2 naming the check and `cancelled`, the attempt still written as a `ci-rerun` event so it is counted against the budget
+- Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion once in `wait_ci.py`; it is written out in `sha_state` and again in `wait`
+- Long Function: Extract Function — move `wait`'s cancelled-only re-run block (budget, refusal, `rerun_cancelled`) and its other stages out of its body
+- Long Function: Extract Function — split `sha_state` into reading the checks and statuses, and classifying them
+- Large Module: Move Function — `wait_ci.py` is 492 lines; move the CI bound lookup (`ci_bound`, `pull_request_workflow_name`, `fall_back`) into its own module
+- test-only | Duplicated Code: Extract Function — a shared fixture in `test_wait_ci.py` for the #6121 cases' repeated setup (`.tdd` mkdir, chdir, `VERI_ISSUE`, the `delenv` loop)
+- test-only | Duplicated Code: Extract Function — a helper in `test_wait_ci.py` for the cancelled check run and the pull, check-runs and status bodies those cases rebuild
+- test-only | Large Module: Extract Class — `test_wait_ci.py` is about 3980 lines; move the cancelled re-run cases into their own test file
