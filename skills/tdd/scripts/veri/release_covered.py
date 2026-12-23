@@ -41,6 +41,13 @@ def case_heads(patch, sign):
     return [match.group(match.lastindex) for match in matches if match]
 
 
+def added_cases(patch):
+    """The case names <patch> adds and does not also remove, in patch order."""
+    lines = patch.split("\n")
+    removed = set(case_heads(lines, "-"))
+    return [case for case in case_heads(lines, "+") if case not in removed]
+
+
 def coverage_test_files(covering):
     """The test files the merged pull request that closed coverage issue <covering> added, and the cases it added to
     each other test file, in patch order."""
@@ -61,11 +68,9 @@ def coverage_test_files(covering):
             if entry.get("status") == "added":
                 found.append(name)
                 continue
-            patch = entry.get("patch", "").split("\n")
-            removed = set(case_heads(patch, "-"))
-            for case in case_heads(patch, "+"):
-                if case not in removed:
-                    extended.setdefault(name, []).append(case)
+            cases = added_cases(entry.get("patch", ""))
+            if cases:
+                extended.setdefault(name, []).extend(cases)
     return found, extended
 
 
