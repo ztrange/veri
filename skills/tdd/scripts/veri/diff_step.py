@@ -195,8 +195,9 @@ def verify(n, wt, settled, step, values):
     leaf = values["leaf"]
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if has_kind(step, "⟦redundant-case⟧"):
-        prove_removal(n, wt, values)
+    if has_kind(step, "⟦redundant-case⟧") and not prove_removal(n, wt, values):
+        fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
+        return None
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
@@ -217,15 +218,17 @@ def verify(n, wt, settled, step, values):
 
 def prove_removal(n, wt, values):
     """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
-    holds it for that call, then as the leaf's commit holds it."""
+    holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again."""
     said = fused.report("develop", wt, ".tdd/%s.out" % values["leaf"], "REMOVED")["REMOVED"]
     suite, deleted, kept, patch = [field.strip() for field in said.split("|")]
     table = ".tdd/issue-%s-redundant-pairs" % n
     with open(os.path.join(wt, table), "w") as f:
         f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
     fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
-    fused.checked("develop", fused.script("mutation-parity.sh"), table, cwd=wt)
+    if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] != 0:
+        return False
     fused.checked("develop", "git", "checkout", "HEAD", "--", suite, cwd=wt)
+    return True
 
 
 def owed_regrade(n, wt, step, values):
