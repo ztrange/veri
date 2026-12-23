@@ -20,6 +20,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
@@ -83,7 +84,7 @@ def resume(n, wt, settled, step):
 
 def committed_since(n, wt, base):
     """The paths a commit since <base> changed, the ledger aside."""
-    changed = fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % base, cwd=wt).splitlines()
+    changed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % base, cwd=wt).splitlines()
     return [path for path in changed if path != LEDGER % n]
 
 
@@ -206,7 +207,7 @@ def verify(n, wt, settled, step, values):
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
-        committed = fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"], cwd=wt)
+        committed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
         if committed.strip():
             raise fused.Stop("develop", "POSSIBLE-BUG: reported over commits since the step base: %s"
                              % " ".join(committed.split()), 2)
@@ -259,7 +260,7 @@ def owed_regrade(n, wt, step, values):
     units = [line.strip() for line in listing.splitlines() if line.strip()]
     if code != 1 or not units:
         return False
-    changed = set(fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"],
+    changed = set(fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"],
                                 cwd=wt).split())
     if any(unit.partition("#")[0] not in changed for unit in units) or not fast_tier_clean(n, wt):
         return False
