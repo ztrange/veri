@@ -5812,12 +5812,19 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_waits
     stub = tmp_path / "core-waiting-verifier"
     stub.write_text("#!%s\nimport os, sys, time\nsys.path.insert(0, %r)\nimport pid_file\n"
                     "marker = os.environ['PYTEST_LEG_LOCK_WAIT_MARKER']\n"
-                    "pid_file.record(marker, os.getpid(), atomic=True)\ntime.sleep(4)\nos.remove(marker)\n"
-                    % (sys.executable, str(SCRIPTS / "veri")))
+                    "pid_file.record(marker, os.getpid(), atomic=True)\nopen(%r, 'w').close()\n"
+                    "while os.path.getsize(%r) < 20:\n    time.sleep(0.05)\n"
+                    "open(%r, 'w').close()\ntime.sleep(1)\nos.remove(marker)\n"
+                    % (sys.executable, str(SCRIPTS / "veri"), str(tmp_path / "waiting"),
+                       str(tmp_path / "ticks"), str(tmp_path / "done")))
     stub.chmod(0o755)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(LOCK_WAIT_ONLY_CLOCK % {"dir": tmp_path})
+    clock.chmod(0o755)
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
-           "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+           "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1",
+           "VERI_AWAKE_CLOCK": str(clock)}
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-rebase", str(SCRIPTS / "supervise.sh"),
                           "verify-rebase", str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40, env=env)
