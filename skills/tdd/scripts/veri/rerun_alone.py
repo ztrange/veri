@@ -14,8 +14,8 @@ USAGE = "usage: rerun-alone.sh <alone-cmd> <red-output-file>"
 def named_targets(text):
     """The test targets a red run's output names, in order, each once: its `FAILED `/`ERROR ` pytest node ids, its
     `FAIL ` lines' `*.test.<ext>` files and its numbered Playwright failures' files, else its `*.test.<ext>`
-    names, else its bare `test_*.py` lines. Its `✓` lines name none."""
-    text = re.sub(r"^\s*✓.*", "", text, flags=re.M)
+    names, else its bare `test_*.py` lines. Its `✓` and `PASS ` lines name none."""
+    text = re.sub(r"^\s*(?:✓|PASS\s).*", "", text, flags=re.M)
     targets = (re.findall(r"^(?:FAILED|ERROR) (\S+?\.py::.+?)(?: - .*)?$", text, re.M)
                + re.findall(r"^\s*FAIL\s+([\w./-]+\.test\.\w+)", text, re.M)
                +re.findall(r"^\s*\d+\) (?:\[[^\]]+\] › )?([\w./-]+):\d+:\d+", text, re.M)

@@ -555,3 +555,15 @@ def test_a_red_output_listing_only_passed_files_and_naming_no_failed_test_runs_n
                           "  1 failed\n")
 
     assert (targets(fake), code, list(tmp_path.rglob("*events*")) != []) == ([], 1, False)
+
+
+def test_a_red_output_showing_a_file_only_as_passed_by_a_pass_line_and_naming_no_failed_test_runs_nothing_exits_1_and_writes_no_suite_flake_event_6117(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          " PASS  src/b.test.ts\n"
+                          "  1 failed\n")
+
+    assert (targets(fake), code, list(tmp_path.rglob("*events*")) != []) == ([], 1, False)
