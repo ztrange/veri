@@ -313,6 +313,33 @@ def test_queued_merge_given_tag_v0_8_under_a_highest_tag_of_v0_10_cuts_and_pushe
     assert (code, tags) == (0, ["git -C /wt tag -a v0.8 -m the capability %s" % MERGE_SHA, "git -C /wt push origin v0.8"])
 
 
+@pytest.mark.parametrize("refused", [False, True], ids=["pushed", "refused"])
+def test_queued_merge_given_tag_v0_8_on_a_run_branch_emits_merged_naming_v0_8_and_the_message_6078(
+        fake_processes, run_cli, tmp_path, refused):
+    BRANCH = "tdd/6078-named-tag"
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    events = worktree / ".tdd" / "events.jsonl"
+    seen = {}
+
+    def spied(answer):
+        def wrapped(line, **kwargs):
+            if refused and line.endswith("push origin v0.8"):
+                return 1, "", "remote: Write access not permitted through this proxy\n"
+            if "worktree remove" in line:
+                seen["before_remove"] = events.read_text() if events.exists() else ""
+            return answer(line.replace(BRANCH, "feature"), **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(spied)
+
+    code, _, err = run_cli(queued_merge, ["--tag", "v0.8", PR, str(worktree), BRANCH, "the capability"])
+
+    rows = [json.loads(r) for r in seen.get("before_remove", "").splitlines()]
+    merged = [(r["issue"], r["pr"], r["tag"], r["message"]) for r in rows if r.get("event") == "merged"]
+    assert (code, merged) == (2 if refused else 0, [("6078", PR, "v0.8", "the capability")]), err
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 
