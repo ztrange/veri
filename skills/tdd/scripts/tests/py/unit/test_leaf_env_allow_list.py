@@ -35,10 +35,10 @@ NOT_A_LEAFS_INPUT = {
     "BASH_VERSINFO": "a shell variable bash sets, not an environment input",
     "CLAUDE_CODE_REMOTE": "read by cloud_setup, which only a cloud session's SessionStart hook runs, never a leaf",
     "CLAUDE_ENV_FILE": "read by cloud_setup, which only a cloud session's SessionStart hook runs, never a leaf",
-    "VERI_OAUTH_TOKEN": "read only by the launchers run_leaf, leaf_launchable and run_conductor; a leaf is signed in "
-                        "through CLAUDE_CODE_OAUTH_TOKEN",
-    "VERI_OAUTH_TOKEN_FILE": "read only by the launchers run_leaf, leaf_launchable and run_conductor; a leaf is signed "
-                             "in through CLAUDE_CODE_OAUTH_TOKEN",
+    "VERI_OAUTH_TOKEN": "read only by the launchers run_leaf, leaf_launchable and conductor_launch; a leaf is signed "
+                        "in through CLAUDE_CODE_OAUTH_TOKEN",
+    "VERI_OAUTH_TOKEN_FILE": "read only by the launchers run_leaf, leaf_launchable and conductor_launch; a leaf is "
+                             "signed in through CLAUDE_CODE_OAUTH_TOKEN",
 }
 
 
