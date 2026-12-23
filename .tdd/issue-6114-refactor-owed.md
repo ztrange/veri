@@ -44,3 +44,4 @@ not-done | transform-rejected | Magic Literal: Replace Magic Literal — the `-`
 taken | Mysterious Name: Change Function Declaration — `without_elsewhere` in `coupling.py` also strips type-only statements, which its name does not say
 applied | f866232354c4b44a22a8d76c5c974c2a1d9f70b2 | Mysterious Name: Change Function Declaration — `without_elsewhere` in `coupling.py` also strips type-only statements, which its name does not say	refactor: rename without_elsewhere to without_non_references (#6114)
 taken | Mysterious Name: Change Function Declaration — `without_elsewhere` in `skills/tdd/scripts/veri/coupling.py` also strips type-only statements, which its name does not say
+applied | 66c17ef4c6289c937686ebb8f4671a5d880e706e | Mysterious Name: Change Function Declaration — `without_elsewhere` in `skills/tdd/scripts/veri/coupling.py` also strips type-only statements, which its name does not say	chore: record the structural pass's taken candidate (#6114)
