@@ -4257,3 +4257,20 @@ def test_main_5630_prints_each_superseded_title_with_spaces_as_one_shell_quoted_
 
     assert (code, shlex.split(stdout)) == (
         0, ["supersede", "cart.test.js::an empty cart answers zero", "cart.test.js::a full cart answers the sum"])
+
+
+@pytest.mark.parametrize("title", ["keeps the contact's owner", "keeps the contact owner"])
+def test_main_6119_prints_the_red_case_id_as_one_shell_quoted_word(run_cli, tmp_path, monkeypatch, title):
+    wrong_test_route = importlib.import_module("veri.wrong_test_route")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.test.ts").write_text("test('new rule', () => {});\n")
+    (tmp_path / "src" / "b.test.ts").write_text('test("%s", () => {});\n' % title)
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_STEP", "s1")
+    report = tmp_path / "green-report.txt"
+    report.write_text('WRONG_TEST: "%s" contradicts the criterion\nCONTRADICTS: "%s"\n' % (title, title))
+
+    code, stdout, stderr = run_cli(wrong_test_route, SPEC + [str(report), "src/a.test.ts::new rule"], cwd=tmp_path)
+
+    kind, _, answer = stdout.partition(" ")
+    assert (code, kind, shlex.split(answer)) == (0, "red", ["src/b.test.ts::%s" % title])
