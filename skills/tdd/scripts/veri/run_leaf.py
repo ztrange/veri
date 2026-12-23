@@ -304,6 +304,31 @@ def complain(name, error):
     return 2
 
 
+def launch_and_relay(command, env, prompt, stream_fd):
+    """Launches the leaf, feeds it `prompt` and relays its stream to stdout and `stream_fd`: its exit status, or 2
+    when it cannot be launched."""
+    try:
+        leaf = subprocess.Popen(command, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, env=env,
+                                restore_signals=False)
+    except OSError as error:
+        return complain(command[0], error)
+    with leaf:
+        feed = getattr(leaf, "stdin", None)
+        if feed is not None:
+            previous = signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+            try:
+                with contextlib.suppress(BrokenPipeError):
+                    feed.write(os.fsencode(prompt))
+                    feed.close()
+            finally:
+                signal.signal(signal.SIGPIPE, previous)
+        while chunk := os.read(leaf.stdout.fileno(), 65536):
+            os.write(1, chunk)
+            os.write(stream_fd, chunk)
+    return leaf.returncode
+
+
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
@@ -364,27 +389,7 @@ def main(argv):
         for name in sorted(set(tunables.get("VERI_LEAF_ENV").split()) & set(redaction.listed_names())):
             print(f"run-leaf.sh: VERI_LEAF_ENV passes {name}, which VERI_REDACT_VARS names as a credential, to the"
                   " leaf", file=sys.stderr)
-        try:
-            leaf = subprocess.Popen(command, stdin=subprocess.PIPE,
-                                    stdout=subprocess.PIPE, env=env,
-                                    restore_signals=False)
-        except OSError as error:
-            status = complain(command[0], error)
-        else:
-            with leaf:
-                feed = getattr(leaf, "stdin", None)
-                if feed is not None:
-                    previous = signal.signal(signal.SIGPIPE, signal.SIG_IGN)
-                    try:
-                        with contextlib.suppress(BrokenPipeError):
-                            feed.write(os.fsencode(prompt))
-                            feed.close()
-                    finally:
-                        signal.signal(signal.SIGPIPE, previous)
-                while chunk := os.read(leaf.stdout.fileno(), 65536):
-                    os.write(1, chunk)
-                    os.write(stream_fd, chunk)
-            status = leaf.returncode
+        status = launch_and_relay(command, env, prompt, stream_fd)
         os.write(1, b"\n")
         try:
             with open(stream_path, "rb") as f:
