@@ -378,7 +378,7 @@ exit 0
 HUNG_ONLY_CLOCK = """#!/bin/sh
 touch %(ticks)s
 for pidfile in %(hung)s/hung-*; do
-  if [ -f "$pidfile" ] && ps -p "$(cat "$pidfile")" >/dev/null && grep -q tool_use %(log)s 2>/dev/null; then
+  if [ -f "$pidfile" ] && ps -o stat= -p "$(cat "$pidfile")" | grep -qv '^Z' && grep -q tool_use %(log)s 2>/dev/null; then
     printf x >>%(ticks)s
   fi
 done
@@ -564,6 +564,26 @@ def test_6107_the_silent_hang_awake_clock_does_not_advance_when_the_hung_pid_is_
     hung.mkdir()
     clock = tmp_path / "awake-clock"
     clock.write_text(SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
+    clock.chmod(0o755)
+    exited = subprocess.Popen(["true"])
+    try:
+        os.waitid(os.P_PID, exited.pid, os.WEXITED | os.WNOWAIT)
+        (hung / "hung-0").write_text(f"{exited.pid}\n")
+        ran = subprocess.run([str(clock)], capture_output=True, text=True)
+    finally:
+        exited.wait()
+
+    assert (ran.returncode, ran.stdout) == (0, "0\n"), ran.stderr
+
+
+@pytest.mark.process("the hanging-stub awake clock script run over a real exited, unreaped pid that ps reports as a zombie")
+def test_6107_the_hung_only_awake_clock_does_not_advance_when_the_hung_pid_is_an_unreaped_zombie(tmp_path):
+    log = tmp_path / "develop-red.log"
+    log.write_text('{"type":"tool_use"}\n')
+    hung = tmp_path / "hung"
+    hung.mkdir()
+    clock = tmp_path / "awake-clock"
+    clock.write_text(HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "log": log})
     clock.chmod(0o755)
     exited = subprocess.Popen(["true"])
     try:
