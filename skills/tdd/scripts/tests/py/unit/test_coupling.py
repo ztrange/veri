@@ -380,3 +380,21 @@ def test_a_several_line_all_inline_type_import_with_a_comma_in_a_brace_comment_i
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_several_line_type_only_statement_with_a_quote_in_a_brace_comment_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    value = "import { put } from './queue';\nexport type W = number;\n"
+    typed = "%s type {\n%s} from './worker';\nexport const put = 1;\n"
+    held = {"apostrophe": ("import", "  // the worker's shape\n  W,\n"),
+            "double": ("import", "  W, /* a 12\" queue */\n"),
+            "exported": ("export", "  // the worker's shape\n  W,\n"),
+            "reexported": ("export", "  W, /* the \"worker\" shape */\n")}
+    tree = {}
+    for name, (keyword, braces) in held.items():
+        tree["src/%s/queue.ts" % name] = typed % (keyword, braces)
+        tree["src/%s/worker.ts" % name] = value
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
