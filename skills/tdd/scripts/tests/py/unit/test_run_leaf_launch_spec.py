@@ -370,8 +370,9 @@ def test_6110_a_root_cloud_leaf_with_veri_venv_unset_gets_the_session_homes_defa
                                   run_leaf.LeafCommand("claude"),
                                   run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
     venv = "/session-home/.veri-tools/venv"
+    guard = os.path.normpath(os.path.join(os.path.realpath(__file__), "..", "..", "..", "..", "leaf-guard"))
     assert (env.get("VERI_VENV"), env["PATH"].split(os.pathsep)) == (
-        venv, [run_leaf.GUARD, venv + "/bin"] + session_path)
+        venv, [guard, venv + "/bin"] + session_path)
 
 
 def test_6110_a_root_cloud_leaf_with_veri_venv_set_keeps_it_and_gets_its_bin_right_after_the_guard(run_leaf):
