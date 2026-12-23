@@ -359,6 +359,21 @@ def rerun_cancelled(head, checks, budget):
     return rerun.returncode == 0 and not written
 
 
+def rerun_if_cancelled(observation, want):
+    """True when <observation> is cancelled-only and its checks were re-run, the deadline mark then removed; False
+    when nothing was re-run; None, with a warning, when VERI_CI_FLAKE_RERUNS is refused."""
+    if observation.state != "cancelled":
+        return False
+    budget, refusal = ci_flake.rerun_budget()
+    if refusal:
+        warn(refusal)
+        return None
+    if not rerun_cancelled(observation.head, observation.cancelled, budget):
+        return False
+    ci_marks.remove(RUN, "deadline", want or observation.head)
+    return True
+
+
 def read_observation(repo, pr, want, on_limit):
     """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
     mergeable, draft = None, False
@@ -490,7 +505,6 @@ def wait(pr, want, slice_arg, total):
             repo, pr, want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
         if isinstance(observation, int):
             return observation
-        head = observation.head
         if observation.state is None:
             unread += 1
             code = retry_unread(observation, unread, options, backoff)
@@ -498,15 +512,12 @@ def wait(pr, want, slice_arg, total):
                 return code
             continue
         unread = 0
-        if observation.state == "cancelled":
-            budget, refusal = ci_flake.rerun_budget()
-            if refusal:
-                warn(refusal)
-                return 2
-            if rerun_cancelled(head, observation.cancelled, budget):
-                ci_marks.remove(RUN, "deadline", want or head)
-                loop = replace(loop, deadline="")
-                continue
+        rerun = rerun_if_cancelled(observation, want)
+        if rerun is None:
+            return 2
+        if rerun:
+            loop = replace(loop, deadline="")
+            continue
         decision, now = decide_and_apply(repo, observation, loop, options)
         loop, restart = reready_stalled(observation, decision, now, options)
         if restart:
