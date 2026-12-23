@@ -259,3 +259,13 @@ def test_typescript_files_importing_values_from_each_other_by_mjs_cjs_or_jsx_spe
         0, "mutual: src/cjs/access.cts src/cjs/queue.cts\n"
            "mutual: src/esm/lambda.mts src/esm/store.mts\n"
            "mutual: src/view/button.tsx src/view/panel.tsx\n", "")
+
+
+def test_a_relative_js_specifier_in_a_shell_or_python_file_refers_to_no_same_named_script_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"bin/a.sh": "node './b.js'\n", "bin/b.sh": "node './a.js'\n",
+            "lib/c.py": "run(['node', './d.js'])\n", "lib/d.py": "run(['node', './c.js'])\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")

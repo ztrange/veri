@@ -61,8 +61,8 @@ def without_elsewhere(path, other, text):
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
         target, named, bare = (n.replace("-", "_") for n in (target, other, os.path.splitext(other)[0]))
-        emitted = {".mts": ".mjs", ".cts": ".cjs", ".tsx": ".jsx"}.get(os.path.splitext(other)[1], ".js")
-        if target in (bare + ".js", bare + emitted):
+        emitted = {".ts": (".js",), ".tsx": (".js", ".jsx"), ".mts": (".mjs",), ".cts": (".cjs",)}
+        if target in [bare + e for e in emitted.get(os.path.splitext(other)[1], ())]:
             return m.group(0)[:-len(os.path.splitext(target)[1] + "'")] + m.group(1)
         return m.group(0) if target in (named, bare) else b""
 
