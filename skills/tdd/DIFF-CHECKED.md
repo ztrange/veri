@@ -31,13 +31,24 @@ exits 0 the same check, `$S/suite-reported.sh revise-diff-<k> 2> .tdd/suite-repo
 before the re-verify with the same exit 2 outcome, its adjudication included, `revise-diff-<k>` in place of `develop-diff` as the prompt's command. After the `develop-diff` leaf's wait exits 0, and after each
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
 Exit 0 means a deviation was found and recorded as a `diff-leaf-deviation` event; exit 3 means the one-commit
-flow, or no commit for an unchanged criterion. Both go on to the verifier. Exit 2 **bails** the run. Never
-reset, squash or repair the leaf's commits, save the re-plan's drop below.
+flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below). Exit 2 **bails** the run. Never
+reset, squash or repair the leaf's commits, save the re-plan's drop below and an unproven or rejected removal step's.
 
 The `develop-diff` leaf's commit, and each `revise-diff-<k>` leaf's, are the step's work: leave
-each as made, and run no `git reset --soft`, squash or re-commit on it. Only a re-plan of an impossible diff step drops them, whole, with `git reset --hard <step-base-sha>` (`Read` `<base directory>/REVISE.md`). After a PASS the
+each as made, and run no `git reset --soft`, squash or re-commit on it. Only two things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), and a removal step whose deletion is not proven or is rejected. After a PASS the
 ledger tick is committed as its own commit on top of the leaf's commit, so a step that
 changed something leaves the leaf's commit and then the tick commit, in that order.
+
+**The removal step.** A step marked `⟦redundant-case⟧` deletes one redundant test case. It runs
+`develop-diff` and the checks after its wait, `diff-leaf-deviation.sh` included, as any
+`⟦diff-checked⟧` step does. `diff-step.sh` then proves the deletion: with no commit since the step
+base changing any file but the deleted case's, and the leaf's
+`REMOVED: <suite> | <deleted case> | <kept case> | <patch>` line naming the step's two cases, it
+puts `<suite>` as the step base holds it and runs `$S/mutation-parity.sh` on that row, so the proof
+is made on the tree before the deletion. Only a proven row (exit 0) goes on to the blind `diff`
+verifier, with `<suite>` as the leaf committed it, and owes no tick by a human. When either
+condition fails, on any other exit of `mutation-parity.sh`, or on the verifier's REJECT, the tree is
+reset to the step base and the step is ticked with nothing deleted: no revise and no bail.
 
 **A possible bug.** A `⟦test-quality⟧` step whose strengthened case goes red stays test-only: its
 leaf reverts the case, commits nothing for it, changes no production code and reports
@@ -88,7 +99,7 @@ The verifier's verdict closes the `⟦diff-checked⟧` step:
   Green does, post `### ✅ Step done` by running `$S/comment.sh <n> step-done`, composing none of it, then tick its criterion in the issue body with `tick-issue-criterion.sh` on
   `criterion-finished.sh` exit 0, ticking nothing on exit 3, exactly as a Refactor loop's
   PASS does.
-- **REJECT (exit 1):** a revise of the `⟦diff-checked⟧` step's `develop-diff` work under
+- **REJECT (exit 1):** save on a removal step, which is undone instead (**The removal step** above), a revise of the `⟦diff-checked⟧` step's `develop-diff` work under
   `REVISE_BUDGET` — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. On a recovered PASS tick as above, on
   budget-exhausted **bail** (`Read` `<base directory>/BAIL.md`).
 - **Malformed / killed-stuck (exit 2):** no verdict on the `⟦diff-checked⟧` step could be
