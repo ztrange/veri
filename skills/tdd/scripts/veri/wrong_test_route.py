@@ -336,7 +336,7 @@ def main(argv):
     if case is None:
         entry.write(sys.stdout, "revise")
         return 3
-    entry.write(sys.stdout, "red " + (_file_case(where, case) if where else case))
+    entry.write(sys.stdout, "red " + shlex.quote(_file_case(where, case) if where else case))
     return 0
 
 
