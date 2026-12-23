@@ -241,11 +241,14 @@ def owes_fix(record, ledger):
 
 def owed_removal(wt, base, record):
     """The first REMOVAL_CASES cases, in recorded order and joined by " | ", of the recorded redundant findings that
-    name their kept case, lie in a pytest file and name a case the branch base defines and no freeze record holds;
-    empty when none does."""
-    rows = (line.split(" | ", 3) for line in record.splitlines())
-    named = [fields[1] for fields in rows if len(fields) == 4 and fields[0] == "redundant"
-             and removable(wt, base, fields[1])]
+    name their kept case, lie in a pytest file and name a case the branch base defines and no freeze record holds,
+    passing over one that would put a kept case among them; empty when none does."""
+    named, kept = [], []
+    for fields in (line.split(" | ", 3) for line in record.splitlines()):
+        if (len(fields) == 4 and fields[0] == "redundant" and fields[2] not in named and fields[1] not in kept
+                and removable(wt, base, fields[1])):
+            named.append(fields[1])
+            kept.append(fields[2])
     return " | ".join(named[:REMOVAL_CASES])
 
 
