@@ -12,12 +12,14 @@ file is touched**.
 
 ### Bounds
 
-Change only the files this issue touched:
+Change only the files this issue touched, with one exception: for a candidate naming the Large
+Module smell you may also add new non-test source files, each in the directory and with the
+extension of a file the candidate names. The files this issue touched:
 
 {{TOUCHED_FILES}}
 
-A transform that needs a file outside that list is not this pass's to apply: leave the tree
-as you found it and say so in your report as one `SKIPPED: <why>` line.
+A transform that needs any other file outside that list is not this pass's to apply: leave the
+tree as you found it and say so in your report as one `SKIPPED: <why>` line.
 
 {{INCLUDE:../../SMELLS.md}}
 
