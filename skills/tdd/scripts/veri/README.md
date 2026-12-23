@@ -85,6 +85,7 @@ Rules this file states that no audit enforces; they rely on review.
 What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines and the reading of test and requirements sources. Builds on no other group; every other group may build on it.
 
 - `covering_tests`: a `HOLDS` red report's `COVERING_TESTS:` ids.
+- `refactor-touched.sh`: the files a refactor leaf touched.
 - `report.sh`: read `KEY: value` lines off a leaf report.
 - `requirements.sh`: the prose units and requirement rows of a file.
 - `stack-branch.sh`: the stack branch a repository's `CLAUDE.md` names (`veri: stack branch: <name>`), refused when it cannot be one.
@@ -157,6 +158,10 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## renamed_case
 - `renamed_to(name, old_source, new_source, taken)`: the case of `new_source` with the same text as `name` but another name, else `None`.
 - `renamed_and_changed_to(name, old_source, new_source, taken)`: the case with the same def line but another name and a changed body.
+
+## refactor_touched
+- `named_files(candidate)`: the tracked files the text names, by path or by a bare name only one of them has; `refactor-candidates.sh` compares rows by them.
+- `touched_files(span)`: the paths `git diff --name-only <span>` prints, minus those under `.tdd/`.
 
 ## report
 - `report_read(text, keys, *, optional_space=False, terminated_only=False)`: `{key: value}` for the `KEY: value` lines of a leaf report.
@@ -627,7 +632,6 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `red-divergence.sh`: read a red leaf's report on stdin.
 - `red-setup.sh`: record a verified Red's `SETUP:` count.
 - `refactor-owed.sh`: append, render and list refactor-owed items.
-- `refactor-touched.sh`: the files a refactor leaf touched.
 - `refactor-triage.sh`: read a refactor leaf's candidates.
 - `seam-outcome.sh`: read a develop-seam leaf's report on stdin.
 - `report_formats`: the terminal report formats a develop prompt declares, parsed from its text.

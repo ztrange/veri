@@ -6,12 +6,13 @@ import subprocess
 import sys
 
 import entry
+import git
 
 USAGE = "usage: refactor-touched.sh <commit> | --issue <base> [--candidate <text>]"
 
 
 def named_files(candidate):
-    tracked = subprocess.run(["git", "ls-files"], stdout=subprocess.PIPE, text=True).stdout.splitlines()
+    tracked = git.out("ls-files", "-z").split("\0")
     by_base = {}
     for path in tracked:
         by_base.setdefault(os.path.basename(path), []).append(path)

@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 import entry
-import git
 import github
+import refactor_touched
 import run_records
 import tidy_first
 
@@ -33,13 +33,11 @@ def module_of(row):
 def unheld(run_rows, own_title):
     """`run_rows` less each row whose smells and tracked files other open refactor-owed issues already name."""
     smells = [smell for smell, _ in tidy_first.catalogue()]
-    tracked = set()
-    if any(smell in row for row in run_rows for smell in smells):
-        tracked = set(git.out("ls-files", "-z").split("\0"))
 
     def claims(line):
-        files = tracked.intersection(word.rstrip(".") for word in re.findall(r"[\w./-]+", line))
-        return {(smell, file) for smell in smells if smell in line for file in files}
+        named = [smell for smell in smells if smell in line]
+        files = refactor_touched.named_files(re.sub(r"\.+(?![\w./-])", "", line)) if named else []
+        return {(smell, file) for smell in named for file in files}
 
     mine = [claims(row) for row in run_rows]
     if not any(mine):
