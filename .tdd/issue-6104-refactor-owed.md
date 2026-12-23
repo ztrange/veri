@@ -75,3 +75,4 @@ applied | 59bed6637de3bad0598e7ebf95f490580882281d | Magic Literal: Replace Magi
 taken | Long Parameter List: Introduce Parameter Object — `reject` and `launch_verdict` in `diff_step.py` each take 6 parameters, and `develop` takes 5; this cycle did not write them
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `reject` and `launch_verdict` in `diff_step.py` each take 6 parameters, and `develop` takes 5; this cycle did not write them
 taken | Magic Literal: Replace Magic Literal — name the `"%s..HEAD"` range, written out in `committed_since`, `verify` and `owed_regrade` in `skills/tdd/scripts/veri/diff_step.py`
+applied | d1cd209241f0a53e3f92e4cdfb11c14b5b06490b | Magic Literal: Replace Magic Literal — name the `"%s..HEAD"` range, written out in `committed_since`, `verify` and `owed_regrade` in `skills/tdd/scripts/veri/diff_step.py`	refactor: Replace Magic Literal for the since-HEAD range in diff_step (#6104)
