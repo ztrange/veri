@@ -155,18 +155,7 @@ class Fragments:
     __slots__ = ("template", "bug", "marked", "freeze", "inline", "repair", "replaces_red")
 
 
-def fragments(phase, revised_phase, step, has_bug):
-    """The `Fragments` for a phase, the phase it revises ("" unless revise), the step text and whether the spec has a
-    Bug section; a pure function of its inputs, reading no file.
-
-    The orders are behaviour: `marked` is the order its files are checked for readability (after the spec, the phase's
-    argument files and the bug file), `inline` the order they are expanded, so the first refusal printed is the first
-    in that order. The ci-repair mark counts for the freeze rule only with a green phase, and a revise of a repair
-    gets no freeze rule at all."""
-    chosen = Fragments()
-    chosen.template = f"develop-{'revise-diff' if revised_phase == 'diff' else phase}.md"
-    chosen.bug = "_develop-red-bug.md" if has_bug else None
-    replaces_case = is_replaces_case_step(step)
+def _marker_fragments(phase, revised_phase, step, replaces_case):
     markers = trailing_markers(step)
     marked = {}
     freeze = []
@@ -194,6 +183,22 @@ def fragments(phase, revised_phase, step, has_bug):
     if revised_phase in DEVELOP_INTERFACE_PHASES + ("dual-stub",):
         frozen = "production" if revised_phase in ("cover-new", "contract-a", "dual-stub") else "test"
         marked["FREEZE_RULE"] = f"_develop-revise-freeze-{frozen}.md"
+    return marked, freeze, repair
+
+
+def fragments(phase, revised_phase, step, has_bug):
+    """The `Fragments` for a phase, the phase it revises ("" unless revise), the step text and whether the spec has a
+    Bug section; a pure function of its inputs, reading no file.
+
+    The orders are behaviour: `marked` is the order its files are checked for readability (after the spec, the phase's
+    argument files and the bug file), `inline` the order they are expanded, so the first refusal printed is the first
+    in that order. The ci-repair mark counts for the freeze rule only with a green phase, and a revise of a repair
+    gets no freeze rule at all."""
+    chosen = Fragments()
+    chosen.template = f"develop-{'revise-diff' if revised_phase == 'diff' else phase}.md"
+    chosen.bug = "_develop-red-bug.md" if has_bug else None
+    replaces_case = is_replaces_case_step(step)
+    marked, freeze, repair = _marker_fragments(phase, revised_phase, step, replaces_case)
     replaces_red = "red" in (phase, revised_phase) and replaces_case
     inline = {"NODE_ID_RULE": "_develop-node-id-rule.md",
               "RED_LEAD": "_develop-red-lead-replaces-case.md" if replaces_red else "_develop-red-lead.md"}
