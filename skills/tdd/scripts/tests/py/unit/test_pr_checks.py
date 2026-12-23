@@ -428,3 +428,20 @@ def test_6105_every_qualifying_redundant_finding_is_named_in_recorded_order_in_t
     assert out.splitlines()[-1] == (
         "stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
         "tests/test_a.py::test_x[2] | tests/test_a.py::test_two | tests/test_a.py::test_x[1]")
+
+
+def test_6105_of_six_qualifying_redundant_findings_the_removal_step_stop_names_the_first_five_whatever_the_fix_budget(
+        checks, monkeypatch):
+    monkeypatch.setenv("VERI_TEST_QUALITY_FIXES", "9")
+    cases = ["test_%d" % k for k in range(1, 7)]
+    source = "".join("def %s():\n    assert True\n\n\n" % case for case in cases + ["test_kept"])
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
+        "redundant | tests/test_a.py::%s | tests/test_a.py::test_kept | same break\n" % case for case in cases))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+                                    + " | ".join("tests/test_a.py::" + case for case in cases[:5]))
