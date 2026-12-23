@@ -425,10 +425,11 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    `redundant` finding gets no step: which of two cases is redundant is the reviewer's call. A
    `fixed-wait` finding gets none either: removing a fixed wait can need a signal the production
    code does not expose, which a step editing only the test cannot add. Take
-   the record's `weak-assertion` and `implementation-coupled` lines in recorded order, skip each whose
+   the record's `weak-assertion` and `implementation-coupled` lines in recorded order, in which `record`
+   writes every `weak-assertion` first, skip each whose
    `<file>::<case>` a `⟦test-quality⟧` step of the committed ledger already names (a resume, or an
    entry after those steps ran, appends none twice), and keep the first ones up to
-   `${VERI_TEST_QUALITY_FIXES:-1}` less the `⟦test-quality⟧` steps the ledger already holds — that
+   `${VERI_TEST_QUALITY_FIXES:-3}` less the `⟦test-quality⟧` steps the ledger already holds — that
    knob is a budget on an axis of its own (cost: the test-quality steps one run may add), never
    folded into another, and `0` appends none. For those findings, append all their steps in one
    call after the anchor `$S/test-quality.sh anchor` prints: the last done step carrying exactly one
