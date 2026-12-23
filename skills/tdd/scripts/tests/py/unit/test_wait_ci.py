@@ -4242,3 +4242,26 @@ def test_main_exits_3_on_a_cancelled_only_head_other_than_the_given_sha_with_no_
     err = capsys.readouterr().err
 
     assert (code, [c for c in calls if c.startswith("gh run rerun")]) == (3, []), err
+
+
+@pytest.mark.parametrize("state", ["failure", "error"])
+def test_main_exits_1_without_a_rerun_when_a_failed_commit_status_sits_beside_a_cancelled_only_check_issue_6121(
+        state, monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "6121")
+    for name in ("VERI_STATE_LABEL_ISSUE", "VERI_CI_FLAKE_RERUNS", "VERI_POLL"):
+        monkeypatch.delenv(name, raising=False)
+    check = {"name": "e2e", "status": "completed", "conclusion": "cancelled", "completed_at": "2000-01-01T00:00:00Z",
+             "details_url": "https://github.com/o/r/actions/runs/77/job/1"}
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": [check]}), PAGE_2: json.dumps({"check_runs": []}),
+              STATUS: json.dumps({"statuses": [{"context": "legacy", "state": state}]})}
+    clock = iter(range(1000, 10 ** 9, 30))
+    calls = fake_processes(
+        lambda line, **_: (0, "%d\n" % next(clock) if line == "date +%s" else bodies.get(line, ""), ""))
+
+    code = wait_ci.main([PR, "60", "120", SHA])
+    err = capsys.readouterr().err
+
+    assert (code, [c for c in calls if c.startswith("gh run rerun")]) == (1, []), err
