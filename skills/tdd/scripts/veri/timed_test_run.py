@@ -120,7 +120,10 @@ def record_run(top, key, suites, sha, printed, code, seconds, ended):
     if code == 0 and sha:
         after = green_record.tree(top)
         if after and (after == sha or green_record.only_adds(top, sha, after)):
-            green_record.write(top, key, after, printed, sha)
+            try:
+                green_record.write(top, key, after, printed, sha)
+            except OSError as error:
+                sys.stderr.write(f"timed-test-run.sh: green record not kept: {error}\n")
     place = event.RunPlace("", event.context(tunables.environment()))
     event.mark_at(place, "test-run",
                   [f"tier={tier}", f"suites={suites}", f"seconds={seconds}", f"status={code}"], ended)
