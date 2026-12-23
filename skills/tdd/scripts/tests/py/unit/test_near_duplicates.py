@@ -176,3 +176,18 @@ def test_6149_a_refactor_that_only_reindents_lines_already_repeated_prints_no_pa
     step = commit_all(repo, "feat: step", **{"store.ts": old})
     commit_all(repo, "refactor: Extract Function conditional", **{"store.ts": new})
     assert run_cli(near_duplicates, [step], cwd=repo) == (3, "", "")
+
+
+@pytest.mark.process("git over a scratch repository whose later commit re-indented lines that already repeated and added a copy of an older function")
+def test_6149_a_copy_added_beside_reindented_repeats_is_the_only_pair_printed(tmp_path, near_duplicates, run_cli):
+    older = ("function total(items: Item[]) {\n  let sum = 0;\n  for (const item of items) sum += item.price;\n"
+             "  return sum;\n}\n")
+    copy = ("    function weight(parcels: Parcel[]) {\n      let acc = 0;\n"
+            "      for (const parcel of parcels) acc += parcel.mass;\n      return acc;\n    }\n")
+    old = older + store("    return held(\n      this.update({\n", "        ", "      }),\n    );\n")
+    new = older + store("    return this.conditional({\n", "      ", "    });\n") + copy
+    repo = new_repo(tmp_path / "reindented-and-copied")
+    commit_all(repo, "feat: store", **{"store.ts": old.removesuffix("// step\n")})
+    step = commit_all(repo, "feat: step", **{"store.ts": old})
+    commit_all(repo, "refactor: Extract Function conditional", **{"store.ts": new})
+    assert run_cli(near_duplicates, [step], cwd=repo) == (0, "store.ts:30-33 store.ts:1-4\n", "")
