@@ -54,3 +54,4 @@
 - test-only | Large Module: Extract Class — `test_wait_ci.py` is over 4000 lines; move the cancelled re-run cases into their own test file
 taken | Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
 applied | 1be2c0c4fce0afb619c5f66b84ec8cac2de499a0 | Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads	refactor: Extract Function: classify_checks out of wait_ci.sha_state (#6121)
+taken | Long Function: Extract Function — move the cancelled-only budget check and re-run out of `wait_ci.wait`
