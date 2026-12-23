@@ -10,7 +10,7 @@ import git
 from case_reader import is_test_path
 from refactor_touched import named_files
 
-USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>]"
+USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]"
 REFACTOR_OWED = re.compile(rb"\.tdd/issue-[0-9]+-refactor-owed\.md")
 
 

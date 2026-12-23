@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>]\n"
+USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]\n"
 
 
 @pytest.fixture

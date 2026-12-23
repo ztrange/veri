@@ -49,7 +49,7 @@ USAGE = [
     ("3650033748 63", "tick-issue-criterion.sh", []),
     (None, "tick-ledger.sh", []),
     ("1826447128 65", "timed-test-run.sh", []),
-    ("3094254233 81", "transform-touches-tests.sh", []),
+    ("302763118 107", "transform-touches-tests.sh", []),
     (("2763315981 377", "2511151734 422"), "verify.sh", []),
     ("3132011146 48", "wait-leaf.sh", []),
     ("3914217436 179", "add-ledger-step.sh", [".tdd/issue-1.md", "after", "anchor"]),
