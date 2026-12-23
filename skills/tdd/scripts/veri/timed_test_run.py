@@ -34,6 +34,15 @@ class Finished(NamedTuple):
     path: str
 
 
+class Run(NamedTuple):
+    suites: str
+    sha: str | None
+    printed: str
+    code: int
+    seconds: int
+    ended: int
+
+
 def report(finished):
     """The bounded report that stands in for the output: one counts line, the first CASES failing cases, the cut, the
     path."""
@@ -114,23 +123,23 @@ def leaf_text(top, command, tier, code, seconds, path):
         return render(Finished(tier, code, seconds, log.read(), path))
 
 
-def record_run(top, key, suites, sha, printed, code, seconds, ended):
+def record_run(top, key, run):
     """Records a green run for reuse and writes its test-run event, and a test-stretch event when it ran long."""
     tier = key.tier
-    if code == 0 and sha:
+    if run.code == 0 and run.sha:
         after = green_record.tree(top)
-        if after and (after == sha or green_record.only_adds(top, sha, after)):
+        if after and (after == run.sha or green_record.only_adds(top, run.sha, after)):
             try:
-                green_record.write(top, key, after, printed, sha)
+                green_record.write(top, key, after, run.printed, run.sha)
             except OSError as error:
                 sys.stderr.write(f"timed-test-run.sh: green record not kept: {error}\n")
     place = event.RunPlace("", event.context(tunables.environment()))
     event.mark_at(place, "test-run",
-                  [f"tier={tier}", f"suites={suites}", f"seconds={seconds}", f"status={code}"], ended)
+                  [f"tier={tier}", f"suites={run.suites}", f"seconds={run.seconds}", f"status={run.code}"], run.ended)
     if tier in ("fast", "all"):
         idle = ceiling.read_idle(tier)
-        if idle is not None and seconds > 2 * idle:
-            event.mark_at(place, "test-stretch", [f"tier={tier}", f"seconds={seconds}", f"idle={idle}"], ended)
+        if idle is not None and run.seconds > 2 * idle:
+            event.mark_at(place, "test-stretch", [f"tier={tier}", f"seconds={run.seconds}", f"idle={idle}"], run.ended)
 
 
 def main(argv):
@@ -155,7 +164,7 @@ def main(argv):
     printed = leaf_text(top, command, tier, code, ended - started, path)
     sys.stdout.buffer.write(printed.encode(errors="surrogateescape"))
     sys.stdout.flush()
-    record_run(top, key, suites, sha, printed, code, ended - started, ended)
+    record_run(top, key, Run(suites, sha, printed, code, ended - started, ended))
     return code
 
 
