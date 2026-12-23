@@ -16,6 +16,7 @@ import run_line
 import run_start
 import tunables
 from ledger import STEP_RE, added_file, handed_out, has_kind, read_ledger
+from quality_findings import NODE_SEPARATOR
 
 NAME = "diff-step"
 USAGE = "usage: diff-step.sh <n>"
@@ -261,7 +262,7 @@ def removal_pairs(step):
 
 def only_case_file(step_run):
     """True when no commit since the step base changes any file but those of the cases <step> deletes."""
-    suites = [deleted.partition("::")[0] for deleted, _ in removal_pairs(step_run.step)]
+    suites = [deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in removal_pairs(step_run.step)]
     changed = committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
     return all(path in suites for path in changed)
 
@@ -274,9 +275,9 @@ def prove_removal(step_run):
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
     fields = [[field.strip() for field in line.split("|")] for line in said]
-    rows = {(row[1], row[2]): row for row in fields if len(row) == 4 and row[0] == row[1].partition("::")[0]}
+    rows = {(row[1], row[2]): row for row in fields if len(row) == 4 and row[0] == row[1].partition(NODE_SEPARATOR)[0]}
     pairs = removal_pairs(step)
-    suites = {deleted.partition("::")[0] for deleted, _ in pairs}
+    suites = {deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in pairs}
     table = ".tdd/issue-%s-redundant-pairs" % n
     fused.checked("develop", "git", "checkout", values["step_base"], "--", *suites, cwd=wt)
     proven = []
@@ -290,7 +291,7 @@ def prove_removal(step_run):
             proven.append(deleted)
     if not proven:
         return False
-    partial = {deleted.partition("::")[0] for deleted, _ in pairs if deleted not in proven}
+    partial = {deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in pairs if deleted not in proven}
     if suites - partial:
         fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
@@ -310,7 +311,7 @@ def cut_cases_from(wt, suite, cases):
         text = f.read()
     lines, spans, cut = text.splitlines(keepends=True), case_reader._def_ends(text), set()
     for node in ast.parse(text).body:
-        if isinstance(node, ast.FunctionDef) and suite + "::" + node.name in cases:
+        if isinstance(node, ast.FunctionDef) and suite + NODE_SEPARATOR + node.name in cases:
             first, end = spans[node.lineno]
             cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), end))
     with open(path, "w") as f:
