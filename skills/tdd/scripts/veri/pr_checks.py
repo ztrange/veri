@@ -165,6 +165,14 @@ def unrecorded(wt, section, command, bound):
     write(wt, section, "### Lint\n\n`%s` %s.\n" % (command, why))
 
 
+def found(wt, where, out, *args):
+    """Whether the call exits 0 rather than 3; any other exit stops it at <where> with exit 2."""
+    code = fused.call(*args, cwd=wt, out=out)[0]
+    if code not in (0, 3):
+        raise fused.Stop(where, fused.shown(*args, out=out) + " exit %d" % code, 2)
+    return code == 0
+
+
 def coupling(wt, n, base, owed):
     """coupling.sh over the range: a pair writes the `### Coupling` section and stops it with exit 1, the row and its
     commit being the conductor's; none clears an earlier entry's row, and a row it drops stops it with exit 1 for the
@@ -172,10 +180,7 @@ def coupling(wt, n, base, owed):
     section = ".tdd/issue-%s-coupling.md" % n
     write(wt, section, "")
     pairs = (fused.script("coupling.sh"), base)
-    code = fused.call(*pairs, cwd=wt, out=".tdd/coupling.out")[0]
-    if code not in (0, 3):
-        raise fused.Stop("coupling", fused.shown(*pairs, out=".tdd/coupling.out") + " exit %d" % code, 2)
-    if code == 0:
+    if found(wt, "coupling", ".tdd/coupling.out", *pairs):
         write(wt, section, "### Coupling\n\n" + said(wt, ".tdd/coupling.out"))
         raise fused.Stop("coupling", fused.shown(*pairs, out=".tdd/coupling.out") + " exit 0", 1)
     before = said(wt, owed, "")
@@ -198,10 +203,7 @@ def quality(wt, n, base):
             raise fused.Stop("test-quality", "%s owes a removal step for %s" % (record, removal), 1)
         return
     files = (fused.script("test-quality.sh"), "files", base)
-    code = fused.call(*files, cwd=wt, out=".tdd/test-quality-files")[0]
-    if code not in (0, 3):
-        raise fused.Stop("test-quality", fused.shown(*files, out=".tdd/test-quality-files") + " exit %d" % code, 2)
-    if code == 0:
+    if found(wt, "test-quality", ".tdd/test-quality-files", *files):
         raise fused.Stop("test-quality", fused.shown(*files, out=".tdd/test-quality-files") + " exit 0", 1)
     write(wt, record, "")
 
