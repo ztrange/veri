@@ -225,3 +225,33 @@ def test_a_later_wait_alone_carries_on_the_rerun_running_each_target_once_and_ex
 
     assert (first, later, sorted(ran.read_text().splitlines())) == (
         3, (1, "7\n", ""), ["scripts/a.test.mjs", "scripts/b.test.mjs"])
+
+
+@pytest.mark.process("a real detached red command and a real alone command held open until the case releases it")
+def test_a_later_wait_alone_whose_targets_all_passed_exits_0_with_one_suite_flake_event_across_both_waits_6118(
+        tmp_path, run):
+    release = tmp_path / "release"
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text(f'#!/bin/sh\ni=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n')
+    alone.chmod(0o755)
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7")
+    deadline = time.monotonic() + 10
+    while not (tmp_path / ".tdd" / "red.exit").is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    try:
+        first = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
+    finally:
+        release.touch()
+    later = run("wait", "red", "30", "--alone", f'{alone} "$1"')
+
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            break
+
+    events = tmp_path / ".tdd" / "events.jsonl"
+    flakes = [line for line in (events.read_text() if events.is_file() else "").splitlines() if "suite-flake" in line]
+    assert (first, later, len(flakes), all("scripts/a.test.mjs,scripts/b.test.mjs" in line for line in flakes)) == (
+        3, (0, "", ""), 1, True)
