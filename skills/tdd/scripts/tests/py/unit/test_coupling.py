@@ -303,3 +303,14 @@ def test_a_type_only_import_below_the_first_line_is_no_reference_exit_3_6114(
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_two_typescript_files_re_exporting_values_from_each_other_by_relative_path_are_a_pair_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/beta/access.ts": "export { save } from '../order-book/store';\nexport const load = 1;\n",
+            "src/order-book/store.ts": "export * from '../beta/access';\nexport const save = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: src/beta/access.ts src/order-book/store.ts\n", "")
