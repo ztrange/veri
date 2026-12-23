@@ -30,8 +30,8 @@ def module_of(row):
     return path.group(0).split("/")[0] if path else "unsorted"
 
 
-def unheld(run_rows):
-    """`run_rows` less each row whose every smell and tracked file rows of open refactor-owed issues already name."""
+def unheld(run_rows, own_title):
+    """`run_rows` less each row whose smells and tracked files other open refactor-owed issues already name."""
     smells = [smell for smell, _ in tidy_first.catalogue()]
     tracked = set()
     if any(smell in row for row in run_rows for smell in smells):
@@ -45,8 +45,9 @@ def unheld(run_rows):
     if not any(mine):
         return run_rows
     listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
-                                             "--limit", "1000", "--json", "body"))
-    held = set().union(*(claims(line) for other in listed for line in other["body"].split("\n")))
+                                             "--limit", "1000", "--json", "title,body"))
+    others = [other for other in listed if other.get("title") != own_title]
+    held = set().union(*(claims(line) for other in others for line in other["body"].split("\n")))
     return [row for row, claimed in zip(run_rows, mine, strict=True) if not claimed or not claimed <= held]
 
 
@@ -91,8 +92,8 @@ def main(argv):
     if not any(rows(owed)):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
-    body = run_records.redact_local(grouped(unheld(list(rows(owed)))), os.getcwd()) + "\n"
     title = "Refactor candidates left by #" + issue
+    body = run_records.redact_local(grouped(unheld(list(rows(owed)), title)), os.getcwd()) + "\n"
     sys.stdout.write(replace_or_create(title, body))
     return 0
 
