@@ -3851,3 +3851,24 @@ def test_main_reruns_the_one_actions_run_of_a_cancelled_only_head_and_exits_0_on
 
     assert (code, [c for c in calls if c.startswith("gh run rerun")], written) == (
         0, ["gh run rerun 77 --failed"], [(SHA, "77", "e2e,build")])
+
+
+def test_main_exits_2_naming_ci_flake_reruns_and_its_value_without_a_rerun_on_a_cancelled_only_head_issue_6121(
+        monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "6121")
+    monkeypatch.setenv("VERI_CI_FLAKE_RERUNS", "two")
+    monkeypatch.delenv("VERI_POLL", raising=False)
+    check = {"name": "e2e", "status": "completed", "conclusion": "cancelled",
+             "details_url": "https://github.com/o/r/actions/runs/77/job/1"}
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": [check]}), PAGE_2: json.dumps({"check_runs": []}),
+              STATUS: json.dumps({"statuses": []}), "date +%s": "1000\n"}
+    calls = fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
+
+    code = wait_ci.main([PR, "60", "120", SHA])
+    err = capsys.readouterr().err
+
+    assert (code, [c for c in calls if c.startswith("gh run rerun")],
+            "VERI_CI_FLAKE_RERUNS" in err, "'two'" in err) == (2, [], True, True)

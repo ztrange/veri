@@ -331,13 +331,12 @@ def whole_number_tunables(*names):
     return values
 
 
-def rerun_cancelled(head, checks):
+def rerun_cancelled(head, checks, budget):
     """Re-runs the failed or cancelled jobs of the one Actions run <checks> belong to, when the run's issue is known
     and it has a re-run of <head> left; True when it did and wrote the `ci-rerun` event."""
     found = [re.search(r"/actions/runs/([0-9]+)/", c.get("details_url") or "") for c in checks]
     runs = {match and match.group(1) for match in found}
     n = tunables.read("VERI_ISSUE") or tunables.read("VERI_STATE_LABEL_ISSUE")
-    budget, _ = tunables.resolve("VERI_CI_FLAKE_RERUNS")
     if len(runs) != 1 or None in runs or not n or ci_flake.no_rerun_left(n, head, budget):
         return False
     run_id = runs.pop()
@@ -452,8 +451,13 @@ def wait(pr, want, slice_arg, total):
             subprocess.run(["sleep", retry_sleep(poll, unread, backoff)])
             continue
         unread = 0
-        if observation.state == "cancelled" and rerun_cancelled(head, observation.cancelled):
-            continue
+        if observation.state == "cancelled":
+            budget, bad = tunables.resolve("VERI_CI_FLAKE_RERUNS")
+            if bad:
+                warn("VERI_CI_FLAKE_RERUNS must be %s, got '%s'" % (bad[1], bad[0]))
+                return 2
+            if rerun_cancelled(head, observation.cancelled, budget):
+                continue
         marks = ci_marks.load(RUN, want or head, head)
         now = None
         while True:
