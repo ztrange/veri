@@ -93,12 +93,18 @@ def normalised(value):
 
 def with_kept(fields):
     """A row's stripped fields, with the kept case that opens a redundant finding's why as its own field, its file
-    resolved() and its case completed()."""
+    resolved() and its case completed(); its name is the longest run of words its file defines, else one word."""
     kind, case, why = fields
-    kept, _, rest = why.partition(" ")
-    if kind != "redundant" or "::" not in kept:
+    words = why.split(" ")
+    if kind != "redundant" or "::" not in words[0]:
         return fields
-    return [kind, case, completed(resolved(["", kept, ""]))[1].strip(), rest]
+
+    def defined(end):
+        path, *classes, name = resolved(["", " ".join(words[:end]), ""])[1].strip().split("::")
+        return os.path.isfile(path) and file_defines(path, strip_param_suffix(name), tuple(classes))
+
+    end = next((end for end in range(len(words), 1, -1) if defined(end)), 1)
+    return [kind, case, completed(resolved(["", " ".join(words[:end]), ""]))[1].strip(), " ".join(words[end:])]
 
 
 def record(issue, report):

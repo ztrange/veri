@@ -371,3 +371,14 @@ def test_record_writes_a_redundant_findings_kept_case_completed_as_its_own_field
     assert (code, written) == (0, (
         "redundant | tests/test_alpha.py::test_adds | tests/test_beta.py::test_sums_two_numbers | "
         "asserts the same sum\n"))
+
+
+def test_record_writes_a_redundant_findings_kept_case_name_containing_spaces_whole_6104(
+        run_cli, test_quality, worktree):
+    (worktree / "x.test.ts").write_text('it("adds two numbers", () => {});\nit("sums two numbers", () => {});\n')
+    report = "FINDING: redundant | x.test.ts::adds two numbers | x.test.ts::sums two numbers asserts the same sum\n"
+
+    code, _, written = record(run_cli, test_quality, worktree, report)
+
+    assert (code, written) == (
+        0, "redundant | x.test.ts::adds two numbers | x.test.ts::sums two numbers | asserts the same sum\n")
