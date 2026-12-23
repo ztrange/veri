@@ -261,83 +261,123 @@ def _routes_to_repair(report, own_id, step, rerouted):
         or fixture(report, own_id) is not None and any(_is_own(c, own_id) for c in wrong_test_cases(report)))
 
 
-def main(argv):
-    if len(argv) != 4 or argv[0] != "--spec" or not all(argv[1:]):
-        entry.write(sys.stderr, USAGE)
-        return 2
-    argv = argv[2:]
-    step = tunables.read("VERI_STEP")
-    rerouted = reroute_events.rerouted(step)
-    test_text = _test_text(argv[0], step)
-    if test_text:
-        entry.write(sys.stdout, "test-text " + " ".join(test_text))
-        return 0
-    repair = None if rerouted else _recorded(argv[0], step, argv[1])
-    if repair is not None:
-        superseded = _superseded(argv[0], step)
-        if superseded != _superseded(argv[0], step, argv[1]):
-            entry.write(sys.stdout, "revise")
-            return 3
-        entry.write(sys.stdout, " ".join(shlex.quote(c) for c in
-            ["repair", repair] + [c for c in superseded if c != repair and c not in _recorded_cases(step)]))
-        return 0
-    recorded = _recorded_cases(step)
-    older = [] if rerouted else [c for c in _superseded(argv[0], step, argv[1]) if c not in recorded]
-    if len(older) >= 2:
-        return _supersede(argv[0], argv[1], older, recorded)
-    case = None if rerouted else route(argv[0], argv[1])
-    if case is None and len(older) == 1:
-        case = older[0]
+def _answer_repair(report, own_id, step, repair):
+    superseded = _superseded(report, step)
+    if superseded != _superseded(report, step, own_id):
+        entry.write(sys.stdout, "revise")
+        return 3
+    entry.write(sys.stdout, " ".join(shlex.quote(c) for c in
+        ["repair", repair] + [c for c in superseded if c != repair and c not in _recorded_cases(step)]))
+    return 0
+
+
+def _answer_repair_exhausted(report, own_id, step):
+    if _unparseable_claim(report, own_id) and any(
+            e.get("kind") == "repair" for e in reroute_events.reroutes(step)[1:]):
+        entry.write(sys.stdout, "repair-exhausted " + _case_name(own_id))
+        return 1
+    return None
+
+
+def _answer_red(report, own_id, step, case):
     where = None
-    if case is not None and "::" not in case:
-        where = _contradicted_file(argv[0], case)
+    if "::" not in case:
+        where = _contradicted_file(report, case)
         if where is None:
             entry.write(sys.stderr, "the contradicted case %s is defined in no test file or in several" % case)
             return 2
-    helper = None if case is not None or rerouted or "⟦fixture-repair⟧" in step or any(
-        _is_own(c, argv[1]) for c in contradicted(argv[0])) else fixture(argv[0], argv[1])
-    if helper is not None and not any(_is_own(c, argv[1]) for c in wrong_test_cases(argv[0])):
+    exhausted = _answer_repair_exhausted(report, own_id, step)
+    if exhausted is not None:
+        return exhausted
+    entry.write(sys.stdout, "red " + shlex.quote(_file_case(where, case) if where else case))
+    return 0
+
+
+def _answer_fixture(report, own_id, step, rerouted):
+    helper = None if rerouted or "⟦fixture-repair⟧" in step or any(
+        _is_own(c, own_id) for c in contradicted(report)) else fixture(report, own_id)
+    if helper is not None and not any(_is_own(c, own_id) for c in wrong_test_cases(report)):
         entry.write(sys.stdout, "fixture %s %s" % helper)
         return 0
-    if _unparseable_claim(argv[0], argv[1]) and any(
-            e.get("kind") == "repair" for e in reroute_events.reroutes(step)[1:]):
-        entry.write(sys.stdout, "repair-exhausted " + _case_name(argv[1]))
-        return 1
-    ghosts = [c for c in contradicted(argv[0]) if not _is_own(c, argv[1]) and not _exists(c)]
-    if _existing_other(wrong_test_cases(argv[0]), argv[1]):
+    return None
+
+
+def _answer_undefined(report, own_id, step):
+    ghosts = [c for c in contradicted(report) if not _is_own(c, own_id) and not _exists(c)]
+    if _existing_other(wrong_test_cases(report), own_id):
         ghosts = [c for c in ghosts if re.match(r"test_|Test[A-Z]", c)]
-    if case is None and ghosts:
+    if ghosts:
         entry.write(sys.stderr, "the contradicted case %s is defined in no test file" % " ".join(ghosts))
         return 2
-    unresolved = _unresolved_superseded(argv[0], step, argv[1]) if case is None else []
+    unresolved = _unresolved_superseded(report, step, own_id)
     if unresolved:
         entry.write(
             sys.stderr, "the superseded case %s is defined in no test file or in several" % " ".join(unresolved)
         )
         return 2
-    if case is None and _routes_to_repair(argv[0], argv[1], step, rerouted):
-        file, sep, _ = argv[1].partition("::")
-        entry.write(sys.stdout, "repair " + shlex.quote((file + sep if sep else "") + _case_name(argv[1])))
+    return None
+
+
+def _answer_prep(report, own_id, step):
+    cases = _superseded(report, step, own_id)
+    other = route(report, own_id)
+    if other is not None:
+        defining = _defining_files(other)
+        if len(defining) != 1:
+            entry.write(sys.stderr, "the contradicted case %s is not defined in exactly one test file: %s"
+                  % (other, " ".join(defining)))
+            return 2
+        cases.append(other)
+    prep = [_file_case(_defining_file(c), c) for c in cases]
+    if prep:
+        entry.write(sys.stdout, "prep " + " ".join(prep))
         return 0
-    if case is None and rerouted:
-        cases = _superseded(argv[0], step, argv[1])
-        other = route(argv[0], argv[1])
-        if other is not None:
-            defining = _defining_files(other)
-            if len(defining) != 1:
-                entry.write(sys.stderr, "the contradicted case %s is not defined in exactly one test file: %s"
-                      % (other, " ".join(defining)))
-                return 2
-            cases.append(other)
-        prep = [_file_case(_defining_file(c), c) for c in cases]
-        if prep:
-            entry.write(sys.stdout, "prep " + " ".join(prep))
-            return 0
-    if case is None:
-        entry.write(sys.stdout, "revise")
-        return 3
-    entry.write(sys.stdout, "red " + shlex.quote(_file_case(where, case) if where else case))
-    return 0
+    return None
+
+
+def _answer_without_case(report, own_id, step, rerouted):
+    code = _answer_fixture(report, own_id, step, rerouted)
+    if code is None:
+        code = _answer_repair_exhausted(report, own_id, step)
+    if code is None:
+        code = _answer_undefined(report, own_id, step)
+    if code is not None:
+        return code
+    if _routes_to_repair(report, own_id, step, rerouted):
+        file, sep, _ = own_id.partition("::")
+        entry.write(sys.stdout, "repair " + shlex.quote((file + sep if sep else "") + _case_name(own_id)))
+        return 0
+    code = _answer_prep(report, own_id, step) if rerouted else None
+    if code is not None:
+        return code
+    entry.write(sys.stdout, "revise")
+    return 3
+
+
+def main(argv):
+    if len(argv) != 4 or argv[0] != "--spec" or not all(argv[1:]):
+        entry.write(sys.stderr, USAGE)
+        return 2
+    report, own_id = argv[2:]
+    step = tunables.read("VERI_STEP")
+    rerouted = reroute_events.rerouted(step)
+    test_text = _test_text(report, step)
+    if test_text:
+        entry.write(sys.stdout, "test-text " + " ".join(test_text))
+        return 0
+    repair = None if rerouted else _recorded(report, step, own_id)
+    if repair is not None:
+        return _answer_repair(report, own_id, step, repair)
+    recorded = _recorded_cases(step)
+    older = [] if rerouted else [c for c in _superseded(report, step, own_id) if c not in recorded]
+    if len(older) >= 2:
+        return _supersede(report, own_id, older, recorded)
+    case = None if rerouted else route(report, own_id)
+    if case is None and len(older) == 1:
+        case = older[0]
+    if case is not None:
+        return _answer_red(report, own_id, step, case)
+    return _answer_without_case(report, own_id, step, rerouted)
 
 
 if __name__ == "__main__":
