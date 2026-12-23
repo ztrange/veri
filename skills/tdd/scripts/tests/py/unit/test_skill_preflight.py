@@ -26,6 +26,9 @@ MECHANICAL_READERS = (
     "test_every_remaining_case_that_reads_skill_md_s_preflight_section",
     "test_2220_sweep_flags_a_case_reading_the_preflight_section",
     "test_2220_sweep_flags_a_case_reading_a_phrase_only_the_preflight_section",
+    "test_the_guard_reports_no_unpointed_send_in_the_real_skill_md_2075",
+    "test_the_guard_reports_no_misplaced_bail_pointer_in_the_real_skill_md_2075",
+    "test_the_send_scoped_placement_check_finds_no_misplaced_pointer_in_skill_md_or_any_event_file_2339",
 )
 NAMES_PREFLIGHT = re.compile(r"^PREFLIGHT$|#+ .*[Pp]reflight|#+ 0\.|Preflight —")
 NAMES_SKILL = re.compile(r"(?<!VERI_)SKILL")
