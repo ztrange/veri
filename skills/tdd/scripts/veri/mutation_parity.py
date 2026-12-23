@@ -138,7 +138,7 @@ def check(row):
             return "proven"
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
         return "unproven"
-    return file_level(suite, patch)
+    return "unproven" if fate == "covered" else file_level(suite, patch)
 
 
 def main(argv):
