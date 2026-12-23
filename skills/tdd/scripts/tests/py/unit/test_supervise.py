@@ -221,6 +221,13 @@ def test_tree_cpu_seconds_leaves_out_a_descendant_claudes_own_cpu_and_counts_its
     assert supervise.tree_cpu_seconds(100) == 1.0
 
 
+def test_tree_cpu_seconds_leaves_out_the_roots_own_cpu_when_the_root_is_not_a_claude_6130(monkeypatch, supervise):
+    ps_answering(monkeypatch, supervise, [" 100     1   5:00.00 node",
+                                          " 200   100   0:01.00 sh"])
+
+    assert supervise.tree_cpu_seconds(100) == 1.0
+
+
 def test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_returns_its_stdout_through_bin_sh_when_it_is_not_executable_4129(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     import errno
