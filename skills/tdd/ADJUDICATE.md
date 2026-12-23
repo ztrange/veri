@@ -69,7 +69,7 @@ Run it in order, at the site where the eligible exit 2 came back.
    `bail` always; a cause *Waivable rules* names is offered `deviate|bail`.
    Each site names its `<stderr-file>` and `<command…>`; at every
    `report-missing` site they are `.tdd/suite-reported.err` and `suite-reported.sh <leaf>`, `<leaf>`
-   the leaf whose report was checked (`develop-green` in `SKILL.md`).
+   the leaf whose report was checked (`develop-green` in `GREEN.md`).
    At every `step-add-refused` site they are `.tdd/add-ledger-step.err` and the `add-ledger-step.sh`
    call that exited 2.
    At the `replaces-report-failed` site they are `.tdd/develop-replaces-report.err` and
@@ -84,7 +84,7 @@ Run it in order, at the site where the eligible exit 2 came back.
    For `graded-edit-outside-skill-edit` (`BAIL.md`'s first sub-step) they are
    `.tdd/graded-changed.out`, the units `graded-changed.sh` printed, and that
    `graded-changed.sh <sha>` call.
-   At the `tests-frozen-refused` site (`SKILL.md`, the check before verify-green) they are
+   At the `tests-frozen-refused` site (`GREEN.md`, the check before verify-green) they are
    `.tdd/tests-frozen-check.err`, the changed files the check named, and `tests-frozen.sh check --step <STEP>`.
 3. **Launch the leaf** `adjudicate-<cause>` through `supervise.sh`, detached, then wait in the
    foreground (on an exit 3 call the wait again). Remove the cause's completion and pid files
@@ -136,7 +136,7 @@ Run it in order, at the site where the eligible exit 2 came back.
    negative, so in step 4 none of the outcomes above bails: exit `0`, `1` and `2`, a
    `deviation-left` exit 3 or 2, and a refused resume action (the `diff` verifier's `REJECT`) are
    each a verify-green `REJECT` that spends `REVISE_BUDGET` and records no deviation, as its site
-   in `SKILL.md` says. A re-record that fails after the `diff` verifier's `PASS` stops as that
+   in `GREEN.md` says. A re-record that fails after the `diff` verifier's `PASS` stops as that
    site says.
 
 ### Guards
