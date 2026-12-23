@@ -278,11 +278,15 @@ def test_a_type_only_import_on_one_line_or_several_is_no_reference_exit_3_6114(
             "src/lines/panel.ts": "import type {\n  B,\n} from '@/lines/button';\n",
             "src/lines/button.ts": "import type {\n  P,\n} from '@/lines/panel';\n",
             "src/one/queue.ts": "import type { W } from './worker';\nexport const put = 1;\n",
-            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n"}
+            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n",
+            "src/sole/reader.ts": "import type D from './writer';\n",
+            "src/sole/writer.ts": "import type R from './reader';\n",
+            "src/star/left.ts": "import type * as N from './right';\n",
+            "src/star/right.ts": "import type * as M from './left';\n"}
     write(tmp_path, tree)
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", ""), "every type-only import form"
 
 
 def test_a_value_import_beside_the_words_import_type_is_still_a_reference_6114(
