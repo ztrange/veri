@@ -16,6 +16,21 @@ STAYS = "from calc import add\n\n\ndef test_adds_zero():\n    assert add(0, 0) =
 REDUNDANT = "\n\ndef test_adds_again():\n    assert add(2, 3) == 5\n"
 BREAK = ("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a + b\n"
          "+    return a - b\n")
+REPORT = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | %s\n" % (SUITE, DELETED, KEPT, PATCH)
+
+
+def removal_repo(tmp_path, **files):
+    """(worktree, step base sha) of a run whose one open step is STEP, the base holding SUITE and <files>."""
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % STEP)
+    base = repo_builder.commit_all(wt, "plan", **{SUITE: STAYS + REDUNDANT,
+                                                  ".gitignore": "".join(line + "\n" for line in rule), **files})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    return wt, base
 
 
 @pytest.mark.process("diff-step's git calls in a repository built by repo_builder, and mutation-parity.sh running real pytest")
@@ -24,23 +39,14 @@ def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_a
     fused = importlib.import_module("veri.fused")
     diff_step = importlib.import_module("veri.diff_step")
     real = fused.run_script
-    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
-    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
-    (wt / ".tdd").mkdir()
-    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % STEP)
-    base = repo_builder.commit_all(wt, "plan", **{
-        "calc.py": "def add(a, b):\n    return a + b\n", SUITE: STAYS + REDUNDANT,
-        "tests/test_sum.py": "from calc import add\n\n\ndef test_adds():\n    assert add(1, 1) == 2\n",
-        ".gitignore": "".join(line + "\n" for line in rule)})
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
-    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
-    report = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | %s\n" % (SUITE, DELETED, KEPT, PATCH)
+    wt, base = removal_repo(tmp_path, **{
+        "calc.py": "def add(a, b):\n    return a + b\n",
+        "tests/test_sum.py": "from calc import add\n\n\ndef test_adds():\n    assert add(1, 1) == 2\n"})
     calls, proofs, left = [], [], {}
 
     def leaf():
         (wt / PATCH).write_text(BREAK)
-        (wt / ".tdd" / "develop-diff.out").write_text(report)
+        (wt / ".tdd" / "develop-diff.out").write_text(REPORT)
         left["sha"] = repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{SUITE: STAYS})
 
     def answer(name, *args, cwd=None, env=None, **kw):
@@ -60,7 +66,7 @@ def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_a
         if script == "step-tick.sh":
             left["at_tick"] = ((wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"),
                                repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no"))
-        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+        return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""),
                 "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
 
     monkeypatch.setattr(fused, "run_script", answer)
@@ -82,16 +88,7 @@ def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with
     fused = importlib.import_module("veri.fused")
     diff_step = importlib.import_module("veri.diff_step")
     real = fused.run_script
-    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
-    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
-    (wt / ".tdd").mkdir()
-    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % STEP)
-    base = repo_builder.commit_all(wt, "plan", **{SUITE: STAYS + REDUNDANT,
-                                                  ".gitignore": "".join(line + "\n" for line in rule)})
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
-    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
-    report = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | %s\n" % (SUITE, DELETED, KEPT, PATCH)
+    wt, base = removal_repo(tmp_path)
     launched, at_tick = [], []
 
     def answer(name, *args, cwd=None, env=None, **kw):
@@ -101,12 +98,12 @@ def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with
         if script == "detach-leaf.sh":
             launched.append(args[1])
             if args[1] == "develop-diff":
-                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                (wt / ".tdd" / "develop-diff.out").write_text(REPORT)
                 repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{SUITE: STAYS})
         if script == "step-tick.sh":
             at_tick.append(((wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"),
                             repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no")))
-        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""), "diff-leaf-deviation.sh": (3, ""),
+        return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""), "diff-leaf-deviation.sh": (3, ""),
                 "mutation-parity.sh": (parity_exit, "")}.get(script, (0, "")) + ("",)
 
     monkeypatch.setattr(fused, "run_script", answer)
