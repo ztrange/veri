@@ -38,6 +38,7 @@ import run_pins
 import run_ref
 import tunables
 from event_log import read_events
+from journal_files import write_whole
 from ledger import decode_ledger, ledger_steps
 from metrics_pricing import priced_turns
 from metrics_print import API as API
@@ -593,19 +594,6 @@ def conductor_json(f):
 def print_json(issue, path, ledger):
     """Print `as_json` of the journal at `path` as one JSON object, nothing before it is whole."""
     sys.stdout.write(json.dumps(as_json(fold(issue, path, ledger)), indent=2) + "\n")
-
-
-def write_whole(target, text):
-    """Write `text` to `target` by renaming a temporary file beside it; the temporary file is removed when anything
-    fails, and the error raised."""
-    descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(target), prefix="." + os.path.basename(target) + ".")
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(text)
-        os.replace(temporary, target)
-    except BaseException:
-        os.remove(temporary)
-        raise
 
 
 def publish(target, issue, journal, ledger, run):

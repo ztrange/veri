@@ -3,12 +3,14 @@ import glob
 import json
 import os
 import sys
+import tempfile
 
 import run_dir
 import tunables
 from event_fields import read_bytes
 
 DOT_GIT = ".git"
+HOME_SETTING = "VERI_HOME"
 
 
 def common_dir(clone):
@@ -44,7 +46,7 @@ def origin_slug(clone):
 
 def veri_home():
     """veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); the one place that resolves it."""
-    return tunables.read("VERI_HOME") or os.path.expanduser("~/.veri")
+    return tunables.read(HOME_SETTING) or os.path.expanduser("~/.veri")
 
 
 def journal_path(clone, issue):
@@ -87,6 +89,19 @@ def append_once(path, data):
         sys.exit(2)
 
 
+def write_whole(target, text):
+    """Write `text` to `target` by renaming a temporary file beside it; the temporary file is removed when anything
+    fails, and the error raised."""
+    descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(target), prefix="." + os.path.basename(target) + ".")
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(temporary, target)
+    except BaseException:
+        os.remove(temporary)
+        raise
+
+
 def write_identity(top, directory):
     """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
     target = os.path.join(directory, "identity.json")
@@ -107,8 +122,7 @@ def write_identity(top, directory):
         clones.append(clone)
     held = {"repo": repo, "clones": clones}
     try:
-        import metrics
-        metrics.write_whole(target, json.dumps(held))
+        write_whole(target, json.dumps(held))
     except OSError:
         pass
 

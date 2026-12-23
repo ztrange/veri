@@ -18,6 +18,7 @@ import os
 
 import run_dir
 import tunables
+from journal_files import HOME_SETTING
 
 SKIP_VERIFY = "-skip-verify"
 CONDUCTOR_MODEL = "-conductor-model"
@@ -84,7 +85,7 @@ def write_launch_env(root, issue, environment):
     that is a tunable or a relaunch setting,
     except VERI_NEW_SKILL (a relaunch must not re-pin the skill) and credential-shaped names, sorted by name.
     The file is left at mode 0600."""
-    relaunch_settings = ("VERI_VENV", "VERI_HOME", "VERI_POLL", "VERI_PUSH_BACKOFF",
+    relaunch_settings = ("VERI_VENV", HOME_SETTING, "VERI_POLL", "VERI_PUSH_BACKOFF",
                          "VERI_PUSH_RETRIES", "VERI_CI_ON_PR", "VERI_SELF_UPDATE_FILE", "VERI_PYTEST_TIMEOUT",
                          LEAF_TOOLS_SETTING, "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD", "VERI_EVENT_STRICT",
                          "VERI_SKILL_REF", "VERI_SKILL_CLONE", "VERI_SKILL_UNPINNED", "VERI_AWAKE_CLOCK",

@@ -325,7 +325,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `event.sh`: append one event to a run's journal.
 - `event_fields`: the field helpers of an event's line: byte escaping, the `structural-pass` check and the journal readers.
 - `event_table`: the one table of every event veri emits, its keys, which are required and each key's format (`EVENTS`, the run context's in `CONTEXT`); `format(event, key)` and `valid(event, key, value)` read it; imports no veri module.
-- `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_identity`, `write_journal`); callers import them from here.
+- `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_whole`, `write_identity`, `write_journal`); callers import them from here.
 - `journal_schema`: what JOURNAL.md's table documents per event kind (keys, and their formats with `formats`/`context_formats`), and the literal kinds and fields writer calls pass, found with `ast`.
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
 - `pinned-scripts.sh`: the directory of a run's pinned scripts.
@@ -361,6 +361,8 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `origin_slug`: `(owner, repo)` of the `origin` remote of the clone at or above the one given, read from its git config without a process; `None` when the config is unreadable or names none.
 - `journals`: `(path, events)` of every shared journal beside the main tree's, sorted by path; a torn line is skipped and said on stderr as `<who>: skipped torn line <path>:<n>`. `run_name`: the run a journal's path names, `#<n>`.
 - `append_once(path, data)`: appends `data` to `path` in one write; a short write is one stderr line and exit 2.
+- `write_whole(target, text)`: writes `text` to `target`, renamed into place from a temporary file beside it that is removed when anything fails. `write_identity` calls it for the identity file's write, `metrics.publish` for the metrics file's.
+- `HOME_SETTING`: the name of the shared home's setting, `VERI_HOME`, for its readers.
 - `write_journal(top, context, text)`: appends `text` to the issue's journal, after which `write_identity` leaves `identity.json` beside it; the journal's path when written, else None.
 
 ## event_log
@@ -1215,7 +1217,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics
 - `publish(target, issue, journal, ledger, run)`: writes the `metrics.sh --json` object of the journal at `journal` to `target`, renamed into place from a temporary file beside it; `run` is the run directory whose end, conductor log and pins the fold reads (`None`: the journal alone). `event` calls it for the published metrics file.
-- `write_whole(target, text)`: writes `text` to `target`, renamed into place from a temporary file beside it that is removed when anything fails. `publish` calls it for the metrics file's write, `journal_files` for the identity file's.
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
 

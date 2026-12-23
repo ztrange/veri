@@ -483,10 +483,10 @@ PY_DELETES_OR_COPIES = re.compile(
 SH_DELETES_OR_COPIES = re.compile(r"^\s*(rm|mv|cp)\s")
 
 # metrics.publish writes the metrics file under $VERI_HOME/runs/ at the path event.py hands it (#4204), so it is
-# audited although it never names VERI_HOME. Its one removal is of the temporary file it created itself a few lines
-# earlier with mkstemp, when the write or the rename failed: nothing another process wrote can be the target.
+# audited although it never names VERI_HOME. The one removal, in journal_files.write_whole, is of the temporary file it
+# created itself a few lines earlier with mkstemp: nothing another process wrote can be the target.
 WRITES_WHERE_EVENT_PY_POINTS = "skills/tdd/scripts/veri/metrics.py"
-OWN_TEMPORARY_REMOVED = {WRITES_WHERE_EVENT_PY_POINTS: ["os.remove(temporary)"]}
+OWN_TEMPORARY_REMOVED = {"skills/tdd/scripts/veri/journal_files.py": ["os.remove(temporary)"]}
 
 
 @pytest.mark.tree_audit("every non-test .py and .sh file under skills/ that names $VERI_HOME")
@@ -683,7 +683,7 @@ def test_event_whose_runs_directory_refuses_identity_json_still_writes_the_journ
         tmp_path, monkeypatch):
     import importlib
 
-    import metrics
+    import journal_files
     event = importlib.import_module("veri.event")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -699,8 +699,8 @@ def test_event_whose_runs_directory_refuses_identity_json_still_writes_the_journ
             raise PermissionError(13, "Permission denied", target)
         return real(target, text)
 
-    real = metrics.write_whole
-    monkeypatch.setattr(metrics, "write_whole", refuse)
+    real = journal_files.write_whole
+    monkeypatch.setattr(journal_files, "write_whole", refuse)
 
     try:
         code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
@@ -739,7 +739,7 @@ def test_event_whose_identity_json_write_fails_still_writes_the_journal_and_metr
         tmp_path, monkeypatch, capfd):
     import importlib
 
-    import metrics
+    import journal_files
     event = importlib.import_module("veri.event")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -752,8 +752,8 @@ def test_event_whose_identity_json_write_fails_still_writes_the_journal_and_metr
             raise PermissionError(13, "Permission denied", target)
         return real(target, text)
 
-    real = metrics.write_whole
-    monkeypatch.setattr(metrics, "write_whole", refuse)
+    real = journal_files.write_whole
+    monkeypatch.setattr(journal_files, "write_whole", refuse)
 
     code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
 
