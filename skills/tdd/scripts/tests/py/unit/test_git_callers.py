@@ -9,8 +9,29 @@ Blind spots, by construction: a command list built elsewhere and passed in (`cmd
 bound to a list, a list spliced from another (`[*GIT, "status"]`), and a git started through a shell string.
 """
 import ast
+import pathlib
 
 import pytest
+
+
+def _starts_git(tree):
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in ("git", "_git"):
+            return True
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], (ast.List, ast.Tuple)):
+            first = node.args[0].elts[:1]
+            if first and isinstance(first[0], ast.Constant) and first[0].value == "git":
+                return True
+    return False
+
+
+def _run_conductor_git(*names):
+    veri = pathlib.Path(__file__).resolve().parents[3] / "veri"
+    return {name: "run_conductor's own git code, moved by #6037" for name in names
+            if (veri / f"{name}.py").is_file()
+            and _starts_git(ast.parse((veri / f"{name}.py").read_text(encoding="utf-8")))}
+
 
 # The modules of veri/ (by stem, sorted, ONE per line) that still start git themselves. Migrate a module to veri/git.py
 # and delete its line: a listed module that no longer starts git fails the second case below. Entries may be removed,
@@ -18,7 +39,8 @@ import pytest
 # conflicting.
 MODULES_RUNNING_GIT_DIRECTLY = {
     "add_ledger_step": "git rev-parse --short and a built git call, through subprocess",
-    "ensure_run_state_ignored": "git -C <root> rev-parse, through subprocess",
+    **_run_conductor_git("conductor_common", "conductor_launch"),
+    "ensure_run_state_ignored":"git -C <root> rev-parse, through subprocess",
     "frozen_record": "git rev-parse, write-tree and check-ignore, through subprocess",
     "github": "git ls-remote origin and push --dry-run, through bounded_group",
     "install_links": "git -C <root>, through subprocess",
@@ -35,7 +57,7 @@ MODULES_RUNNING_GIT_DIRECTLY = {
     "refactor_touched": "git rev-parse, diff --name-only and ls-files, through subprocess",
     "report_cache": "git -C <root>, through subprocess",
     "requirements": "git ls-files -z, through subprocess",
-    "run_conductor": "its own git helper; keeps its own read of the default branch (PRD 025.14)",
+    **_run_conductor_git("run_conductor"),
     "run_dir": "git worktree list, through subprocess",
     "skill_edit_guard": "git calls on built argument lists, through subprocess",
     "skill_edit_step": "git add, commit and rev-parse, through subprocess",
@@ -49,18 +71,6 @@ MODULES_RUNNING_GIT_DIRECTLY = {
 }
 
 EXEMPT = ("git",)
-
-
-def _starts_git(tree):
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in ("git", "_git"):
-            return True
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], (ast.List, ast.Tuple)):
-            first = node.args[0].elts[:1]
-            if first and isinstance(first[0], ast.Constant) and first[0].value == "git":
-                return True
-    return False
 
 
 def _modules_starting_git(veri_modules_index):
