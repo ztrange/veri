@@ -24,6 +24,7 @@ from report import report_values
 USAGE = "usage: test-quality.sh files <branch-base> | anchor <ledger> | record <n> < <leaf-report>"
 KINDS = ("weak-assertion", "implementation-coupled", "redundant", "fixed-wait")
 SEPARATOR = "|"
+NODE_SEPARATOR = "::"
 
 
 def refusal(value):
@@ -31,11 +32,11 @@ def refusal(value):
     A case the file does not define as written may be a space-joined name (Jest/Vitest `<describe> <it>`): it is
     accepted when exactly one live title of the file, after a space, ends the name."""
     fields = [field.strip() for field in value.split(SEPARATOR, 2)]
-    if len(fields) < 3 or "::" not in fields[1] or not fields[2]:
+    if len(fields) < 3 or NODE_SEPARATOR not in fields[1] or not fields[2]:
         return f"names no <file>::<case> with a kind and a why: {value}"
     if fields[0] not in KINDS:
         return f"kind '{fields[0]}' is not one of {', '.join(KINDS)}: {value}"
-    path, *classes, case = fields[1].split("::")
+    path, *classes, case = fields[1].split(NODE_SEPARATOR)
     if not os.path.isfile(path):
         return f"{path} does not define {fields[1]}"
     if file_defines(path, strip_param_suffix(case), tuple(classes)):
@@ -50,13 +51,13 @@ def refusal(value):
 def located(value):
     """The three `|`-fields of a FINDING: value whose middle field holds a `::`; None otherwise."""
     fields = value.split(SEPARATOR, 2)
-    return fields if len(fields) == 3 and "::" in fields[1] else None
+    return fields if len(fields) == 3 and NODE_SEPARATOR in fields[1] else None
 
 
 def resolved(fields):
     """The located() fields with a package-relative file that is not a file as given replaced by the one line of
     .tdd/test-quality-files that is it or ends in /<it> (#4624); the fields unchanged otherwise."""
-    path, _, rest = fields[1].strip().partition("::")
+    path, _, rest = fields[1].strip().partition(NODE_SEPARATOR)
     if os.path.isfile(path):
         return fields
     try:
@@ -67,13 +68,13 @@ def resolved(fields):
     matches = [line for line in lines if line == path or line.endswith("/" + path)]
     if len(matches) != 1:
         return fields
-    return [fields[0], f" {matches[0]}::{rest} ", fields[2]]
+    return [fields[0], f" {matches[0]}{NODE_SEPARATOR}{rest} ", fields[2]]
 
 
 def completed(fields):
     """The located() fields whose Python case is a prefix of exactly one case its file defines, with that full name
     (the resolution named on stderr); the fields unchanged otherwise."""
-    path, *classes, case = fields[1].strip().split("::")
+    path, *classes, case = fields[1].strip().split(NODE_SEPARATOR)
     if classes or not case or not path.endswith(".py") or not os.path.isfile(path) or file_defines(path, case):
         return fields
     with open(path, encoding="utf-8", errors="replace") as handle:
@@ -82,7 +83,7 @@ def completed(fields):
         return fields
     (full,) = names
     print(f"test-quality.sh: {case} resolved to {full} in {path}", file=sys.stderr)
-    return [fields[0], f" {path}::{full} ", fields[2]]
+    return [fields[0], f" {path}{NODE_SEPARATOR}{full} ", fields[2]]
 
 
 def normalised(value):
@@ -101,10 +102,10 @@ def with_kept(fields):
     words = why.split(" ")
 
     def defined(named):
-        path, *classes, name = resolved(["", named, ""])[1].strip().split("::")
+        path, *classes, name = resolved(["", named, ""])[1].strip().split(NODE_SEPARATOR)
         return os.path.isfile(path) and file_defines(path, strip_param_suffix(name), tuple(classes))
 
-    if "::" in words[0]:
+    if NODE_SEPARATOR in words[0]:
         end = next((end for end in range(len(words), 1, -1) if defined(" ".join(words[:end]))), 1)
         kept = completed(resolved(["", " ".join(words[:end]), ""]))[1].strip()
         if kept != case and defined(kept):
