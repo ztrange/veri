@@ -270,9 +270,8 @@ def test_3280_touched_option_with_a_trailing_comma_in_the_list_exits_2_like_the_
     base = commit_all(repo, "feat: seed", **{"src__a.py": "a\n"})
     commit_all(repo, "refactor: a", **{"src__a.py": "a2\n"})
 
-    code, out, err = run_cli(transform_touches_tests, [base, "", "--touched", "nonexistent.py,"], cwd=repo)
-
-    assert (code, out) == (2, "")
+    assert run_cli(transform_touches_tests, [base, "", "--touched", "nonexistent.py,"], cwd=repo) == (
+        2, "", "transform-touches-tests.sh: --touched list has an empty entry\n" + USAGE)
 
 
 @pytest.mark.process("git rev-parse and git log over a scratch veri tree whose range changes only the pytest leg")
