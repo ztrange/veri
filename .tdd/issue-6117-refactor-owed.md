@@ -7,3 +7,6 @@
 ### A file the output shows only as passed is never a target: a red output holding `✓ src/a.test.ts` lines and `1 failed` but naming no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_rerun_alone.py`, the new `_6117` cases repeat the file's existing setup and call sequence (make `.git`, `alone(...)`, `rerun_in(..., str(tmp_path / "alone-cmd.sh"), ...)`), which a shared helper could hold
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_rerun_alone.py` is 557 lines, over the 400-line threshold, and could be split by output format
+### A red output that shows a file only as passed with a `PASS src/b.test.ts` line and names no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦added⟧ ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the two "only passed files" cases at the end of `test_rerun_alone.py` (the `✓` case and the `PASS ` case) repeat the `.git` setup, fake, `rerun_in` call and combined assertion, differing only in the red text
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_rerun_alone.py` is over 400 lines; the target-naming cases could move to their own file
