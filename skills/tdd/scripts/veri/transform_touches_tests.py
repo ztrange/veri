@@ -8,7 +8,7 @@ import sys
 import entry
 import git
 from case_reader import is_test_path
-from refactor_touched import named_files
+from refactor_touched import named_files, resolves_to_commit
 
 USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]"
 TOUCHED_FLAG = "--touched"
@@ -65,9 +65,7 @@ def main(argv):
     base = argv[0] if argv else ""
     if not base or argv[-1] == CANDIDATE_FLAG:
         return entry.refuse(usage=USAGE)
-    check = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
-                           stdout=subprocess.DEVNULL)
-    if check.returncode != 0:
+    if not resolves_to_commit(base):
         return entry.refuse(f"transform-touches-tests.sh: base-sha does not resolve to a commit: {base}", usage=USAGE)
     paths = changed_paths(base)
     if paths is None:

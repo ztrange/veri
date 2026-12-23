@@ -11,6 +11,12 @@ import git
 USAGE = "usage: refactor-touched.sh <commit> | --issue <base> [--candidate <text>]"
 
 
+def resolves_to_commit(rev):
+    check = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"],
+                           stdout=subprocess.DEVNULL)
+    return check.returncode == 0
+
+
 def named_files(candidate, tracked=None):
     if tracked is None:
         tracked = git.out("ls-files", "-z").split("\0")
@@ -50,9 +56,7 @@ def main(argv):
         span = [rev, "HEAD"]
     if not rev:
         return entry.refuse(usage=USAGE)
-    check = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"],
-                           stdout=subprocess.DEVNULL)
-    if check.returncode != 0:
+    if not resolves_to_commit(rev):
         return entry.refuse(f"refactor-touched: cannot resolve commit '{rev}'", usage=USAGE)
     touched = touched_files(span)
     if not touched:

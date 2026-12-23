@@ -162,6 +162,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 
 ## refactor_touched
 - `named_files(candidate, tracked=None)`: the files among `tracked` (by default the tracked ones) the text names, by path or by a bare name only one of them has; `refactor-candidates.sh` compares rows by them.
+- `resolves_to_commit(rev)`: whether git resolves the revision to a commit.
 - `touched_files(span)`: the paths `git diff --name-only <span>` prints, minus those under `.tdd/`.
 
 ## report
