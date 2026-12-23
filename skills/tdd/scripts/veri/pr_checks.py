@@ -5,6 +5,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import glob
 import os
 import sys
+from dataclasses import dataclass
 
 import frozen_record
 import fused
@@ -25,6 +26,13 @@ CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "ev
          "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
 
 
+@dataclass(frozen=True)
+class Branch:
+    wt: str
+    n: str
+    base: str
+
+
 def main(argv):
     return fused.entry(argv, NAME + ".sh", run)
 
@@ -35,21 +43,23 @@ def run(n):
         return 2
     _, wt = given
     base = branch_base(wt)
+    branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
     lint(wt, n)
-    quality(wt, n, base)
-    coupling(wt, n, base, owed)
+    quality(branch)
+    coupling(branch, owed)
     url = answered("refactor-candidates", fused.script("refactor-candidates.sh"), n, owed, ok=(0, 3), cwd=wt)
-    unwired(wt, n, base)
+    unwired(branch)
     return fused.settle(wt, n, NAME, ["candidates=" + url.strip()])
 
 
-def unwired(wt, n, base):
+def unwired(branch):
     """unwired.sh over the range: a finding stops it with exit 1, the pending record and the bail being the
     conductor's; any exit but 0, 1 or 3 is exit 2."""
     try:
-        fused.checked("unwired", fused.script("unwired.sh"), "--accepted", ".tdd/issue-%s-unwired-accepted" % n, base,
-                      ok=(0, 3), cwd=wt, out=".tdd/unwired.out")
+        accepted = ".tdd/issue-%s-unwired-accepted" % branch.n
+        fused.checked("unwired", fused.script("unwired.sh"), "--accepted", accepted, branch.base,
+                      ok=(0, 3), cwd=branch.wt, out=".tdd/unwired.out")
     except fused.Stop as stop:
         raise fused.Stop(stop.where, stop.what, 1 if stop.code == 1 else 2) from None
 
@@ -173,39 +183,40 @@ def found(wt, where, out, *args):
     return code == 0
 
 
-def coupling(wt, n, base, owed):
+def coupling(branch, owed):
     """coupling.sh over the range: a pair writes the `### Coupling` section and stops it with exit 1, the row and its
     commit being the conductor's; none clears an earlier entry's row, and a row it drops stops it with exit 1 for the
     conductor's commit."""
-    section = ".tdd/issue-%s-coupling.md" % n
-    write(wt, section, "")
-    pairs = (fused.script("coupling.sh"), base)
-    if found(wt, "coupling", ".tdd/coupling.out", *pairs):
-        write(wt, section, "### Coupling\n\n" + said(wt, ".tdd/coupling.out"))
+    section = ".tdd/issue-%s-coupling.md" % branch.n
+    write(branch.wt, section, "")
+    pairs = (fused.script("coupling.sh"), branch.base)
+    if found(branch.wt, "coupling", ".tdd/coupling.out", *pairs):
+        write(branch.wt, section, "### Coupling\n\n" + said(branch.wt, ".tdd/coupling.out"))
         raise fused.Stop("coupling", fused.shown(*pairs, out=".tdd/coupling.out") + " exit 0", 1)
-    before = said(wt, owed, "")
+    before = said(branch.wt, owed, "")
     cleared = (fused.script("refactor-owed.sh"), "clear", owed, "coupling")
-    answered("coupling", *cleared, cwd=wt)
-    if said(wt, owed, "") != before:
+    answered("coupling", *cleared, cwd=branch.wt)
+    if said(branch.wt, owed, "") != before:
         raise fused.Stop("coupling", fused.label(*cleared) + " dropped a stale row", 1)
 
 
-def quality(wt, n, base):
+def quality(branch):
     """The test-quality check: the test files the range touched; none writes the record empty, and any stops it
     with exit 1 before the develop-test-quality launch, which is the conductor's."""
-    record = ".tdd/issue-%s-test-quality" % n
-    if os.path.exists(path(wt, record)):
-        findings = said(wt, record)
-        if owes_fix(findings, said(wt, LEDGER % n)):
+    record = ".tdd/issue-%s-test-quality" % branch.n
+    if os.path.exists(path(branch.wt, record)):
+        findings = said(branch.wt, record)
+        if owes_fix(findings, said(branch.wt, LEDGER % branch.n)):
             raise fused.Stop("test-quality", record + " owes a fix step", 1)
-        removal = owed_removal(wt, base, findings)
-        if removal and not any(has_kind(line, "⟦redundant-case⟧") for line in said(wt, LEDGER % n).splitlines()):
+        removal = owed_removal(branch.wt, branch.base, findings)
+        steps = said(branch.wt, LEDGER % branch.n).splitlines()
+        if removal and not any(has_kind(line, "⟦redundant-case⟧") for line in steps):
             raise fused.Stop("test-quality", "%s owes a removal step for %s" % (record, removal), 1)
         return
-    files = (fused.script("test-quality.sh"), "files", base)
-    if found(wt, "test-quality", ".tdd/test-quality-files", *files):
+    files = (fused.script("test-quality.sh"), "files", branch.base)
+    if found(branch.wt, "test-quality", ".tdd/test-quality-files", *files):
         raise fused.Stop("test-quality", fused.shown(*files, out=".tdd/test-quality-files") + " exit 0", 1)
-    write(wt, record, "")
+    write(branch.wt, record, "")
 
 
 def owes_fix(record, ledger):
