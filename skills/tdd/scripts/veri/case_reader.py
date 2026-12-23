@@ -270,7 +270,7 @@ def defines_helper(name, text, py_file, go_file):
     return re.search(pattern, text, re.M) is not None
 
 
-def _class_defines(text, classes, case):
+def class_defines(text, classes, case):
     """True when the Python source text holds the class chain `classes` (outermost first, nested by
     definition) and its innermost class defines a method named case; False on a source that does not parse."""
     try:
@@ -297,7 +297,7 @@ def file_defines(path, case, classes=(), any_title=False):
     with open(path, encoding="utf-8", errors="replace") as handle:
         text = handle.read()
     if classes:
-        return py_file and _class_defines(text, classes, case)
+        return py_file and class_defines(text, classes, case)
     titles = live_titles(case, text) if js_file else []
     named = any(case in (title, _quotes_unescaped(title)) for title in titles)
     return bool(defined_name(case, text, py_file, go_file) or (titles if any_title else named))

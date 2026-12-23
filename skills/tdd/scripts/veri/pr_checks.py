@@ -2,6 +2,7 @@
 test-quality check, coupling.sh, refactor-candidates.sh, unwired.sh), made in one call, stopping
 at each judgement (PRD 038.8)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import glob
 import os
 import sys
 
@@ -9,6 +10,7 @@ import fused
 import fused_step
 import run_dir
 import tunables
+from case_reader import class_defines
 from ledger import has_kind
 
 NAME = "pr-checks"
@@ -176,7 +178,7 @@ def quality(wt, n, base):
         findings = said(wt, record)
         if owes_fix(findings, said(wt, LEDGER % n)):
             raise fused.Stop("test-quality", record + " owes a fix step", 1)
-        removal = owed_removal(findings)
+        removal = owed_removal(wt, base, findings)
         if removal:
             raise fused.Stop("test-quality", "%s owes a removal step for %s" % (record, removal), 1)
         return
@@ -200,10 +202,20 @@ def owes_fix(record, ledger):
     return bool(unfixed) and int(tunables.get("VERI_TEST_QUALITY_FIXES", unless_empty=True)) > len(steps)
 
 
-def owed_removal(record):
-    """The case of the first recorded redundant finding that names its kept case; None when none does."""
+def owed_removal(wt, base, record):
+    """The case of the first recorded redundant finding that names its kept case, lies in a pytest file and names a
+    case the branch base defines and no freeze record holds; None when none does."""
     rows = (line.split(" | ", 3) for line in record.splitlines())
-    return next((fields[1] for fields in rows if len(fields) == 4 and fields[0] == "redundant"), None)
+    return next((fields[1] for fields in rows if len(fields) == 4 and fields[0] == "redundant"
+                 and removable(wt, base, fields[1])), None)
+
+
+def removable(wt, base, named):
+    file, *classes, case = named.split("::")
+    at_base = fused.run_script("git", "show", "%s:%s" % (base, file), cwd=wt)[1]
+    frozen = "body: %s\t%s\t" % (file, case)
+    return class_defines(at_base, classes, case) and not any(
+        frozen in said(wt, record) for record in glob.glob(".tdd/tests-frozen-*.record", root_dir=wt))
 
 
 if __name__ == "__main__":

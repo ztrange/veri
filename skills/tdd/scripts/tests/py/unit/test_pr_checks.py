@@ -351,3 +351,28 @@ def test_6104_the_first_of_two_redundant_findings_with_a_kept_case_stops_it_for_
     assert code == 1, out + err
     assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
                                     "tests/test_a.py::test_two")
+
+
+PY_CASES = "def test_one():\n    assert True\n\n\ndef test_kept():\n    assert True\n"
+JS_CASES = 'test("one", () => {});\ntest("kept", () => {});\n'
+
+
+@pytest.mark.parametrize("name, finding, source, at_base, frozen", [
+    ("tests/test_a.py", "tests/test_a.py::test_one | same break", PY_CASES, PY_CASES, False),
+    ("tests/a.test.js", "tests/a.test.js::one | tests/a.test.js::kept | same break", JS_CASES, JS_CASES, False),
+    ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES,
+     PY_CASES.replace("test_one", "test_other"), False),
+    ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES, PY_CASES, True)],
+    ids=["no kept case", "not a pytest file", "added by the run", "frozen by the run"])
+def test_6104_a_redundant_finding_that_does_not_qualify_stops_it_for_no_removal_step(
+        checks, name, finding, source, at_base, frozen):
+    (checks.wt / "tests").mkdir()
+    (checks.wt / name).write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("redundant | %s\n" % finding)
+    if frozen:
+        (checks.wt / ".tdd" / "tests-frozen-0123456789abcdef.record").write_text(
+            "%s  %s\nformat: 2\ncase: test_one\nbody: %s\ttest_one\t%s\n" % ("0" * 64, name, name, "0" * 64))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":" + name)): (0, at_base)})
+
+    assert code == 0, out + err
