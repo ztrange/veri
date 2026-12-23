@@ -1347,3 +1347,10 @@
 | RF1 | The fragment opens with the bold lead "This step repairs a fixture." and says the script under test is correct: the defect is in the fixture, stub or helper the step names, in the fixture file it names. (First two sentences.) | Red must know the step is arrangement-only, as Green's `_develop-green-fixture-repair.md` does. |
 | RF2 | The fragment tells the leaf to write only a case that exercises that fixture and goes red because of the fixture defect, and that it must pass against the unchanged script under test once the fixture is repaired. (Third sentence.) | A fixture-repair step's Green may edit only the fixture, so a case needing a production change is unwinnable. |
 | RF3 | The fragment tells the leaf not to write a behaviour case that needs a production change: that case belongs to the original step. (Last sentence.) | The run bailed `revise-impossible` on exactly such a case. |
+
+## skills/tdd/scripts/prompts/_develop-diff-redundant.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| TQR1 | The fragment tells the leaf to delete only the test case the step names, with any helper only that case used, as one `test:` commit, and to change no production code and no other case. | Fowler's two hats; the step removes one case and nothing else. |
+| TQR2 | The fragment asks for one break of the production code that fails the deleted case, as a patch file under `.tdd/`, and one report line naming the suite, the deleted case, the kept case and that patch, and says the conductor applies the break itself to the tree before the deletion and undoes the deletion when the kept case does not fail. | A script, not the leaf, proves the deletion (PRD 060 D3). |
