@@ -113,7 +113,9 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
         if _stopping_now():
             return 2
         if total is not None and int(time.time()) - _started(pid_file, start) >= total:
-            _stop(pid_file, total)
+            if _stop_group(pid_file):
+                print(f"detach-command.sh: still running past --total {total} seconds; stopped its process group",
+                      file=sys.stderr)
             return 2
         now = time.time()
         if alive_every and now - alive_at >= alive_every:
@@ -126,19 +128,19 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
         time.sleep(float(poll))
 
 
-def _stop(pid_file, total):
-    """As a `now` stop ends a detached command: TERM its process group, then KILL after VERI_STOP_KILL_GRACE, and say
-    so naming <total>; nothing when the live pid is not the process the pid file recorded (a recycled pid)."""
+def _stop_group(pid_file):
+    """As a `now` stop ends a detached command: TERM its process group, then KILL after VERI_STOP_KILL_GRACE, and answer
+    True; False, signalling nothing, when the live pid is not the process the pid file recorded (a recycled pid)."""
     group = int(_pid(pid_file))
     if not pid_file_module.start_matches(pid_file, group):
-        return
+        return False
     try:
         os.killpg(group, signal.SIGTERM)
         time.sleep(float(tunables.get("VERI_STOP_KILL_GRACE", unless_empty=True)))
         os.killpg(group, signal.SIGKILL)
     except ProcessLookupError:
         pass
-    print(f"detach-command.sh: still running past --total {total} seconds; stopped its process group", file=sys.stderr)
+    return True
 
 
 def _refused(argv):
@@ -168,6 +170,8 @@ def main(argv):
     exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
     if mode == "wait":
         return _wait(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total)
+    if os.path.isfile(f".tdd/{name}.rerun.pid"):
+        _stop_group(f".tdd/{name}.rerun.pid")
     for stale in (exit_file, f".tdd/{name}.rerun.exit", f".tdd/{name}.rerun.pid"):
         try:
             os.unlink(stale)
