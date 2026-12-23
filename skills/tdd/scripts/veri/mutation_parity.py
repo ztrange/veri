@@ -12,6 +12,9 @@ import tunables
 
 USAGE = "usage: mutation-parity.sh <pairs-table>"
 COUNT_LINE = re.compile(r"^(\d+) passed, (\d+) failed$")
+OWED = "owed"
+UNPROVEN = "unproven"
+COVERED = "covered"
 
 
 def venv_python():
@@ -72,7 +75,7 @@ def suite_results(suite):
 
 
 def replacement_fails(fate, kept, failed):
-    return node_fails(kept) if fate == "replaced" else named(kept, failed)
+    return node_fails(kept) if fate in ("replaced", COVERED) else named(kept, failed)
 
 
 def unmutated_failures(suite, old, fate, kept):
@@ -105,14 +108,14 @@ def runner_passes(command, suite):
 def file_level(suite, patch):
     one = detect_test_command.resolved("one test file", None, os.getcwd())
     if one is None or not suite.endswith(".py"):
-        return "owed"
+        return OWED
     command = os.fsdecode(one)
     if not runner_passes(command, suite):
         print(f"already failing unmutated: {suite}", file=sys.stderr)
-        return "unproven"
+        return UNPROVEN
     with applied(patch):
         passes = runner_passes(command, suite)
-    return "owed" if passes else "proven"
+    return OWED if passes else "proven"
 
 
 def check(row):
@@ -120,7 +123,7 @@ def check(row):
     bad = unmutated_failures(suite, old, fate, kept)
     if bad:
         print(f"already failing unmutated: {', '.join(bad)}", file=sys.stderr)
-        return "unproven"
+        return UNPROVEN
     died = None
     with applied(patch):
         try:
@@ -132,13 +135,13 @@ def check(row):
     if died:
         if failed_cases(suite)[2] != 1:
             raise died
-        return "owed"
-    if named(old, failed) and (passed > 0 or total == 1):
+        return OWED
+    if named(old, failed) and (passed > 0 or total == 1 or fate == COVERED):
         if caught:
             return "proven"
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
-        return "unproven"
-    return file_level(suite, patch)
+        return UNPROVEN
+    return UNPROVEN if fate == COVERED else file_level(suite, patch)
 
 
 def main(argv):

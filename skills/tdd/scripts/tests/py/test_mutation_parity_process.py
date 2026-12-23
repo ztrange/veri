@@ -946,3 +946,45 @@ def test_5933_py_suite_whose_declared_runner_exits_nonzero_unmutated_is_unproven
 
     assert (code, out.strip().split("\t")[-1]) == (1, "unproven"), (
         "exit=%s stdout=%r stderr=%r; want exit 1 and unproven from the file-level runner" % (code, out, err))
+
+
+@pytest.mark.process("pytest started by failed_nodes() and node_fails(), for a covered row whose kept case is in another file than its suite")
+def test_6104_a_covered_row_whose_old_and_kept_pytest_cases_pass_unmutated_and_both_fail_under_the_patch_is_proven(tmp_path, monkeypatch, run_cli):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", SUMS_PYTEST)])
+    old = "tests/test_sums.py::test_adds_two_numbers"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "add-subtracts")
+
+    assert result[:2] == (0, verdict_line(tmp_path, (old, NODE), "add-subtracts", "proven")), result
+
+
+@pytest.mark.process("pytest started by failed_nodes() and node_fails(), and a real one-test-file command through sh -c, for a covered row whose kept case the mutation misses")
+@pytest.mark.parametrize("edits", [
+    pytest.param([("$1 + $2", "$1 + $2 + ($2 > 0)")], id="other_cases_of_the_file_still_pass"),
+    pytest.param([("$1 + $2", "$1 + $2 + ($2 > 0)"), ("hello", "bye")], id="every_case_of_the_file_fails"),
+])
+def test_6104_a_covered_row_whose_kept_case_still_passes_under_the_patch_though_its_old_case_fails_is_unproven(tmp_path, monkeypatch, run_cli, edits):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", SUMS_PYTEST)])
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./interp -m pytest -q -p no:cacheprovider "$1"\n')
+    mutated = CALC_SH
+    for before, after in edits:
+        mutated = mutated.replace(before, after)
+    patch_of(tmp_path, "kept-misses", mutated)
+    old = "tests/test_sums.py::test_adds_two_numbers"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "kept-misses")
+
+    assert result[:2] == (1, verdict_line(tmp_path, (old, NODE), "kept-misses", "unproven")), result
+
+
+@pytest.mark.process("pytest started by failed_nodes() and node_fails(), and a real one-test-file command through sh -c, for a covered row whose old case the mutation misses")
+def test_6104_a_covered_row_whose_old_case_still_passes_under_the_patch_is_unproven_though_the_whole_file_goes_red(tmp_path, monkeypatch, run_cli):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", SUMS_PYTEST)])
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./interp -m pytest -q -p no:cacheprovider "$1"\n')
+    patch_of(tmp_path, "old-misses", CALC_SH.replace("$1 + $2", "$1 + $2 + ($2 < 0)").replace("hello", "bye"))
+    old = "tests/test_sums.py::test_adds_two_numbers"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "old-misses")
+
+    code, out, _ = result
+    assert (code, out.splitlines(True)[-1]) == (1, verdict_line(tmp_path, (old, NODE), "old-misses", "unproven")), result

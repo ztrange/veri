@@ -1154,6 +1154,7 @@
 | TQP2 | The prompt asks for one `FINDING: <kind> \| <file>::<case> \| <why>` line per finding, `<kind>` one of `weak-assertion` (asserts less than its criterion's observable), `redundant` (asserts nothing another case of those files does not), `implementation-coupled` (imports or asserts on a name private to the code under test, or computes its expected value with that code) and `fixed-wait` (sleeps a fixed time, or waits out a window of fixed length, for a condition it could wait on directly under a timeout), or the one line `FINDING: none`; its `REPORT-FORMAT` line declares `FINDING:`. (The numbered list's step 2 and the `FINDING:` line under *Report*.) | Farley: trustworthy feedback, over the range's tests and not only the step's new case (PRD 032, TQ2). A fixed wait costs its full length on every suite run and fails under load: a 400 ms sleep per step and a 700 ms quiet window in another repository's tests went unreported (#4578). |
 | TQP3 | The prompt says a `weak-assertion` finding's why field names the production bug the case would let through, and that a case with no nameable bug is no finding. (The `weak-assertion` kind and the `FINDING:` line.) | A finding with no bug is taste. |
 | TQP4 | The prompt tells the leaf to list the findings of one kind with the most harmful first: for `weak-assertion`, the case that would let the worst production bug through. | Fixes are taken in order up to a budget, so the order decides what is left unfixed (PRD 060 D2, C2). |
+| TQP5 | The prompt asks that a `redundant` finding's why field open with the kept case that covers it, as `<file>::<case>`, a case of the listed files other than the redundant one. | The deletion is proven against a named kept case (PRD 060 D3; ADR-0030). |
 
 ## skills/tdd/scripts/prompts/_develop-diff-test-quality.md
 
@@ -1346,3 +1347,10 @@
 | RF1 | The fragment opens with the bold lead "This step repairs a fixture." and says the script under test is correct: the defect is in the fixture, stub or helper the step names, in the fixture file it names. (First two sentences.) | Red must know the step is arrangement-only, as Green's `_develop-green-fixture-repair.md` does. |
 | RF2 | The fragment tells the leaf to write only a case that exercises that fixture and goes red because of the fixture defect, and that it must pass against the unchanged script under test once the fixture is repaired. (Third sentence.) | A fixture-repair step's Green may edit only the fixture, so a case needing a production change is unwinnable. |
 | RF3 | The fragment tells the leaf not to write a behaviour case that needs a production change: that case belongs to the original step. (Last sentence.) | The run bailed `revise-impossible` on exactly such a case. |
+
+## skills/tdd/scripts/prompts/_develop-diff-redundant.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| TQR1 | The fragment tells the leaf to delete only the test case the step names, with any helper only that case used, as one `test:` commit, and to change no production code and no other case. | Fowler's two hats; the step removes one case and nothing else. |
+| TQR2 | The fragment asks for one break of the production code that fails the deleted case, as a patch file under `.tdd/`, and one report line naming the suite, the deleted case, the kept case and that patch, and says the conductor applies the break itself to the tree before the deletion and undoes the deletion when the kept case does not fail. | A script, not the leaf, proves the deletion (PRD 060 D3). |

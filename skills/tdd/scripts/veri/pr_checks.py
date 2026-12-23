@@ -2,13 +2,16 @@
 test-quality check, coupling.sh, refactor-candidates.sh, unwired.sh), made in one call, stopping
 at each judgement (PRD 038.8)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import glob
 import os
 import sys
 
+import frozen_record
 import fused
 import fused_step
 import run_dir
 import tunables
+from case_reader import class_defines, is_test_file, strip_param_suffix
 from ledger import has_kind
 
 NAME = "pr-checks"
@@ -173,8 +176,12 @@ def quality(wt, n, base):
     with exit 1 before the develop-test-quality launch, which is the conductor's."""
     record = ".tdd/issue-%s-test-quality" % n
     if os.path.exists(path(wt, record)):
-        if owes_fix(said(wt, record), said(wt, LEDGER % n)):
+        findings = said(wt, record)
+        if owes_fix(findings, said(wt, LEDGER % n)):
             raise fused.Stop("test-quality", record + " owes a fix step", 1)
+        removal = owed_removal(wt, base, findings)
+        if removal and not any(has_kind(line, "⟦redundant-case⟧") for line in said(wt, LEDGER % n).splitlines()):
+            raise fused.Stop("test-quality", "%s owes a removal step for %s" % (record, removal), 1)
         return
     files = (fused.script("test-quality.sh"), "files", base)
     code = fused.call(*files, cwd=wt, out=".tdd/test-quality-files")[0]
@@ -194,6 +201,25 @@ def owes_fix(record, ledger):
                if len(fields) == 3 and fields[0] in ("weak-assertion", "implementation-coupled")
                and not any(fields[1] in step for step in steps)]
     return bool(unfixed) and int(tunables.get("VERI_TEST_QUALITY_FIXES", unless_empty=True)) > len(steps)
+
+
+def owed_removal(wt, base, record):
+    """The case of the first recorded redundant finding that names its kept case, lies in a pytest file and names a
+    case the branch base defines and no freeze record holds; None when none does."""
+    rows = (line.split(" | ", 3) for line in record.splitlines())
+    return next((fields[1] for fields in rows if len(fields) == 4 and fields[0] == "redundant"
+                 and removable(wt, base, fields[1])), None)
+
+
+def removable(wt, base, named):
+    file, *classes, case = named.split("::")
+    case = strip_param_suffix(case)
+    at_base = fused.run_script("git", "show", "%s:%s" % (base, file), cwd=wt)[1]
+    frozen = (frozen_record.body_record(line)
+              for record in glob.glob(".tdd/tests-frozen-*.record", root_dir=wt)
+              for line in said(wt, record).splitlines())
+    return is_test_file(os.path.basename(file)) and class_defines(at_base, classes, case) and not any(
+        parsed and parsed[:2] == [file, case] for parsed in frozen)
 
 
 if __name__ == "__main__":

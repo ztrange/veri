@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
+from dataclasses import dataclass
 
 import add_ledger_step
 import fused
@@ -17,15 +18,25 @@ from ledger import STEP_RE, added_file, handed_out, has_kind, read_ledger
 NAME = "diff-step"
 USAGE = "usage: diff-step.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
+REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
-         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "prose-owed.sh", "timed-test-run.sh",
-         "run-verdict.sh", "step-tick.sh")
+         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", "prose-owed.sh",
+         "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
+
+
+@dataclass(frozen=True)
+class StepRun:
+    n: str
+    wt: str
+    step: str
+    values: dict
 
 
 def main(argv):
@@ -51,17 +62,27 @@ def run(n):
                       err=".tdd/suite-reported.err")
         at = verify(n, wt, settled, step, values)
     if at == "verdict-diff":
-        code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=step)
-        if code != 0:
-            raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
+        await_verdict(StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = possible_bug(wt, values["leaf"])
         if found:
             route_possible_bug(n, wt, found)
         else:
-            flip(n, wt, step, values)
+            flip(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
+
+
+def await_verdict(step_run):
+    """The verdict-diff wait: a removal step's REJECT (exit 1) drops the leaf's commits and goes on; any other
+    non-zero exit is a stop."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+    removal = has_kind(step, "⟦redundant-case⟧")
+    code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if removal else step)
+    if removal and code == 1:
+        drop_leaf_commits(wt, values)
+    elif code != 0:
+        raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
 
 
 def resume(n, wt, settled, step):
@@ -79,7 +100,7 @@ def resume(n, wt, settled, step):
 
 def committed_since(n, wt, base):
     """The paths a commit since <base> changed, the ledger aside."""
-    changed = fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % base, cwd=wt).splitlines()
+    changed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % base, cwd=wt).splitlines()
     return [path for path in changed if path != LEDGER % n]
 
 
@@ -112,13 +133,14 @@ def unrepaired(n, wt, found):
         record.write("possible-bug | %s | %s; not fixed: past VERI_QUALITY_REPAIRS\n" % (case, why))
 
 
-def flip(n, wt, step, values):
+def flip(step_run):
     """The flip of a ⟦test-quality⟧ step (DST3): the last `FLIP: <test file> '<old>→<new>'` line of the report of the
     leaf that made the step's last commit, probed with the `veri: one test file:` command on that file, else the
     all-tier one. The probe's 0 goes on; its 1, or no readable FLIP: line, is a verify-diff REJECT; its 2, or a
     detect-test-command.sh 2, no answer. The FLIP: line is read here, never handed to a verifier (DST12)."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     leaf = values["leaf"]
-    said = fused.report("flip", wt, ".tdd/%s.out" % leaf, "FLIP")["FLIP"]
+    said = fused.report("flip", wt, REPORT % leaf, "FLIP")["FLIP"]
     parsed = parse_flip(said or "")
     if parsed is None:
         reject(n, wt, step, values, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
@@ -195,10 +217,14 @@ def verify(n, wt, settled, step, values):
     leaf = values["leaf"]
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
+    step_run = StepRun(n, wt, step, values)
+    if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(step_run) and prove_removal(step_run)):
+        drop_leaf_commits(wt, values)
+        return None
+    if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
-        committed = fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"], cwd=wt)
+        committed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
         if committed.strip():
             raise fused.Stop("develop", "POSSIBLE-BUG: reported over commits since the step base: %s"
                              % " ".join(committed.split()), 2)
@@ -213,15 +239,49 @@ def verify(n, wt, settled, step, values):
     return "verdict-diff"
 
 
-def owed_regrade(n, wt, step, values):
+def drop_leaf_commits(wt, values):
+    fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
+
+
+def only_case_file(step_run):
+    """True when no commit since the step base changes any file but that of the case <step> names first."""
+    suite = re.search(r"([^\s`]+?)::", step_run.step)[1]
+    changed = committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
+    return all(path == suite for path in changed)
+
+
+def prove_removal(step_run):
+    """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
+    holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again; False with no call
+    when that line is unreadable, its two cases are not the two <step> names first, or its suite is not the deleted
+    case's file."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+    said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED")["REMOVED"]
+    row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
+    named = re.findall(r"[^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?", step)[:2]
+    if not row or [row[2].strip(), row[3].strip()] != named or row[1].strip() != named[0].partition("::")[0]:
+        return False
+    suite, deleted, kept, patch = [field.strip() for field in row.groups()]
+    table = ".tdd/issue-%s-redundant-pairs" % n
+    with open(os.path.join(wt, table), "w") as f:
+        f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
+    fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
+    if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] != 0:
+        return False
+    fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", suite, cwd=wt)
+    return True
+
+
+def owed_regrade(step_run):
     """True when `prose-owed.sh .` exits 1 listing only units whose files the step's diff changed, and the fast tier
     fails on nothing else: one ⟦skill-edit⟧ step per unit is added after <step>, committed as a plan: commit, in place
     of a verdict-diff."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     code, listing, _ = fused.call(fused.script("prose-owed.sh"), ".", cwd=wt)
     units = [line.strip() for line in listing.splitlines() if line.strip()]
     if code != 1 or not units:
         return False
-    changed = set(fused.checked("develop", "git", "diff", "--name-only", "%s..HEAD" % values["step_base"],
+    changed = set(fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"],
                                 cwd=wt).split())
     if any(unit.partition("#")[0] not in changed for unit in units) or not fast_tier_clean(n, wt):
         return False
@@ -251,7 +311,7 @@ def fast_tier_clean(n, wt):
 def possible_bug(wt, leaf):
     """The last `POSSIBLE-BUG:` line of <leaf>'s report, or None: a strengthened case the leaf found red, reverted and
     left uncommitted (SG2), so no verdict-diff judges the step."""
-    return fused.report("develop", wt, ".tdd/%s.out" % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
+    return fused.report("develop", wt, REPORT % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
 
 
 def launch_verdict(where, n, wt, settled, step, values):

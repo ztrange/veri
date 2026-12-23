@@ -319,12 +319,13 @@ def test_4392_draft_pr_sub_step_1_names_pr_checks_and_every_script_of_its_ordere
     sub_step = draft[draft.index("\n1. Run `$S/pr-prepare.sh"):draft.index("\n2. **Mark the PR ready")]
 
     assert "$S/pr-checks.sh <n>" in sub_step
-    assert [name for name in pr_checks.CALLS if "$S/" + name not in sub_step] == []
+    calls = ["detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "test-quality.sh",
+             "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh"]
+    assert list(pr_checks.CALLS) == calls
+    assert [name for name in calls if "$S/" + name not in sub_step] == []
     code, out, err, fake = checks()
-    made = [name for name in fake.names() if name != "git"]
-    assert set(pr_checks.CALLS) - set(made) == {"stop-requested.sh"} and set(made) <= set(pr_checks.CALLS)
-    firsts = [made.index(name) for name in pr_checks.CALLS if name in made]
-    assert firsts == sorted(firsts)
+    made = list(dict.fromkeys(name for name in fake.names() if name != "git"))
+    assert made == [name for name in calls if name != "stop-requested.sh"]
 
 
 def test_4709_a_step_only_quoting_test_quality_in_its_prose_is_no_existing_test_quality_step(checks):
@@ -334,3 +335,78 @@ def test_4709_a_step_only_quoting_test_quality_in_its_prose_is_no_existing_test_
 
     assert code == 1, out + err
     assert out.splitlines()[-1] == "stopped at test-quality .tdd/issue-12-test-quality owes a fix step"
+
+
+def test_6104_the_first_of_two_redundant_findings_with_a_kept_case_stops_it_for_one_removal_step_with_the_budget_0(
+        checks, monkeypatch):
+    monkeypatch.setenv("VERI_TEST_QUALITY_FIXES", "0")
+    source = "".join("def %s():\n    assert True\n\n\n" % case for case in ("test_two", "test_one", "test_kept"))
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
+        "redundant | tests/test_a.py::%s | tests/test_a.py::test_kept | same break\n" % case
+        for case in ("test_added", "test_two", "test_one")))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+                                    "tests/test_a.py::test_two")
+
+
+def test_6104_a_redundant_finding_on_a_parametrized_case_id_stops_it_for_a_removal_step(checks):
+    source = ('import pytest\n\n\n@pytest.mark.parametrize("n", [1, 2])\ndef test_two(n):\n    assert n\n\n\n'
+              "def test_kept():\n    assert True\n")
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text(
+        "redundant | tests/test_a.py::test_two[1] | tests/test_a.py::test_kept | same break\n")
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+                                    "tests/test_a.py::test_two[1]")
+
+
+PY_CASES = "def test_one():\n    assert True\n\n\ndef test_kept():\n    assert True\n"
+JS_CASES = 'test("one", () => {});\ntest("kept", () => {});\n'
+
+
+@pytest.mark.parametrize("name, finding, source, at_base, frozen", [
+    ("tests/test_a.py", "tests/test_a.py::test_one | same break", PY_CASES, PY_CASES, False),
+    ("tests/a.test.js", "tests/a.test.js::one | tests/a.test.js::kept | same break", JS_CASES, JS_CASES, False),
+    ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES,
+     PY_CASES.replace("test_one", "test_other"), False),
+    ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES, PY_CASES, True),
+    ("tests/helpers.py", "tests/helpers.py::test_one | tests/helpers.py::test_kept | same break", PY_CASES, PY_CASES,
+     False)],
+    ids=["no kept case", "not a pytest file", "added by the run", "frozen by the run", "not named as a pytest file"])
+def test_6104_a_redundant_finding_that_does_not_qualify_stops_it_for_no_removal_step(
+        checks, name, finding, source, at_base, frozen):
+    (checks.wt / "tests").mkdir()
+    (checks.wt / name).write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("redundant | %s\n" % finding)
+    if frozen:
+        (checks.wt / ".tdd" / "tests-frozen-0123456789abcdef.record").write_text(
+            "%s  %s\nformat: 2\ncase: test_one\nbody: %s\ttest_one\t%s\n" % ("0" * 64, name, name, "0" * 64))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":" + name)): (0, at_base)})
+
+    assert code == 0, out + err
+
+
+@pytest.mark.parametrize("box", [" ", "x"], ids=["open", "ticked"])
+def test_6104_a_ledger_already_holding_a_removal_step_stops_it_for_no_other_one(checks, box):
+    source = "def test_two():\n    assert True\n\n\ndef test_kept():\n    assert True\n"
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text(
+        "redundant | tests/test_a.py::test_two | tests/test_a.py::test_kept | same break\n")
+    removal = ("- [%s] delete the redundant case tests/test_a.py::test_one, covered by tests/test_a.py::test_kept: "
+               "same break ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧\n" % box)
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)},
+                                  ledger=LEDGER + removal)
+
+    assert code == 0, out + err
