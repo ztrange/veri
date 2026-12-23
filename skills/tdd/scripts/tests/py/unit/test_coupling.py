@@ -189,3 +189,14 @@ def test_two_typescript_files_importing_values_from_each_other_by_parent_relativ
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: src/beta/access.ts src/order-book/store.ts\n", "")
+
+
+def test_two_typescript_files_importing_values_from_each_other_by_alias_path_are_a_pair_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/alpha/lambda.ts": "import { save } from '@/beta/store';\nexport const load = 1;\n",
+            "src/beta/store.ts": "import { load } from '@/alpha/lambda';\nexport const save = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: src/alpha/lambda.ts src/beta/store.ts\n", "")
