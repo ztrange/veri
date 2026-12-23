@@ -533,12 +533,10 @@ def conduct(text, issue, env, claim=None, title=""):
     binary = tunables.claude_bin()
     run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
     collectors = Collectors([], [], [], [])
-    result = None
     terminated = []
     previous = install_handlers(collectors, terminated)
     try:
         code = launch_and_relay(text, issue, env, claim, binary, collectors, title)
-        result = collectors.results[-1] if collectors.results else None
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
@@ -546,6 +544,10 @@ def conduct(text, issue, env, claim=None, title=""):
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)
+    return exit_status(issue, code, collectors, terminated)
+
+
+def exit_status(issue, code, collectors, terminated):
     if terminated:
         return 128 + signal.SIGTERM
     if not past_preflight(issue):
@@ -556,7 +558,7 @@ def conduct(text, issue, env, claim=None, title=""):
     if code < 0:
         return 128 - code
     if code == 0:
-        failed = handle_verdict(issue, result)
+        failed = handle_verdict(issue, collectors.results[-1] if collectors.results else None)
         if failed is not None:
             return failed
     return 141 if code == 0 and collectors.unread else code
