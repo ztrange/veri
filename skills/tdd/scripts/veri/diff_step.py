@@ -8,7 +8,6 @@ import sys
 from dataclasses import dataclass
 
 import add_ledger_step
-import case_reader
 import fused
 import fused_step
 import run_dir
@@ -304,18 +303,32 @@ def prove_removal(step_run):
 
 
 def cut_cases_from(wt, suite, cases):
-    """Rewrites <suite> without the top-level functions <cases> names, each with its decorators and the blank lines
-    above it."""
+    """Rewrites <suite> without the functions and methods <cases> names, and any class left with no body, each with
+    its decorators and the blank lines above it."""
     path = os.path.join(wt, suite)
     with open(path) as f:
         text = f.read()
-    lines, spans, cut = text.splitlines(keepends=True), case_reader._def_ends(text), set()
-    for node in ast.parse(text).body:
-        if isinstance(node, ast.FunctionDef) and suite + NODE_SEPARATOR + node.name in cases:
-            first, end = spans[node.lineno]
-            cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), end))
+    lines, cut = text.splitlines(keepends=True), set()
+    for node in named_nodes(ast.parse(text).body, suite, cases):
+        first = min(d.lineno for d in [node, *node.decorator_list])
+        cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), node.end_lineno))
     with open(path, "w") as f:
         f.write("".join(line for index, line in enumerate(lines) if index not in cut))
+
+
+def named_nodes(body, prefix, cases):
+    """The nodes of <body> that <cases> names under <prefix>; a class whose whole body is named stands for it."""
+    found = []
+    for node in body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        name = prefix + NODE_SEPARATOR + node.name
+        if isinstance(node, ast.ClassDef):
+            inside = named_nodes(node.body, name, cases)
+            found += [node] if len(inside) == len(node.body) else inside
+        elif name in cases:
+            found.append(node)
+    return found
 
 
 def owed_regrade(step_run):
