@@ -81,3 +81,4 @@ applied | 8e815cefda1c4a3d8e656cea2709d3eef24273df | Data Clumps: Introduce Para
 taken | Magic Literal: Replace Magic Literal — name the `"%s..HEAD"` range format written in `committed_since`, `verify` and `owed_regrade` of `skills/tdd/scripts/veri/diff_step.py`
 applied | 44865f32b06da63d70b189695d36b03cb4655ac4 | Magic Literal: Replace Magic Literal — name the `"%s..HEAD"` range format written in `committed_since`, `verify` and `owed_regrade` of `skills/tdd/scripts/veri/diff_step.py`	chore: record the structural pass's taken candidate (#6104)
 taken | Long Parameter List: Introduce Parameter Object — group the `n, wt, settled, step, values` arguments of `verify` and `launch_verdict` in `skills/tdd/scripts/veri/diff_step.py`
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — group the `n, wt, settled, step, values` arguments of `verify` and `launch_verdict` in `skills/tdd/scripts/veri/diff_step.py`
