@@ -317,6 +317,20 @@ def test_6132_in_a_cloud_session_with_a_token_in_the_file_veri_oauth_token_file_
         2, "", True, False)
 
 
+def test_6132_in_a_cloud_session_with_veri_oauth_token_file_naming_a_missing_file_the_sign_in_refusal_names_veri_oauth_token_and_claude_setup_token(
+        capsys, monkeypatch, tmp_path, leaf_launchable, fake_processes):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN_FILE", str(tmp_path / "oauth-token-6132"))
+    for name in ("VERI_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    fake_processes.answers({"stub-claude --version": (0, "", ""),
+                            "stub-claude auth status": (0, '{"loggedIn": false}\n', "")}, exact=True)
+    code = leaf_launchable.main([])
+    captured = capsys.readouterr()
+    assert (code, captured.out, "VERI_OAUTH_TOKEN" in captured.err, "claude setup-token" in captured.err) == (
+        2, "", True, True)
+
+
 def test_main_returns_2_naming_the_sign_in_check_when_auth_status_does_not_answer_within_its_limit(
         capsys, leaf_launchable, fake_processes):
     from process_fakes import HANGS
