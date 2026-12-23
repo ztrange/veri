@@ -3781,3 +3781,15 @@ def test_sha_state_answers_cancelled_with_their_names_on_a_completed_head_whose_
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
     assert wait_ci.sha_state("o/r", SHA) == ("cancelled", "e2e,build", False)
+
+
+def test_sha_state_answers_red_naming_every_non_passing_check_when_a_cancelled_check_sits_beside_a_failed_one_issue_6121(
+        monkeypatch, wait_ci, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    runs = [{"name": name, "status": "completed", "conclusion": conclusion}
+            for name, conclusion in (("unit", "success"), ("e2e", "cancelled"), ("build", "failure"))]
+    bodies = {PAGE_1: json.dumps({"check_runs": runs}), PAGE_2: json.dumps({"check_runs": []}),
+              STATUS: json.dumps({"statuses": []})}
+    fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
+
+    assert wait_ci.sha_state("o/r", SHA) == ("red", "e2e,build", False)
