@@ -590,3 +590,15 @@ def test_a_bare_pass_line_leaves_the_pytest_failed_line_after_it_to_be_rerun_alo
                           "FAILED tests/test_x.py::test_b - boom\n")
 
     assert (targets(fake), code) == (["tests/test_x.py::test_a", "tests/test_x.py::test_b"], 0)
+
+
+def test_a_red_output_mentioning_a_test_file_only_on_a_vitest_log_header_and_naming_no_failed_test_runs_nothing_exits_1_and_writes_no_suite_flake_event_6117(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          "stdout | src/a.test.ts > S > c\n"
+                          "  1 failed\n")
+
+    assert (targets(fake), code, list(tmp_path.rglob("*events*")) != []) == ([], 1, False)

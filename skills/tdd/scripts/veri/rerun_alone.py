@@ -14,12 +14,11 @@ USAGE = "usage: rerun-alone.sh <alone-cmd> <red-output-file>"
 def named_targets(text):
     """The test targets a red run's output names, in order, each once: its `FAILED `/`ERROR ` pytest node ids, its
     `FAIL ` lines' `*.test.<ext>` and `*.spec.<ext>` files and its numbered Playwright failures' files, else its
-    `*.test.<ext>` names, else its bare `test_*.py` lines. Its `✓` and `PASS ` lines name none."""
+    bare `test_*.py` lines. Its `✓` and `PASS ` lines name none."""
     text = re.sub(r"^\s*(?:✓|PASS ).*", "", text, flags=re.M)
     targets = (re.findall(r"^(?:FAILED|ERROR) (\S+?\.py::.+?)(?: - .*)?$", text, re.M)
                + re.findall(r"^\s*FAIL\s+([\w./-]+\.(?:test|spec)\.\w+)", text, re.M)
                +re.findall(r"^\s*\d+\) (?:\[[^\]]+\] › )?([\w./-]+):\d+:\d+", text, re.M)
-               or re.findall(r"[\w./-]+\.test\.\w+", text)
                or re.findall(r"^[\w./-]*test_\w+\.py$", text, re.M))
     targets = [t.partition("::")[0] if re.search(r"\s", t) else t for t in targets]
     return list(dict.fromkeys(targets))
