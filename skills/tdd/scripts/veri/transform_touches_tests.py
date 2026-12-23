@@ -1,11 +1,14 @@
 """transform-touches-tests.sh's range check, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
 import re
 import subprocess
 import sys
 
 import entry
+import git
 from case_reader import is_test_path
+from refactor_touched import named_files
 
 USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>]"
 REFACTOR_OWED = re.compile(rb"\.tdd/issue-[0-9]+-refactor-owed\.md")
@@ -22,6 +25,22 @@ def changed_paths(base):
 def sorted_names(lines):
     matched = b"".join(line + b"\n" for line in lines)
     return subprocess.run(["sort", "-u"], input=matched, stdout=subprocess.PIPE).stdout.rstrip(b"\n").decode()
+
+
+def split_files(argv, base, paths):
+    """The paths new since `base` that a Large Module candidate may add beside a file it names."""
+    if "--candidate" not in argv:
+        return set()
+    candidate = argv[argv.index("--candidate") + 1]
+    if "Large Module" not in candidate:
+        return set()
+
+    def place(path):
+        return os.path.dirname(path), os.path.splitext(path)[1]
+
+    at_base = set(git.out("ls-tree", "-r", "--full-tree", "--name-only", "-z", base).split("\0"))
+    places = {place(p.encode()) for p in named_files(candidate) if p in at_base}
+    return {p for p in paths if p.decode(errors="surrogateescape") not in at_base and place(p) in places}
 
 
 def check_touched(argv, paths):
@@ -57,6 +76,7 @@ def main(argv):
         return 1
     bound = set(argv[1].encode().split(b",")) if len(argv) > 1 and argv[1] and argv[1] != "--touched" else None
     if bound is not None:
+        bound |= split_files(argv, base, paths)
         outside = sorted_names(line for line in paths
                                if line and line not in bound and not REFACTOR_OWED.fullmatch(line))
         if outside:

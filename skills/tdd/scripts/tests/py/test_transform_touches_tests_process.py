@@ -285,3 +285,14 @@ def test_a_range_changing_only_the_pytest_leg_in_veris_own_tree_exits_0_4262(tmp
     commit_all(repo, "refactor: touch the leg", **{leg.replace("/", "__"): "two\n"})
 
     assert run_cli(transform_touches_tests, [base], cwd=repo) == (0, "", "")
+
+
+@pytest.mark.process("git rev-parse and git log over a scratch repository whose range splits a bound file into a new one")
+def test_6099_a_large_module_candidate_may_add_a_file_beside_the_one_it_names(
+        tmp_path, transform_touches_tests, run_cli):
+    repo = new_repo(tmp_path / "split")
+    base = commit_all(repo, "feat: seed", **{"src__a.sh": "a\nb\n"})
+    commit_all(repo, "refactor: split a", **{"src__a.sh": "a\n", "src__a-helpers.sh": "b\n"})
+
+    candidate = "Large Module: Extract Class from src/a.sh"
+    assert run_cli(transform_touches_tests, [base, "src/a.sh", "--candidate", candidate], cwd=repo) == (0, "", "")
