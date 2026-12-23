@@ -56,3 +56,4 @@
 - Sibling Asymmetry: Extract Function — the `redundant-case` branch of `fragments` in `skills/tdd/scripts/veri/build_develop_prompt.py` has no phase check, unlike the other marker branches. It writes the `TEST_QUALITY` slot, which only `develop-diff.md` and `develop-revise-diff.md` carry. Apply it only if a shared marker-selection helper can keep behaviour unchanged.
 - Long Function: Extract Function — move the marker-to-fragment selection out of `fragments` in `skills/tdd/scripts/veri/build_develop_prompt.py`
 - Long Function: Extract Function — split the value-building stages out of `render` in `skills/tdd/scripts/veri/build_develop_prompt.py`
+taken | Magic Literal: Replace Magic Literal — name the `".tdd/%s.out"` leaf-report path, written out in `flip`, `prove_removal` and `possible_bug` in `skills/tdd/scripts/veri/diff_step.py`
