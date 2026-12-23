@@ -252,6 +252,8 @@ def after_push():
                 github.gh_issue_add_label(issue, "veri-owed")
                 open(marker, "w").close()
     except git.GitFailed as failed:
+        named = issue or "<n>"
         print("push-branch.sh: %s not pushed: %s"
-              % (_target(issue or "<n>"), " ".join((failed.stderr or str(failed)).split())),
+              % (" and ".join(dict.fromkeys((_target(named), _branch(named)))),
+                 " ".join((failed.stderr or str(failed)).split())),
               file=sys.stderr)
