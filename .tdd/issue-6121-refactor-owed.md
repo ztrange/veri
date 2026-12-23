@@ -69,3 +69,4 @@ not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scri
 taken | Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
 taken | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; move the reading of check runs and statuses into its own function
+applied | 1e747f812630203ee37c9b60b2a988d09edc56e4 | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; move the reading of check runs and statuses into its own function	chore: record the structural pass's taken candidate (#6121)
