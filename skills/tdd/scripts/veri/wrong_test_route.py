@@ -41,6 +41,7 @@ USAGE = ("usage: wrong-test-route.sh --spec <spec-file> <green-report> <red-test
          " a WRONG_TEST naming no case gets one extra repair after the free reroute, then repair-exhausted and exit 1)")
 
 GreenStep = collections.namedtuple("GreenStep", "report own_id step")
+REVISE = "revise"
 
 
 def _defining_files(case):
@@ -233,7 +234,7 @@ def _test_text(report, step):
 
 def _supersede(report, own_id, older, recorded):
     if any(c not in older and _exists(c) for c in named_cases(report)):
-        entry.write(sys.stdout, "revise")
+        entry.write(sys.stdout, REVISE)
         return 3
     own = _case_name(own_id)
     if own in recorded:
@@ -268,7 +269,7 @@ def _routes_to_repair(green, rerouted):
 def _answer_repair(report, own_id, step, repair):
     superseded = _superseded(GreenStep(report, None, step))
     if superseded != _superseded(GreenStep(report, own_id, step)):
-        entry.write(sys.stdout, "revise")
+        entry.write(sys.stdout, REVISE)
         return 3
     entry.write(sys.stdout, " ".join(shlex.quote(c) for c in
         ["repair", repair] + [c for c in superseded if c != repair and c not in _recorded_cases(step)]))
@@ -354,7 +355,7 @@ def _answer_without_case(report, own_id, step, rerouted):
     code = _answer_prep(report, own_id, step) if rerouted else None
     if code is not None:
         return code
-    entry.write(sys.stdout, "revise")
+    entry.write(sys.stdout, REVISE)
     return 3
 
 
