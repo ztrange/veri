@@ -33,3 +33,4 @@
 - test-only | Duplicated Code: Extract Function — the new no-body case in `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py` repeats the setup of the other #6103 cases (fake `git ls-files`, fake `gh_issue_list`, `gh_issue_create` and `gh_issue_add_label`, write `owed.md`, run the CLI); move that setup into one helper or fixture
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py` is 650 lines, over the 400 limit; move the held-row (#6103) cases into their own test file
 taken | Leaky Scope: Move Statements into Function — `LABELS` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `replace_or_create`
+applied | 4cc5ef9d9b883a58dc0adbb2aa11ee492fea2333 | Leaky Scope: Move Statements into Function — `LABELS` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `replace_or_create`	chore: record the structural pass's taken candidate (#6103)
