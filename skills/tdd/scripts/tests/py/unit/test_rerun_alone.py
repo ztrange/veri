@@ -602,3 +602,17 @@ def test_a_red_output_mentioning_a_test_file_only_on_a_vitest_log_header_and_nam
                           "  1 failed\n")
 
     assert (targets(fake), code, list(tmp_path.rglob("*events*")) != []) == ([], 1, False)
+
+
+def test_a_labelled_vitest_fail_line_and_a_playwright_failure_are_each_rerun_alone_exiting_1_while_the_vitest_file_stays_red_6117(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes, red_when=lambda t: t == "src/a.test.ts")
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          " FAIL  |unit| src/a.test.ts > S > c\n"
+                          "  1) [chromium] › e2e/settings.spec.ts:10:5 › two tabs\n"
+                          "  2 failed\n")
+
+    assert (sorted(targets(fake)), code, list(tmp_path.rglob("*events*")) != []) == (
+        ["e2e/settings.spec.ts", "src/a.test.ts"], 1, False)
