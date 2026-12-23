@@ -10,6 +10,7 @@ import github_outage
 import pinned_scripts
 import preflight_support
 import run_dir
+import run_leaf
 import run_pins
 import run_records
 import stack_branch
@@ -198,7 +199,9 @@ def run(argv, wt):
             return ready
         wt, fast, body_file = ready
     got = {}
-    code = event.stage("baseline", lambda: stopping(baseline_suite, n, wt, saved, fast, body_file, detect, env, got),
+    leaf_env = run_leaf.leaf_environment(env)
+    code = event.stage("baseline",
+                       lambda: stopping(baseline_suite, n, wt, saved, fast, body_file, detect, leaf_env, got),
                        event.RunPlace(wt, event.context(env)))
     if code != 0:
         return code
