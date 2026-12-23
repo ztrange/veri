@@ -162,9 +162,9 @@ def since_rerun(sha, check_runs):
     answer). A check run is the re-run's when its `details_url` holds
     `/actions/runs/<run>/`, <run> the event's; any other run's checks, of another workflow or app, are kept, so their
     red is still read. A completed run of the re-run whose completion time cannot be read counts as before.
-    With no such event: (<check_runs>, False)."""
+    With no such event, or when gh refused that re-run: (<check_runs>, False)."""
     reruns = [e for e in event_log.events(RUN, "ci-rerun") if e.get("head") == sha]
-    if not reruns:
+    if not reruns or ci_marks.exists(RUN, "refused", sha):
         return check_runs, False
     at, marker = int(reruns[-1]["ts"]), "/actions/runs/%s/" % reruns[-1].get("run")
 
@@ -341,6 +341,8 @@ def rerun_cancelled(head, checks, budget):
         return False
     run_id = runs.pop()
     rerun, _ = ci_flake.rerun_failed(n, head, run_id, [c.get("name", "") for c in checks])
+    if rerun.returncode != 0:
+        ci_marks.record(RUN, "refused", head, 1)
     return rerun.returncode == 0
 
 
