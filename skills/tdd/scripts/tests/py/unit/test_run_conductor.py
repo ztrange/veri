@@ -368,8 +368,8 @@ def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(tmp_path
 def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
     """A main working tree with a run worktree for #5409, the issue read answering the title with `title_answer`
     (an exception is raised), and the claude launch running only its in-process child setup."""
+    import conductor_launch
     import github
-    import run_conductor
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd" / "wt" / "5409").mkdir(parents=True)
     (tmp_path / "SKILL.md").write_text("skill\n")
@@ -388,10 +388,10 @@ def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
         return 0, "", ""
 
     monkeypatch.setattr(github, "gh_issue_view", view)
-    monkeypatch.setattr(run_conductor.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
+    monkeypatch.setattr(conductor_launch.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
     fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
-    monkeypatch.setattr(run_conductor.tunables, "claude_bin", lambda: "fake-claude")
-    return run_conductor
+    monkeypatch.setattr(conductor_launch.tunables, "claude_bin", lambda: "fake-claude")
+    return conductor_launch
 
 
 def conductor_start_titles(tmp_path):
