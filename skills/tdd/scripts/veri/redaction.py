@@ -72,8 +72,8 @@ def _joined(text):
     return "".join(pieces), starts
 
 
-def _in_text(starts, index):
-    """Where character <index> of the unbroken text sits in the text."""
+def _piece_index(starts, index):
+    """Which piece of the joined text holds character <index>."""
     low, high = 0, len(starts) - 1
     while low < high:
         middle = (low + high + 1) // 2
@@ -81,18 +81,18 @@ def _in_text(starts, index):
             low = middle
         else:
             high = middle - 1
+    return low
+
+
+def _in_text(starts, index):
+    """Where character <index> of the unbroken text sits in the text."""
+    low = _piece_index(starts, index)
     return starts[low][1] + index - starts[low][0]
 
 
 def _piece_end(starts, index, length):
     """Where the piece of the joined text holding character <index> ends: the next piece's start, else <length>."""
-    low, high = 0, len(starts) - 1
-    while low < high:
-        middle = (low + high + 1) // 2
-        if starts[middle][0] <= index:
-            low = middle
-        else:
-            high = middle - 1
+    low = _piece_index(starts, index)
     return starts[low + 1][0] if low + 1 < len(starts) else length
 
 
