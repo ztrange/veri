@@ -333,17 +333,20 @@ def whole_number_tunables(*names):
 
 def rerun_cancelled(head, checks, budget):
     """Re-runs the failed or cancelled jobs of the one Actions run <checks> belong to, when the run's issue is known
-    and it has a re-run of <head> left; True when gh accepted the re-run. An attempt writes the `ci-rerun` event."""
+    and it has a re-run of <head> left; True when gh accepted the re-run and its `ci-rerun` event was written.
+    An attempt writes that event."""
     found = [re.search(r"/actions/runs/([0-9]+)/", c.get("details_url") or "") for c in checks]
     runs = {match and match.group(1) for match in found}
     n = tunables.read("VERI_ISSUE") or tunables.read("VERI_STATE_LABEL_ISSUE")
     if len(runs) != 1 or None in runs or not n or ci_flake.no_rerun_left(n, head, budget):
         return False
     run_id = runs.pop()
-    rerun, _ = ci_flake.rerun_failed(n, head, run_id, [c.get("name", "") for c in checks])
+    rerun, written = ci_flake.rerun_failed(n, head, run_id, [c.get("name", "") for c in checks])
     if rerun.returncode != 0:
         ci_marks.record(RUN, "refused", head, 1)
-    return rerun.returncode == 0
+    if written:
+        warn("a re-run of run %s was attempted but its ci-rerun event was not written" % run_id)
+    return rerun.returncode == 0 and not written
 
 
 def read_observation(repo, pr, want, on_limit):
