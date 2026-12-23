@@ -31,7 +31,7 @@ def module_of(row):
 
 
 def unheld(run_rows):
-    """`run_rows` less each row whose smell and tracked file a row of an open refactor-owed issue already names."""
+    """`run_rows` less each row whose every smell and tracked file rows of open refactor-owed issues already name."""
     smells = [smell for smell, _ in tidy_first.catalogue()]
     tracked = set()
     if any(smell in row for row in run_rows for smell in smells):
@@ -47,7 +47,7 @@ def unheld(run_rows):
     listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
                                              "--limit", "1000", "--json", "body"))
     held = set().union(*(claims(line) for other in listed for line in other["body"].split("\n")))
-    return [row for row, claimed in zip(run_rows, mine, strict=True) if not claimed & held]
+    return [row for row, claimed in zip(run_rows, mine, strict=True) if not claimed or not claimed <= held]
 
 
 def grouped(run_rows):
