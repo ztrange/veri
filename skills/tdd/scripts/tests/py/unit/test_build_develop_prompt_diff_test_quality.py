@@ -36,3 +36,13 @@ def test_the_diff_prompt_carries_the_fragment_for_a_test_quality_step_only(bdp, 
     )]
 
     assert carried == [True, False, True, False]
+
+
+def test_the_diff_prompt_carries_the_redundant_fragment_for_a_redundant_case_step_only(bdp, tmp_path):
+    fragment = (SCRIPTS / "prompts" / "_develop-diff-redundant.md").read_bytes().rstrip(b"\n")
+    redundant = "delete tests/test_a.py::test_b, kept tests/test_a.py::test_c ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧"
+
+    carried = [fragment in render(bdp, tmp_path, ["diff", "<spec>", step, "make test", "make unit"])
+               for step in (redundant, MARKED, PLAIN)]
+
+    assert carried == [True, False, False]

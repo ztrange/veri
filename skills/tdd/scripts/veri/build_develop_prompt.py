@@ -173,6 +173,8 @@ def fragments(phase, revised_phase, step, has_bug):
     repair = False
     if "diff" in (phase, revised_phase) and carries_mark(markers, "test-quality"):
         marked["TEST_QUALITY"] = "_develop-diff-test-quality.md"
+    if carries_mark(markers, "redundant-case"):
+        marked["TEST_QUALITY"] = "_develop-diff-redundant.md"
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):
