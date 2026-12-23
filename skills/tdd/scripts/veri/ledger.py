@@ -4,7 +4,7 @@ the one module that spells the ledger's grammar.
 Interface: reading (read_ledger, ledger_items, ledger_steps, items_at), writing (replace_ledger, rewrite_ledger,
 ledger_tick, ledger_mark_phase, ledger_clear_pending, tick_line), a step's parts and predicates (body, listed_phases,
 next_phase, unphased, trailing_markers, unit_of, carries_mark, is_added, is_human_owed, is_skill_edit, is_retired,
-handed_out), builders (new_step, open_step_line, mark, retire_mark), checks (multi_tag_refusal) and
+handed_out), builders (new_step, open_step_line, mark, retire_mark), checks (multi_tag_refusal, untagged_refusal) and
 the constants (STEP_RE, ITEM_RE, PHASES_RE, OPEN_STEP, TICKED_STEP, PENDING_MARK, ADDED_MARK, INTERFACE_PHASES, ...).
 """
 import os
@@ -324,6 +324,14 @@ def multi_tag_refusal(steps):
     for *_, text in steps:
         if trailing_markers(text).count(CRITERION_TAG) > 1:
             return f"step '{text}' carries more than one criterion tag; one step serves one criterion"
+    return ""
+
+
+def untagged_refusal(steps):
+    """The refusal for the first open full-suite step carrying no criterion tag, or ""."""
+    for step in steps:
+        if step.state == "open" and has_kind(step.text, "⟦full-suite⟧") and not step.criterion:
+            return f"step '{step.text}' carries no ⟦criterion k⟧ tag"
     return ""
 
 
