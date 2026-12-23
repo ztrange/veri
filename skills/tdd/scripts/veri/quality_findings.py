@@ -91,6 +91,16 @@ def normalised(value):
     return value if fields is None else SEPARATOR.join(completed(resolved(fields)))
 
 
+def with_kept(fields):
+    """A row's stripped fields, with the kept case that opens a redundant finding's why as its own field, its file
+    resolved() and its case completed()."""
+    kind, case, why = fields
+    kept, _, rest = why.partition(" ")
+    if kind != "redundant" or "::" not in kept:
+        return fields
+    return [kind, case, completed(resolved(["", kept, ""]))[1].strip(), rest]
+
+
 def record(issue, report):
     """(code, text, skipped): the record's text from the findings refusal() accepts, and the refusals of the others,
     so one finding naming a helper does not drop the report (#4534); exit 2 when none survives."""
@@ -105,7 +115,8 @@ def record(issue, report):
     if not kept:
         return 2, "; ".join(skipped), []
     kept.sort(key=lambda value: KINDS.index(value.split(SEPARATOR, 1)[0].strip()))
-    rows = (f" {SEPARATOR} ".join(field.strip() for field in value.split(SEPARATOR, 2)) for value in kept)
+    split = ([field.strip() for field in value.split(SEPARATOR, 2)] for value in kept)
+    rows = (f" {SEPARATOR} ".join(with_kept(fields)) for fields in split)
     return 0, "".join(row + "\n" for row in rows), skipped
 
 

@@ -358,3 +358,16 @@ def test_record_refuses_a_finding_whose_case_is_a_prefix_of_two_cases_its_file_d
 
     assert (code, written) == (2, None)
     assert "does not define tests/test_alpha.py::test_adds_two" in err
+
+
+def test_record_writes_a_redundant_findings_kept_case_completed_as_its_own_field_6104(
+        run_cli, test_quality, worktree):
+    (worktree / "tests" / "test_beta.py").write_text("def test_sums_two_numbers():\n    assert 1 + 1 == 2\n")
+    (worktree / ".tdd" / "test-quality-files").write_text("tests/test_alpha.py\ntests/test_beta.py\n")
+    report = "FINDING: redundant | tests/test_alpha.py::test_adds | test_beta.py::test_sums asserts the same sum\n"
+
+    code, _, written = record(run_cli, test_quality, worktree, report)
+
+    assert (code, written) == (0, (
+        "redundant | tests/test_alpha.py::test_adds | tests/test_beta.py::test_sums_two_numbers | "
+        "asserts the same sum\n"))
