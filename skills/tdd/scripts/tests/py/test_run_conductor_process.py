@@ -3854,7 +3854,7 @@ def test_cli_a_launch_whose_inherited_tmpdir_filesystem_has_less_than_the_defaul
 
     code, _, err = run_cli(run_conductor, ["4242"], cwd=cwd)
 
-    assert (code, launches, str(scratch) in err and "3" in err and "VERI_MIN_FREE_GB" in err) == (2, [], True)
+    assert (code, launches, "'%s' has 3 GB free, below VERI_MIN_FREE_GB=" % scratch in err) == (2, [], True)
 
 
 def test_cli_a_launch_whose_target_repository_filesystem_has_less_than_veri_min_free_gb_free_while_the_inherited_tmpdir_has_plenty_exits_2_naming_the_repository_path_the_free_gb_and_veri_min_free_gb_and_launches_no_conductor_under_tdd_issue_2183(
