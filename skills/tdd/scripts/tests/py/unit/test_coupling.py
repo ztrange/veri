@@ -231,3 +231,14 @@ def test_a_name_bound_like_the_stem_from_a_same_named_file_elsewhere_makes_no_pa
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_two_typescript_files_importing_values_from_each_other_by_js_extension_specifier_are_a_pair_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/alpha/lambda.ts": "import { save } from './store.js';\nexport const load = 1;\n",
+            "src/alpha/store.ts": "import { load } from './lambda.js';\nexport const save = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: src/alpha/lambda.ts src/alpha/store.ts\n", "")
