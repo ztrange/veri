@@ -26,6 +26,9 @@ from preflight_support import (
 )
 
 BASELINE_FULL_TIER = script("baseline-full-tier.sh")
+FAST_JOB = "preflight-fast-"
+FULL_JOB = "preflight-full-"
+ONE_FILE_TIER = "one test file"
 
 
 def recorded_green(n, wt, fast, body_file, detect):
@@ -71,9 +74,9 @@ def ci_green(wt):
 
 
 def start_fast(n, wt, fast, body_file, detect, env):
-    alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
+    alone = checked(3, detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
     fast_began = time.monotonic()
-    code = detached("preflight-fast-" + n, fast, wt, env, alone)
+    code = detached(FAST_JOB + n, fast, wt, env, alone)
     if code == 3:
         save_pending(wt, n, "fast", fast, alone)
     return fast_began, code, alone
@@ -88,7 +91,7 @@ def refused_wait(code, env):
 
 def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None):
     if code == 3:
-        sys.stdout.write("waiting on preflight-fast-%s\n" % n)
+        sys.stdout.write("waiting on %s%s\n" % (FAST_JOB, n))
         return 3
     if code != 0:
         return refused_wait(code, env)
@@ -100,14 +103,14 @@ def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None
     full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
     verdict = checked(3, BASELINE_FULL_TIER, n, full, cwd=wt)
     if alone is None:
-        alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
+        alone = checked(3, detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
     began = time.monotonic()
     reused = None
     code = None
     if verdict.split()[:1] == ["reuse"]:
         reused = int(verdict.split()[1])
     else:
-        code = detached("preflight-full-" + n, full, wt, env, alone)
+        code = detached(FULL_JOB + n, full, wt, env, alone)
     return baseline, full, alone, began, reused, code
 
 
@@ -118,7 +121,7 @@ def full_result(n, wt, baseline, full, fast, alone, began, reused, code, env):
         return 0, reused
     if code == 3:
         save_pending(wt, n, "full", str(baseline), full, fast, alone)
-        sys.stdout.write("waiting on preflight-full-%s\n" % n)
+        sys.stdout.write("waiting on %s%s\n" % (FULL_JOB, n))
         return 3, None
     if code != 0:
         return refused_wait(code, env), None
@@ -194,7 +197,7 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
                 env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
         body_file = body_file or issue_body(n, wt)
         full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
-        alone = checked(3, detect, "--tier", "one test file", "--issue", body_file, wt, cwd=wt).strip()
+        alone = checked(3, detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
         got.update(baseline=0, full=full, fast=fast, alone=alone, reused=None, full_secs=0)
         return 0
     if saved is not None:
@@ -220,11 +223,11 @@ def resumed_tiers(n, wt, saved, detect, env):
     if saved[0] == "full":
         baseline, full, fast, alone = int(saved[1]), saved[2], saved[3], saved[4]
         began = time.monotonic()
-        return baseline, full, fast, alone, began, None, wait_on("preflight-full-" + n, wt, env, alone)
+        return baseline, full, fast, alone, began, None, wait_on(FULL_JOB + n, wt, env, alone)
     fast = saved[1]
     fast_began = time.monotonic()
     alone = saved[2]
-    code = wait_on("preflight-fast-" + n, wt, env, alone)
+    code = wait_on(FAST_JOB + n, wt, env, alone)
     CARRIED["fast_ran"] = code == 0
     return full_after(n, wt, fast, None, fast_began, code, detect, env)
 
