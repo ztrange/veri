@@ -11,6 +11,7 @@ from case_reader import is_test_path
 from refactor_touched import named_files
 
 USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]"
+TOUCHED_FLAG = "--touched"
 REFACTOR_OWED = re.compile(rb"\.tdd/issue-[0-9]+-refactor-owed\.md")
 
 
@@ -44,7 +45,7 @@ def split_files(argv, base, paths):
 
 
 def check_touched(argv, paths):
-    value_at = argv.index("--touched") + 1
+    value_at = argv.index(TOUCHED_FLAG) + 1
     if value_at >= len(argv):
         return entry.refuse(usage=USAGE)
     raw = argv[value_at]
@@ -74,7 +75,7 @@ def main(argv):
     if touched:
         print(f"transform changed a test file: {touched}")
         return 1
-    given = len(argv) > 1 and argv[1] not in ("", "--touched", "--candidate")
+    given = len(argv) > 1 and argv[1] not in ("", TOUCHED_FLAG, "--candidate")
     bound = set(argv[1].encode().split(b",")) if given else None
     if bound is not None:
         bound |= split_files(argv, base, paths)
@@ -83,7 +84,7 @@ def main(argv):
         if outside:
             print(f"transform changed a file outside its bound: {outside}")
             return 1
-    if "--touched" in argv:
+    if TOUCHED_FLAG in argv:
         return check_touched(argv, paths)
     return 0
 
