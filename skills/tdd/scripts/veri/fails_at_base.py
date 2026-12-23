@@ -119,6 +119,9 @@ def main(argv):
         shutil.rmtree(scratch, ignore_errors=True)
     results = {re.sub(rb" \((\d+ ms|\d+\.\d+s)\)$", b"", line.strip()) for line in ran.stdout.splitlines()}
     shown = ("✓ " + name).encode() in results
+    failed = any((mark + name).encode() in results for mark in ("✕ ", "--- FAIL: "))
+    if shown and failed:
+        return entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
     if code == 0:
         if is_python or shown:
             return 1
@@ -128,8 +131,6 @@ def main(argv):
             return 1
         if is_python:
             failed = name.encode() in ran.stdout
-        else:
-            failed = any((mark + name).encode() in results for mark in ("✕ ", "--- FAIL: "))
         if not failed:
             return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
         return 0
