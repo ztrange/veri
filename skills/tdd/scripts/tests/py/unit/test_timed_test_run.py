@@ -798,3 +798,15 @@ def test_issue_5256_a_green_run_that_only_added_files_keeps_the_records_of_the_t
     capfd.readouterr()
     records = worktree.records()
     assert (code, records["tree"], sorted(json.loads(k)[0] for k in records["records"])) == (0, "b" * 40, ["changed", "fast"])
+
+
+def test_issue_6134_a_green_record_that_cannot_be_written_leaves_exit_0_and_says_on_one_stderr_line_why_it_was_not_kept(
+        tmp_path, run_cli, calls, events, worktree, timed_test_run):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "test-records").write_text("a file, not a directory\n")
+    worktree.trees = ["a" * 40, "a" * 40]
+    calls.status = lambda args: 0
+
+    code, _, err = run_cli(timed_test_run, ["fast", "", "make", "unit"])
+
+    assert (code, len(err.splitlines()), "not kept" in err, "File exists" in err) == (0, 1, True, True), err
