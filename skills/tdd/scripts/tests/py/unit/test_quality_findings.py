@@ -36,6 +36,19 @@ def test_record_writes_each_finding_in_report_order_and_exits_0(run_cli, test_qu
         "redundant | tests/test_alpha.py::TestGroup::test_inner | asserts nothing at all\n"))
 
 
+def test_record_writes_the_findings_ordered_by_kind_keeping_report_order_within_a_kind_6100(
+        run_cli, test_quality, worktree):
+    wait = "fixed-wait | tests/test_alpha.py::test_adds | sleeps 2 s\n"
+    redundant = "redundant | tests/test_alpha.py::test_adds | repeats another case\n"
+    weak_first = "weak-assertion | tests/test_alpha.py::test_adds | asserts arithmetic only\n"
+    coupled = "implementation-coupled | tests/test_alpha.py::test_adds | counts calls\n"
+    weak_second = "weak-assertion | tests/test_alpha.py::TestGroup::test_inner | asserts nothing at all\n"
+    report = "".join("FINDING: " + line for line in (wait, redundant, weak_first, coupled, weak_second))
+
+    assert record(run_cli, test_quality, worktree, report) == (
+        0, "", weak_first + weak_second + coupled + redundant + wait)
+
+
 def test_record_writes_a_fixed_wait_finding_and_exits_0_4578(run_cli, test_quality, worktree):
     report = "FINDING: fixed-wait | tests/test_alpha.py::test_adds | sleeps 2 s instead of polling\n"
 
