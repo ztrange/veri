@@ -1,4 +1,4 @@
-"""run-conductor.sh's launch of one conductor, run in-process."""
+"""run-conductor.sh's entry, run in-process: its refusals, the pid claim and the choice of pin a launch takes."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 # hazard: runs on the python3 it may refuse, so nothing here may need more than Python 3.9.
 import contextlib
@@ -13,13 +13,10 @@ import paths
 import pid_file as pids
 import pinned_scripts
 import run_records as run_records
-from skill_pin import Snapshot as Snapshot
 from skill_pin import adopt_carried_pin as adopt_carried_pin
 from skill_pin import carried_pin as carried_pin
-from skill_pin import carried_record as carried_record
 from skill_pin import pin_mode as pin_mode
 from skill_pin import skill_snapshot as skill_snapshot
-from skill_pin import snapshot_change as snapshot_change
 
 # Only the entry-point run switches bytecode off; an importer keeps its own setting.
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
@@ -32,9 +29,6 @@ import github_outage
 import launch_floor
 import run_end as run_end
 import tunables
-from conductor_relay import relay as relay
-from issue_thread import last_resume as last_resume
-from issue_thread import posted_at as posted_at
 from issue_thread import run_worktree
 
 USAGE = "usage: run-conductor.sh <issue>"

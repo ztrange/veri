@@ -31,7 +31,7 @@ def shipped_default_knob(actor, revise, adjudicate):
     """The knob whose shipped default a leaf runs on when no variable is set.
 
     A conductor-* leaf is not the conductor: it takes the first-try default, as it always has,
-    while run_conductor.conductor_model() takes VERI_MODEL_CONDUCTOR's own (opus).
+    while conductor_launch.conductor_model() takes VERI_MODEL_CONDUCTOR's own (opus).
     """
     if revise:
         return "VERI_MODEL_REVISE"

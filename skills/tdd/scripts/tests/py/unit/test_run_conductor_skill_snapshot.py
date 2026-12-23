@@ -1,4 +1,4 @@
-"""run_conductor.pin_mode and skill_snapshot: which skill snapshot a launch executes, one case per row of the decision table."""
+"""skill_pin.pin_mode and skill_snapshot: which skill snapshot a launch executes, one case per row of the decision table."""
 import importlib
 
 import pytest

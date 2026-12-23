@@ -1,4 +1,4 @@
-"""In-process cases for veri/conductor_relay.py, the stream relay run_conductor.py hands the child's stdout to."""
+"""In-process cases for veri/conductor_relay.py, the stream relay conductor_launch.py hands the child's stdout to."""
 import importlib
 import json
 import types
