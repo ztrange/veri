@@ -84,6 +84,28 @@ def read_branch_base(top, n):
     return base, None
 
 
+def run_at_base(top, base, command, target):
+    """(run, None) of <command> on <target> in a scratch worktree of HEAD with the production files
+    as at <base>, else (None, the refusal's exit code)."""
+    listed = run_git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
+    scratch = tempfile.mkdtemp(prefix="fails-at-base-")
+    wt = os.path.join(scratch, "wt")
+    try:
+        if run_git("worktree", "add", "--detach", wt, "HEAD", cwd=top).returncode != 0:
+            return None, entry.refuse("fails-at-base: git worktree add failed")
+        as_at_base(wt, base, [p for p in listed if p])
+        uncommitted_tests(top, wt)
+        refusal = run_setup(wt)
+        if refusal:
+            return None, refusal
+        return subprocess.run(("sh", "-c", command, "sh", target), cwd=wt, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT), None
+    finally:
+        run_git("worktree", "remove", "--force", wt, cwd=top)
+        run_git("worktree", "prune", cwd=top)
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def main(argv):
     if len(argv) != 2:
         return entry.refuse(usage=USAGE)
@@ -92,31 +114,16 @@ def main(argv):
     base, refusal = read_branch_base(top, n)
     if refusal:
         return refusal
-    listed = run_git("diff", "--name-only", "-z", "--no-renames", base + "..HEAD", cwd=top).stdout.decode().split("\0")
     detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
     if detected.returncode != 0:
         return entry.refuse("fails-at-base: detect-test-command.sh --tier one test file exit %d" % detected.returncode)
-    scratch = tempfile.mkdtemp(prefix="fails-at-base-")
-    wt = os.path.join(scratch, "wt")
-    try:
-        if run_git("worktree", "add", "--detach", wt, "HEAD", cwd=top).returncode != 0:
-            return entry.refuse("fails-at-base: git worktree add failed")
-        as_at_base(wt, base, [p for p in listed if p])
-        uncommitted_tests(top, wt)
-        refusal = run_setup(wt)
-        if refusal:
-            return refusal
-        path = case.split("::", 1)[0]
-        is_python = path.endswith(".py")
-        target = case if is_python else path
-        ran = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", target), cwd=wt, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        code = ran.returncode
-        name = case.rsplit("::", 1)[-1]
-    finally:
-        run_git("worktree", "remove", "--force", wt, cwd=top)
-        run_git("worktree", "prune", cwd=top)
-        shutil.rmtree(scratch, ignore_errors=True)
+    path = case.split("::", 1)[0]
+    is_python = path.endswith(".py")
+    ran, refusal = run_at_base(top, base, detected.stdout.strip(), case if is_python else path)
+    if refusal:
+        return refusal
+    code = ran.returncode
+    name = case.rsplit("::", 1)[-1]
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
     shown = any((mark + name).encode() in results for mark in ("✓ ", "--- PASS: "))
     shown = shown or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
