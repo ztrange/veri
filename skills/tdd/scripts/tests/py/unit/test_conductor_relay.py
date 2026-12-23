@@ -1,6 +1,9 @@
 """In-process cases for veri/conductor_relay.py, the stream relay run_conductor.py hands the child's stdout to."""
 import importlib
+import json
 import types
+
+import pytest
 
 
 def _collectors():
@@ -63,3 +66,23 @@ def test_6127_a_listed_variables_value_shorter_than_8_characters_reaches_the_ter
     relay_mod.relay(iter([line]), 7, _collectors())
 
     assert b"".join(written) == line
+
+
+@pytest.mark.parametrize("written_as", [
+    lambda value: value,
+    lambda value: json.dumps(value)[1:-1],
+    lambda value: json.dumps(value, ensure_ascii=False)[1:-1],
+], ids=["as-it-is", "json-u-escapes", "json-raw-non-ascii"])
+def test_6127_a_listed_variables_value_reaches_the_terminal_redacted(monkeypatch, written_as):
+    relay_mod = importlib.import_module("veri.conductor_relay")
+    values = {"VERI_OAUTH_TOKEN": 'exämple"value-123', "FAKE_SECRET": "other\\sécret-456"}
+    monkeypatch.setenv("VERI_REDACT_VARS", " ".join(values))
+    for name, value in values.items():
+        monkeypatch.setenv(name, value)
+    written = []
+    monkeypatch.setattr(relay_mod.os, "write", lambda fd, data: written.append(data))
+    line = b"\xff one=%s two=%s end\n" % tuple(written_as(value).encode() for value in values.values())
+
+    relay_mod.relay(iter([line]), 7, _collectors())
+
+    assert b"".join(written) == b"\xff one=[redacted] two=[redacted] end\n"
