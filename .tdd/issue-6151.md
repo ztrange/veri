@@ -2,4 +2,4 @@
 
 - [x] The case `test_main_hands_claude_skill_md_stripped_of_trailing_newlines_then_the_base_line_…` in skills/tdd/scripts/tests/py/test_run_conductor_process.py removes `REVISE_BUDGET` from its environment beside the other names it already removes, so `make test TESTS="skills/tdd/scripts/tests/py/test_run_conductor_process.py"` passes with `REVISE_BUDGET=4` exported and with it unset; the case's assertions are unchanged, no case is added and no production file changes ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] `REVISE_BUDGET=4 make test`, the whole suite run with the variable exported, is green: any case still red only because of it has `REVISE_BUDGET` removed in its own setup, no assertion or production file changed, and when none is red nothing is changed ⟦diff-checked⟧ ⟦criterion 2⟧
-- [ ] No production file changes: the run's diff from its branch base touches only test files under skills/tdd/scripts/tests/py/ and the run's own .tdd/ records ⟦diff-checked⟧ ⟦criterion 3⟧
+- [x] No production file changes: the run's diff from its branch base touches only test files under skills/tdd/scripts/tests/py/ and the run's own .tdd/ records ⟦diff-checked⟧ ⟦criterion 3⟧
