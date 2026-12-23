@@ -63,3 +63,4 @@ applied | 4ee0a63b9b774d230c4437b072b89142e2c91bd6 | Duplicated Code: Extract Fu
 taken | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` takes 5 parameters
 taken | Magic Literal: Replace Magic Literal — exit code `2` is written out in 3 or more places in `ci_decision.py`
+applied | 05e4244d100ca469d801d2594f0606c1e1a3875e | Magic Literal: Replace Magic Literal — exit code `2` is written out in 3 or more places in `ci_decision.py`	refactor: Replace Magic Literal: NO_ANSWER for exit code 2 in ci_decision (#6121)
