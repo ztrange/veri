@@ -53,3 +53,4 @@
 - test-only | Duplicated Code: Extract Function — this step's new test in `test_wait_ci.py` repeats the `.tdd` and environment setup and the `PULL`/`PAGE_2`/`STATUS`/`date +%s` response bodies of the earlier `cancelled` cases; share a helper, keeping expected values literal
 - test-only | Large Module: Extract Class — `test_wait_ci.py` is over 4000 lines; move the cancelled re-run cases into their own test file
 taken | Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
+applied | 1be2c0c4fce0afb619c5f66b84ec8cac2de499a0 | Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads	refactor: Extract Function: classify_checks out of wait_ci.sha_state (#6121)
