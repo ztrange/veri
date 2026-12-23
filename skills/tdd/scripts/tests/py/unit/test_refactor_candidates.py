@@ -355,3 +355,27 @@ def test_a_path_that_ends_a_sentence_still_names_its_file_so_the_held_row_is_lef
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (
         0, ["- out-of-bounds | Large Module: split src/parse.py"])
+
+
+@pytest.mark.parametrize("row", [
+    "- out-of-bounds | Long Function: shorten run() in cmd/main.go",
+    "- out-of-bounds | Large Module: split src/parse.py",
+    "- out-of-bounds | Large Module: split cmd/main.go and src/parse.py",
+], ids=["same-file-other-smell", "same-smell-other-file", "same-smell-a-second-file-not-held"])
+def test_a_row_another_open_refactor_owed_issue_does_not_hold_is_still_filed_6103(
+        row, tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    held = [{"number": 7, "title": "Refactor candidates left by #7", "url": "https://x/issues/7",
+             "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}]
+    bodies = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    owed = tmp_path / "owed.md"
+    owed.write_text(row + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
