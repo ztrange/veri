@@ -14,6 +14,7 @@ USAGE = "usage: mutation-parity.sh <pairs-table>"
 COUNT_LINE = re.compile(r"^(\d+) passed, (\d+) failed$")
 OWED = "owed"
 UNPROVEN = "unproven"
+COVERED = "covered"
 
 
 def venv_python():
@@ -74,7 +75,7 @@ def suite_results(suite):
 
 
 def replacement_fails(fate, kept, failed):
-    return node_fails(kept) if fate in ("replaced", "covered") else named(kept, failed)
+    return node_fails(kept) if fate in ("replaced", COVERED) else named(kept, failed)
 
 
 def unmutated_failures(suite, old, fate, kept):
@@ -135,12 +136,12 @@ def check(row):
         if failed_cases(suite)[2] != 1:
             raise died
         return OWED
-    if named(old, failed) and (passed > 0 or total == 1 or fate == "covered"):
+    if named(old, failed) and (passed > 0 or total == 1 or fate == COVERED):
         if caught:
             return "proven"
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
         return UNPROVEN
-    return UNPROVEN if fate == "covered" else file_level(suite, patch)
+    return UNPROVEN if fate == COVERED else file_level(suite, patch)
 
 
 def main(argv):
