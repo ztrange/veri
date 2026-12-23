@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6099
 
-Wall time for the issue: 225 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1291 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 13 of 13 planned.
-Outcome: the run bailed — branch-rejected, a process failure.
+Steps done: 14 of 14 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6188.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $16.58 over 382 turns, in 23 sessions, on opus (estimate).
+Conductor own spending: $21.65 over 421 turns, in 24 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21953 tokens, largest 127843 tokens
 Conductor context: first turn 21953 tokens, largest 56092 tokens
@@ -30,7 +30,8 @@ Conductor context: first turn 21953 tokens, largest 106686 tokens
 Conductor context: first turn 21953 tokens, largest 59331 tokens
 Conductor context: first turn 21953 tokens, largest 62995 tokens
 Conductor context: first turn 21953 tokens, largest 72998 tokens
-Conductor context: first turn 21953 tokens, largest 69505 tokens
+Conductor context: first turn 21953 tokens, largest 101298 tokens
+Conductor context: first turn 21966 tokens, largest 134269 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -264,15 +265,38 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 225 | $0.06 | 68011 |
 | 226 | $0.04 | 71725 |
 | 227 | $-0.02 | 72998 |
-| 228 | $0.03 | 21953 |
-| 229 | $0.18 | 26782 |
-| 230 | $0.12 | 29586 |
-| 231 | $0.61 | 48284 |
-| 232 | $0.11 | 49696 |
-| 233 | $0.22 | 54381 |
-| 234 | $0.22 | 59148 |
-| 235 | $0.27 | 65255 |
-| 236 | $0.23 | 69505 |
+| 228 | $-0.16 | 21953 |
+| 229 | $-0.02 | 26782 |
+| 230 | $-0.07 | 29586 |
+| 231 | $0.40 | 48284 |
+| 232 | $-0.08 | 49696 |
+| 233 | $0.02 | 54381 |
+| 234 | $0.03 | 59148 |
+| 235 | $0.08 | 65255 |
+| 236 | $0.02 | 69505 |
+| 237 | $0.23 | 80028 |
+| 238 | $0.36 | 94791 |
+| 239 | $0.15 | 101298 |
+| 240 | $0.52 | 21966 |
+| 241 | $0.16 | 26248 |
+| 242 | $0.12 | 29041 |
+| 243 | $0.78 | 53526 |
+| 244 | $0.22 | 58324 |
+| 245 | $0.14 | 60135 |
+| 246 | $0.15 | 62117 |
+| 247 | $0.27 | 68002 |
+| 248 | $0.18 | 70631 |
+| 249 | $0.30 | 77029 |
+| 250 | $0.26 | 81699 |
+| 251 | $0.53 | 95355 |
+| 252 | $0.38 | 103410 |
+| 253 | $0.23 | 105909 |
+| 254 | $0.22 | 107814 |
+| 255 | $0.20 | 109174 |
+| 256 | $0.19 | 110179 |
+| 257 | $0.25 | 113044 |
+| 258 | $0.20 | 114052 |
+| 259 | $0.78 | 134269 |
 
 #### Conductor comments, by family
 
@@ -297,11 +321,11 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 224 | 14.56 |
+| between | 242 | 18.53 |
 | plan | 3 | 1.45 |
-| untimed | 146 | 0.00 |
+| untimed | 162 | 0.00 |
 | preflight | 3 | 0.09 |
-| structural | 6 | 0.47 |
+| structural | 11 | 1.57 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -309,35 +333,35 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 5 | 3 | 2 | 0 | 175 | 128 | 30 | 48 | 20054 | 980712 | 265292 | 0.96 |
-| red | 11 | 5 | 0 | 0 | 657 | 171 | 77 | 136 | 26830 | 1513422 | 263305 | 1.08 |
-| green | 10 | 5 | 0 | 0 | 821 | 162 | 63 | 116 | 25002 | 1161427 | 211422 | 0.89 |
-| refactor | 5 | 0 | 0 | 0 | 89 | 77 | 20 | 30 | 11695 | 276572 | 145128 | 0.51 |
+| plan | 6 | 4 | 2 | 0 | 206 | 151 | 37 | 56 | 23755 | 1134216 | 334995 | 1.19 |
+| red | 13 | 6 | 0 | 0 | 790 | 207 | 92 | 164 | 31867 | 1829122 | 311697 | 1.28 |
+| green | 12 | 6 | 0 | 0 | 1050 | 195 | 77 | 142 | 30085 | 1419865 | 252349 | 1.07 |
+| refactor | 6 | 0 | 0 | 0 | 120 | 102 | 26 | 40 | 15557 | 420937 | 184125 | 0.66 |
 | pin | 1 | 1 | 0 | 0 | 40 | 16 | 6 | 12 | 2345 | 108470 | 18855 | 0.08 |
 | diff | 8 | 4 | 0 | 0 | 828 | 113 | 49 | 92 | 17692 | 820000 | 143220 | 0.62 |
 | prose | 15 | 0 | 0 | 0 | 184 | 154 | 15 | 30 | 25770 | 50435 | 107734 | 0.53 |
 | skill-edit | 4 | 0 | 0 | 0 | 77 | 33 | 15 | 28 | 5247 | 247614 | 79812 | 0.28 |
 | trace-rows | 4 | 0 | 0 | 0 | 48 | 38 | 23 | 36 | 5698 | 292613 | 79923 | 0.29 |
-| predicate | 6 | 0 | 0 | 0 | 54 | 37 | 19 | 38 | 5632 | 236751 | 72541 | 0.26 |
-| cover | 3 | 0 | 0 | 0 | 68 | 30 | 15 | 30 | 4671 | 243614 | 45543 | 0.18 |
-| structural | 3 | 0 | 0 | 0 | 72 | 30 | 17 | 34 | 4389 | 288310 | 46304 | 0.19 |
-| transform | 3 | 3 | 0 | 0 | 251 | 40 | 15 | 28 | 6579 | 210351 | 41375 | 0.19 |
+| predicate | 8 | 0 | 0 | 0 | 75 | 52 | 25 | 50 | 7790 | 317192 | 98196 | 0.36 |
+| cover | 5 | 0 | 0 | 0 | 132 | 55 | 25 | 50 | 8262 | 403442 | 75641 | 0.31 |
+| structural | 5 | 0 | 0 | 0 | 144 | 61 | 31 | 62 | 9129 | 582849 | 84128 | 0.36 |
+| transform | 5 | 5 | 0 | 0 | 427 | 75 | 29 | 52 | 11266 | 405543 | 70223 | 0.33 |
 | test-quality | 1 | 0 | 0 | 0 | 27 | 24 | 4 | 6 | 3566 | 57255 | 32121 | 0.12 |
-| branch | 2 | 0 | 2 | 0 | 305 | 63 | 21 | 30 | 10033 | 461170 | 92859 | 0.38 |
+| branch | 3 | 1 | 2 | 0 | 438 | 95 | 33 | 44 | 15155 | 635444 | 128783 | 0.54 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| branch | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 29 | 21 | 4 | 0 | 1849 | 484 | 185 | 314 | 75271 | 3555448 | 772327 | 3.04 |
-| developer | claude-sonnet-5-6 | 33 | 0 | 0 | 0 | 1586 | 445 | 174 | 322 | 68915 | 3095219 | 685561 | 2.71 |
+| verifier | claude-sonnet-5-6 | 35 | 27 | 4 | 0 | 2316 | 603 | 232 | 386 | 93230 | 4341466 | 950142 | 3.74 |
+| developer | claude-sonnet-5-6 | 42 | 0 | 0 | 0 | 2009 | 581 | 225 | 420 | 88937 | 4085482 | 864114 | 3.46 |
 
 #### Rework and waste, by phase
 
@@ -374,6 +398,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the weak-assertion case skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py::test_3280_touched_option_with_a_trailing_comma_in_the_list_exits_2_like_the_empty_list: it checks only exit 2 and empty stdout, never stderr, so a refusal that printed no diagnostic or usage line, or the wrong one, would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 23 | 13 | 24 | 3614 | 213884 | 34655 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
 | `skills/tdd/scripts/tests/py/unit/test_transform_touches_tests.py::test_main_asks_git_to_resolve_the_base_then_reads_the_range_and_names_its_test_files` accepts the range read `git log --format= --name-only HEAD~1..HEAD` both as it is today and with `--no-renames` added, every other argument, the order of the two git calls and each call's `cwd` still pinned exactly, so the case is green on today's code and stays green once the next step reads the range without rename detection; edit only that case, no production code ⟦diff-checked⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 29 | 12 | 22 | 4565 | 178660 | 29958 | 0.14 | unknown | n/a | n/a | n/a |  |  | full |
 | fix what verify-branch rejected: `transform-touches-tests.sh <base-sha> <bound> --candidate '<candidate>'` exits 1, naming the old path, on a range that renames an existing file outside `<bound>` into the directory and extension the Large Module candidate allows, whatever `diff.renames` is set to; today it exits 0, because the range is read with rename detection and lists only the new path; one new process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`; `changed_paths` in `skills/tdd/scripts/veri/transform_touches_tests.py` is shared with `skills/tdd/scripts/veri/production_frozen.py`, whose existing cases stay green ⟦branch-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 68 | 28 | 50 | 10688 | 492221 | 108028 | 0.43 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| `transform-touches-tests.sh <base-sha> <bound> --candidate '<candidate>'` exits 0 on two more Large Module splits it refuses today: one whose candidate names the split file at the end of a sentence, so a period follows the path (`src/a.sh.`), and one whose range deletes the named file, itself on the bound, and adds a new file with its directory and extension; both exit 1 today, because the path is looked up with its period and among the files tracked after the transform instead of those at `<base-sha>`; one parametrised process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`, a row for each; what `named_files` in `skills/tdd/scripts/veri/refactor_touched.py` answers its other callers stays unchanged, and every existing case stays green ⟦added⟧ ⟦criterion 1⟧ | 13 | 4 | 0 | 0 | 0 | 0 | 200 | 79 | 148 | 29158 | 1448503 | 250741 | 1.06 | 600 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -386,6 +411,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | The usage line reads `usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]`, in `USAGE` of `skills/tdd/scripts/veri/transform_touches_tests.py` and the usage line of the `transform-touches-tests.sh` header alike; the Red adds no case and updates the older pins of that line: the `USAGE` constants of `skills/tdd/scripts/tests/py/unit/test_transform_touches_tests.py` and `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`, the literal in the latter's `test_3280_touched_option_with_no_value_exits_2_with_the_usage_line_and_no_traceback`, and the checksum row for `transform-touches-tests.sh` in `skills/tdd/scripts/tests/py/unit/test_emitted_text.py` | 1 | 0/5 | nothing-left | skipped | 0 | 22 | 0.11 |
 | `transform-touches-tests.sh <base-sha> <bound> --candidate` with no value after the flag exits 2, no answer, with the usage line on stderr and nothing on stdout, never a traceback's exit 1; one new process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py` | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.10 |
 | fix what verify-branch rejected: `transform-touches-tests.sh <base-sha> <bound> --candidate '<candidate>'` exits 1, naming the old path, on a range that renames an existing file outside `<bound>` into the directory and extension the Large Module candidate allows, whatever `diff.renames` is set to; today it exits 0, because the range is read with rename detection and lists only the new path; one new process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`; `changed_paths` in `skills/tdd/scripts/veri/transform_touches_tests.py` is shared with `skills/tdd/scripts/veri/production_frozen.py`, whose existing cases stay green ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 14 | 0.10 |
+| `transform-touches-tests.sh <base-sha> <bound> --candidate '<candidate>'` exits 0 on two more Large Module splits it refuses today: one whose candidate names the split file at the end of a sentence, so a period follows the path (`src/a.sh.`), and one whose range deletes the named file, itself on the bound, and adds a new file with its directory and extension; both exit 1 today, because the path is looked up with its period and among the files tracked after the transform instead of those at `<base-sha>`; one parametrised process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`, a row for each; what `named_files` in `skills/tdd/scripts/veri/refactor_touched.py` answers its other callers stays unchanged, and every existing case stays green ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 31 | 0.15 |
 
 #### Structural pass
 
@@ -400,34 +426,35 @@ Stopped: nothing-structural
 | The usage line reads `usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]`, in `USAGE` of `skills/tdd/scripts/veri/transform_touches_tests.py` and the usage line of the `transform-touches-tests.sh` header alike; the Red adds no case and updates the older pins of that line: the `USAGE` constants of `skills/tdd/scripts/tests/py/unit/test_transform_touches_tests.py` and `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`, the literal in the latter's `test_3280_touched_option_with_no_value_exits_2_with_the_usage_line_and_no_traceback`, and the checksum row for `transform-touches-tests.sh` in `skills/tdd/scripts/tests/py/unit/test_emitted_text.py` | 1 | 0 | 1 | nothing-left 1 |
 | `transform-touches-tests.sh <base-sha> <bound> --candidate` with no value after the flag exits 2, no answer, with the usage line on stderr and nothing on stdout, never a traceback's exit 1; one new process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py` | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: `transform-touches-tests.sh <base-sha> <bound> --candidate '<candidate>'` exits 1, naming the old path, on a range that renames an existing file outside `<bound>` into the directory and extension the Large Module candidate allows, whatever `diff.renames` is set to; today it exits 0, because the range is read with rename detection and lists only the new path; one new process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`; `changed_paths` in `skills/tdd/scripts/veri/transform_touches_tests.py` is shared with `skills/tdd/scripts/veri/production_frozen.py`, whose existing cases stay green ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 6 | ? | ? | nothing-left 5, nothing-structural 1 |
+| `transform-touches-tests.sh <base-sha> <bound> --candidate '<candidate>'` exits 0 on two more Large Module splits it refuses today: one whose candidate names the split file at the end of a sentence, so a period follows the path (`src/a.sh.`), and one whose range deletes the named file, itself on the bound, and adds a new file with its directory and extension; both exit 1 today, because the path is looked up with its period and among the files tracked after the transform instead of those at `<base-sha>`; one parametrised process case in `skills/tdd/scripts/tests/py/test_transform_touches_tests_process.py`, a row for each; what `named_files` in `skills/tdd/scripts/veri/refactor_touched.py` answers its other callers stays unchanged, and every existing case stays green ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 7 | ? | ? | nothing-left 6, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 11 | 11 | 11 | 13 | 0 | 11 | 12 | 12 | 11 | 14 | 13 | 0 | 13 | 16 | 14 | 37 | 36 | 0 | 32 | 12 | 14 | 14 | 0 | 32 | 38 | 9 | 9 | 10 | 8 | 9 | 11 | 9 | 9 | 10 | 13 | 43 | 10 | 42 | 9 | 40 | 12 | 11 | 13 | 12 | 12 |
-| fast | 50 | 56 | 0 | 54 | 53 | 62 | 0 | 65 | 57 | 61 | 0 | 59 | 62 | 0 | 58 | 57 | 53 | 61 | 51 | 55 | 51 | 43 | 49 | 58 | 51 | 55 | 56 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 3 | 5 | 4 | 0 | 4 | 4 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 11 | 11 | 13 | 0 | 11 | 12 | 12 | 11 | 14 | 13 | 0 | 13 | 16 | 14 | 37 | 36 | 0 | 32 | 12 | 14 | 14 | 0 | 32 | 38 | 9 | 9 | 10 | 8 | 9 | 11 | 9 | 9 | 10 | 13 | 43 | 10 | 42 | 9 | 40 | 12 | 11 | 13 | 12 | 12 | 14 | 15 | 19 | 14 | 14 | 0 | 10 | 9 | 11 | 10 | 10 | 10 | 11 | 9 |
+| fast | 50 | 56 | 0 | 54 | 53 | 62 | 0 | 65 | 57 | 61 | 0 | 59 | 62 | 0 | 58 | 57 | 53 | 61 | 51 | 55 | 51 | 43 | 49 | 58 | 51 | 55 | 56 | 0 | 63 | 58 | 64 | 0 | 60 | 53 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 5 | 4 | 0 | 4 | 4 | 4 | 6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 23 | 23 | 0 | 0 | 0 | 0 | 1820 |
-| baseline | 23 | 23 | 0 | 0 | 0 | 0 | 1285 |
+| preflight | 24 | 24 | 0 | 0 | 0 | 0 | 1908 |
+| baseline | 24 | 24 | 0 | 0 | 0 | 0 | 1351 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 77 |
-| push | 42 | 42 | 0 | 0 | 0 | 0 | 33 |
+| push | 45 | 45 | 0 | 0 | 0 | 0 | 37 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 26 | 2 | 0 | 0 | 24 | 0 | 28 |
-| refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 260 |
-| structural | 1 | 1 | 0 | 0 | 0 | 0 | 553 |
+| rebase | 28 | 2 | 0 | 0 | 26 | 0 | 31 |
+| refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 339 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 962 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 762 | 1148 | 307600 | 18236324 | 2854993 | 23.14 (estimate) |
+| total | 888 | 1342 | 355423 | 20633943 | 3290706 | 29.66 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -437,8 +464,8 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 29 | 366368 | 185152 | 58 |
-| developer | claude-sonnet-5-6 | 33 | 324189 | 211616 | 66 |
+| verifier | claude-sonnet-5-6 | 35 | 450342 | 218217 | 70 |
+| developer | claude-sonnet-5-6 | 42 | 411351 | 271133 | 84 |
 | grader | claude-sonnet-5-5 | 15 | 107734 | 50435 | 30 |
 | author | claude-sonnet-5-6 | 4 | 55409 | 24908 | 8 |
 
