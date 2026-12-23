@@ -38,7 +38,7 @@ def unheld(run_rows):
         tracked = set(git.out("ls-files", "-z").split("\0"))
 
     def claims(line):
-        files = tracked.intersection(re.findall(r"[\w./-]+", line))
+        files = tracked.intersection(word.rstrip(".") for word in re.findall(r"[\w./-]+", line))
         return {(smell, file) for smell in smells if smell in line for file in files}
 
     mine = [claims(row) for row in run_rows]

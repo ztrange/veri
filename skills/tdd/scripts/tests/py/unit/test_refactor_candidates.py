@@ -334,3 +334,24 @@ def test_a_row_whose_smell_and_tracked_path_another_open_refactor_owed_issue_hol
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [
         "- out-of-bounds | Long Function: shorten run() in cmd/main.go",
         "- out-of-bounds | Large Module: split src/parse.py"])
+
+
+def test_a_path_that_ends_a_sentence_still_names_its_file_so_the_held_row_is_left_out_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    held = [{"body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go.\n"}]
+    bodies = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list",
+                        lambda *args: json.dumps(held if "label:refactor-owed" in args else []))
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    owed = tmp_path / "owed.md"
+    owed.write_text("- out-of-bounds | Large Module: split cmd/main.go.\n"
+                    "- out-of-bounds | Large Module: split src/parse.py\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (
+        0, ["- out-of-bounds | Large Module: split src/parse.py"])
