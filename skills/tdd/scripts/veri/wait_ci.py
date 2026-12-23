@@ -202,8 +202,11 @@ def sha_state(repo, sha, on_limit=None, cancelled=None):
         if on_limit:
             on_limit(status.stderr or "")
         raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
-    statuses = status.stdout
-    docs = documents(runs + statuses)
+    return classify_checks(sha, documents(runs + status.stdout), cancelled)
+
+
+def classify_checks(sha, docs, cancelled):
+    """sha_state's answer from <docs>, the check-run pages of <sha> followed by its commit status."""
     states = [s["state"] for s in docs[-1].get("statuses") or []]
     check_runs, emptied = since_rerun(sha, [r for p in docs[:-1] for r in p.get("check_runs") or []])
     outcomes = [r.get("conclusion") if r.get("status") == "completed" else None for r in check_runs]
