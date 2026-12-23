@@ -542,3 +542,16 @@ def test_a_pytest_failed_line_a_fail_line_file_and_a_playwright_failure_are_each
                           "  1 failed\n")
 
     assert (sorted(targets(fake)), code) == (["e2e/settings.spec.ts", "src/a.test.ts", "tests/test_x.py::test_y"], 0)
+
+
+def test_a_red_output_listing_only_passed_files_and_naming_no_failed_test_runs_nothing_exits_1_and_writes_no_suite_flake_event_6117(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          " ✓ src/a.test.ts (3 tests) 12ms\n"
+                          " ✓ src/b.test.ts (2 tests) 9ms\n"
+                          "  1 failed\n")
+
+    assert (targets(fake), code, list(tmp_path.rglob("*events*")) != []) == ([], 1, False)
