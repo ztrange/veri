@@ -384,6 +384,21 @@ def test_a_records_ref_push_ended_at_veri_git_network_timeout_is_not_followed_by
     assert ("VERI_GIT_NETWORK_TIMEOUT" in failed.value.stderr, pushes) == (True, ["d" * 40 + ":refs/veri/runs/7"])
 
 
+def test_push_raises_git_failed_when_origin_refuses_both_the_veri_ref_and_the_veri_runs_branch_6135(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    fake_processes.answers({
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (1, "", "remote: denied\n"),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+    })
+
+    with pytest.raises(importlib.import_module("git").GitFailed):
+        run_records.push(str(tmp_path), "7")
+
+
 def test_the_records_commit_holds_the_metrics_object_of_the_events_it_carries_as_metrics_json_rr1(tmp_path, fake_processes,
                                                                                                   run_records):
     (tmp_path / ".tdd").mkdir()
