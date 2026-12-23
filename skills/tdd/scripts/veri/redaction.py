@@ -121,7 +121,7 @@ def listed_names():
 
 def redact_listed(raw):
     """The bytes <raw> with every listed value (`_listed_values`) replaced by [redacted], every other byte kept."""
-    for value in _listed_values():
+    for value in sorted(_listed_values(), key=len, reverse=True):
         raw = raw.replace(value.encode(), REDACTED.encode())
     return raw
 
