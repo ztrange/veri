@@ -518,7 +518,7 @@ exit 0
 
 SILENT_HUNG_ONLY_CLOCK = """#!/bin/sh
 touch %(ticks)s
-if [ -f %(hung)s/hung-0 ] && ps -p "$(cat %(hung)s/hung-0)" >/dev/null && [ -s %(inputs)s/input-0 ]; then
+if [ -f %(hung)s/hung-0 ] && ps -o stat= -p "$(cat %(hung)s/hung-0)" | grep -qv '^Z' && [ -s %(inputs)s/input-0 ]; then
   printf x >>%(ticks)s
 fi
 printf '%%d\\n' "$(wc -c <%(ticks)s)"
@@ -553,6 +553,27 @@ def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempt
                               "PYTHONDONTWRITEBYTECODE": "1", "VERI_AWAKE_CLOCK": str(clock)})
 
     assert [p.read_text() for p in sorted(inputs.iterdir())] == ["write the failing test"] * 2, ran.stderr
+
+
+@pytest.mark.process("the silent-hang awake clock script run over a real exited, unreaped pid that ps reports as a zombie")
+def test_6107_the_silent_hang_awake_clock_does_not_advance_when_the_hung_pid_is_an_unreaped_zombie(tmp_path):
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    (inputs / "input-0").write_text("write the failing test")
+    hung = tmp_path / "hung"
+    hung.mkdir()
+    clock = tmp_path / "awake-clock"
+    clock.write_text(SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
+    clock.chmod(0o755)
+    exited = subprocess.Popen(["true"])
+    try:
+        os.waitid(os.P_PID, exited.pid, os.WEXITED | os.WNOWAIT)
+        (hung / "hung-0").write_text(f"{exited.pid}\n")
+        ran = subprocess.run([str(clock)], capture_output=True, text=True)
+    finally:
+        exited.wait()
+
+    assert (ran.returncode, ran.stdout) == (0, "0\n"), ran.stderr
 
 
 @pytest.mark.process("supervise.sh runs run-leaf.sh over a CLAUDE_BIN stub that records its input and exits")
