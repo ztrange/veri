@@ -1254,9 +1254,9 @@ def test_5252_flake_returns_the_exit_code_of_the_suite_flake_event_write_when_it
 
 def test_5599_insert_adds_a_skill_edit_step_for_the_unit_a_ticked_skill_edit_step_edited_when_bare_prose_audit_suites_reading_its_file_are_red(run_cli, tmp_path):
     module = importlib.import_module("veri.suite_red_resume")
-    unit = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+    unit = "skills/tdd/SKILL.md#Guardrails"
     ledger = tmp_path / "issue-7.md"
-    ledger.write_text(f"# Plan for #7\n\n- [x] edit the green section `{unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    ledger.write_text(f"# Plan for #7\n\n- [x] edit the guardrails section `{unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
     branch = tmp_path / "branch-red"
     branch.write_text("unit/test_skill_event_marks.py\nunit/test_skill_green_split.py\n")
 
@@ -1270,9 +1270,9 @@ def test_5599_insert_adds_a_skill_edit_step_for_the_unit_a_ticked_skill_edit_ste
 
 def test_5599_insert_still_adds_the_suite_repair_step_when_the_bare_red_suites_name_no_file_a_ticked_skill_edit_step_changed(run_cli, tmp_path):
     module = importlib.import_module("veri.suite_red_resume")
-    unit = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+    unit = "skills/tdd/SKILL.md#Guardrails"
     ledger = tmp_path / "issue-7.md"
-    ledger.write_text(f"# Plan for #7\n\n- [x] edit the green section `{unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    ledger.write_text(f"# Plan for #7\n\n- [x] edit the guardrails section `{unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
     suite = tmp_path / "test_unrelated_parser.py"
     suite.write_text("def test_parses():\n    assert parse('a') == 'a'\n")
     branch = tmp_path / "branch-red"
@@ -1288,10 +1288,10 @@ def test_5599_insert_still_adds_the_suite_repair_step_when_the_bare_red_suites_n
 
 def test_5599_insert_adds_no_step_and_exits_2_naming_the_red_suites_and_both_units_when_two_ticked_skill_edit_steps_edited_units_of_the_file_the_bare_red_suites_read(run_cli, tmp_path):
     module = importlib.import_module("veri.suite_red_resume")
-    first = "skills/tdd/SKILL.md#Green — minimum implementation (developer leaf), then verify-green (blind)"
+    first = "skills/tdd/SKILL.md#Inputs"
     second = "skills/tdd/SKILL.md#Guardrails"
     ledger = tmp_path / "issue-7.md"
-    before = (f"# Plan for #7\n\n- [x] edit the green section `{first}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
+    before = (f"# Plan for #7\n\n- [x] edit the inputs section `{first}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
               f"- [x] edit the guardrails section `{second}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
     ledger.write_text(before)
     branch = tmp_path / "branch-red"
@@ -1310,12 +1310,12 @@ def test_5599_insert_narrows_to_the_heading_unit_holding_the_skill_md_line_the_r
     module = importlib.import_module("veri.suite_red_resume")
     skill = tmp_path / "skills" / "tdd" / "SKILL.md"
     skill.parent.mkdir(parents=True)
-    skill.write_text("# title\n\n## Guardrails\nguardrails text\n\n## Green — minimum implementation\ngreen text\nmore green\n")
+    skill.write_text("# title\n\n## Guardrails\nguardrails text\n\n## Inputs\ninputs text\nmore inputs\n")
     guardrails_unit = "skills/tdd/SKILL.md#Guardrails"
-    green_unit = "skills/tdd/SKILL.md#Green — minimum implementation"
+    inputs_unit = "skills/tdd/SKILL.md#Inputs"
     ledger = tmp_path / "issue-7.md"
     ledger.write_text(f"# Plan for #7\n\n- [x] edit guardrails `{guardrails_unit}` ⟦skill-edit⟧ ⟦criterion 1⟧\n"
-                      f"- [x] edit green `{green_unit}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
+                      f"- [x] edit inputs `{inputs_unit}` ⟦skill-edit⟧ ⟦criterion 2⟧\n")
     suite = tmp_path / "test_prose_audit.py"
     suite.write_text("def test_audit():\n    open('SKILL.md')\n")
     branch = tmp_path / "branch-red"
@@ -1325,7 +1325,7 @@ def test_5599_insert_narrows_to_the_heading_unit_holding_the_skill_md_line_the_r
 
     added = [line for line in ledger.read_text().split("\n") if line.startswith("- [ ]")]
     assert code == 0 and len(added) == 1
-    assert f"by editing `{green_unit}`" in added[0] and "⟦skill-edit⟧" in added[0]
+    assert f"by editing `{inputs_unit}`" in added[0] and "⟦skill-edit⟧" in added[0]
     assert "⟦suite-repair⟧" not in ledger.read_text()
 
 
