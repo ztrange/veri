@@ -10,13 +10,13 @@ import git
 import stem_walk
 
 USAGE = "usage: coupling.sh <branch-base>"
-PROSE = frozenset((".md", ".txt", ".rst"))
 _RELATIVE = re.compile(rb"(?:^[ \t]*import\b[^'\"]*?(?:\bfrom\s*|require\())?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
 
 
 def code(path):
     """Whether <path> is a non-test file whose extension is not a prose one."""
-    return not case_reader.is_test_path(path) and os.path.splitext(path)[1] not in PROSE
+    prose = frozenset((".md", ".txt", ".rst"))
+    return not case_reader.is_test_path(path) and os.path.splitext(path)[1] not in prose
 
 
 def importing(stem_, text):
