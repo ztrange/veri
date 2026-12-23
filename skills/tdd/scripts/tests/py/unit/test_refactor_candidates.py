@@ -379,3 +379,47 @@ def test_a_row_another_open_refactor_owed_issue_does_not_hold_is_still_filed_610
     code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
+
+
+@pytest.mark.parametrize("state,labels", [
+    ("closed", ["refactor", "refactor-owed"]),
+    ("open", ["refactor"]),
+], ids=["closed", "open-without-the-label"])
+def test_a_row_held_only_by_a_closed_or_an_unlabelled_issue_is_still_filed_6103(
+        state, labels, tmp_path, monkeypatch, fake_processes, run_cli):
+    import json
+    from urllib.parse import unquote_plus
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    row = "- out-of-bounds | Large Module: split cmd/main.go"
+    held = {"number": 7, "title": "Refactor candidates left by #7", "html_url": "https://x/issues/7",
+            "state": state, "labels": [{"name": name} for name in labels],
+            "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}
+    bodies = []
+
+    def met(query):
+        for qualifier, _, value in (word.partition(":") for word in query.split()):
+            if (qualifier == "state" or (qualifier == "is" and value in ("open", "closed"))) and value != state:
+                return False
+            if qualifier == "label" and value not in labels:
+                return False
+        return True
+
+    def gh(line, **kwargs):
+        if line.startswith("gh api search/issues"):
+            path = line.split()[2]
+            items = [held] if path.endswith("&page=1") and met(unquote_plus(path.split("?q=")[1].split("&")[0])) else []
+            return (0, json.dumps({"items": items}), "")
+        if "title=Refactor candidates left by #42" in line:
+            bodies.append(line.partition("body=")[2])
+            return (0, "https://x/issues/77\n", "")
+        return (0, "{}", "")
+
+    fake_processes.answers({"gh": gh, "git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
+    owed = tmp_path / "owed.md"
+    owed.write_text(row + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
