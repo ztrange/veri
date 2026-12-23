@@ -91,12 +91,28 @@ def first_naming(texts, pattern):
     return next((text for text in texts if re.search(pattern, text)), None)
 
 
+def basename_clashes(text, root):
+    existing = existing_by_basename(root)
+    clashes = []
+    for named_path in dict.fromkeys(NAMED.findall(text)):
+        taken = existing.get(os.path.basename(named_path))
+        if taken and not os.path.exists(os.path.join(root, named_path)):
+            clashes.append(f"{named_path} is new but its basename exists at {taken}")
+    return clashes
+
+
+def mark_plan(path, number, step_count):
+    tdd = os.path.dirname(os.path.abspath(path))
+    event.mark_at(
+        event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=number))),
+        "plan", ["steps=%d" % step_count])
+
+
 def main(argv):
     if len(argv) != 2:
         print(USAGE, file=sys.stderr)
         return 2
     path, root = argv
-    existing = existing_by_basename(root)
     with open(path, encoding="utf-8") as lines:
         text = lines.read()
     steps = ledger.ledger_steps(text)
@@ -113,18 +129,10 @@ def main(argv):
                 spec_text = f.read()
             if skill_edit_refused(steps, spec_text):
                 return 2
-    named = NAMED.findall(text)
-    clashes = []
-    for named_path in dict.fromkeys(named):
-        taken = existing.get(os.path.basename(named_path))
-        if taken and not os.path.exists(os.path.join(root, named_path)):
-            clashes.append(f"{named_path} is new but its basename exists at {taken}")
+    clashes = basename_clashes(text, root)
     if not clashes:
         if issue:
-            tdd = os.path.dirname(os.path.abspath(path))
-            event.mark_at(
-                event.RunPlace(os.path.dirname(tdd), event.context(tunables.with_values(VERI_ISSUE=issue.group(1)))),
-                "plan", ["steps=%d" % len(steps)])
+            mark_plan(path, issue.group(1), len(steps))
         return 0
     print("\n".join(clashes), file=sys.stderr)
     return 1
