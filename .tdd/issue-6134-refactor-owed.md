@@ -4,3 +4,4 @@
 - Long Parameter List: Introduce Parameter Object — `record_run` in `skills/tdd/scripts/veri/timed_test_run.py` takes 8 parameters (`top, key, suites, sha, printed, code, seconds, ended`); group the finished run's values into one object
 - Magic Literal: Replace Magic Literal — the `timed-test-run.sh: ` message prefix is written out in 3 or more places in `skills/tdd/scripts/veri/timed_test_run.py`, including the new "green record not kept" line
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_timed_test_run.py` is over 400 lines (812); split the green-record reuse cases into their own test file
+taken | Long Parameter List: Introduce Parameter Object — `record_run` in `skills/tdd/scripts/veri/timed_test_run.py` takes 8 parameters (`top, key, suites, sha, printed, code, seconds, ended`); group the finished run's values into one object
