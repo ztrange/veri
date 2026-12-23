@@ -232,8 +232,8 @@ def test_4472_on_a_reject_with_the_ledger_already_holding_veri_branch_repairs_st
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
-    added = [name for name, _ in calls if name == "add-ledger-step.sh"]
-    assert (code, bails, added) == (1, [("12", "branch-rejected")], [])
+    ledger_lines = (wt / ".tdd" / "issue-12.md").read_text().count("\n")
+    assert (code, bails, ledger_lines) == (1, [("12", "branch-rejected")], 2)
 
 
 def test_4472_the_branch_rejected_bail_hands_bail_the_verifiers_reason_file_as_its_note_file(
