@@ -304,6 +304,15 @@ def test_2372_queued_merge_tags_the_merge_commit_github_reports_for_the_pr_fetch
         0, ["git -C /wt tag -a v0.11 -m the capability %s" % MERGE_SHA], True)
 
 
+def test_queued_merge_given_tag_v0_8_under_a_highest_tag_of_v0_10_cuts_and_pushes_v0_8_on_the_merge_commit_6078(fake_processes, run_cli):
+    calls = scenario(fake_processes)
+
+    code, _, _ = run_cli(queued_merge, ["--tag", "v0.8", *ARGV])
+
+    tags = [c for c in calls if " tag -a " in c or "push origin v0." in c]
+    assert (code, tags) == (0, ["git -C /wt tag -a v0.8 -m the capability %s" % MERGE_SHA, "git -C /wt push origin v0.8"])
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 

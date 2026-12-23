@@ -31,7 +31,7 @@ RELEASE_FILES = cleanup.RELEASE_FILES
 RELEASE, LEAVE = "release", "leave"
 
 _Run = collections.namedtuple("_Run", "pid repo pr worktree branch")
-_Request = collections.namedtuple("_Request", "pr worktree branch message skip")
+_Request = collections.namedtuple("_Request", "pr worktree branch message skip tag")
 
 
 def _merged(repo, pr):
@@ -170,7 +170,7 @@ def _to_merge(run):
     return head, None
 
 
-def _locked(run, message, window):
+def _locked(run, message, tag, window):
     """Everything after the lock is taken: returns (exit code, RELEASE | LEAVE), never releasing itself.
 
     main releases the lock exactly once when the outcome is RELEASE. LEAVE means the lock needs
@@ -223,7 +223,7 @@ def _locked(run, message, window):
             "%s did not read merged after the merge call exited %d; nothing tagged or cleaned up" % (pr, code), code)
     if pull is None:
         return _refused("%s is not reported merged; no tag, branch delete or worktree removal" % pr, 1)
-    return cleanup.cleanup(pid, pr, pull, worktree, branch, message), LEAVE
+    return cleanup.cleanup(pid, pr, pull, worktree, branch, message, tag), LEAVE
 
 
 def main(argv):
@@ -232,6 +232,9 @@ def main(argv):
     skip, argv, refused = green.skip_suite(argv)
     if refused is not None:
         return refused
+    tag = None
+    if len(argv) == 6 and argv[0] == "--tag":
+        tag, argv = argv[1], argv[2:]
     if len(argv) != 4:
         print(USAGE, file=sys.stderr)
         return 2
@@ -250,7 +253,7 @@ def main(argv):
     if not url and not (by_issue and offline.outage(worktree)):
         print(USAGE, file=sys.stderr)
         return 2
-    request = _Request(pr, worktree, branch, message, skip)
+    request = _Request(pr, worktree, branch, message, skip, tag)
     clone = common.main_clone(worktree)
     if clone is None:
         return _merge(request)
@@ -290,7 +293,7 @@ def _offline_join(run, skip):
 
 
 def _merge(request):
-    pr, worktree, branch, message, skip = request
+    pr, worktree, branch, message, skip, tag = request
     window, refusal = _settle_window_of_valid_tunables()
     if refusal:
         print(refusal, file=sys.stderr)
@@ -315,7 +318,7 @@ def _merge(request):
     if code:
         common.say("taking the merge lock failed (exit %d)" % code)
         return code
-    code, outcome = _locked(run, message, window)
+    code, outcome = _locked(run, message, tag, window)
     if outcome is RELEASE:
         common.release(pid)
     return code
