@@ -81,3 +81,4 @@ applied | 2be957abfbe5f7a4634b5a15d7dffd06c27311e0 | Magic Literal: Replace Magi
 taken | Long Function: Extract Function — `ci_decision.decide` is over 30 lines; move the deadline handling into its own function
 applied | d2d34858adda4646fd16f1d320bf81b1effc4579 | Long Function: Extract Function — `ci_decision.decide` is over 30 lines; move the deadline handling into its own function	refactor: Extract Function _deadline_poll from ci_decision.decide (#6121)
 taken | Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function
+applied | 425d2689ee7c2937fede51a8506a5fdd7d72f365 | Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function	refactor: Extract Function checked_budget from ci_flake.main (#6121)
