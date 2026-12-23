@@ -5130,7 +5130,7 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_gain_no_cp
     except AssertionError as error:
         status, reason = str(error), ""
 
-    assert (status, "VERI_TOOL_IDLE" in reason, "600" in reason) == ("killed-stuck", True, True), (status, reason)
+    assert (status, "VERI_TOOL_IDLE" in reason, "600" in reason, [1570 < k <= 1630 for k in kills]) == ("killed-stuck", True, True, [True]), (status, reason, kills)
 
 
 def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_600s_default_then_killed_stuck_2566(
