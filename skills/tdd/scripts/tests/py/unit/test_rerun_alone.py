@@ -454,7 +454,7 @@ def test_a_target_matching_only_inside_node_modules_never_runs_that_copy_and_rec
     code, out, err = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), "FAIL src/store/a.test.ts\n1 failed\n")
 
     assert [t for t in targets(fake) if "node_modules" in t] == []
-    assert code in (1, 2)
+    assert code == 1, (out, err)
     assert not (tmp_path / ".tdd" / "events.jsonl").exists()
 
 
