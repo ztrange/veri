@@ -200,3 +200,38 @@ def test_node_options_named_in_veri_leaf_env_reaches_both_baseline_tiers_and_a_l
     assert (started, leaf_env.get("NODE_OPTIONS")) == (
         {"preflight-fast-12": "--max-old-space-size=4096", "preflight-full-12": "--max-old-space-size=4096"},
         "--max-old-space-size=4096")
+
+
+def test_a_red_baseline_says_that_leaves_are_not_given_node_options_and_names_veri_leaf_env_issue_6122(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    support = importlib.import_module("veri.preflight_support")
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setenv("NODE_OPTIONS", "--max-old-space-size=4096")
+    monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+
+    def refusal_with_red(tier):
+        wt = tmp_path / tier / ".tdd" / "wt" / "12"
+        (wt / ".tdd").mkdir(parents=True)
+
+        def run_script(name, *args, cwd=None, env=None):
+            base = os.path.basename(name)
+            if base == "detach-command.sh" and args[0] == "wait":
+                return int(args[1] == "preflight-%s-12" % tier), "", ""
+            if base == "issue-worktree.sh":
+                return 0, str(wt) + "\n", ""
+            if base == "git" and args[0] == "rev-parse":
+                return 0, "a" * 40 + "\n", ""
+            if base == "detect-test-command.sh":
+                return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+            if base == "baseline-full-tier.sh":
+                return 0, "run\n", ""
+            return 0, "", ""
+
+        monkeypatch.setattr(support, "run_script", run_script)
+        code, out, err = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
+        causes = [line for line in err.splitlines() if "NODE_OPTIONS" in line and "VERI_LEAF_ENV" in line]
+        return code, out.splitlines()[-1], len(causes), "max-old-space-size" in out + err
+
+    refused = (1, "stopped at 3 detach-command.sh wait", 1, False)
+    assert [refusal_with_red("fast"), refusal_with_red("full")] == [refused, refused]

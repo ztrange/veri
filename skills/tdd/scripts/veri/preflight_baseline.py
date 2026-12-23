@@ -79,12 +79,19 @@ def start_fast(n, wt, fast, body_file, detect, env):
     return fast_began, code, alone
 
 
+def refused_wait(code, env):
+    if code == 1 and "NODE_OPTIONS" in os.environ and "NODE_OPTIONS" not in env:
+        sys.stderr.write("preflight: the baseline is red and leaves are not given NODE_OPTIONS; if the suite needs it,"
+                         " name it in VERI_LEAF_ENV\n")
+    return stopped(3, "detach-command.sh wait", code)
+
+
 def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None):
     if code == 3:
         sys.stdout.write("waiting on preflight-fast-%s\n" % n)
         return 3
     if code != 0:
-        return stopped(3, "detach-command.sh wait", code)
+        return refused_wait(code, env)
     baseline = 0 if fast_began is None else math.ceil(time.monotonic() - fast_began)
     if CARRIED.get("rebased_from"):
         leased_push(wt, CARRIED["rebased_from"])
@@ -104,7 +111,7 @@ def start_full(n, wt, fast, body_file, fast_began, code, detect, env, alone=None
     return baseline, full, alone, began, reused, code
 
 
-def full_result(n, wt, baseline, full, fast, alone, began, reused, code):
+def full_result(n, wt, baseline, full, fast, alone, began, reused, code, env):
     """(0, the full tier's seconds) once it passed or its time was reused; else (the exit code preflight stops with,
     None)."""
     if reused is not None:
@@ -114,7 +121,7 @@ def full_result(n, wt, baseline, full, fast, alone, began, reused, code):
         sys.stdout.write("waiting on preflight-full-%s\n" % n)
         return 3, None
     if code != 0:
-        return stopped(3, "detach-command.sh wait", code), None
+        return refused_wait(code, env), None
     checked(3, script("full-tier-time.sh"), "--record", str(int(time.monotonic() - began)), full, cwd=wt)
     return 0, math.ceil(time.monotonic() - began)
 
@@ -197,7 +204,7 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
     if isinstance(tiers, int):
         return tiers
     baseline, full, fast, alone, began, reused, code = tiers
-    code, full_secs = full_result(n, wt, baseline, full, fast, alone, began, reused, code)
+    code, full_secs = full_result(n, wt, baseline, full, fast, alone, began, reused, code, env)
     got.update(baseline=baseline, full=full, fast=fast, alone=alone, reused=reused, full_secs=full_secs)
     # Only a baseline whose fast tier ran green, in this call or one a wait carried over, is recorded: one skipped on
     # CI's word or the record's never is, even once its full tier is waited on to green.
