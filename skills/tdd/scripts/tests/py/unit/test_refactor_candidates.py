@@ -574,3 +574,36 @@ def test_when_every_row_is_left_out_and_the_run_has_no_candidates_issue_it_files
     code, out, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
     assert (code, out, created) == (3, "", [])
+
+
+def test_when_every_row_is_left_out_the_runs_own_issue_body_becomes_one_line_naming_the_holders_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    import re
+    first = "- out-of-bounds | Large Module: split cmd/main.go"
+    second = "- out-of-bounds | Long Function: split parse() in src/parse.py"
+    listed = [{"number": 5, "title": "Refactor candidates left by #42", "url": "https://x/issues/5",
+               "body": "## cmd\n%s\n\n## src\n%s\n" % (first, second)},
+              {"number": 731, "title": "Refactor candidates left by #7", "url": "https://x/issues/731",
+               "body": "## cmd\n%s\n" % first},
+              {"number": 852, "title": "Refactor candidates left by #8", "url": "https://x/issues/852",
+               "body": "## src\n%s\n" % second}]
+    edited = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+
+    def edit(number, body_file):
+        with open(body_file) as handle:
+            edited.append((str(number), [line for line in handle.read().split("\n") if line.strip()]))
+
+    monkeypatch.setattr(github, "gh_issue_edit", edit)
+    owed = tmp_path / "owed.md"
+    owed.write_text(first + "\n" + second + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [(number, len(lines)) for number, lines in edited]) == (0, [("5", 1)])
+    line = edited[0][1][0]
+    assert sorted(re.findall(r"\b(?:731|852)\b", line)) == ["731", "852"]
+    assert "cmd/main.go" not in line and "src/parse.py" not in line
