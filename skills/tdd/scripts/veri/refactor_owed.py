@@ -231,11 +231,12 @@ def step_line(candidate):
 
 
 def main(argv):
-    verb, file, *args = (list(argv) + ["", "", "", "", ""])[:5]
-    if not verb or not file:
+    verb, target, *args = (list(argv) + ["", "", "", "", ""])[:5]
+    if not verb or not target:
         return entry.refuse(usage=USAGE)
     if verb == "step":
-        return step_line(file)
+        return step_line(target)
+    file = target
     if verb == "append":
         step, bounds = args[:2]
         return append(file, step, bounds)
