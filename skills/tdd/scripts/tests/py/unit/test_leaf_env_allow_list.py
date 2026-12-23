@@ -25,6 +25,7 @@ NOT_A_LEAFS_INPUT = {
     "PYTEST_XDIST_WORKER": "set by pytest-xdist in its own workers",
     "GIT_SSH_COMMAND": "read by ready_check, which only the conductor runs before a push",
     "GIT_SSH": "read by ready_check, which only the conductor runs before a push",
+    "NODE_OPTIONS": "read by preflight_baseline, which only the conductor runs, to name it when a red baseline lacked it",
     "PYTEST_LEG_FULL_LOCK_HOLDER": "set by a full run for the runs nested in it; no leaf is launched inside one",
     "OFFLINE_REAL_GIT": "set by the Makefile for the make it nests; unset, the recipe finds git itself",
     "GIT_CONFIG_KEY_": "the Makefile carries over inherited safe.directory entries; launch_spec sets a cloud root's "
