@@ -11,3 +11,12 @@
 - Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
 - test-only | Duplicated Code: Extract Function — the four `test_sha_state_*_issue_6121` cases in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` repeat the `chdir`, `bodies`, `fake_processes` setup; extract one helper that takes the check runs and statuses and returns `sha_state`'s answer, keeping each expected value literal in its test
 - test-only | Large Module: Extract Class — `test_wait_ci.py` is over 3800 lines; split its `sha_state` cases into their own test file
+### On a cancelled-only head whose cancelled checks belong to one Actions run (read from their `details_url`), with the run's issue known (`VERI_ISSUE`, else `VERI_STATE_LABEL_ISSUE`) and a re-run left, `wait-ci.sh` re-runs that run's failed or cancelled jobs once with `gh run rerun <run-id> --failed`, writes a `ci-rerun` event (`head`, `run`, `files` the cancelled checks' names) and goes on waiting, so the re-run's green checks end it with exit 0 ⟦criterion 2⟧
+- Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
+- Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; move the reading of check runs and statuses into its own function
+- Long Function: Extract Function — `wait_ci.wait` is over 30 lines; split the argument and tunable setup from the polling loop
+- Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the CI-bound and workflow-lookup functions into their own module
+- Magic Literal: Replace Magic Literal — `"ci-rerun"` is written out in `wait_ci.since_rerun`, `ci_flake.no_rerun_left` and `ci_flake.rerun_failed`
+- Magic Literal: Replace Magic Literal — `"cancelled"` is written out 3 or more times across `wait_ci.sha_state`, `wait_ci.wait` and `ci_decision.decide`
+- Long Function: Extract Function — `ci_decision.decide` is over 30 lines; move the deadline handling into its own function
+- Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function

@@ -1,0 +1,1 @@
+- [ ] On a cancelled-only head with `VERI_CI_FLAKE_RERUNS` set to a value that is not a whole number, `wait-ci.sh` makes no `gh run rerun` call and exits 2 naming `VERI_CI_FLAKE_RERUNS` and that value, as `ci-flake.sh` does, instead of comparing the re-runs made with no budget ⟦added⟧ ⟦criterion 2⟧
