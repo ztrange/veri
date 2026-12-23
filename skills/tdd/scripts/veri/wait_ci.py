@@ -361,8 +361,8 @@ def rerun_cancelled(head, checks, budget):
 
 
 def rerun_if_cancelled(observation, want):
-    """True when <observation> is cancelled-only and its checks were re-run, the deadline mark then removed; False
-    when nothing was re-run; None, with a warning, when VERI_CI_FLAKE_RERUNS is refused."""
+    """True when <observation> is cancelled-only and its checks were re-run, the deadline and queued marks then
+    removed; False when nothing was re-run; None, with a warning, when VERI_CI_FLAKE_RERUNS is refused."""
     if observation.state != CANCELLED:
         return False
     budget, refusal = ci_flake.rerun_budget()
@@ -371,7 +371,8 @@ def rerun_if_cancelled(observation, want):
         return None
     if not rerun_cancelled(observation.head, observation.cancelled, budget):
         return False
-    ci_marks.remove(RUN, "deadline", want or observation.head)
+    for kind in ("deadline", "queued"):
+        ci_marks.remove(RUN, kind, want or observation.head)
     return True
 
 
