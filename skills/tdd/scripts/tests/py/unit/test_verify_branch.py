@@ -724,38 +724,20 @@ def test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_append
 
 
 def test_5400_repairs_spent_counts_the_subject_lines_equal_to_the_repair_subject_in_a_git_log_run_in_the_worktree(
-        monkeypatch, run_cli, tmp_path):
+        monkeypatch, tmp_path):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
     wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (tmp_path / ".git").mkdir()
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
-    (wt / ".tdd" / "verify-branch.reason").write_text("MISSING_TEST: a spring recoils\nVERDICT: REJECT\n")
-    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear meshes ⟦criterion 1⟧\n")
-    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "3")
-    calls = []
     subjects = ("plan: verify-branch repair step\nfeat: a gear turns (#12)\n"
                 "plan: verify-branch repair step for a pawl\nplan: verify-branch repair step\n")
-
-    def call(name, *args, **kw):
-        calls.append((name.rsplit("/", 1)[-1], args))
-        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
 
     def run_script(name, *args, cwd=None, **kw):
         if (name, args) == ("git", ("log", "--format=%s", BASE + "..HEAD")) and str(cwd) == str(wt):
             return 0, subjects, ""
-        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+        return 0, "", ""
 
-    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
-    monkeypatch.setattr(fused, "call", call)
     monkeypatch.setattr(fused, "run_script", run_script)
-    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    bails = [args[:2] for name, args in calls if name == "bail.sh"]
-    repairs = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
-    assert (bails, repairs) == ([], 1)
+    assert verify_branch.repairs_spent(str(wt), BASE) == 2
 
 
 def test_5346_a_reject_whose_reason_holds_two_unpinned_lines_appends_one_red_green_branch_repair_step_per_line_each_naming_its_behaviour(
