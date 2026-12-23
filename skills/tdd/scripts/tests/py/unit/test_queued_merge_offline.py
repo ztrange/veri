@@ -720,3 +720,34 @@ def test_a_freeze_that_cannot_be_written_is_exit_2_naming_the_file(tmp_path, fak
     code, _, err = join(run_cli, world)
 
     assert (code, world.local, "stack-local-red" in err and "nothing frozen" in err) == (2, LOCAL_STACK, True), err
+
+
+def test_queued_merge_refuses_a_tag_already_on_origin_in_an_offline_join_with_2_before_the_lock_6078(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path)
+    answer = world.answer
+
+    def holding_v0_8(line, **kwargs):
+        if "ls-remote" in line and "refs/tags/v0.8" in line:
+            return 0, "%s\trefs/tags/v0.8\n" % ("9" * 40), ""
+        return answer(line, **kwargs)
+
+    world.answer = holding_v0_8
+    world.install(fake_processes, monkeypatch)
+
+    code, _, err = run_cli(queued_merge, ["--tag", "v0.8", PR, world.wt, BRANCH, "the capability"])
+
+    acted = [c for c in world.calls if c.startswith(("merge-lock.sh take", "git -C %s rebase " % world.wt,
+                                                     "git -C %s update-ref " % world.wt))]
+    assert (code, "v0.8" in err, acted) == (2, True, []), err
+
+
+def test_queued_merge_refuses_a_tag_whose_origin_lookup_gets_no_answer_in_an_offline_join_with_2_before_the_lock_6078(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path, fail=("ls-remote origin refs/tags/v0.8",)).install(fake_processes, monkeypatch)
+
+    code, _, err = run_cli(queued_merge, ["--tag", "v0.8", PR, world.wt, BRANCH, "the capability"])
+
+    acted = [c for c in world.calls if c.startswith(("merge-lock.sh take", "git -C %s rebase " % world.wt,
+                                                     "git -C %s update-ref " % world.wt))]
+    assert (code, "ls-remote" in err and "refs/tags/v0.8" in err, acted) == (2, True, []), err
