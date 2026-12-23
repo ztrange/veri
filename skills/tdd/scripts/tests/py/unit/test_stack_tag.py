@@ -180,7 +180,9 @@ def test_an_owing_issue_gets_the_next_version_tag_by_v_refname_on_its_last_lande
     steps = [entry[:2] for entry in world.log if entry[0] == "merge-lock.sh" or entry[1] in ("fetch", "tag", "push")]
     assert (code, world.cut, world.pushed, "v0.11" in out) == (0, [("v0.11", "c1", "A capability")], ["v0.11"], True), err
     assert steps[0] == ("merge-lock.sh", "take") and steps[1] == ("git", "fetch") and steps[-1] == (
-        "merge-lock.sh", "release") and steps.index(("git", "push")) > steps.index(("git", "tag")), steps
+        "merge-lock.sh", "release"), steps
+    calls = [entry[:3] for entry in world.log]
+    assert calls.index(("git", "push", "origin")) > calls.index(("git", "tag", "-a")), calls
 
 
 def test_owing_issues_are_tagged_in_the_order_of_their_last_commit_each_pushed_before_the_next_is_numbered(
