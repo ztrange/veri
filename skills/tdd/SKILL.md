@@ -433,34 +433,13 @@ of Red, Green and Refactor, `Read` and run `<base directory>/PHASED.md`.
 
 When `next-unchecked.sh` exits 3 — every ledger step checked off but the `⟦full-suite⟧` and `⟦human-owed⟧` lines it skips — `Read` `<base directory>/DRAFT-PR.md` then and not before, and run it as step 4, *Draft PR*.
 
+#### The rest of the Draft PR step
+
+`Read` `<base directory>/DRAFT-PR.md` for the rest of the Draft PR step.
+
 ## Detecting the test command
 
-Do not pick it by hand. Run `$S/detect-test-command.sh --tier fast --issue <body-file> --at <base>`
-once, from the target repo's root, with the issue body preflight step 0.3 saved and `<base>` the recorded
-branch base (PREFLIGHT.md): it prints
-the one test command of that tier on stdout and exits 0. On **exit 3** it prints nothing — no
-marker it trusts matched — so **bail** with cause `needs-user`, asking the user for the command in the bail comment rather than guessing (`Read` `<base directory>/BAIL.md`).
-
-That stdout is `<test-cmd>` everywhere it is needed: the baseline run in preflight (step
-0.3) and the `<test-cmd>` argument of every `$S/build-develop-prompt.sh` call, so every
-leaf runs the same suite. Detect it once, with `--issue`, and pass that one string on:
-a second detection spelled without the flag would hand the leaves a different command from
-the one the baseline proved green.
-
-A `Test command: <cmd>` line in the issue body governs the full tier (`--tier all`) and
-never the fast tier, for that issue's run only: an issue that named its suite in words has
-already answered the question for the full suite, and that is what `--issue` puts in front
-of the rest of the full tier's detection. It never changes `<test-cmd>`, the fast tier's
-command every leaf receives as `VERI_TEST_CMD` and as the `<test-cmd>` argument. That is the
-per-issue escape hatch. One
-exception (#1225): for `--tier all`, a line equal to the command the fast tier resolves to,
-or equal to CLAUDE.md's `veri: all tests:` command with a `TESTS=` selector appended,
-is dropped, and the full tier falls through to CLAUDE.md's `veri: all tests:` line and then
-the usual detection, so an issue naming the fast tier or a subset of the suite never stops the full suite running.
-
-When the inference guesses wrong for a particular repo rather than for one issue, the fix
-is that repo's, not this skill's: its `veri: <tier> tests:` CLAUDE.md lines, recorded by
-`/vinstall`, are used ahead of every inference. They are the per-repo escape hatch.
+The test command is detected as `<base directory>/PREFLIGHT.md` *Detecting the test command* says, read when preflight step 0.3 needs it.
 
 ## Guardrails
 
