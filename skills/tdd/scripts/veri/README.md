@@ -1050,6 +1050,11 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 ## stack_green
 - `named(subject)`: the issue numbers a commit subject names in the parenthesised group or groups it ends with. `issue_ends(subjects)`: per subject, whether its commit is an issue end. `tested(runs)`: whether check runs `[(status, conclusion)]` call a commit tested. `ENDS_READ`: the newest issue ends read.
 
+## stack_tag
+- `VERSION`: the pattern of a `vN.M` tag name, its groups N and M; `queued_merge` refuses a `--tag` value it does not match.
+- `next_tag(tags)`: the `vN.M` after the first of `tags` that is one, `None` when none is. `version_key(tag)`: the sort key of a tag by N, then M.
+- `undrained_tags(repo)`: the names of the tags recorded owed on `repo`'s `veri-owed` issues and not yet answered done.
+
 # Prose grading and requirements
 
 Graded prose: the Requirements rows of a unit, grading them with a leaf, the prose still owed grading and the skill-edit step. Builds on Leaf launch and supervision, Ledger and plan, GitHub and issues, Run state and journal and Foundations.

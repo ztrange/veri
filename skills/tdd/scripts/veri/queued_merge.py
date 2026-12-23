@@ -21,6 +21,7 @@ import queued_merge_join as joining
 import queued_merge_offline as offline
 import run_dir
 import stack_branch
+import stack_tag
 import tunables
 from github import FIRST_PULL_URL, NoAnswer, TimedOut, gh_json_page, head_pulls_path, run_gh
 
@@ -237,6 +238,9 @@ def main(argv):
         tag, argv = argv[1], argv[2:]
     if len(argv) != 4:
         print(USAGE, file=sys.stderr)
+        return 2
+    if tag is not None and not stack_tag.VERSION.fullmatch(tag):
+        common.say("--tag takes a vN.M, not %r; nothing done" % tag)
         return 2
     pr, worktree, branch, message = argv
     if pinned_scripts.cloud_root():

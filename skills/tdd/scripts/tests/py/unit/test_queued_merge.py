@@ -340,6 +340,16 @@ def test_queued_merge_given_tag_v0_8_on_a_run_branch_emits_merged_naming_v0_8_an
     assert (code, merged) == (2 if refused else 0, [("6078", PR, "v0.8", "the capability")]), err
 
 
+@pytest.mark.parametrize("value", ["0.8", "v1.2.3", "release-1", ""], ids=["no-v", "three-parts", "other-name", "empty"])
+def test_queued_merge_refuses_a_tag_value_that_is_not_vN_M_with_2_naming_it_before_the_lock_6078(fake_processes, run_cli, value):
+    calls = scenario(fake_processes)
+
+    code, _, err = run_cli(queued_merge, ["--tag", value, *ARGV])
+
+    named = value in err if value else "''" in err or '""' in err
+    assert (code, named, bool(calls)) == (2, True, False), (err, calls[:3])
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 
