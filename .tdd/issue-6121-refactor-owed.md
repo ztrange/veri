@@ -92,3 +92,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"ca
 not-done | budget-spent | Long Function: Extract Function — split `wait_ci.sha_state` into reading the checks and statuses, and classifying them
 not-done | budget-spent | Large Module: Move Function — `wait_ci.py` is over 400 lines; move `since_rerun` and `sha_state` into their own module
 not-done | budget-spent | Duplicated Code: Extract Function — `read_observation` in `wait_ci.py` repeats the `except NoAnswer` block (`permanent` returns `unreadable(...)`, `slice` returns 3) around both the `pr_head` and `sha_state` reads; an earlier step of this run placed it there, not this one
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"cancelled"` is written out in `sha_state`, `rerun_cancelled`'s caller `wait` and the conclusion filter of `wait_ci.py`; name it once
