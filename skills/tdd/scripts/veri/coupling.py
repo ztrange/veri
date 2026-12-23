@@ -18,7 +18,7 @@ PROSE = frozenset((".md", ".txt", ".rst"))
 _STRING = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
 _COMMENT = {True: re.compile(_STRING + rb"|(?<!\S)(?:#.*|//.*|/\*[\s\S]*?\*/)"),
             False: re.compile(_STRING + rb"|(?<!\S)#.*")}
-_RELATIVE = re.compile(rb"(?:^[ \t]*import\b[\w\s{},*]*?\bfrom\s*)?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
+_RELATIVE = re.compile(rb"(?:^[ \t]*import\b[^'\"]*?(?:\bfrom\s*|require\())?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
 
 
 def code(path):
@@ -57,7 +57,7 @@ def invoking(stem_, ext, text):
 
 def without_elsewhere(path, other, text):
     """<text> of the file <path> less each quoted relative path that does not resolve to <other>, and the
-    `import ... from` clause before it."""
+    `import ... from` or `import ... = require(` clause before it."""
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
         named = (other, os.path.splitext(other)[0])

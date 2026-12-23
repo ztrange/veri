@@ -215,3 +215,19 @@ def test_a_relative_import_of_a_same_named_file_elsewhere_makes_no_pair_exit_3_6
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("statement", [
+    "import lambda, { $ref } from '../beta/lambda';\n",
+    "import lambda, { /* a */ Ref } from '../beta/lambda';\n",
+    "import lambda = require('../beta/lambda');\n",
+], ids=["a dollar name beside the default", "a comment in the braces", "import equals require"])
+def test_a_name_bound_like_the_stem_from_a_same_named_file_elsewhere_makes_no_pair_exit_3_6114(
+        statement, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/alpha/lambda.ts": "import { makeSync } from './sync';\n",
+            "src/alpha/sync.ts": statement,
+            "src/beta/lambda.ts": "export const Ref = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
