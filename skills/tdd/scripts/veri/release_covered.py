@@ -86,6 +86,16 @@ def add_criterion(lines, criterion):
     return True
 
 
+def deletion_criteria(covering, added, extended):
+    """The criteria that delete what coverage issue <covering> wrote: its <added> files, then its <extended> cases."""
+    deletions = ["The characterization cases #%s added to `%s` are deleted once every refactoring step is done: %s"
+                 % (covering, name, ", ".join(cases)) for name, cases in extended.items()]
+    if added:
+        deletions.insert(0, "The characterization test files #%s added are deleted once every refactoring step is "
+                            "done: %s" % (covering, ", ".join(added)))
+    return deletions
+
+
 def amend_refactor_issue(covering, refactor):
     """Append a one-file run of each test file coverage issue <covering> added, or added cases to, to #<refactor>'s
     last `Test command:` line, and to its acceptance criteria the criteria to delete those files and cases; the files
@@ -105,12 +115,7 @@ def amend_refactor_issue(covering, refactor):
         for name in missing:
             command += " && { test ! -f %s || sh -c '%s' _ %s; }" % (name, os.fsdecode(one), name)
         lines[at] = command + end
-    deletions = ["The characterization cases #%s added to `%s` are deleted once every refactoring step is done: %s"
-                 % (covering, name, ", ".join(cases)) for name, cases in extended.items()]
-    if added:
-        deletions.insert(0, "The characterization test files #%s added are deleted once every refactoring step is "
-                            "done: %s" % (covering, ", ".join(added)))
-    inserted = [add_criterion(lines, deletion) for deletion in deletions]
+    inserted = [add_criterion(lines, deletion) for deletion in deletion_criteria(covering, added, extended)]
     if not any(inserted) and not missing:
         return []
     with tempfile.TemporaryDirectory() as scratch:
