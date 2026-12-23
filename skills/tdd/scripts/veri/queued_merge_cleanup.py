@@ -27,10 +27,13 @@ class MergedPull:
     pr: str
     message: str
     assigned: str
+    worktree: str
+    branch: str
 
 
-def _merge_commit(worktree, pull, pr):
-    """The merge commit GitHub reports for <pr>, fetched into <worktree>; "" when either step fails."""
+def _merge_commit(merged):
+    """The merge commit GitHub reports for the merged PR, fetched into its worktree; "" when either step fails."""
+    worktree, pull, pr = merged.worktree, merged.pull, merged.pr
     sha = pull.get("merge_commit_sha") or ""
     if not isinstance(sha, str) or not sha:
         common.say("GitHub reports no merge commit for %s" % pr)
@@ -50,9 +53,10 @@ def _merge_commit(worktree, pull, pr):
     return ""
 
 
-def _tag(failed, worktree, merged):
+def _tag(failed, merged):
     """Tag the PR's own merge commit, never a re-read origin/main: a concurrent merge may already sit on it."""
-    target = _merge_commit(worktree, merged.pull, merged.pr)
+    worktree = merged.worktree
+    target = _merge_commit(merged)
     if not target:
         return False
     common.network_git(worktree, "fetch", "--tags", "origin")
@@ -104,25 +108,26 @@ def _untag(worktree, name, oid):
     return "removed"
 
 
-def _tag_and_record(failed, worktree, branch, merged):
+def _tag_and_record(failed, merged):
     """Cut the tag unless the merge's message is "-", and record the `merged` event of a run branch."""
     name = ""
     if merged.message != "-":
         try:
-            name = _tag(failed, worktree, merged)
+            name = _tag(failed, merged)
         except Exception as error:
             common.say("cutting the tag raised %s: %s" % (type(error).__name__, error))
             name = ""
         if not name:
             failed.append("tag")
-    issue = re.match(r"tdd/(\d+)-", branch)
+    issue = re.match(r"tdd/(\d+)-", merged.branch)
     if issue:
-        event.record_merged(worktree, issue.group(1), merged.pr,
+        event.record_merged(merged.worktree, issue.group(1), merged.pr,
                             event.Release(name or "", merged.message if name else ""))
 
 
-def cleanup(pid, merged, worktree, branch):
+def cleanup(pid, merged):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
+    worktree, branch = merged.worktree, merged.branch
     failed = []
     clone = os.path.dirname(
         common.git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip())
@@ -131,7 +136,7 @@ def cleanup(pid, merged, worktree, branch):
     for name in RELEASE_FILES:
         os.makedirs(os.path.dirname(os.path.join(scripts, name)), exist_ok=True)
         shutil.copy2(os.path.join(common.SCRIPTS, name), os.path.join(scripts, name))
-    _tag_and_record(failed, worktree, branch, merged)
+    _tag_and_record(failed, merged)
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
     common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
