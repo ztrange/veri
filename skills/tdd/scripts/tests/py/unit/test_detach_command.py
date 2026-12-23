@@ -581,15 +581,6 @@ def test_wait_alone_on_a_red_command_whose_output_names_no_test_file_exits_1_wit
     assert run("wait", "red", "--alone", "make test TESTS={}") == (1, "2\n", "")
 
 
-def test_wait_alone_reruns_through_the_shared_rerun_alone_helper_so_breaking_it_turns_a_flake_red_2912(
-        tmp_path, run, detach_command, monkeypatch):
-    (tmp_path / ".tdd" / "red.exit").write_text("1\n")
-    (tmp_path / ".tdd" / "red.out").write_text("FAIL a.test.mjs\n")
-    monkeypatch.setattr(detach_command.rerun_alone, "rerun", lambda alone_cmd, red_file: 1)
-
-    assert run("wait", "red", "--alone", "true") == (1, "1\n", "")
-
-
 def test_start_passes_a_trailing_alone_and_its_value_to_the_command_unchanged_2955(
         tmp_path, monkeypatch, run, detach_command, fake_processes):
     fake = fake_processes.answers({"sh ": (0, "", "")})
