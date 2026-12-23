@@ -42,10 +42,10 @@ def launched(tmp_path, monkeypatch, capfdbinary, probe, issue="4242", files=SKIL
     calls = fake_pin(monkeypatch, COMMIT, {COMMIT + "^{commit}"})
     fake_snapshot(monkeypatch, calls, 0, 0, files=files)
     run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     if registered:
         fake_registered_worktree(monkeypatch)
-    monkeypatch.setattr(run_conductor, "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
+    monkeypatch.setattr(conductor_launch, "launch", lambda snapshot, *_, **__: probe(snapshot) or 0)
     code = run_conductor.main([issue])
     capfdbinary.readouterr()
     return code, sorted(os.listdir(scratch))
@@ -276,6 +276,7 @@ def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid
     monkeypatch.chdir(tmp_path)
     fake_pin(monkeypatch, COMMIT, set())
     run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     conductor_common = importlib.import_module("veri.conductor_common")
     faked = conductor_common.git
 
@@ -292,8 +293,7 @@ def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid
     def launch(base, issue, commit, **exports):
         launches.append((exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned)))
         return 0
-    monkeypatch.setattr(run_conductor, "launch", launch)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "launch", launch)
+    monkeypatch.setattr(conductor_launch, "launch", launch)
 
     code = run_conductor.main(["4242"])
 

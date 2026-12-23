@@ -1016,7 +1016,7 @@ def test_6021_every_tunable_the_launch_record_holds_reaches_the_relaunched_proce
 
 def test_6021_a_resume_that_prints_the_launch_env_file_leaves_the_restarters_oauth_token_out_of_the_conductor_log(tmp_path, monkeypatch, fake_processes):
     restart_conductor = importlib.import_module("veri.restart_conductor")
-    run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_launch = importlib.import_module("veri.conductor_launch")
     main = tmp_path / "main"
     gitdir = main / ".git" / "worktrees" / "7"
     gitdir.mkdir(parents=True)
@@ -1040,14 +1040,13 @@ def test_6021_a_resume_that_prints_the_launch_env_file_leaves_the_restarters_oau
             launched.setattr(os, "environ", dict(env))
             launched.chdir(main)
             with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stdout):
-                run_conductor.launch(str(skill), "7", None)
+                conductor_launch.launch(str(skill), "7", None)
         return 0, "", ""
 
     fake_processes.answers({"detach-leaf": resume})
-    monkeypatch.setattr(run_conductor.github, "gh_issue_view", lambda issue, field: "")
-    monkeypatch.setattr(run_conductor.pinned_scripts, "cloud_root", lambda: False)
-    monkeypatch.setattr(run_conductor, "conduct", resuming_conductor_cats_the_record)
-    monkeypatch.setattr(importlib.import_module("veri.conductor_launch"), "conduct", resuming_conductor_cats_the_record)
+    monkeypatch.setattr(conductor_launch.github, "gh_issue_view", lambda issue, field: "")
+    monkeypatch.setattr(conductor_launch.pinned_scripts, "cloud_root", lambda: False)
+    monkeypatch.setattr(conductor_launch, "conduct", resuming_conductor_cats_the_record)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     monkeypatch.setenv("VERI_OAUTH_TOKEN", marker)
     monkeypatch.chdir(start)
