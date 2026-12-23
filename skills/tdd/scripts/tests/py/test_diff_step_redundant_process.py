@@ -1,4 +1,5 @@
 """Cases for diff-step.sh on a ⟦redundant-case⟧ removal step (PRD 060.5, #6104) that start a real process."""
+import functools
 import importlib
 import os
 
@@ -39,12 +40,24 @@ def tree_state(wt):
             repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no"))
 
 
+def run_step(tmp_path, monkeypatch, run_cli, fake):
+    """diff-step.sh 12 in-process, to exit 0: git runs for real, any other script is fake(script, args, run_real)."""
+    fused = importlib.import_module("veri.fused")
+    real = fused.run_script
+
+    def answer(name, *args, **kw):
+        script = os.path.basename(name)
+        run_real = functools.partial(real, name, *args, **kw)
+        return run_real() if script == "git" else fake(script, args, run_real)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(importlib.import_module("veri.diff_step"), ["12"], cwd=str(tmp_path))
+    assert code == 0, out + err
+
+
 @pytest.mark.process("diff-step's git calls in a repository built by repo_builder, and mutation-parity.sh running real pytest")
 def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_and_keeps_the_deletion(
         tmp_path, monkeypatch, run_cli):
-    fused = importlib.import_module("veri.fused")
-    diff_step = importlib.import_module("veri.diff_step")
-    real = fused.run_script
     wt, base = removal_repo(tmp_path, **{
         "calc.py": "def add(a, b):\n    return a + b\n",
         "tests/test_sum.py": "from calc import add\n\n\ndef test_adds():\n    assert add(1, 1) == 2\n"})
@@ -55,16 +68,13 @@ def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_a
         (wt / ".tdd" / "develop-diff.out").write_text(REPORT)
         left["sha"] = repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{SUITE: STAYS})
 
-    def answer(name, *args, cwd=None, env=None, **kw):
-        script = os.path.basename(name)
-        if script == "git":
-            return real(name, *args, cwd=cwd, env=env, **kw)
+    def fake(script, args, run_real):
         calls.append((script, args[1] if script == "detach-leaf.sh" else None))
         if script == "mutation-parity.sh":
-            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+            with open(wt / args[0], encoding="utf-8") as table:
                 rows = table.read().splitlines()
             case_file = (wt / SUITE).read_text()
-            answered = real(name, *args, cwd=cwd, env=env, **kw)
+            answered = run_real()
             proofs.append((rows, case_file, answered[0]))
             return answered
         if script == "detach-leaf.sh" and args[1] == "develop-diff":
@@ -74,10 +84,8 @@ def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_a
         return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""),
                 "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
 
-    monkeypatch.setattr(fused, "run_script", answer)
-    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+    run_step(tmp_path, monkeypatch, run_cli, fake)
 
-    assert code == 0, out + err
     assert proofs == [(["\t".join([SUITE, DELETED, "covered", KEPT, PATCH])], STAYS + REDUNDANT, 0)]
     order = [call for call in calls if call[0] in ("diff-leaf-deviation.sh", "mutation-parity.sh", "step-tick.sh")
              or call == ("detach-leaf.sh", "verdict-diff")]
@@ -90,16 +98,10 @@ def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_a
 @pytest.mark.parametrize("parity_exit", [1, 2])
 def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with_nothing_deleted(
         parity_exit, tmp_path, monkeypatch, run_cli):
-    fused = importlib.import_module("veri.fused")
-    diff_step = importlib.import_module("veri.diff_step")
-    real = fused.run_script
     wt, base = removal_repo(tmp_path)
     launched, at_tick = [], []
 
-    def answer(name, *args, cwd=None, env=None, **kw):
-        script = os.path.basename(name)
-        if script == "git":
-            return real(name, *args, cwd=cwd, env=env, **kw)
+    def fake(script, args, run_real):
         if script == "detach-leaf.sh":
             launched.append(args[1])
             if args[1] == "develop-diff":
@@ -110,9 +112,7 @@ def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with
         return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""), "diff-leaf-deviation.sh": (3, ""),
                 "mutation-parity.sh": (parity_exit, "")}.get(script, (0, "")) + ("",)
 
-    monkeypatch.setattr(fused, "run_script", answer)
-    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+    run_step(tmp_path, monkeypatch, run_cli, fake)
 
-    assert code == 0, out + err
     assert launched == ["develop-diff"]
     assert at_tick == [(STAYS + REDUNDANT, base, "")]
