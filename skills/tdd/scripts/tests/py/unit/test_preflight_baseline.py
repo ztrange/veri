@@ -124,3 +124,43 @@ def test_push_workflow_name_ignores_a_trailing_comment_on_the_on_line_itself_iss
     (workflows / "checks.yml").write_text("name: Checks\non: pull_request # push later\njobs:\n  a: {}\n")
 
     assert preflight_baseline.push_workflow_name(str(tmp_path)) == "CI"
+
+
+def test_the_baseline_tiers_are_started_and_waited_on_with_only_a_leafs_variables_issue_6122(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    wait_codes = {"preflight-fast-12": [3, 0], "preflight-full-12": [3, 0]}
+    detached = []
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh":
+            given = os.environ if env is None else env
+            unlisted = [v for v in ("GH_TOKEN", "NODE_OPTIONS", "UNLISTED_SETTING") if v in given]
+            detached.append((args[0], args[1], unlisted, given.get("SUITE_SETTING")))
+            return (wait_codes[args[1]].pop(0) if args[0] == "wait" else 0), "", ""
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+    for name in ("GH_TOKEN", "NODE_OPTIONS", "UNLISTED_SETTING"):
+        monkeypatch.setenv(name, "kept-from-leaves")
+    monkeypatch.setenv("SUITE_SETTING", "on")
+    monkeypatch.setenv("VERI_LEAF_ENV", "SUITE_SETTING")
+
+    for _ in range(3):
+        run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
+
+    assert detached == [(mode, "preflight-%s-12" % tier, [], "on") for mode, tier in (
+        ("start", "fast"), ("wait", "fast"), ("wait", "fast"),
+        ("start", "full"), ("wait", "full"), ("wait", "full"))]
