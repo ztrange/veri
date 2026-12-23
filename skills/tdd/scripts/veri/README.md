@@ -261,6 +261,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_NEW_SKILL` | "" | its readers' own words |
 | `VERI_NO_VERDICT_RETRIES` | `1` | its readers' own words |
 | `VERI_OAUTH_TOKEN` | "" | its readers' own words |
+| `VERI_OAUTH_TOKEN_FILE` | "" | its readers' own words |
 | `VERI_PAGE_RETRIES` | `3` | its readers' own words |
 | `VERI_PAGE_RETRY_SLEEP` | `2` | its readers' own words |
 | `VERI_PARALLEL` | `1` | its readers' own words |
@@ -598,7 +599,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## run_leaf
 - `CLOUD_UID`: `pinned_scripts.CLOUD_UID`, imported; `launch_spec` hands it to `setpriv` and `run_conductor` hands the scratch directory to it.
-- `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
+- `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value, else the content of the file `VERI_OAUTH_TOKEN_FILE` names, when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `run_conductor` gives it the conductor, `leaf_launchable` its `claude auth status`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `launch_spec` builds on it and `permission_probe` hands it to its probe. `launch_spec` takes after `environ` a `LeafCommand(binary, model="", extra=(), toplevel=None, own_dir=None)` holding what the argv is made of and a `LeafHost(git_path, shell, seconds, coerce_marker="", euid=None)` holding what the environment and user are made of. `run_leaf.main` passes the two objects.
 
 ## supervise
