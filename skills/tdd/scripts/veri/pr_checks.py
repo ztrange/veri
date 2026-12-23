@@ -6,6 +6,7 @@ import glob
 import os
 import sys
 
+import frozen_record
 import fused
 import fused_step
 import run_dir
@@ -213,9 +214,11 @@ def owed_removal(wt, base, record):
 def removable(wt, base, named):
     file, *classes, case = named.split("::")
     at_base = fused.run_script("git", "show", "%s:%s" % (base, file), cwd=wt)[1]
-    frozen = "body: %s\t%s\t" % (file, case)
+    frozen = (frozen_record.body_record(line)
+              for record in glob.glob(".tdd/tests-frozen-*.record", root_dir=wt)
+              for line in said(wt, record).splitlines())
     return is_test_file(os.path.basename(file)) and class_defines(at_base, classes, case) and not any(
-        frozen in said(wt, record) for record in glob.glob(".tdd/tests-frozen-*.record", root_dir=wt))
+        parsed and parsed[:2] == [file, case] for parsed in frozen)
 
 
 if __name__ == "__main__":
