@@ -618,8 +618,8 @@ def test_stop_run_cli_mode_now_terms_then_kills_the_process_group_of_a_rerun_sti
     detach_command = importlib.import_module("veri.detach_command")
     ran, termed, alone_pid = tmp_path / "ran", tmp_path / "termed", tmp_path / "alone.pid"
     alone = stub(tmp_path / "alone-cmd.sh",
-                 '#!/bin/sh\necho "$1" >> "%s"\ntrap \'echo term >> "%s"\' TERM\necho $$ > "%s"\n'
-                 'i=0\nwhile [ "$i" -lt 200 ]; do /bin/sleep 0.05; i=$((i+1)); done\n' % (ran, termed, alone_pid))
+                 '#!/bin/sh\necho "$1" >> "%s"\ntrap \'echo term >> "%s"\' TERM\n/bin/sleep 10 &\n'
+                 'echo $$ > "%s"\nwait\n/bin/sleep 10\n' % (ran, termed, alone_pid))
     env = {"VERI_POLL": "0.05", "VERI_STOP_KILL_GRACE": "0.2"}
     run_cli(detach_command, ["start", "red", "sh", "-c",
                              "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7"],
