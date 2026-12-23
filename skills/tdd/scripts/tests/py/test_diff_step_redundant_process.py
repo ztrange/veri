@@ -119,6 +119,40 @@ def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with
 
 
 @pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6104_a_rejected_proven_removal_step_is_reset_and_ticked_with_nothing_deleted_and_no_rejected_record(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    wt, base = removal_repo(tmp_path)
+    launched, at_tick = [], []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(REPORT)
+                repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{SUITE: STAYS})
+        if script == "step-tick.sh":
+            at_tick.append(tree_state(wt))
+        if script == "wait-leaf.sh" and args[0] == "verdict-diff":
+            return 1, "", ""
+        return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert at_tick == [(STAYS + REDUNDANT, base, "")]
+    assert not (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
 def test_6104_a_removal_step_that_changes_another_file_is_reset_with_no_parity_run_and_no_verifier(
         tmp_path, monkeypatch, run_cli):
     fused = importlib.import_module("veri.fused")

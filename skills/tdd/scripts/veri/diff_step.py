@@ -51,8 +51,11 @@ def run(n):
                       err=".tdd/suite-reported.err")
         at = verify(n, wt, settled, step, values)
     if at == "verdict-diff":
-        code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=step)
-        if code != 0:
+        removal = has_kind(step, "⟦redundant-case⟧")
+        code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if removal else step)
+        if removal and code == 1:
+            drop_leaf_commits(wt, values)
+        elif code != 0:
             raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
     if has_kind(step, "⟦test-quality⟧"):
         found = possible_bug(wt, values["leaf"])
@@ -197,7 +200,7 @@ def verify(n, wt, settled, step, values):
                   ok=(0, 3))
     if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(n, wt, step, values)
                                                     and prove_removal(n, wt, step, values)):
-        fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
+        drop_leaf_commits(wt, values)
         return None
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
         return None
@@ -215,6 +218,10 @@ def verify(n, wt, settled, step, values):
     launch_verdict("verify", n, wt, settled, step, values)
     fused.save_wait(wt, n, NAME, "verdict-diff", values)
     return "verdict-diff"
+
+
+def drop_leaf_commits(wt, values):
+    fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
 
 
 def only_case_file(n, wt, step, values):
