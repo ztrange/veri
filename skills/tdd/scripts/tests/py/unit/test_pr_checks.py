@@ -362,8 +362,10 @@ JS_CASES = 'test("one", () => {});\ntest("kept", () => {});\n'
     ("tests/a.test.js", "tests/a.test.js::one | tests/a.test.js::kept | same break", JS_CASES, JS_CASES, False),
     ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES,
      PY_CASES.replace("test_one", "test_other"), False),
-    ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES, PY_CASES, True)],
-    ids=["no kept case", "not a pytest file", "added by the run", "frozen by the run"])
+    ("tests/test_a.py", "tests/test_a.py::test_one | tests/test_a.py::test_kept | same break", PY_CASES, PY_CASES, True),
+    ("tests/helpers.py", "tests/helpers.py::test_one | tests/helpers.py::test_kept | same break", PY_CASES, PY_CASES,
+     False)],
+    ids=["no kept case", "not a pytest file", "added by the run", "frozen by the run", "not named as a pytest file"])
 def test_6104_a_redundant_finding_that_does_not_qualify_stops_it_for_no_removal_step(
         checks, name, finding, source, at_base, frozen):
     (checks.wt / "tests").mkdir()

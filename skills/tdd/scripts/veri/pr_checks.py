@@ -10,7 +10,7 @@ import fused
 import fused_step
 import run_dir
 import tunables
-from case_reader import class_defines
+from case_reader import class_defines, is_test_file
 from ledger import has_kind
 
 NAME = "pr-checks"
@@ -214,7 +214,7 @@ def removable(wt, base, named):
     file, *classes, case = named.split("::")
     at_base = fused.run_script("git", "show", "%s:%s" % (base, file), cwd=wt)[1]
     frozen = "body: %s\t%s\t" % (file, case)
-    return class_defines(at_base, classes, case) and not any(
+    return is_test_file(os.path.basename(file)) and class_defines(at_base, classes, case) and not any(
         frozen in said(wt, record) for record in glob.glob(".tdd/tests-frozen-*.record", root_dir=wt))
 
 
