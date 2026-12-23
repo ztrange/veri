@@ -36,6 +36,7 @@ from skill_pin import snapshot_change as snapshot_change
 # Only the entry-point run switches bytecode off; an importer keeps its own setting.
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
 
+import conductor_common
 import event
 import github
 import github_outage
@@ -115,7 +116,7 @@ def main(argv):
     if live:
         sys.stderr.write("run-conductor: a conductor for issue %s is already live (pid %s)\n" % (argv[0], live))
         return 2
-    with Claim(pid_file_path(argv[0])) as claim:
+    with Claim(conductor_common.pid_file_path(argv[0])) as claim:
         return preflight_and_launch(argv, claim)
 
 
@@ -140,12 +141,12 @@ def preflight_and_launch(argv, claim=None):
     if status is not None:
         return status
     if carried:
-        mode = adopt_carried_pin(issue, base, head_rev, carried, record_path(issue),
+        mode = adopt_carried_pin(issue, base, head_rev, carried, conductor_common.record_path(issue),
                                    restore_carried_timeout)
         if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
-    snap = skill_snapshot(base, head_rev, record_path(issue), mode, git=git)
+    snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode, git=conductor_common.git)
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
@@ -176,8 +177,8 @@ def disk_refusal():
 def launch_mode(issue):
     """(mode, carried): the launch's pin_mode, "resume" with the carried commit when a run without a record has one on
     origin; None when a launch that would pin anew names a verifier that cannot be skipped."""
-    record = record_path(issue)
-    mode = pin_mode(record, released_path(issue))
+    record = conductor_common.record_path(issue)
+    mode = pin_mode(record, conductor_common.released_path(issue))
     if mode != "resume" and skip_verify_refusal():
         return None
     carried = None
@@ -199,8 +200,8 @@ def skip_verify_refusal():
 def fetch_stage(base, git_down):
     """(head_rev, None) naming the revision of <base> a fresh pin takes, origin fetched first when it has one and git
     can reach it; (None, status) when the launch ends here."""
-    if git_down or git(base, "remote", "get-url", "origin",
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+    if git_down or conductor_common.git(base, "remote", "get-url", "origin",
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         return "HEAD", None
     status = fetch_origin(base)
     if status is not None:
@@ -208,8 +209,8 @@ def fetch_stage(base, git_down):
     head_rev = "refs/remotes/origin/HEAD"
     if verifies(base, head_rev):
         return head_rev, None
-    answer = git(base, "ls-remote", "--symref", "origin", "HEAD",
-                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    answer = conductor_common.git(base, "ls-remote", "--symref", "origin", "HEAD",
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     if answer.returncode != 0:
         return None, 2
     default = symref_default(answer.stdout)
@@ -225,8 +226,8 @@ def fetch_origin(base):
     """None once origin is fetched into <base>, a held ref lock retried; else the launch's exit status."""
     fetches = 0
     while True:
-        fetch = git(base, "fetch", "-q", "origin",
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        fetch = conductor_common.git(base, "fetch", "-q", "origin",
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         fetches += 1
         if fetch.returncode == 0:
             return None
@@ -256,9 +257,9 @@ def pin_stage(issue, snap):
         return snap.code
     if snap.kind == "kept":
         return None
-    with open(record_path(issue), "w") as out:
+    with open(conductor_common.record_path(issue), "w") as out:
         out.write(snap.commit + "\n")
-    released = released_path(issue)
+    released = conductor_common.released_path(issue)
     if os.path.exists(released):
         os.remove(released)
     run_pins.write_skip_verify(event.toplevel(), issue, tunables.get("VERI_SKIP_VERIFY"))
@@ -285,7 +286,8 @@ def snapshot_run_stage(issue, claim, pinned):
         pinned_scripts.make_read_only(snapshot)
         extracted = pinned_scripts.snapshot_digest(snapshot)
         run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
-        skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
+        skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue),
+                                      conductor_common.is_registered_worktree(issue))
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
         code = launch(snapshot, issue, commit, claim=claim, **pinned)
         changed = snapshot_change(snapshot, issue, extracted)
@@ -299,7 +301,8 @@ def snapshot_run_stage(issue, claim, pinned):
         return 2
     finally:
         try:
-            skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue), is_registered_worktree(issue))
+            skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue),
+                                          conductor_common.is_registered_worktree(issue))
         finally:
             pinned_scripts.remove_tree(snapshot)
 
@@ -506,7 +509,7 @@ def launch_and_relay(text, issue, env, relaying):
         os.dup2(write_end, 1)
         recorded_read, recorded_write = os.pipe()
     try:
-        pid_file = pid_file_path(issue)
+        pid_file = conductor_common.pid_file_path(issue)
         os.makedirs(os.path.dirname(pid_file), exist_ok=True)
         if claim is not None:
             claim.keep_directories()
@@ -522,7 +525,7 @@ def launch_claude(issue, relaying, recorded_write, **streams):
     (_, title), binary, _ = relaying
 
     def record_pid():
-        recorded = pids.record(pid_file_path(issue), os.getpid())
+        recorded = pids.record(conductor_common.pid_file_path(issue), os.getpid())
         os.write(recorded_write, recorded.encode())
         event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
                    "conductor-start", ["pid=%d" % os.getpid(), "started=%s" % recorded.split("\n")[1],
@@ -606,7 +609,7 @@ def exit_status(issue, code, collectors, terminated):
         return 128 + signal.SIGTERM
     if not past_preflight(issue):
         try:
-            os.remove(record_path(issue))
+            os.remove(conductor_common.record_path(issue))
         except FileNotFoundError:
             pass
     if code < 0:
@@ -649,7 +652,7 @@ def is_registered_worktree(issue):
 
 
 def past_preflight(issue):
-    if is_registered_worktree(issue):
+    if conductor_common.is_registered_worktree(issue):
         return True
     branches = subprocess.run(["git", "for-each-ref", "--format=%(refname)", "refs/heads/tdd/%s-*" % issue],
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -659,7 +662,7 @@ def past_preflight(issue):
 def extract(base, commit, snapshot):
     read_end, write_end = os.pipe()
     try:
-        archive = subprocess.Popen(git_argv(base, "archive", commit, "."), stdout=write_end)
+        archive = subprocess.Popen(conductor_common.git_argv(base, "archive", commit, "."), stdout=write_end)
         tar = subprocess.Popen(["tar", "-x", "-C", snapshot], stdin=read_end)
     finally:
         os.close(read_end)
@@ -669,7 +672,8 @@ def extract(base, commit, snapshot):
 
 
 def verifies(base, ref):
-    return git(base, "rev-parse", "-q", "--verify", ref, stdout=subprocess.DEVNULL).returncode == 0
+    return conductor_common.git(base, "rev-parse", "-q", "--verify", ref,
+                                stdout=subprocess.DEVNULL).returncode == 0
 
 
 def git(base, *args, **kwargs):
