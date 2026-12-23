@@ -86,3 +86,4 @@ not-done | budget-spent | Large Module: Extract Class — `wait_ci.py` is over 4
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion written out repeatedly in `wait_ci.py`
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion once in `wait_ci.py`; it is written out in `sha_state` and again in `wait`
 not-done | budget-spent | Long Function: Extract Function — move `wait`'s cancelled-only re-run block (budget, refusal, `rerun_cancelled`) and its other stages out of its body
+not-done | budget-spent | Long Function: Extract Function — split `sha_state` into reading the checks and statuses, and classifying them
