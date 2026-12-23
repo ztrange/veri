@@ -106,7 +106,7 @@ by the steps below. Steps 1 to 7 stay stated here.
    conflicting file as a `conflict=` line and the HEAD it held as `pre_rebase_sha=`, and `$S/resume-start.sh` resolves
    them before the next unchecked step runs, as the Draft PR step does: a `develop-rebase` leaf launched through the
    supervisor, then a blind `verify-rebase`. A resolution not reached within budget resets to `<pre-rebase-sha>` and
-   bails `rebase-unresolved`, a process failure; it is never left for the Draft PR step.
+   bails `rebase-unresolved`, a process failure (`Read` `<base directory>/BAIL.md`); it is never left for the Draft PR step.
    An exit 0 moved the branch, and is marked in the run log as its own event,
    `VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh resume-rebase from=<pre-rebase-sha> rebased="$(git rev-parse HEAD)"`,
    a name nothing the Draft PR step's rebase records shares.
@@ -297,4 +297,32 @@ by the steps below. Steps 1 to 7 stay stated here.
    line has to pass it. An explicit `VERI_TIMEOUT` is printed back as given, so setting one by hand still
    wins and the liveness axis stays yours. A run whose timeout is garbage kills every leaf it launches, so
    a malformed measurement, or an explicit `VERI_TIMEOUT` that is not a whole number ≥ 1, is a refusal.
+
+## Detecting the test command
+
+Do not pick it by hand. Run `$S/detect-test-command.sh --tier fast --issue <body-file> --at <base>`
+once, from the target repo's root, with the issue body preflight step 0.3 saved and `<base>` the recorded
+branch base (PREFLIGHT.md): it prints
+the one test command of that tier on stdout and exits 0. On **exit 3** it prints nothing — no
+marker it trusts matched — so **bail** with cause `needs-user`, asking the user for the command in the bail comment rather than guessing (`Read` `<base directory>/BAIL.md`).
+
+That stdout is `<test-cmd>` everywhere it is needed: the baseline run in preflight (step
+0.3) and the `<test-cmd>` argument of every `$S/build-develop-prompt.sh` call, so every
+leaf runs the same suite. Detect it once and pass that one string on, so the baseline and
+every leaf run the same command.
+
+A `Test command: <cmd>` line in the issue body governs the full tier (`--tier all`) and
+never the fast tier, for that issue's run only: an issue that named its suite in words has
+already answered the question for the full suite, and that is what `--issue` puts in front
+of the rest of the full tier's detection. It never changes `<test-cmd>`, the fast tier's
+command every leaf receives as `VERI_TEST_CMD` and as the `<test-cmd>` argument. That is the
+per-issue escape hatch. One
+exception (#1225): for `--tier all`, a line equal to the command the fast tier resolves to,
+or equal to CLAUDE.md's `veri: all tests:` command with a `TESTS=` selector appended,
+is dropped, and the full tier falls through to CLAUDE.md's `veri: all tests:` line and then
+the usual detection, so an issue naming the fast tier or a subset of the suite never stops the full suite running.
+
+When the inference guesses wrong for a particular repo rather than for one issue, the fix
+is that repo's, not this skill's: its `veri: <tier> tests:` CLAUDE.md lines, recorded by
+`/vinstall`, are used ahead of every inference. They are the per-repo escape hatch.
 
