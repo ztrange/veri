@@ -245,11 +245,17 @@ def owed_removal(wt, base, record):
     passing over one that would put a kept case among them; empty when none does."""
     named, kept = [], []
     for fields in (line.split(" | ", 3) for line in record.splitlines()):
-        if (len(fields) == 4 and fields[0] == "redundant" and fields[2] not in named and fields[1] not in kept
-                and removable(wt, base, fields[1])):
+        if (len(fields) == 4 and fields[0] == "redundant" and not among(fields[2], named)
+                and not among(fields[1], kept) and removable(wt, base, fields[1])):
             named.append(fields[1])
             kept.append(fields[2])
     return " | ".join(named[:REMOVAL_CASES])
+
+
+def among(case, cases):
+    """Whether the case is one of the cases, a parametrized test named whole being each of its instances."""
+    return any(case == other or case == strip_param_suffix(other) or strip_param_suffix(case) == other
+               for other in cases)
 
 
 def removable(wt, base, named):

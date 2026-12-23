@@ -464,3 +464,20 @@ def test_6105_a_redundant_finding_that_would_name_a_kept_case_is_left_out_of_the
     assert code == 1, out + err
     assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
                                     "tests/test_a.py::test_one | tests/test_a.py::test_three")
+
+
+def test_6105_a_parametrized_test_named_whole_and_one_of_its_instances_are_the_same_kept_case(checks):
+    parametrized = '@pytest.mark.parametrize("n", [1, 2])\ndef %s(n):\n    assert n\n\n\n'
+    source = ("import pytest\n\n\n" + parametrized % "test_x" + parametrized % "test_y"
+              + "".join("def %s():\n    assert True\n\n\n" % case for case in ("test_one", "test_two", "test_kept")))
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
+        "redundant | tests/test_a.py::%s | tests/test_a.py::%s | same break\n" % pair for pair in (
+            ("test_x[1]", "test_kept"), ("test_one", "test_x"), ("test_two", "test_y[1]"), ("test_y", "test_kept"))))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+                                    "tests/test_a.py::test_x[1] | tests/test_a.py::test_two")
