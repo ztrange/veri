@@ -706,3 +706,12 @@ def test_6038_a_launch_spec_parameter_object_cannot_be_changed_after_it_is_made(
 @pytest.mark.parametrize("name", ["missing", "."], ids=["a missing file", "a directory"])
 def test_6132_a_token_file_that_cannot_be_read_reads_as_no_token(run_leaf, tmp_path, name):
     assert run_leaf.cloud_oauth_token({"VERI_OAUTH_TOKEN_FILE": str(tmp_path / name)}) is None
+
+
+@pytest.mark.parametrize("environ,expected", [({"VERI_OAUTH_TOKEN": "tok"}, "tok"),
+                                              ({"CLAUDE_CODE_OAUTH_TOKEN": "own"}, None)],
+                         ids=["veri token set", "claude code token set"])
+def test_6132_a_token_file_holding_another_value_changes_no_answer(run_leaf, tmp_path, environ, expected):
+    token_file = tmp_path / "oauth-token-6132"
+    token_file.write_text("file-token")
+    assert run_leaf.cloud_oauth_token({**environ, "VERI_OAUTH_TOKEN_FILE": str(token_file)}) == expected
