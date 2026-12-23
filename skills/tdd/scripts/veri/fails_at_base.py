@@ -107,30 +107,54 @@ def run_at_base(top, base, command, target):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def read_result(ran, case, is_python):
-    """The exit code that <ran>, the case's run at the base, answers with."""
-    code = ran.returncode
+def read_marks(ran, case):
+    """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
+    exit code when they show it both ways, else None."""
     name = case.rsplit("::", 1)[-1]
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
     passed = any((mark + name).encode() in results for mark in ("✓ ", "--- PASS: "))
     passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
     failed = any((mark + name).encode() in results for mark in ("✕ ", "× ", "--- FAIL: "))
     failed = failed or any(r.startswith("× ".encode()) and r.endswith((" > " + name).encode()) for r in results)
+    refusal = None
     if passed and failed:
-        return entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
+        refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
+    return name, passed, failed, refusal
+
+
+def refuse_unshown(name):
+    return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
+
+
+def answer(code, name, passed, failed):
+    """The exit code for a run that ended <code> and showed the case as <passed> or <failed>."""
     if code == 0:
-        if is_python or passed:
-            return 1
-        return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
+        return 1
     if 1 <= code <= 125:
         if passed:
             return 1
-        if is_python:
-            failed = name.encode() in ran.stdout
         if not failed:
-            return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
+            return refuse_unshown(name)
         return 0
     return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
+
+
+def read_node_id_result(ran, case):
+    """The exit code that <ran>, a pytest node id's run at the base, answers with."""
+    name, passed, _, refusal = read_marks(ran, case)
+    if refusal:
+        return refusal
+    return answer(ran.returncode, name, passed, name.encode() in ran.stdout)
+
+
+def read_file_result(ran, case):
+    """The exit code that <ran>, the run of the case's whole file at the base, answers with."""
+    name, passed, failed, refusal = read_marks(ran, case)
+    if refusal:
+        return refusal
+    if ran.returncode == 0 and not passed:
+        return refuse_unshown(name)
+    return answer(ran.returncode, name, passed, failed)
 
 
 def main(argv):
@@ -149,7 +173,8 @@ def main(argv):
     ran, refusal = run_at_base(top, base, detected.stdout.strip(), case if is_python else path)
     if refusal:
         return refusal
-    return read_result(ran, case, is_python)
+    read = read_node_id_result if is_python else read_file_result
+    return read(ran, case)
 
 
 if __name__ == "__main__":
