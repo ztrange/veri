@@ -13,3 +13,9 @@
 - test-only | Duplicated Code: Extract Function — the `os.waitpid(-1, 0)` reaping loop is repeated in three #6118 cases of `test_detach_command_process.py`
 - test-only | Duplicated Code: Extract Function — the deadline loop that waits for `.tdd/red.exit` is repeated in three #6118 cases of `test_detach_command_process.py`
 - test-only | Duplicated Code: Extract Function — the sequence "first `wait`, touch `release` in `finally`, later `wait`" is repeated in three #6118 cases of `test_detach_command_process.py`
+### `start` with the same name while the earlier command's rerun is still going (its `wait` exited 3) stops that rerun with its process group, so it runs no further target and its answer never reaches the new command's `wait`; a `process` case ⟦criterion 3⟧
+- Long Function: Extract Function — `_wait` in `detach_command.py` is 42 lines; extract the still-running checks (stop, `--total`, run-alive, max-seconds) from its poll loop
+- Long Parameter List: Introduce Parameter Object — `_wait` takes 5 parameters (`exit_file, pid_file, text, alone, total`)
+- test-only | Duplicated Code: Extract Function — in `test_detach_command_process.py`, the cases ending `_6118` repeat the loop that waits for `.tdd/red.exit` and the loop that drains children with `os.waitpid(-1, 0)`
+- test-only | Duplicated Code: Extract Function — in `test_detach_command_process.py`, the `_6118` cases repeat the setup that writes an executable alone script held open until `release` exists
+- test-only | Long Function: Extract Function — `test_start_stops_a_rerun_still_going_so_it_runs_no_further_target_and_its_answer_never_reaches_the_new_wait_6118` has a body over 30 lines; move its wait for the earlier process group to exit into a helper
