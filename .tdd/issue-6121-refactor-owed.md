@@ -68,3 +68,4 @@ taken | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 
 not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
 taken | Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
+taken | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; move the reading of check runs and statuses into its own function
