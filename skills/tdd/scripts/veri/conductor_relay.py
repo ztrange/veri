@@ -3,12 +3,13 @@ import json
 import os
 
 from leaf_log import result_records, result_text
+from redaction import redact_listed
 
 
 def relay(stream, terminal, collectors):
     for raw in stream:
         try:
-            os.write(terminal, raw)
+            os.write(terminal, redact_listed(raw))
         except OSError:
             collectors.unread.append(True)
         text = result_text(raw)

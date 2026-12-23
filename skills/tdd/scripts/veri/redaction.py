@@ -119,12 +119,20 @@ def listed_names():
     return tunables.get("VERI_REDACT_VARS").split() or tunables.default("VERI_REDACT_VARS").split()
 
 
+def redact_listed(raw):
+    """The bytes <raw> with every listed value (`_listed_values`) replaced by [redacted], every other byte kept."""
+    for value in _listed_values():
+        raw = raw.replace(value.encode(), REDACTED.encode())
+    return raw
+
+
 def _listed_values():
     """The values, 8 characters or more, of the variables VERI_REDACT_VARS names (`listed_names`), each also as a JSON
-    string escapes it."""
+    string escapes it, non-ASCII characters as `\\u` escapes or raw."""
     values = [tunables.read(name) for name in listed_names()]
     values = [value for value in values if len(value) >= 8]
-    return values + [json.dumps(value)[1:-1] for value in values if json.dumps(value)[1:-1] != value]
+    escaped = [json.dumps(value, ensure_ascii=ascii_only)[1:-1] for value in values for ascii_only in (True, False)]
+    return values + [form for form in escaped]
 
 
 def _secret_spans(text, values):
