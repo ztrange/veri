@@ -253,12 +253,13 @@ def only_case_file(step_run):
 def prove_removal(step_run):
     """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
     holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again; False with no call
-    when that line is unreadable or its two cases are not the two <step> names first."""
+    when that line is unreadable, its two cases are not the two <step> names first, or its suite is not the deleted
+    case's file."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED")["REMOVED"]
     row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
     named = re.findall(r"[^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?", step)[:2]
-    if not row or [row[2].strip(), row[3].strip()] != named:
+    if not row or [row[2].strip(), row[3].strip()] != named or row[1].strip() != named[0].partition("::")[0]:
         return False
     suite, deleted, kept, patch = [field.strip() for field in row.groups()]
     table = ".tdd/issue-%s-redundant-pairs" % n
