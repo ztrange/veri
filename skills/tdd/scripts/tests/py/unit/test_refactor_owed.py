@@ -897,3 +897,12 @@ def test_step_prints_the_head_alone_for_a_candidate_with_a_dash_and_no_backtick_
     code = refactor_owed.main(["step", text])
 
     assert (code, capsys.readouterr().out) == (0, "Long Method: Extract Function\n")
+
+
+def test_step_prints_a_candidate_with_no_dash_whole_even_when_it_holds_a_backtick_quoted_path_6159(
+        capsys, refactor_owed):
+    text = "Long Method: Extract Function in `skills/tdd/scripts/veri/walk.py`"
+
+    code = refactor_owed.main(["step", text])
+
+    assert (code, capsys.readouterr().out) == (0, f"{text}\n")

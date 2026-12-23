@@ -226,9 +226,10 @@ def list_owed(file):
 
 
 def step_line(candidate):
-    paths = re.findall("`([^`]*)`", candidate)
+    head, dash, _ = candidate.partition(DASH_SEP)
+    paths = re.findall("`([^`]*)`", candidate) if dash else []
     where = f"{DASH_SEP}in {', '.join(paths)}" if paths else ""
-    emit(f"{candidate.partition(DASH_SEP)[0]}{where}\n")
+    emit(f"{head}{where}\n")
     return 0
 
 
