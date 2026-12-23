@@ -158,6 +158,9 @@ def carries_mark(text, name):
     return f"⟦{name}⟧" in text
 
 
+SKILL_EDIT_MARK = "⟦skill-edit⟧"
+
+
 def has_kind(step, mark):
     """True when step is of the kind <mark> names (a full mark, "⟦ci-repair⟧"; "⟦phases:" for a phases mark).
 
@@ -168,11 +171,11 @@ def has_kind(step, mark):
     text = (found.group(4) or "") if found else step
     if mark in trailing_markers(text):
         return True
-    return mark == "⟦skill-edit⟧" and text.startswith("⟦skill-edit⟧")
+    return mark == SKILL_EDIT_MARK and text.startswith(SKILL_EDIT_MARK)
 
 
 def is_skill_edit(step):
-    return has_kind(step, "⟦skill-edit⟧")
+    return has_kind(step, SKILL_EDIT_MARK)
 
 
 GO_RED_MARK = "⟦go-red⟧"
