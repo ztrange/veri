@@ -73,3 +73,4 @@ applied | 1e747f812630203ee37c9b60b2a988d09edc56e4 | Long Function: Extract Func
 taken | Long Function: Extract Function — `wait_ci.wait` is over 30 lines; split the argument and tunable setup from the polling loop
 applied | 10fbddc555b35b03a3dbde74557769e541c9e64e | Long Function: Extract Function — `wait_ci.wait` is over 30 lines; split the argument and tunable setup from the polling loop	refactor: split wait_ci.wait's setup from its polling loop (#6121)
 taken | Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the CI-bound and workflow-lookup functions into their own module
+not-done | transform-rejected | Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the CI-bound and workflow-lookup functions into their own module
