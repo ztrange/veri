@@ -497,3 +497,23 @@ def test_vitest_fail_line_file_passing_alone_exits_0_and_writes_one_suite_flake_
     flakes = flake_events(tmp_path)
     assert len(flakes) == 1
     assert "src/a.test.ts" in flakes[0] and "src/b.test.ts" not in flakes[0]
+
+
+def test_a_playwright_failure_among_green_vitest_lines_is_the_only_file_rerun_alone_exiting_1_while_red_and_0_when_it_passes_6117(
+        run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    for name in ("src/a.test.ts", "src/b.test.ts", "e2e/settings.spec.ts"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text("")
+    red_output = (" ✓ src/a.test.ts (3 tests) 12ms\n"
+                  " ✓ src/b.test.ts (2 tests) 9ms\n"
+                  "  1) [chromium] › e2e/settings.spec.ts:10:5 › two tabs\n"
+                  "  1 failed\n")
+
+    still_red = alone(fake_processes, red_when=lambda t: t.endswith(".spec.ts"))
+    red_code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), red_output)
+    passing = alone(fake_processes)
+    green_code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"), red_output)
+
+    assert (targets(still_red), red_code) == (["e2e/settings.spec.ts"], 1)
+    assert (targets(passing), green_code) == (["e2e/settings.spec.ts"], 0)
