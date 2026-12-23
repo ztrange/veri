@@ -311,6 +311,20 @@ def done_or_complained(name, action, *args):
         return None
 
 
+def relay_redacted(source, stream_fd):
+    """Writes `source` to stdout and `stream_fd` with every listed value redacted, one split across reads included."""
+    held = b""
+    while True:
+        chunk = os.read(source, 65536)
+        ready = redaction.redact_listed(held + chunk)
+        cut = len(ready) - (redaction.unfinished_length(ready) if chunk else 0)
+        ready, held = ready[:cut], ready[cut:]
+        os.write(1, ready)
+        os.write(stream_fd, ready)
+        if not chunk:
+            return
+
+
 def launch_and_relay(command, env, prompt, stream_fd):
     """Launches the leaf, feeds it `prompt` and relays its stream to stdout and `stream_fd`: its exit status, or 2
     when it cannot be launched."""
@@ -330,10 +344,7 @@ def launch_and_relay(command, env, prompt, stream_fd):
                     feed.close()
             finally:
                 signal.signal(signal.SIGPIPE, previous)
-        while chunk := os.read(leaf.stdout.fileno(), 65536):
-            chunk = redaction.redact_listed(chunk)
-            os.write(1, chunk)
-            os.write(stream_fd, chunk)
+        relay_redacted(leaf.stdout.fileno(), stream_fd)
     return leaf.returncode
 
 
