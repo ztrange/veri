@@ -314,3 +314,17 @@ def test_two_typescript_files_re_exporting_values_from_each_other_by_relative_pa
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: src/beta/access.ts src/order-book/store.ts\n", "")
+
+
+def test_a_type_only_re_export_on_one_line_or_several_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/gamma/access.ts": "export type { D } from '../delta/store';\n",
+            "src/delta/store.ts": "export type { G } from '../gamma/access';\n",
+            "src/lines/panel.ts": "export type {\n  B,\n} from '@/lines/button';\n",
+            "src/lines/button.ts": "export type {\n  P,\n} from '@/lines/panel';\n",
+            "src/one/queue.ts": "export type { W } from './worker';\nexport const put = 1;\n",
+            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
