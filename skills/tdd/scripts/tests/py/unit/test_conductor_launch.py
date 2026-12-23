@@ -1,0 +1,319 @@
+"""In-process cases for veri/conductor_launch.py, the conductor's launch through its exit."""
+import ast
+import importlib
+import os
+import pathlib
+import signal
+import stat
+import sys
+
+import pytest
+
+SCRIPTS = pathlib.Path(__file__).resolve().parents[3]
+for path in (SCRIPTS, SCRIPTS / "veri"):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+
+@pytest.fixture
+def launching():
+    return importlib.import_module("veri.conductor_launch")
+
+
+@pytest.fixture
+def main_tree(tmp_path, monkeypatch):
+    main = pathlib.Path(os.path.realpath(tmp_path))
+    (main / ".git").mkdir()
+    monkeypatch.chdir(main)
+    monkeypatch.setenv("VERI_HOME", str(main / "home"))
+    return main
+
+
+def run_state_of(main):
+    return main / ".tdd" / "wt" / "4242" / ".tdd"
+
+
+def test_restore_carried_timeout_writes_the_carried_value_as_the_runs_pin(launching, main_tree, monkeypatch):
+    monkeypatch.setattr(launching, "carried_record", lambda issue, name: "900\n\n")
+
+    launching.restore_carried_timeout("4242")
+
+    assert (run_state_of(main_tree) / "issue-4242-timeout").read_text() == "900\n"
+
+
+def test_restore_carried_timeout_leaves_a_pin_the_run_already_has(launching, main_tree, monkeypatch):
+    run_state_of(main_tree).mkdir(parents=True)
+    (run_state_of(main_tree) / "issue-4242-timeout").write_text("60\n")
+    monkeypatch.setattr(launching, "carried_record", lambda issue, name: "900\n")
+
+    launching.restore_carried_timeout("4242")
+
+    assert (run_state_of(main_tree) / "issue-4242-timeout").read_text() == "60\n"
+
+
+def test_restore_carried_timeout_names_a_value_that_is_no_timeout_and_writes_no_pin(
+        launching, main_tree, monkeypatch, capsys):
+    monkeypatch.setattr(launching, "carried_record", lambda issue, name: "soon\nlater\n")
+
+    launching.restore_carried_timeout("4242")
+
+    assert capsys.readouterr().err == ("run-conductor: the carried issue-4242-timeout holds 'soon later',"
+                                       " not a whole number of seconds >= 1 — ignored\n")
+    assert not (run_state_of(main_tree) / "issue-4242-timeout").exists()
+
+
+def test_pinned_tmpdir_is_the_legs_pinned_tmpdir(launching):
+    assert launching.pinned_tmpdir() == importlib.import_module("leg_tmpdir").PINNED_TMPDIR
+
+
+@pytest.mark.parametrize("commit, pinned", [
+    (None, ""),
+    ("abc123", "\nPinned skill commit (name it in the plan comment): abc123\n"),
+])
+def test_prompt_is_the_skill_then_its_base_directory_the_pin_and_the_issue(
+        launching, tmp_path, monkeypatch, commit, pinned):
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    monkeypatch.setattr(launching.tunables, "read", lambda name: "")
+    (tmp_path / "SKILL.md").write_text("# skill\n\n\n")
+
+    text = launching.prompt(str(tmp_path), "4242", commit)
+
+    assert text == ("# skill\n\nBase directory for this skill: %s\n%s\nSolve issue #4242 by the procedure above.\n"
+                    % (tmp_path, pinned)).encode()
+
+
+def test_prompt_names_a_skill_file_it_cannot_read_and_answers_none(launching, tmp_path, capsys):
+    assert launching.prompt(str(tmp_path), "4242", None) is None
+    assert capsys.readouterr().err == "run-conductor: cannot read '%s'\n" % (tmp_path / "SKILL.md")
+
+
+def test_conductor_model_is_the_conductors_model_tunable(launching, monkeypatch):
+    monkeypatch.setenv("VERI_MODEL_CONDUCTOR", "some-model")
+
+    assert launching.conductor_model() == "some-model"
+
+
+def test_launch_refuses_a_malformed_requirement_row_id_with_2_before_reading_the_skill(
+        launching, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(launching.github, "gh_issue_view", lambda issue, field: "a body")
+    monkeypatch.setattr(launching.requirements, "malformed_row_id", lambda lines: "X-?")
+
+    assert launching.launch(str(tmp_path), "4242", None) == 2
+    assert capsys.readouterr().err == (
+        "run-conductor.sh: Requirement row ID is none of <prefix><digits>, <prefix><next>"
+        " or <prefix><digits><letters><reword>: X-?\n")
+
+
+def test_row_ids_accepted_says_they_are_unchecked_when_github_gives_no_body(launching, monkeypatch, capsys):
+    def no_answer(issue, field):
+        raise launching.github.NoAnswer("")
+
+    monkeypatch.setattr(launching.github, "gh_issue_view", no_answer)
+
+    assert launching.row_ids_accepted("4242") is True
+    assert capsys.readouterr().err == "run-conductor.sh: issue body unavailable, Requirements row IDs unchecked\n"
+
+
+def test_make_run_tmp_makes_a_directory_named_for_the_issues_run(launching, tmp_path, monkeypatch):
+    monkeypatch.setattr(launching.tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(launching.pinned_scripts, "cloud_root", lambda: False)
+
+    made = pathlib.Path(launching.make_run_tmp("4242"))
+
+    assert (made.parent, made.is_dir(), made.name.startswith("veri-run-4242-")) == (tmp_path, True, True)
+
+
+def test_run_environment_adds_the_exports_the_state_label_issue_and_the_runs_tmpdir(launching, monkeypatch):
+    monkeypatch.setattr(launching.pinned_scripts, "cloud_root", lambda: False)
+
+    env = launching.run_environment("4242", "/run/tmp", {"VERI_SKILL_COMMIT": "abc123"})
+
+    assert (env["VERI_SKILL_COMMIT"], env["VERI_STATE_LABEL_ISSUE"], env["TMPDIR"]) == (
+        "abc123", "4242", "/run/tmp")
+
+
+def test_sweep_dead_runs_removes_only_a_dead_runs_directory_and_names_an_unreadable_record(
+        launching, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(launching.tempfile, "tempdir", str(tmp_path))
+    for pid in (11, 22):
+        (tmp_path / ("veri-run-%d" % pid)).mkdir()
+        (tmp_path / ("issue-%d-tmpdir-skill-commit" % pid)).write_text(
+            "%s %d\n" % (tmp_path / ("veri-run-%d" % pid), pid))
+    (tmp_path / "issue-33-tmpdir-skill-commit").write_text("garbage\n")
+
+    def kill(pid, sig):
+        if pid == 11:
+            raise ProcessLookupError
+
+    monkeypatch.setattr(os, "kill", kill)
+
+    launching.sweep_dead_runs(str(tmp_path))
+
+    assert [(tmp_path / name).exists() for name in ("veri-run-11", "veri-run-22")] == [False, True]
+    assert capsys.readouterr().err == ("run-conductor: cannot read '%s'; leaving its directory alone\n"
+                                       % (tmp_path / "issue-33-tmpdir-skill-commit"))
+
+
+def test_prepare_environment_moves_the_oauth_token_into_a_private_file_and_remove_token_file_takes_it_away(
+        launching, main_tree, monkeypatch):
+    monkeypatch.setattr(launching.run_leaf, "cloud_oauth_token", lambda env: None)
+    env = {"VERI_OAUTH_TOKEN": "secret", "VERI_EVENT_STRICT": "1", "VERI_NEW_SKILL": "1",
+           "FORCE_PROMPT_CACHING_5M": "1"}
+
+    launching.prepare_environment(env, "4242")
+
+    token = pathlib.Path(env[launching.redaction.OAUTH_TOKEN_FILE])
+    assert str(token) == launching.token_file_path("4242")
+    assert (token.read_text(), stat.S_IMODE(token.stat().st_mode)) == ("secret", 0o600)
+    assert not {"VERI_OAUTH_TOKEN", "VERI_EVENT_STRICT", "VERI_NEW_SKILL", "FORCE_PROMPT_CACHING_5M"} & set(env)
+    launching.remove_token_file("4242")
+    launching.remove_token_file("4242")
+    assert not token.exists()
+
+
+def test_token_file_removed_on_error_removes_the_token_file_and_reraises(launching, main_tree):
+    token = pathlib.Path(launching.write_token_file("4242", "secret"))
+
+    with pytest.raises(KeyboardInterrupt):
+        with launching.token_file_removed_on_error("4242"):
+            raise KeyboardInterrupt
+
+    assert not token.exists()
+
+
+def test_exit_on_sigterm_exits_with_128_plus_the_signal(launching):
+    with pytest.raises(SystemExit) as raised:
+        launching.exit_on_sigterm()
+
+    assert raised.value.code == 128 + signal.SIGTERM
+
+
+def test_install_handlers_records_a_broken_pipe_and_a_termination_and_answers_the_handlers_it_replaced(
+        launching, monkeypatch):
+    installed = {}
+    monkeypatch.setattr(signal, "signal", lambda sig, handler: installed.update({sig: handler}) or "before")
+    collectors, terminated = launching.Collectors([], [], [], []), []
+
+    previous = launching.install_handlers(collectors, terminated)
+    for sig in installed:
+        installed[sig](sig, None)
+
+    assert previous == dict.fromkeys((signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP), "before")
+    assert (collectors.unread, terminated) == ([True], [True])
+
+
+def test_conduct_answers_127_and_names_a_claude_binary_that_is_not_there(
+        launching, main_tree, monkeypatch, capsys):
+    monkeypatch.setattr(signal, "signal", lambda sig, handler: signal.SIG_DFL)
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "no-claude")
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    monkeypatch.setattr(launching, "past_preflight", lambda issue: True)
+
+    def missing(*_):
+        raise FileNotFoundError
+
+    monkeypatch.setattr(launching, "launch_and_relay", missing)
+
+    assert launching.conduct(b"", "4242", {}) == 127
+    assert capsys.readouterr().err == "run-conductor: no-claude: command not found\n"
+
+
+@pytest.mark.parametrize("code, terminated, unread, expected", [
+    (0, [], [], 0),
+    (7, [], [], 7),
+    (-9, [], [], 137),
+    (0, [], [True], 141),
+    (0, [True], [], 128 + signal.SIGTERM),
+])
+def test_exit_status_maps_the_conductors_ending_to_the_runs(
+        launching, monkeypatch, code, terminated, unread, expected):
+    monkeypatch.setattr(launching, "past_preflight", lambda issue: True)
+    monkeypatch.setattr(launching, "handle_verdict", lambda issue, result: None)
+
+    assert launching.exit_status("4242", code, launching.Collectors(unread, [], [], []), terminated) == expected
+
+
+def test_exit_status_drops_the_skill_commit_record_of_a_run_that_never_passed_preflight(
+        launching, main_tree, monkeypatch):
+    record = main_tree / ".tdd" / "issue-4242-skill-commit"
+    record.parent.mkdir()
+    record.write_text("abc123\n")
+    monkeypatch.setattr(launching, "past_preflight", lambda issue: False)
+
+    launching.exit_status("4242", 1, launching.Collectors([], [], [], []), [])
+
+    assert not record.exists()
+
+
+def test_handle_verdict_bails_needs_user_quoting_the_last_paragraph_when_no_verdict_was_posted(
+        launching, main_tree, monkeypatch):
+    marks, labels, comments = [], [], []
+    monkeypatch.setattr(launching, "closed", lambda issue: False)
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
+    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)) or 0)
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: labels.append((event, issue)))
+    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
+
+    assert launching.handle_verdict("4242", "first\n\nWhich one?\n\n") is None
+    assert (marks, labels) == ([("bail", ["cause=needs-user"])], [(b"bail", "4242")])
+    assert comments == [("4242", launching.github.published(
+        "needs-user: the conductor stopped without a verdict.\n\n> Which one?"))]
+
+
+def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be_read(
+        launching, monkeypatch, capsys):
+    monkeypatch.setattr(launching, "closed", lambda issue: False)
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: None)
+
+    assert launching.handle_verdict("4242", "result") == 2
+    assert capsys.readouterr().err == ("run-conductor: no answer reading the comments of issue #4242;"
+                                       " no needs-user bail written\n")
+
+
+def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
+        launching, main_tree, monkeypatch):
+    marks = []
+    monkeypatch.setattr(launching.harvest_usage, "usage_pairs", lambda record: ["output_tokens=5"])
+    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)))
+
+    launching.record_conductor_usage("4242", [], [])
+    launching.record_conductor_usage("4242", [{"usage": {}}], [{"cache_read_input_tokens": 3}])
+
+    assert marks == [("usage", ["output_tokens=5", "first_turn_cache_read_input_tokens=3"])]
+
+
+@pytest.mark.parametrize("registered, branches, passed", [
+    (True, "", True),
+    (False, "refs/heads/tdd/4242-slug\n", True),
+    (False, "", False),
+])
+def test_past_preflight_holds_for_a_registered_worktree_or_a_run_branch(
+        launching, main_tree, monkeypatch, fake_processes, registered, branches, passed):
+    monkeypatch.setattr(launching.conductor_common, "is_registered_worktree", lambda issue: registered)
+    fake_processes.answers({"git for-each-ref": (0, branches, "")})
+
+    assert launching.past_preflight("4242") is passed
+
+
+def test_launch_and_relay_runs_claude_on_the_prompt_and_removes_the_token_file(
+        launching, main_tree, monkeypatch, capfd, fake_processes):
+    monkeypatch.setenv("VERI_MODEL_CONDUCTOR", "some-model")
+    monkeypatch.setattr(launching, "relay", lambda stream, terminal, collectors: stream.close())
+    fake = fake_processes.answers({"claude": (3, "", "")})
+    token = pathlib.Path(launching.write_token_file("4242", "secret"))
+    relaying = launching.Relaying(launching.Start(), "claude", launching.Collectors([], [], [], []))
+
+    assert launching.launch_and_relay(b"the prompt", "4242", {"A": "1"}, relaying) == 3
+    (argv, kwargs), = fake.seen
+    assert (argv[0], argv[-1], kwargs["input"], kwargs["env"]) == ("claude", "some-model", b"the prompt", {"A": "1"})
+    assert not token.exists()
+
+
+def test_conductor_launch_never_imports_run_conductor():
+    tree = ast.parse((SCRIPTS / "veri" / "conductor_launch.py").read_text())
+    imported = [alias.name for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))
+                for alias in node.names]
+    imported += [node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
+
+    assert [name for name in imported if "run_conductor" in name] == []
