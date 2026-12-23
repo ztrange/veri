@@ -1,6 +1,7 @@
 """Cases for diff-step.sh on a ⟦redundant-case⟧ removal step (PRD 060.5, #6104) that start a real process."""
 import importlib
 import os
+import subprocess
 
 import pytest
 
@@ -35,8 +36,9 @@ def removal_repo(tmp_path, **files):
 
 def tree_state(wt):
     """(SUITE's text, HEAD sha, tracked changes) of <wt>."""
-    return ((wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"),
-            repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no"))
+    status = subprocess.run(["git", "-C", str(wt), "status", "--porcelain", "--untracked-files=no"],
+                            capture_output=True, text=True, check=True)
+    return (wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"), status.stdout.strip()
 
 
 @pytest.mark.process("diff-step's git calls in a repository built by repo_builder, and mutation-parity.sh running real pytest")
