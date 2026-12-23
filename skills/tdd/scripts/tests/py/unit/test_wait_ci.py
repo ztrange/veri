@@ -3947,3 +3947,36 @@ def test_main_exits_2_naming_the_checks_and_cancelled_without_a_rerun_when_they_
 
     assert ([c for c in calls if c.startswith("gh run rerun")], observed) == (
         [], {"no run": (2, True, True, True), "two runs": (2, True, True, True)})
+
+
+def test_main_exits_2_naming_the_check_and_cancelled_and_counts_the_attempt_when_gh_refuses_the_rerun_issue_6121(
+        monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "6121")
+    for name in ("VERI_STATE_LABEL_ISSUE", "VERI_CI_FLAKE_RERUNS", "VERI_POLL"):
+        monkeypatch.delenv(name, raising=False)
+    check = {"name": "e2e", "status": "completed", "conclusion": "cancelled",
+             "completed_at": "2000-01-01T00:00:00Z",
+             "details_url": "https://github.com/o/r/actions/runs/77/job/1"}
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": [check]}), PAGE_2: json.dumps({"check_runs": []}),
+              STATUS: json.dumps({"statuses": []})}
+    clock = iter(range(1000, 10 ** 9, 30))
+
+    def answer(line, **_):
+        if line == "date +%s":
+            return 0, "%d\n" % next(clock), ""
+        if line == "gh run rerun 77 --failed":
+            return 1, "", "HTTP 403: This workflow run cannot be retried\n"
+        return 0, bodies.get(line, ""), ""
+
+    calls = fake_processes(answer)
+    code = wait_ci.main([PR, "60", "120", SHA])
+    err = capsys.readouterr().err
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    events = [json.loads(text) for text in journal.read_text().splitlines()] if journal.exists() else []
+    written = [(e.get("head"), str(e.get("run"))) for e in events if e.get("event") == "ci-rerun"]
+
+    assert (code, [c for c in calls if c.startswith("gh run rerun")], written, "e2e" in err, "cancelled" in err) == (
+        2, ["gh run rerun 77 --failed"], [(SHA, "77")], True, True), err
