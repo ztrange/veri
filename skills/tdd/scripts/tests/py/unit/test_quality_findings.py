@@ -1,7 +1,6 @@
 """test-quality.sh record (veri/quality_findings.py): the develop-test-quality leaf's FINDING: lines, recorded (#4119)."""
 import fnmatch
 import importlib
-import re
 
 import pytest
 
@@ -388,7 +387,7 @@ def test_record_writes_a_redundant_findings_kept_case_name_containing_spaces_who
 @pytest.mark.parametrize("why", [
     "same as another | see above",
     "tests/test_alpha.py::test_adds repeats itself",
-    "tests/test_alpha.py::test_gone covers it | twice",
+    "tests/test_alpha.py::test_gone covers it | 2 times",
 ], ids=["missing", "itself", "undefined"])
 def test_record_writes_three_fields_for_a_redundant_finding_with_no_usable_kept_case_6104(
         run_cli, test_quality, worktree, why):
@@ -396,6 +395,5 @@ def test_record_writes_three_fields_for_a_redundant_finding_with_no_usable_kept_
 
     code, err, written = record(run_cli, test_quality, worktree, report)
 
-    fields = [field.strip() for field in written.rstrip("\n").split("|")]
-    assert (code, err, len(fields), fields[:2]) == (0, "", 3, ["redundant", "tests/test_alpha.py::test_adds"])
-    assert re.findall(r"[A-Za-z_]+", fields[2]) == re.findall(r"[A-Za-z_]+", why)
+    assert (code, err, written) == (
+        0, "", "redundant | tests/test_alpha.py::test_adds | " + why.replace("|", "/") + "\n")
