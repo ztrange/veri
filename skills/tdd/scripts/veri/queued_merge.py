@@ -243,6 +243,9 @@ def main(argv):
         common.say("--tag takes a vN.M, not %r; nothing done" % tag)
         return 2
     pr, worktree, branch, message = argv
+    if tag is not None and message == "-":
+        common.say("a named tag needs a message, not -; nothing done")
+        return 2
     if pinned_scripts.cloud_root():
         worktree = os.path.realpath(worktree)
         pinned_scripts.trust(os.environ, [worktree])

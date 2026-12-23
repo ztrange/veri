@@ -350,6 +350,14 @@ def test_queued_merge_refuses_a_tag_value_that_is_not_vN_M_with_2_naming_it_befo
     assert (code, named, bool(calls)) == (2, True, False), (err, calls[:3])
 
 
+def test_queued_merge_refuses_a_tag_given_with_the_message_dash_with_2_saying_it_needs_a_message_before_the_lock_6078(fake_processes, run_cli):
+    calls = scenario(fake_processes)
+
+    code, _, err = run_cli(queued_merge, ["--tag", "v0.8", PR, "/wt", "feature", "-"])
+
+    assert (code, "a named tag needs a message" in err, bool(calls)) == (2, True, False), (err, calls[:3])
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 
