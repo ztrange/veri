@@ -332,3 +332,25 @@ def test_start_stops_a_rerun_still_going_so_it_runs_no_further_target_and_its_an
 
     assert (first, fresh, ran.read_text().splitlines()) == (
         3, (0, "", ""), ["scripts/a.test.mjs", "scripts/c.test.mjs"])
+
+
+@pytest.mark.process("a real detached red command and a real rerun whose process group is killed before it answers")
+def test_a_wait_alone_after_the_rerun_is_killed_with_no_answer_exits_2_not_3_6118(tmp_path, run):
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text('#!/bin/sh\ni=0\nwhile [ "$i" -lt 200 ]; do sleep 0.05; i=$((i+1)); done\n')
+    alone.chmod(0o755)
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 7")
+    first = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
+    rerun = int((tmp_path / ".tdd" / "red.rerun.pid").read_text().splitlines()[0])
+    os.killpg(rerun, signal.SIGKILL)
+    os.waitpid(rerun, 0)
+    later = run("wait", "red", "1", "--alone", f'{alone} "$1"')
+
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            break
+
+    assert (first, later) == (3, (2, "", ""))
