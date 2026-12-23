@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 
 import detach
 import entry
@@ -17,6 +18,15 @@ import tunables
 
 WRAPPER = '"$@"; rc=$?; echo "$rc" > "$0.tmp"; mv "$0.tmp" "$0"'
 USAGE = "usage: detach-command.sh start <name> <cmd> [args…] | wait <name> [max-seconds] [--total <seconds>]"
+
+
+@dataclass(frozen=True)
+class _WaitRequest:
+    exit_file: str
+    pid_file: str
+    text: str
+    alone: str | None
+    total: int | None
 
 
 def _read(path):
@@ -96,7 +106,8 @@ def _on_code(code, red, alone, stem):
     return 1
 
 
-def _wait(exit_file, pid_file, text, alone=None, total=None):
+def _wait(request):
+    exit_file, pid_file, alone, total = request.exit_file, request.pid_file, request.alone, request.total
     start = int(time.time())
     poll = tunables.read("VERI_POLL") or "1"
     if not re.fullmatch(r"[0-9]+(\.[0-9]*)?|\.[0-9]+", poll):
@@ -130,7 +141,7 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
             alive_at += alive_every
             event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive",
                           (f"name={os.path.basename(exit_file)[:-5]}",))
-        limit = _limit(text)
+        limit = _limit(request.text)
         if limit is not None and int(now) - start >= limit:
             return 3
         time.sleep(float(poll))
@@ -179,7 +190,7 @@ def main(argv):
     mode, name, rest = argv[0], argv[1], argv[2:]
     exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
     if mode == "wait":
-        return _wait(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total)
+        return _wait(_WaitRequest(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total))
     rerun_pid_file = f".tdd/{name}.rerun.pid"
     if os.path.isfile(rerun_pid_file):
         _stop_group(rerun_pid_file)
