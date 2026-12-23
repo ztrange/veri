@@ -34,3 +34,4 @@
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py` is 650 lines, over the 400 limit; move the held-row (#6103) cases into their own test file
 taken | Leaky Scope: Move Statements into Function — `LABELS` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `replace_or_create`
 applied | 4cc5ef9d9b883a58dc0adbb2aa11ee492fea2333 | Leaky Scope: Move Statements into Function — `LABELS` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `replace_or_create`	chore: record the structural pass's taken candidate (#6103)
+taken | Leaky Scope: Move Statements into Function — `USAGE` in skills/tdd/scripts/veri/refactor_candidates.py is used only by `main`
