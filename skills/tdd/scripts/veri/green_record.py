@@ -15,6 +15,7 @@ import tempfile
 from typing import NamedTuple
 
 import git
+import pinned_scripts
 import run_dir
 
 DIRECTORY = os.path.join(".tdd", "test-records")
@@ -124,6 +125,9 @@ def write(top, key, sha, text, before=None):
     partial = f"{file}.{os.getpid()}.tmp"
     with open(partial, "w") as f:
         json.dump({"tree": sha, "records": records}, f)
+    if pinned_scripts.cloud_root():
+        for made in (os.path.dirname(file), partial):
+            os.chown(made, pinned_scripts.CLOUD_UID, pinned_scripts.CLOUD_UID)
     os.replace(partial, file)
 
 
