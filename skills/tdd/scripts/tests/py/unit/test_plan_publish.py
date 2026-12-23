@@ -532,3 +532,15 @@ def test_6125_an_unticked_full_suite_line_with_no_criterion_tag_stops_it_at_2_2_
     assert out.splitlines()[-1].startswith("stopped at 2.2 scope-check.sh")
     assert "the whole suite is green ⟦full-suite⟧" in err
     assert "⟦criterion k⟧" in err
+
+
+def test_6125_an_unticked_human_owed_line_with_no_criterion_tag_stops_it_at_2_2_before_any_commit_or_push(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] a person checks it ⟦human-owed⟧\n- [ ] one ⟦criterion 1⟧\n")
+
+    code, out, err, fake = publish(fake=_ScopeChecked())
+
+    assert (code, ("git", ("commit", "-m")) in _seq(fake), "push-branch.sh" in fake.names()) == (1, False, False)
+    assert out.splitlines()[-1].startswith("stopped at 2.2 scope-check.sh")
+    assert "a person checks it ⟦human-owed⟧" in err
+    assert "⟦criterion k⟧" in err
