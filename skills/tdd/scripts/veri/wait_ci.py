@@ -158,8 +158,8 @@ def pr_head(repo, pr, on_limit=None):
 
 def since_rerun(sha, check_runs):
     """(<check_runs> less every one of the re-run's own CI run that completed before the last `ci-rerun` event of <sha>,
-    whether it dropped one and left none of that run: the re-run has no check listed yet, so only a red elsewhere may
-    answer). A check run is the re-run's when its `details_url` holds
+    whether it dropped one and left none of that run: the re-run has no check listed yet, so only a red or
+    cancelled-only state elsewhere may answer). A check run is the re-run's when its `details_url` holds
     `/actions/runs/<run>/`, <run> the event's; any other run's checks, of another workflow or app, are kept, so their
     red is still read. A completed run of the re-run whose completion time cannot be read counts as before.
     With no such event, or when gh refused that re-run: (<check_runs>, False)."""
@@ -182,11 +182,13 @@ def since_rerun(sha, check_runs):
 
 
 def sha_state(repo, sha, on_limit=None, cancelled=None):
-    """(state, the comma-joined names of the non-passing check runs, whether checks are queued and none in progress)
-    of <sha>; raises NoAnswer when a read fails. The state is `cancelled` when every check run completed, no commit
-    status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then added to
-    the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else `none`,
-    `skipped`, `pending` or `green`."""
+    """(state, the comma-joined names of the non-passing check runs of a `red` or `cancelled` state, else empty, and
+    whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer when a
+    read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a state
+    neither `red` nor `cancelled` is `pending`, with False. The state is `cancelled` when every check run completed,
+    no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then
+    added to the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else
+    `none`, `skipped`, `pending` or `green`."""
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
     except NoAnswer as error:

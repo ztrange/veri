@@ -1022,7 +1022,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   check runs of the re-run's own CI run (`details_url` holding `/actions/runs/<run>/`, `<run>` the event's) that
   completed before the event are not read, so the failed attempt is never the answer; every other run's checks, of
   another workflow or app, are read as ever. While that filter has dropped a check of `<run>` and left none of
-  `<run>`, the re-run's new checks are not listed yet: a red among the other checks is still exit 1, and anything
+  `<run>`, the re-run's new checks are not listed yet: a red among the other checks is still exit 1, other
+  checks whose only non-passing ones are `cancelled` (all completed, no commit status `pending`) are still a
+  cancelled-only read, as above (exit 2 once the issue has re-run the head), and anything
   else reads as pending, never as green or as no checks. When gh refused `wait-ci.sh`'s own re-run of cancelled checks (`.tdd/ci-refused-<sha>`), nothing is filtered for that head. **Exit 2** no answer: a cancelled-only head not being re-run, as above (stderr `checks of <pr-url> were cancelled:` and their names), a `VERI_CI_FLAKE_RERUNS` the tunables refuse, read only on a cancelled-only head (stderr names it and its value), bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; the call exits 2 at once, naming the rate limit and its reset time, when the reset falls at or past the deadline; a 4xx other than 403 or 429 exits 2 at once), a
   PR with no checks (or only skipped ones) that conflicts with its base branch (stderr says
   `conflicts with its base branch`), a check still pending past the recorded deadline, an
