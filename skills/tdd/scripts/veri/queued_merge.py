@@ -224,7 +224,7 @@ def _locked(run, message, tag, window):
             "%s did not read merged after the merge call exited %d; nothing tagged or cleaned up" % (pr, code), code)
     if pull is None:
         return _refused("%s is not reported merged; no tag, branch delete or worktree removal" % pr, 1)
-    return cleanup.cleanup(pid, pr, pull, worktree, branch, message, tag), LEAVE
+    return cleanup.cleanup(pid, cleanup.MergedPull(pull, pr, message, tag), worktree, branch), LEAVE
 
 
 def main(argv):
