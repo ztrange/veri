@@ -21,7 +21,9 @@ Judge the cases of the files above by the catalogue's **Rules for test code**.
    - `weak-assertion`: the case asserts less than its criterion's observable. The why field
      of its `FINDING:` line names the production bug the case would let through; a case with
      no nameable bug is no finding.
-   - `redundant`: the case asserts nothing another case of those files does not.
+   - `redundant`: the case asserts nothing another case of those files does not. The why field
+     of its `FINDING:` line opens with the kept case that covers it, written `<file>::<case>`, a
+     case of the files above other than the redundant one, followed by a space and the reason.
    - `implementation-coupled`: the case imports or asserts on a name private to the code
      under test, or computes its expected value with that code.
    - `fixed-wait`: the case sleeps a fixed time, or waits out a window of fixed length, for a
@@ -34,8 +36,9 @@ Judge the cases of the files above by the catalogue's **Rules for test code**.
 
 FINDING: <weak-assertion | redundant | implementation-coupled | fixed-wait> | <file>::<case> | <why, in one line>
 
-one line per finding, the findings of one kind listed with the most harmful first (for
-`weak-assertion`, the case that would let the worst production bug through), or
+one line per finding, the why field of a `redundant` finding being `<file>::<case> <reason>`,
+that `<file>::<case>` the kept case that covers it, the findings of one kind listed with the most
+harmful first (for `weak-assertion`, the case that would let the worst production bug through), or
 
 FINDING: none
 
