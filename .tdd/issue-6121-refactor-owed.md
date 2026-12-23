@@ -7,3 +7,7 @@
 - Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
 - Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 3700 lines; split its `sha_state` cases into their own test file
+### `wait_ci.sha_state` answers `pending` for a head whose only non-passing conclusion is `cancelled` while another check of it has not completed, since GitHub refuses to re-run a run still in progress ⟦criterion 1⟧
+- Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
+- test-only | Duplicated Code: Extract Function — the four `test_sha_state_*_issue_6121` cases in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` repeat the `chdir`, `bodies`, `fake_processes` setup; extract one helper that takes the check runs and statuses and returns `sha_state`'s answer, keeping each expected value literal in its test
+- test-only | Large Module: Extract Class — `test_wait_ci.py` is over 3800 lines; split its `sha_state` cases into their own test file
