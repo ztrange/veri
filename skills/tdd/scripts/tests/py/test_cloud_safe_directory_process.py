@@ -92,7 +92,7 @@ def test_git_works_for_the_conductor_and_a_leaf_in_a_cloud_root_run_and_no_safe_
 @pytest.mark.process("git")
 def test_the_launchers_worktree_check_recognises_a_handed_over_worktree_in_a_cloud_root_run_only_issue_5983(
         tmp_path, monkeypatch):
-    run_conductor = importlib.import_module("veri.run_conductor")
+    conductor_common = importlib.import_module("veri.conductor_common")
     main_tree = tmp_path / "repo"
     monkeypatch.chdir(tmp_path)
     for argv in (["init", "-q", str(main_tree)],
@@ -111,7 +111,7 @@ def test_the_launchers_worktree_check_recognises_a_handed_over_worktree_in_a_clo
     def registered(euid, remote):
         monkeypatch.setattr(os, "geteuid", lambda: euid)
         monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
-        return run_conductor.is_registered_worktree("5983")
+        return conductor_common.is_registered_worktree("5983")
 
     cloud_root = registered(0, "true")
     not_root = registered(1000, "true")

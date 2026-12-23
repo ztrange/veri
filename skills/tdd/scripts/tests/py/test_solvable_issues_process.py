@@ -176,7 +176,6 @@ def test_in_flight_reads_a_fresh_run_whose_worktree_did_not_exist_at_launch_as_i
         out = "1111111111111111111111111111111111111111\n" if resolved else ""
         return subprocess.CompletedProcess(args, 0 if resolved else 2, out if kwargs.get("text") else out.encode(), b"")
 
-    monkeypatch.setattr(run_conductor, "git", fake_git)
     monkeypatch.setattr(importlib.import_module("veri.conductor_common"), "git", fake_git)
     cwd = tmp_path / "cwd"
     cwd.mkdir()
