@@ -37,6 +37,7 @@ from skill_pin import snapshot_change as snapshot_change
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
 
 import conductor_common
+import conductor_launch
 import event
 import github
 import github_outage
@@ -138,7 +139,7 @@ def preflight_and_launch(argv, claim=None):
         return status
     if carried:
         mode = adopt_carried_pin(issue, base, head_rev, carried, conductor_common.record_path(issue),
-                                   restore_carried_timeout)
+                                   conductor_launch.restore_carried_timeout)
         if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
@@ -146,7 +147,7 @@ def preflight_and_launch(argv, claim=None):
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
-        return launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
+        return conductor_launch.launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
     status = pin_stage(issue, snap)
     if status is not None:
         return status
@@ -161,7 +162,7 @@ def disk_refusal():
     if minimum is None:
         sys.stderr.write("run-conductor: VERI_MIN_FREE_GB must be a whole number >= 0, got '%s'\n" % raw_minimum)
         return True
-    for directory in (tempfile.gettempdir(), pinned_tmpdir(), os.getcwd()):
+    for directory in (tempfile.gettempdir(), conductor_launch.pinned_tmpdir(), os.getcwd()):
         free = free_gb(directory)
         if free < minimum:
             sys.stderr.write("run-conductor: '%s' has %d GB free, below VERI_MIN_FREE_GB=%d\n"
@@ -285,7 +286,7 @@ def snapshot_run_stage(issue, claim, pinned):
         skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue),
                                       conductor_common.is_registered_worktree(issue))
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
-        code = launch(snapshot, issue, commit, claim=claim, **pinned)
+        code = conductor_launch.launch(snapshot, issue, commit, claim=claim, **pinned)
         changed = snapshot_change(snapshot, issue, extracted)
         if changed is None:
             return code
