@@ -137,9 +137,11 @@ def _target(issue):
 
 
 def push(run, issue):
-    """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records, or, when origin refuses that ref,
-    its branch `veri-runs/<issue>`; returns the ref pushed; GitFailed on a git error, a push ended at
-    VERI_GIT_NETWORK_TIMEOUT included."""
+    """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records; with CLAUDE_CODE_REMOTE=true, its
+    branch `veri-runs/<issue>` instead. Whatever CLAUDE_CODE_REMOTE is, a record origin refuses at
+    `refs/veri/runs/<issue>` goes to that branch, with the same owed move (after_push records it); a push ended at
+    VERI_GIT_NETWORK_TIMEOUT does not try the branch. Returns the ref pushed; GitFailed on a git error, that timeout
+    included."""
     made = commit(run, issue)
     for target in (_target(issue), _branch(issue)):
         args = ("push", "-q", "--force", "origin", "%s:%s" % (made, target))

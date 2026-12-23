@@ -1262,10 +1262,11 @@ Row details of `CLAUDE.md`'s *Commands* table.
   After a push that exits 0 on a `tdd/<n>-<slug>` branch it also replaces origin's `refs/veri/runs/<n>`, a commit on no
   branch holding only what a reader restores: the run's `.tdd/events.jsonl` lines for issue `<n>` and those naming no
   issue, `.tdd/issue-<n>-skill-commit` and `.tdd/issue-<n>-timeout` (each pin read from the worktree, else from the main
-  tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. When origin refuses that ref,
-  other than by a push ended at `VERI_GIT_NETWORK_TIMEOUT`, the same commit goes to origin's branch `veri-runs/<n>`. In a
-  session with `CLAUDE_CODE_REMOTE=true`, whose GitHub proxy refuses ref writes under `refs/veri/`, the same commit goes
-  instead to origin's branch `veri-runs/<n>`, with one `veri-owed: move refs/heads/veri-runs/<n> refs/veri/runs/<n>`
+  tree it sits under); records kept off the branch, since rebase-merge would carry them into `main`'s history. In a session with
+  `CLAUDE_CODE_REMOTE=true`, whose GitHub proxy refuses ref writes under `refs/veri/`, the commit goes straight to
+  origin's branch `veri-runs/<n>`; whatever `CLAUDE_CODE_REMOTE` is, a run record origin refuses at `refs/veri/runs/<n>`
+  goes to that branch too, while a push ended at `VERI_GIT_NETWORK_TIMEOUT` does not try the branch. A record on the
+  branch, by either route, has the same owed move: one `veri-owed: move refs/heads/veri-runs/<n> refs/veri/runs/<n>`
   comment recorded on issue `<n>` when none is unanswered there by a later `veri-owed-done: move …` line, not once per
   run (and the `veri-owed` label), and a reader (`metrics.sh`, `run-conductor.sh`) holding both `refs/veri/runs/<n>`
   and `veri-runs/<n>` on origin reads the one whose records commit is later, and the one alone when only one exists. What
