@@ -178,13 +178,13 @@ def test_a_leaf_whose_descendants_gain_cpu_read_as_ps_d_hh_mm_ss_mm_ss_and_hh_mm
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     def rows_at(t):
         return [" 4242     1   0:00.00 /bin/sh",
-                f" 4244  4242   1-02:03:{(t // 30) % 60:02d} /bin/bash",
-                " 4245  4244   01:00:00 make",
-                " 4246  4244   2:30.50 python3"]
+                f" 4244  4242   {max(t, 2320)}-02:03:04 /bin/bash",
+                f" 4245  4244   {min(max(t, 1660), 2320)}:00:00 make",
+                f" 4246  4244   {min(t, 1660)}:30.50 python3"]
 
     code, err = watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at)
 
-    assert (code, "no descendant CPU" in err) == (0, False), err
+    assert (code, "killed-stuck" in err) == (0, False), err
 
 
 def test_a_ps_row_of_fewer_than_four_fields_is_skipped_and_the_idle_leaf_is_still_killed_stuck_2566(
