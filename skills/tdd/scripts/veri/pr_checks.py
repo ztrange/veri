@@ -11,7 +11,7 @@ import fused
 import fused_step
 import run_dir
 import tunables
-from case_reader import class_defines, is_test_file
+from case_reader import class_defines, is_test_file, strip_param_suffix
 from ledger import has_kind
 
 NAME = "pr-checks"
@@ -213,6 +213,7 @@ def owed_removal(wt, base, record):
 
 def removable(wt, base, named):
     file, *classes, case = named.split("::")
+    case = strip_param_suffix(case)
     at_base = fused.run_script("git", "show", "%s:%s" % (base, file), cwd=wt)[1]
     frozen = (frozen_record.body_record(line)
               for record in glob.glob(".tdd/tests-frozen-*.record", root_dir=wt)
