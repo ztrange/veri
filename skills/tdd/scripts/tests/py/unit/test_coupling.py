@@ -348,3 +348,19 @@ def test_an_import_whose_every_name_carries_an_inline_type_is_no_reference_exit_
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_several_line_all_inline_type_import_with_a_comment_in_its_braces_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    value = "import { put } from './queue';\nexport type W = number;\nexport type X = number;\n"
+    typed = "import {\n%s} from './worker';\nexport const put = 1;\n"
+    tree = {"src/above/queue.ts": typed % "  // the worker's shapes, both erased\n  type W,\n  type X,\n",
+            "src/above/worker.ts": value,
+            "src/after/queue.ts": typed % "  type W, // erased\n  type X, // erased too\n",
+            "src/after/worker.ts": value,
+            "src/block/queue.ts": typed % "  /* erased */\n  type W,\n  type X,\n",
+            "src/block/worker.ts": value}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
