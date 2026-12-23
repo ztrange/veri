@@ -1,6 +1,7 @@
 """In-process cases for veri/green_record.py, timed-test-run.sh's record of green runs."""
 import importlib
 import json
+import os
 
 import pytest
 
@@ -139,3 +140,32 @@ def test_issue_5256_held_green_finds_a_record_under_whichever_tier_it_was_writte
 
     assert (green_record.held_green(top, ["make", "unit"], "f" * 64),
             green_record.held_green(top, ["make", "unit"], "e" * 64)) == (True, False)
+
+
+def test_issue_6134_a_cloud_root_write_leaves_an_absent_or_roots_records_folder_and_its_file_owned_by_the_leaf_user(
+        tmp_path, monkeypatch, green_record):
+    owners = {}
+    real_stat = os.stat
+
+    def chown(target, uid, gid, **kwargs):
+        owners[real_stat(target).st_ino] = (uid, gid)
+
+    def stat(target, **kwargs):
+        found = real_stat(target, **kwargs)
+        return os.stat_result((*found[:4], *owners.get(found.st_ino, (0, 0)), *found[6:]))
+
+    monkeypatch.setattr(os, "stat", stat)
+    monkeypatch.setattr(os, "lstat", lambda target, **kwargs: stat(target, follow_symlinks=False, **kwargs))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    folder = tmp_path / ".tdd" / "test-records"
+    file = folder / (tmp_path.name + ".json")
+    held = []
+
+    for sha in ("a" * 40, "b" * 40):
+        owners.clear()
+        green_record.write(str(tmp_path), green_record.RunKey("fast", ["t"], None), sha, "x\n")
+        held.append((owners.get(folder.stat().st_ino), owners.get(file.stat().st_ino)))
+
+    assert held == [((1000, 1000), (1000, 1000))] * 2
