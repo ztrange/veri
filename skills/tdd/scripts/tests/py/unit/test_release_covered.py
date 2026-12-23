@@ -531,3 +531,33 @@ def test_6112_each_existing_test_file_the_coverage_pr_added_cases_to_gets_a_crit
         ("60", "- [ ] Extracted."),
         ("60", deletion % ("tests/unit/test_stack.py", "test_push_keeps_order, test_pop_of_empty_raises")),
         ("60", deletion % ("tests/unit/test_queue.py", "test_drain_empties"))])), err
+
+
+def test_6112_a_coverage_pr_changing_only_the_head_line_of_an_existing_case_leaves_the_body_unedited_and_releases(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="## Acceptance criteria\n\n- [ ] Extracted.\n\nTest command: make unit\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/unit/test_stack.py", "status": "modified", "patch": (
+        "@@ -1,2 +1,2 @@\n"
+        "-def test_push_keeps_order():\n"
+        "+def test_push_keeps_order(tmp_path):\n"
+        "     assert True")}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    edits = []
+    monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edits.append((number, open(body_file).read())))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+
+    code, out, err = run_cli(module, ["77"])
+
+    assert (code, out, edits) == (0, "released #60\n", []), err
