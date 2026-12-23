@@ -9,8 +9,8 @@ import queued_merge_common as common
 import run_dir
 import stack_branch
 
-USAGE = ("usage: queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url|issue#<n>> <worktree> <branch> "
-         "<tag-message|->\n"
+USAGE = ("usage: queued-merge.sh [--skip-suite <model-id> <reason>] [--tag <vN.M>] "
+         "<pr-url|issue#<n>> <worktree> <branch> <tag-message|->\n"
          "       queued-merge.sh --local-green")
 SKIPPER = re.compile(r"opus|fable", re.IGNORECASE)
 
