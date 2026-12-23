@@ -69,10 +69,10 @@ def listed_after_ci_green(monkeypatch, run_cli, tmp_path, files):
 
 def test_ci_green_with_two_workflows_triggered_on_push_lists_no_runs_so_the_baseline_runs_issue_5289(
         monkeypatch, run_cli, tmp_path):
-    listed = listed_after_ci_green(monkeypatch, run_cli, tmp_path, {
+    gh, starts = preflight_world(monkeypatch, run_cli, tmp_path, {
         "lint.yml": "name: Lint\non: [push]\njobs: {}\n", "test.yml": "name: Test\non: [push]\njobs: {}\n"})
 
-    assert listed == []
+    assert ([s[2:] for s in starts], gh) == ([("sh", "-c", "make unit")], [])
 
 
 @pytest.mark.parametrize("declared, expected", [
