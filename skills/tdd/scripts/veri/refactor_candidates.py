@@ -57,21 +57,8 @@ def grouped(run_rows):
     return "\n\n".join("## %s\n%s" % (name, "\n".join(group)) for name, group in modules.items())
 
 
-def main(argv):
-    if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:
-        sys.stderr.write(USAGE)
-        return 2
-    issue, owed_file = argv
-    try:
-        with open(owed_file) as handle:
-            owed = handle.read()
-    except FileNotFoundError:
-        return 3
-    if not any(rows(owed)):
-        return 3
-    # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
-    body = run_records.redact_local(grouped(unheld(list(rows(owed)))), os.getcwd()) + "\n"
-    title = "Refactor candidates left by #" + issue
+def replace_or_create(title, body):
+    """The url of the open issue titled `title`, its body replaced with `body`; a new labelled one when none is open."""
     found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
                                             "--json", "number,title,url"))
     existing = [row for row in found if row["title"] == title]
@@ -88,7 +75,25 @@ def main(argv):
         number = re.search(r"([0-9]+)\s*$", url).group(1)
         for label in LABELS:
             github.gh_issue_add_label(number, label)
-    sys.stdout.write(url)
+    return url
+
+
+def main(argv):
+    if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:
+        sys.stderr.write(USAGE)
+        return 2
+    issue, owed_file = argv
+    try:
+        with open(owed_file) as handle:
+            owed = handle.read()
+    except FileNotFoundError:
+        return 3
+    if not any(rows(owed)):
+        return 3
+    # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
+    body = run_records.redact_local(grouped(unheld(list(rows(owed)))), os.getcwd()) + "\n"
+    title = "Refactor candidates left by #" + issue
+    sys.stdout.write(replace_or_create(title, body))
     return 0
 
 
