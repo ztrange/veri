@@ -317,8 +317,31 @@ def cut_cases_from(wt, suite, cases):
     for node in named_nodes(ast.parse(text).body, suite, cases):
         first = min(d.lineno for d in [node, *node.decorator_list])
         cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), node.end_lineno))
+    rest = "".join(line for index, line in enumerate(lines) if index not in cut)
+    for case in cases:
+        if case.endswith("]"):
+            rest = cut_value(rest, suite, case)
     with open(path, "w") as f:
-        f.write("".join(line for index, line in enumerate(lines) if index not in cut))
+        f.write(rest)
+
+
+def cut_value(text, suite, case):
+    """<text>, <suite>'s source, without the constant that gives the parametrized <case> its id in its test's
+    value list."""
+    name, _, instance = case[len(suite + NODE_SEPARATOR):].partition("[")
+    node = ast.parse(text)
+    for part in name.split(NODE_SEPARATOR):
+        node = next(child for child in node.body if getattr(child, "name", None) == part)
+    values = next(d.args[1] for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize("))
+    kept = [ast.get_source_segment(text, value) for value in values.elts
+            if str(getattr(value, "value", value)) != instance[:-1]]
+    data = text.encode()
+    starts = [0]
+    for line in data.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    head = data[:starts[values.lineno - 1] + values.col_offset]
+    tail = data[starts[values.end_lineno - 1] + values.end_col_offset:]
+    return (head + ("[%s]" % ", ".join(kept)).encode() + tail).decode()
 
 
 def named_nodes(body, prefix, cases):

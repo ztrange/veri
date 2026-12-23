@@ -1,6 +1,8 @@
 """Cases for diff-step.sh on a ⟦redundant-case⟧ removal step (PRD 060.5, #6104) that start a real process."""
+import ast
 import importlib
 import os
+import re
 import subprocess
 
 import pytest
@@ -543,3 +545,60 @@ def test_6105_two_unproven_cases_of_one_file_are_each_restored_in_a_test_commit_
              if "def %s(" % node.rpartition("::")[2] in repo_builder.git(wt, "show", "%s:%s" % (sha, SUITE))}
             for sha in commits]
     assert len(back[0]) == 1 and back[1] == {DELETED, second}
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6105_an_unproven_instance_of_a_parametrized_test_is_put_back_without_its_proven_sibling(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    test = SUITE + "::test_adds_value"
+    proven, unproven, kept = test + "[1]", test + "[2]", test + "[3]"
+    suite = ("import pytest\n" + STAYS + '\n\n@pytest.mark.parametrize("value", [1, 2, 3])\n'
+             "def test_adds_value(value):\n    assert add(value, 0) == value\n")
+    step = ("delete the redundant cases %s, covered by kept %s: both add zero; %s, covered by kept %s: "
+            "both add zero; delete only those cases, no production code "
+            "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧" % (proven, kept, unproven, kept))
+    report = "SUITE: make unit 2 passed\n" + "".join(
+        "REMOVED: %s | %s | %s | %s\n" % (SUITE, deleted, kept, patch) for deleted, patch in
+        [(proven, PATCH), (unproven, ".tdd/redundant-2.patch")])
+    wt, base = removal_repo(tmp_path, **{SUITE: suite})
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    repo_builder.commit_all(wt, "plan: one removal step for two instances")
+    launched, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+                return (1 if unproven in table.read() else 0), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                repo_builder.commit_all(wt, "test: delete the redundant cases (#12)",
+                                        **{SUITE: suite.replace("[1, 2, 3]", "[3]")})
+        if script == "step-tick.sh":
+            left["at_tick"] = tree_state(wt)
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    text, _, changes = left["at_tick"]
+    values = [ast.literal_eval(decorator.args[1]) for node in ast.parse(text).body
+              if isinstance(node, ast.FunctionDef) and node.name == "test_adds_value"
+              for decorator in node.decorator_list]
+    assert ["%s[%s]" % (test, value) for found in values for value in found] == [unproven, kept]
+
+    def outside_the_values(source):
+        return re.sub(r'(parametrize\("value", )\[[^\]]*\]', r"\1[]", source)
+
+    assert outside_the_values(text) == outside_the_values(suite)
+    assert changes == ""
