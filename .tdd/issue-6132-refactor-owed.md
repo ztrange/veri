@@ -50,3 +50,4 @@ applied | 82b633ac18d2a31a735a26159af78ef28e6db87e | Magic Literal: Replace Magi
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/run_conductor.py` is over 400 lines; move `write_token_file` and other environment-preparation functions into their own module
 not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/run_conductor.py` is over 400 lines; move `write_token_file` and other environment-preparation functions into their own module
 taken | Long Function: Extract Function — `run_conductor.conduct` is just over 30 lines; extract the exit-code resolution that follows the signal handlers being restored
+applied | d844b7fcacfa8bf9a71c98e9ce90c1f5149a4c1c | Long Function: Extract Function — `run_conductor.conduct` is just over 30 lines; extract the exit-code resolution that follows the signal handlers being restored	chore: record the structural pass's taken candidate (#6132)
