@@ -618,7 +618,7 @@ path, vdev's session id and this section. It asks nothing the file does not ask:
 You do not edit veri's scripts or skills. You file and reprioritise issues only where this skill
 says you do (*Priority*, the groom, and below).
 
-**The groom.** Run `/vgroom` with no argument, in a subagent (P6), when `$S/solvable-issues.sh`
+**The groom.** Run `/vgroom --unattended`, in a subagent (P6), when `$S/solvable-issues.sh`
 prints nothing, and after every 5 runs end (✅ Done, parked, or handed to a vish fallback) since
 your last groom, whichever comes first. The count lives in the role state file: after each run
 ends, write it with `$S/role-state.sh dev [--lane <lane>] set ended-since-groom <k>`, read it with
