@@ -72,10 +72,6 @@ def is_repair(text):
     return has_mark(text, REPAIR_MARKS)
 
 
-def is_one_per_run(text, mark):
-    return has_mark(text, (mark,))
-
-
 def added_step(text, k, planned=False):
     head, tail = new_step(text, k).rsplit(f" {ADDED_MARK}", 1)
     step = head + ("" if is_repair(text) or planned else f" {ADDED_MARK}") + tail
@@ -84,7 +80,7 @@ def added_step(text, k, planned=False):
 
 def repair_following(steps, anchor, mark):
     return next((following for line, following in zip(steps, steps[1:], strict=False)
-                 if anchor in line and is_one_per_run(following, mark)), None)
+                 if anchor in line and has_mark(following, (mark,))), None)
 
 
 class UnreadableLog(Exception):
@@ -260,12 +256,12 @@ def one_per_run_exit(request, lines):
     ONE_PER_RUN = (SUITE_REPAIR, "lint-repair")
     steps = [line for line in lines if ledger_steps(line)]
     for mark in ONE_PER_RUN:
-        earlier = [line for line in steps if is_one_per_run(line, mark) and not is_retired(line)]
+        earlier = [line for line in steps if has_mark(line, (mark,)) and not is_retired(line)]
         try:
             this_run = added_since_last_resume(request.path, steps, mark) if earlier else False
         except UnreadableLog as unreadable:
             return entry.refuse(str(unreadable))
-        if this_run and any(is_one_per_run(text, mark) for text in request.texts):
+        if this_run and any(has_mark(text, (mark,)) for text in request.texts):
             warn(f"{PREFIX}this run already inserted a {mark} step: "
                  + (earlier[0] if this_run is True else this_run))
             return 1
