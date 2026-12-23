@@ -44,8 +44,9 @@ def claude_bin():
     return read("CLAUDE_BIN") or "claude"
 
 
-def venv_dir():
-    return read("VERI_VENV") or os.path.join(os.environ.get("HOME", ""), ".veri-tools", "venv")
+def venv_dir(environ=None):
+    environ = os.environ if environ is None else environ
+    return environ.get("VERI_VENV") or os.path.join(environ.get("HOME", ""), ".veri-tools", "venv")
 
 
 def tokens(raw):
