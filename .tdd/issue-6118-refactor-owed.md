@@ -7,3 +7,9 @@
 - Long Parameter List: Introduce Parameter Object — `_wait` takes 5 parameters (`exit_file`, `pid_file`, `text`, `alone`, `total`); group the wait's inputs into one object
 - test-only | Duplicated Code: Extract Function — in `test_detach_command_process.py` the `_6118` cases repeat a three-line deadline loop that waits for a file (on `red.exit` and on `finished`); extract a wait-for-file helper
 - test-only | Duplicated Code: Extract Function — in `test_detach_command_process.py` the `_2912` and `_6118` cases repeat the steps that write `alone-cmd.sh` and make it executable; extract a helper that takes the script body and returns its path
+### `start` with the same name drops the state of reruns that already answered: after a `wait` that exited 3 and a later one that exited 1, a new red command started under that name has its own named target rerun, and its `wait` answers by that rerun (0 when it passes alone); a `process` case ⟦criterion 3⟧
+- Long Function: Extract Function — move the "recorded code is ready" branch of `_wait` in `skills/tdd/scripts/veri/detach_command.py` (rerun hand-off, pass-on of its output, final code) into its own function, since `_wait`'s body is longer than 30 lines
+- Long Parameter List: Introduce Parameter Object — `_wait` in `skills/tdd/scripts/veri/detach_command.py` takes 5 parameters (`exit_file`, `pid_file`, `text`, `alone`, `total`)
+- test-only | Duplicated Code: Extract Function — the `os.waitpid(-1, 0)` reaping loop is repeated in three #6118 cases of `test_detach_command_process.py`
+- test-only | Duplicated Code: Extract Function — the deadline loop that waits for `.tdd/red.exit` is repeated in three #6118 cases of `test_detach_command_process.py`
+- test-only | Duplicated Code: Extract Function — the sequence "first `wait`, touch `release` in `finally`, later `wait`" is repeated in three #6118 cases of `test_detach_command_process.py`
