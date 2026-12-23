@@ -43,3 +43,4 @@ applied | 7a51e606f5df5d2a3f75358169865fcd523138c6 | Leaky Scope: Move Statement
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — the `-` to `_` normalisation is written out twice in `stem_walk.py` (as text and as bytes) and once in `without_elsewhere` in `coupling.py`; give it one named definition
 taken | Mysterious Name: Change Function Declaration — `without_elsewhere` in `coupling.py` also strips type-only statements, which its name does not say
 applied | f866232354c4b44a22a8d76c5c974c2a1d9f70b2 | Mysterious Name: Change Function Declaration — `without_elsewhere` in `coupling.py` also strips type-only statements, which its name does not say	refactor: rename without_elsewhere to without_non_references (#6114)
+taken | Mysterious Name: Change Function Declaration — `without_elsewhere` in `skills/tdd/scripts/veri/coupling.py` also strips type-only statements, which its name does not say
