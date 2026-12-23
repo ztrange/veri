@@ -148,13 +148,7 @@ def cloud_oauth_token(environ):
     `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not."""
     if environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return None
-    token = environ.get("VERI_OAUTH_TOKEN")
-    if not token and environ.get("VERI_OAUTH_TOKEN_FILE"):
-        try:
-            with open(environ["VERI_OAUTH_TOKEN_FILE"]) as token_file:
-                token = token_file.read()
-        except OSError:
-            return None
+    token = environ.get("VERI_OAUTH_TOKEN") or redaction.oauth_token_in_file(environ)
     return token or None
 
 
