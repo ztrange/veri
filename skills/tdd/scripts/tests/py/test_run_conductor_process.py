@@ -6705,3 +6705,47 @@ sys.exit(run_conductor.main(["6132"]))
 
     assert (ran.returncode, seen.read_text(), [found.name for found in home.rglob("oauth-token-*")]) == (
         128 + signal.SIGTERM, "tok", [])
+
+
+@pytest.mark.process("run_conductor.main in a child python process, sent a real SIGTERM as install_handlers is entered")
+def test_6132_main_sent_sigterm_after_conduct_restores_the_earlier_handler_and_before_install_handlers_leaves_no_token_file(
+        tmp_path):
+    (tmp_path / ".git").mkdir()
+    skill = tmp_path / "skill"
+    skill.mkdir()
+    (skill / "SKILL.md").write_text("procedure\n")
+    home = tmp_path / "home"
+    seen = tmp_path / "seen"
+    stub = tmp_path / "stub-claude"
+    stub.write_text("#!/bin/sh\ncat > /dev/null\n")
+    stub.chmod(0o755)
+    child = tmp_path / "child.py"
+    child.write_text("""\
+import os, pathlib, signal, sys
+sys.path[:0] = [%r, %r]
+from veri import run_conductor
+
+real_install_handlers = run_conductor.install_handlers
+
+
+def install_handlers(*args):
+    written = [found.read_text() for found in pathlib.Path(os.environ["VERI_HOME"]).rglob("oauth-token-*")]
+    pathlib.Path(%r).write_text(" ".join(written))
+    os.kill(os.getpid(), signal.SIGTERM)
+    return real_install_handlers(*args)
+
+
+run_conductor.install_handlers = install_handlers
+run_conductor.run_mirror.state_labels = lambda *_: None
+run_conductor.github.gh_issue_view = lambda issue, field: "title\\n"
+run_conductor.preflight_and_launch = lambda argv, claim=None: run_conductor.launch(%r, argv[0], None, claim=claim)
+sys.exit(run_conductor.main(["6132"]))
+""" % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
+
+    ran = subprocess.run([sys.executable, str(child)], cwd=tmp_path, capture_output=True, text=True, timeout=30,
+                         env={"VERI_HOME": str(home), "VERI_OAUTH_TOKEN": "tok", "VERI_BASH_MAJOR": "5",
+                              "CLAUDE_BIN": str(stub), "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+
+    assert (ran.returncode in (-signal.SIGTERM, 128 + signal.SIGTERM), seen.read_text(),
+            [found.name for found in home.rglob("oauth-token-*")]) == (True, "tok", [])
