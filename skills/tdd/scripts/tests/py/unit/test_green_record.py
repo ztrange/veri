@@ -169,3 +169,21 @@ def test_issue_6134_a_cloud_root_write_leaves_an_absent_or_roots_records_folder_
         held.append((owners.get(folder.stat().st_ino), owners.get(file.stat().st_ino)))
 
     assert held == [((1000, 1000), (1000, 1000))] * 2
+
+
+@pytest.mark.parametrize("euid, remote", [(0, None), (1000, "true")],
+                         ids=["root without CLAUDE_CODE_REMOTE", "another uid with CLAUDE_CODE_REMOTE=true"])
+def test_issue_6134_a_write_outside_a_cloud_root_run_records_the_green_run_and_changes_no_ownership(
+        euid, remote, tmp_path, monkeypatch, green_record):
+    changed = []
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kwargs: changed.append((target, uid, gid)))
+    if remote is None:
+        monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    else:
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    key = green_record.RunKey("fast", ["t"], None)
+
+    green_record.write(str(tmp_path), key, "a" * 40, "x\n")
+
+    assert (green_record.find(str(tmp_path), key, "a" * 40), changed) == ("x\n", [])
