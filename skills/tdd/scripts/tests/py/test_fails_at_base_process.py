@@ -313,3 +313,20 @@ def test_6120_a_non_python_run_exiting_0_that_never_prints_the_cases_own_result_
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6120_a_non_python_run_exiting_1_that_holds_the_case_name_only_outside_its_own_result_line_exits_2_naming_it(tmp_path):
+    claude = "veri: one test file: sh \"$1\"\n"
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"a.test.ts": "echo '✕ adds two numbers quickly (3 ms)'\n"
+                                            "echo 'Ran all test suites with tests matching \"adds two numbers\".'\n"
+                                            "exit 1\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
