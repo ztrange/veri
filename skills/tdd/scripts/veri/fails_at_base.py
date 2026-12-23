@@ -1,6 +1,7 @@
 """fails-at-base.sh: whether a case fails with the production files at the run's recorded branch base (PRD 050.3b)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -118,6 +119,9 @@ def main(argv):
     if code == 0:
         return 1
     if 1 <= code <= 125:
+        passed = ("✓ " + name).encode()
+        if any(re.sub(rb" \(\d+ ms\)$", b"", line.strip()) == passed for line in ran.stdout.splitlines()):
+            return 1
         if name.encode() not in ran.stdout:
             return entry.refuse("fails-at-base: the run never named the case %s, no answer" % name)
         return 0
