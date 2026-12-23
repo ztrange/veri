@@ -224,6 +224,19 @@ def test_4392_a_recorded_finding_the_fix_budget_still_owes_a_step_stops_it_at_te
         assert fake.names()[-1] == "event.sh"
 
 
+def test_6100_with_the_fix_budget_unset_it_is_3_and_a_finding_still_stops_it_after_two_test_quality_steps(
+        checks, monkeypatch):
+    tunables = importlib.import_module("veri.tunables")
+    monkeypatch.delenv("VERI_TEST_QUALITY_FIXES", raising=False)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text(WEAK)
+    two = "".join(OTHERS.splitlines(keepends=True)[:2])
+
+    code, out, err, fake = checks(ledger=LEDGER + two)
+
+    assert (tunables.resolve("VERI_TEST_QUALITY_FIXES"), code) == ((3, None), 1), out + err
+    assert out.splitlines()[-1] == "stopped at test-quality .tdd/issue-12-test-quality owes a fix step"
+
+
 NO_LINT = {("stop-requested.sh", None): (3, "")}
 WAIT_2 = {("detach-command.sh", ("wait",)): (2, ""), **NO_LINT}
 PAST = {("detach-command.sh", ("wait",)): {".tdd/lint.wait.err": "lint: still running past --total 1800\n"}}
