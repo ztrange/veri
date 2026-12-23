@@ -20,3 +20,8 @@
 - Magic Literal: Replace Magic Literal — `"cancelled"` is written out 3 or more times across `wait_ci.sha_state`, `wait_ci.wait` and `ci_decision.decide`
 - Long Function: Extract Function — `ci_decision.decide` is over 30 lines; move the deadline handling into its own function
 - Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function
+### On a cancelled-only head with `VERI_CI_FLAKE_RERUNS` set to a value that is not a whole number, `wait-ci.sh` makes no `gh run rerun` call and exits 2 naming `VERI_CI_FLAKE_RERUNS` and that value, as `ci-flake.sh` does, instead of comparing the re-runs made with no budget ⟦added⟧ ⟦criterion 2⟧
+- Long Function: Extract Function — move the cancelled-only budget check and re-run out of `wait_ci.wait`
+- Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the check-state reading (`since_rerun`, `sha_state`) into its own module
+- Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion written out repeatedly in `wait_ci.py`
+- test-only | Duplicated Code: Extract Function — share the cancelled-only head setup (tmp `.tdd`, `VERI_ISSUE`, the `PULL`, `PAGE_2`, `STATUS` and `date` bodies) between the two `test_main_*_issue_6121` cases in `test_wait_ci.py`
