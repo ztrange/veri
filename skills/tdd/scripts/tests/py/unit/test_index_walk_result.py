@@ -48,12 +48,12 @@ def test_an_audit_cannot_mutate_the_walk_result_the_index_hands_it_2170(tests_py
 
 
 # One planted case per shape the shared walk once dropped from "the text a case reads" (#2170): each reads SKILL.md's
-# or RED.md's subsection only through that shape, so an audit blind to the shape stops naming it.
+# RED.md's or GREEN.md's subsection only through that shape, so an audit blind to the shape stops naming it.
 @pytest.mark.parametrize("audit, source", [
     ("test_skill_red_readers",
      'SKILL = "skills/tdd/RED.md"\n\n\ndef test_a(text):\n    assert SKILL in text, "## Red"\n'),
     ("test_skill_green_readers",
-     'SKILL = "skills/tdd/SKILL.md"\n\n\ndef test_a(text):\n    return SKILL, text.index(f"{\'#### Green\'} \u2014")\n'),
+     'SKILL = "skills/tdd/GREEN.md"\n\n\ndef test_a(text):\n    return SKILL, text.index(f"{\'## Green\'} \u2014")\n'),
     ("test_skill_refactor_readers",
      'SKILL = "skills/tdd/SKILL.md"\n\n\ndef test_a(text):\n    assert SKILL and b"#### Refactor loop" in text\n'),
 ], ids=["assert-message", "f-string-nested-constant", "bytes-literal"])

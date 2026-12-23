@@ -1,17 +1,13 @@
-"""Case for SKILL.md's Green step routing a SUPERSEDED:-only develop-green report, read as text (#2254)."""
+"""Case for GREEN.md's Green step routing a SUPERSEDED:-only develop-green report, read as text (#2254)."""
 import pathlib
-import re
 
-SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
-HEADING = "#### Green — minimum implementation (developer leaf), then verify-green (blind)"
+GREEN_MD = pathlib.Path(__file__).resolve().parents[4] / "GREEN.md"
+HEADING = "## Green — minimum implementation (developer leaf), then verify-green (blind)"
 
 
 def _green():
-    text = SKILL.read_text(encoding="utf-8")
-    start = text.index(HEADING)
-    following = re.search(r"^#{1,4} ", text[start + len(HEADING):], re.M)
-    stop = start + len(HEADING) + following.start() if following else len(text)
-    return " ".join(text[start:stop].split())
+    text = GREEN_MD.read_text(encoding="utf-8")
+    return " ".join(text[text.index(HEADING):].split())
 
 
 def test_2254_a_green_report_naming_a_superseded_case_alone_goes_through_wrong_test_route_to_a_free_red_contradicted_reroute():

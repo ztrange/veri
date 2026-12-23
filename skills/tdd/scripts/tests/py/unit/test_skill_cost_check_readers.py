@@ -4,6 +4,7 @@ import pathlib
 import pytest
 
 import subsection_readers
+from skill_sections import without_green
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
@@ -28,7 +29,8 @@ SPEC = subsection_readers.Subsection(
 
 
 def _subsection_and_rest():
-    return subsection_readers.flat(OVER_BUDGET_MD.read_text(encoding="utf-8")), subsection_readers.flat(SKILL_MD.read_text(encoding="utf-8"))
+    return subsection_readers.flat(OVER_BUDGET_MD.read_text(encoding="utf-8")), subsection_readers.flat(
+        without_green(SKILL_MD.read_text(encoding="utf-8")) + "\n" + SKILL_MD.with_name("GREEN.md").read_text(encoding="utf-8"))
 
 
 @pytest.mark.tree_audit("every test file under skills/tdd/scripts/tests/py")

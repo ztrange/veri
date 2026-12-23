@@ -13,7 +13,7 @@ import pytest
 
 from conftest import ROOT, SCRIPTS
 from repo_builder import origin_head_at
-from skill_sections import skill_and_red
+from skill_sections import skill_red_and_green
 
 SKILL = ROOT / "skills" / "tdd" / "SKILL.md"
 SKILL_MD = "skills/tdd/SKILL.md"
@@ -188,7 +188,7 @@ def launched_test_cmd(probe, lineno, line, leaf, launch, *files, scripts=SCRIPTS
 
 
 def scan_launches(probe, pattern, shape, check):
-    numbered = [(n, line) for n, line in enumerate(skill_and_red(SKILL).splitlines(), 1) if re.search(pattern, line)]
+    numbered = [(n, line) for n, line in enumerate(skill_red_and_green(SKILL).splitlines(), 1) if re.search(pattern, line)]
     if not numbered:
         probe.problems.append(f"{SKILL_MD} has no line launching {shape} — the launch this case is about could not be found")
         return
@@ -406,7 +406,7 @@ def flat(err):
 
 
 def skill_and_refactor_text():
-    return skill_and_red(SKILL) + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
+    return skill_red_and_green(SKILL) + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()
 
 
 def numbered_lines(pattern, text=None):

@@ -1,15 +1,16 @@
-"""Cases for which suites still read SKILL.md's `#### Green — minimum implementation (developer leaf), then verify-green (blind)` subsection by its content."""
+"""Cases for which suites still read GREEN.md's `## Green — minimum implementation (developer leaf), then verify-green (blind)` subsection by its content."""
 import pathlib
 
 import pytest
 
 import subsection_readers
-from skill_sections import skill_and_red
+from skill_sections import skill_and_red, without_green
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
-PREFIX = "#### Green"
-HEADING = "#### Green — minimum implementation (developer leaf), then verify-green (blind)"
+GREEN_MD = SKILL_MD.with_name("GREEN.md")
+PREFIX = "## Green"
+HEADING = "## Green — minimum implementation (developer leaf), then verify-green (blind)"
 
 MARKERS = (
     HEADING, "wrong-test-route.sh", "red-contradicted", "red-supersede",
@@ -18,12 +19,6 @@ MARKERS = (
 ALLOWED = {
     "unit/test_skill_green_split.py::test_1558_skill_md_runs_every_replaces_case_survivors_sh_occurrence_before_the_verify_green_launch_it_gates_on_the_green_path_and_the_pin_path_alike":
         "no CY row: document-wide; orders the first survivors run against the verify-green launch line",
-    "unit/test_skill_event_files.py::test_every_line_sending_the_run_to_stopping_points_at_stopping_md_1716":
-        "names the Green heading only to exclude it",
-    "unit/test_skill_event_files.py::test_every_line_launching_the_reconcile_leaf_points_at_reconcile_md_1716":
-        "names the Green heading only to exclude it",
-    "unit/test_skill_event_files.py::test_every_line_sending_the_run_into_the_revise_loop_points_at_revise_md_1855":
-        "names the Green heading only to exclude it",
     "unit/test_skill_green_superseded.py::test_2254_a_green_report_naming_a_superseded_case_alone_goes_through_wrong_test_route_to_a_free_red_contradicted_reroute":
         "asserts the Green subsection's SUPERSEDED: routing text",
     "unit/test_skill_diff_checked_readers.py::test_every_remaining_case_reading_the_diff_checked_subsection_by_its_content_is_on_the_mechanical_allow_list":
@@ -31,11 +26,14 @@ ALLOWED = {
 }
 
 
-SPEC = subsection_readers.Subsection(HEADING, MARKERS, PREFIX)
+SPEC = subsection_readers.Subsection(
+    HEADING, MARKERS, PREFIX, source_names=subsection_readers.SKILL_NAMES + r"|GREEN_MD", gate=("SKILL", "GREEN_MD"))
 
 
 def _subsection_and_rest():
-    return subsection_readers.cut_subsection(skill_and_red(SKILL_MD), HEADING)
+    green = GREEN_MD.read_text(encoding="utf-8")
+    rest = without_green(skill_and_red(SKILL_MD))
+    return subsection_readers.flat(green[green.index(HEADING):]), subsection_readers.flat(rest)
 
 
 def _readers(entry, subsection, rest):
