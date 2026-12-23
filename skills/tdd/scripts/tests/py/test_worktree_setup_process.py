@@ -142,3 +142,20 @@ def test_setup_hands_everything_the_command_created_to_uid_and_gid_1000_in_a_clo
     created = ["node_modules", "node_modules/top", "node_modules/.cache", "node_modules/.cache/nested"]
     assert (code, {name: owners.get(str(tmp_path / name)) for name in created}) == (
         0, {name: (1000, 1000) for name in created})
+
+
+@pytest.mark.process("worktree-setup.sh's setup command creates a directory and a file outside a cloud-root run")
+@pytest.mark.parametrize("euid, remote", [(1000, "true"), (0, None)], ids=["not-root-remote", "root-not-remote"])
+def test_setup_changes_no_ownership_outside_a_cloud_root_run_issue_6124(
+        tmp_path, monkeypatch, run_cli, euid, remote):
+    new_repo(tmp_path)
+    (tmp_path / "CLAUDE.md").write_text(
+        "# notes\n\nveri: setup: `mkdir node_modules && touch node_modules/top`\n")
+    changed = []
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid, **kwargs: changed.append(path))
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+
+    code, _, _ = run_cli(worktree_setup, ["6124"], env={"CLAUDE_CODE_REMOTE": remote} if remote else {}, cwd=tmp_path)
+
+    assert (code, (tmp_path / "node_modules" / "top").exists(), changed) == (0, True, [])
