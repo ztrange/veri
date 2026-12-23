@@ -141,18 +141,8 @@ def flip(step_run):
     all-tier one. The probe's 0 goes on; its 1, or no readable FLIP: line, is a verify-diff REJECT; its 2, or a
     detect-test-command.sh 2, no answer. The FLIP: line is read here, never handed to a verifier (DST12)."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    leaf = values["leaf"]
-    said = fused.report("flip", wt, REPORT % leaf, "FLIP")["FLIP"]
-    parsed = parse_flip(said or "")
-    if parsed is None:
-        reject(n, wt, step, values, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
-    path, old, new = parsed
-    with open(os.path.join(wt, path), encoding="utf-8") as f:
-        count = f.read().count(old)
-    if count != 1:
-        reject(n, wt, step, values, "flip", "REJECT: the FLIP: line's <old> `%s` occurs %d times in %s, not once\n"
-               "Widen <old> with text from its own line until it occurs once.\n" % (old, count, path))
-    code, alone, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", "one test file", cwd=wt)
+    path, old, new = checked_flip(step_run)
+    code, alone, _= fused.call(fused.script("detect-test-command.sh"), "--tier", "one test file", cwd=wt)
     if code == 0:
         command = ("sh", "-c", alone.strip(), "sh", path)
     elif code == 3:
@@ -169,6 +159,24 @@ def flip(step_run):
                "Make <old> and <new> differ only in the text meant to change.\n" % (old, new, path))
     if code != 0:
         raise fused.Stop("flip", "mutation-probe.sh exit %d" % code, 2)
+
+
+def checked_flip(step_run):
+    """(test file, old, new) of the leaf's FLIP: line, <old> occurring once in the file; else a verify-diff
+    REJECT."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+    leaf = values["leaf"]
+    said = fused.report("flip", wt, REPORT % leaf, "FLIP")["FLIP"]
+    parsed = parse_flip(said or "")
+    if parsed is None:
+        reject(n, wt, step, values, "flip", "REJECT: the report of %s carries no FLIP: line\n" % leaf)
+    path, old, new = parsed
+    with open(os.path.join(wt, path), encoding="utf-8") as f:
+        count = f.read().count(old)
+    if count != 1:
+        reject(n, wt, step, values, "flip", "REJECT: the FLIP: line's <old> `%s` occurs %d times in %s, not once\n"
+               "Widen <old> with text from its own line until it occurs once.\n" % (old, count, path))
+    return path, old, new
 
 
 def parse_flip(value):
