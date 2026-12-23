@@ -607,3 +607,53 @@ def test_5408_after_an_at_ledger_stop_no_descendant_of_the_run_s_supervised_leaf
             os.kill(child, 9)
         except OSError:
             pass
+
+
+@pytest.mark.process("a real detached rerun whose alone command outlives TERM, sent a real TERM and then KILL")
+def test_stop_run_cli_mode_now_terms_then_kills_the_process_group_of_a_rerun_still_going_so_it_runs_no_further_target_6118(
+        tmp_path, run_cli, stop_run, started):
+    repo = new_repo(tmp_path.resolve() / "repo")
+    run = repo / ".tdd" / "wt" / "5"
+    live_conductor(run, started)
+    detach_command = importlib.import_module("veri.detach_command")
+    ran, termed, alone_pid = tmp_path / "ran", tmp_path / "termed", tmp_path / "alone.pid"
+    alone = stub(tmp_path / "alone-cmd.sh",
+                 '#!/bin/sh\necho "$1" >> "%s"\ntrap \'echo term >> "%s"\' TERM\necho $$ > "%s"\n'
+                 'i=0\nwhile [ "$i" -lt 200 ]; do /bin/sleep 0.05; i=$((i+1)); done\n' % (ran, termed, alone_pid))
+    env = {"VERI_POLL": "0.05", "VERI_STOP_KILL_GRACE": "0.2"}
+    run_cli(detach_command, ["start", "red", "sh", "-c",
+                             "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7"],
+            env=env, cwd=run)
+    rerun = None
+    try:
+        waited = run_cli(detach_command, ["wait", "red", "1", "--alone", f'{alone} "$1"'], env=env, cwd=run)[0]
+        pid_text = (run / ".tdd" / "red.rerun.pid").read_text()
+        rerun = int(pid_text.splitlines()[0])
+        recorded_with_start = pid_text == recorded(rerun)
+        for _ in range(200):
+            if alone_pid.is_file() and alone_pid.read_text().strip():
+                break
+            time.sleep(0.05)
+        target = int(alone_pid.read_text())
+        # subprocess reaps a dropped Popen at the next spawn; an unreaped leader is what shows stop-run its group ended
+        subprocess._active[:] = [proc for proc in subprocess._active if proc.pid != rerun]
+
+        result = run_cli(stop_run, ["--mode", "now", "5"], cwd=repo, env=env)
+
+        state = importlib.import_module("veri.pid_file").ps_field("stat", target)
+        target_ended = state is None or state.startswith("Z")
+    finally:
+        if rerun is not None:
+            try:
+                os.killpg(rerun, signal.SIGKILL)
+            except OSError:
+                pass
+        while True:
+            try:
+                if os.waitpid(-1, os.WNOHANG) == (0, 0):
+                    break
+            except ChildProcessError:
+                break
+
+    assert (waited, recorded_with_start, result, termed.is_file(), target_ended, ran.read_text().splitlines()) == (
+        3, True, (0, str(run) + "\n", ""), True, True, ["scripts/a.test.mjs"])
