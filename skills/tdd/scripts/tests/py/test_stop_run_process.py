@@ -629,7 +629,9 @@ def test_stop_run_cli_mode_now_terms_then_kills_the_process_group_of_a_rerun_sti
         waited = run_cli(detach_command, ["wait", "red", "1", "--alone", f'{alone} "$1"'], env=env, cwd=run)[0]
         pid_text = (run / ".tdd" / "red.rerun.pid").read_text()
         rerun = int(pid_text.splitlines()[0])
-        recorded_with_start = pid_text == recorded(rerun)
+        started_at = subprocess.check_output(["ps", "-o", "lstart=", "-p", str(rerun)], text=True,
+                                             env=dict(os.environ, LC_ALL="C", TZ="UTC0")).strip()
+        recorded_with_start = pid_text == "%d\n%s\n" % (rerun, started_at)
         for _ in range(200):
             if alone_pid.is_file() and alone_pid.read_text().strip():
                 break
