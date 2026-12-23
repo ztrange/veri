@@ -49,6 +49,15 @@ def skill_and_red(skill):
     return without_red(skill.read_text()).rstrip("\n") + "\n" + skill.with_name("RED.md").read_text()
 
 
+def without_green(text):
+    return re.sub(r"^#### Green — .*\n(?:(?!#{1,4} ).*\n)*", "", text, flags=re.M)
+
+
+def skill_red_and_green(skill):
+    skill = pathlib.Path(skill)
+    return without_green(skill_and_red(skill)).rstrip("\n") + "\n" + skill.with_name("GREEN.md").read_text()
+
+
 def lines_of(path):
     lines = pathlib.Path(path).read_text().split("\n")
     return lines[:-1] if lines and lines[-1] == "" else lines

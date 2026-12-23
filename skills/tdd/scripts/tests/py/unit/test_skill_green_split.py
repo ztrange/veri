@@ -1,16 +1,20 @@
-"""Cases for what skills/tdd/SKILL.md's Green section says to do with a SPLIT: report, a repair step's CI verdict and a replaces-case green."""
+"""Cases for what skills/tdd/GREEN.md says to do with a SPLIT: report, a repair step's CI verdict and a replaces-case green."""
 import pathlib
 import re
 
-from skill_sections import plain_lines as plain
+from skill_sections import plain_lines as plain, without_green
 
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 OVER_BUDGET = SKILL.with_name("OVER-BUDGET.md")
 SPLIT = r'\$S/add-ledger-step\.sh (--criterion [^ ]+ )?\.tdd/.*(instead-of|before "\$\(\$S/next-unchecked\.sh)'
 
 
+def core_lines():
+    return without_green(SKILL.read_text()).splitlines() + SKILL.with_name("GREEN.md").read_text().splitlines()
+
+
 def skill_lines():
-    return SKILL.read_text().splitlines() + SKILL.with_name("REVISE.md").read_text().splitlines()
+    return core_lines() + SKILL.with_name("REVISE.md").read_text().splitlines()
 
 
 def numbered(pattern):
@@ -18,7 +22,7 @@ def numbered(pattern):
 
 
 def in_skill_md(call):
-    return (call[0] if isinstance(call, tuple) else call) <= len(SKILL.read_text().splitlines())
+    return (call[0] if isinstance(call, tuple) else call) <= len(core_lines())
 
 
 def outside_cost_check(calls):
@@ -35,7 +39,7 @@ def split_calls():
 def test_1281_skill_md_s_three_split_add_ledger_step_calls_pass_no_criterion_and_say_a_split_keeps_its_anchor_s_criterion_the_uncovered_spec_call_passes_criterion_k_read_from_the_issue_s_numbered_acceptance_criteria_one_call_per_criterion_bailing_on_exit_2(tmp_path, monkeypatch, fake_processes):
     from veri import add_ledger_step
 
-    sites = [("SKILL.md", SKILL.read_text().splitlines()), ("OVER-BUDGET.md", OVER_BUDGET.read_text().splitlines())]
+    sites = [("SKILL.md", without_green(SKILL.read_text()).splitlines()), ("GREEN.md", SKILL.with_name("GREEN.md").read_text().splitlines()), ("OVER-BUDGET.md", OVER_BUDGET.read_text().splitlines())]
     splits = [(name, n, line, lines) for name, lines in sites for n, line in enumerate(lines, 1) if re.search(SPLIT, line)]
     for name, n, line, _ in splits:
         assert "--criterion" not in line, f"{name}:{n}'s split call passes --criterion: {line.strip()}"

@@ -10,7 +10,7 @@ import re
 
 import pytest
 
-from skill_sections import skill_and_red
+from skill_sections import skill_red_and_green
 
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 
@@ -95,7 +95,7 @@ def title_guard(text, exempt=None):
 
 
 def launch_doc(path):
-    text = skill_and_red(path)
+    text = skill_red_and_green(path)
     return text.rstrip("\n") + "\n" + path.with_name("REVISE.md").read_text() + "\n" + path.with_name("REFACTOR-LOOP.md").read_text()
 
 
@@ -239,7 +239,7 @@ def test_skill_md_double_quotes_every_documented_command_line_that_passes_a_frag
 
 
 def test_skill_md_states_the_step_title_rule_in_one_place_and_every_fenced_command_carrying_the_title_follows_it():
-    assert step_title_rule_problems(skill_and_red(SKILL) + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()) == []
+    assert step_title_rule_problems(skill_red_and_green(SKILL) + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text()) == []
 
 
 def test_the_431_guard_still_refuses_a_single_quoted_step_title_and_its_exemption_table_still_holds_over_the_rewritten_skill_md():
@@ -274,7 +274,7 @@ def carrier_of(text, fragment):
 
 def planted_skill(tmp_path, text, name="SKILL.md"):
     (tmp_path / name).write_text(text)
-    for other in ("SKILL.md", "RED.md", "SCRIPTS.md", "REVISE.md", "REFACTOR-LOOP.md"):
+    for other in ("SKILL.md", "RED.md", "GREEN.md", "SCRIPTS.md", "REVISE.md", "REFACTOR-LOOP.md"):
         if not (tmp_path / other).exists():
             (tmp_path / other).write_text(SKILL.with_name(other).read_text())
     return tmp_path / "SKILL.md"
@@ -290,7 +290,7 @@ def planted_red(tmp_path, fragment, old, new):
 def step_line_planted_single_quoted(tmp_path):
     text = launch_doc(SKILL)
     step_line = carrier_of(text, STEP_ANCHOR)
-    for name in ("RED.md", "REVISE.md", "REFACTOR-LOOP.md"):
+    for name in ("RED.md", "GREEN.md", "REVISE.md", "REFACTOR-LOOP.md"):
         (tmp_path / name).write_text("")
     return step_line, planted_skill(tmp_path, plant_in_line(text, step_line, DOUBLE_QUOTED_STEP, SINGLE_QUOTED_STEP))
 

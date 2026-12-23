@@ -4,7 +4,7 @@ import pathlib
 import pytest
 
 import subsection_readers
-from skill_sections import without_red
+from skill_sections import without_green, without_red
 
 TESTS_PY = pathlib.Path(__file__).resolve().parent.parent
 SKILL_MD = TESTS_PY.parents[2] / "SKILL.md"
@@ -29,7 +29,7 @@ SPEC = subsection_readers.Subsection(HEADING, MARKERS, PREFIX)
 
 def _subsection_and_rest():
     red = RED_MD.read_text(encoding="utf-8")
-    rest = without_red(SKILL_MD.read_text(encoding="utf-8"))
+    rest = without_green(without_red(SKILL_MD.read_text(encoding="utf-8"))) + "\n" + SKILL_MD.with_name("GREEN.md").read_text(encoding="utf-8")
     return subsection_readers.flat(red[red.index(HEADING):]), subsection_readers.flat(rest)
 
 
