@@ -18,6 +18,7 @@ PROSE = frozenset((".md", ".txt", ".rst"))
 _STRING = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
 _COMMENT = {True: re.compile(_STRING + rb"|(?<!\S)(?:#.*|//.*|/\*[\s\S]*?\*/)"),
             False: re.compile(_STRING + rb"|(?<!\S)#.*")}
+_RELATIVE = re.compile(rb"(?:^[ \t]*import\b[\w\s{},*]*?\bfrom\s*)?(['\"])(\.\.?/[^'\"\n]*)\1", re.MULTILINE)
 
 
 def code(path):
@@ -54,10 +55,22 @@ def invoking(stem_, ext, text):
                for line in uncommented.splitlines() for m in unquoted.finditer(line))
 
 
+def without_elsewhere(path, other, text):
+    """<text> of the file <path> less each quoted relative path that does not resolve to <other>, and the
+    `import ... from` clause before it."""
+    def kept(m):
+        target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
+        named = (other, os.path.splitext(other)[0])
+        return m.group(0) if target.replace("-", "_") in [n.replace("-", "_") for n in named] else b""
+
+    return _RELATIVE.sub(kept, text)
+
+
 def refers(path, other):
     """Whether the file <path> imports the module of <other> or invokes its script by path."""
     stem_, ext = stem_walk.stem(other), os.path.splitext(other)[1]
-    return any(importing(stem_, text) or invoking(stem_, ext, text) for _, text in stem_walk.texts([path]))
+    texts = (without_elsewhere(path, other, text) for _, text in stem_walk.texts([path]))
+    return any(importing(stem_, text) or invoking(stem_, ext, text) for text in texts)
 
 
 def pairs(changed, files):
