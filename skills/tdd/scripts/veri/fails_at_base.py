@@ -106,22 +106,8 @@ def run_at_base(top, base, command, target):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def main(argv):
-    if len(argv) != 2:
-        return entry.refuse(usage=USAGE)
-    n, case = argv
-    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
-    base, refusal = read_branch_base(top, n)
-    if refusal:
-        return refusal
-    detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
-    if detected.returncode != 0:
-        return entry.refuse("fails-at-base: detect-test-command.sh --tier one test file exit %d" % detected.returncode)
-    path = case.split("::", 1)[0]
-    is_python = path.endswith(".py")
-    ran, refusal = run_at_base(top, base, detected.stdout.strip(), case if is_python else path)
-    if refusal:
-        return refusal
+def read_result(ran, case, is_python):
+    """The exit code that <ran>, the case's run at the base, answers with."""
     code = ran.returncode
     name = case.rsplit("::", 1)[-1]
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
@@ -144,6 +130,25 @@ def main(argv):
             return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
         return 0
     return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
+
+
+def main(argv):
+    if len(argv) != 2:
+        return entry.refuse(usage=USAGE)
+    n, case = argv
+    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
+    base, refusal = read_branch_base(top, n)
+    if refusal:
+        return refusal
+    detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
+    if detected.returncode != 0:
+        return entry.refuse("fails-at-base: detect-test-command.sh --tier one test file exit %d" % detected.returncode)
+    path = case.split("::", 1)[0]
+    is_python = path.endswith(".py")
+    ran, refusal = run_at_base(top, base, detected.stdout.strip(), case if is_python else path)
+    if refusal:
+        return refusal
+    return read_result(ran, case, is_python)
 
 
 if __name__ == "__main__":
