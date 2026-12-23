@@ -5620,7 +5620,7 @@ def test_cli_a_conductor_that_exits_0_with_a_result_not_ending_on_a_question_and
 
 def test_cli_a_conductors_exit_is_handled_the_same_when_the_metrics_files_directory_is_not_writable_4204(
         tmp_path_factory, monkeypatch, run_cli):
-    """The needs-user bail run_conductor.py writes is an event that rewrites the metrics file (PRD 035.2, MF9)."""
+    """The needs-user bail conductor_launch.py writes is an event that rewrites the metrics file (PRD 035.2, MF9)."""
     import tempfile
     real_mkstemp = tempfile.mkstemp
     seen = {}

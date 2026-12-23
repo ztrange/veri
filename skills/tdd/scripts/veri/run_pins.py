@@ -24,7 +24,7 @@ SKIP_VERIFY = "-skip-verify"
 CONDUCTOR_MODEL = "-conductor-model"
 LAUNCH_ENV = "-launch-env"
 BASELINE_FULL_TIER = "-baseline-full-tier"
-SKILL_COMMIT = "-skill-commit"  # written by run_conductor, read by pinned_scripts
+SKILL_COMMIT = "-skill-commit"  # written by conductor_pin, read by pinned_scripts
 SNAPSHOT_DIGEST = "-snapshot-digest"
 BRANCH_BASE = "-branch-base"
 
