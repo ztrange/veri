@@ -4107,3 +4107,34 @@ def test_main_waits_on_the_reruns_queued_checks_past_a_queued_mark_left_before_t
     err = capsys.readouterr().err
 
     assert (code, [c for c in calls if c.startswith("gh run rerun")]) == (0, ["gh run rerun 77 --failed"]), err
+
+
+def test_main_reruns_a_cancelled_only_head_and_writes_ci_rerun_for_the_state_label_issue_when_veri_issue_is_unset_issue_6121(
+        monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "6121")
+    for name in ("VERI_ISSUE", "VERI_CI_FLAKE_RERUNS", "VERI_POLL"):
+        monkeypatch.delenv(name, raising=False)
+
+    def answer(line, **_):
+        if line == PAGE_1:
+            rerun = "gh run rerun 77 --failed" in calls
+            check = {"name": "e2e", "status": "completed", "conclusion": "success" if rerun else "cancelled",
+                     "completed_at": "2999-01-01T00:00:00Z" if rerun else "2000-01-01T00:00:00Z",
+                     "details_url": "https://github.com/o/r/actions/runs/77/job/1"}
+            return 0, json.dumps({"check_runs": [check]}), ""
+        bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+                  PAGE_2: json.dumps({"check_runs": []}), STATUS: json.dumps({"statuses": []}),
+                  "date +%s": "1000\n"}
+        return 0, bodies.get(line, ""), ""
+
+    calls = fake_processes(answer)
+    code = wait_ci.main([PR, "60", "120", SHA])
+    err = capsys.readouterr().err
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    events = [json.loads(text) for text in journal.read_text().splitlines()] if journal.exists() else []
+    written = [(e.get("head"), e.get("issue")) for e in events if e.get("event") == "ci-rerun"]
+
+    assert (code, [c for c in calls if c.startswith("gh run rerun")], written) == (
+        0, ["gh run rerun 77 --failed"], [(SHA, "6121")]), err
