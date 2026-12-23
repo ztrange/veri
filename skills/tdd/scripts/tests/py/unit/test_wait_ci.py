@@ -4168,3 +4168,32 @@ def test_main_writes_ci_rerun_for_veri_issue_when_the_state_label_issue_differs_
     events = [json.loads(text) for text in journal.read_text().splitlines()] if journal.exists() else []
 
     assert [(e.get("head"), e.get("issue")) for e in events if e.get("event") == "ci-rerun"] == [(SHA, "6121")], err
+
+
+def test_main_exits_2_naming_the_check_and_cancelled_on_another_runs_cancelled_check_while_the_reruns_checks_are_unlisted_issue_6121(
+        monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps(
+        {"ts": 1763300000, "awake": 0, "issue": "6121", "event": "ci-rerun", "head": SHA, "run": "77",
+         "files": "e2e"}) + "\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "6121")
+    for name in ("VERI_STATE_LABEL_ISSUE", "VERI_CI_FLAKE_RERUNS", "VERI_POLL"):
+        monkeypatch.delenv(name, raising=False)
+    checks = [{"name": name, "status": "completed", "conclusion": conclusion,
+               "completed_at": "2000-01-01T00:00:00Z",
+               "details_url": "https://github.com/o/r/actions/runs/%d/job/1" % run}
+              for name, conclusion, run in (("e2e", "cancelled", 77), ("lint", "cancelled", 88),
+                                            ("unit", "success", 88))]
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": checks}), PAGE_2: json.dumps({"check_runs": []}),
+              STATUS: json.dumps({"statuses": []})}
+    clock = iter(range(1000, 10 ** 9, 30))
+    calls = fake_processes(
+        lambda line, **_: (0, "%d\n" % next(clock) if line == "date +%s" else bodies.get(line, ""), ""))
+
+    code = wait_ci.main([PR, "60", "120", SHA])
+    err = capsys.readouterr().err
+
+    assert (code, [c for c in calls if c.startswith("gh run rerun")], "lint" in err, "cancelled" in err) == (
+        2, [], True, True), err
