@@ -266,3 +266,19 @@ def test_6120_a_non_python_case_passing_at_the_base_runs_its_file_by_path_alone_
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 1, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6120_a_non_python_case_whose_own_result_line_says_failed_exits_0_beside_other_failing_and_passing_cases(tmp_path):
+    claude = "veri: one test file: sh \"$1\"\n"
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"a.test.ts": "echo '✓ keeps zero (1 ms)'\necho '✕ subtracts two numbers (2 ms)'\n"
+                                            "echo '✕ adds two numbers (3 ms)'\nexit 1\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
