@@ -82,3 +82,4 @@ taken | Long Function: Extract Function — `ci_decision.decide` is over 30 line
 applied | d2d34858adda4646fd16f1d320bf81b1effc4579 | Long Function: Extract Function — `ci_decision.decide` is over 30 lines; move the deadline handling into its own function	refactor: Extract Function _deadline_poll from ci_decision.decide (#6121)
 taken | Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function
 applied | 425d2689ee7c2937fede51a8506a5fdd7d72f365 | Long Function: Extract Function — `ci_flake.main` is over 30 lines; move argument and budget checking into its own function	refactor: Extract Function checked_budget from ci_flake.main (#6121)
+not-done | budget-spent | Large Module: Extract Class — `wait_ci.py` is over 400 lines; move the check-state reading (`since_rerun`, `sha_state`) into its own module
