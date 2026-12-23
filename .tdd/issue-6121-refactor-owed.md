@@ -94,3 +94,4 @@ not-done | budget-spent | Large Module: Move Function — `wait_ci.py` is over 4
 not-done | budget-spent | Duplicated Code: Extract Function — `read_observation` in `wait_ci.py` repeats the `except NoAnswer` block (`permanent` returns `unreadable(...)`, `slice` returns 3) around both the `pr_head` and `sha_state` reads; an earlier step of this run placed it there, not this one
 not-done | budget-spent | Magic Literal: Replace Magic Literal — `"cancelled"` is written out in `sha_state`, `rerun_cancelled`'s caller `wait` and the conclusion filter of `wait_ci.py`; name it once
 not-done | budget-spent | Long Function: Extract Function — `wait_ci.wait` is over 30 lines; move the cancelled-only budget check, re-run and deadline reset, and the argument and tunable setup, out of its body
+not-done | budget-spent | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; separate the two GitHub reads from the classification of check runs and statuses
