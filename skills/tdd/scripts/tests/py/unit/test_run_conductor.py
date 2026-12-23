@@ -479,3 +479,22 @@ def test_6132_conduct_starts_claude_with_the_token_in_an_owner_only_file_and_not
 
     assert seen == {"token names": (None, "tok"),
                     "file": ("oauth-token-5409", "tok", 0o600, 0o700, True, False)}
+
+
+@pytest.mark.parametrize("given", [{}, {"VERI_OAUTH_TOKEN": ""}])
+def test_6132_conduct_writes_no_token_file_and_names_none_without_a_non_empty_veri_oauth_token(
+        tmp_path, monkeypatch, fake_processes, given):
+    run_conductor = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    home = tmp_path / "home"
+    named = []
+
+    def child(line, **kwargs):
+        kwargs["preexec_fn"]()
+        named.append(kwargs["env"].get("VERI_OAUTH_TOKEN_FILE"))
+        return 0, "", ""
+
+    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
+
+    run_conductor.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), **given})
+
+    assert (named, list(home.rglob("oauth-token-*"))) == ([None], [])
