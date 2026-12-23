@@ -50,3 +50,16 @@ def test_6127_a_stream_holding_no_listed_variables_value_reaches_the_terminal_by
     relay_mod.relay(iter(lines), 7, _collectors())
 
     assert b"".join(written) == b"".join(lines)
+
+
+def test_6127_a_listed_variables_value_shorter_than_8_characters_reaches_the_terminal_unchanged(monkeypatch):
+    relay_mod = importlib.import_module("veri.conductor_relay")
+    monkeypatch.setenv("VERI_REDACT_VARS", "VERI_OAUTH_TOKEN")
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "short-7")
+    written = []
+    monkeypatch.setattr(relay_mod.os, "write", lambda fd, data: written.append(data))
+    line = b'{"type":"user","message":{"content":[{"type":"tool_result","content":"VERI_OAUTH_TOKEN=short-7"}]}}\n'
+
+    relay_mod.relay(iter([line]), 7, _collectors())
+
+    assert b"".join(written) == line
