@@ -201,6 +201,9 @@ def sha_state(repo, sha, on_limit=None, draft=False):
     outcomes = [r.get("conclusion") if r.get("status") == "completed" else None for r in check_runs]
     failed = [r.get("name", "") for r in check_runs
               if r.get("conclusion") and r["conclusion"].lower() not in PASSING]
+    unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
+    if unpassed == {"cancelled"}:
+        return "cancelled", ",".join(failed), False
     if any(o is not None and o not in PASSING for o in outcomes) \
             or any(s in ("failure", "error") for s in states):
         return "red", ",".join(failed), False

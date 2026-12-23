@@ -3768,3 +3768,16 @@ def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_whe
     monkeypatch.chdir(tmp_path)
 
     assert wait_ci.pull_request_workflow_name() == "A"
+
+
+def test_sha_state_answers_cancelled_with_their_names_on_a_completed_head_whose_only_non_passing_checks_are_cancelled_issue_6121(
+        monkeypatch, wait_ci, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    runs = [{"name": name, "status": "completed", "conclusion": conclusion}
+            for name, conclusion in (("unit", "success"), ("e2e", "cancelled"), ("lint", "skipped"),
+                                     ("build", "cancelled"))]
+    bodies = {PAGE_1: json.dumps({"check_runs": runs}), PAGE_2: json.dumps({"check_runs": []}),
+              STATUS: json.dumps({"statuses": []})}
+    fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
+
+    assert wait_ci.sha_state("o/r", SHA) == ("cancelled", "e2e,build", False)
