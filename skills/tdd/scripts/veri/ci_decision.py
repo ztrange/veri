@@ -119,10 +119,16 @@ def _warn(message):
     return "wait-ci.sh: %s\n" % message
 
 
+def _first_sighting(mark, kind, key, now):
+    """When <mark> was first seen, else now, and the marks to write."""
+    if mark is None:
+        return now, (Record(kind, key, str(now)),)
+    return mark, ()
+
+
 def _queued_wait(key, marks, now, opts):
     """The marks to write, and the outcome that ends the wait on checks still queued, else None."""
-    first = now if marks.queued is None else marks.queued
-    effects = (Record("queued", key, str(now)),) if marks.queued is None else ()
+    first, effects = _first_sighting(marks.queued, "queued", key, now)
     try:
         patience = int(opts.queue_wait)
     except ValueError as error:
@@ -197,18 +203,16 @@ def decide(obs, marks, now, loop, opts):
     if now is None:
         return Decision(Need("now"), (), loop)
     if mismatched:
-        first = now if marks.head is None else marks.head
-        if marks.head is None:
-            effects.append(Record("head", opts.want, str(now)))
+        first, sighted = _first_sighting(marks.head, "head", opts.want, now)
+        effects.extend(sighted)
         if now - first >= opts.head_wait:
             return done(Exit(2, "", _warn("%s still reports head %s, not the expected %s, "
                                           "%d s after it was first seen differing"
                                           % (opts.pr, head, opts.want, now - first))))
     if none and obs.mergeable:
         if loop.none_head != head:
-            first = now if marks.none is None else marks.none
-            if marks.none is None:
-                effects.append(Record("none", head, str(now)))
+            first, sighted = _first_sighting(marks.none, "none", head, now)
+            effects.extend(sighted)
             loop = replace(loop, none_head=head, first_none=first)
         if now - loop.first_none >= opts.no_run_wait:
             return done(Exit(2, "", _warn("no CI run for %s" % head)))
