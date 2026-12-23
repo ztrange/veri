@@ -3427,7 +3427,7 @@ def test_4992_a_ready_prs_head_still_without_a_run_after_the_bounded_re_readies_
     work = ready_pr_checks(fake_processes, tmp_path, {"now": []})
     code, _, err = call_until_settled(run_cli, wait_ci, work)
 
-    assert (code, f"no CI run for {FULL_SHA}" in err, len(re_readied)) == (2, True, wait_ci.REREADY_BOUND)
+    assert (code, f"no CI run for {FULL_SHA}" in err, len(re_readied)) == (2, True, 2)
 
 
 def test_4992_a_draft_prs_head_with_no_run_for_the_no_run_wait_inside_its_recorded_deadline_is_never_re_readied(
