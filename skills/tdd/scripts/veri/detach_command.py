@@ -32,7 +32,7 @@ def _ensure_rerun(alone, stem):
     exit_file, pid_file = f"{stem}.rerun.exit", f"{stem}.rerun.pid"
     if not os.path.isfile(pid_file):
         with open(f"{stem}.rerun.out", "w") as out, open(f"{stem}.rerun.err", "w") as err:
-            pid = detach.start(["sh", "-c", WRAPPER, exit_file, sys.executable, rerun_alone.__file__, alone,
+            pid = detach.start(["sh", "-c", WRAPPER, exit_file, sys.executable, __file__, "rerun", alone,
                                 f"{stem}.out"], subprocess.DEVNULL, out, err)
         pid_file_module.record(pid_file, pid)
     return exit_file, pid_file
@@ -152,6 +152,8 @@ def _refused(argv):
 
 
 def main(argv):
+    if argv[:1] == ["rerun"] and len(argv) == 3:
+        return rerun_alone.rerun(argv[1], argv[2])
     total = None
     if argv[:1] == ["wait"] and "--total" in argv[2:]:
         at = argv.index("--total", 2)
