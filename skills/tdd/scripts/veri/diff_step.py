@@ -243,32 +243,40 @@ def drop_leaf_commits(wt, values):
     fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
 
 
+def removal_pairs(step):
+    """The (deleted case, kept case) pairs <step> names, in its order."""
+    case = r"([^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?)"
+    return re.findall(case + ", covered by (?:kept )?" + case, step)
+
+
 def only_case_file(step_run):
-    """True when no commit since the step base changes any file but that of the case <step> names first."""
-    suite = re.search(r"([^\s`]+?)::", step_run.step)[1]
+    """True when no commit since the step base changes any file but those of the cases <step> deletes."""
+    suites = [deleted.partition("::")[0] for deleted, _ in removal_pairs(step_run.step)]
     changed = committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
-    return all(path == suite for path in changed)
+    return all(path in suites for path in changed)
 
 
 def prove_removal(step_run):
-    """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
-    holds it for that call. True on its exit 0, the file then as the leaf's commit holds it again; False with no call
-    when that line is unreadable, its two cases are not the two <step> names first, or its suite is not the deleted
-    case's file."""
+    """mutation-parity.sh on each `covered` row of the leaf's REMOVED: lines, a table of that row alone, every row's
+    case file put as the step base holds it for the calls. True when each exits 0, the files then as the leaf's commit
+    holds them again; False with no call when a line is unreadable, the lines' cases are not those <step> names, in its
+    order, or a suite is not its deleted case's file."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED")["REMOVED"]
-    row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
-    named = re.findall(r"[^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?", step)[:2]
-    if not row or [row[2].strip(), row[3].strip()] != named or row[1].strip() != named[0].partition("::")[0]:
+    said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
+    rows = [[field.strip() for field in line.split("|")] for line in said]
+    if not all(len(row) == 4 and row[0] == row[1].partition("::")[0] for row in rows):
         return False
-    suite, deleted, kept, patch = [field.strip() for field in row.groups()]
+    if [(row[1], row[2]) for row in rows] != removal_pairs(step):
+        return False
+    suites = [row[0] for row in rows]
     table = ".tdd/issue-%s-redundant-pairs" % n
-    with open(os.path.join(wt, table), "w") as f:
-        f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
-    fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
-    if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] != 0:
-        return False
-    fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", suite, cwd=wt)
+    fused.checked("develop", "git", "checkout", values["step_base"], "--", *suites, cwd=wt)
+    for suite, deleted, kept, patch in rows:
+        with open(os.path.join(wt, table), "w") as f:
+            f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
+        if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] != 0:
+            return False
+    fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *suites, cwd=wt)
     return True
 
 
