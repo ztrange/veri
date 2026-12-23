@@ -195,10 +195,13 @@ def test_install_handlers_records_a_broken_pipe_and_a_termination_and_answers_th
     collectors, terminated = launching.Collectors([], [], [], []), []
 
     previous = launching.install_handlers(collectors, terminated)
-    for sig in installed:
+    installed[signal.SIGPIPE](signal.SIGPIPE, None)
+    after_broken_pipe = (list(collectors.unread), list(terminated))
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         installed[sig](sig, None)
 
     assert previous == dict.fromkeys((signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP), "before")
+    assert after_broken_pipe == ([True], [])
     assert (collectors.unread, terminated) == ([True], [True])
 
 
