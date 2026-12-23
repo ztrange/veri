@@ -181,19 +181,19 @@ def since_rerun(sha, check_runs):
     return kept, dropped and not any(marker in (r.get("details_url") or "") for r in kept)
 
 
-def sha_state(repo, sha, on_limit=None, draft=False, cancelled=None):
+def sha_state(repo, sha, on_limit=None, cancelled=None):
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
     except NoAnswer as error:
         if on_limit:
-            on_limit(error.detail or "", draft)
+            on_limit(error.detail or "")
         raise
     status = gh_api("repos/%s/commits/%s/status" % (repo, sha), stderr=subprocess.PIPE)
     if status.returncode != 0:
         sys.stderr.write(status.stderr or "")
         refused = re.search(r"HTTP (4\d\d)", status.stderr or "")
         if on_limit:
-            on_limit(status.stderr or "", draft)
+            on_limit(status.stderr or "")
         raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
     statuses = status.stdout
     docs = documents(runs + statuses)
@@ -363,7 +363,7 @@ def read_observation(repo, pr, want, on_limit):
     if head:
         try:
             state, failed, queued = sha_state(
-                repo, head, lambda err, is_draft: on_limit(err, want or head, is_draft), draft, cancelled)
+                repo, head, lambda err: on_limit(err, want or head, draft), cancelled)
         except NoAnswer as error:
             if str(error) == "permanent":
                 return unreadable(head)
