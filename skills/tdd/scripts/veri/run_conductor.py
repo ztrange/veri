@@ -38,6 +38,7 @@ import event
 import github
 import github_outage
 import harvest_usage
+import journal_files
 import launch_floor
 import leaf_timeout
 import run_end as run_end
@@ -428,7 +429,7 @@ def sweep_dead_runs(run_state):
 Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
 
 
-def prepare_environment(env):
+def prepare_environment(env, issue):
     strip_session_env(env)
     env.pop("VERI_NEW_SKILL", None)
     env.pop("FORCE_PROMPT_CACHING_5M", None)
@@ -437,6 +438,18 @@ def prepare_environment(env):
     token = run_leaf.cloud_oauth_token(env)
     if token is not None:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
+    if env.get("VERI_OAUTH_TOKEN"):
+        env["VERI_OAUTH_TOKEN_FILE"] = write_token_file(issue, env.pop("VERI_OAUTH_TOKEN"))
+
+
+def write_token_file(issue, token):
+    directory = os.path.join(journal_files.veri_home(), "tokens")
+    os.makedirs(directory, exist_ok=True)
+    os.chmod(directory, 0o700)
+    path = os.path.join(directory, "oauth-token-%s" % issue)
+    with open(path, "w", opener=lambda name, flags: os.open(name, flags, 0o600)) as token_file:
+        token_file.write(token)
+    return path
 
 
 def install_handlers(collectors, terminated):
@@ -515,7 +528,7 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, claim=None, title=""):
-    prepare_environment(env)
+    prepare_environment(env, issue)
     binary = tunables.claude_bin()
     run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
     collectors = Collectors([], [], [], [])

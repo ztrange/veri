@@ -452,3 +452,30 @@ def test_conduct_starts_claude_with_claude_code_oauth_token_only_from_a_non_empt
     token = token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes, given)
 
     assert token == given.get("CLAUDE_CODE_OAUTH_TOKEN")
+
+
+def test_6132_conduct_starts_claude_with_the_token_in_an_owner_only_file_and_not_in_veri_oauth_token(
+        tmp_path, monkeypatch, fake_processes):
+    run_conductor = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    worktree = tmp_path / ".tdd" / "wt" / "5409"
+    home = tmp_path / "home"
+    seen = {}
+
+    def child(line, **kwargs):
+        kwargs["preexec_fn"]()
+        env = kwargs["env"]
+        seen["token names"] = (env.get("VERI_OAUTH_TOKEN"), env.get("CLAUDE_CODE_OAUTH_TOKEN"))
+        named = env.get("VERI_OAUTH_TOKEN_FILE")
+        if named:
+            path = pathlib.Path(named)
+            seen["file"] = (path.name, path.read_text(), path.stat().st_mode & 0o777,
+                            path.parent.stat().st_mode & 0o777,
+                            home.resolve() in path.resolve().parents, worktree.resolve() in path.resolve().parents)
+        return 0, "", ""
+
+    fake_processes.answers({"fake-claude": child, "git -C": (0, str(worktree) + "\n", "")})
+
+    run_conductor.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), "VERI_OAUTH_TOKEN": "tok"})
+
+    assert seen == {"token names": (None, "tok"),
+                    "file": ("oauth-token-5409", "tok", 0o600, 0o700, True, False)}
