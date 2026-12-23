@@ -325,7 +325,8 @@ def named_nodes(body, prefix, cases):
         name = prefix + NODE_SEPARATOR + node.name
         if isinstance(node, ast.ClassDef):
             inside = named_nodes(node.body, name, cases)
-            found += [node] if len(inside) == len(node.body) else inside
+            rest = node.body[ast.get_docstring(node) is not None:]
+            found += [node] if inside and len(inside) == len(rest) else inside
         elif name in cases:
             found.append(node)
     return found

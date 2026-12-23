@@ -442,7 +442,9 @@ NEGATIVES = "    def test_adds_negatives(self):\n        assert add(-1, -1) == -
     ("TestAdd::test_adds_once_more", "\n\nclass TestAdd:\n" + ONCE_MORE + "\n" + NEGATIVES,
      "\n\nclass TestAdd:\n" + NEGATIVES),
     ("TestAdd::test_adds_once_more", "\n\nclass TestAdd:\n" + ONCE_MORE, ""),
-], ids=["async-def", "method-of-a-class-with-other-cases", "only-method-of-a-class"])
+    ("TestAdd::test_adds_once_more", '\n\nclass TestAdd:\n    """Addition."""\n\n' + ONCE_MORE, ""),
+], ids=["async-def", "method-of-a-class-with-other-cases", "only-method-of-a-class",
+        "only-method-of-a-class-with-a-docstring"])
 def test_6105_a_proven_case_of_any_form_stays_deleted_when_an_unproven_case_of_its_file_is_restored(
         node, proven_redundant, kept_class, tmp_path, monkeypatch, run_cli):
     fused = importlib.import_module("veri.fused")
