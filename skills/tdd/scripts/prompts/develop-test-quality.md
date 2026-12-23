@@ -34,7 +34,8 @@ Judge the cases of the files above by the catalogue's **Rules for test code**.
 
 FINDING: <weak-assertion | redundant | implementation-coupled | fixed-wait> | <file>::<case> | <why, in one line>
 
-one line per finding, or
+one line per finding, the findings of one kind listed with the most harmful first (for
+`weak-assertion`, the case that would let the worst production bug through), or
 
 FINDING: none
 
