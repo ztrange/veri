@@ -81,9 +81,11 @@ def test_main_asks_git_to_resolve_the_base_then_reads_the_range_and_names_its_te
             name, ["git", "rev-parse", "--verify", "--quiet", "HEAD~1^{commit}"],
             subprocess.DEVNULL, None, False, None)
         git_calls = [(args, kwargs.get("cwd")) for args, kwargs in made if args[:1] == ["git"]]
-        assert (name, git_calls) == (name, [
+        read = ["git", "log", "--format=", "--name-only", "HEAD~1..HEAD"]
+        renames_off = [read[:at] + ["--no-renames"] + read[at:] for at in range(2, len(read))]
+        assert (name, git_calls) in [(name, [
             (["git", "rev-parse", "--verify", "--quiet", "HEAD~1^{commit}"], None),
-            (["git", "log", "--format=", "--name-only", "HEAD~1..HEAD"], None)])
+            (log, None)]) for log in [read, *renames_off]]
 
     assert answers["clean"][:3] == (0, "", "")
     assert answers["touched"][:3] == (1, "transform changed a test file: tests/widget.test.sh\n", "")
