@@ -128,15 +128,19 @@ def commit(run, issue):
                              env={**IDENTITY, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
 
 
+def _branch(issue):
+    return "refs/heads/veri-runs/%s" % issue
+
+
 def _target(issue):
-    return "refs/heads/veri-runs/%s" % issue if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else ref(issue)
+    return _branch(issue) if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else ref(issue)
 
 
 def push(run, issue):
     """Replace origin's `refs/veri/runs/<issue>` with the commit of <run>'s records, or, when origin refuses that ref,
     its branch `veri-runs/<issue>`; GitFailed on a git error, a push ended at VERI_GIT_NETWORK_TIMEOUT included."""
     made = commit(run, issue)
-    for target in (_target(issue), "refs/heads/veri-runs/%s" % issue):
+    for target in (_target(issue), _branch(issue)):
         args = ("push", "-q", "--force", "origin", "%s:%s" % (made, target))
         done = git.network(*args, cwd=run)
         if done.returncode == 0 or isinstance(done, git.TimedOut):
@@ -157,10 +161,10 @@ def delete(issue, cwd):
     failed = delete_ref(issue, cwd)
     refused = delete_branch(issue, cwd)
     if refused and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        github.gh_comment_post(issue, github.published("veri-owed: delete refs/heads/veri-runs/%s" % issue))
+        github.gh_comment_post(issue, github.published("veri-owed: delete %s" % _branch(issue)))
         github.gh_issue_add_label(issue, "veri-owed")
     elif refused:
-        sys.stderr.write("run_records: refs/heads/veri-runs/%s not deleted on origin: %s\n" % (issue, refused))
+        sys.stderr.write("run_records: %s not deleted on origin: %s\n" % (_branch(issue), refused))
     return failed
 
 
@@ -184,7 +188,7 @@ def _delete_ref(target, cwd):
 
 def delete_branch(issue, cwd, runner=None):
     """delete, for the branch `refs/heads/veri-runs/<issue>`; with a `runner(worktree, *args)`, its one push call."""
-    target = "refs/heads/veri-runs/%s" % issue
+    target = _branch(issue)
     if runner is None:
         return _delete_ref(target, cwd)
     done = runner(cwd, "push", "origin", "--delete", target)
@@ -203,7 +207,7 @@ def move(issue, cwd):
     """Fetch origin's branch `veri-runs/<issue>` into the clone's `refs/veri/runs/<issue>`, push that to origin's
     `refs/veri/runs/<issue>`, then delete the branch on origin; None when moved or origin no longer has the branch,
     else the failing step's stderr, one line. The branch is deleted only after the push landed."""
-    branch = "refs/heads/veri-runs/%s" % issue
+    branch = _branch(issue)
     fetched = git.network("fetch", "-q", "origin", "+%s:%s" % (branch, ref(issue)), cwd=cwd)
     if fetched.returncode != 0:
         if "couldn't find remote ref" in (fetched.stderr or ""):
@@ -217,7 +221,7 @@ def move(issue, cwd):
 
 def _move_unanswered(issue):
     """Whether issue <issue>'s trusted comments hold a `veri-owed: move` line no later `veri-owed-done:` answers."""
-    owed = "veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue))
+    owed = "veri-owed: move %s %s" % (_branch(issue), ref(issue))
     done = owed.replace("veri-owed:", "veri-owed-done:", 1)
     unanswered = False
     for comment in github.issue_comments(issue):
@@ -242,7 +246,7 @@ def after_push():
             marker = ".tdd/issue-%s-move-owed" % issue
             if os.environ.get("CLAUDE_CODE_REMOTE") == "true" and not _move_unanswered(issue):
                 github.gh_comment_post(
-                    issue, github.published("veri-owed: move refs/heads/veri-runs/%s %s" % (issue, ref(issue))))
+                    issue, github.published("veri-owed: move %s %s" % (_branch(issue), ref(issue))))
                 github.gh_issue_add_label(issue, "veri-owed")
                 open(marker, "w").close()
     except git.GitFailed as failed:
