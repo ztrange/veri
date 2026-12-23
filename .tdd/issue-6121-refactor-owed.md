@@ -33,3 +33,10 @@
 - test-only | Duplicated Code: Extract Function — a shared fixture in `test_wait_ci.py` for the #6121 cases' repeated setup (`.tdd` mkdir, chdir, `VERI_ISSUE`, the `delenv` loop)
 - test-only | Duplicated Code: Extract Function — a helper in `test_wait_ci.py` for the cancelled check run and the pull, check-runs and status bodies those cases rebuild
 - test-only | Large Module: Extract Class — `test_wait_ci.py` is about 3980 lines; move the cancelled re-run cases into their own test file
+### After `gh run rerun` refused the re-run of a cancelled-only head, a later `wait-ci.sh` on the same head exits 2 naming the check and `cancelled`, instead of dropping the cancelled checks as stale (`since_rerun`) and answering `pending` ⟦added⟧ ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the `"cancelled"` conclusion once in `skills/tdd/scripts/veri/wait_ci.py`; `sha_state` and `wait` write it out repeatedly
+- Long Function: Extract Function — split `wait_ci.sha_state` into reading the checks and statuses, and classifying them
+- Long Function: Extract Function — move the cancelled-only budget check and re-run out of `wait_ci.wait`
+- Large Module: Move Function — `wait_ci.py` is over 400 lines; move `since_rerun` and `sha_state` into their own module
+- test-only | Duplicated Code: Extract Function — `test_main_exits_2_naming_the_check_and_cancelled_and_counts_the_attempt_when_gh_refuses_the_rerun_issue_6121` and `test_main_exits_2_naming_the_check_and_cancelled_on_a_later_call_after_gh_refused_the_rerun_issue_6121` in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` repeat the `.tdd`/env setup, `check`, `bodies`, `clock` and `answer` block; extract one helper that sets up the refused re-run, keeping the expected values literal in each test
+- test-only | Large Module: Extract Class — `test_wait_ci.py` is over 400 lines; move the cancelled re-run cases into their own test file
