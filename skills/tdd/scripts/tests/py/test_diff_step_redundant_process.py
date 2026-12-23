@@ -116,3 +116,38 @@ def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with
     assert code == 0, out + err
     assert launched == ["develop-diff"]
     assert at_tick == [(STAYS + REDUNDANT, base, "")]
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6104_a_removal_step_that_changes_another_file_is_reset_with_no_parity_run_and_no_verifier(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    wt, base = removal_repo(tmp_path, **{"calc.py": "def add(a, b):\n    return a + b\n"})
+    launched, parity_runs, at_tick = [], [], []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            parity_runs.append(args)
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(REPORT)
+                repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{
+                    SUITE: STAYS, "calc.py": "def add(a, b):\n    return b + a\n"})
+        if script == "step-tick.sh":
+            at_tick.append(tree_state(wt))
+        return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert parity_runs == []
+    assert launched == ["develop-diff"]
+    assert at_tick == [(STAYS + REDUNDANT, base, "")]

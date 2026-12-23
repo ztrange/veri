@@ -195,7 +195,8 @@ def verify(n, wt, settled, step, values):
     leaf = values["leaf"]
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if has_kind(step, "⟦redundant-case⟧") and not prove_removal(n, wt, values):
+    if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(n, wt, step, values)
+                                                    and prove_removal(n, wt, values)):
         fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
         return None
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
@@ -214,6 +215,12 @@ def verify(n, wt, settled, step, values):
     launch_verdict("verify", n, wt, settled, step, values)
     fused.save_wait(wt, n, NAME, "verdict-diff", values)
     return "verdict-diff"
+
+
+def only_case_file(n, wt, step, values):
+    """True when no commit since the step base changes any file but that of the case <step> names first."""
+    suite = re.search(r"([^\s`]+?)::", step)[1]
+    return all(path == suite for path in committed_since(n, wt, values["step_base"]))
 
 
 def prove_removal(n, wt, values):
