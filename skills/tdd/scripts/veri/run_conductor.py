@@ -388,7 +388,7 @@ def launch(base, issue, commit, claim=None, **exports):
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
         env = run_environment(issue, run_tmp, exports)
-        return conduct(text, issue, env, claim, title)
+        return conduct(text, issue, env, Start(claim, title))
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
 
@@ -427,6 +427,9 @@ def sweep_dead_runs(run_state):
 
 
 Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
+Start = collections.namedtuple("Start", "claim title", defaults=(None, ""))
+Relaying = collections.namedtuple("Relaying", "start binary collectors")
+UNANNOUNCED = Start()
 
 
 def prepare_environment(env, issue):
@@ -461,7 +464,8 @@ def install_handlers(collectors, terminated):
         (signal.SIGHUP, lambda *_: None))}
 
 
-def launch_and_relay(text, issue, env, claim, binary, collectors, title=""):
+def launch_and_relay(text, issue, env, relaying):
+    (claim, title), binary, collectors = relaying
     read_end, write_end = os.pipe()
     sys.stdout.flush()
     terminal = os.dup(1)
@@ -536,7 +540,7 @@ def handle_verdict(issue, result):
     return None
 
 
-def conduct(text, issue, env, claim=None, title=""):
+def conduct(text, issue, env, start=UNANNOUNCED):
     prepare_environment(env, issue)
     binary = tunables.claude_bin()
     run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
@@ -544,7 +548,7 @@ def conduct(text, issue, env, claim=None, title=""):
     terminated = []
     previous = install_handlers(collectors, terminated)
     try:
-        code = launch_and_relay(text, issue, env, claim, binary, collectors, title)
+        code = launch_and_relay(text, issue, env, Relaying(start, binary, collectors))
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
