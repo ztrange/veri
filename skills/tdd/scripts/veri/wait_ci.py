@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 import ci_marks
@@ -219,7 +219,14 @@ def sha_state(repo, sha, on_limit=None, draft=False):
     return "green", "", False
 
 
-def wait_for_reset(stderr, key, draft, total, bound, slice_end=None):
+@dataclass(frozen=True)
+class ResetWindow:
+    total: str
+    bound: dict
+    slice_end: object = None
+
+
+def wait_for_reset(stderr, key, draft, window):
     """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
     (the key's mark, else the one made now and recorded unless a draft); raises NoAnswer("permanent") when it
     falls at or past it. An unknown reset, or any other refusal, returns for the caller's backoff retry."""
@@ -230,16 +237,16 @@ def wait_for_reset(stderr, key, draft, total, bound, slice_end=None):
         return
     limit = ci_marks.seconds(RUN, "deadline", key) if key else None
     if limit is None:
-        if "limit" not in bound:
-            bound["limit"] = epoch() + int(total)
-        limit = bound["limit"]
+        if "limit" not in window.bound:
+            window.bound["limit"] = epoch() + int(window.total)
+        limit = window.bound["limit"]
         if key and not draft and not ci_marks.exists(RUN, "deadline", key):
             ci_marks.record(RUN, "deadline", key, limit)
     if reset >= limit:
         warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
         raise NoAnswer("permanent")
-    if slice_end is not None and reset > slice_end:
-        time.sleep(max(0, slice_end - epoch()))
+    if window.slice_end is not None and reset > window.slice_end:
+        time.sleep(max(0, window.slice_end - epoch()))
         raise NoAnswer("slice")
     time.sleep(max(0, reset - epoch()))
 
@@ -270,13 +277,21 @@ def unreadable(what):
     return 2
 
 
-def reready(pr, head, count, key, deadline):
-    """Re-ready <pr> (draft, then ready), counting it on <head>'s reready mark, now <count> + 1, and give the run it
-    starts a fresh wait: <key>'s deadline at <deadline>, and no first skipped-only sighting."""
-    ci_marks.record(RUN, "reready", head, count + 1)
-    ci_marks.record(RUN, "deadline", key, deadline)
-    ci_marks.remove(RUN, "skipped", head)
-    github.gh_pr_reready(pr.rsplit("/", 1)[1])
+@dataclass(frozen=True)
+class Reready:
+    pr: str
+    head: str
+    count: int
+    key: str
+
+
+def reready(target, deadline):
+    """Re-ready <target>'s pr (draft, then ready), counting it on its head's reready mark, now its count + 1, and give
+    the run it starts a fresh wait: its key's deadline at <deadline>, and no first skipped-only sighting."""
+    ci_marks.record(RUN, "reready", target.head, target.count + 1)
+    ci_marks.record(RUN, "deadline", target.key, deadline)
+    ci_marks.remove(RUN, "skipped", target.head)
+    github.gh_pr_reready(target.pr.rsplit("/", 1)[1])
 
 
 def epoch():
@@ -356,9 +371,10 @@ def reready_stalled(observation, decision, now, options):
     head, outcome, loop = observation.head, decision.outcome, decision.loop
     key = options.want or head
     re_readied = ci_marks.seconds(RUN, "reready", head) or 0
+    target = Reready(options.pr, head, re_readied, key)
     if (isinstance(outcome, Exit) and outcome.err == "wait-ci.sh: no CI run for %s\n" % head
             and not observation.draft and re_readied < REREADY_BOUND):
-        reready(options.pr, head, re_readied, key, now + options.total)
+        reready(target, now + options.total)
         ci_marks.remove(RUN, "none", head)
         return replace(loop, none_head=None, first_none=None, deadline=""), True
     if observation.state != "skipped":
@@ -368,7 +384,7 @@ def reready_stalled(observation, decision, now, options):
         if first is None:
             ci_marks.record(RUN, "skipped", head, now)
         elif now - first >= SKIPPED_GRACE:
-            reready(options.pr, head, re_readied, key, now + options.total)
+            reready(target, now + options.total)
             loop = replace(loop, deadline="")
     return loop, False
 
@@ -410,13 +426,12 @@ def wait(pr, want, slice_arg, total):
     options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
                       queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True), poll=poll,
                       span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)
-    bound = {}
-    call_end = epoch() + options.span
+    window = ResetWindow(total, {}, epoch() + options.span)
     loop = Loop()
     unread = 0
     while True:
         observation = read_observation(
-            repo, pr, want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, total, bound, call_end))
+            repo, pr, want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
         if isinstance(observation, int):
             return observation
         head = observation.head
