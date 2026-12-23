@@ -393,6 +393,13 @@ def test_queued_merge_refuses_a_tag_whose_origin_lookup_gets_no_answer_with_2_na
     assert (code, "ls-remote" in err and "refs/tags/v0.8" in err, acted) == (2, True, []), err
 
 
+def test_queued_merge_called_with_no_argument_prints_a_usage_showing_the_tag_option_ahead_of_the_pr_and_exits_2_6078(run_cli):
+    code, _, err = run_cli(queued_merge, [])
+
+    option, pr = err.find("[--tag <vN.M>]"), err.find("<pr-url|issue#<n>>")
+    assert (code, 0 <= option < pr) == (2, True), err
+
+
 def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and_the_undrained_owed_ones(fake_processes, run_cli, monkeypatch):
     from veri import github
 
