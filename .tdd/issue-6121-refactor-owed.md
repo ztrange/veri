@@ -67,3 +67,4 @@ applied | 05e4244d100ca469d801d2594f0606c1e1a3875e | Magic Literal: Replace Magi
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
 not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is 451 lines; move the check-reading functions (`since_rerun`, `sha_state`) into their own module
 taken | Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `wait_ci.sha_state` now takes 5 parameters (`repo`, `sha`, `on_limit`, `draft`, `cancelled`), where `cancelled` is a list filled for the caller
