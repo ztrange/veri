@@ -111,18 +111,18 @@ def read_result(ran, case, is_python):
     code = ran.returncode
     name = case.rsplit("::", 1)[-1]
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
-    shown = any((mark + name).encode() in results for mark in ("✓ ", "--- PASS: "))
-    shown = shown or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
+    passed = any((mark + name).encode() in results for mark in ("✓ ", "--- PASS: "))
+    passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
     failed = any((mark + name).encode() in results for mark in ("✕ ", "--- FAIL: "))
     failed = failed or any(r.startswith("× ".encode()) and r.endswith((" > " + name).encode()) for r in results)
-    if shown and failed:
+    if passed and failed:
         return entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
     if code == 0:
-        if is_python or shown:
+        if is_python or passed:
             return 1
         return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
     if 1 <= code <= 125:
-        if shown:
+        if passed:
             return 1
         if is_python:
             failed = name.encode() in ran.stdout
