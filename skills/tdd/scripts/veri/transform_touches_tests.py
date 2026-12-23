@@ -16,7 +16,7 @@ CANDIDATE_FLAG = "--candidate"
 
 
 def changed_paths(base):
-    log = subprocess.run(["git", "log", "--format=", "--name-only", f"{base}..HEAD"],
+    log = subprocess.run(["git", "log", "--format=", "--name-only", "--no-renames", f"{base}..HEAD"],
                          stdout=subprocess.PIPE)
     if log.returncode != 0:
         return None
