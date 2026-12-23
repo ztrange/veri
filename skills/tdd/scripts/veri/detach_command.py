@@ -24,16 +24,23 @@ def _read(path):
         return handle.read().rstrip("\n")
 
 
-def _recorded(exit_file, alone=None):
-    if not os.path.isfile(exit_file):
-        return None
-    code = _read(exit_file)
-    if code == "0":
-        return 0
-    if alone and rerun_alone.rerun(alone, exit_file[:-5] + ".out") == 0:
-        return 0
-    print(code)
-    return 1
+def _recorded(exit_file):
+    return _read(exit_file) if os.path.isfile(exit_file) else None
+
+
+def _start_rerun(alone, stem):
+    exit_file, pid_file = f"{stem}.rerun.exit", f"{stem}.rerun.pid"
+    with open(f"{stem}.rerun.out", "w") as out, open(f"{stem}.rerun.err", "w") as err:
+        pid = detach.start(["sh", "-c", WRAPPER, exit_file, sys.executable, rerun_alone.__file__, alone, f"{stem}.out"],
+                           subprocess.DEVNULL, out, err)
+    pid_file_module.record(pid_file, pid)
+    return exit_file, pid_file
+
+
+def _pass_on(stem):
+    for path, stream in ((f"{stem}.rerun.out", sys.stdout), (f"{stem}.rerun.err", sys.stderr)):
+        with open(path, "rb") as handle:
+            stream.buffer.write(handle.read())
 
 
 def _pid(pid_file):
@@ -83,13 +90,25 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
         return 2
     alive_every = tunables.run_alive_interval()
     alive_at = start
+    stem, red = exit_file[:-5], None
+    done_file, running = exit_file, pid_file
     while True:
-        code = _recorded(exit_file, alone)
+        code = _recorded(done_file)
+        if code is None and not _alive(running):
+            code = _recorded(done_file)
+            if code is None:
+                return 2
         if code is not None:
-            return code
-        if not _alive(pid_file):
-            code = _recorded(exit_file, alone)
-            return 2 if code is None else code
+            if red is None and code != "0" and alone:
+                red, (done_file, running) = code, _start_rerun(alone, stem)
+                continue
+            if red is not None:
+                _pass_on(stem)
+                code = "0" if code == "0" else red
+            if code == "0":
+                return 0
+            print(code)
+            return 1
         if _stopping_now():
             return 2
         if total is not None and int(time.time()) - _started(pid_file, start) >= total:
