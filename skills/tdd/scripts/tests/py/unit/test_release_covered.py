@@ -642,3 +642,44 @@ def test_6112_an_added_test_file_keeps_its_own_criterion_naming_only_it_beside_t
                "tests/unit/test_new.py"),
         ("60", "- [ ] The characterization cases #77 added to `tests/unit/test_stack.py` are deleted once every "
                "refactoring step is done: test_push_keeps_order")])), err
+
+
+def test_6112_a_second_release_after_a_whole_added_file_and_added_cases_leaves_the_body_as_the_first_wrote_it(
+        world, run_cli, fake_processes, monkeypatch, tmp_path):
+    module, records, writes = world
+    github = importlib.import_module("veri.github")
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `make test TESTS="$1"`\n')
+    records[COVERING] = issue("Cover the behaviour #60 refactors", "closed", ("legacy",))
+    records[REFACTOR] = dict(issue("Extract the parser", "open", ("refactor", "taken:main", "bailed")),
+                             body="## Acceptance criteria\n\n- [ ] Extracted.\n\nTest command: make unit\n")
+    pull = {"number": 9, "body": "Closes #77", "merged_at": "2026-01-01T00:00:00Z"}
+    events = [{"event": "cross-referenced", "source": {"issue": dict(pull, pull_request={"merged_at": pull["merged_at"]})}}]
+    files = [{"filename": "tests/unit/test_stack.py", "status": "modified", "patch": (
+                 "@@ -1,2 +1,6 @@\n"
+                 " def test_already_there():\n"
+                 "     assert True\n"
+                 "+\n"
+                 "+\n"
+                 "+def test_push_keeps_order():\n"
+                 "+    assert True")},
+             {"filename": "tests/unit/test_new.py", "status": "added", "patch": (
+                 "@@ -0,0 +1,2 @@\n"
+                 "+def test_brand_new():\n"
+                 "+    assert True")}]
+    fake_processes.answers({
+        "gh api repos/": lambda line, **kwargs: (0, json.dumps(records[line.split()[-1]]), ""),
+        "gh api repos/{owner}/{repo}/issues/77/timeline": (0, json.dumps(events), ""),
+        "gh api repos/{owner}/{repo}/pulls/9/files": (0, json.dumps(files), "")})
+    monkeypatch.setattr(github, "gh_issue_edit",
+                        lambda number, body_file: records[REFACTOR].update(body=open(body_file).read()))
+    viewed = github.gh_issue_view
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: records[REFACTOR]["body"] if field == "body" else viewed(number, field))
+    run_cli(module, ["77"])
+    first = records[REFACTOR]["body"]
+    assert (first.count("The characterization test files #77 added"),
+            first.count("The characterization cases #77 added")) == (1, 1)
+
+    code, out, err = run_cli(module, ["77"])
+
+    assert (code, out, records[REFACTOR]["body"]) == (0, "released #60\n", first), err
