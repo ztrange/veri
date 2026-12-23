@@ -12,9 +12,15 @@
 # <bound> is a comma-separated file list; given one, a range that changed no test file is
 # checked next for files it changed outside the bound.
 #
+# --candidate <candidate> is the candidate's text. When it names the Large Module smell, the range
+# may also add a non-test file outside <bound>, in the directory and with the extension of a file
+# the candidate names that exists at <base-sha>. Still exit 1: an added test file, an added file
+# in another directory or with another extension, an existing file outside <bound>, and, for a
+# candidate naming another smell or no --candidate, any added file outside <bound>.
+#
 # Exit: 1 naming each test file the range changed, else each file it changed outside
-# <bound>; 0 when it changed neither; 2 when
-# <base-sha> is missing or resolves to no commit, or the range cannot be read — an unreadable
-# range is no answer.
+# <bound>, save the files --candidate allows; 0 when it changed neither; 2 when
+# <base-sha> is missing or resolves to no commit, --candidate has no value, or the range cannot
+# be read — an unreadable range is no answer.
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/transform_touches_tests.py" "$@"
