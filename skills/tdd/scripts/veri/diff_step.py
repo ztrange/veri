@@ -330,11 +330,13 @@ def cut_cases_from(wt, suite, cases):
 
 
 def singled_out(wt, case):
-    """True when the parametrized <case>'s test has one parametrize decorator, its value list written out in it."""
+    """True when the parametrized <case>'s test has one parametrize decorator, its value list, and any `ids=` one,
+    written out in it."""
     suite = case.partition(NODE_SEPARATOR)[0]
     with open(os.path.join(wt, suite)) as f:
         marks = parametrize_marks(f.read(), suite, case)
-    return len(marks) == 1 and hasattr(marks[0].args[1], "elts")
+    return len(marks) == 1 and all(hasattr(listed, "elts") for listed in
+                                   [marks[0].args[1], *(k.value for k in marks[0].keywords if k.arg == "ids")])
 
 
 def parametrize_marks(text, suite, case):
