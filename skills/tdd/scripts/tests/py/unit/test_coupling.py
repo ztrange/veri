@@ -327,11 +327,13 @@ def test_a_type_only_re_export_on_one_line_or_several_is_no_reference_exit_3_611
             "src/lines/panel.ts": "export type {\n  B,\n} from '@/lines/button';\n",
             "src/lines/button.ts": "export type {\n  P,\n} from '@/lines/panel';\n",
             "src/one/queue.ts": "export type { W } from './worker';\nexport const put = 1;\n",
-            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n"}
+            "src/one/worker.ts": "import { put } from './queue';\nexport type W = number;\n",
+            "src/star/left.ts": "export type * from './right';\n",
+            "src/star/right.ts": "export type * as M from './left';\n"}
     write(tmp_path, tree)
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", ""), "every type-only re-export form"
 
 
 def test_an_import_whose_every_name_carries_an_inline_type_is_no_reference_exit_3_6114(
