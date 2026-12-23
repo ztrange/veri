@@ -44,3 +44,11 @@
 - Duplicated Code: Extract Function — `read_observation` in `wait_ci.py` repeats the `except NoAnswer` block (`permanent` returns `unreadable(...)`, `slice` returns 3) around both the `pr_head` and `sha_state` reads; an earlier step of this run placed it there, not this one
 - Magic Literal: Replace Magic Literal — `"cancelled"` is written out in `sha_state`, `rerun_cancelled`'s caller `wait` and the conclusion filter of `wait_ci.py`; name it once
 - test-only | Duplicated Code: Extract Function — the `cancelled` cases in `test_wait_ci.py`, including this step's new one, repeat the same `.tdd` and environment setup and the same `PULL`/`PAGE_2`/`STATUS`/`date +%s` response bodies; share a helper
+### After it re-runs a cancelled-only head, `wait-ci.sh` waits on a fresh deadline: a CI deadline recorded for the head before the re-run and already past does not end the wait on the re-run's pending checks ⟦criterion 2⟧
+- Long Function: Extract Function — `wait_ci.wait` is over 30 lines; move the cancelled-only budget check, re-run and deadline reset, and the argument and tunable setup, out of its body
+- Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; separate the two GitHub reads from the classification of check runs and statuses
+- Large Module: Move Function — `wait_ci.py` is over 400 lines; move the check-state reading (`since_rerun`, `sha_state`) into its own module
+- Magic Literal: Replace Magic Literal — `"cancelled"` is written out in `sha_state` and `wait` in `wait_ci.py`; name it once
+- Duplicated Code: Extract Function — `read_observation` repeats the `except NoAnswer` block (`permanent` returns `unreadable(...)`, `slice` returns 3) around both the `pr_head` and `sha_state` reads; left because an earlier step wrote it, not this cycle
+- test-only | Duplicated Code: Extract Function — this step's new test in `test_wait_ci.py` repeats the `.tdd` and environment setup and the `PULL`/`PAGE_2`/`STATUS`/`date +%s` response bodies of the earlier `cancelled` cases; share a helper, keeping expected values literal
+- test-only | Large Module: Extract Class — `test_wait_ci.py` is over 4000 lines; move the cancelled re-run cases into their own test file
