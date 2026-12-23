@@ -47,7 +47,7 @@ Directions the tree obeys (checked by the same test; every group states what it 
 - Target suites and tiers imports only: Foundations; Run state and journal; Veri's own test runner
 - Budgets and cost imports only: Foundations; Run state and journal
 - Frozen tests and case history imports only: Foundations; Run state and journal; Ledger and plan
-- GitHub and issues imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers
+- GitHub and issues imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers; Prompts and leaf reports
 - Branch, PR and merge imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Target suites and tiers; GitHub and issues; Prose grading and requirements
 - Prose grading and requirements imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; GitHub and issues
 - Nothing imports Conductors and operator tools
@@ -185,11 +185,6 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `run_base(root=None, remote=True)`: `(branch, stacked)`, the one answer to which branch a run is cut from, rebased onto and diffed against: the stack only when the run's cut recorded it in `<root>/.tdd/issue-<n>-base` (written by `issue-worktree.sh`) and it is still the named stack, else `git.default_branch(root, remote)` exactly as without a stack; raises `Refused` for a garbled or outdated record, naming both.
 - `ahead(root=".")`: `(stack, default, commits)`, the named stack, the default branch and `origin/<default>..origin/<stack>` as `[(sha, subject)]` oldest first, read after a fetch of origin; `commits` empty when origin has no stack; `None` when no stack is named; `Refused` (exit 2 to its callers) for a name that cannot be a stack, a fetch with no answer, a default branch told two ways or not on origin, or a failed log. `stack-pr.sh`'s and `stack-green.sh`'s range.
 - `recorded_base(root)`: `(path, text)` of the one `<root>/.tdd/issue-<n>-base` a stacked cut recorded, `None` when there is none; `Refused` when there are several.
-
-## tidy_first
-The one reader of SMELLS.md's smell table.
-- `catalogue(path=None)`: `[(smell, [refactoring, ...])]` in table order.
-- `catalogue_names(path=None)`: the develop-green prompt's list of the smells and their refactorings.
 
 ## tunables
 The one reader of `VERI_*` and related environment variables.
@@ -654,6 +649,11 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `expand_includes(text, prompts, chain=())`: `text` with every `{{INCLUDE:x}}` partial inlined; raises `IncludeRefused` for a missing or self-including partial.
 - `fill(text, pairs)`: `text` with each `{{NAME}}` replaced in order from `(name, value)` pairs; a callable value runs only while its placeholder is still in the text.
 
+## tidy_first
+The one reader of SMELLS.md's smell table.
+- `catalogue(path=None)`: `[(smell, [refactoring, ...])]` in table order.
+- `catalogue_names(path=None)`: the develop-green prompt's list of the smells and their refactorings.
+
 ## verify_flags
 - `VALUE_FLAGS`: the flags that take a value (`--step`, `--fast-cmd`, `--supersede-base`, `--branch-base`, `--step-green`, `--frozen-edit`).
 - `takes_a_value(word)`: whether `word` is one of `VALUE_FLAGS`.
@@ -872,7 +872,7 @@ The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rereco
 
 # GitHub and issues
 
-gh access, issue selection (solvable, parked, blocked), claiming and releasing issues, specs captured from issues and ticking an issue's criteria. Builds on Ledger and plan, Run state and journal, Target suites and tiers and Foundations.
+gh access, issue selection (solvable, parked, blocked), claiming and releasing issues, specs captured from issues and ticking an issue's criteria. Builds on Ledger and plan, Run state and journal, Target suites and tiers, Prompts and leaf reports (the smell catalogue a filed refactor row is matched by, `tidy_first`) and Foundations.
 
 - `capture-spec.sh`: capture an issue as a spec file.
 - `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
