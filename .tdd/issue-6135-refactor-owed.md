@@ -1,0 +1,2 @@
+### With `CLAUDE_CODE_REMOTE` unset and origin refusing `refs/veri/runs/<n>`, `run_records.push` pushes the same commit to `refs/heads/veri-runs/<n>` and raises nothing, pinned by one `@pytest.mark.process` case in `skills/tdd/scripts/tests/py/test_run_records_fallback_process.py` with a real bare origin whose `update` hook refuses `refs/veri/*` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the two cases in `skills/tdd/scripts/tests/py/test_run_records_fallback_process.py` repeat the bare-origin, clone and `.tdd/events.jsonl` setup; move it into one helper
