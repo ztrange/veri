@@ -532,3 +532,24 @@ def test_each_row_left_out_is_named_on_stderr_with_the_number_of_the_issue_holdi
     named = {row: [number for line in err.split("\n") if row in line
                    for number in re.findall(r"\b(?:731|852)\b", line)] for row in left_out}
     assert (code, named) == (0, {row: [number] for row, number in left_out.items()})
+
+
+def test_a_filed_row_is_not_named_on_stderr_though_another_issue_holds_its_file_under_another_smell_6103(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    held = [{"number": 7, "title": "Refactor candidates left by #7", "url": "https://x/issues/7",
+             "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}]
+    filed = "- out-of-bounds | Long Function: shorten run() in cmd/main.go"
+    bodies = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    owed = tmp_path / "owed.md"
+    owed.write_text("- out-of-bounds | Large Module: split cmd/main.go\n" + filed + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")],
+            filed in err) == (0, [filed], False)
