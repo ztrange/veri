@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6117
 
-Wall time for the issue: 603 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 8 of 8 planned.
+Wall time for the issue: 1921 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 11 of 11 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6152.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.13 over 177 turns, in 11 sessions, on opus (estimate).
+Conductor own spending: $14.35 over 211 turns, in 12 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21947 tokens, largest 87283 tokens
 Conductor context: first turn 21947 tokens, largest 72785 tokens
@@ -18,7 +18,8 @@ Conductor context: first turn 21947 tokens, largest 86875 tokens
 Conductor context: first turn 21947 tokens, largest 60950 tokens
 Conductor context: first turn 21947 tokens, largest 100164 tokens
 Conductor context: first turn 21947 tokens, largest 114054 tokens
-Conductor context: first turn 21947 tokens, largest 83684 tokens
+Conductor context: first turn 21947 tokens, largest 109634 tokens
+Conductor context: first turn 21947 tokens, largest 154182 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -130,13 +131,35 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 103 | $0.04 | 101671 |
 | 104 | $0.22 | 112757 |
 | 105 | $-0.05 | 114054 |
-| 106 | $0.03 | 21947 |
-| 107 | $0.15 | 25829 |
-| 108 | $0.10 | 27712 |
-| 109 | $0.43 | 40545 |
-| 110 | $0.26 | 47110 |
-| 111 | $0.46 | 60112 |
-| 112 | $0.80 | 83684 |
+| 106 | $-0.21 | 21947 |
+| 107 | $-0.10 | 25829 |
+| 108 | $-0.15 | 27712 |
+| 109 | $0.18 | 40545 |
+| 110 | $0.01 | 47110 |
+| 111 | $0.22 | 60112 |
+| 112 | $0.55 | 83684 |
+| 113 | $0.46 | 103198 |
+| 114 | $0.00 | 106313 |
+| 115 | $0.02 | 109634 |
+| 116 | $0.03 | 21947 |
+| 117 | $0.14 | 25623 |
+| 118 | $0.25 | 32805 |
+| 119 | $0.46 | 46550 |
+| 120 | $0.26 | 52982 |
+| 121 | $0.14 | 55106 |
+| 122 | $0.52 | 69738 |
+| 123 | $0.75 | 91216 |
+| 124 | $0.43 | 100997 |
+| 125 | $0.27 | 104983 |
+| 126 | $0.20 | 106342 |
+| 127 | $0.18 | 106967 |
+| 128 | $0.45 | 116644 |
+| 129 | $0.52 | 128141 |
+| 130 | $0.22 | 129167 |
+| 131 | $0.44 | 137256 |
+| 132 | $0.28 | 139846 |
+| 133 | $0.55 | 151153 |
+| 134 | $0.32 | 154182 |
 
 #### Conductor comments, by family
 
@@ -161,11 +184,11 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 105 | 8.15 |
+| between | 123 | 11.38 |
 | preflight | 1 | -0.09 |
 | plan | 3 | 0.60 |
-| untimed | 65 | 0.00 |
-| refactor-loop | 3 | 0.47 |
+| untimed | 77 | 0.00 |
+| refactor-loop | 7 | 2.45 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -173,29 +196,35 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 2 | 2 | 0 | 0 | 71 | 57 | 14 | 16 | 8699 | 265221 | 112487 | 0.39 |
-| red | 12 | 6 | 0 | 0 | 747 | 172 | 80 | 134 | 25968 | 1435962 | 276895 | 1.10 |
-| green | 12 | 6 | 0 | 0 | 840 | 194 | 88 | 144 | 29092 | 1301243 | 209509 | 0.95 |
-| refactor | 6 | 0 | 0 | 0 | 108 | 93 | 32 | 46 | 13277 | 433917 | 180124 | 0.63 |
+| plan | 3 | 3 | 0 | 0 | 99 | 78 | 21 | 24 | 11792 | 399839 | 177884 | 0.60 |
+| red | 18 | 9 | 0 | 0 | 1130 | 272 | 130 | 212 | 41523 | 2371417 | 448933 | 1.78 |
+| green | 18 | 9 | 0 | 0 | 1327 | 284 | 130 | 220 | 42377 | 2102129 | 343917 | 1.49 |
+| refactor | 9 | 0 | 0 | 0 | 174 | 143 | 54 | 80 | 20783 | 852397 | 273638 | 0.98 |
 | diff | 4 | 2 | 0 | 0 | 472 | 70 | 27 | 48 | 10354 | 464099 | 81202 | 0.35 |
 | test-quality | 1 | 0 | 0 | 0 | 36 | 34 | 4 | 6 | 4886 | 51982 | 28482 | 0.13 |
-| branch | 1 | 1 | 0 | 0 | 133 | 35 | 5 | 8 | 5233 | 77582 | 25153 | 0.12 |
+| branch | 3 | 2 | 1 | 0 | 390 | 89 | 16 | 28 | 13949 | 281684 | 76695 | 0.36 |
+
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| branch | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 17 | 17 | 0 | 0 | 1140 | 298 | 110 | 166 | 44413 | 1586015 | 388004 | 1.57 |
-| developer | claude-sonnet-5-6 | 21 | 0 | 0 | 0 | 1267 | 357 | 140 | 236 | 53096 | 2443991 | 525848 | 2.09 |
+| verifier | claude-sonnet-5-6 | 26 | 25 | 1 | 0 | 1868 | 475 | 174 | 268 | 71550 | 2698548 | 648078 | 2.61 |
+| developer | claude-sonnet-5-6 | 30 | 0 | 0 | 0 | 1760 | 495 | 208 | 350 | 74114 | 3824999 | 782673 | 3.08 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 270 | 0.37 |
-| green | 0 | 0.00 | 282 | 0.38 |
-| refactor | 0 | 0.00 | 38 | 0.23 |
+| red | 0 | 0.00 | 533 | 0.85 |
+| green | 0 | 0.00 | 579 | 0.76 |
+| refactor | 0 | 0.00 | 87 | 0.46 |
 | diff | 0 | 0.00 | 200 | 0.12 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
@@ -212,6 +241,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A Vitest failure line naming a spec file, `FAIL src/a.spec.ts > S > c`, reruns `src/a.spec.ts` alone | 5 | 2 | 0 | 0 | 0 | 0 | 72 | 30 | 50 | 10623 | 467524 | 99752 | 0.40 | 577 | unknown | 0/5 | nothing-left |  |  | full |
 | The `rerun-alone.sh` entry of `skills/tdd/SCRIPTS.md` states the target rules the code now follows: the pytest, `FAIL ` and Playwright failure lines are read together, a file named only elsewhere in the output is no target, and an output naming no failed test exits 1 ⟦diff-checked⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 82 | 19 | 32 | 12117 | 345511 | 82976 | 0.36 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_rerun_alone.py::test_a_target_matching_only_inside_node_modules_never_runs_that_copy_and_records_no_suite_flake_5156: `code in (1, 2)` would let through a bug that answers 2 ("no answer") for this plain red target, which should answer 1; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 22 | 12 | 22 | 3123 | 170570 | 26708 | 0.12 | unknown | n/a | n/a | n/a |  |  | full |
+| A bare `PASS` line followed by two pytest `FAILED tests/test_x.py::test_a - boom` and `FAILED tests/test_x.py::test_b - boom` lines reruns both `tests/test_x.py::test_a` and `tests/test_x.py::test_b`: the passed-line filter strips only its own line, never the failure on the line after it ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 81 | 36 | 62 | 11871 | 638005 | 100073 | 0.43 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| A red output that names no failed test and mentions a file only on a line that is no failure line, such as the Vitest log header `stdout | src/a.test.ts > S > c`, runs nothing, exits 1 and writes no `suite-flake` event: a `*.test.<ext>` name outside a failure line is never a target, a bare `test_*.py` line still is one, and the `rerun-alone.sh` entry of `skills/tdd/SCRIPTS.md` says so ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 97 | 46 | 70 | 14690 | 897260 | 165388 | 0.65 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: a labelled Vitest failure line (` FAIL  |unit| src/a.test.ts`) alongside a Playwright failure reruns both files, and is not answered 0 while the Vitest file stays red ⟦branch-repair⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 62 | 32 | 56 | 9785 | 619556 | 134499 | 0.50 | 539 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -225,6 +257,9 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | A file the output shows only as passed is never a target: a red output holding `✓ src/a.test.ts` lines and `1 failed` but naming no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.13 |
 | A red output that shows a file only as passed with a `PASS src/b.test.ts` line and names no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 15 | 0.09 |
 | A Vitest failure line naming a spec file, `FAIL src/a.spec.ts > S > c`, reruns `src/a.spec.ts` alone | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.09 |
+| A bare `PASS` line followed by two pytest `FAILED tests/test_x.py::test_a - boom` and `FAILED tests/test_x.py::test_b - boom` lines reruns both `tests/test_x.py::test_a` and `tests/test_x.py::test_b`: the passed-line filter strips only its own line, never the failure on the line after it ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 24 | 0.10 |
+| A red output that names no failed test and mentions a file only on a line that is no failure line, such as the Vitest log header `stdout | src/a.test.ts > S > c`, runs nothing, exits 1 and writes no `suite-flake` event: a `*.test.<ext>` name outside a failure line is never a target, a bare `test_*.py` line still is one, and the `rerun-alone.sh` entry of `skills/tdd/SCRIPTS.md` says so ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 25 | 0.13 |
+| fix what verify-branch rejected: UNPINNED: a labelled Vitest failure line (` FAIL  |unit| src/a.test.ts`) alongside a Playwright failure reruns both files, and is not answered 0 while the Vitest file stays red ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.12 |
 
 #### Structural pass
 
@@ -240,33 +275,38 @@ Stopped: nothing-structural
 | A file the output shows only as passed is never a target: a red output holding `✓ src/a.test.ts` lines and `1 failed` but naming no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A red output that shows a file only as passed with a `PASS src/b.test.ts` line and names no failed test runs nothing, exits 1 and writes no `suite-flake` event ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A Vitest failure line naming a spec file, `FAIL src/a.spec.ts > S > c`, reruns `src/a.spec.ts` alone | 1 | 0 | 1 | nothing-left 1 |
-| issue | 7 | ? | ? | nothing-left 6, nothing-structural 1 |
+| A bare `PASS` line followed by two pytest `FAILED tests/test_x.py::test_a - boom` and `FAILED tests/test_x.py::test_b - boom` lines reruns both `tests/test_x.py::test_a` and `tests/test_x.py::test_b`: the passed-line filter strips only its own line, never the failure on the line after it ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| A red output that names no failed test and mentions a file only on a line that is no failure line, such as the Vitest log header `stdout | src/a.test.ts > S > c`, runs nothing, exits 1 and writes no `suite-flake` event: a `*.test.<ext>` name outside a failure line is never a target, a bare `test_*.py` line still is one, and the `rerun-alone.sh` entry of `skills/tdd/SCRIPTS.md` says so ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: a labelled Vitest failure line (` FAIL  |unit| src/a.test.ts`) alongside a Playwright failure reruns both files, and is not answered 0 while the Vitest file stays red ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 10 | ? | ? | nothing-left 9, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 15 | 16 | 15 | 17 | 0 | 14 | 13 | 14 | 15 | 0 | 14 | 16 | 16 | 16 | 0 | 15 | 15 | 15 | 16 | 0 | 14 | 10 | 16 | 14 | 0 | 13 | 11 | 12 | 11 | 13 | 0 | 33 | 37 | 16 | 36 |
-| fast | 64 | 70 | 0 | 61 | 59 | 0 | 59 | 60 | 0 | 55 | 64 | 0 | 61 | 62 | 0 | 59 | 61 | 61 | 0 | 75 | 65 | 58 | 57 |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 5 | 4 | 4 | 4 | 5 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 15 | 16 | 15 | 17 | 0 | 14 | 13 | 14 | 15 | 0 | 14 | 16 | 16 | 16 | 0 | 15 | 15 | 15 | 16 | 0 | 14 | 10 | 16 | 14 | 0 | 13 | 11 | 12 | 11 | 13 | 0 | 33 | 37 | 16 | 36 | 14 | 14 | 9 | 9 | 36 | 10 | 14 | 34 | 37 | 0 | 4 | 13 | 13 | 38 | 36 | 39 |
+| fast | 64 | 70 | 0 | 61 | 59 | 0 | 59 | 60 | 0 | 55 | 64 | 0 | 61 | 62 | 0 | 59 | 61 | 61 | 0 | 75 | 65 | 58 | 57 | 58 | 54 | 0 | 55 | 55 | 0 | 65 | 65 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 5 | 4 | 4 | 4 | 5 | 5 | 4 | 4 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 11 | 11 | 0 | 0 | 0 | 0 | 1053 |
-| baseline | 11 | 11 | 0 | 0 | 0 | 0 | 797 |
+| preflight | 12 | 12 | 0 | 0 | 0 | 0 | 1144 |
+| baseline | 12 | 12 | 0 | 0 | 0 | 0 | 870 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 53 |
-| push | 27 | 27 | 0 | 0 | 0 | 0 | 32 |
+| push | 34 | 34 | 0 | 0 | 0 | 0 | 44 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 12 | 2 | 0 | 0 | 10 | 0 | 23 |
-| refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 303 |
+| rebase | 14 | 2 | 0 | 0 | 12 | 0 | 27 |
+| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 519 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 1 | 0 | 0 | 0 | 0 | 463 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 420 | 612 | 160345 | 8979676 | 1496463 | 12.80 (estimate) |
+| total | 574 | 848 | 216856 | 12011594 | 2101049 | 20.03 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -276,5 +316,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 17 | 198988 | 105808 | 34 |
-| developer | claude-sonnet-5-6 | 21 | 213720 | 138873 | 42 |
+| verifier | claude-sonnet-5-6 | 26 | 305072 | 158712 | 52 |
+| developer | claude-sonnet-5-6 | 30 | 308615 | 198390 | 60 |
