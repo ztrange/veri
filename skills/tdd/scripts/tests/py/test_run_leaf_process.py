@@ -698,23 +698,21 @@ def test_main_writes_after_the_leaf_ends_a_newline_then_the_extraction_the_strea
                    b'{"type":"result","subtype":"success","result":"done"}\n')
     without_result = b'{"type":"system","subtype":"init"}\nplain line\n'
     non_utf8 = b'{"type":"system","subtype":"init"}\nraw \xff\xfe byte\n'
-    printed = _as_extract_result_sh_prints(non_utf8)
+    for name in ("__stdin__", "__stdout__"):
+        monkeypatch.setattr(sys, name, io.TextIOWrapper(io.BytesIO(), encoding="utf-8", errors="surrogateescape"))
 
     outs = []
     for stream in (with_result, without_result, non_utf8):
         monkeypatch.setattr(subprocess, "Popen",
                             lambda argv, *args, stream=stream, **kwargs:
                             _FakeLeaf([], argv, stream=stream, **kwargs))
-        try:
-            run_leaf.main(["prompt.txt"])
-        except UnicodeDecodeError:
-            pass
+        run_leaf.main(["prompt.txt"])
         outs.append(capfdbinary.readouterr().out)
 
     assert outs == [
         with_result + b"\n" + b"done\n",
         without_result + b"\n" + without_result,
-        non_utf8 + b"\n" + printed,
+        non_utf8 + b"\n" + b'{"type":"system","subtype":"init"}\n' b"raw \xff\xfe byte\n",
     ]
 
 
