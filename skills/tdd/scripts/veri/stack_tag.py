@@ -15,6 +15,7 @@ import owed_ops
 import stack_fix
 import stack_green
 
+PREFIX = "stack-tag: "
 USAGE = "usage: stack-tag.sh <slice-pr-url> [--message <n>=<text>]..."
 TAGGED = ("feat", "fix")  # a commit type that changes behaviour: its issue owes a tag
 UNTAGGED = ("docs", "test", "refactor", "chore", "plan")  # a commit type that changes no behaviour
@@ -114,23 +115,23 @@ def main(argv):
     try:
         pull, subjects = _merged_pull(pr, repo, number, default)
     except (_NotMerged, _Unanswered) as refused:
-        return entry.refuse("%s; nothing tagged" % refused, prefix="stack-tag: ")
+        return entry.refuse("%s; nothing tagged" % refused, prefix=PREFIX)
     try:
         owed = owing(subjects)
     except UnknownType as unknown:
         return entry.refuse("the commit '%s' of %s has a type that is neither %s nor %s; nothing tagged"
-                            % (unknown, pr, ", ".join(TAGGED), ", ".join(UNTAGGED)), prefix="stack-tag: ")
+                            % (unknown, pr, ", ".join(TAGGED), ", ".join(UNTAGGED)), prefix=PREFIX)
     if not owed:
-        print("stack-tag: no issue of %s owes a tag: none has a commit of type %s" % (pr, " or ".join(TAGGED)),
+        print("%sno issue of %s owes a tag: none has a commit of type %s" % (PREFIX, pr, " or ".join(TAGGED)),
               file=sys.stderr)
         return 3
     try:
         titles = _titles(repo, owed, messages)
     except _Unanswered as unanswered:
-        return entry.refuse("%s; nothing tagged" % unanswered, prefix="stack-tag: ")
+        return entry.refuse("%s; nothing tagged" % unanswered, prefix=PREFIX)
     code, _ = stack_fix.script("merge-lock.sh", "take", "--pid", str(os.getpid()))
     if code:
-        return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix="stack-tag: ")
+        return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix=PREFIX)
     try:
         return _tag(_Slice(pull["merge_commit_sha"], subjects, owed, titles),
                     undrained_tags(repo) + owed_ops.kept_tags("."))
@@ -202,7 +203,7 @@ def _untagged(landed, owed):
             commit[issue] = sha
     untagged = {issue: commit[issue] for issue in owed if not git.out("tag", "--points-at", commit[issue], cwd=".")}
     for issue in [issue for issue in owed if issue not in untagged]:
-        print("stack-tag: #%s skipped: its commit %s already carries a tag" % (issue, commit[issue]), file=sys.stderr)
+        print("%s#%s skipped: its commit %s already carries a tag" % (PREFIX, issue, commit[issue]), file=sys.stderr)
     return untagged
 
 
@@ -211,22 +212,22 @@ def _tag(slice_, owed_names):
     fetched = git.network("fetch", "--tags", "origin", cwd=".")
     if fetched.returncode:
         return entry.refuse("git fetch --tags origin failed (exit %d): %s; nothing tagged"
-                            % (fetched.returncode, " ".join(fetched.stderr.split())), prefix="stack-tag: ")
+                            % (fetched.returncode, " ".join(fetched.stderr.split())), prefix=PREFIX)
     landed = _landed(slice_)
     if [line.split(" ", 1)[-1] for line in landed] != slice_.subjects:
         return entry.refuse("the %d commits ending at the merge commit %s are not the pull request's %d subjects in"
                             " order; nothing tagged" % (len(landed), slice_.merge, len(slice_.subjects)),
-                            prefix="stack-tag: ")
+                            prefix=PREFIX)
     commit = _untagged(landed, slice_.owed)
     if not commit:
-        print("stack-tag: every owed tag is already there; nothing tagged", file=sys.stderr)
+        print(PREFIX + "every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
     for issue in commit:
         name = next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names, reverse=True,
                             key=version_key))
         if name is None:
             return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
-                                prefix="stack-tag: ")
+                                prefix=PREFIX)
         git.out("tag", "-a", name, "-m", slice_.titles[issue], commit[issue], cwd=".")
         pushed = git.network("push", "origin", "refs/tags/" + name, cwd=".")
         if pushed.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
@@ -237,7 +238,7 @@ def _tag(slice_, owed_names):
             return entry.refuse("the push of tag %s for #%s failed (exit %d): %s; that local tag deleted, the tags"
                                 " pushed before it kept"
                                 % (name, issue, pushed.returncode, " ".join(pushed.stderr.split())),
-                                prefix="stack-tag: ")
+                                prefix=PREFIX)
         print("%s #%s %s" % (name, issue, commit[issue]))
     return 0
 
