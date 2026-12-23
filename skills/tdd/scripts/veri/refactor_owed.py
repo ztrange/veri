@@ -37,6 +37,7 @@ TAKEN_MARK = "taken | "
 SUBJECT_SEP = "\t"
 DASH_SEP = " — "
 FIELD_SEP = " | "
+BYTE_ERRORS = "surrogateescape"
 NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", OUT_OF_BOUNDS, "testability",
                     "transform-rejected", "uncovered")
 
@@ -68,7 +69,7 @@ def reporting_os_error(file, change):
 
 def write(file, text):
     def add():
-        with open(file, "a", errors="surrogateescape") as out:
+        with open(file, "a", errors=BYTE_ERRORS) as out:
             out.write(text)
     return reporting_os_error(file, add)
 
@@ -77,7 +78,7 @@ def append(file, step, bounds):
     structural, test_only, out_of_scope, out_of_bounds = [], [], [], []
     tests_bound = all_tests(bounds)
     stream = getattr(sys.stdin, "buffer", None)
-    report = stream.read().decode(errors="surrogateescape") if stream else sys.stdin.read()
+    report = stream.read().decode(errors=BYTE_ERRORS) if stream else sys.stdin.read()
     routes = ((STRUCTURAL, test_only if tests_bound else structural, TEST_ONLY_PREFIX if tests_bound else ""),
               (TEST_ONLY, test_only, TEST_ONLY_PREFIX),
               (OUT_OF_SCOPE, out_of_scope, OUT_OF_SCOPE_PREFIX),
@@ -116,9 +117,9 @@ def clear(file, reason):
     stale = f"{NOT_DONE_MARK}{reason}{FIELD_SEP}"
 
     def drop():
-        with open(file, errors="surrogateescape") as owed:
+        with open(file, errors=BYTE_ERRORS) as owed:
             kept = [line for line in owed.read().splitlines(keepends=True) if not line.startswith(stale)]
-        with open(file, "w", errors="surrogateescape") as owed:
+        with open(file, "w", errors=BYTE_ERRORS) as owed:
             owed.write("".join(kept))
     return reporting_os_error(file, drop)
 
@@ -132,13 +133,13 @@ def not_done(file, candidate, reason):
 
 
 def emit(text):
-    sys.stdout.buffer.write(text.encode(errors="surrogateescape"))
+    sys.stdout.buffer.write(text.encode(errors=BYTE_ERRORS))
 
 
 def owed_lines(file):
     lines = []
     if not os.path.isdir(file):
-        with open(file, errors="surrogateescape") as owed:
+        with open(file, errors=BYTE_ERRORS) as owed:
             lines = owed.read().split("\n")
         if lines[-1] == "":
             lines.pop()
