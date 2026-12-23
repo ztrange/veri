@@ -55,3 +55,4 @@ taken | Long Function: Extract Function — `run_conductor.launch_and_relay` is 
 not-done | transform-rejected | Long Function: Extract Function — `run_conductor.launch_and_relay` is over 30 lines; extract the cleanup of the pid file and pipe in its `finally` block
 taken | Long Parameter List: Introduce Parameter Object — `run_conductor.launch_and_relay` and `run_conductor.conduct` each take more than 4 parameters
 applied | 6c31aa7b61b581c2ff22aba3fbff13566eb6fd1f | Long Parameter List: Introduce Parameter Object — `run_conductor.launch_and_relay` and `run_conductor.conduct` each take more than 4 parameters	chore: record the structural pass's taken candidate (#6132)
+taken | Magic Literal: Replace Magic Literal — `"VERI_OAUTH_TOKEN_FILE"` is written out in `run_conductor.py`, `run_leaf.py`, `redaction.py` and `tunables.py`
