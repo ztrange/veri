@@ -204,8 +204,7 @@ def sha_state(repo, sha, on_limit=None, draft=False):
     unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
     if unpassed == {"cancelled"}:
         return "cancelled", ",".join(failed), False
-    if any(o is not None and o not in PASSING for o in outcomes) \
-            or any(s in ("failure", "error") for s in states):
+    if unpassed - {None, "cancelled"}:
         return "red", ",".join(failed), False
     if emptied:
         return "pending", "", False
