@@ -344,7 +344,7 @@ def test_6104_the_first_of_two_redundant_findings_with_a_kept_case_stops_it_for_
     (checks.wt / "tests" / "test_a.py").write_text(source)
     (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
         "redundant | tests/test_a.py::%s | tests/test_a.py::test_kept | same break\n" % case
-        for case in ("test_two", "test_one")))
+        for case in ("test_added", "test_two", "test_one")))
 
     code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
 
