@@ -19,6 +19,7 @@ import leg_tmpdir
 import paths
 import pid_file as pids
 import pinned_scripts
+import redaction
 import requirements
 import run_dir
 import run_pins
@@ -448,7 +449,7 @@ def prepare_environment(env, issue):
     if token is not None:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     if env.get("VERI_OAUTH_TOKEN"):
-        env["VERI_OAUTH_TOKEN_FILE"] = write_token_file(issue, env.pop("VERI_OAUTH_TOKEN"))
+        env[redaction.OAUTH_TOKEN_FILE] = write_token_file(issue, env.pop("VERI_OAUTH_TOKEN"))
 
 
 def token_file_path(issue):
