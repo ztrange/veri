@@ -133,7 +133,7 @@ def check(row):
         if failed_cases(suite)[2] != 1:
             raise died
         return "owed"
-    if named(old, failed) and (passed > 0 or total == 1):
+    if named(old, failed) and (passed > 0 or total == 1 or fate == "covered"):
         if caught:
             return "proven"
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
