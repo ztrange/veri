@@ -94,8 +94,15 @@ def test_1558_skill_md_runs_every_replaces_case_survivors_sh_occurrence_before_t
 
 
 def test_1546_skill_md_never_runs_replaces_case_survivors_sh_at_any_place_it_names_it_as_a_run_before_the_last_place_it_runs_unreplaced_cases_sh():
-    survivors = run_lines(r"\$S/replaces-case-survivors\.sh|[Rr]uns? [^.]*replaces-case-survivors\.sh")
-    assert survivors, "SKILL.md lacks a replaces-case-survivors.sh run"
+    core = SKILL.read_text().splitlines()
+    green = core.index("#### Green by hand")
+    red, by_hand, pin, revise = (SKILL.with_name(name).read_text().splitlines() for name in ("RED.md", "GREEN.md", "PIN.md", "REVISE.md"))
+    lines = core[:green] + red + core[green:] + by_hand + pin + revise
+    survivors = [n for n, line in enumerate(lines) if re.search(r"\$S/replaces-case-survivors\.sh|[Rr]uns? [^.]*replaces-case-survivors\.sh", line)]
+    unreplaced = [n for n, line in enumerate(lines) if re.search(r"\$S/unreplaced-cases\.sh", line)]
+    assert survivors and unreplaced, f"the skill lacks a survivors run or an unreplaced-cases.sh run: {survivors}, {unreplaced}"
+    early = [lines[n].strip() for n in survivors if n < unreplaced[-1]]
+    assert early == [], f"replaces-case-survivors.sh runs before the last unreplaced-cases.sh run: {early}"
 
 
 def test_1379_skill_md_s_every_add_ledger_step_sh_call_site_says_its_exit_2_bails_with_cause_step_add_refused():
