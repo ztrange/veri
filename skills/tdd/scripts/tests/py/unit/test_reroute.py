@@ -808,3 +808,23 @@ def test_5630_a_repair_answer_with_quoted_ids_with_spaces_restores_production_wi
 
     args = fake.call("restore-production.sh")[1]
     assert set(args[1:]) == {"tests/test_b.js", "tests/test_c.js"}, out + err
+
+
+def test_6119_the_red_answer_wrong_test_route_prints_for_a_title_with_an_apostrophe_is_one_case_to_the_red_contradicted_prompt(
+        reroute, run_cli, monkeypatch):
+    title = "keeps the contact's owner"
+    (reroute.wt / "src").mkdir()
+    (reroute.wt / "src" / "a.test.ts").write_text("test('new rule', () => {});\n")
+    (reroute.wt / "src" / "b.test.ts").write_text('test("%s", () => {});\n' % title)
+    (reroute.wt / GREEN).write_text('WRONG_TEST: "%s" contradicts the criterion\nCONTRADICTS: "%s"\n' % (title, title))
+    monkeypatch.setenv("VERI_STEP", STEP)
+    route_code, said, route_err = run_cli(importlib.import_module("veri.wrong_test_route"),
+                                          ["--spec", ".tdd/issue-12-spec.md", GREEN, "src/a.test.ts::new rule"],
+                                          cwd=str(reroute.wt))
+
+    code, out, err, fake = reroute(answers={("wrong-test-route.sh", None): (route_code, said),
+                                            ("wait-leaf.sh", None): (3, "")})
+
+    assert (route_code, code, fake.launched()) == (0, 3, ["develop-red-contradicted"]), route_err + out + err
+    assert fake.call("build-develop-prompt.sh")[1] == (
+        "red-contradicted", ".tdd/issue-12-spec.md", STEP, "make unit", "src/b.test.ts::" + title)
