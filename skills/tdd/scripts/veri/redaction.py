@@ -17,6 +17,7 @@ import run_dir
 import tunables
 
 REDACTED = "[redacted]"
+OAUTH_TOKEN_FILE = "VERI_OAUTH_TOKEN_FILE"
 _TOKEN_SHAPES = re.compile(
     r"gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}")
 # The same shapes read in two parts, so a token glued to the next one is two tokens: a prefix, then the shape at its
@@ -121,9 +122,9 @@ def listed_names():
 
 def oauth_token_in_file(environ):
     """The content of the file `VERI_OAUTH_TOKEN_FILE` names in <environ>, "" when it names none that can be read."""
-    if environ.get("VERI_OAUTH_TOKEN_FILE"):
+    if environ.get(OAUTH_TOKEN_FILE):
         try:
-            with open(environ["VERI_OAUTH_TOKEN_FILE"]) as token_file:
+            with open(environ[OAUTH_TOKEN_FILE]) as token_file:
                 return token_file.read()
         except OSError:
             pass
