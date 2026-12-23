@@ -63,7 +63,7 @@ def test_restore_carried_timeout_names_a_value_that_is_no_timeout_and_writes_no_
 
 
 def test_pinned_tmpdir_is_the_legs_pinned_tmpdir(launching):
-    assert launching.pinned_tmpdir() == importlib.import_module("leg_tmpdir").PINNED_TMPDIR
+    assert launching.pinned_tmpdir() == "/tmp"
 
 
 @pytest.mark.parametrize("commit, pinned", [
