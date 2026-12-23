@@ -16,7 +16,7 @@ needed, and name none from memory.
 
 ## Invocation
 
-`/vgroom [<issue>...|<range>...]`
+`/vgroom [--unattended] [<issue>...|<range>...]`
 
 With no argument the groom is the sweep over every open issue; each argument form narrows it.
 
@@ -33,9 +33,17 @@ With no argument the groom is the sweep over every open issue; each argument for
   `4260..4270`. A number in a range that is closed or does not exist is skipped, and all such
   numbers are reported together in one line.
 
-`/vgroom` typed with no argument is the human's "go" for the run, and their say-so to add the
-opt-in label to every issue the sweep ends ready, an issue carrying the `draft` label excepted:
-it is only reported (*The sweep*).
+`/vgroom` typed with no argument, and so without `--unattended`, is the human's "go" for the run, and
+their say-so to add the opt-in label to every issue the sweep ends ready, an issue carrying the
+`draft` label excepted: it is only reported (*The sweep*).
+
+`--unattended` marks a groom no human started (vdev's), and it is not the human's "go"; it
+narrows nothing, so with no id or range it still runs the sweep. In
+*The sweep* step 4, and for each `needs-split` child, the opt-in label goes only on a bug with a
+proven cause (*The sweep*) that triages `ready`. Every other issue that triages `ready` (a
+refactor, a feature, any other non-bug, or a bug without a proven cause) keeps its labels and is
+listed in the report's own section, `Ready, waiting on the owner:`, one line each with its number,
+title and why it is ready. Every other outcome is applied as without the flag.
 
 ## The sweep
 
@@ -60,7 +68,9 @@ cause landed or whose draft condition lapsed is groomed on the next sweep.
 - needs a human decision on a question stated in full, a park on a question to the human included;
 - parked or bailed, with the cause its label's comment names unresolved;
 - folded into an issue it names (`#N`);
-- not planned now: a draft whose `## Not ready` condition no longer holds, not yet planned.
+- not planned now: a draft whose `## Not ready` condition no longer holds, not yet planned;
+- ready, waiting on the owner's opt-in: an `--unattended` sweep's ready issue that is not a bug
+  with a proven cause.
 
 No other reason is allowed: an issue that fits none is groomed until it is ready or fits one.
 
@@ -72,6 +82,11 @@ applied to it. A draft is changed only by a `/vplan` the human said yes to under
 blocker it names closed, a PR it names merged), its reason becomes not planned now and
 `### The plan offer` offers it a `/vplan`.
 
+**A bug's cause is proven** when its `## Steps to reproduce` states the actual result the filer
+saw and that result is the failure the issue describes. It is not proven when the body calls its
+cause likely, unconfirmed or inferred, or says the steps did not reproduce it. The triage judges
+this from the body alone and runs nothing.
+
 1. **Triage** each issue (below).
 2. **`needs-rewrite`**: a subagent rewrites the body into the issue body `../vfile/SKILL.md`
    defines under `## The issue body`, keeping the issue's intent, every `#N` under
@@ -81,7 +96,8 @@ blocker it names closed, a PR it names merged), its reason becomes not planned n
    step 4, and close the original with a pointer to them.
 4. **`ready`**: run the checks under `## Before labelling ready`; once they pass, add the opt-in
    label and, in the same step, remove the `candidate` label; add the kind label for a bug and the
-   label `## Labelling bugs` proposes.
+   label `## Labelling bugs` proposes. Under `--unattended`, do this labelling only for a bug with
+   a proven cause; any other ready issue keeps its labels (*Invocation*).
 5. **`gone`** and **`duplicate`**: close with the reason.
 6. **`needs-human`**: leave without the opt-in label; show the question in full.
 
@@ -294,7 +310,8 @@ is proposed, the options in words, what each costs (P4).
   on the human's yes (for a split or a criteria rewrite, a "go" for this run is that yes).
 - A **split** (new issues carved from one) and a **criteria rewrite** are shown to the human
   first, unless the human has said "go" for this run — then they are applied and reported. The
-  sweep (no argument) is a "go".
+  sweep (no argument) without `--unattended` is a "go". With `--unattended` it is not a "go", yet
+  its splits and criteria rewrites are still applied and reported, as without the flag.
 - `needs-human` lines are shown as they are.
 
 ## Refactor-owed items
