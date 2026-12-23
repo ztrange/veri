@@ -1,8 +1,11 @@
 #!/bin/sh
 # queued-merge.sh — a merge that waits its turn on the merge lock: a shim over veri/queued_merge.py.
 #
-# Usage:   queued-merge.sh [--skip-suite <model-id> <reason>] <pr-url|issue#<n>> <worktree> <branch> <tag-message|->
+# Usage:   queued-merge.sh [--skip-suite <model-id> <reason>] [--tag <vN.M>] <pr-url|issue#<n>> <worktree> <branch>
+#                          <tag-message|->
 #          queued-merge.sh --local-green
+#          --tag names the tag to cut, push and record as merged, in place of the chosen one; a join to a stack cuts
+#          no tag.
 # Exit:    0 merged and cleaned up. After the merge call, whatever its code, the PR's state is re-read
 #          up to VERI_MERGE_SETTLE_READS times (default 10), VERI_MERGE_SETTLE_SLEEP s apart (default 3),
 #          the lock held through the window and released once after its last read when no read says
@@ -10,8 +13,9 @@
 #          merged (lock released); a merge call that exited non-zero whose window's reads answered and
 #          never said merged exits with its code (a merge call killed after VERI_GH_TIMEOUT s is one
 #          that exited 2); a rebase conflict or refused push exits with git's code (lock kept);
-#          2 no answer — bad arguments, settle tunables, VERI_GIT_NETWORK_TIMEOUT or VERI_GH_TIMEOUT
-#          (empty included; before the lock), a window in which no read answered, a wait-ci.sh exit 2
+#          2 no answer — bad arguments, a --tag that is not vN.M or comes with the message -, a --tag already on
+#          origin or whose lookup got no answer (before the lock), settle tunables, VERI_GIT_NETWORK_TIMEOUT
+#          or VERI_GH_TIMEOUT (empty included; before the lock), a window in which no read answered, a wait-ci.sh exit 2
 #          (a PR head that never matched the pushed sha; lock released), a git network call killed
 #          after VERI_GIT_NETWORK_TIMEOUT s (default 600; the first fetch: lock released; the leased
 #          push: lock kept; the fetch after the merge, not retried, or the tag push: a failed tag
