@@ -364,3 +364,17 @@ def test_a_several_line_all_inline_type_import_with_a_comment_in_its_braces_is_n
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_several_line_all_inline_type_import_with_a_comma_in_a_brace_comment_is_no_reference_exit_3_6114(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    value = "import { put } from './queue';\nexport type W = number;\nexport type X = number;\n"
+    typed = "import {\n%s} from './worker';\nexport const put = 1;\n"
+    tree = {"src/last/queue.ts": typed % "  type W,\n  type X // last, erased\n",
+            "src/last/worker.ts": value,
+            "src/block/queue.ts": typed % "  type W /* a, b */,\n  type X,\n",
+            "src/block/worker.ts": value}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
