@@ -23,6 +23,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+DEVELOP = "develop"
 SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
@@ -59,8 +60,8 @@ def run(n):
         code = fused.wait(wt, n, NAME, "develop-diff")
         if code != 0:
             fused.save_wait(wt, n, NAME, "develop-diff-killed", values)
-            raise fused.Stop("develop", "wait-leaf.sh develop-diff exit %d" % code, code)
-        fused.checked("develop", fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
+            raise fused.Stop(DEVELOP, "wait-leaf.sh develop-diff exit %d" % code, code)
+        fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
         at = verify(StepRun(n, wt, step, values), settled)
     if at == "verdict-diff":
@@ -102,7 +103,7 @@ def resume(n, wt, settled, step):
 
 def committed_since(n, wt, base):
     """The paths a commit since <base> changed, the ledger aside."""
-    changed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % base, cwd=wt).splitlines()
+    changed = fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % base, cwd=wt).splitlines()
     return [path for path in changed if path != LEDGER % n]
 
 
@@ -203,16 +204,16 @@ def reject(step_run, where, reason):
 
 def step_base(n, wt):
     """The step base sha, a committed fact: the ledger's last commit (DIFF-CHECKED.md)."""
-    return fused.checked("develop", "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
+    return fused.checked(DEVELOP, "git", "log", "-1", "--format=%H", "--", LEDGER % n, cwd=wt).strip()
 
 
 def develop(step_run, settled):
     """The develop-diff leaf's launch over <step_run>'s step base. (at, values) for the wait."""
     n, wt, step, base = step_run.n, step_run.wt, step_run.step, step_run.values["step_base"]
     fast = settled["fast_cmd"]
-    fused.checked("develop", fused.script("build-develop-prompt.sh"), "diff", SPEC % n, step, fast, fast, cwd=wt,
+    fused.checked(DEVELOP, fused.script("build-develop-prompt.sh"), "diff", SPEC % n, step, fast, fast, cwd=wt,
                   out=".tdd/develop-diff.prompt")
-    fused.launch("develop", wt, "develop-diff", "run-leaf.sh", ".tdd/develop-diff.prompt", "--permission-mode",
+    fused.launch(DEVELOP, wt, "develop-diff", "run-leaf.sh", ".tdd/develop-diff.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/develop-diff.out",
                  err=".tdd/develop-diff.err")
     values = {"step_base": base, "leaf": "develop-diff"}
@@ -227,7 +228,7 @@ def verify(step_run, settled):
     or its recorded skip with `diff` switched off (ADR-0033): the leaf launched, or None."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     leaf = values["leaf"]
-    fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
+    fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
     if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(step_run) and prove_removal(step_run)):
         drop_leaf_commits(wt, values)
@@ -235,9 +236,9 @@ def verify(step_run, settled):
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
-        committed = fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
+        committed = fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
         if committed.strip():
-            raise fused.Stop("develop", "POSSIBLE-BUG: reported over commits since the step base: %s"
+            raise fused.Stop(DEVELOP, "POSSIBLE-BUG: reported over commits since the step base: %s"
                              % " ".join(committed.split()), 2)
         return None
     if fused_step.verify_switched_off(wt, n, "diff"):
@@ -251,7 +252,7 @@ def verify(step_run, settled):
 
 
 def drop_leaf_commits(wt, values):
-    fused.checked("develop", "git", "reset", "--hard", values["step_base"], cwd=wt)
+    fused.checked(DEVELOP, "git", "reset", "--hard", values["step_base"], cwd=wt)
 
 
 def removal_pairs(step):
@@ -273,13 +274,13 @@ def prove_removal(step_run):
     a file with every case proven then as the leaf's commit holds it, in any other each unproven case put back as the
     step base holds it, in a test: commit of its own."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    said = fused.report("develop", wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
+    said = fused.report(DEVELOP, wt, REPORT % values["leaf"], "REMOVED", every=True)["REMOVED"]
     fields = [[field.strip() for field in line.split("|")] for line in said]
     rows = {(row[1], row[2]): row for row in fields if len(row) == 4 and row[0] == row[1].partition(NODE_SEPARATOR)[0]}
     pairs = removal_pairs(step)
     suites = {deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in pairs}
     table = ".tdd/issue-%s-redundant-pairs" % n
-    fused.checked("develop", "git", "checkout", values["step_base"], "--", *suites, cwd=wt)
+    fused.checked(DEVELOP, "git", "checkout", values["step_base"], "--", *suites, cwd=wt)
     proven = []
     for deleted, kept in pairs:
         if (deleted, kept) not in rows:
@@ -293,15 +294,15 @@ def prove_removal(step_run):
         return False
     partial = {deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in pairs if deleted not in proven}
     if suites - partial:
-        fused.checked("develop", "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
+        fused.checked(DEVELOP, "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
     gone = [deleted for deleted, _ in pairs]
     for case in [deleted for deleted, _ in pairs if deleted not in proven]:
         gone.remove(case)
         suite = case.partition(NODE_SEPARATOR)[0]
-        fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
+        fused.checked(DEVELOP, "git", "checkout", values["step_base"], "--", suite, cwd=wt)
         cut_cases_from(wt, suite, gone)
-        fused.checked("develop", "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
+        fused.checked(DEVELOP, "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
                       cwd=wt)
     return True
 
@@ -345,7 +346,7 @@ def owed_regrade(step_run):
     units = [line.strip() for line in listing.splitlines() if line.strip()]
     if code != 1 or not units:
         return False
-    changed = set(fused.checked("develop", "git", "diff", "--name-only", SINCE_RANGE % values["step_base"],
+    changed = set(fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % values["step_base"],
                                 cwd=wt).split())
     if any(unit.partition("#")[0] not in changed for unit in units) or not fast_tier_clean(n, wt):
         return False
@@ -375,7 +376,7 @@ def fast_tier_clean(n, wt):
 def possible_bug(wt, leaf):
     """The last `POSSIBLE-BUG:` line of <leaf>'s report, or None: a strengthened case the leaf found red, reverted and
     left uncommitted (SG2), so no verdict-diff judges the step."""
-    return fused.report("develop", wt, REPORT % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
+    return fused.report(DEVELOP, wt, REPORT % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
 
 
 def launch_verdict(where, n, wt, settled, step, values):
