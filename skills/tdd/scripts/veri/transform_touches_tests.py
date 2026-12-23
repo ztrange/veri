@@ -12,6 +12,7 @@ from refactor_touched import named_files
 
 USAGE = "usage: transform-touches-tests.sh <base-sha> [<bound>] [--touched <list>] [--candidate <candidate>]"
 TOUCHED_FLAG = "--touched"
+CANDIDATE_FLAG = "--candidate"
 REFACTOR_OWED = re.compile(rb"\.tdd/issue-[0-9]+-refactor-owed\.md")
 
 
@@ -30,9 +31,9 @@ def sorted_names(lines):
 
 def split_files(argv, base, paths):
     """The paths new since `base` that a Large Module candidate may add beside a file it names."""
-    if "--candidate" not in argv:
+    if CANDIDATE_FLAG not in argv:
         return set()
-    candidate = argv[argv.index("--candidate") + 1]
+    candidate = argv[argv.index(CANDIDATE_FLAG) + 1]
     if "Large Module" not in candidate:
         return set()
 
@@ -62,7 +63,7 @@ def check_touched(argv, paths):
 
 def main(argv):
     base = argv[0] if argv else ""
-    if not base or argv[-1] == "--candidate":
+    if not base or argv[-1] == CANDIDATE_FLAG:
         return entry.refuse(usage=USAGE)
     check = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
                            stdout=subprocess.DEVNULL)
@@ -75,7 +76,7 @@ def main(argv):
     if touched:
         print(f"transform changed a test file: {touched}")
         return 1
-    given = len(argv) > 1 and argv[1] not in ("", TOUCHED_FLAG, "--candidate")
+    given = len(argv) > 1 and argv[1] not in ("", TOUCHED_FLAG, CANDIDATE_FLAG)
     bound = set(argv[1].encode().split(b",")) if given else None
     if bound is not None:
         bound |= split_files(argv, base, paths)
