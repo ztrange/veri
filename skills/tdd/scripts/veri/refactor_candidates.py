@@ -44,7 +44,7 @@ def unheld(run_rows, own_title):
     listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
                                              "--limit", "1000", "--json", "number,title,body"))
     others = [other for other in listed if other.get("title") != own_title]
-    held = {claim: other.get("number") for other in others for line in other["body"].split("\n")
+    held = {claim: other.get("number") for other in others for line in (other["body"] or "").split("\n")
             for claim in claims(line)}
     kept, holding = [], set()
     for row, claimed in zip(run_rows, mine, strict=True):
