@@ -18,10 +18,9 @@ def test_6135_with_claude_code_remote_unset_an_origin_accepting_the_veri_ref_get
     monkeypatch.setattr(github, "issue_comments", lambda number: [])
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     origin = tmp_path / "origin.git"
-    origin.mkdir()
-    git(origin, "init", "-q", "--bare", "-b", "main")
     repo = tmp_path / "run"
     new_repo(repo)
+    git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
     commit_all(repo, "initial", allow_empty=True)
     git(repo, "checkout", "-q", "-b", "tdd/7-x")
     git(repo, "remote", "add", "origin", str(origin))
@@ -42,14 +41,13 @@ def test_6135_with_claude_code_remote_unset_an_origin_refusing_the_veri_ref_gets
     run_records = importlib.import_module("veri.run_records")
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     origin = tmp_path / "origin.git"
-    origin.mkdir()
-    git(origin, "init", "-q", "--bare", "-b", "main")
+    repo = tmp_path / "run"
+    new_repo(repo)
+    git(tmp_path, "clone", "-q", "--bare", str(repo), str(origin))
     refused = tmp_path / "refused"
     hook = origin / "hooks" / "update"
     hook.parent.mkdir(exist_ok=True)
     write_stub(hook, 'case "$1" in refs/veri/*) echo "$3" > "%s"; exit 1 ;; esac\n' % refused)
-    repo = tmp_path / "run"
-    new_repo(repo)
     commit_all(repo, "initial", allow_empty=True)
     git(repo, "checkout", "-q", "-b", "tdd/7-x")
     git(repo, "remote", "add", "origin", str(origin))
