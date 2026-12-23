@@ -74,3 +74,4 @@ taken | Magic Literal: Replace Magic Literal — name the leaf report path `".td
 applied | 59bed6637de3bad0598e7ebf95f490580882281d | Magic Literal: Replace Magic Literal — name the leaf report path `".tdd/%s.out"` in `skills/tdd/scripts/veri/diff_step.py`, written out in `flip`, `prove_removal` (added by this cycle) and `possible_bug`	chore: record the structural pass's taken candidate (#6104)
 taken | Long Parameter List: Introduce Parameter Object — `reject` and `launch_verdict` in `diff_step.py` each take 6 parameters, and `develop` takes 5; this cycle did not write them
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `reject` and `launch_verdict` in `diff_step.py` each take 6 parameters, and `develop` takes 5; this cycle did not write them
+taken | Magic Literal: Replace Magic Literal — name the `"%s..HEAD"` range, written out in `committed_since`, `verify` and `owed_regrade` in `skills/tdd/scripts/veri/diff_step.py`
