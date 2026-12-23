@@ -346,3 +346,18 @@ def test_6120_a_non_python_run_showing_both_a_passed_and_a_failed_line_under_the
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6120_a_vitest_failed_line_with_file_and_describe_names_and_a_bare_duration_exits_0(tmp_path):
+    claude = "veri: one test file: sh \"$1\"\n"
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"a.test.ts": "echo ' × a.test.ts > math > adds two numbers 3ms'\nexit 1\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr

@@ -117,9 +117,10 @@ def main(argv):
         run_git("worktree", "remove", "--force", wt, cwd=top)
         run_git("worktree", "prune", cwd=top)
         shutil.rmtree(scratch, ignore_errors=True)
-    results = {re.sub(rb" \((\d+ ms|\d+\.\d+s)\)$", b"", line.strip()) for line in ran.stdout.splitlines()}
+    results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
     shown = ("✓ " + name).encode() in results
     failed = any((mark + name).encode() in results for mark in ("✕ ", "--- FAIL: "))
+    failed = failed or any(r.startswith("× ".encode()) and r.endswith((" > " + name).encode()) for r in results)
     if shown and failed:
         return entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
     if code == 0:
