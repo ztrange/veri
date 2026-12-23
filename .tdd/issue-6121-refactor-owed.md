@@ -71,3 +71,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 taken | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; move the reading of check runs and statuses into its own function
 applied | 1e747f812630203ee37c9b60b2a988d09edc56e4 | Long Function: Extract Function — `wait_ci.sha_state` is over 30 lines; move the reading of check runs and statuses into its own function	chore: record the structural pass's taken candidate (#6121)
 taken | Long Function: Extract Function — `wait_ci.wait` is over 30 lines; split the argument and tunable setup from the polling loop
+applied | 10fbddc555b35b03a3dbde74557769e541c9e64e | Long Function: Extract Function — `wait_ci.wait` is over 30 lines; split the argument and tunable setup from the polling loop	refactor: split wait_ci.wait's setup from its polling loop (#6121)
