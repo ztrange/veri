@@ -315,6 +315,9 @@ def _merge(request):
         common.say("--skip-suite skips only the offline join's gate, and this join is not offline (no "
                    ".tdd/github-outage, or the run's recorded base names no stack); nothing done")
         return 2
+    if tag and common.network_git(worktree, "ls-remote", "origin", "refs/tags/%s" % tag).stdout.strip():
+        common.say("the tag %s already exists on origin; nothing done" % tag)
+        return 2
     stack, refusal = joining.stack_base(repo, pr, worktree, branch)
     if refusal:
         common.say(refusal[0])
