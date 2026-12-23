@@ -166,7 +166,7 @@ def test_a_leaf_whose_descendants_gain_cpu_only_in_claude_itself_or_outside_its_
                 f" 4243  4242  {t}:00.00 /Users/someone/.local/bin/claude",
                 " 4244  4243   0:01.50 /bin/bash",
                 " 4245  4244   0:00.40 sleep",
-                f" 5000     1  {t}:00.00 claude"]
+                f" 5000     1  {t}:00.00 node"]
 
     code, err = watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake_processes, rows_at)
 
