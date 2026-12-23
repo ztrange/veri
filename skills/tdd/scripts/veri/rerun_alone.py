@@ -17,7 +17,7 @@ def named_targets(text):
     bare `test_*.py` lines. Its `✓` and `PASS ` lines name none."""
     text = re.sub(r"^\s*(?:✓|PASS ).*", "", text, flags=re.M)
     targets = (re.findall(r"^(?:FAILED|ERROR) (\S+?\.py::.+?)(?: - .*)?$", text, re.M)
-               + re.findall(r"^\s*FAIL\s+([\w./-]+\.(?:test|spec)\.\w+)", text, re.M)
+               + re.findall(r"^\s*FAIL\s+(?:\|[^|\n]+\|\s+)?([\w./-]+\.(?:test|spec)\.\w+)", text, re.M)
                +re.findall(r"^\s*\d+\) (?:\[[^\]]+\] › )?([\w./-]+):\d+:\d+", text, re.M)
                or re.findall(r"^[\w./-]*test_\w+\.py$", text, re.M))
     targets = [t.partition("::")[0] if re.search(r"\s", t) else t for t in targets]
