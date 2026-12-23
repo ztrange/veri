@@ -28,12 +28,13 @@ def _recorded(exit_file):
     return _read(exit_file) if os.path.isfile(exit_file) else None
 
 
-def _start_rerun(alone, stem):
+def _ensure_rerun(alone, stem):
     exit_file, pid_file = f"{stem}.rerun.exit", f"{stem}.rerun.pid"
-    with open(f"{stem}.rerun.out", "w") as out, open(f"{stem}.rerun.err", "w") as err:
-        pid = detach.start(["sh", "-c", WRAPPER, exit_file, sys.executable, rerun_alone.__file__, alone, f"{stem}.out"],
-                           subprocess.DEVNULL, out, err)
-    pid_file_module.record(pid_file, pid)
+    if not os.path.isfile(pid_file):
+        with open(f"{stem}.rerun.out", "w") as out, open(f"{stem}.rerun.err", "w") as err:
+            pid = detach.start(["sh", "-c", WRAPPER, exit_file, sys.executable, rerun_alone.__file__, alone,
+                                f"{stem}.out"], subprocess.DEVNULL, out, err)
+        pid_file_module.record(pid_file, pid)
     return exit_file, pid_file
 
 
@@ -100,7 +101,7 @@ def _wait(exit_file, pid_file, text, alone=None, total=None):
                 return 2
         if code is not None:
             if red is None and code != "0" and alone:
-                red, (done_file, running) = code, _start_rerun(alone, stem)
+                red, (done_file, running) = code, _ensure_rerun(alone, stem)
                 continue
             if red is not None:
                 _pass_on(stem)

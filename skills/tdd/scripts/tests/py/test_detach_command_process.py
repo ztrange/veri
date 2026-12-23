@@ -196,3 +196,32 @@ def test_wait_alone_exits_3_at_its_max_seconds_while_a_rerun_is_still_going_and_
         time.sleep(0.05)
 
     assert (code, finished_at_return, finished.is_file()) == (3, False, True)
+
+
+@pytest.mark.process("a real detached red command and a real alone command held open until the case releases it")
+def test_a_later_wait_alone_carries_on_the_rerun_running_each_target_once_and_exits_1_with_the_code_6118(
+        tmp_path, run):
+    release, ran = tmp_path / "release", tmp_path / "ran"
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text(f'#!/bin/sh\necho "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) exit 1;; esac\n'
+                     f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n')
+    alone.chmod(0o755)
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7")
+    deadline = time.monotonic() + 10
+    while not (tmp_path / ".tdd" / "red.exit").is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    try:
+        first = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
+    finally:
+        release.touch()
+    later = run("wait", "red", "30", "--alone", f'{alone} "$1"')
+
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            break
+
+    assert (first, later, sorted(ran.read_text().splitlines())) == (
+        3, (1, "7\n", ""), ["scripts/a.test.mjs", "scripts/b.test.mjs"])
