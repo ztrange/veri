@@ -33,6 +33,12 @@ def removal_repo(tmp_path, **files):
     return wt, base
 
 
+def tree_state(wt):
+    """(SUITE's text, HEAD sha, tracked changes) of <wt>."""
+    return ((wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"),
+            repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no"))
+
+
 @pytest.mark.process("diff-step's git calls in a repository built by repo_builder, and mutation-parity.sh running real pytest")
 def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_and_keeps_the_deletion(
         tmp_path, monkeypatch, run_cli):
@@ -64,8 +70,7 @@ def test_6104_a_proven_removal_step_runs_mutation_parity_on_the_base_case_file_a
         if script == "detach-leaf.sh" and args[1] == "develop-diff":
             leaf()
         if script == "step-tick.sh":
-            left["at_tick"] = ((wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"),
-                               repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no"))
+            left["at_tick"] = tree_state(wt)
         return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""),
                 "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
 
@@ -101,8 +106,7 @@ def test_6104_an_unproven_removal_step_is_reset_to_the_step_base_and_ticked_with
                 (wt / ".tdd" / "develop-diff.out").write_text(REPORT)
                 repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{SUITE: STAYS})
         if script == "step-tick.sh":
-            at_tick.append(((wt / SUITE).read_text(), repo_builder.git(wt, "rev-parse", "HEAD"),
-                            repo_builder.git(wt, "status", "--porcelain", "--untracked-files=no")))
+            at_tick.append(tree_state(wt))
         return {"extract-result.sh": (0, REPORT), "stop-requested.sh": (3, ""), "diff-leaf-deviation.sh": (3, ""),
                 "mutation-parity.sh": (parity_exit, "")}.get(script, (0, "")) + ("",)
 
