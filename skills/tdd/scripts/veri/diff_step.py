@@ -24,8 +24,8 @@ REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
-         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "prose-owed.sh", "timed-test-run.sh",
-         "run-verdict.sh", "step-tick.sh")
+         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", "prose-owed.sh",
+         "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
 
 
 def main(argv):
@@ -195,6 +195,8 @@ def verify(n, wt, settled, step, values):
     leaf = values["leaf"]
     fused.checked("develop", fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
+    if has_kind(step, "⟦redundant-case⟧"):
+        prove_removal(n, wt, values)
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(n, wt, step, values):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
@@ -211,6 +213,19 @@ def verify(n, wt, settled, step, values):
     launch_verdict("verify", n, wt, settled, step, values)
     fused.save_wait(wt, n, NAME, "verdict-diff", values)
     return "verdict-diff"
+
+
+def prove_removal(n, wt, values):
+    """mutation-parity.sh on the one `covered` row of the leaf's REMOVED: line, the case's file put as the step base
+    holds it for that call, then as the leaf's commit holds it."""
+    said = fused.report("develop", wt, ".tdd/%s.out" % values["leaf"], "REMOVED")["REMOVED"]
+    suite, deleted, kept, patch = [field.strip() for field in said.split("|")]
+    table = ".tdd/issue-%s-redundant-pairs" % n
+    with open(os.path.join(wt, table), "w") as f:
+        f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
+    fused.checked("develop", "git", "checkout", values["step_base"], "--", suite, cwd=wt)
+    fused.checked("develop", fused.script("mutation-parity.sh"), table, cwd=wt)
+    fused.checked("develop", "git", "checkout", "HEAD", "--", suite, cwd=wt)
 
 
 def owed_regrade(n, wt, step, values):
