@@ -653,3 +653,63 @@ def test_6105_a_proven_parametrized_instance_stays_deleted_when_an_unproven_case
     assert code == 0, out + err
     assert launched == ["develop-diff", "verdict-diff"]
     assert left["at_tick"] == (deleted_suite, other_stays + other_redundant, "")
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+@pytest.mark.parametrize("argnames,entries,ids,instances", [
+    ("value", ["1", "2", "3"], ["one", "two", "three"], ["one", "two", "three"]),
+    ("value", ['pytest.param(%d, id="%s")' % pair for pair in [(1, "one"), (2, "two"), (3, "three")]], None,
+     ["one", "two", "three"]),
+    ("value,zero", ["(1, 0)", "(2, 0)", "(3, 0)"], None, ["1-0", "2-0", "3-0"]),
+    ("value", ["-1", "2", "3"], None, ["-1", "2", "3"]),
+], ids=["ids-list", "pytest-param-id", "tuple-of-values", "negative-number"])
+def test_6105_a_proven_instance_of_any_id_form_stays_deleted_when_its_unproven_sibling_is_put_back(
+        argnames, entries, ids, instances, tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    proven, unproven, kept = ["%s::test_adds_value[%s]" % (SUITE, instance) for instance in instances]
+
+    def suite_of(first):
+        listed = ", ".join(entries[index] for index in first)
+        named = "" if ids is None else ", ids=[%s]" % ", ".join('"%s"' % ids[index] for index in first)
+        return ('import pytest\n%s\n\n@pytest.mark.parametrize("%s", [%s]%s)\ndef test_adds_value(%s):\n'
+                "    assert add(value, 0) == value\n" % (STAYS, argnames, listed, named, argnames.replace(",", ", ")))
+
+    suite = suite_of([0, 1, 2])
+    step = ("delete the redundant cases %s, covered by kept %s: both add zero; %s, covered by kept %s: "
+            "both add zero; delete only those cases, no production code "
+            "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧" % (proven, kept, unproven, kept))
+    report = "SUITE: make unit 2 passed\n" + "".join(
+        "REMOVED: %s | %s | %s | %s\n" % (SUITE, deleted, kept, patch) for deleted, patch in
+        [(proven, PATCH), (unproven, ".tdd/redundant-2.patch")])
+    wt, base = removal_repo(tmp_path, **{SUITE: suite})
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    repo_builder.commit_all(wt, "plan: one removal step for two instances")
+    launched, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+                return (1 if unproven in table.read() else 0), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                repo_builder.commit_all(wt, "test: delete the redundant cases (#12)", **{SUITE: suite_of([2])})
+        if script == "step-tick.sh":
+            left["at_tick"] = tree_state(wt)
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    text, _, changes = left["at_tick"]
+    assert ast.dump(ast.parse(text)) == ast.dump(ast.parse(suite_of([1, 2])))
+    assert changes == ""

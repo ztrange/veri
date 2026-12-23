@@ -326,22 +326,36 @@ def cut_cases_from(wt, suite, cases):
 
 
 def cut_value(text, suite, case):
-    """<text>, <suite>'s source, without the constant that gives the parametrized <case> its id in its test's
-    value list."""
+    """<text>, <suite>'s source, without the entry that gives the parametrized <case> its id in its test's value
+    list, and that entry's `ids=` one."""
     name, _, instance = case[len(suite + NODE_SEPARATOR):].partition("[")
     node = ast.parse(text)
     for part in name.split(NODE_SEPARATOR):
         node = next(child for child in node.body if getattr(child, "name", None) == part)
-    values = next(d.args[1] for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize("))
-    kept = [ast.get_source_segment(text, value) for value in values.elts
-            if str(getattr(value, "value", value)) != instance[:-1]]
+    mark = next(d for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize("))
+    values = mark.args[1]
+    ids = next((keyword.value for keyword in mark.keywords if keyword.arg == "ids"), None)
+    named = values if ids is None else ids
+    kept = [index for index, entry in enumerate(named.elts) if instance_id(entry) != instance[:-1]]
     data = text.encode()
     starts = [0]
     for line in data.splitlines(keepends=True):
         starts.append(starts[-1] + len(line))
-    head = data[:starts[values.lineno - 1] + values.col_offset]
-    tail = data[starts[values.end_lineno - 1] + values.end_col_offset:]
-    return (head + ("[%s]" % ", ".join(kept)).encode() + tail).decode()
+    for listed in filter(None, (ids, values)):
+        rest = ", ".join(ast.get_source_segment(text, listed.elts[index]) for index in kept)
+        head = data[:starts[listed.lineno - 1] + listed.col_offset]
+        tail = data[starts[listed.end_lineno - 1] + listed.end_col_offset:]
+        data = head + ("[%s]" % rest).encode() + tail
+    return data.decode()
+
+
+def instance_id(entry):
+    """The id pytest gives a value list's <entry>, or an `ids=` list's."""
+    if isinstance(entry, ast.Call):
+        return "".join(instance_id(keyword.value) for keyword in entry.keywords if keyword.arg == "id")
+    if isinstance(entry, ast.Tuple):
+        return "-".join(instance_id(part) for part in entry.elts)
+    return str(entry.value) if isinstance(entry, ast.Constant) else ast.unparse(entry)
 
 
 def named_nodes(body, prefix, cases):
