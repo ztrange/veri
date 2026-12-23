@@ -567,3 +567,14 @@ def test_a_red_output_showing_a_file_only_as_passed_by_a_pass_line_and_naming_no
                           "  1 failed\n")
 
     assert (targets(fake), code, list(tmp_path.rglob("*events*")) != []) == ([], 1, False)
+
+
+def test_a_vitest_fail_line_naming_a_spec_file_reruns_that_spec_file_alone_6117(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          " FAIL  src/a.spec.ts > S > c\n"
+                          "  1 failed\n")
+
+    assert (targets(fake), code) == (["src/a.spec.ts"], 0)
