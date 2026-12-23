@@ -202,11 +202,10 @@ def _superseded(green):
 
 
 def _unresolved_superseded(green):
-    report, own_id, step, _ = green
-    own = _recorded_cases(step)
-    cases = (_superseded_claim_case(claim) for claim in claims(report, "SUPERSEDED"))
+    own = _recorded_cases(green.step)
+    cases = (_superseded_claim_case(claim) for claim in claims(green.report, "SUPERSEDED"))
     return [case for case in cases
-            if case and case not in own and not _is_own(case, own_id) and not os.path.isfile(case)
+            if case and case not in own and not _is_own(case, green.own_id) and not os.path.isfile(case)
             and (_exists(case) is None or len(_defining_files(case)) > 1)]
 
 
@@ -347,10 +346,10 @@ def _answer_prep(green):
             return 2
         cases.append(other)
     prep = [_file_case(_defining_file(c), c) for c in cases]
-    if prep:
-        entry.write(sys.stdout, "prep " + " ".join(prep))
-        return 0
-    return None
+    if not prep:
+        return None
+    entry.write(sys.stdout, "prep " + " ".join(prep))
+    return 0
 
 
 def _answer_without_case(green):
