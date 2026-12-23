@@ -82,13 +82,13 @@ def add_criterion(lines, criterion):
 
 
 def amend_refactor_issue(covering, refactor):
-    """Append a one-file run of each test file coverage issue <covering> added to #<refactor>'s last `Test command:`
-    line, and to its acceptance criteria the criteria to delete those files and the cases it added to other test
-    files; the files appended, None when no one-file command resolves."""
+    """Append a one-file run of each test file coverage issue <covering> added, or added cases to, to #<refactor>'s
+    last `Test command:` line, and to its acceptance criteria the criteria to delete those files and cases; the files
+    appended, None when no one-file command resolves."""
     lines = github.gh_issue_view(refactor, "body").split("\n")
     at = max((i for i, line in enumerate(lines) if line.startswith("Test command:")), default=None)
     added, extended = coverage_test_files(covering)
-    missing = [] if at is None else [name for name in added if name not in lines[at]]
+    missing = [] if at is None else [name for name in [*added, *extended] if name not in lines[at]]
     if missing:
         one = detect_test_command.resolved("one test file", None, ".")
         if one is None:
