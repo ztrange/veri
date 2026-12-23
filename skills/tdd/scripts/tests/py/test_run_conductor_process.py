@@ -2211,7 +2211,7 @@ def test_main_hands_claude_skill_md_stripped_of_trailing_newlines_then_the_base_
         tmp_path, monkeypatch, capfdbinary):
     import importlib.util
     past_the_guards(monkeypatch)
-    for name in ("VERI_NEW_SKILL", "VERI_SKILL_COMMIT", "VERI_SKILL_CLONE", "VERI_SKILL_REF", "VERI_SKILL_UNPINNED"):
+    for name in ("VERI_NEW_SKILL", "VERI_SKILL_COMMIT", "VERI_SKILL_CLONE", "VERI_SKILL_REF", "VERI_SKILL_UNPINNED", "REVISE_BUDGET"):
         monkeypatch.delenv(name, raising=False)
     scratch = scratch_tmpdir(tmp_path, monkeypatch)
     skill = tmp_path / "skill"
