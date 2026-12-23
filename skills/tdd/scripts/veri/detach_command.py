@@ -168,10 +168,11 @@ def main(argv):
     exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
     if mode == "wait":
         return _wait(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total)
-    try:
-        os.unlink(exit_file)
-    except FileNotFoundError:
-        pass
+    for stale in (exit_file, f".tdd/{name}.rerun.exit", f".tdd/{name}.rerun.pid"):
+        try:
+            os.unlink(stale)
+        except FileNotFoundError:
+            pass
     with open(f".tdd/{name}.out", "w") as out:
         pid = detach.start(["sh", "-c", WRAPPER, exit_file, *rest], subprocess.DEVNULL, out, out)
     pid_file_module.record(pid_file, pid)

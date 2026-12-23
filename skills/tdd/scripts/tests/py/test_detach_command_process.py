@@ -255,3 +255,34 @@ def test_a_later_wait_alone_whose_targets_all_passed_exits_0_with_one_suite_flak
     flakes = [line for line in (events.read_text() if events.is_file() else "").splitlines() if "suite-flake" in line]
     assert (first, later, len(flakes), all("scripts/a.test.mjs,scripts/b.test.mjs" in line for line in flakes)) == (
         3, (0, "", ""), 1, True)
+
+
+@pytest.mark.process("two real detached red commands under one name and a real alone command, first held open until released")
+def test_start_drops_the_answered_reruns_so_a_new_red_command_has_its_own_target_rerun_and_wait_exits_0_6118(
+        tmp_path, run):
+    release, ran = tmp_path / "release", tmp_path / "ran"
+    alone = tmp_path / "alone-cmd.sh"
+    alone.write_text(f'#!/bin/sh\necho "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) ;; *) exit 0;; esac\n'
+                     f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\nexit 1\n')
+    alone.chmod(0o755)
+
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 7")
+    deadline = time.monotonic() + 10
+    while not (tmp_path / ".tdd" / "red.exit").is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    try:
+        first = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
+    finally:
+        release.touch()
+    later = run("wait", "red", "30", "--alone", f'{alone} "$1"')
+    run("start", "red", "sh", "-c", "echo 'FAIL scripts/c.test.mjs'; exit 5")
+    fresh = run("wait", "red", "30", "--alone", f'{alone} "$1"')
+
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            break
+
+    assert (first, later, fresh, ran.read_text().splitlines()) == (
+        3, (1, "7\n", ""), (0, "", ""), ["scripts/a.test.mjs", "scripts/c.test.mjs"])
