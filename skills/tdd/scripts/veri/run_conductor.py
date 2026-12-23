@@ -576,11 +576,12 @@ def conduct(text, issue, env, start=None):
     terminated = []
     with token_file_removed_on_error(issue):
         unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
+        unhandled_hangup = signal.signal(signal.SIGHUP, lambda *_: None)
         prepare_environment(env, issue)
         binary = tunables.claude_bin()
         run_mirror.state_labels(b"start", env.get("VERI_STATE_LABEL_ISSUE"))
         previous = install_handlers(collectors, terminated)
-        previous[signal.SIGTERM] = unhandled
+        previous[signal.SIGTERM], previous[signal.SIGHUP] = unhandled, unhandled_hangup
     try:
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
