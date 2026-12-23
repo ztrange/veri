@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import detect_test_command as detect
+import pinned_scripts
 import run_dir
 
 MARKER = b"veri: setup:"
@@ -31,6 +32,7 @@ def main(argv):
             os.makedirs(".tdd", exist_ok=True)
             with open(done, "w") as marker:
                 marker.write(command)
+            pinned_scripts.hand_to_leaf_user(".")
             return 0
         sys.stderr.write(f"setup failed: {command} exit {code}\n")
         return 1
