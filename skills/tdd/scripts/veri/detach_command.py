@@ -170,9 +170,10 @@ def main(argv):
     exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
     if mode == "wait":
         return _wait(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total)
-    if os.path.isfile(f".tdd/{name}.rerun.pid"):
-        _stop_group(f".tdd/{name}.rerun.pid")
-    for stale in (exit_file, f".tdd/{name}.rerun.exit", f".tdd/{name}.rerun.pid"):
+    rerun_pid_file = f".tdd/{name}.rerun.pid"
+    if os.path.isfile(rerun_pid_file):
+        _stop_group(rerun_pid_file)
+    for stale in (exit_file, f".tdd/{name}.rerun.exit", rerun_pid_file):
         try:
             os.unlink(stale)
         except FileNotFoundError:
