@@ -229,7 +229,7 @@ def prove_removal(n, wt, step, values):
     when that line is unreadable or its two cases are not the two <step> names first."""
     said = fused.report("develop", wt, ".tdd/%s.out" % values["leaf"], "REMOVED")["REMOVED"]
     row = re.fullmatch(r"([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)", said or "")
-    named = re.findall(r"[^\s`]+::[\w\[\]\-.:]*[\w\]]", step)[:2]
+    named = re.findall(r"[^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?", step)[:2]
     if not row or [row[2].strip(), row[3].strip()] != named:
         return False
     suite, deleted, kept, patch = [field.strip() for field in row.groups()]

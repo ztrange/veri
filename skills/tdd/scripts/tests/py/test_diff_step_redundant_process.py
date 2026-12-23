@@ -186,3 +186,44 @@ def test_6104_a_removal_step_with_no_readable_removed_line_is_reset_to_the_step_
     assert code == 0, out + err
     assert launched == ["develop-diff"]
     assert at_tick == [(STAYS + REDUNDANT, base, "")]
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+@pytest.mark.parametrize("deleted,kept", [
+    (DELETED + "[1+2]", KEPT),
+    (DELETED + "[a b]", KEPT),
+    (DELETED, KEPT + "[a/b]"),
+], ids=["deleted-with-plus", "deleted-with-space", "kept-with-slash"])
+def test_6104_a_removal_step_reads_a_parametrized_case_id_whole_and_keeps_the_proven_deletion(
+        deleted, kept, tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    wt, base = removal_repo(tmp_path)
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text(ledger.read_text().replace(DELETED, deleted).replace(KEPT, kept))
+    repo_builder.commit_all(wt, "plan: name the parametrized case")
+    report = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | %s\n" % (SUITE, deleted, kept, PATCH)
+    rows, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+                rows.extend(table.read().splitlines())
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text(report)
+            left["sha"] = repo_builder.commit_all(wt, "test: delete the redundant case (#12)", **{SUITE: STAYS})
+        if script == "step-tick.sh":
+            left["at_tick"] = tree_state(wt)
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert rows == ["\t".join([SUITE, deleted, "covered", kept, PATCH])]
+    assert left["at_tick"] == (STAYS, left["sha"], "")
