@@ -41,8 +41,9 @@ this answer instead of a split or a decision, never beside one:
 STEP_AHEAD: <file>::<case>
 
 If you can state a concrete change, one the step's own phase may make, that would satisfy the
-rejection, one line stating it; the run then spends one more green attempt carrying that line.
-Give this answer instead of a split, a decision or a step-ahead, never beside one:
+rejection, one line stating it; that line earns the step one more attempt of its own phase, red,
+green or refactor, carrying the line. Give this answer instead of a split, a decision or a
+step-ahead, never beside one:
 
 FIX: <the concrete change, stated so the next attempt can make it>
 
