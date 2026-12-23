@@ -330,83 +330,130 @@ def launch_and_relay(command, env, prompt, stream_fd):
     return leaf.returncode
 
 
+def prompt_from(path):
+    """The prompt `path` holds; None, after complaining, when it cannot be read or is empty."""
+    try:
+        prompt = read_prompt(path)
+    except OSError as error:
+        complain(path, error)
+        return None
+    if not prompt:
+        print(f"run-leaf.sh: {path}: the prompt is empty", file=sys.stderr)
+        return None
+    return prompt
+
+
+def prepared_environment(git_path, tree, tmpdir, temporaries):
+    """The environment the launch is decided from, once the leaf's git config and CA bundle are written; None,
+    after complaining, when they cannot be."""
+    gitconfig = os.path.join(os.environ["HOME"], ".gitconfig")
+    environ = tunables.environment()
+    try:
+        write_private_git_config(gitconfig, git_path, tree)
+        return with_readable_ca_bundle(environ, tmpdir, temporaries)
+    except OSError as error:
+        complain(git_path, error)
+        return None
+
+
+def decided_launch(environ, extra, git_path, tree):
+    """`launch_spec`'s `(argv, env)` for this process; None, after complaining, when it cannot be decided."""
+    binary = tunables.claude_bin()
+    model = tunables.read("VERI_LEAF_MODEL")
+    shell = shutil.which("bash")
+    coerce_marker = tunables.read("VERI_SHIM_SET_COERCE")
+    own_dir = os.getcwd() if tunables.read("VERI_LEAF_SKIP_PROJECT_CLAUDE_MD") == "1" else None
+    try:
+        seconds = effective_timeout()
+    except leaf_timeout.Malformed as bad:
+        print(f"run-leaf.sh: {bad.path} must hold a whole number of seconds >= 1: '{bad.text}'",
+              file=sys.stderr)
+        return None
+    try:
+        return launch_spec(environ, LeafCommand(binary, model, extra, tree, own_dir),
+                           LeafHost(git_path, shell, seconds, coerce_marker, os.geteuid()))
+    except UnmergeableSettings as bad:
+        print(f"run-leaf.sh: --settings {bad.value!r} is not a JSON object, so it cannot be merged into the"
+              " leaf's one --settings", file=sys.stderr)
+    except ValueError:
+        print(f"run-leaf.sh: VERI_TIMEOUT is not a whole number: {seconds!r}",
+              file=sys.stderr)
+    return None
+
+
+def warn_leaf_env():
+    """Warns on stderr of the VERI_LEAF_ENV items that add nothing or pass a listed credential."""
+    malformed = [item for item in tunables.get("VERI_LEAF_ENV").split() if not VARIABLE_NAME.fullmatch(item)]
+    if malformed:
+        print("run-leaf.sh: VERI_LEAF_ENV items that are not variable names, so they add nothing: "
+              + " ".join(malformed), file=sys.stderr)
+    for name in sorted(set(tunables.get("VERI_LEAF_ENV").split()) & set(redaction.listed_names())):
+        print(f"run-leaf.sh: VERI_LEAF_ENV passes {name}, which VERI_REDACT_VARS names as a credential, to the"
+              " leaf", file=sys.stderr)
+
+
+def relayed_stream(launch, prompt, stream_fd, stream_path):
+    """Runs the leaf `launch`, an `(argv, env)`: `(status, stream)`, the stream as read back from `stream_path`;
+    None, after complaining, when it cannot be read."""
+    status = launch_and_relay(*launch, prompt, stream_fd)
+    os.write(1, b"\n")
+    try:
+        with open(stream_path, "rb") as f:
+            return status, f.read()
+    except OSError as error:
+        complain(stream_path, error)
+        return None
+
+
+def report_result(status, stream):
+    """Writes the text extracted from `stream` to stdout: the exit code for the leaf's `status`."""
+    text = stream.decode(sys.__stdin__.encoding, sys.__stdin__.errors)
+    os.write(1, extract(text).encode(sys.__stdout__.encoding, sys.__stdout__.errors))
+    if status and not stream:
+        return 2
+    return entry.to_contract(status)
+
+
+def run_prompted(extra, prompt):
+    """Launches a leaf on `prompt` with the caller's `extra` arguments, inside temporary files removed
+    afterwards: the exit code."""
+    tmpdir = os.environ.get("TMPDIR") or "/tmp"
+    stream_fd, stream_path = tempfile.mkstemp(dir=tmpdir)
+    git_fd, git_path = tempfile.mkstemp(dir=tmpdir)
+    os.close(git_fd)
+    tree = top_level(os.getcwd())
+    temporaries = [stream_path, git_path]
+    try:
+        environ = prepared_environment(git_path, tree, tmpdir, temporaries)
+        if environ is None:
+            return 2
+        launch = decided_launch(environ, extra, git_path, tree)
+        if launch is None:
+            return 2
+        warn_leaf_env()
+        relayed = relayed_stream(launch, prompt, stream_fd, stream_path)
+        if relayed is None:
+            return 2
+    finally:
+        os.close(stream_fd)
+        for path in temporaries:
+            with contextlib.suppress(OSError):
+                os.remove(path)
+    return report_result(*relayed)
+
+
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
         return 2
     for name in tunables.pop("VERI_SHIM_DEFAULT_SIGNALS").split():
         signal.signal(getattr(signal, "SIG" + name), signal.SIG_DFL)
-    try:
-        prompt = read_prompt(argv[0])
-    except OSError as error:
-        return complain(argv[0], error)
-    if not prompt:
-        print(f"run-leaf.sh: {argv[0]}: the prompt is empty", file=sys.stderr)
+    prompt = prompt_from(argv[0])
+    if prompt is None:
         return 2
     with contextlib.suppress(ValueError):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(2))
-    tmpdir = os.environ.get("TMPDIR") or "/tmp"
-    stream_fd, stream_path = tempfile.mkstemp(dir=tmpdir)
-    git_fd, git_path = tempfile.mkstemp(dir=tmpdir)
-    os.close(git_fd)
-    gitconfig = os.path.join(os.environ["HOME"], ".gitconfig")
-    tree = top_level(os.getcwd())
-    temporaries = [stream_path, git_path]
-    environ = tunables.environment()
-    try:
-        try:
-            write_private_git_config(gitconfig, git_path, tree)
-            environ = with_readable_ca_bundle(environ, tmpdir, temporaries)
-            if environ is None:
-                return 2
-        except OSError as error:
-            return complain(git_path, error)
-        binary = tunables.claude_bin()
-        model = tunables.read("VERI_LEAF_MODEL")
-        shell = shutil.which("bash")
-        coerce_marker = tunables.read("VERI_SHIM_SET_COERCE")
-        own_dir = os.getcwd() if tunables.read("VERI_LEAF_SKIP_PROJECT_CLAUDE_MD") == "1" else None
-        try:
-            seconds = effective_timeout()
-        except leaf_timeout.Malformed as bad:
-            print(f"run-leaf.sh: {bad.path} must hold a whole number of seconds >= 1: '{bad.text}'",
-                  file=sys.stderr)
-            return 2
-        try:
-            command, env = launch_spec(environ, LeafCommand(binary, model, argv[1:], tree, own_dir),
-                                       LeafHost(git_path, shell, seconds, coerce_marker, os.geteuid()))
-        except UnmergeableSettings as bad:
-            print(f"run-leaf.sh: --settings {bad.value!r} is not a JSON object, so it cannot be merged into the"
-                  " leaf's one --settings", file=sys.stderr)
-            return 2
-        except ValueError:
-            print(f"run-leaf.sh: VERI_TIMEOUT is not a whole number: {seconds!r}",
-                  file=sys.stderr)
-            return 2
-        malformed = [item for item in tunables.get("VERI_LEAF_ENV").split() if not VARIABLE_NAME.fullmatch(item)]
-        if malformed:
-            print("run-leaf.sh: VERI_LEAF_ENV items that are not variable names, so they add nothing: "
-                  + " ".join(malformed), file=sys.stderr)
-        for name in sorted(set(tunables.get("VERI_LEAF_ENV").split()) & set(redaction.listed_names())):
-            print(f"run-leaf.sh: VERI_LEAF_ENV passes {name}, which VERI_REDACT_VARS names as a credential, to the"
-                  " leaf", file=sys.stderr)
-        status = launch_and_relay(command, env, prompt, stream_fd)
-        os.write(1, b"\n")
-        try:
-            with open(stream_path, "rb") as f:
-                stream = f.read()
-        except OSError as error:
-            return complain(stream_path, error)
-    finally:
-        os.close(stream_fd)
-        for path in temporaries:
-            with contextlib.suppress(OSError):
-                os.remove(path)
-    text = stream.decode(sys.__stdin__.encoding, sys.__stdin__.errors)
-    os.write(1, extract(text).encode(sys.__stdout__.encoding, sys.__stdout__.errors))
-    if status and not stream:
-        return 2
-    return entry.to_contract(status)
+    return run_prompted(argv[1:], prompt)
 
 if __name__ == "__main__":
     entry.run(main, sys.argv[1:])
