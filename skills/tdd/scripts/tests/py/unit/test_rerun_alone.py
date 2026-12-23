@@ -517,3 +517,15 @@ def test_a_playwright_failure_among_green_vitest_lines_is_the_only_file_rerun_al
 
     assert (targets(still_red), red_code) == (["e2e/settings.spec.ts"], 1)
     assert (targets(passing), green_code) == (["e2e/settings.spec.ts"], 0)
+
+
+def test_a_fail_line_file_and_a_projectless_playwright_failure_are_each_rerun_alone_6117(run_cli, tmp_path, fake_processes):
+    (tmp_path / ".git").mkdir()
+    fake = alone(fake_processes)
+
+    code, _, _ = rerun_in(run_cli, tmp_path, str(tmp_path / "alone-cmd.sh"),
+                          " FAIL  src/a.test.ts > S > c\n"
+                          "  1) e2e/login.test.ts:3:1 › signs in\n"
+                          "  1 failed\n")
+
+    assert (sorted(targets(fake)), code) == (["e2e/login.test.ts", "src/a.test.ts"], 0)
