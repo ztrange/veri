@@ -107,7 +107,8 @@ def main(argv):
         if refusal:
             return refusal
         path = case.split("::", 1)[0]
-        target = case if path.endswith(".py") else path
+        is_python = path.endswith(".py")
+        target = case if is_python else path
         ran = subprocess.run(("sh", "-c", detected.stdout.strip(), "sh", target), cwd=wt, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         code = ran.returncode
@@ -119,13 +120,13 @@ def main(argv):
     results = {re.sub(rb" \((\d+ ms|\d+\.\d+s)\)$", b"", line.strip()) for line in ran.stdout.splitlines()}
     shown = ("✓ " + name).encode() in results
     if code == 0:
-        if path.endswith(".py") or shown:
+        if is_python or shown:
             return 1
         return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
     if 1 <= code <= 125:
         if shown:
             return 1
-        if path.endswith(".py"):
+        if is_python:
             failed = name.encode() in ran.stdout
         else:
             failed = any((mark + name).encode() in results for mark in ("✕ ", "--- FAIL: "))
