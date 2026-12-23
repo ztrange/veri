@@ -116,11 +116,14 @@ def main(argv):
         run_git("worktree", "remove", "--force", wt, cwd=top)
         run_git("worktree", "prune", cwd=top)
         shutil.rmtree(scratch, ignore_errors=True)
+    passed = ("✓ " + name).encode()
+    shown = any(re.sub(rb" \(\d+ ms\)$", b"", line.strip()) == passed for line in ran.stdout.splitlines())
     if code == 0:
-        return 1
+        if path.endswith(".py") or shown:
+            return 1
+        return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
     if 1 <= code <= 125:
-        passed = ("✓ " + name).encode()
-        if any(re.sub(rb" \(\d+ ms\)$", b"", line.strip()) == passed for line in ran.stdout.splitlines()):
+        if shown:
             return 1
         if name.encode() not in ran.stdout:
             return entry.refuse("fails-at-base: the run never named the case %s, no answer" % name)
