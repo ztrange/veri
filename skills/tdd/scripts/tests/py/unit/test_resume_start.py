@@ -310,7 +310,7 @@ def test_4389_every_inner_call_in_the_ordered_list_is_a_script_resume_md_or_skil
     resume_start = importlib.import_module("veri.resume_start")
     here = os.path.join(os.path.dirname(resume_start.__file__), "..", "..")
     prose = ""
-    for doc in ("RESUME.md", "SKILL.md", "PLAN.md", "REFACTOR-LOOP.md", "PREFLIGHT.md", "RED.md"):
+    for doc in ("RESUME.md", "SKILL.md", "PLAN.md", "REFACTOR-LOOP.md", "PREFLIGHT.md", "RED.md", "GREEN.md"):
         with open(os.path.join(here, doc)) as f:
             prose += f.read()
 

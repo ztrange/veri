@@ -1,6 +1,8 @@
 """Cases for what skills/tdd/SKILL.md tells the conductor to do when a step's revise budget runs out, and where its step-cost check runs."""
 import pathlib
 
+from skill_sections import without_green
+
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 REVISE_MD = SKILL.with_name("REVISE.md")
 
@@ -8,7 +10,7 @@ STEP_COST = "step-cost.sh"
 
 
 def _both():
-    return SKILL.with_name("RED.md").read_text() + "\n" + SKILL.read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text() + "\n" + REVISE_MD.read_text()
+    return SKILL.with_name("RED.md").read_text() + "\n" + without_green(SKILL.read_text()) + "\n" + SKILL.with_name("GREEN.md").read_text() + "\n" + SKILL.with_name("REFACTOR-LOOP.md").read_text() + "\n" + REVISE_MD.read_text()
 
 
 def after_wait(leaf):
