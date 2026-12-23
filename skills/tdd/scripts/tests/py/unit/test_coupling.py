@@ -200,3 +200,18 @@ def test_two_typescript_files_importing_values_from_each_other_by_alias_path_are
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: src/alpha/lambda.ts src/beta/store.ts\n", "")
+
+
+@pytest.mark.parametrize("statement", [
+    "import lambda, { Ref } from '../beta/lambda';\n",
+    "import { Ref } from '../beta/lambda.ts';\n",
+], ids=["a default import named like the stem", "with its extension"])
+def test_a_relative_import_of_a_same_named_file_elsewhere_makes_no_pair_exit_3_6114(
+        statement, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/alpha/lambda.ts": "import { makeSync } from './sync';\n",
+            "src/alpha/sync.ts": statement,
+            "src/beta/lambda.ts": "export const Ref = 1;\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
