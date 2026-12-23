@@ -410,3 +410,21 @@ def test_6104_a_ledger_already_holding_a_removal_step_stops_it_for_no_other_one(
                                   ledger=LEDGER + removal)
 
     assert code == 0, out + err
+
+
+def test_6105_every_qualifying_redundant_finding_is_named_in_recorded_order_in_the_removal_step_stop(checks):
+    source = ('import pytest\n\n\n@pytest.mark.parametrize("n", [1, 2, 3])\ndef test_x(n):\n    assert n\n\n\n'
+              "def test_two():\n    assert True\n\n\ndef test_kept():\n    assert True\n")
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
+        "redundant | tests/test_a.py::%s | tests/test_a.py::%s | same break\n" % pair for pair in (
+            ("test_added", "test_kept"), ("test_x[2]", "test_x[3]"), ("test_added", "test_kept"),
+            ("test_two", "test_kept"), ("test_x[1]", "test_x[3]"))))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == (
+        "stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+        "tests/test_a.py::test_x[2] | tests/test_a.py::test_two | tests/test_a.py::test_x[1]")
