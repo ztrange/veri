@@ -17,6 +17,8 @@ MARKERS = (
 )
 
 ALLOWED = {
+    "unit/test_skill_green_split.py::test_1546_skill_md_never_runs_replaces_case_survivors_sh_at_any_place_it_names_it_as_a_run_before_the_last_place_it_runs_unreplaced_cases_sh":
+        "document-wide; orders every survivors run after the last unreplaced-cases.sh run",
     "unit/test_skill_leaf_launch.py::test_blind_re_admits_the_pin_launch_with_one_to_five_test_ids_after_the_spec_file":
         "plants ids into the one pin launch line it finds, to run the leaf-launch guard on it; not Red's prose",
     "unit/test_skill_leaf_launch.py::test_blind_re_refuses_the_pin_launch_with_six_ids_free_text_or_a_rationale_file_after_the_spec_file":
