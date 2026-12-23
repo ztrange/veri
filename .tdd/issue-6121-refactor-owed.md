@@ -52,3 +52,4 @@
 - Duplicated Code: Extract Function — `read_observation` repeats the `except NoAnswer` block (`permanent` returns `unreadable(...)`, `slice` returns 3) around both the `pr_head` and `sha_state` reads; left because an earlier step wrote it, not this cycle
 - test-only | Duplicated Code: Extract Function — this step's new test in `test_wait_ci.py` repeats the `.tdd` and environment setup and the `PULL`/`PAGE_2`/`STATUS`/`date +%s` response bodies of the earlier `cancelled` cases; share a helper, keeping expected values literal
 - test-only | Large Module: Extract Class — `test_wait_ci.py` is over 4000 lines; move the cancelled re-run cases into their own test file
+taken | Long Function: Extract Function — `sha_state` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; move the classification of check runs and statuses into its own function, apart from the two GitHub reads
