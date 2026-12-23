@@ -1,5 +1,7 @@
 """In-process cases for veri/plan_publish.py, the module plan-publish.sh is a shim over (PRD 027.3, #4025)."""
+import contextlib
 import importlib
+import io
 import json
 import os
 
@@ -486,3 +488,26 @@ def test_4879_an_outage_not_naming_pull_requests_still_reads_the_pr_list_and_ope
         "api", "repos/{owner}/{repo}/pulls?head={owner}:tdd/12-a-thing", "-q", ".[0].html_url // empty")
     settled = (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines()
     assert (code, [line for line in settled if line.startswith("pr_url=")]) == (0, ["pr_url=" + PR_URL])
+
+
+class _ScopeChecked(Fake):
+    """Fake that answers scope-check.sh with the real veri/scope_check.py, run on its arguments under its cwd."""
+
+    def __call__(self, name, *args, cwd=None, env=None, **kw):
+        if os.path.basename(name) != "scope-check.sh":
+            return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+        self.calls.append(("scope-check.sh", args, cwd, env, kw))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = importlib.import_module("veri.scope_check").main([os.path.join(cwd, a) for a in args])
+        return code, out.getvalue(), err.getvalue()
+
+
+def test_6125_a_plan_whose_full_suite_and_human_owed_lines_carry_their_criterion_tag_is_committed_and_pushed(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] the whole suite is green ⟦full-suite⟧ ⟦criterion 1⟧\n"
+        "- [ ] a person checks it ⟦human-owed⟧ ⟦criterion 2⟧\n")
+
+    code, out, err, fake = publish(fake=_ScopeChecked())
+
+    assert (code, ("git", ("commit", "-m")) in _seq(fake), "push-branch.sh" in fake.names()) == (0, True, True)
