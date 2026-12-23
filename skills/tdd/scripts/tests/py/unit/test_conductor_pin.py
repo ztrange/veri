@@ -113,30 +113,31 @@ def test_held_ref_lock_names_gits_two_wordings_of_a_held_ref_lock(pin):
     assert pin.HELD_REF_LOCK == ("cannot lock ref", "reference already exists")
 
 
-def sleeps(pin, monkeypatch, returncode=0):
+def sleeps(monkeypatch, fake_processes, returncode=0):
     slept = []
 
-    def run(argv, **kwargs):
-        slept.append(argv)
-        return subprocess.CompletedProcess(argv, returncode)
+    def sleep(line, **kwargs):
+        slept.append(fake.argvs[-1])
+        return returncode, "", ""
 
-    monkeypatch.setattr(pin.subprocess, "run", run)
+    fake = fake_processes.answers({"sleep ": sleep})
     monkeypatch.setenv("VERI_FETCH_RETRIES", "3")
     monkeypatch.setenv("VERI_FETCH_RETRY_SLEEP", "7")
     return slept
 
 
 @pytest.mark.parametrize("wording", ["cannot lock ref", "reference already exists"])
-def test_fetch_origin_retries_a_fetch_a_held_ref_lock_refused(pin, monkeypatch, capsys, wording):
-    slept = sleeps(pin, monkeypatch)
+def test_fetch_origin_retries_a_fetch_a_held_ref_lock_refused(
+        pin, monkeypatch, fake_processes, capsys, wording):
+    slept = sleeps(monkeypatch, fake_processes)
     calls = git_table(pin, monkeypatch, {FETCH: [(1, "", "error: %s\n" % wording), OK]})
 
     assert (pin.fetch_origin("/b"), calls, slept) == (None, [FETCH, FETCH], [["sleep", "7"]])
     assert capsys.readouterr().err == "error: %s\n" % wording
 
 
-def test_fetch_origin_exits_2_naming_the_lock_once_the_retries_are_spent(pin, monkeypatch, capsys):
-    slept = sleeps(pin, monkeypatch)
+def test_fetch_origin_exits_2_naming_the_lock_once_the_retries_are_spent(pin, monkeypatch, fake_processes, capsys):
+    slept = sleeps(monkeypatch, fake_processes)
     calls = git_table(pin, monkeypatch, {FETCH: [(1, "", "cannot lock ref\n")]})
 
     assert (pin.fetch_origin("/b"), len(calls), len(slept)) == (2, 3, 2)
@@ -145,8 +146,8 @@ def test_fetch_origin_exits_2_naming_the_lock_once_the_retries_are_spent(pin, mo
         " in '/b' — refusing to run a skill that may be stale\n")
 
 
-def test_fetch_origin_exits_1_when_the_wait_between_retries_fails(pin, monkeypatch):
-    sleeps(pin, monkeypatch, returncode=1)
+def test_fetch_origin_exits_1_when_the_wait_between_retries_fails(pin, monkeypatch, fake_processes):
+    sleeps(monkeypatch, fake_processes, returncode=1)
     calls = git_table(pin, monkeypatch, {FETCH: [(1, "", "cannot lock ref\n")]})
 
     assert (pin.fetch_origin("/b"), calls) == (1, [FETCH])
@@ -211,26 +212,18 @@ def test_pin_stage_of_a_re_pin_logs_skill_repin_with_the_commit_in_the_runs_work
     assert [(e["event"], e["commit"]) for e in events] == [("skill-repin", "c" * 40)]
 
 
-class Archiving:
-    """A started process that answers <code> to wait()."""
-
-    def __init__(self, code):
-        self.code = code
-
-    def wait(self):
-        return self.code
-
-
 @pytest.mark.parametrize("tar_code, archive_code, answer", [(0, 0, 0), (0, 128, 128), (2, 128, 2)])
 def test_extract_pipes_git_archive_of_the_commit_into_tar_and_answers_tars_failure_before_gits(
-        pin, monkeypatch, tar_code, archive_code, answer):
+        pin, fake_processes, tar_code, archive_code, answer):
     started = []
 
-    def popen(argv, **kwargs):
-        started.append(argv)
-        return Archiving(tar_code if argv[0] == "tar" else archive_code)
+    def answering(code):
+        def answered(line, **kwargs):
+            started.append(fake.argvs[-1])
+            return code, "", ""
+        return answered
 
-    monkeypatch.setattr(pin.subprocess, "Popen", popen)
+    fake = fake_processes.answers({"git ": answering(archive_code), "tar ": answering(tar_code)})
 
     assert pin.extract("/b", "abc", "/snap") == answer
     assert started == [["git", "-C", "/b", "archive", "abc", "."], ["tar", "-x", "-C", "/snap"]]
