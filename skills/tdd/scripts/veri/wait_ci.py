@@ -494,6 +494,8 @@ def wait(pr, want, slice_arg, total):
                 warn(refusal)
                 return 2
             if rerun_cancelled(head, observation.cancelled, budget):
+                ci_marks.remove(RUN, "deadline", want or head)
+                loop = replace(loop, deadline="")
                 continue
         decision, now = decide_and_apply(repo, observation, loop, options)
         loop, restart = reready_stalled(observation, decision, now, options)
