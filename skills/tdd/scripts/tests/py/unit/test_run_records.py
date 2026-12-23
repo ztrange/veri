@@ -198,7 +198,7 @@ def test_another_users_path_and_paths_that_only_contain_tmp_are_left_alone(tmp_p
     carried = json.loads(run_records.records(str(run), "7")["events.jsonl"])
 
     assert carried["paths"][1:3] == ["/tmpfoo/y", "/usr/tmp/z"] and carried["paths"][0].endswith("mariox2/x") \
-        and not carried["paths"][0].startswith("~")
+        and not carried["paths"][0].startswith("~") and carried["paths"][3].endswith("/Users/<user>_old")
 
 
 def test_keys_that_redact_to_the_same_text_are_all_kept_suffixed_so_no_value_is_lost(tmp_path, monkeypatch, run_records):
