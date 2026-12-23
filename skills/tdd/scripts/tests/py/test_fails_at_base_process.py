@@ -191,7 +191,7 @@ def test_5845_a_one_file_run_exiting_1_that_never_names_the_case_exits_2_naming_
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_5845_a_one_file_run_exiting_1_that_names_the_case_still_exits_0(tmp_path):
-    claude = "veri: one test file: echo \"FAILED $1\"; exit 1\n"
+    claude = "veri: one test file: echo \"--- FAIL: TestAdds (0.00s)\"; exit 1\n"
     repo = new_repo(tmp_path / "repo")
     base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": claude})
     commit_all(repo, "run", **{"pkg/calc_test.go": "package pkg\n"})
