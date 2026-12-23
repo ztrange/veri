@@ -57,6 +57,12 @@ def not_the_ci_head(head):
     return "the worktree has uncommitted changes" if dirty else None
 
 
+def rerun_budget():
+    """VERI_CI_FLAKE_RERUNS and None, or None and the refusal of its value."""
+    budget, bad = tunables.resolve("VERI_CI_FLAKE_RERUNS")
+    return budget, "VERI_CI_FLAKE_RERUNS must be %s, got '%s'" % (bad[1], bad[0]) if bad else None
+
+
 def no_rerun_left(n, head, budget):
     """True when issue <n> made <budget> or more re-runs since its last conductor-start, or ever re-ran <head>."""
     spent, head_rerun = 0, False
@@ -87,9 +93,9 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     n, head, run_id, alone_cmd, log_file = argv
-    budget, bad = tunables.resolve("VERI_CI_FLAKE_RERUNS")
-    if bad:
-        sys.stderr.write("ci-flake: VERI_CI_FLAKE_RERUNS must be %s, got '%s'\n" % (bad[1], bad[0]))
+    budget, refusal = rerun_budget()
+    if refusal:
+        sys.stderr.write("ci-flake: %s\n" % refusal)
         return 2
     if no_rerun_left(n, head, budget):
         return 3

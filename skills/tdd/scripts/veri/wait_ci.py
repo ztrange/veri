@@ -452,9 +452,9 @@ def wait(pr, want, slice_arg, total):
             continue
         unread = 0
         if observation.state == "cancelled":
-            budget, bad = tunables.resolve("VERI_CI_FLAKE_RERUNS")
-            if bad:
-                warn("VERI_CI_FLAKE_RERUNS must be %s, got '%s'" % (bad[1], bad[0]))
+            budget, refusal = ci_flake.rerun_budget()
+            if refusal:
+                warn(refusal)
                 return 2
             if rerun_cancelled(head, observation.cancelled, budget):
                 continue
