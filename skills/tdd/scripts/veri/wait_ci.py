@@ -460,28 +460,11 @@ def decide_and_apply(repo, observation, loop, options):
     return decision, now
 
 
-def wait(pr, want, slice_arg, total):
-    try:
-        stated = declared()
-    except ValueError as refusal:
-        warn(str(refusal))
-        return 2
-    explicit = bool(stated)
-    on_pr = stated or "1"
-    backoff = tunables.get("VERI_CI_RETRY_BACKOFF", unless_empty=True)
-    if backoff not in ("0", "1"):
-        warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
-        return 2
-    knobs = whole_number_tunables("VERI_CI_NO_RUN_WAIT", "VERI_CI_HEAD_WAIT", "VERI_CI_CEILING")
-    if knobs is None:
-        return 2
-    no_run_wait, head_wait, ceiling = knobs
-    repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
-    scope = {}
-    slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
-    span = capped(slice_arg or str(slice_cap), slice_cap, scope)
+def wait_total(repo, total, ceiling, span):
+    """The wait's total seconds: <total> capped at <ceiling>, else ci_bound's, <span> when that crashes; None,
+    with a warning, when the pull_request workflow cannot be looked up."""
     if total:
-        total = capped(total, ceiling, scope)
+        total = capped(total, ceiling, {})
     else:
         try:
             total = ci_bound(repo, ceiling)
@@ -489,20 +472,65 @@ def wait(pr, want, slice_arg, total):
                 total = str(min(ceiling, int(total)))
         except WorkflowNotFound as lookup:
             warn("%s: %s" % (WORKFLOW_LOOKUP_REFUSAL, lookup))
-            return 2
+            return None
         except Exception:
             print_crash()
             total = span
+    return total
+
+
+def wait_setup(pr, want, slice_arg, total):
+    """(repo, options, reset window, backoff) of a wait; None, with a warning, when a tunable or lookup is
+    refused."""
+    try:
+        stated = declared()
+    except ValueError as refusal:
+        warn(str(refusal))
+        return None
+    explicit = bool(stated)
+    on_pr = stated or "1"
+    backoff = tunables.get("VERI_CI_RETRY_BACKOFF", unless_empty=True)
+    if backoff not in ("0", "1"):
+        warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
+        return None
+    knobs = whole_number_tunables("VERI_CI_NO_RUN_WAIT", "VERI_CI_HEAD_WAIT", "VERI_CI_CEILING")
+    if knobs is None:
+        return None
+    no_run_wait, head_wait, ceiling = knobs
+    repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
+    scope = {}
+    slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
+    span = capped(slice_arg or str(slice_cap), slice_cap, scope)
+    total = wait_total(repo, total, ceiling, span)
+    if total is None:
+        return None
     poll = tunables.read("VERI_POLL", unless_empty="10")
     options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
                       queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True), poll=poll,
                       span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)
     window = ResetWindow(total, {}, epoch() + options.span)
+    return repo, options, window, backoff
+
+
+def conclude(outcome):
+    """Acts on a decision's <outcome>: returns the exit code ending the wait, or None after a sleep."""
+    if isinstance(outcome, Crash):
+        raise outcome.error
+    if isinstance(outcome, Sleep):
+        subprocess.run(["sleep", outcome.seconds])
+        return None
+    sys.stdout.write(outcome.out)
+    sys.stderr.write(outcome.err)
+    return outcome.code
+
+
+def poll_checks(repo, options, window, backoff):
+    """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
     loop = Loop()
     unread = 0
     while True:
         observation = read_observation(
-            repo, pr, want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
+            repo, options.pr, options.want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
         if isinstance(observation, int):
             return observation
         if observation.state is None:
@@ -512,7 +540,7 @@ def wait(pr, want, slice_arg, total):
                 return code
             continue
         unread = 0
-        rerun = rerun_if_cancelled(observation, want)
+        rerun = rerun_if_cancelled(observation, options.want)
         if rerun is None:
             return 2
         if rerun:
@@ -522,15 +550,14 @@ def wait(pr, want, slice_arg, total):
         loop, restart = reready_stalled(observation, decision, now, options)
         if restart:
             continue
-        outcome = decision.outcome
-        if isinstance(outcome, Crash):
-            raise outcome.error
-        if isinstance(outcome, Sleep):
-            subprocess.run(["sleep", outcome.seconds])
-            continue
-        sys.stdout.write(outcome.out)
-        sys.stderr.write(outcome.err)
-        return outcome.code
+        code = conclude(decision.outcome)
+        if code is not None:
+            return code
+
+
+def wait(pr, want, slice_arg, total):
+    setup = wait_setup(pr, want, slice_arg, total)
+    return 2 if setup is None else poll_checks(*setup)
 
 
 if __name__ == "__main__":
