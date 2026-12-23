@@ -760,10 +760,10 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `declared(root=".")`: `VERI_CI_ON_PR` as `"0"` or `"1"`; when it is unset or empty, the `veri: ci on pr:` line of `root`'s `CLAUDE.md` as `"0"` or `"1"`, else `""`; ValueError naming the variable or the line on any other value. `queued_merge` passes its worktree; the other callers read the directory they run in.
 - `trigger_lines(text)`: generator of the lines of a workflow's `on:` block (an `on:`, `"on":` or `'on':` key), blank lines and full-line `#` comments skipped, so neither ends the block; every yielded line, the `on:` line included, is cut at its first `#`.
 - `pull_request_trigger(text)`: True when a workflow's text holds a `pull_request` trigger, False when it was read in full and holds none (a JSON mapping, or a block YAML whose `on:` block was found), None when it was not read (no `on` key found: a flow-mapping root, empty contents); `wait_ci` and `runs_on_pull_requests` fail closed on None.
-- `triggers_on_pull_request()`: True when a workflow under the current directory's `.github/workflows` has a `pull_request` trigger or was not read; False when none does or the directory is absent; `wait_ci.ci_bound` reads it.
-- `workflow_files(root)`: the `.yml`/`.yaml` files of `root`'s `.github/workflows`, `[]` when absent; `wait_ci.pull_request_workflow_name` and `preflight_baseline.push_workflow_name` list them.
+- `triggers_on_pull_request()`: True when a workflow under the current directory's `.github/workflows` has a `pull_request` trigger or was not read; False when none does or the directory is absent; `ci_bound.ci_bound` reads it.
+- `workflow_files(root)`: the `.yml`/`.yaml` files of `root`'s `.github/workflows`, `[]` when absent; `ci_bound.pull_request_workflow_name` and `preflight_baseline.push_workflow_name` list them.
 - `workflow_reference(text, file)`: what `gh run list --workflow` is given for a workflow: its `name:` without surrounding quotes, else `file`, which is how GitHub names a nameless workflow.
-- `WORKFLOWS`: the directory (`.github/workflows`) the local reader lists; `wait_ci.ci_bound` reads it for the name of the `pull_request` workflow.
+- `WORKFLOWS`: the directory (`.github/workflows`) the local reader lists; `ci_bound.ci_bound` reads it for the name of the `pull_request` workflow.
 - `WORKFLOW_SUFFIXES`: the file-name endings (`.yml`, `.yaml`) of the entries of `.github/workflows/` GitHub reads as workflows; the local and the remote readers skip other names.
 - `WORKFLOW_LOOKUP_REFUSAL`: the text (`cannot find the pull_request workflow`) `wait_ci` opens its workflow-lookup refusal with; `queued_merge` keeps the merge lock on a `wait-ci.sh` exit 2 whose stderr holds it.
 
@@ -1008,6 +1008,11 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `load(run, key, head)`: the `Marks` a poll of `head` reads. `seconds(run, kind, key)`: a mark's number, None when absent or not one; `exists(run, kind, key)`.
 - `record(run, kind, key, value)`, `remove(run, kind, key)`: write or drop one mark. `fresh_window(run, key)`: drop the deadline, queued, none and head marks of `key`, so the next wait records a fresh deadline.
 - Kinds: deadline, queued, none, head, reready (the re-readies of the head so far, at most `wait_ci.REREADY_BOUND`), skipped (the first all-skipped sighting of the head) and refused (gh refused the re-run of its cancelled checks).
+
+## ci_bound
+- `ci_bound(repo, ceiling=CEILING, n=5)`: the total a wait takes when none is given, as a string: twice the mean of the `pull_request` workflow's latest `n` runs, else the slice cap (`ceiling` when it is not `CEILING`), said on stderr.
+- `pull_request_workflow_name()`: the one workflow triggered on `pull_request`; `WorkflowNotFound` when none or more than one is.
+- `SLICE_CAP`, `CEILING`, `WorkflowNotFound`, `warn(message)`: shared with `wait_ci`.
 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.
