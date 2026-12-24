@@ -30,6 +30,9 @@ OWED_SCRIPT = "refactor-owed.sh"
 PARAMS_OPEN = "["
 PARAMS_CLOSE = "]"
 DEVELOP = "develop"
+DEVELOP_DIFF = "develop-diff"
+DEVELOP_DIFF_KILLED = DEVELOP_DIFF + "-killed"
+VERDICT_DIFF = "verdict-diff"
 SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
@@ -69,15 +72,15 @@ def run(n):
         sys.stderr.write("diff-step.sh: no open %s step in %s\n" % (KIND, LEDGER % n))
         return 2
     at, values = resume(n, wt, settled, step)
-    if at == "develop-diff":
-        code = fused.wait(wt, n, NAME, "develop-diff")
+    if at == DEVELOP_DIFF:
+        code = fused.wait(wt, n, NAME, DEVELOP_DIFF)
         if code != 0:
-            fused.save_wait(wt, n, NAME, "develop-diff-killed", values)
-            raise fused.Stop(DEVELOP, "wait-leaf.sh develop-diff exit %d" % code, code)
+            fused.save_wait(wt, n, NAME, DEVELOP_DIFF_KILLED, values)
+            raise fused.Stop(DEVELOP, "wait-leaf.sh %s exit %d" % (DEVELOP_DIFF, code), code)
         fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
         at = verify(StepRun(n, wt, step, values), settled)
-    undone = at == "undone" or at == "verdict-diff" and await_verdict(StepRun(n, wt, step, values))
+    undone = at == "undone" or at == VERDICT_DIFF and await_verdict(StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = possible_bug(wt, values["leaf"])
         if found:
@@ -95,12 +98,12 @@ def await_verdict(step_run):
     returns True and goes on; any other non-zero exit is a stop."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, OWED_REFACTOR)
-    code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if undoable else step)
+    code = fused.wait(wt, n, NAME, VERDICT_DIFF, rejected_step=None if undoable else step)
     rejected = undoable and code == 1
     if rejected:
         drop_leaf_commits(wt, values)
     elif code != 0:
-        raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
+        raise fused.Stop("verify", "wait-leaf.sh %s exit %d" % (VERDICT_DIFF, code), code)
     return rejected
 
 
@@ -108,9 +111,9 @@ def resume(n, wt, settled, step):
     """(at, values) the call goes on from: the wait record's, else a killed develop-diff's; a killed one with a commit
     since its step base goes to verdict-diff, without one to a new develop-diff."""
     resumed = fused.load_wait(wt, n, NAME)
-    at, values = resumed if resumed is not None else ("develop-diff-killed", {"step_base": step_base(n, wt),
-                                                                             "leaf": "develop-diff"})
-    if at != "develop-diff-killed":
+    at, values = resumed if resumed is not None else (DEVELOP_DIFF_KILLED, {"step_base": step_base(n, wt),
+                                                                           "leaf": DEVELOP_DIFF})
+    if at != DEVELOP_DIFF_KILLED:
         return at, values
     if committed_since(n, wt, values["step_base"]):
         return verify(StepRun(n, wt, step, values), settled), values
@@ -214,7 +217,7 @@ def reject(step_run, where, reason):
     with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:
         f.write(reason)
     with open(fused.wait_record(wt, n, NAME + "-rejected"), "w") as f:
-        json.dump({"conductor": fused.conductor(wt), "at": "verdict-diff", "values": values, "step": step}, f)
+        json.dump({"conductor": fused.conductor(wt), "at": VERDICT_DIFF, "values": values, "step": step}, f)
     raise fused.Stop(where, reason.strip(), 1)
 
 
@@ -228,13 +231,13 @@ def develop(step_run, settled):
     n, wt, step, base = step_run.n, step_run.wt, step_run.step, step_run.values["step_base"]
     fast = settled["fast_cmd"]
     fused.checked(DEVELOP, fused.script("build-develop-prompt.sh"), "diff", SPEC % n, step, fast, fast, cwd=wt,
-                  out=".tdd/develop-diff.prompt")
-    fused.launch(DEVELOP, wt, "develop-diff", "run-leaf.sh", ".tdd/develop-diff.prompt", "--permission-mode",
-                 "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/develop-diff.out",
-                 err=".tdd/develop-diff.err")
-    values = {"step_base": base, "leaf": "develop-diff"}
-    fused.save_wait(wt, n, NAME, "develop-diff", values)
-    return "develop-diff", values
+                  out=".tdd/%s.prompt" % DEVELOP_DIFF)
+    fused.launch(DEVELOP, wt, DEVELOP_DIFF, "run-leaf.sh", ".tdd/%s.prompt" % DEVELOP_DIFF, "--permission-mode",
+                 "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/%s.out" % DEVELOP_DIFF,
+                 err=".tdd/%s.err" % DEVELOP_DIFF)
+    values = {"step_base": base, "leaf": DEVELOP_DIFF}
+    fused.save_wait(wt, n, NAME, DEVELOP_DIFF, values)
+    return DEVELOP_DIFF, values
 
 
 def verify(step_run, settled):
@@ -267,12 +270,12 @@ def verify(step_run, settled):
         return None
     if fused_step.verify_switched_off(wt, n, "diff"):
         fused.mark("verify", wt, n, step, "verify-diff-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-diff.exit"), "w") as f:
+        with open(os.path.join(wt, ".tdd", VERDICT_DIFF + ".exit"), "w") as f:
             f.write("skipped\n")
         return None
     launch_verdict("verify", n, wt, settled, step, values, judged)
-    fused.save_wait(wt, n, NAME, "verdict-diff", values)
-    return "verdict-diff"
+    fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
+    return VERDICT_DIFF
 
 
 def judged_removal(step_run):
@@ -587,7 +590,7 @@ def launch_verdict(where, n, wt, settled, step, values, judged=None):
     re-verify share, against the step base taken before the develop-diff leaf ran (REVISE.md *The diff phase*).
     <judged>, when given, is the verifier's --step text in place of <step>."""
     fast = settled["fast_cmd"]
-    fused.launch(where, wt, "verdict-diff", "run-verdict.sh", "--step", judged or step, "--fast-cmd", fast,
+    fused.launch(where, wt, VERDICT_DIFF, "run-verdict.sh", "--step", judged or step, "--fast-cmd", fast,
                  "--branch-base", fused_step.branch_base(where, wt, n), "diff", SPEC % n, values["step_base"],
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/verify-diff.reason",
                  err=".tdd/verify-diff.err")
