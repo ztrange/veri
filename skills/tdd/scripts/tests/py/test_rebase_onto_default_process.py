@@ -1923,3 +1923,75 @@ def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_t
     assert {checkout / "file.txt", ledger} <= set(rewritten)
     assert [str(path.relative_to(checkout)) for path in rewritten
             if handed.get(os.path.realpath(path)) != written(path)] == []
+
+
+@pytest.mark.process("git: a real run worktree rebased, then the renumbering commit refused by a hook, the owner handed over read at each chown")
+def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_to_uid_and_gid_1000_when_the_rebase_raises_6140(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def commit(repo, files, message):
+        for name, body in files.items():
+            (repo / name).parent.mkdir(exist_ok=True)
+            (repo / name).write_text(body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", message)
+
+    def requirements(a_rows, b_rows):
+        return _4922_table("a.md", a_rows) + _4922_table("b.md", b_rows)
+
+    a_rows, b_rows = [("PL1", "a one"), ("PL2", "a two")], [("PL3", "b one"), ("PL4", "b two")]
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    commit(seed, {"file.txt": "base\n", "REQUIREMENTS.md": requirements(a_rows, b_rows),
+                  ".tdd/issue-1.md": "- [ ] step one\n"}, "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    checkout = clone / ".tdd" / "wt" / "1"
+    git(clone, "worktree", "add", "-q", "-b", "tdd/1-a-run", str(checkout))
+    commit(checkout, {"REQUIREMENTS.md": requirements(a_rows, b_rows + [("PL5", "the branch's row")])},
+           "docs: the run's row (#1)")
+    commit(seed, {"file.txt": "another run's edit\n",
+                  "REQUIREMENTS.md": requirements(a_rows + [("PL5", "main's row")], b_rows)},
+           "feat: another run merged (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    hook = clone / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    ledger = checkout / ".tdd" / "issue-1.md"
+    ledger.write_text(ledger.read_text() + "- [ ] step two\n")
+
+    def tracked():
+        return [checkout / name for name in git(checkout, "ls-files").splitlines()]
+
+    def written(path):
+        found = os.lstat(path)
+        return found.st_ino, found.st_mtime_ns, pathlib.Path(path).read_bytes()
+
+    long_ago = 10**18
+    for path in tracked():
+        os.utime(path, ns=(long_ago, long_ago))
+    handed = {}
+
+    def chown(path, uid, gid, **kwargs):
+        if (uid, gid) == (1000, 1000) and os.path.isfile(path):
+            handed[os.path.realpath(path)] = written(path)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    code, _, err = run_cli(rebase_onto_default, [], cwd=checkout)
+
+    assert (code, "rebase-onto-default.sh: CalledProcessError: " in err) == (2, True), err
+    rewritten = [path for path in tracked() if path.lstat().st_mtime_ns != long_ago]
+    assert {checkout / "file.txt", checkout / "REQUIREMENTS.md", ledger} <= set(rewritten)
+    assert [str(path.relative_to(checkout)) for path in rewritten
+            if handed.get(os.path.realpath(path)) != written(path)] == []
