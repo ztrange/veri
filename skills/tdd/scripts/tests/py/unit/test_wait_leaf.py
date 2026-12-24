@@ -358,18 +358,6 @@ def test_cli_exits_3_at_budget_0_with_nothing_on_stderr_while_a_supervisor_spell
     assert run_cli(wait_leaf, ["live-py", "0"], env={"VERI_POLL": "0"}, cwd=tmp_path) == (3, "", "")
 
 
-def test_cli_exits_2_promptly_naming_a_verifier_leaf_whose_supervisor_died(
-        tmp_path, run_cli, wait_leaf, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-red.pid").write_text("4242\n")
-    readings = stepping_clock(fake_processes, ps=(1, "", ""))
-
-    code, out, err = run_cli(wait_leaf, ["verdict-red", "20"], env={"VERI_POLL": "0"}, cwd=tmp_path)
-
-    assert (code, out, "'verdict-red'" in err, "4242" in err) == (2, "", True, True)
-    assert readings[-1] - readings[0] <= 10
-
-
 def test_cli_with_its_default_budget_answers_0_1_or_2_as_soon_as_recorded_and_2_once_the_supervisor_dies_never_3_1708(
         tmp_path, run_cli, wait_leaf, fake_processes):
     (tmp_path / ".tdd").mkdir()
