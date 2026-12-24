@@ -352,3 +352,11 @@ def test_issue_6240_of_two_added_root_go_files_only_the_one_nothing_imports_and_
             "spare.go": "package m\n\nfunc Extra() {}\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["outline.go", "spare.go"]) == (1, "spare.go\n", "")
+
+
+def test_issue_6240_an_added_root_go_file_a_base_root_file_of_its_package_calls_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
+            "main.go": "package main\n\nfunc main() { Extra() }\n",
+            "helper.go": "package main\n\nfunc Extra() {}\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["helper.go"]) == (0, "", "")
