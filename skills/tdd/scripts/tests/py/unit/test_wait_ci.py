@@ -3,7 +3,6 @@ import importlib
 import json
 import os
 import re
-import subprocess
 import sys
 
 import pytest
@@ -29,30 +28,40 @@ def ci_checks():
     return importlib.import_module("veri.ci_checks")
 
 
-def unsized(argv):
-    """<argv> with a check-runs read's `per_page=100` struck from its query."""
-    return [re.sub(r"(/check-runs\?)per_page=100&|(/check-runs\?.*)&per_page=100$", r"\1\2", a)
-            if isinstance(a, str) else a for a in argv]
+def unsized(line):
+    """<line> with a check-runs read's `per_page=100` struck from its query."""
+    return re.sub(r"(/check-runs\?)per_page=100&|(/check-runs\?\S*)&per_page=100(?!\S)", r"\1\2", line)
 
 
 @pytest.fixture
-def fake_processes(fake_processes, monkeypatch):
+def fake_processes(fake_processes):
     """conftest's fake, answering and recording a check-runs read as `unsized`."""
-    def unsizing(entry):
-        return lambda argv, *rest, **kwargs: entry(unsized(argv), *rest, **kwargs)
+    recorded = []
 
-    def hide_page_size():
-        for name in ("run", "Popen", "call", "check_call", "check_output"):
-            monkeypatch.setattr(subprocess, name, unsizing(getattr(subprocess, name)))
+    def unsizing(what):
+        if isinstance(what, list):
+            return [unsizing(each) for each in what]
 
-    def install(*args, **kwargs):
-        calls = fake_processes(*args, **kwargs)
-        hide_page_size()
-        return calls
+        def answering(line, **kwargs):
+            line = recorded[-1][-1] = unsized(line)
+            if isinstance(what, BaseException) or isinstance(what, type) and issubclass(what, BaseException):
+                raise what
+            return what(line, **kwargs) if callable(what) else what
+        return answering
 
-    def answers(*args, **kwargs):
-        fake = fake_processes.answers(*args, **kwargs)
-        hide_page_size()
+    def install(answer):
+        recorded.append(fake_processes(unsizing(answer)))
+        return recorded[-1]
+
+    def answers(table, default=None, exact=False):
+        keys = {}
+        for prefix, what in table.items():
+            sized = (prefix, prefix.replace("/check-runs?", "/check-runs?per_page=100&"))
+            if "/check-runs?" in prefix:
+                sized += (prefix + "&per_page=100",)
+            keys.update({key: unsizing(what) for key in sized})
+        fake = fake_processes.answers(keys, default=None if default is None else unsizing(default), exact=exact)
+        recorded.append(fake.calls)
         return fake
 
     install.answers = answers
