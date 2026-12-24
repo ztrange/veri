@@ -1,3 +1,9 @@
 ### `detect-test-command.sh --tier "branch checks"` prints the command of the target CLAUDE.md's `veri: branch checks: <command>` line and exits 0; this step adds only that line's marker form, a repo without the line being the next step's; a fast-tier case, no process ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_detect_test_command.py`, the new branch-checks case repeats the signature, `repo = tmp_path / "repo"`, `repo.mkdir()` setup of earlier cases (e.g. the `one test file` and `lint` cases); a helper that makes the repo with a given `CLAUDE.md` would hold it once
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_detect_test_command.py` is over 400 lines; the CLI tier cases could move to their own test file
+### `detect-test-command.sh --tier "branch checks"` in a repo without that line prints nothing and exits 3, never inferring the command (a `Makefile` test target, other `veri:` lines) or reading it from an issue body's `Test command:`; a fast-tier case, no process ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name `"quiet test files"` in `detect_test_command.py`, where it is written in `COLON_MARKED`, `NEVER_FROM_ISSUE` and `decide()`
+- Magic Literal: Replace Magic Literal — name `"package.json"` in `detect_test_command.py`, where it is written in `infer()`, `decide()` and `READ_AT`
+- Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide()`, `resolved()` and `at_commit()` in `detect_test_command.py`
+- test-only | Duplicated Code: Extract Function — the "no issue" / "with an issue" exit-3 assertion and body setup is repeated between the lint #4122 case and the branch-checks #6126 case in `test_detect_test_command.py`
+- test-only | Large Module: Extract Class — `test_detect_test_command.py` is 635 lines; split its tier cases into their own suite
