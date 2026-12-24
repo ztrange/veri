@@ -209,12 +209,12 @@ def test_drain_replays_an_unanswered_owed_move_by_pushing_the_branch_to_the_run_
 
     code, out, err = run_cli(module, ["drain"])
 
-    pushes = [call for call in seen["git"].calls if call.startswith("git push")]
-    assert (code,
-            any("refs/veri/runs/77" in call and "--delete" not in call for call in pushes),
-            any("--delete" in call and "veri-runs/77" in call for call in pushes),
-            seen["writes"]) == (
-        0, True, True, [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
+    moved = [call for call in seen["git"].calls if call.startswith(("git fetch", "git push"))]
+    assert (code, moved, seen["writes"]) == (
+        0, ["git fetch -q origin +refs/heads/veri-runs/77:refs/veri/runs/77",
+            "git push origin +refs/veri/runs/77:refs/veri/runs/77",
+            "git push origin --delete refs/heads/veri-runs/77"],
+        [("comment", 77, "veri-owed-done: %s" % operation), ("unlabel", 77, "veri-owed")])
 
 
 def test_drain_counts_a_replayed_move_of_a_branch_origin_no_longer_has_as_done(
