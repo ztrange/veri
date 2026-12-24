@@ -123,13 +123,19 @@ def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_
     assert (first, second) == (["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], [])
 
 
+def _two_go_cases():
+    """(names, green's case file, HEAD's) for two cases calling `check`, each changed since green."""
+    cases = ("TestOne", "TestTwo")
+    green = "\n".join("func %s(t *testing.T) {\n\tcheck(t, 1)\n}\n" % case for case in cases)
+    head = green.replace("\tcheck(t, 1)\n", "\tt.Parallel()\n\tcheck(t, 1)\n")
+    return cases, green, head
+
+
 def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_path_at_a_revision_once_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "pkg").mkdir()
-    cases = ("TestOne", "TestTwo")
-    green = "\n".join("func %s(t *testing.T) {\n\tcheck(t, 1)\n}\n" % case for case in cases)
-    head = green.replace("\tcheck(t, 1)\n", "\tt.Parallel()\n\tcheck(t, 1)\n")
+    cases, green, head = _two_go_cases()
     (tmp_path / CASE_FILE).write_text(head)
     (tmp_path / HELPER_FILE).write_text(HELPER)
     (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
@@ -353,9 +359,7 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_d
         tmp_path, run_cli, tests_frozen, fake_processes):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "pkg").mkdir()
-    cases = ("TestOne", "TestTwo")
-    green = "\n".join("func %s(t *testing.T) {\n\tcheck(t, 1)\n}\n" % case for case in cases)
-    head = green.replace("\tcheck(t, 1)\n", "\tt.Parallel()\n\tcheck(t, 1)\n")
+    cases, green, head = _two_go_cases()
     (tmp_path / CASE_FILE).write_text(head)
     (tmp_path / HELPER_FILE).write_text(HELPER)
     (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
