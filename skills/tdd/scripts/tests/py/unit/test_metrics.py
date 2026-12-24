@@ -2703,3 +2703,16 @@ def test_6232_the_report_wall_time_is_the_done_marks_wall_seconds_summed_over_th
     stated = re.findall(r"^Wall time for the issue: (\d+) s", render(metrics, capsys), re.MULTILINE)
 
     assert (done["wall_seconds"], stated) == ("1200", ["1200"])
+
+
+def test_6232_the_report_seconds_the_machine_was_not_running_count_only_time_inside_launches(tmp_path, monkeypatch,
+                                                                                             capsys, metrics):
+    write_log(tmp_path, [{"ts": ts, "awake": awake, "issue": "108", "event": name} for ts, awake, name in (
+        (1000, 1000, "conductor-start"), (1600, 1500, "step"),
+        (5200, 1500, "conductor-start"), (5300, 1600, "done"))])
+    monkeypatch.chdir(tmp_path)
+
+    stated = re.findall(r"^Seconds the machine was not running inside that span: (\d+) s", render(metrics, capsys),
+                        re.MULTILINE)
+
+    assert stated == ["100"]
