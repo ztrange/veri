@@ -691,3 +691,21 @@ def test_6126_a_branch_checks_wait_past_veri_branch_checks_timeout_default_1800_
                             ("branch-suite.sh", None): (0, "ci\n")})[3]
     assert [c[1][2:] for c in unset.calls if c[0] == "detach-command.sh" and c[1][:2] == ("wait", "branch-checks")] == [
         ("--total", "1800")]
+
+
+@pytest.mark.parametrize("reason, later", [
+    ("transform-rejected", "out-of-bounds"), ("out-of-bounds", "budget-spent"), ("budget-spent", "no-progress"),
+    ("no-progress", "transform-rejected")])
+def test_6234_the_first_not_done_row_of_an_owed_reason_stops_it_at_owed_refactor_before_the_lint_run(
+        checks, reason, later):
+    owed = "Duplicated Code: `src/a.py` and `src/b.py` — both parse the header"
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text(
+        "not-done | uncovered | Long Function: `src/c.py` — no case reaches it\n"
+        "not-done | %s | %s\n"
+        "not-done | %s | Long Function: `src/d.py` — too long to read\n" % (reason, owed, later))
+
+    code, out, err, fake = checks()
+
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at owed-refactor .tdd/issue-12-refactor-owed.md owes a step for " + owed), out + err
+    assert "detach-command.sh" not in fake.names()
