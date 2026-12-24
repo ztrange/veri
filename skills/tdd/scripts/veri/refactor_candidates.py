@@ -13,8 +13,9 @@ import run_records
 import tidy_first
 from refactor_owed import NOT_DONE_MARK, applied_records, not_done_records, repeats
 
-USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
+USAGE = "usage: refactor-candidates.sh <issue> <owed-file> | --follow-up <issue>\n"
 OUT_OF_BOUNDS_MARK = "- out-of-bounds | "
+TITLE = "Refactor candidates left by #"
 
 
 def rows(owed):
@@ -75,12 +76,16 @@ def grouped(run_rows):
     return "\n\n".join("## %s\n%s" % (name, "\n".join(group)) for name, group in modules.items())
 
 
+def open_titled(title):
+    found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
+                                            "--json", "number,title,url"))
+    return [row for row in found if row["title"] == title]
+
+
 def replace_or_create(title, body, emptied):
     """The url of issue `title`, its body replaced (`emptied` with no body) or, if none is open, created, else None."""
     labels = ("refactor", "refactor-owed")
-    found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
-                                            "--json", "number,title,url"))
-    existing = [row for row in found if row["title"] == title]
+    existing = open_titled(title)
     if existing:
         number = str(existing[0]["number"])
         with tempfile.TemporaryDirectory() as scratch:
@@ -100,6 +105,9 @@ def replace_or_create(title, body, emptied):
 
 
 def main(argv):
+    if argv[:1] == ["--follow-up"]:
+        sys.stdout.write(open_titled(TITLE + argv[1])[0]["url"])
+        return 0
     if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:
         sys.stderr.write(USAGE)
         return 2
@@ -112,7 +120,7 @@ def main(argv):
     if not any(line.startswith((OUT_OF_BOUNDS_MARK, NOT_DONE_MARK)) for line in owed.split("\n")):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
-    title = "Refactor candidates left by #" + issue
+    title = TITLE + issue
     kept, holders = unheld(list(rows(owed)), title)
     body = run_records.redact_local(grouped(kept), os.getcwd()) + "\n"
     emptied = "Every candidate of this run is already listed in %s.\n" % ", ".join("#%s" % number for number in holders)
