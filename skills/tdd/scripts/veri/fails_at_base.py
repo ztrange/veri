@@ -107,17 +107,22 @@ def run_at_base(top, base, command, target):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def shows_mark(results, name, bare_marks, path_marks):
+    """Whether a line of <results> is a bare mark then <name>, or starts with a path mark and ends
+    with its separator then <name>."""
+    if any((mark + name).encode() in results for mark in bare_marks):
+        return True
+    return any(r.startswith(mark.encode()) and r.endswith((separator + name).encode())
+               for mark, separator in path_marks for r in results)
+
+
 def read_marks(ran, case):
     """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
     exit code when they show it both ways, else None."""
     name = case.rsplit("::", 1)[-1]
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
-    passed = any((mark + name).encode() in results for mark in ("✓ ", "--- PASS: "))
-    passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
-    passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" › " + name).encode()) for r in results)
-    failed = any((mark + name).encode() in results for mark in ("✕ ", "× ", "--- FAIL: "))
-    failed = failed or any(r.startswith("× ".encode()) and r.endswith((" > " + name).encode()) for r in results)
-    failed = failed or any(r.startswith("✘ ".encode()) and r.endswith((" › " + name).encode()) for r in results)
+    passed = shows_mark(results, name, ("✓ ", "--- PASS: "), (("✓ ", " > "), ("✓ ", " › ")))
+    failed = shows_mark(results, name, ("✕ ", "× ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
     refusal = None
     if passed and failed:
         refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
