@@ -300,6 +300,7 @@ def gh_api_add_label(path, name):
 
 _ISSUES = "repos/{owner}/{repo}/issues"
 _EMPTY_PAGE = r"^\[\]$"
+_TOTAL_COUNT = "total_count"
 
 
 def _issue(number):
@@ -477,9 +478,9 @@ class RestAdapter:
             page = _decoded(body)
             if isinstance(page, list) and _ends_list(path, page):
                 return answer
-            if isinstance(page, dict) and "total_count" in page:
+            if isinstance(page, dict) and _TOTAL_COUNT in page:
                 read += sum(len(value) for value in page.values() if isinstance(value, list))
-                if read >= page["total_count"]:
+                if read >= page[_TOTAL_COUNT]:
                     return answer
 
     def issue_view(self, number, field):
@@ -664,7 +665,7 @@ def _search_issues(args):
         if limit is not None and len(issues) >= limit:
             issues = issues[:limit]
             break
-        if _ends_list(path, items) or len(issues) >= found["total_count"]:
+        if _ends_list(path, items) or len(issues) >= found[_TOTAL_COUNT]:
             break
     return json.dumps(issues)
 
@@ -903,7 +904,7 @@ def check_runs(sha):
         path = "repos/{owner}/{repo}/commits/%s/check-runs?filter=latest&per_page=100&page=%d" % (sha, page)
         answer = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the check runs of %s" % sha)
         runs = answer.get("check_runs") if isinstance(answer, dict) else None
-        count = answer.get("total_count") if isinstance(answer, dict) else None
+        count = answer.get(_TOTAL_COUNT) if isinstance(answer, dict) else None
         if not isinstance(runs, list) or not isinstance(count, int) or isinstance(count, bool) or count < 0:
             raise NoAnswer("", "the check runs of %s: the answer is not {total_count, check_runs}" % sha)
         if count > CHECK_RUN_PAGES * 100:
