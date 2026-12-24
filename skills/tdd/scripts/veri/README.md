@@ -669,6 +669,9 @@ The one reader of SMELLS.md's smell table.
 - `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
 - `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
+## quality_findings
+- `NODE_SEPARATOR`: what parts a test node id, `<file>::<case>`.
+
 ## refactor_owed
 - `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
 - `not_done_records(lines)`: a `(reason, separator, candidate)` triple per `not-done` row, in file order.
@@ -1202,6 +1205,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
+- `removal_proof`: `diff_step`'s proof of a removal step, keeping the proven deletions and restoring the rest.
 - `go-red-step.sh`: a ⟦go-red⟧ step's one stage, a mutation probe on its named case, ending on `step-tick.sh`.
 - `step-tick.sh`: the close of a step no cycle closes, in one call.
 - `skill-edit-half.sh`: a ⟦skill-edit⟧ step's clean path in one call.
