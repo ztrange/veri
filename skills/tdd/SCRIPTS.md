@@ -25,6 +25,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   default 180), `VERI_TIMEOUT` (hard cap s, default 900), `VERI_STUCK_RETRIES` (extra
   attempts after a killed-stuck, default 1 — the **liveness** axis, independent of both the
   conductor's verdict-axis `REVISE_BUDGET` and its cost-axis `VERI_REFACTOR_BUDGET`).
+  A `verdict-*` or `verify-*` launch killed at the hard timeout is retried with twice the original limit,
+  exported to the retry as `VERI_TIMEOUT` and never more than twice. A first attempt, a developer leaf and
+  a retry after a silence or idle kill keep the original limit.
   Six more choose the **model** each leaf runs on, resolved here through
   `$S/leaf-model.sh` and passed to `claude --model`: `VERI_MODEL` (every leaf),
   `VERI_MODEL_DEVELOPER` (developer leaves only — `develop-*`, `revise-*`),
