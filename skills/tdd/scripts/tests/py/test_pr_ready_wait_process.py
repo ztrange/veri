@@ -30,7 +30,8 @@ def gh_answers(conclusion):
             '  *"pulls?head="*) echo %s ;;\n'
             '  *"pulls/42 --jq .head.sha"*) echo "$head" ;;\n'
             '  "pr ready 42") ;;\n'
-            "  *check-runs?page=1) echo '%s' ;;\n"
+            "  *check-runs?page=1|*check-runs?per_page=100\\&page=1|*check-runs?page=1\\&per_page=100) "
+            "echo '%s' ;;\n"
             "  *check-runs*) echo '{\"total_count\":1,\"check_runs\":[]}' ;;\n"
             "  */status) echo '{\"state\":\"success\",\"statuses\":[]}' ;;\n"
             "  *pulls/42) printf '%s\\n' \"$head\" ;;\n"

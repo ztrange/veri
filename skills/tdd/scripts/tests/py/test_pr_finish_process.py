@@ -38,7 +38,8 @@ def gh_answers(body_file):
             '  *issues/12*|"issue view 12"*) cat %s ;;\n'
             '  "pr ready 42") git --git-dir="$REMOTE" log -1 --format="ready at: %%s" work >> "$CALLS" ;;\n'
             '  *"pulls/42 --jq .head.sha"*) echo "$head" ;;\n'
-            "  *check-runs?page=1) echo '{\"total_count\":1,\"check_runs\":[{\"name\":\"ci\",\"status\":\"completed\","
+            "  *check-runs?page=1|*check-runs?per_page=100\\&page=1|*check-runs?page=1\\&per_page=100) "
+            "echo '{\"total_count\":1,\"check_runs\":[{\"name\":\"ci\",\"status\":\"completed\","
             "\"conclusion\":\"success\"}]}' ;;\n"
             "  *check-runs*) echo '{\"total_count\":1,\"check_runs\":[]}' ;;\n"
             "  */status) echo '{\"state\":\"success\",\"statuses\":[]}' ;;\n"
