@@ -2568,3 +2568,28 @@ def test_6248_a_comment_refused_by_a_rate_limit_is_queued_with_exit_0(
     assert [(e["event"], e["kind"], e["key"]) for e in events] == [("comment-queued", "step-done", entry["key"])]
     assert not (tmp_path / ".tdd" / "github-outage").exists()
     assert said in err
+
+
+def test_6248_a_comment_refused_for_another_reason_exits_2_queueing_nothing(
+        monkeypatch, run_cli, fake_processes, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    said = "gh: HTTP 403: Resource not accessible\n"
+
+    def refused(line, **kwargs):
+        if kwargs.get("stderr") == subprocess.PIPE:
+            return 1, "", said
+        sys.stderr.write(said)
+        return 1, "", ""
+
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7/comments": refused})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert _queued(tmp_path) is None
+    assert not (tmp_path / ".tdd" / "events.jsonl").exists()
+    assert said in err
