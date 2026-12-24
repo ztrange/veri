@@ -24,6 +24,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+OWED_REFACTOR = "⟦owed-refactor⟧"
 OWED = run_dir.refactor_owed("", "%s")
 PARAMS_OPEN = "["
 PARAMS_CLOSE = "]"
@@ -82,7 +83,7 @@ def run(n):
             route_possible_bug(n, wt, found)
         else:
             flip(StepRun(n, wt, step, values))
-    if has_kind(step, "⟦owed-refactor⟧"):
+    if has_kind(step, OWED_REFACTOR):
         (record_failed if undone else record_applied)(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
@@ -92,7 +93,7 @@ def await_verdict(step_run):
     """The verdict-diff wait: a removal or owed-refactor step's REJECT (exit 1) drops the leaf's commits,
     returns True and goes on; any other non-zero exit is a stop."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, "⟦owed-refactor⟧")
+    undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, OWED_REFACTOR)
     code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if undoable else step)
     rejected = undoable and code == 1
     if rejected:
@@ -249,7 +250,7 @@ def verify(step_run, settled):
         judged = judged_removal(step_run)
         if judged is None:
             return None
-    if has_kind(step, "⟦owed-refactor⟧"):
+    if has_kind(step, OWED_REFACTOR):
         judged = naming_refactoring(step_run)
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
