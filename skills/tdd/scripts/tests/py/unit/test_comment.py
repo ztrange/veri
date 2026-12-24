@@ -2452,6 +2452,15 @@ def test_done_5404_posts_the_pr_ready_vish_handback_of_a_run_that_added_a_step_a
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
 
 
+@pytest.mark.parametrize("end", [{"event": "stop", "mode": "pause"}, {"event": "preflight-refused"}],
+                         ids=["stopped", "refused"])
+def test_done_5404_still_exits_2_posting_nothing_when_the_run_before_the_pr_ready_vish_handback_was_stopped_or_refused(
+        monkeypatch, run_cli, tmp_path, end):
+    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [end, HAND_BACK])
+
+    assert (code, posted) == (2, [])
+
+
 @pytest.mark.parametrize("refusal", ["API rate limit exceeded", "You have exceeded a secondary rate limit"],
                          ids=["primary", "secondary"])
 def test_6248_a_comment_refused_by_a_rate_limit_is_queued_with_exit_0(
