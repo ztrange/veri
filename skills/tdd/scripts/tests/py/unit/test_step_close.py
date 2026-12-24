@@ -138,11 +138,13 @@ def test_it_takes_the_step_green_sha_and_verdict_from_their_sources_and_rewrites
 
 
 def test_4029_a_refactor_half_file_from_a_skipped_verify_names_no_verdict_log(close):
-    code, out, err, fake = close(half=REFACTOR_HALF.replace(
-        "verdict_log=" + hashlib.sha256(VERDICT_LOG.encode()).hexdigest(), "verdict_log=none") % STEP,
-        missing=("verdict",))
+    half = REFACTOR_HALF.replace(
+        "verdict_log=" + hashlib.sha256(VERDICT_LOG.encode()).hexdigest(), "verdict_log=none") % STEP
+    code, out, err, fake = close(half=half, missing=("verdict",))
 
-    assert code == 0
+    assert (code, fake.call("git", "commit")[1][2], "push-branch.sh" in fake.names()) == (
+        0, "chore: refactor verified for one thing works (#12)", True)
+    assert (close.wt / ".tdd" / "issue-12-refactor-half").read_text() == half
 
 
 def _named(fake):
