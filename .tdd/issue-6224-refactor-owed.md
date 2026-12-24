@@ -3,3 +3,10 @@
 - test-only | Duplicated Code: Extract Function — share the chdir, `delenv("VERI_LABEL")` and render-and-split lines repeated by the two new `_6224` cases in `skills/tdd/scripts/tests/py/unit/test_metrics.py`
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_metrics.py` (2681 lines) by report section
 not-done | transform-rejected | Large Module: Extract Class — split `metrics.py` (639 lines) along its folding responsibilities
+### For a journal holding a `vish-takeover` event among its bails, the report holds one `Switch to vish: <ts> <mode>` line in the same block right after `Lane:`, in journal order with the `Bail:` lines; pinned by a case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 2⟧
+- Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `veri/metrics.py` into `journal_fields`, the only function that uses it
+- Long Function: Extract Function — `print_outcome` in `veri/metrics_print.py` is over 30 lines; extract the `Lane:` line and the bail and switch lines into their own function
+- test-only | Duplicated Code: Extract Function — the three new cases in `tests/py/unit/test_metrics.py` repeat the `chdir`, `delenv("VERI_LABEL")` and render-and-split setup; move it into one helper
+- test-only | Large Module: Extract Class — `tests/py/unit/test_metrics.py` is longer than 400 lines
+not-done | transform-rejected | Large Module: Move Function — `metrics.py` is longer than 400 lines; move the `fold` field helpers into their own module
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `fold` and `publish` each take 5 parameters
