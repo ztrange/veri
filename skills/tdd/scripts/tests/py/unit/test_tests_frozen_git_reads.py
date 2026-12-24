@@ -313,6 +313,39 @@ def test_rerecord_refactored_over_two_suite_repair_steps_shows_the_ledger_at_eac
     assert repeats_failed == repeats_answered, err
 
 
+def test_rerecord_refactored_lists_a_directory_at_a_commit_once_when_a_short_green_sha_names_head_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / CASE_FILE).write_text(BODY)
+    (tmp_path / HELPER_FILE).write_text(HELPER)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    spellings = {"HEAD": HEAD, SHORT: HEAD}
+    git = _git_reading_each_commit_once(tmp_path, {HEAD: {CASE_FILE: BODY, HELPER_FILE: HELPER}}, spellings, [])
+    listed = set()
+
+    def once(line, **kwargs):
+        if line.startswith("git ls-tree "):
+            args = line.split()
+            directory = (spellings.get(args[3], args[3]), args[-1])
+            if directory in listed:
+                return 128, "", "fatal: %s:%s was already listed\n" % directory
+            listed.add(directory)
+        return git(line, **kwargs)
+    fake_processes.answers({"git": once})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, SHORT], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    expected = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, body)) + "\n"
+    assert (code, record.read_text()) == (0, expected), err
+
+
 def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_directory_at_a_commit_once_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
     (tmp_path / ".tdd").mkdir()
