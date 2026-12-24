@@ -4324,3 +4324,26 @@ def test_main_sleeps_60_s_between_two_reads_of_pending_checks_when_ver_ci_poll_a
     code = run_cli(wait_ci, [PR, "120", "600", SHA], cwd=tmp_path)[0]
 
     assert (code, sleeps) == (3, ["sleep 60", "sleep 60"])
+
+
+def test_main_sleeps_only_the_time_left_of_its_slice_then_reads_once_more_and_exits_3_issue_6302(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": [{"status": "in_progress", "conclusion": None}]}),
+              PAGE_2: json.dumps({"check_runs": []}), STATUS: json.dumps({"statuses": []})}
+    now, events = [0], []
+
+    def answer(line, **_):
+        if line == PULL:
+            events.append("read")
+        if line.startswith("sleep "):
+            seconds = float(line.split()[1])
+            events.append(seconds)
+            now[0] += int(seconds)
+        return 0, f"{now[0]}\n" if line == "date +%s" else bodies.get(line, ""), ""
+
+    fake_processes(answer)
+
+    code = run_cli(wait_ci, [PR, "100", "600", SHA], env={"VERI_CI_POLL": "60"}, cwd=tmp_path)[0]
+
+    assert (code, events) == (3, ["read", 60, "read", 40, "read"])

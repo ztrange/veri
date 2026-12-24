@@ -206,7 +206,14 @@ def _open_deadline(obs, marks, now, opts):
 
 
 def _slice_outcome(loop, now, opts):
-    return Exit(3) if now >= loop.slice_end else Sleep(opts.ci_poll or opts.poll)
+    left = loop.slice_end - now
+    if left <= 0:
+        return Exit(3)
+    interval = opts.ci_poll or opts.poll
+    try:
+        return Sleep(str(left) if float(interval) > left else interval)
+    except ValueError:
+        return Sleep(interval)
 
 
 def _deadline_wait(loop, now, opts):
