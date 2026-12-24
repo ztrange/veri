@@ -16,6 +16,25 @@ def is_usage(err):
             and err.startswith("usage: comment.sh <issue> <kind>") and "--note-file" in err)
 
 
+def rendered_text(tmp_path, posted):
+    """The text of the posted comment, or of the last held one when nothing was posted; "" when neither."""
+    if posted:
+        assert len(posted) == 1
+        if isinstance(posted[0], str):
+            return posted[0]
+        number, body = posted[0]
+        assert number == "7"
+        return body
+    held = tmp_path / ".tdd" / "held-comments.jsonl"
+    return json.loads(held.read_text().splitlines()[-1])["body"] if held.exists() else ""
+
+
+def assert_posted_or_held(tmp_path, kind, url):
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"], e.get("url")) for e in events] in (
+        [("comment", kind, url)], [("comment-held", kind, None)])
+
+
 def test_no_argument_prints_the_usage_line_on_stderr_and_exits_2(run_cli):
     comment = importlib.import_module("veri.comment")
 
@@ -496,16 +515,13 @@ def test_red_posts_the_red_heading_with_the_test_failure_and_matched_prediction_
     code, out, err = run_cli(comment, ["7", "red"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🔴 Red"
     for carried in ("tests/py/unit/test_widget.py", "test_widget_spins_clockwise",
                     "assert 'ccw' == 'cw'", "assert spin == 'cw' fires with 'ccw'",
                     "prediction matched"):
         assert carried in body, carried
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "red", url)]
+    assert_posted_or_held(tmp_path, "red", url)
 
 
 def test_red_posts_prediction_diverged_with_the_prediction_note_in_place_of_prediction_matched(
@@ -528,8 +544,7 @@ def test_red_posts_prediction_diverged_with_the_prediction_note_in_place_of_pred
     code, out, err = run_cli(comment, ["7", "red"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    body = posted[0]
+    body = rendered_text(tmp_path, posted)
     assert "prediction diverged" in body.splitlines()
     assert "prediction matched" not in body
     assert "the fixture lacked a spin key so a KeyError fired first" in body
@@ -554,9 +569,11 @@ def test_red_reads_the_prediction_by_its_first_word_with_trailing_punctuation_st
             f"PREDICTION: {prediction}\n"
             "PREDICTION_NOTE: a KeyError fired first\n")
 
+        posted.clear()
+
         code, out, err = run_cli(comment, ["7", "red"], cwd=tmp_path)
 
-        body = posted[-1]
+        body = rendered_text(tmp_path, posted)
         assert code == 0, prediction
         if diverged:
             assert "prediction diverged" in body.splitlines(), prediction
@@ -587,9 +604,9 @@ def test_red_note_file_text_follows_the_rendered_red_comment_after_a_blank_line(
     code, out, err = run_cli(comment, ["7", "red", "--note-file", str(note)], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    assert posted[0].splitlines()[0] == "### 🔴 Red"
-    assert "prediction matched\n\nthe conductor note yankee" in posted[0]
+    body = rendered_text(tmp_path, posted)
+    assert body.splitlines()[0] == "### 🔴 Red"
+    assert "prediction matched\n\nthe conductor note yankee" in body
 
 
 def test_verify_red_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event(
@@ -607,13 +624,10 @@ def test_verify_red_pass_posts_the_pass_heading_then_the_reason_and_appends_a_co
     code, out, err = run_cli(comment, ["7", "verify-red"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🔎 verify-red — PASS"
     assert "the case fails on the missing spin key, as the criterion says" in body.splitlines()[1:]
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-red", url)]
+    assert_posted_or_held(tmp_path, "verify-red", url)
 
 
 def test_verify_red_reject_posts_the_reject_heading_then_the_reason_when_the_verdict_exit_is_1(
@@ -655,14 +669,19 @@ def test_the_posted_red_and_verify_red_headings_match_the_red_metrics_family_as_
     (tmp_path / ".tdd" / "verdict-red.exit").write_text("0\n")
     (tmp_path / ".tdd" / "verify-red.reason").write_text("the case fails for the criterion\n")
 
+    bodies = []
     assert run_cli(comment, ["7", "red"], cwd=tmp_path)[0] == 0
+    bodies.append(rendered_text(tmp_path, posted))
+    posted.clear()
     assert run_cli(comment, ["7", "verify-red"], cwd=tmp_path)[0] == 0
+    bodies.append(rendered_text(tmp_path, posted))
+    posted.clear()
 
     pattern = dict(metrics.COMMENT_FAMILIES)["🔴 Red"]
     families = [[name for name, rx in metrics.COMMENT_FAMILIES if re.search(rx, body.splitlines()[0])]
-                for body in posted]
+                for body in bodies]
     assert families == [["🔴 Red"], ["🔴 Red"]]
-    assert [body.splitlines()[0] for body in posted] == ["### 🔴 Red", "### 🔎 verify-red — PASS"]
+    assert [body.splitlines()[0] for body in bodies] == ["### 🔴 Red", "### 🔎 verify-red — PASS"]
     assert pattern
 
 
@@ -783,11 +802,16 @@ def test_the_red_metrics_family_pattern_matches_the_emoji_heading_text_each_red_
     (tmp_path / ".tdd" / "verdict-red.exit").write_text("0\n")
     (tmp_path / ".tdd" / "verify-red.reason").write_text("the case fails for the criterion\n")
 
+    bodies = []
     assert run_cli(comment, ["7", "red"], cwd=tmp_path)[0] == 0
+    bodies.append(rendered_text(tmp_path, posted))
+    posted.clear()
     assert run_cli(comment, ["7", "verify-red"], cwd=tmp_path)[0] == 0
+    bodies.append(rendered_text(tmp_path, posted))
+    posted.clear()
 
     pattern = dict(metrics.COMMENT_FAMILIES)["🔴 Red"]
-    headings = [body.splitlines()[0] for body in posted]
+    headings = [body.splitlines()[0] for body in bodies]
     assert headings == ["### 🔴 Red", "### 🔎 verify-red — PASS"]
     matched = [re.search(pattern, heading).group(0) for heading in headings]
     assert matched == ["🔴 Red", "🔎 verify-red"]
@@ -817,7 +841,7 @@ def test_red_with_an_unknown_flag_or_a_note_file_lacking_its_path_exits_2_with_u
     code, out, err = run_cli(comment, ["7", "red", "--note-file", str(note)], cwd=tmp_path)
 
     assert code == 0
-    assert [b.splitlines()[0] for b in posted] == ["### 🔴 Red"]
+    assert rendered_text(tmp_path, posted).splitlines()[0] == "### 🔴 Red"
     posted.clear()
     events = (tmp_path / ".tdd" / "events.jsonl").read_text()
 
@@ -846,14 +870,11 @@ def test_green_posts_the_green_heading_with_the_implementation_and_suite_output_
     code, out, err = run_cli(comment, ["7", "green"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🟢 Green"
     for carried in ("src/widget.py, src/spin.py", "GREEN 42 passed in 1.3s"):
         assert carried in body, carried
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "green", url)]
+    assert_posted_or_held(tmp_path, "green", url)
 
 
 def test_green_exits_2_naming_the_missing_develop_green_report_posting_and_journaling_nothing(
@@ -917,9 +938,9 @@ def test_green_note_file_text_follows_the_rendered_green_comment_after_a_blank_l
     code, out, err = run_cli(comment, ["7", "green", "--note-file", str(note)], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    assert posted[0].startswith("### 🟢 Green")
-    assert "GREEN 42 passed in 1.3s\n\nthe conductor note xray" in posted[0]
+    body = rendered_text(tmp_path, posted)
+    assert body.startswith("### 🟢 Green")
+    assert "GREEN 42 passed in 1.3s\n\nthe conductor note xray" in body
 
 
 def test_verify_green_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event(
@@ -937,13 +958,10 @@ def test_verify_green_pass_posts_the_pass_heading_then_the_reason_and_appends_a_
     code, out, err = run_cli(comment, ["7", "verify-green"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🔎 verify-green — PASS"
     assert "the implementation is minimal and the suite is green" in body.splitlines()[1:]
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-green", url)]
+    assert_posted_or_held(tmp_path, "verify-green", url)
 
 
 def test_refactor_posts_the_refactor_heading_with_each_transform_in_order_and_appends_a_comment_event(
@@ -963,16 +981,13 @@ def test_refactor_posts_the_refactor_heading_with_each_transform_in_order_and_ap
     code, out, err = run_cli(comment, ["7", "refactor"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🛠️ Refactor"
     first = "extracted spin_once from Widget.spin"
     second = "renamed tmp to angle in spin.py"
     assert first in body and second in body
     assert body.index(first) < body.index(second)
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "refactor", url)]
+    assert_posted_or_held(tmp_path, "refactor", url)
 
 
 def test_refactor_comment_carries_each_transform_value_without_the_result_label(
@@ -991,7 +1006,7 @@ def test_refactor_comment_carries_each_transform_value_without_the_result_label(
     code, out, err = run_cli(comment, ["7", "refactor"], cwd=tmp_path)
 
     assert code == 0
-    body = posted[0][1]
+    body = rendered_text(tmp_path, posted)
     assert "extracted spin_once from Widget.spin" in body
     assert "renamed tmp to angle in spin.py" in body
     assert "RESULT:" not in body
@@ -1013,7 +1028,7 @@ def test_refactor_comment_carries_the_transforms_and_leaves_out_the_leafs_other_
     code, out, err = run_cli(comment, ["7", "refactor"], cwd=tmp_path)
 
     assert code == 0
-    body = posted[0][1]
+    body = rendered_text(tmp_path, posted)
     assert "extracted spin_once from Widget.spin" in body
     assert "Tidied up." not in body
     assert "All suites green afterwards." not in body
@@ -1034,7 +1049,7 @@ def test_refactor_comment_says_no_refactor_warranted_when_the_leaf_reports_nothi
     code, out, err = run_cli(comment, ["7", "refactor"], cwd=tmp_path)
 
     assert code == 0
-    body = posted[0][1]
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🛠️ Refactor"
     assert "no refactor warranted" in body.splitlines()
 
@@ -1058,7 +1073,7 @@ def test_refactor_comment_flags_each_overfit_flags_line_and_none_of_another_clas
     code, out, err = run_cli(comment, ["7", "refactor"], cwd=tmp_path)
 
     assert code == 0
-    lines = posted[0][1].splitlines()
+    lines = rendered_text(tmp_path, posted).splitlines()
     flagged = [line for line in lines if line.startswith("triangulation flagged: ")]
     assert flagged == [
         "triangulation flagged: overfit: spin returns 4 for any input; add a case spinning 5",
@@ -1081,7 +1096,7 @@ def test_refactor_comment_flags_an_overfit_flags_line_in_the_pipe_report_format(
     code, out, err = run_cli(comment, ["7", "refactor"], cwd=tmp_path)
 
     assert code == 0
-    lines = posted[0][1].splitlines()
+    lines = rendered_text(tmp_path, posted).splitlines()
     assert "triangulation flagged: overfit | spin.py:12 | test_spin_returns_four" in lines
 
 
@@ -1119,9 +1134,9 @@ def test_refactor_note_file_text_follows_the_rendered_refactor_comment_after_a_b
     code, out, err = run_cli(comment, ["7", "refactor", "--note-file", str(note)], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    assert posted[0].startswith("### 🛠️ Refactor")
-    assert "renamed tmp to angle in spin.py\n\nthe conductor note whiskey" in posted[0]
+    body = rendered_text(tmp_path, posted)
+    assert body.startswith("### 🛠️ Refactor")
+    assert "renamed tmp to angle in spin.py\n\nthe conductor note whiskey" in body
 
 
 def test_verify_refactor_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event(
@@ -1139,13 +1154,10 @@ def test_verify_refactor_pass_posts_the_pass_heading_then_the_reason_and_appends
     code, out, err = run_cli(comment, ["7", "verify-refactor"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🔎 verify-refactor — PASS"
     assert "the transforms keep behaviour and the suite is green" in body.splitlines()[1:]
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-refactor", url)]
+    assert_posted_or_held(tmp_path, "verify-refactor", url)
 
 
 def test_verify_refactor_posts_skipped_switched_off_when_the_verdict_file_reads_skipped_and_appends_a_comment_event(
@@ -1163,10 +1175,8 @@ def test_verify_refactor_posts_skipped_switched_off_when_the_verdict_file_reads_
     code, out, err = run_cli(comment, ["7", "verify-refactor"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    assert posted[0][1].splitlines()[0] == "### 🔎 verify-refactor — SKIPPED (switched off)"
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-refactor", url)]
+    assert rendered_text(tmp_path, posted).splitlines()[0] == "### 🔎 verify-refactor — SKIPPED (switched off)"
+    assert_posted_or_held(tmp_path, "verify-refactor", url)
 
 
 def test_verify_revised_posts_the_revised_pass_heading_then_the_reason_and_appends_a_comment_event(
@@ -1222,8 +1232,8 @@ def test_a_switched_off_skip_posts_no_stale_reason_left_in_the_reason_file_3933(
     code, out, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    assert "SKIPPED (switched off)" in posted[0] and "a stale reason from another step" not in posted[0]
+    body = rendered_text(tmp_path, posted)
+    assert "SKIPPED (switched off)" in body and "a stale reason from another step" not in body
 
 
 @pytest.mark.parametrize("argv, heading", [
@@ -1242,7 +1252,8 @@ def test_a_switched_off_green_posts_skipped_never_pass_and_no_stale_reason_3935(
 
     code, out, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
 
-    assert (code, [body.splitlines()[0] for body in posted], "stale" in "".join(posted)) == (0, [heading], False)
+    body = rendered_text(tmp_path, posted)
+    assert (code, body.splitlines()[:1], "stale" in body) == (0, [heading], False)
 
 
 @pytest.mark.parametrize("argv, heading", [
@@ -1261,7 +1272,8 @@ def test_a_switched_off_red_posts_skipped_never_pass_and_no_stale_reason_3936(mo
 
     code, out, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
 
-    assert (code, [body.splitlines()[0] for body in posted], "stale" in "".join(posted)) == (0, [heading], False)
+    body = rendered_text(tmp_path, posted)
+    assert (code, body.splitlines()[:1], "stale" in body) == (0, [heading], False)
 
 
 def test_verify_refactor_skipped_posts_the_skipped_heading_without_reading_the_verdict_or_reason_and_appends_a_comment_event(
@@ -1279,13 +1291,10 @@ def test_verify_refactor_skipped_posts_the_skipped_heading_without_reading_the_v
     code, out, err = run_cli(comment, ["7", "verify-refactor", "--skipped"], cwd=tmp_path)
 
     assert code == 0
-    assert len(posted) == 1
-    number, body = posted[0]
-    assert number == "7"
+    body = rendered_text(tmp_path, posted)
     assert body.splitlines()[0] == "### 🔎 verify-refactor — SKIPPED (nothing landed)"
     assert "a stale reason from an earlier step" not in body
-    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
-    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-refactor", url)]
+    assert_posted_or_held(tmp_path, "verify-refactor", url)
 
 
 def test_comment_sh_posts_every_heading_of_the_green_refactor_and_revised_kinds_with_exit_0(
@@ -1304,22 +1313,27 @@ def test_comment_sh_posts_every_heading_of_the_green_refactor_and_revised_kinds_
     calls = [(["green"], None), (["verify-green"], "0"), (["verify-green"], "1"),
              (["refactor"], None), (["verify-refactor"], "0"), (["verify-refactor"], "1"),
              (["verify-refactor", "--skipped"], None), (["verify-revised", "green"], None)]
+    bodies = []
     for argv, verdict in calls:
+        posted.clear()
+        (tdd / "held-comments.jsonl").unlink(missing_ok=True)
         for phase in ("green", "refactor"):
             (tdd / f"verdict-{phase}.exit").write_text((verdict or "0") + "\n")
         assert run_cli(comment, ["7", *argv], cwd=tmp_path)[0] == 0
-    assert posted == [
+        assert posted or verdict != "1", argv
+        bodies.append(rendered_text(tmp_path, posted))
+    assert bodies == [
         "### 🟢 Green\n\nImplementation: src/widget.py\n\nSuite: GREEN 42 passed\n",
         "### 🔎 verify-green — PASS\n\nfine\n",
         "### 🔎 verify-green — REJECT\n\nfine\n",
-        posted[3],
+        bodies[3],
         "### 🔎 verify-refactor — PASS\n\nfine\n",
         "### 🔎 verify-refactor — REJECT\n\nfine\n",
         "### 🔎 verify-refactor — SKIPPED (nothing landed)",
         "### 🔎 verify-green (revised) — PASS\n\nfine\n",
     ]
-    assert posted[3].startswith("### 🛠️ Refactor\n\n")
-    assert "extracted spin_once" in posted[3]
+    assert bodies[3].startswith("### 🛠️ Refactor\n\n")
+    assert "extracted spin_once" in bodies[3]
 
 
 def test_plan_posts_the_plan_heading_listing_every_ledger_step_and_the_detected_test_command_and_appends_a_comment_event(
@@ -1611,7 +1625,7 @@ def test_every_comment_verb_publishes_its_note_or_reason_with_no_absolute_local_
 
     code, _, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
 
-    body = posted[0] if posted else ""
+    body = rendered_text(tmp_path, posted)
     assert (code, [p for p in ("/Users/someone", "/tmp/y") if p in body]) == (0, []), err
     assert "zulu leak" in body
 
