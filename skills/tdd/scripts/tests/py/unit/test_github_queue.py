@@ -444,3 +444,23 @@ def test_close_landed_refuses_a_veri_joined_issue_trailer_naming_another_issue_t
     assert "bbbbbbb" in err
     assert hub.left() is None
     assert hub.posted == []
+
+
+def test_6345_replay_keeps_a_refused_issue_entry_and_every_later_one_in_order_exits_2_naming_it_by_its_title(
+        hub, run_cli, monkeypatch):
+    title = "Refactor candidates left by #7"
+
+    def refuse(*args):
+        raise hub.github.NoAnswer("HTTP 403: You have exceeded a secondary rate limit")
+
+    monkeypatch.setattr(hub.github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(hub.github, "gh_issue_create", refuse)
+    hub.enqueue({"type": "issue", "title": title, "body": "## skills\n- one row\n",
+                 "labels": ["refactor", "refactor-owed"], "key": "i1"}, comment("b2"), tick("t3", 2))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 2
+    assert (hub.left(), hub.posted, hub.edited) == (["i1", "b2", "t3"], [], [])
+    assert title in err and err.count("\n") == 1
+    assert "#None" not in err
