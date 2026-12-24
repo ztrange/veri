@@ -1056,7 +1056,7 @@ def test_4547_a_step_replaced_instead_of_by_a_same_text_added_step_runs_red_half
     (step.wt / ".tdd" / "issue-12-green-half-rejected-wait").write_text(
         '{"conductor": null, "at": "verdict-green", "values": {}, "step": "%s"}' % STEP)
 
-    assert add_ledger_step.add(str(ledger), "instead-of", "one thing works", ["one thing works"]) == 0
+    assert add_ledger_step.add(add_ledger_step.Request(str(ledger), "instead-of", "one thing works", ("one thing works",))) == 0
     code, out, err, stages = step(ledger=ledger.read_text())
 
     assert "one thing works ⟦added⟧" in ledger.read_text()

@@ -1472,7 +1472,7 @@ def test_add_inserts_each_text_at_the_anchor_through_typed_parameters_like_main(
 
     code_main = add_ledger_step.main([str(via_main), "before", "b two", "t1", "t2"])
     out_main = capsys.readouterr()
-    code_add = add_ledger_step.add(str(via_add), "before", "b two", ["t1", "t2"])
+    code_add = add_ledger_step.add(add_ledger_step.Request(str(via_add), "before", "b two", ("t1", "t2")))
     out_add = capsys.readouterr()
 
     assert (code_main, code_add) == (0, 0)
@@ -1492,7 +1492,8 @@ def test_add_with_criterion_and_planned_tags_the_step_and_leaves_the_growth_budg
     ledger.write_bytes(LEDGER)
     (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n" + "".join(f"- [ ] c{n}\n" for n in range(1, 5)))
 
-    code = add_ledger_step.add(str(ledger), "after", "c three", ["new"], criterion="4", planned=True)
+    code = add_ledger_step.add(add_ledger_step.Request(str(ledger), "after", "c three", ("new",)),
+                               add_ledger_step.Options(criterion="4", planned=True))
 
     assert code == 0
     assert ledger.read_bytes().decode().split("\n")[5] == "- [ ] new ⟦criterion 4⟧"
@@ -1502,7 +1503,7 @@ def test_add_refuses_an_anchor_that_matches_no_single_step_with_exit_2_and_chang
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
 
-    code = add_ledger_step.add(str(ledger), "after", "zzz", ["t"])
+    code = add_ledger_step.add(add_ledger_step.Request(str(ledger), "after", "zzz", ("t",)))
 
     captured = capsys.readouterr()
     assert (code, captured.out, captured.err) == (2, "", "add-ledger-step.sh: anchor matches no single step: zzz\n")
@@ -1511,7 +1512,7 @@ def test_add_refuses_an_anchor_that_matches_no_single_step_with_exit_2_and_chang
 
 def test_add_refuses_an_empty_path_position_or_anchor_with_the_usage_line_and_exit_2(tmp_path, capsys, add_ledger_step):
     for args in (("", "after", "b two"), (str(tmp_path / "l.md"), "", "b two"), (str(tmp_path / "l.md"), "after", "")):
-        code = add_ledger_step.add(*args, ["t"])
+        code = add_ledger_step.add(add_ledger_step.Request(*args, ("t",)))
         captured = capsys.readouterr()
         assert (args, code, captured.out, captured.err) == (args, 2, "", USAGE)
 
@@ -1673,7 +1674,7 @@ def test_5472_instead_of_with_the_same_text_leaves_the_inserted_step_a_fresh_gre
     (tmp_path / ".tdd" / "events.jsonl").write_text(
         "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"))))
 
-    code = add_ledger_step.add(str(ledger), "instead-of", "b two", ["b two", "other"])
+    code = add_ledger_step.add(add_ledger_step.Request(str(ledger), "instead-of", "b two", ("b two", "other")))
 
     assert code == 0
     assert revise.spent(str(tmp_path), "b two ⟦added⟧ ⟦criterion 2⟧", "green") == 0
