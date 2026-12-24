@@ -13,9 +13,10 @@ def main(argv):
         return 2
     if sys.stdin is None:
         return 3
-    text = ledger.read_ledger_stdin()
-    if text is None:
-        return 2
+    return ledger.answer_from_stdin(lambda text: finished(text, argv[0]))
+
+
+def finished(text, k):
     steps = ledger.ledger_steps(text)
     refusal = ledger.multi_tag_refusal(steps)
     if refusal:
@@ -23,7 +24,7 @@ def main(argv):
         return 2
     served = False
     for step in steps:
-        if step.criterion != argv[0]:
+        if step.criterion != k:
             continue
         served = True
         if step.state != "done" or step.pending != "0":
