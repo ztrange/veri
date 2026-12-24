@@ -3391,9 +3391,9 @@ def test_4992_a_ready_prs_head_whose_checks_stay_skipped_is_re_readied_no_more_t
 
     monkeypatch.setattr(veri.github, "gh_pr_reready", lambda *args, **kwargs: re_readied.append(args), raising=False)
     work = ready_pr_checks(fake_processes, tmp_path, {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]})
-    _, calls, _ = call_until_settled(run_cli, wait_ci, work)
+    code, calls, err = call_until_settled(run_cli, wait_ci, work)
 
-    assert (calls > 1, len(re_readied) <= 2) == (True, True)
+    assert (code, calls > 1, "still pending past the deadline" in err, len(re_readied)) == (2, True, True, 2)
 
 
 def test_4992_a_ready_prs_head_with_no_run_for_the_no_run_wait_is_re_readied_and_exits_0_once_a_green_run_answers(
