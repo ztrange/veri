@@ -307,6 +307,7 @@ class Fold:
     ending: object              # the mark that ended the run (done, stop or bail event), or None
     bails: list                 # every bail event in log order, as {cause, classification, phase, step}; a key the
                                 # event lacks is None
+    bail_times: list            # (ts, cause) of every bail event in log order
     issue_wall: object          # seconds from the opening mark to the ending, or None
     asleep: object              # seconds of that span the machine was not running, or None
     steps_done: object          # steps recovered plus ticked full-suite lines, or the ledger's done steps when
@@ -447,6 +448,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 ended=ended, cause=cause, ending=ending,
                 bails=[{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                        for mark in marks if mark.get("event") == "bail"],
+                bail_times=[(mark.get("ts"), mark.get("cause")) for mark in marks if mark.get("event") == "bail"],
                 **conductor,
                 operator_sessions=operator_sessions,
                 issue_wall=awake_span_or_wall(tally.opening, ending, clocked),

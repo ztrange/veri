@@ -158,6 +158,8 @@ def print_outcome(f):
         print("Outcome: the run bailed — %s, a %s failure."
               % (ending.get("cause") or UNKNOWN, ending.get("classification") or UNKNOWN))
     print("Lane: %s" % f.lane)
+    for ts, cause in f.bail_times:
+        print("Bail: %s %s" % (ts, cause))
     if f.flaked:
         print("Suite flakes: %s." % ", ".join(f.flaked))
 
