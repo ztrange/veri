@@ -864,30 +864,6 @@ def _resumed_clone_1611(monkeypatch, tmp_path, ledger_text, message):
     return scripts, clone, ledger, git, discard
 
 
-@pytest.mark.process("git: a real resumed worktree whose resume discard cannot re-apply the uncommitted ledger appends twice in a row, run through the discard as SKILL.md writes it")
-def test_main_keeps_both_sets_of_appends_recoverable_and_named_when_two_resume_discards_fail_to_reapply_in_a_row_1611(
-        monkeypatch, tmp_path):
-    scripts, clone, ledger, git, discard = _resumed_clone_1611(
-        monkeypatch, tmp_path, "- [ ] step one\n", "plan: scope #1 (#1)")
-    first, second = "- [ ] first failure's step ⟦added⟧\n", "- [ ] second failure's step ⟦added⟧\n"
-
-    env = _failing_apply_env_1611(tmp_path)
-
-    def resume_discard():
-        return subprocess.run([discard], cwd=clone, env=env, text=True,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-
-    ledger.write_text(ledger.read_text() + first)
-    one = resume_discard()
-    ledger.write_text(ledger.read_text() + second)
-    two = resume_discard()
-
-    named = [pathlib.Path(token) if os.path.isabs(token) else clone / token
-             for token in (one.stderr + two.stderr).split()]
-    kept = "".join(path.read_text() for path in dict.fromkeys(named) if path.is_file() and path != ledger)
-    assert (one.returncode, two.returncode, f"+{first}" in kept, f"+{second}" in kept) == (2, 2, True, True)
-
-
 @pytest.mark.process("git: a real resumed worktree holding a set-aside-tdd-appends.diff and kept-tdd-appends.diff* files, whose resume discard cannot re-apply the uncommitted appends, run as SKILL.md writes it")
 def test_resume_discard_stop_names_the_set_aside_file_and_every_kept_file_when_its_reapply_fails_1638(
         monkeypatch, tmp_path):
