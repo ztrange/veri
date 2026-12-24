@@ -42,7 +42,13 @@ def test_outside_veri_both_builders_render_the_repos_one_test_file_command_once_
     cwd = foreign_tree(tmp_path, 'veri: fast tests: `npm test`\nveri: all tests: `npm test`\n'
                                  'veri: one test file: `npx jest "$1"`\n')
     ends, lines = rendered(run_cli, builders, cwd)
-    changed = importlib.import_module("veri.run_line").run_lines(str(cwd))[0].decode()
+    changed = (
+        r'''sh -c 'for f; do set -- "$f"; o=$(exec 2>&1; npx jest "$1"); r=$?; printf "%s\n" "$o"; '''
+        r'''[ $r = 0 ] && ran=1 || if [ $r = 2 ] && printf "%s\n" "$o" | grep -qxF "no runner owns $f"; '''
+        r'''then skipped="$skipped $f"; else s=$r; ran=1; fi; done; '''
+        r'''[ -z "$skipped" ] || { echo "skipped, no runner owns:$skipped"; '''
+        r'''[ -n "$ran" ] || { echo "no result: no path had a runner"; exit 2; }; }; '''
+        r'''exit ${s:-0}' sh <those paths>''')
     affected = [TIMED + " changed '<the test files you ran>' " + changed]
     assert (ends, lines) == (
         [(0, ""), (0, "")],
