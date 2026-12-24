@@ -26,6 +26,7 @@ from pid_file import ancestors, live_conductor
 USAGE = "usage: issue-worktree.sh [--take-over] <n> <slug> | --remove <n>"
 PREFIX = "issue-worktree: "
 HEADS = "refs/heads/"
+ORIGIN_REFS = "refs/remotes/origin/"
 
 
 class UnknownDefaultBranch(Exception):
@@ -275,7 +276,7 @@ def resume_from_origin(path, branch):
 
 
 def add_taken_over(path, branch):
-    remote_ref = "refs/remotes/origin/" + branch
+    remote_ref = ORIGIN_REFS + branch
     if not ref_exists(HEADS + branch):
         return resume_from_origin(path, branch)
     local, remote = (git("rev-parse", "--verify", "-q", ref, stdout=subprocess.PIPE, text=True).stdout.strip()
@@ -302,7 +303,7 @@ def take_over_cut(path, branch):
             return entry.refuse("origin holds %s — nothing to take over as %s"
                                 % (", ".join(names) or "no tdd/%s-* branch" % issue, branch), prefix=PREFIX)
         branch = names[0]
-    fetched = git_module.network("fetch", "-q", "origin", "+" + HEADS + "%s:refs/remotes/origin/%s" % (branch, branch))
+    fetched = git_module.network("fetch", "-q", "origin", "+" + HEADS + branch + ":" + ORIGIN_REFS + branch)
     if fetched.returncode != 0:
         return entry.refuse("git fetch origin %s got no answer (%s) — refusing to take over a run from a stale "
                             "origin/%s"
@@ -320,13 +321,13 @@ def create_stack_branch(stack):
     """None once origin holds <stack>, created at origin's default branch, else the refusal's code."""
     default = origin_default_branch()
     fetched = git_module.network("fetch", "-q", "origin",
-                                 "+" + HEADS + "%s:refs/remotes/origin/%s" % (default, default))
+                                 "+" + HEADS + default + ":" + ORIGIN_REFS + default)
     if fetched.returncode != 0:
         return entry.refuse("git fetch origin %s got no answer (%s) — refusing to create the stack branch %s from a"
                             " stale origin/%s"
                             % (default, " ".join((fetched.stderr or "").split()), stack, default),
                             prefix=PREFIX)
-    pushed = git_module.network("push", "origin", "refs/remotes/origin/%s:%s%s" % (default, HEADS, stack))
+    pushed = git_module.network("push", "origin", ORIGIN_REFS + default + ":" + HEADS + stack)
     if pushed.returncode != 0 and not created_meanwhile(stack):
         return entry.refuse("pushing the stack branch %s to origin at origin/%s was refused or got no answer (%s)"
                             " — no branch and no worktree made"
@@ -350,11 +351,11 @@ def stack_cut(path, branch, stack):
                             % (stack, " ".join((listed.stderr or "").split())), prefix=PREFIX)
     if not listed.stdout.strip() and (refused := create_stack_branch(stack)) is not None:
         return refused
-    fetched = git_module.network("fetch", "-q", "origin", "+" + HEADS + "%s:refs/remotes/origin/%s" % (stack, stack))
+    fetched = git_module.network("fetch", "-q", "origin", "+" + HEADS + stack + ":" + ORIGIN_REFS + stack)
     if fetched.returncode != 0:
         return entry.refuse("git fetch origin %s got no answer (%s) — refusing to cut %s from a stale origin/%s"
                             % (stack, " ".join((fetched.stderr or "").split()), branch, stack), prefix=PREFIX)
-    read = git_module.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/%s^{commit}" % stack,
+    read = git_module.git("rev-parse", "--verify", "--quiet", ORIGIN_REFS + "%s^{commit}" % stack,
                           capture_output=True, text=True)
     base_sha = read.stdout.strip() if read.returncode == 0 else ""
     if not base_sha:
@@ -393,7 +394,7 @@ def resumable(branch):
     <whether this clone tracks origin's <branch>>)."""
     if ref_exists(HEADS + branch):
         return (resume_local, branch), [], False
-    on_origin = ref_exists("refs/remotes/origin/" + branch)
+    on_origin = ref_exists(ORIGIN_REFS + branch)
     if on_origin and took_by_this_lane(issue_of(branch)):
         return (resume_from_origin, branch), [], on_origin
     names = sorted({*(own := local_issue_branches(issue_of(branch))), *origin_issue_branches(issue_of(branch))})
