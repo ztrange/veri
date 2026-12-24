@@ -114,6 +114,7 @@ def read_marks(ran, case):
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
     passed = any((mark + name).encode() in results for mark in ("✓ ", "--- PASS: "))
     passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
+    passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" › " + name).encode()) for r in results)
     failed = any((mark + name).encode() in results for mark in ("✕ ", "× ", "--- FAIL: "))
     failed = failed or any(r.startswith("× ".encode()) and r.endswith((" > " + name).encode()) for r in results)
     failed = failed or any(r.startswith("✘ ".encode()) and r.endswith((" › " + name).encode()) for r in results)
