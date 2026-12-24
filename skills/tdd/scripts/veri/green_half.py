@@ -13,6 +13,7 @@ import github
 import github_queue
 import graded_file
 import ledger
+import pinned_scripts
 import plan_publish
 import replaces_case
 import run_dir
@@ -158,6 +159,7 @@ def pre_run(n, wt, step, fast, branch_base):
     command = changed_command(wt, branch_base, paths) if paths else None
     if command:
         _quietly(wt, env, ".tdd/green-pre-run-changed.out", "timed-test-run.sh", "changed", " ".join(paths), *command)
+    pinned_scripts.hand_to_leaf_user(wt)
 
 
 def changed_command(wt, branch_base, paths):

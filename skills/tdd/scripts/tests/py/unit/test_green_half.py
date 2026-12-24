@@ -1233,3 +1233,42 @@ def test_5586_a_verify_green_reject_records_no_green_tree_so_baseline_full_tier_
 
     asked, printed, _ = run_cli(baseline, ["--green", "12", tree, "make unit", "make test"], cwd=str(tmp_path))
     assert (asked, printed.strip()) == (0, "run")
+
+
+@pytest.mark.parametrize("fast, changed, affected", [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 3)],
+                         ids=["both-green", "fast-red", "changed-red", "no-changed-run"])
+def test_what_the_pre_runs_created_or_rewrote_is_uid_and_gid_1000_when_verify_green_launches_issue_6158(
+        green, monkeypatch, fast, changed, affected):
+    _lines(monkeypatch, run_line_own())
+    rewritten = green.wt / "dist" / "rewritten"
+    rewritten.parent.mkdir()
+    rewritten.write_text("before\n")
+    owners, at_launch, made = {}, {}, []
+
+    class Builds(Writes):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            answer = super().__call__(name, *args, cwd=cwd, env=env, **kw)
+            base = os.path.basename(name)
+            if base == "timed-test-run.sh":
+                top = green.wt / ("build-" + args[0])
+                (top / "nested").mkdir(parents=True)
+                (top / "nested" / "file").write_text("built\n")
+                rewritten.write_text("by the %s run\n" % args[0])
+                made.extend([top, top / "nested", top / "nested" / "file"])
+                return {"fast": fast, "changed": changed}[args[0]], answer[1], answer[2]
+            if base == "detach-leaf.sh" and args[1] == "verdict-green":
+                at_launch.update(owners)
+            return answer
+
+    def record_owner(path, uid, gid, **kwargs):
+        owners[os.path.abspath(path)] = (uid, gid)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    code, out, err, fake = green(fake=Builds({("affected-suites.sh", None): (affected, "tests/a.py\n")}))
+
+    assert (code, len(made)) == (0, 3 if affected else 6), out
+    expected = {str(p.relative_to(green.wt)): (1000, 1000) for p in [*made, rewritten]}
+    assert {name: at_launch.get(str(green.wt / name)) for name in expected} == expected
