@@ -771,3 +771,23 @@ def test_6236_follow_up_with_no_open_issue_of_the_exact_title_exits_3_and_prints
     code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
 
     assert (code, out) == (3, ""), err
+
+
+@pytest.mark.parametrize("body", [
+    "## src\n- step-failed | split parse() in src/parse.py\n\n## lib\n- step-failed | rename helper in lib/util.py\n",
+    "The run applied every candidate.\n",
+    None,
+], ids=["only-step-failed", "every-candidate-applied", "no-body"])
+def test_6236_follow_up_with_no_row_but_step_failed_ones_exits_3_and_prints_nothing(
+        body, monkeypatch, github, run_cli):
+    import json
+    listed = [{"number": 13, "title": "Refactor candidates left by #42",
+               "url": "https://github.example/acme/widgets/issues/13", "body": body}]
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: {("42", "labels"): "enhancement\n"}[str(number), field])
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
+
+    assert (code, out) == (3, ""), err
