@@ -11,8 +11,7 @@ def leaf_launch_env():
 
 @pytest.mark.parametrize("name", ["PATH", "HOME", "ANTHROPIC_API_KEY", "SSH_AUTH_SOCK", "IS_SANDBOX"])
 def test_6201_leaf_passes_a_name_on_the_allow_list(leaf_launch_env, name):
-    assert name in leaf_launch_env.LEAF_ENV_NAMES
-    assert leaf_launch_env.leaf_passes(name)
+    assert leaf_launch_env.leaf_passes(name) is True
 
 
 @pytest.mark.parametrize("name", ["VERI_ISSUE", "LC_ALL"])
