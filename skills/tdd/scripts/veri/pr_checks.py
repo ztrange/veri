@@ -25,8 +25,8 @@ DETECT = fused.script("detect-test-command.sh")
 
 # The $S/ scripts this call makes, in the order each is first made (git aside; stop-requested.sh only when the lint
 # recorded no exit code); unit/test_pr_checks.py fails when one is a script DRAFT-PR.md's sub-step 1 does not name.
-CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "test-quality.sh",
-         "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
+CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "branch-suite.sh",
+         "test-quality.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
 
 
 @dataclass(frozen=True)
@@ -185,11 +185,12 @@ def unrecorded(branch, command, bound):
 
 
 def branch_checks(branch):
-    """The repo's declared branch-checks command, started detached and waited on; none declared runs nothing, a red one
-    stops it with exit 1, and a command that cannot be read stops it with exit 2."""
+    """The repo's declared branch-checks command, started detached and waited on; none declared, or branch-suite.sh not
+    printing `ci`, runs nothing, a red one stops it with exit 1, and a command that cannot be read stops it with
+    exit 2."""
     where = "branch-checks"
     command = answered(where, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
-    if command:
+    if command and answered(where, fused.script("branch-suite.sh"), cwd=branch.wt).strip() == "ci":
         answered(where, DETACH, "start", where, "sh", "-c", command, cwd=branch.wt)
         if answered(where, DETACH, "wait", where, ok=(0, 1), cwd=branch.wt):
             lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
