@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import collections
 import functools
 import json
+import operator
 import os
 import pathlib
 import sys
@@ -101,21 +102,22 @@ def hold(kind, body):
     return event.append_at(event.RunPlace("", {}), "comment-held", [f"kind={kind}"])
 
 
-def post_and_record(comment, strip_url=False, target=None):
+def post_and_record(comment, target=None):
     issue, kind, body = comment
+    journaled_url = operator.methodcaller("rstrip", "\n") if kind == "step-done" else str
     held = None if target else held_file()
     uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
     *earlier, last = comments_of([(kind, body), *uncarried])
     for part in earlier:
         del uncarried[:len(part)]
-        code = deliver(Comment(issue, part[0][0], joined(part)), strip_url, target,
+        code = deliver(Comment(issue, part[0][0], joined(part)), journaled_url, target,
                        functools.partial(keep_held, held, uncarried))
         if code != 0:
             return code
-    return deliver(Comment(issue, kind, joined(last)), strip_url, target, functools.partial(keep_held, held))
+    return deliver(Comment(issue, kind, joined(last)), journaled_url, target, functools.partial(keep_held, held))
 
 
-def deliver(comment, strip_url, target, taken):
+def deliver(comment, journaled_url, target, taken):
     """Post one comment or queue it, and journal it; calling <taken> once either has it."""
     issue, kind, body = comment
     top = github_queue.root()
@@ -131,9 +133,7 @@ def deliver(comment, strip_url, target, taken):
             raise
         return queue(top, target or issue, kind, body, taken)
     taken()
-    if strip_url:
-        url = url.rstrip("\n")
-    return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={url}"])
+    return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={journaled_url(url)}"])
 
 
 def queue(top, issue, kind, body, taken=lambda: None):
@@ -426,7 +426,7 @@ def post_stopped(issue, note_file=None):
 def post_step_done(issue, note_file=None):
     done = [r for r in read_steps(issue) if r.state == "done"]
     body = f"### ✅ Step done\n\n{done[-1].text}\n"
-    return post_and_record(Comment(issue, "step-done", with_note(body, note_file)), strip_url=True)
+    return post_and_record(Comment(issue, "step-done", with_note(body, note_file)))
 
 
 def main(argv):
