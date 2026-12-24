@@ -16,7 +16,6 @@ from add_ledger_refusals import (
     BYTES,
     INSTEAD_OF,
     PREFIX,
-    USAGE,
     argument_refusal,
     criterion_of,
     planned_refusal,
@@ -39,6 +38,8 @@ from ledger import (
     trailing_markers,
 )
 
+USAGE = ("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> after|before|instead-of "
+         "<anchor-substring> <text> [<text> …]  (--planned goes with --criterion <k>)")
 SUITE_REPAIR = "suite-repair"
 BRANCH_REPAIR = "branch-repair"
 REPAIR_MARKS = ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR, "quality-repair")
@@ -244,7 +245,7 @@ def main(argv):
 
 
 def checked_ledger(request):
-    refusal = argument_refusal(request)
+    refusal = argument_refusal(request, USAGE)
     if refusal:
         return [], refusal
     try:

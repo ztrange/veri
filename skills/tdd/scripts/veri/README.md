@@ -488,6 +488,7 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not). Builds on Run state and journal and Foundations.
 
 - `add-ledger-step.sh`: append a planned (`⟦added⟧`) step to the ledger.
+- `add_ledger_refusals`: the refusal checks `add_ledger_step` runs before it writes a ledger.
 - `clear-refactor-pending.sh`: remove a step's `⟂ refactor pending` mark.
 - `criterion-finished.sh`: whether every step of an issue criterion is ticked.
 - `drop-ledger-step.sh`: remove a step from the ledger.
@@ -502,9 +503,6 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `replaces-case-survivors.sh`: replaced cases that still exist.
 - `resume-clean.sh`: discard a resumed run's uncommitted changes.
 - `unreplaced-cases.sh`: bash cases a replaces-case step names with no pytest replacement.
-
-## add_ledger_refusals
-The refusal checks `add_ledger_step` runs before it writes: `argument_refusal(request)`, `planned_refusal(path, lines, criterion)` and `skill_edit_refusal(path, texts)`, each returning the message to refuse with, or `None`.
 
 ## add_ledger_step
 - `add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918); `commit=False` leaves the amendment to the caller's commit. Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.

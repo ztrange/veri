@@ -9,8 +9,6 @@ from ledger import body as step_body
 BYTES = "surrogateescape"
 INSTEAD_OF = "instead-of"
 PREFIX = "add-ledger-step.sh: "
-USAGE = ("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> after|before|instead-of "
-         "<anchor-substring> <text> [<text> …]  (--planned goes with --criterion <k>)")
 
 
 def criterion_of(line):
@@ -56,9 +54,9 @@ def restates_list(path, unit):
     return sorted(current.splitlines()) == sorted("\t".join(row) for row in rows)
 
 
-def argument_refusal(request):
+def argument_refusal(request, usage):
     if "" in (request.path, request.where, request.anchor):
-        return USAGE
+        return usage
     if request.where not in ("after", "before", INSTEAD_OF):
         return f"{PREFIX}position must be after, before or instead-of: " + request.where
     for text in request.texts:
