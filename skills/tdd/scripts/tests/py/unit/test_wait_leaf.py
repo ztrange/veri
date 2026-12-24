@@ -480,6 +480,22 @@ def test_cli_waits_past_10_seconds_for_a_leaf_whose_early_pid_file_is_removed_5_
     assert readings[-1] == 20
 
 
+def test_cli_exits_3_silently_at_a_max_of_9_when_the_clock_steps_from_8_past_10_with_neither_file_6256(
+        tmp_path, run_cli, wait_leaf, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    clock = iter([0, 8, 11])
+
+    def answer(line, **_):
+        if line == "date +%s":
+            return (0, f"{next(clock)}\n", "")
+        return (0, "", "")
+
+    fake_processes(answer)
+
+    assert run_cli(wait_leaf, ["absent", "9"], env={"VERI_POLL": "0"}, cwd=tmp_path) == (3, "", "")
+    assert list(clock) == []
+
+
 def test_skill_md_launches_every_leaf_detached_and_waits_for_it_with_wait_leaf_sh_in_the_foreground():
     lines = skill_red_and_green(SCRIPTS.parent / "SKILL.md").split("\n")
     sites = [i for i, line in enumerate(lines)
