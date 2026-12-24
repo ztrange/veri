@@ -1052,3 +1052,15 @@ def test_applied_on_a_not_done_candidate_drops_its_row_alone_so_it_renders_only_
         0, 0, "## Refactor owed\n\n### Not done\n\n- name the walk once — budget-spent\n"
               "\n### Applied\n\n- inline x — 1a9ce1d\n",
         ["- budget-spent | name the walk once"])
+
+
+def test_not_done_step_failed_replaces_the_candidates_earlier_row_and_keeps_every_other_row_6234(
+        tmp_path, refactor_owed):
+    owed = tmp_path / "owed.md"
+    kept = ("### S1\n- inline x\n- inline x in y\n- name the walk once\n"
+            "not-done | transform-rejected | inline x in y\nnot-done | budget-spent | name the walk once\n")
+    owed.write_text(kept + "not-done | transform-rejected | inline x\n")
+
+    code = refactor_owed.main(["not-done", str(owed), "inline x", "step-failed"])
+
+    assert (code, owed.read_text()) == (0, kept + "not-done | step-failed | inline x\n")

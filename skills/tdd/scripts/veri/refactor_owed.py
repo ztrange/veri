@@ -114,10 +114,14 @@ def drop_rows(file, stale):
     return reporting_os_error(file, drop)
 
 
-def applied(file, transform, sha, subject=""):
+def drop_not_done(file, candidate):
     def not_done_row(line):
-        return line.startswith(NOT_DONE_MARK) and line.rstrip("\n").split(FIELD_SEP, 2)[2:] == [transform]
+        return line.startswith(NOT_DONE_MARK) and line.rstrip("\n").split(FIELD_SEP, 2)[2:] == [candidate]
     drop_rows(file, not_done_row)
+
+
+def applied(file, transform, sha, subject=""):
+    drop_not_done(file, transform)
     return write(file, f"{APPLIED_MARK}{sha}{FIELD_SEP}{transform}{SUBJECT_SEP + subject if subject else ''}\n")
 
 
@@ -132,12 +136,13 @@ def clear(file, reason):
 
 
 def not_done(file, candidate, reason):
-    NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", OUT_OF_BOUNDS, "testability",
-                        "transform-rejected", "uncovered")
+    NOT_DONE_REASONS = ("budget-spent", "coupling", "no-predicate", "no-progress", OUT_OF_BOUNDS, "step-failed",
+                        "testability", "transform-rejected", "uncovered")
     if reason not in NOT_DONE_REASONS:
         return entry.refuse(usage=USAGE)
     if reason in ONE_PER_FILE and (code := clear(file, reason)) != 0:
         return code
+    drop_not_done(file, candidate)
     return write(file, f"{NOT_DONE_MARK}{reason}{FIELD_SEP}{candidate}\n")
 
 
