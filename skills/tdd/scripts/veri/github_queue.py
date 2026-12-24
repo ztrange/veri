@@ -177,6 +177,15 @@ def blocked(top):
     return False
 
 
+def replace_body(number, body):
+    """Replace issue <number>'s body with <body>; NoAnswer when GitHub gives none."""
+    with tempfile.TemporaryDirectory() as scratch:
+        body_file = os.path.join(scratch, "body.md")
+        with open(body_file, "w") as handle:
+            handle.write(body)
+        github.gh_issue_edit(number, body_file)
+
+
 def land(e):
     """Make queued entry <e>'s write; NoAnswer when GitHub gives none."""
     if e["type"] == "comment":
@@ -193,11 +202,7 @@ def land(e):
         if number is None:
             github.gh_issue_create(e["title"], e["body"], *e["labels"])
             return
-        with tempfile.TemporaryDirectory() as scratch:
-            body_file = os.path.join(scratch, "body.md")
-            with open(body_file, "w") as handle:
-                handle.write(e["body"])
-            github.gh_issue_edit(number, body_file)
+        replace_body(number, e["body"])
         return
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:
