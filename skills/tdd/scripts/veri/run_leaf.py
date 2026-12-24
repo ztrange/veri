@@ -28,13 +28,6 @@ from pinned_scripts import CLOUD_UID
 GUARD = os.path.join(paths.scripts_of(__file__), "leaf-guard")
 DEFAULT_TOOLS = "Bash,Read,Edit,Write,Grep,Glob"
 USAGE = "usage: run-leaf.sh <prompt-file|-> [claude args...]"
-LEAF_ENV_NAMES = leaf_launch_env.LEAF_ENV_NAMES
-LEAF_ENV_PREFIXES = leaf_launch_env.LEAF_ENV_PREFIXES
-SET_NAMES = leaf_launch_env.SET_NAMES
-WITHHELD_NAMES = leaf_launch_env.WITHHELD_NAMES
-leaf_passes = leaf_launch_env.leaf_passes
-cloud_oauth_token = leaf_launch_env.cloud_oauth_token
-leaf_environment = leaf_launch_env.leaf_environment
 VARIABLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
