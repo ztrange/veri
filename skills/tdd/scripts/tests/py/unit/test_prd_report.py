@@ -295,7 +295,6 @@ def test_report_eta_line_says_no_rate_yet_only_when_the_holding_lanes_have_fewer
 
     issues = [issue(5, "PRD 014: reports"),
               issue(7, "PRD 014: open child", label="ready-for-agent:mu", lane="mu"),
-              issue(9, "PRD 014: second open child", label="ready-for-agent:mu", lane="mu"),
               issue(20, "PRD 014: first closed", "CLOSED", closed=stamp(1), lane="mu"),
               issue(21, "PRD 014: second closed", "CLOSED", closed=stamp(2), lane="mu"),
               issue(22, "PRD 014: third closed", "CLOSED", closed=stamp(3), lane="mu"),
@@ -315,7 +314,7 @@ def test_report_eta_line_says_no_rate_yet_only_when_the_holding_lanes_have_fewer
     eta_014 = [line for line in lines[first:second] if line.lower().startswith("eta")]
     eta_015 = [line for line in lines[second:] if line.lower().startswith("eta")]
     assert code == 0
-    assert eta_014 == ["ETA: 0.08 to 0.08 days"], out
+    assert len(eta_014) == 1 and "no rate yet" not in eta_014[0], out
     assert len(eta_015) == 1 and "no rate yet" in eta_015[0], out
 
 
@@ -358,6 +357,73 @@ def test_report_eta_lower_bound_is_the_left_count_over_the_fastest_rate_so_it_ch
     assert two[0] != four[0], (two, four)
 
 
+def test_report_eta_lower_bound_divides_the_left_count_by_the_highest_lane_rate_at_its_fastest_wall_quartile(
+        run_cli, tmp_path, monkeypatch):
+    prd_report = importlib.import_module("veri.prd_report")
+    solvable_issues = importlib.import_module("solvable_issues")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def issue(number, title, state="OPEN", lane=None, wall=0):
+        return {"number": number, "title": title, "state": state, "labels": [],
+                "closedAt": closed_at if state == "CLOSED" else None,
+                "updatedAt": "2026-11-01T10:00:00Z", "body": "", "blockedBy": [], "links": [],
+                "wallSeconds": wall, "lane": lane}
+
+    issues = [issue(5, "PRD 014: reports"),
+              issue(10, "PRD 014: open a1", lane="a"), issue(11, "PRD 014: open a2", lane="a"),
+              issue(12, "PRD 014: open b", lane="b")]
+    issues += [issue(20 + i, "lane a closed %d" % i, "CLOSED", lane="a", wall=w)
+               for i, w in enumerate([10000, 20000, 30000, 40000, 50000])]
+    issues.append(issue(30, "lane b closed", "CLOSED", lane="b", wall=40000))
+    (tmp_path / ".tdd" / "report-cache.json").write_text(json.dumps(
+        {"cache_format": 2, "fetched_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "issues": issues}))
+
+    code, out, _ = run_cli(prd_report, ["--report"], cwd=tmp_path)
+
+    eta = [line for line in out.splitlines() if line.startswith("ETA")]
+    assert code == 0
+    assert len(eta) == 1 and eta[0].startswith("ETA: 0.93"), out
+
+
+def test_report_eta_upper_bound_divides_the_left_count_by_the_lowest_lane_rate_at_its_slowest_wall_quartile_after_the_lower_bound(
+        run_cli, tmp_path, monkeypatch):
+    prd_report = importlib.import_module("veri.prd_report")
+    solvable_issues = importlib.import_module("solvable_issues")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def issue(number, title, state="OPEN", lane=None, wall=0):
+        return {"number": number, "title": title, "state": state, "labels": [],
+                "closedAt": closed_at if state == "CLOSED" else None,
+                "updatedAt": "2026-11-01T10:00:00Z", "body": "", "blockedBy": [], "links": [],
+                "wallSeconds": wall, "lane": lane}
+
+    issues = [issue(5, "PRD 014: reports"),
+              issue(10, "PRD 014: open a1", lane="a"), issue(11, "PRD 014: open a2", lane="a"),
+              issue(12, "PRD 014: open b", lane="b")]
+    issues += [issue(20 + i, "lane a closed %d" % i, "CLOSED", lane="a", wall=w)
+               for i, w in enumerate([10000, 20000, 30000, 40000, 40000])]
+    issues.append(issue(30, "lane b closed", "CLOSED", lane="b", wall=40000))
+    (tmp_path / ".tdd" / "report-cache.json").write_text(json.dumps(
+        {"cache_format": 2, "fetched_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "issues": issues}))
+
+    code, out, _ = run_cli(prd_report, ["--report"], cwd=tmp_path)
+
+    eta = [line for line in out.splitlines() if line.startswith("ETA")]
+    assert code == 0
+    assert len(eta) == 1 and "0.93" in eta[0] and "1.85" in eta[0], out
+    assert eta[0].index("0.93") < eta[0].index("1.85"), eta
+
+
 def test_report_eta_upper_bound_uses_the_slowest_lane_at_its_slowest_wall_quartile_not_its_maximum_wall(
         run_cli, tmp_path, monkeypatch):
     prd_report = importlib.import_module("veri.prd_report")
@@ -376,7 +442,7 @@ def test_report_eta_upper_bound_uses_the_slowest_lane_at_its_slowest_wall_quarti
                 "wallSeconds": wall, "lane": lane}
 
     issues = [issue(5, "PRD 014: reports")]
-    issues += [issue(10 + i, "PRD 014: open %d" % i, lane="abca"[i]) for i in range(4)]
+    issues += [issue(10 + i, "PRD 014: open %d" % i, lane="abc"[i]) for i in range(3)]
     number = 20
     for lane, walls in (("a", [10000, 20000, 30000, 40000, 100000]),
                         ("b", [50000, 50000, 50000]),
@@ -475,7 +541,6 @@ def test_report_eta_range_survives_an_open_child_blocked_by_a_closed_or_uncached
 
     issues = [issue(5, "PRD 014: reports"),
               issue(10, "PRD 014: open child", lane="a", blocked_by=[30, 99]),
-              issue(11, "PRD 014: second open child", lane="a"),
               issue(30, "closed blocker", "CLOSED", wall=8640)]
     issues += [issue(20 + i, "lane a closed %d" % i, "CLOSED", lane="a", wall=8640) for i in range(4)]
     (tmp_path / ".tdd" / "report-cache.json").write_text(json.dumps(
