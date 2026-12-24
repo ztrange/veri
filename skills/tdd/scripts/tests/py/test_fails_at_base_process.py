@@ -421,3 +421,19 @@ def test_6120_a_non_python_run_exiting_0_that_shows_the_case_only_as_failed_exit
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6154_a_playwright_failed_list_line_for_the_title_after_a_describe_exits_0(tmp_path):
+    claude = "veri: one test file: sh \"$1\"\n"
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"walk.spec.ts": "echo '  ✘  1 [project] › dir/walk.spec.ts:239:1 › the walk "
+                                               "› reaches the end (10.7s)'\nexit 1\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "walk.spec.ts::reaches the end"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr

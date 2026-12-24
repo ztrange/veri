@@ -116,6 +116,7 @@ def read_marks(ran, case):
     passed = passed or any(r.startswith("✓ ".encode()) and r.endswith((" > " + name).encode()) for r in results)
     failed = any((mark + name).encode() in results for mark in ("✕ ", "× ", "--- FAIL: "))
     failed = failed or any(r.startswith("× ".encode()) and r.endswith((" > " + name).encode()) for r in results)
+    failed = failed or any(r.startswith("✘ ".encode()) and r.endswith((" › " + name).encode()) for r in results)
     refusal = None
     if passed and failed:
         refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
