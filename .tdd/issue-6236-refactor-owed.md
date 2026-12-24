@@ -18,3 +18,4 @@
 - Magic Literal: Replace Magic Literal — name `step-failed` as one constant in `skills/tdd/scripts/veri/refactor_candidates.py`, where it is written twice in `rows` and once in the `- step-failed | ` prefix in `main`
 - test-only | Duplicated Code: Extract Function — the `test_6236_follow_up_*` cases in `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py` repeat the module import and the `run_cli(..., ["--follow-up", "42"])` call with its setup; share them in one helper, leaving the assertion lines unchanged
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py` is over 400 lines; move the `--follow-up` cases into their own test module
+taken | Magic Literal: Replace Magic Literal — name the exit code `3`, written as `return 3` in several places in `main` in `skills/tdd/scripts/veri/refactor_candidates.py`, as one "nothing to do" constant
