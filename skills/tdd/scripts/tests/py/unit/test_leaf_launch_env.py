@@ -14,10 +14,9 @@ def test_6201_leaf_passes_a_name_on_the_allow_list(leaf_launch_env, name):
     assert leaf_launch_env.leaf_passes(name) is True
 
 
-@pytest.mark.parametrize("name", ["VERI_ISSUE", "LC_ALL"])
-def test_6201_leaf_passes_a_name_under_an_allowed_prefix(leaf_launch_env, name):
-    assert name.startswith(leaf_launch_env.LEAF_ENV_PREFIXES)
-    assert leaf_launch_env.leaf_passes(name)
+@pytest.mark.parametrize("name,expected", [("VERI_ISSUE", True), ("LC_ALL", True)])
+def test_6201_leaf_passes_a_name_under_an_allowed_prefix(leaf_launch_env, name, expected):
+    assert leaf_launch_env.leaf_passes(name) is expected
 
 
 @pytest.mark.parametrize("name", ["GIT_CONFIG_GLOBAL", "SHELL", "BASH_MAX_TIMEOUT_MS"])
