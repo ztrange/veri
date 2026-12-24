@@ -29,6 +29,7 @@ Interface:
                           leaf never times a broader tier; only a repo declaring neither gets its all-tier command.
                           In the per-path run, a path exiting 2 whose output holds the line `no runner owns <path>`
                           does not decide the exit code and is named as skipped on the last line.
+                          When every path is skipped so, it exits 2 and the last line says there is no result.
                           A declared quiet command (quiet_prefix) replaces the changed one, run once over every path.
                           With <branch_base> (a hex commit name), the `veri: one test file:`, `veri: fast tests:`,
                           `veri: all tests:` and `veri: quiet test files:` lines are read from CLAUDE.md as it stood at
@@ -118,9 +119,10 @@ def run_lines(root=".", branch_base=""):
     else:
         command = os.fsdecode(one)
         loop = ('for f; do set -- "$f"; o=$(exec 2>&1; %s); r=$?; printf "%%s\\n" "$o"; '
-                '[ $r = 0 ] || if [ $r = 2 ] && printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; '
-                'then skipped="$skipped $f"; else s=$r; fi; '
-                'done; [ -z "$skipped" ] || echo "skipped, no runner owns:$skipped"; exit ${s:-0}') % command
+                '[ $r = 0 ] && ran=1 || if [ $r = 2 ] && printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; '
+                'then skipped="$skipped $f"; else s=$r; ran=1; fi; '
+                'done; [ -z "$skipped" ] || { echo "skipped, no runner owns:$skipped"; '
+                '[ -n "$ran" ] || { echo "no result: no path had a runner"; exit 2; }; }; exit ${s:-0}') % command
         changed = os.fsencode("sh -c %s sh %s" % (shlex.quote(loop), THOSE_PATHS))
         single = os.fsencode('sh -c %s sh "<test file>"' % shlex.quote(command))
     quiet = quiet_prefix(root, claude_md)
