@@ -121,7 +121,7 @@ def read_marks(ran, case):
     exit code when they show it both ways, else None."""
     name = case.rsplit("::", 1)[-1]
     suffix = rb"( \(retry #\d+\))? (\((\d+ ?ms|\d+\.\d+[sm])\)|\d+ms)$"
-    plain = re.sub(rb"\x1b\[\d+m", b"", ran.stdout)
+    plain = re.sub(rb"\x1b\[[\d;]+m", b"", ran.stdout)
     results = {re.sub(suffix, b"", line.strip()) for line in plain.splitlines()}
     passed_mark = "✓ "
     passed = shows_mark(results, name, (passed_mark, "--- PASS: "), ((passed_mark, " > "), (passed_mark, " › ")))

@@ -413,3 +413,11 @@ def test_6161_a_vitest_result_line_carrying_ansi_colour_codes_is_read_as_the_cas
                               "\x1b[22m\x1b[39m'\nexit %d\n" % (mark, ends))
 
     assert result.returncode == answers, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6161_a_passed_line_coloured_with_a_multi_parameter_code_exits_1(tmp_path):
+    result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers",
+                              "echo ' \x1b[1;32m✓\x1b[0m src/a.test.ts > adds two numbers 2ms'\nexit 0\n")
+
+    assert result.returncode == 1, result.stderr
