@@ -11,3 +11,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a test naming the stem only in a `require(...)` relative path that misses the changed file is not selected (removing `require` from `RELATIVE_IMPORT` breaks no case) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a test naming the stem only in an `import './…'` or `import('./…')` path that misses the changed file is not selected (removing `import` from `RELATIVE_IMPORT` breaks no case) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a JavaScript or TypeScript test naming a hyphenated stem in a string is still selected (removing the `-` to `_` replacement in `reaches` breaks no case) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a test importing a changed `.mts` or `.cts` file by the `.mjs` or `.cjs` path TypeScript writes for it is still selected ⟦passes-at-base⟧ ⟦branch-repair⟧
