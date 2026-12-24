@@ -863,6 +863,7 @@ Every query runs in the current directory through `git.git`; a git failure becom
 - `kept_answers`: `None`, or a dict in which `text_at` keeps each answer; `tests_frozen.main` sets and clears it.
 - `revisions(path, since=None)`: shas of the commits that touched `path`, newest first. `subject(rev)`: its subject plus a newline.
 - `paths_at(rev, directory)`: the files directly in `directory` at `rev`, `""` meaning the root; [] when git cannot list.
+- `paths_holding(rev, needle, escaped=False)`: the files at `rev` containing the literal `needle`, with `escaped` also those spelling it with a backslash before any character; [] when none does or git cannot search.
 - `changed_test_files()`: test files that differ from HEAD; raises OSError when a listing fails. `changed_files()`: every file that differs from HEAD, the same way. `step_commits(step, issue)`, `commit_of(rev)`, `first_revision_with(needle, path)`: a step's own commits, a rev's sha, the oldest commit touching `needle`.
 
 ## case_identity

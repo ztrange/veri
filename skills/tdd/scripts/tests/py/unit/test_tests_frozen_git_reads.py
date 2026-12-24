@@ -415,3 +415,41 @@ def test_rerecord_rebased_reads_a_case_file_absent_at_head_from_git_once_for_two
     missing = [line.split(" names case ")[1] for line in err.splitlines() if " names case " in line]
     assert (code, missing, len(reads_at_head)) == (
         2, ["%s, which %s does not hold at HEAD" % (case, CASE_FILE) for case in cases], 1), err
+
+
+def test_rerecord_earlier_follows_a_moved_case_reading_at_head_only_files_that_contain_its_name_6299(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    moving = "step B moves the case file ⟦diff-checked⟧ ⟦criterion 1⟧"
+    moved, other = "pkg/unit/case_test.go", "pkg/other_test.go"
+    (tmp_path / "pkg" / "unit").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (STEP, moving))
+    at_head = {moved: BODY, other: "func TestTwo(t *testing.T) {\n\tcheck(t, 2)\n}\n"}
+    for path, text in at_head.items():
+        (tmp_path / path).write_text(text)
+    record, body = _recorded_test_one(tmp_path)
+    git = _fake_git(tmp_path, {GREEN: {CASE_FILE: BODY}, HEAD: at_head})
+
+    def answer(line, **kwargs):
+        args = line.split()[1:]
+        if args[0] == "log":
+            return 0, "%s\n" % GREEN if any(arg.startswith("-S") for arg in args) else "", ""
+        if args[0] == "grep":
+            name = args[args.index("-e") + 1]
+            found = ["HEAD:" + path for path, text in at_head.items() if name in text]
+            end = "\0" if "-z" in args else "\n"
+            return 0 if found else 1, "".join(path + end for path in found), ""
+        if args[0] == "show":
+            rev, path = args[-1].split(":", 1)
+            if rev in ("HEAD", HEAD):
+                if path not in at_head:
+                    return 128, "", "fatal: path '%s' does not exist in 'HEAD'\n" % path
+                if "TestOne" not in at_head[path]:
+                    raise OSError("git show %s: the file does not contain TestOne" % args[-1])
+        return git(line, **kwargs)
+    fake_processes.answers({"git": answer})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-earlier", LEDGER, "--step", moving], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    assert (code, record.read_text()) == (0, "".join(frozen_record.case_lines(moved, "TestOne", body))), err

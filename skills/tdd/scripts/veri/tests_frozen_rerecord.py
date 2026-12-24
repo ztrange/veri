@@ -74,13 +74,13 @@ def _moved_to(name, case, recorded):
     if case_history.text_at("HEAD", name, quiet=True):
         return None
     holders = []
-    for top, dirs, files in os.walk("."):
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
-        for file in files:
-            path = os.path.normpath(os.path.join(top, file))
-            bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
-            if path != os.path.normpath(name) and bodies:
-                holders.append((path, bodies))
+    quoted_title = not name.endswith((".py", ".go"))
+    for path in case_history.paths_holding("HEAD", case, escaped=quoted_title):
+        if any(part.startswith(".") for part in path.split("/")[:-1]):
+            continue
+        bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
+        if bodies:
+            holders.append((path, bodies))
     if len(holders) != 1 or len(holders[0][1]) != 1:
         return None
     path, (body,) = holders[0]
