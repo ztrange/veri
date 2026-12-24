@@ -19,18 +19,23 @@ import pinned_scripts
 import run_dir
 import stack_branch
 import tunables
-from git import default_branch, git, symref_default
+from git import git
 from github import NoAnswer
 from pid_file import ancestors, live_conductor
+from worktree_git import (
+    HEADS,
+    ORIGIN_REFS,
+    PREFIX,
+    UnknownDefaultBranch,
+    issue_of,
+    local_default_branch,
+    origin_default_branch,
+    origin_url,
+    ref_exists,
+    worktree_add,
+)
 
 USAGE = "usage: issue-worktree.sh [--take-over] <n> <slug> | --remove <n>"
-PREFIX = "issue-worktree: "
-HEADS = "refs/heads/"
-ORIGIN_REFS = "refs/remotes/origin/"
-
-
-class UnknownDefaultBranch(Exception):
-    """The default branch cannot be told; str() says why."""
 
 
 @dataclass(frozen=True)
@@ -54,37 +59,6 @@ def checkout_holder(registry, branch):
         elif key == "branch" and value == HEADS + branch:
             return seen
     return ""
-
-
-def ref_exists(ref):
-    return git("show-ref", "--verify", "--quiet", ref).returncode == 0
-
-
-def origin_url():
-    got = git("remote", "get-url", "origin", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    return got.stdout if got.returncode == 0 else None
-
-
-def origin_default_branch():
-    """The default branch of a clone with an origin; UnknownDefaultBranch when it cannot be told."""
-    name = default_branch(remote=False)
-    if not name:
-        answer = git("ls-remote", "--symref", "origin", "HEAD",
-                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        name = symref_default(answer.stdout) or ""
-    if not name:
-        raise UnknownDefaultBranch("cannot determine origin's default branch"
-                                   " (no refs/remotes/origin/HEAD, and the remote did not name one)")
-    return name
-
-
-def local_default_branch():
-    """The default branch of a clone with no origin; UnknownDefaultBranch when it cannot be told."""
-    name = default_branch(remote=False) or next(
-        (name for name in ("main", "master") if ref_exists(HEADS + name)), "")
-    if not name:
-        raise UnknownDefaultBranch("cannot determine the default branch (no origin/HEAD, no local main or master)")
-    return name
 
 
 def remote_issue_branch(issue):
@@ -127,10 +101,6 @@ def joined_claim(issue, url, stack):
         return int(issue) in github.joined_issues(stack)
     except (NoAnswer, OSError, ValueError):
         return None
-
-
-def worktree_add(*args):
-    return git("worktree", "add", "-q", *args, stdout=sys.stderr).returncode
 
 
 def recorded_snapshot(path):
@@ -233,10 +203,6 @@ def seeded_log_set_aside(path):
             with open(aside + "/" + name + ".kept", "rb") as src:
                 event_log.append_bytes(tdd + "/" + name, src.read())
         shutil.rmtree(aside)
-
-
-def issue_of(branch):
-    return branch.split("-", 1)[0].removeprefix("tdd/")
 
 
 def took_by_this_lane(issue):
