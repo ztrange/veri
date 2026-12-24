@@ -2759,3 +2759,32 @@ def test_6257_a_comment_too_long_for_github_is_cut_between_sections_and_its_own_
     assert [body.strip("\n") for body in posted] == [section.strip("\n") for section in (*held.values(), own)]
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"]) for e in events] == [("comment", kind) for kind in (*headings, "step-done")]
+
+
+def test_6257_a_later_comment_getting_no_answer_leaves_held_only_the_texts_no_accepted_comment_carried(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    posted = []
+
+    def accepts_only_the_first(number, body):
+        if posted:
+            raise github.NoAnswer("")
+        posted.append(body)
+        return "https://github.com/o/r/issues/7#issuecomment-1"
+
+    monkeypatch.setattr(github, "gh_issue_comment", accepts_only_the_first)
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    filler = "z" * 40_000
+    held = [{"kind": kind, "body": f"held {kind} {filler}\n"} for kind in ("green", "red", "refactor")]
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held_file.write_text("".join(json.dumps(section) + "\n" for section in held))
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert [body.split()[:2] for body in posted] == [["held", "green"]]
+    assert [json.loads(line) for line in held_file.read_text().splitlines()] == held[1:]
