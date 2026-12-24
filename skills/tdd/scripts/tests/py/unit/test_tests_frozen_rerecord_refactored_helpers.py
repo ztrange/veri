@@ -1312,3 +1312,18 @@ def test_rerecord_refactored_skips_a_shown_case_whose_refactor_lost_an_assertion
 
     skipped = "skipped: %s test_one (an assertion changed)" % ROOT_SUITE
     assert (code, err.splitlines().count(skipped), record.read_bytes() == before) == (1, 1, True), err
+
+
+def test_rerecord_refactored_re_records_a_shown_case_whose_refactor_moved_an_assertion_into_a_called_helper_unchanged_6181(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
+    refactored = CHECK_ONE + ONE_CALLING
+    green = _refactored(tmp_path, run_cli, tests_frozen, repo, ROOT_SUITE, ONE_ASSERTING, refactored)
+    shown = case_identity.bodies_of(refactored, "test_one")[0]
+    (tmp_path / ".tdd/verify-refactor-frozen-shown").write_text(
+        "%s\ttest_one\t%s\n" % (ROOT_SUITE, case_identity.body_digest(shown)))
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
+
+    assert (code, _skip_lines(err, "%s test_one" % ROOT_SUITE),
+            case_identity.body_digest(shown) in _record_of(tmp_path).read_text()) == (0, 0, True), err

@@ -301,6 +301,11 @@ def assertions_kept(frozen, new):
         case_identity.assertion_statements(new))
 
 
+def _asserted(rev, name, body):
+    return collections.Counter(case_identity.assertion_statements(body)) + collections.Counter(
+        case_identity.assertion_statements(case_identity.called_helpers(rev, name, body)))
+
+
 def _head_record(name, case, head):
     head_text = case_history.text_at("HEAD", name, quiet=True)
     return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
@@ -341,7 +346,7 @@ def _refactored_rewrite(run):
                 or (name, case, body_digest(head + "\n")) in kept[0]):
             frozen = nth(green + "^", name, case, k)
             if frozen is not None and body_digest(frozen) == digest:
-                if assertions_kept(frozen, head):
+                if not _asserted(green, name, frozen) - _asserted("HEAD", at, head):
                     kept[1].append((case, name))
                     return _head_record(name, case, head)
                 return skip(name, case, record, "an assertion changed")
