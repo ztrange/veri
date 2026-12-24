@@ -1799,6 +1799,7 @@ def test_main_changes_no_owner_or_mode_beyond_what_git_rewrites_outside_a_cloud_
         commit(seed, "file.txt", "base\n", "initial")
         git(seed, "push", "-q", str(origin), "main")
         subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+        git(clone, "config", "maintenance.auto", "false")
         checkout = clone / ".tdd" / "wt" / "1" if linked else clone
         if linked:
             git(clone, "worktree", "add", "-q", "-b", "tdd/1-a-run", str(checkout))
