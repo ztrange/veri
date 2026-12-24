@@ -60,6 +60,7 @@ PYTEST_DIR = paths.PY_TESTS
 THOSE_PATHS = "<those paths>"
 OWN = (os.fsencode('make test TESTS="%s"' % THOSE_PATHS), b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
+NO_RUNNER = "no runner owns"
 
 
 def own_tree(root="."):
@@ -77,9 +78,10 @@ def quiet_prefix(root=".", claude_md=None):
             detect_test_command.answer_from(line, b"veri: quiet test files:")
     except detect_test_command.Answer as found:
         loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
-                'for f; do if printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; then skipped="$skipped $f"; '
+                'for f; do if printf "%%s\\n" "$o" | grep -qxF "%s $f"; then skipped="$skipped $f"; '
                 'else set -- "$@" "$f"; fi; done; shift $n; [ $# -lt $n ] || break; done; '
-                '[ -z "$skipped" ] || echo "skipped, no runner owns:$skipped"; exit $r') % os.fsdecode(found.command)
+                '[ -z "$skipped" ] || echo "skipped, %s:$skipped"; exit $r') % (os.fsdecode(found.command),
+                                                                            NO_RUNNER, NO_RUNNER)
         return ["sh", "-c", loop, "sh"]
     return None
 
@@ -125,10 +127,11 @@ def run_lines(root=".", branch_base=""):
     else:
         command = os.fsdecode(one)
         loop = ('for f; do set -- "$f"; o=$(exec 2>&1; %s); r=$?; printf "%%s\\n" "$o"; '
-                '[ $r = 0 ] && ran=1 || if [ $r = 2 ] && printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; '
+                '[ $r = 0 ] && ran=1 || if [ $r = 2 ] && printf "%%s\\n" "$o" | grep -qxF "%s $f"; '
                 'then skipped="$skipped $f"; else s=$r; ran=1; fi; '
-                'done; [ -z "$skipped" ] || { echo "skipped, no runner owns:$skipped"; '
-                '[ -n "$ran" ] || { echo "no result: no path had a runner"; exit 2; }; }; exit ${s:-0}') % command
+                'done; [ -z "$skipped" ] || { echo "skipped, %s:$skipped"; '
+                '[ -n "$ran" ] || { echo "no result: no path had a runner"; exit 2; }; }; '
+                'exit ${s:-0}') % (command, NO_RUNNER, NO_RUNNER)
         changed = os.fsencode("sh -c %s sh %s" % (shlex.quote(loop), THOSE_PATHS))
         single = os.fsencode('sh -c %s sh "<test file>"' % shlex.quote(command))
     quiet = quiet_prefix(root, claude_md)
