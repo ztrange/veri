@@ -66,3 +66,32 @@ def test_rerecord_refactored_skips_a_go_case_whose_sibling_helper_lost_an_assert
     skipped = [line for line in err.splitlines() if line.startswith("skipped: ")]
     reason = "assertion lines of case plus helpers differ from green's"
     assert (skipped, record.read_bytes()) == (["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], recorded), err
+
+
+def test_rerecord_refactored_given_a_green_sha_naming_no_commit_skips_the_case_and_raises_nothing_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / CASE_FILE).write_text(BODY)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    recorded = record.read_bytes()
+    git = _git(tmp_path, {HEAD: {CASE_FILE: BODY}})
+    unknown = "c" * 40
+
+    def refusing(line, **kwargs):
+        if unknown in line:
+            return 128, "", "fatal: bad object %s\n" % unknown
+        return git(line, **kwargs)
+    fake_processes.answers({"git": refusing})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, unknown], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    skipped = [line for line in err.splitlines() if line.startswith("skipped: ")]
+    reason = "body digest matches neither green nor HEAD"
+    assert (code, skipped, record.read_bytes()) == (
+        0, ["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], recorded), err
