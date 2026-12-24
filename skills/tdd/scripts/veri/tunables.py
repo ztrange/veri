@@ -62,7 +62,7 @@ def positive_tokens(raw):
     return int(raw)
 
 
-def kill_poll(raw):
+def non_negative_number(raw):
     if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", raw):
         raise ValueError
     return float(raw)
@@ -125,7 +125,7 @@ class Tunable:
 TUNABLES = {
     "VERI_CONDUCTOR_CTX_BUDGET": Tunable(tokens, "120000", "a whole number of tokens"),
     "VERI_RESET_GROWTH_CONDUCTOR": Tunable(positive_tokens, "30000", "a whole number of tokens >= 1"),
-    "VERI_KILL_POLL": Tunable(kill_poll, "0.1", "a non-negative number"),
+    "VERI_KILL_POLL": Tunable(non_negative_number, "0.1", "a non-negative number"),
     "REVISE_BUDGET": Tunable(tokens, "2", "a whole number"),
     "VERI_COMMENT_CHUNK": Tunable(positive_tokens, "25", "a whole number >= 1"),
     "VERI_REBASED_TIP_SUITE": Tunable(local_or_ci, "local", "local or ci"),
