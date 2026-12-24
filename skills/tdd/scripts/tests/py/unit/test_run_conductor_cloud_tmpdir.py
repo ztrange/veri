@@ -1,6 +1,10 @@
 """conductor_launch.launch hands a cloud root session's scratch directory to the leaf's uid and gid."""
+import contextlib
 import importlib
+import os
+import tempfile
 
+import pytest
 from test_run_conductor_launch_env import fake_the_boundaries
 
 
@@ -63,3 +67,29 @@ def test_5922_the_tmpdir_owner_and_setpriv_reuid_both_follow_the_one_cloud_uid_n
                                    run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
 
     assert (chowned, "--reuid=4321" in argv, "--regid=4321" in argv) == ([(4321, 4321)], True, True)
+
+
+@pytest.mark.parametrize("raised", [None, RuntimeError], ids=["returned", "raised"])
+def test_6128_the_baselines_tmpdir_and_what_a_tier_left_in_it_are_gone_once_a_cloud_root_launch_ends(
+        tmp_path, monkeypatch, fake_processes, raised):
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, uid, gid: None)
+    made = []
+
+    def conduct(text, issue, env, claim=None, title=""):
+        made.append(env["VERI_BASELINE_TMPDIR"])
+        with open(os.path.join(made[0], "left-by-a-tier"), "w") as left:
+            left.write("x")
+        if raised:
+            raise raised
+        return 0
+    monkeypatch.setattr(conductor_launch, "conduct", conduct)
+
+    with pytest.raises(raised) if raised else contextlib.nullcontext():
+        conductor_launch.launch(str(tmp_path), "7", None)
+
+    assert not os.path.exists(made[0])

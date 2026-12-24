@@ -116,7 +116,11 @@ def launch(base, issue, commit, claim=None, **exports):
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
         env = run_environment(issue, run_tmp, exports)
-        return conduct(text, issue, env, Start(claim, title))
+        try:
+            return conduct(text, issue, env, Start(claim, title))
+        finally:
+            if "VERI_BASELINE_TMPDIR" in env:
+                shutil.rmtree(env["VERI_BASELINE_TMPDIR"])
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
 
