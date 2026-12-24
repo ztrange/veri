@@ -21,3 +21,4 @@ applied | d1f744b3d6e629387d85ada593b03cfb92989dfc | Mysterious Name: Rename Var
 taken | Leaky Scope: Move Statements into Function — `case_history._commit_or_spelling` is a module-level name used only by `_kept`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `case_history._commit_or_spelling` is a module-level name used only by `_kept`
 taken | Magic Literal: Replace Magic Literal — `"utf-8", "replace"` is written out in `text_at`, `cases_at` and `_out` of `case_history.py`
+applied | 24c9cb0e99e0ab12faae1c6cab7055bb5a0ff121 | Magic Literal: Replace Magic Literal — `"utf-8", "replace"` is written out in `text_at`, `cases_at` and `_out` of `case_history.py`	refactor: Replace Magic Literal with _DECODING in case_history (#6289)
