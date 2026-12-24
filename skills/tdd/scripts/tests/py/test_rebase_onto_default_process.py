@@ -1278,12 +1278,14 @@ def test_4922_rows_without_a_letters_then_digits_id_and_files_the_branch_did_not
     head = "| ID | Requirement | Why |\n|---|---|---|\n"
     root_base = f"## a.md\n\n{head}| PL1 | one | because |\n\n"
     odd_rows = "| 12 | numeric id | because |\n| x-9 | dashed id | because |\n|\n| PL7\n"
+    docs_base = f"## d.md\n\n{head}| PL1 | d one | because |\n| PL1 | d one again | because |\n".replace("\n", "\r\n").encode()
+    docs_main = docs_base + b"| PL2 | d two | because |\r\n"
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
     subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
     (seed / "docs").mkdir()
     (seed / "REQUIREMENTS.md").write_text(root_base)
-    (seed / "docs" / "REQUIREMENTS.md").write_text(f"## d.md\n\n{head}| PL1 | d one | because |\n")
+    (seed / "docs" / "REQUIREMENTS.md").write_bytes(docs_base)
     git(seed, "add", "-A")
     git(seed, "commit", "-q", "-m", "initial")
     git(seed, "push", "-q", str(origin), "main")
@@ -1296,7 +1298,7 @@ def test_4922_rows_without_a_letters_then_digits_id_and_files_the_branch_did_not
     git(clone, "add", "-A")
     git(clone, "commit", "-q", "-m", "docs: the run's rows (#4922)")
     (seed / "REQUIREMENTS.md").write_text(f"## c.md\n\n{head}| PL267 | main's row | because |\n\n" + root_base)
-    (seed / "docs" / "REQUIREMENTS.md").write_text(f"## d.md\n\n{head}| PL1 | d one | because |\n| PL2 | d two | because |\n")
+    (seed / "docs" / "REQUIREMENTS.md").write_bytes(docs_main)
     git(seed, "commit", "-q", "-am", "docs: another run's rows (#2)")
     git(seed, "push", "-q", str(origin), "main")
     (clone / ".tdd").mkdir()
@@ -1307,9 +1309,10 @@ def test_4922_rows_without_a_letters_then_digits_id_and_files_the_branch_did_not
     text = (clone / "REQUIREMENTS.md").read_text()
     assert (code, "| PL267 | main's row |" in text, "| PL268 | the branch's row |" in text,
             odd_rows in text, (clone / "sub" / "REQUIREMENTS.md").read_text(),
+            (clone / "docs" / "REQUIREMENTS.md").read_bytes(),
             git(clone, "log", "--format=%s", "--", "docs/REQUIREMENTS.md"),
             git(clone, "status", "--porcelain=v1", "--untracked-files=all")) == (
-        0, True, True, True, new_file, "docs: another run's rows (#2)\ninitial", "")
+        0, True, True, True, new_file, docs_main, "docs: another run's rows (#2)\ninitial", "")
 
 
 @pytest.mark.process("git: a real clone whose branch collides on a row ID in a nested REQUIREMENTS.md and in a file of another name")
