@@ -708,6 +708,20 @@ def test_6234_the_first_not_done_row_of_an_owed_reason_stops_it_at_owed_refactor
     assert "detach-command.sh" not in fake.names()
 
 
+def test_6235_the_owed_refactor_stop_names_the_first_three_of_four_owed_candidates_in_recorded_order(checks):
+    rows = [("no-progress", "Long Function: `src/d.py` — too long to read"),
+            ("budget-spent", "Duplicated Code: `src/a.py` and `src/b.py` — both parse the header"),
+            ("transform-rejected", "Mysterious Name: `src/c.py` — `x` says nothing"),
+            ("out-of-bounds", "Feature Envy: `src/e.py` — reads another module's fields")]
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text("".join("not-done | %s | %s\n" % row for row in rows))
+
+    code, out, err, fake = checks()
+
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at owed-refactor .tdd/issue-12-refactor-owed.md owes a step for "
+           + " || ".join(candidate for _, candidate in rows[:3])), out + err
+
+
 def test_6234_not_done_rows_of_other_reasons_only_make_no_owed_refactor_stop_and_the_lint_run_starts(checks):
     (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text("".join(
         "not-done | %s | Long Function: `src/%s.py` — too long to read\n" % (reason, reason)

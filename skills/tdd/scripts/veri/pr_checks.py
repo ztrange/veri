@@ -65,9 +65,11 @@ def run(n):
 
 def owed_refactor(branch, owed):
     owed_reasons = ("transform-rejected", "out-of-bounds", "budget-spent", "no-progress")
-    for reason, _, candidate in not_done_records(said(branch.wt, owed, "").splitlines()):
-        if reason in owed_reasons:
-            raise fused.Stop("owed-refactor", "%s owes a step for %s" % (owed, candidate), 1)
+    named_at_most = 3
+    records = not_done_records(said(branch.wt, owed, "").splitlines())
+    candidates = [candidate for reason, _, candidate in records if reason in owed_reasons]
+    if candidates:
+        raise fused.Stop("owed-refactor", "%s owes a step for %s" % (owed, " || ".join(candidates[:named_at_most])), 1)
 
 
 def unwired(branch):
