@@ -834,3 +834,20 @@ def test_6236_follow_up_when_github_refuses_a_read_exits_2_prints_nothing_and_ca
     code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
 
     assert (code, out, refusal in err, "usage:" in err) == (2, "", True, False), err
+
+
+@pytest.mark.parametrize("argv", [["--follow-up"], ["--follow-up", "abc"], ["--follow-up", "42", "extra"]],
+                         ids=["no-number", "non-numeric", "extra-argument"])
+def test_6236_follow_up_with_a_bad_argument_list_prints_usage_and_exits_2_making_no_github_call(
+        argv, monkeypatch, github, run_cli):
+    calls = []
+    for name, answer in (("gh_issue_list", "[]"), ("gh_issue_view", ""), ("gh_issue_create", ""),
+                         ("gh_issue_edit", ""), ("gh_issue_add_label", "")):
+        monkeypatch.setattr(github, name,
+                            lambda *args, name=name, answer=answer: calls.append((name, args)) or answer)
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, argv)
+
+    assert (code, out, calls) == (2, "", []), err
+    assert err.startswith("usage:") and "<issue> <owed-file>" in err and "--follow-up <issue>" in err, err

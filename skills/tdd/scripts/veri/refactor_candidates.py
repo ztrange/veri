@@ -105,7 +105,7 @@ def replace_or_create(title, body, emptied):
 
 
 def main(argv):
-    if argv[:1] == ["--follow-up"]:
+    if argv[:1] == ["--follow-up"] and len(argv) == 2 and entry.whole_number(argv[1], 0) is not None:
         found = open_titled(TITLE + argv[1])
         lines = (found[0]["body"] or "").split("\n") if found else []
         if not any(line.startswith("- ") and not line.startswith("- step-failed | ") for line in lines):
