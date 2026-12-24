@@ -1805,3 +1805,43 @@ def test_6183_a_watcher_armed_while_the_pid_file_names_a_still_starting_run_cond
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, out.splitlines()[-1:], stops) == (0, ["restarts 7 0"], [("at-ledger", "7")]), err
+
+
+def test_6183_a_watcher_armed_while_the_pid_file_names_a_still_starting_run_conductor_that_dies_before_starting_the_conductor_exits_3(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    pid_file = importlib.import_module("pid_file")
+    run_tree = tmp_path / ".tdd" / "wt" / "7"
+    pid_path = run_tree / ".tdd" / "conductor.pid"
+    pid_path.parent.mkdir(parents=True)
+    starting = 5000
+    pid_path.write_text(f"{starting}\nstart-A\n")
+    now = [0]
+    dead = set()
+
+    def nap(seconds):
+        now[0] += seconds
+        assert now[0] < 2000, "the watch never left"
+        if now[0] >= restart_conductor.LAUNCH_WAIT // 2:
+            dead.add(starting)
+
+    def kill(pid, sig):
+        if pid in dead:
+            raise ProcessLookupError(pid)
+
+    def ps(field, pid):
+        pid = int(pid)
+        if field == "lstart":
+            return "start-A"
+        if field == "ppid":
+            return {starting: "200"}[pid]
+        return {200: "sh -c detached", starting: "python3 run_conductor.py 7"}[pid]
+
+    monkeypatch.setattr(pid_file, "ps_field", ps)
+    monkeypatch.setattr(pid_file, "conductors", lambda: [(str(starting), "7")] if starting not in dead else [])
+    monkeypatch.setattr(pid_file, "cwd_of", lambda pid: str(run_tree))
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert (code, out, starting in dead) == (3, "", True), err
