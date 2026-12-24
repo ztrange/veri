@@ -4,10 +4,10 @@ import json
 import os
 import re
 import sys
-import tempfile
 
 import entry
 import github
+import github_queue
 import refactor_touched
 import run_records
 import tidy_first
@@ -90,11 +90,7 @@ def replace_or_create(title, body, emptied):
     existing = open_titled(title)
     if existing:
         number = str(existing[0]["number"])
-        with tempfile.TemporaryDirectory() as scratch:
-            body_file = os.path.join(scratch, "body.md")
-            with open(body_file, "w") as handle:
-                handle.write(body if body.strip() else emptied)
-            github.gh_issue_edit(number, body_file)
+        github_queue.replace_body(number, body if body.strip() else emptied)
         url = existing[0].get("url") or "/issues/" + number
     elif not body.strip():
         return None
