@@ -260,7 +260,10 @@ def post_verify(issue, kind):
     phase = kind.removeprefix("verify-")
     reason = verdict_reason(phase)
     verdict = verdict_word(phase)
-    return post_and_record(Comment(issue, kind, f"### 🔎 {kind} — {verdict}\n\n{reason}"))
+    body = f"### 🔎 {kind} — {verdict}\n\n{reason}"
+    if verdict == "REJECT":
+        return post_and_record(Comment(issue, kind, body))
+    return hold(kind, body)
 
 
 def post_green(issue, note_file=None):
@@ -321,8 +324,8 @@ def post_retire(issue):
     return post_and_record(Comment(issue, "retire", body))
 
 
-def post_verify_skipped(issue):
-    return post_and_record(Comment(issue, "verify-refactor", "### 🔎 verify-refactor — SKIPPED (nothing landed)"))
+def post_verify_skipped():
+    return hold("verify-refactor", "### 🔎 verify-refactor — SKIPPED (nothing landed)")
 
 
 def post_plan(issue):
@@ -440,7 +443,7 @@ def main(argv):
     if argv[1:] == ["plan"]:
         return post_plan(argv[0])
     if argv[1:] == ["verify-refactor", "--skipped"]:
-        return post_verify_skipped(argv[0])
+        return post_verify_skipped()
     if len(argv) == 4 and argv[1] == "revise":
         return post_revise(argv[0], argv[2], argv[3])
     if len(argv) == 3 and argv[1] == "verify-revised":
