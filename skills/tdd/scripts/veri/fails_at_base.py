@@ -16,6 +16,7 @@ import worktree_setup
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
 DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "detect-test-command.sh")
 NUL = "\0"
+PASSED_MARK = "✓ "
 
 
 def run_git(*args, cwd=None):
@@ -121,7 +122,7 @@ def read_marks(ran, case):
     exit code when they show it both ways, else None."""
     name = case.rsplit("::", 1)[-1]
     results = {re.sub(rb" (\((\d+ ms|\d+\.\d+s)\)|\d+ms)$", b"", line.strip()) for line in ran.stdout.splitlines()}
-    passed = shows_mark(results, name, ("✓ ", "--- PASS: "), (("✓ ", " > "), ("✓ ", " › ")))
+    passed = shows_mark(results, name, (PASSED_MARK, "--- PASS: "), ((PASSED_MARK, " > "), (PASSED_MARK, " › ")))
     failed = shows_mark(results, name, ("✕ ", "× ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
     refusal = None
     if passed and failed:
