@@ -96,8 +96,8 @@ def _moved_to(name, case, recorded):
     if case_history.text_at("HEAD", name, quiet=True):
         return None
     holders = []
-    quoted_title = not name.endswith((".py", ".go"))
-    for path in case_history.paths_holding("HEAD", case, escaped=quoted_title):
+    holding = case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
+    for path in holding("HEAD", case):
         if any(part.startswith(".") for part in path.split("/")[:-1]):
             continue
         bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
