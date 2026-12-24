@@ -294,11 +294,15 @@ def test_handle_verdict_bails_needs_user_quoting_the_last_paragraph_when_no_verd
 
 
 def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be_read(
-        launching, monkeypatch, capsys):
+        launching, main_tree, monkeypatch, capsys):
+    marks, labels, comments = [], [], []
     monkeypatch.setattr(launching, "closed", lambda issue: False)
     monkeypatch.setattr(launching, "verdict_posted", lambda issue: None)
+    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)) or 0)
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: labels.append((event, issue)))
+    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
 
-    assert launching.handle_verdict("4242", "result") == 2
+    assert (launching.handle_verdict("4242", "result"), marks, labels, comments) == (2, [], [], [])
     assert capsys.readouterr().err == ("run-conductor: no answer reading the comments of issue #4242;"
                                        " no needs-user bail written\n")
 
