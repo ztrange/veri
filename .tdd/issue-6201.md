@@ -9,4 +9,4 @@
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_leaf_launch_env.py::test_6201_leaf_passes_a_name_on_the_allow_list: asserts membership in `LEAF_ENV_NAMES`, a constant only the module under test reads, on top of the `leaf_passes` answer; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_leaf_launch_env.py::test_6201_leaf_passes_a_name_under_an_allowed_prefix: asserts the name starts with `LEAF_ENV_PREFIXES`, a constant only the module under test reads; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_leaf_launch_env.py::test_6201_leaf_passes_a_name_the_launch_sets: asserts membership in `SET_NAMES`, a constant only the module under test reads; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
