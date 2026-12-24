@@ -249,7 +249,7 @@ def owed_removal(wt, base, record):
     named, kept = [], []
     for fields in (line.split(SEPARATOR, 3) for line in record.splitlines()):
         if (len(fields) == 4 and fields[0] == "redundant" and not among(fields[2], named + [fields[1]])
-                and fields[1] not in named and not among(fields[1], kept) and removable(wt, base, fields[1])):
+                and not among(fields[1], named + kept) and removable(wt, base, fields[1])):
             named.append(fields[1])
             kept.append(fields[2])
     return SEPARATOR.join(named[:removal_cases])

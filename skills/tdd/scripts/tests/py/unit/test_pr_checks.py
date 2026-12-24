@@ -500,3 +500,22 @@ def test_6105_a_redundant_finding_whose_case_overlaps_its_own_kept_case_is_left_
     assert code == 1, out + err
     assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
                                     "tests/test_a.py::test_one")
+
+
+@pytest.mark.parametrize("first, second", [("test_x", "test_x[1]"), ("test_x[1]", "test_x")],
+                         ids=["named whole first", "instance first"])
+def test_6105_a_redundant_finding_whose_case_overlaps_one_already_named_is_left_out_of_the_removal_step_stop(
+        checks, first, second):
+    source = ('import pytest\n\n\n@pytest.mark.parametrize("n", [1, 2])\ndef test_x(n):\n    assert n\n\n\n'
+              "def test_one():\n    assert True\n\n\ndef test_kept():\n    assert True\n")
+    (checks.wt / "tests").mkdir()
+    (checks.wt / "tests" / "test_a.py").write_text(source)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text("".join(
+        "redundant | tests/test_a.py::%s | tests/test_a.py::test_kept | same break\n" % case
+        for case in (first, second, "test_one")))
+
+    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
+
+    assert code == 1, out + err
+    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
+                                    "tests/test_a.py::%s | tests/test_a.py::test_one" % first)
