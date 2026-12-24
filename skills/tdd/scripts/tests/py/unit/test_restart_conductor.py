@@ -1703,3 +1703,58 @@ def test_6183_a_relaunched_conductor_still_starting_under_its_own_pid_for_longer
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, out.splitlines()[-1:], launched_seen_dead[0]) == (0, ["restarts 7 1"], True), err
+
+
+def test_6183_a_relaunched_process_that_claims_the_pid_file_and_dies_before_starting_the_conductor_exits_2_naming_the_missing_record(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    pid_file = importlib.import_module("pid_file")
+    (tmp_path / ".tdd").mkdir()
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
+    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    run_tree = tmp_path / ".tdd" / "wt" / "7"
+    pid_path = run_tree / ".tdd" / "conductor.pid"
+    pid_path.parent.mkdir(parents=True)
+    pid_path.write_text("4242\nstart-A\n")
+    old, starting = 4242, 5000
+    now = [0]
+    relaunched_at = []
+    dead = set()
+
+    def nap(seconds):
+        now[0] += seconds
+        assert now[0] < 2000, "the watch never left"
+        if relaunched_at and now[0] - relaunched_at[0] >= 2 * restart_conductor.LAUNCH_WAIT:
+            dead.add(starting)
+
+    def detach_leaf(run):
+        relaunched_at.append(now[0])
+        pid_path.write_text(f"{starting}\nstart-A\n")
+
+    def kill(pid, sig):
+        if pid in dead:
+            raise ProcessLookupError(pid)
+
+    def ps(field, pid):
+        pid = int(pid)
+        if field == "lstart":
+            return "start-A"
+        if field == "ppid":
+            return {old: "100", starting: "200"}[pid]
+        return {100: "python3 run_conductor.py 7", 200: "sh -c detached", starting: "python3 run_conductor.py 7",
+                old: "claude --print"}[pid]
+
+    monkeypatch.setattr(pid_file, "ps_field", ps)
+    monkeypatch.setattr(pid_file, "conductors", lambda: [(str(starting), "7")] if relaunched_at and starting not in dead else [])
+    monkeypatch.setattr(pid_file, "cwd_of", lambda pid: str(run_tree))
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "stopped", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: dead.add(old), raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", detach_leaf, raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    message = "no conductor was recorded for run 7 within 60s of its relaunch"
+    assert (code, message in err, len(relaunched_at), starting in dead) == (2, True, 1, True), err
