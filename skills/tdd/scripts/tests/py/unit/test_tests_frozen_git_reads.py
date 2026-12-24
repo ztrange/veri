@@ -121,3 +121,41 @@ def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_
 
     reason = "assertion lines of case plus helpers differ from green's"
     assert (first, second) == (["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], [])
+
+
+def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_path_at_a_revision_once_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    cases = ("TestOne", "TestTwo")
+    green = "\n".join("func %s(t *testing.T) {\n\tcheck(t, 1)\n}\n" % case for case in cases)
+    head = green.replace("\tcheck(t, 1)\n", "\tt.Parallel()\n\tcheck(t, 1)\n")
+    (tmp_path / CASE_FILE).write_text(head)
+    (tmp_path / HELPER_FILE).write_text(HELPER)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(line for case in cases for line in frozen_record.case_lines(
+        CASE_FILE, case, case_identity.bodies_of(green, case)[0])))
+    git = _git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
+                          HEAD: {CASE_FILE: head, HELPER_FILE: HELPER}})
+    shown = set()
+
+    def once(line, **kwargs):
+        if line.startswith("git show "):
+            spec = line.split()[-1]
+            if spec in shown:
+                return 128, "", "fatal: %s was already shown\n" % spec
+            shown.add(spec)
+        return git(line, **kwargs)
+    fake_processes.answers({"git": once})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    expected = ""
+    for case in cases:
+        (body,) = case_identity.bodies_of(head, case)
+        expected += "".join(frozen_record.case_lines(CASE_FILE, case, body)) + frozen_record.helpers_line(
+            CASE_FILE, case, case_identity.helper_digest(HELPER, body)) + "\n"
+    assert (code, record.read_text()) == (0, expected), err

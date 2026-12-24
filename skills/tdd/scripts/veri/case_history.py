@@ -7,6 +7,7 @@ Interface:
   text_at(rev, path, quiet=False)
                                 the file's text at `rev`, "" when git cannot show it. quiet=True
                                 swallows git's stderr; otherwise it reaches the caller's.
+  shown_texts                   None, or a dict in which text_at keeps each answer; the caller sets and clears it.
   cases_at(rev, path)           {case name: body} of the file at `rev`; {} when the file is absent from a
                                 readable `rev`; OSError ("git show <rev>:<path> failed: ...") when git
                                 cannot read `rev` at all. Twin names keep the last body.
@@ -42,6 +43,8 @@ import ledger
 import run_dir
 from case_reader import cut_cases, is_js_test_file, is_test_path
 
+shown_texts = None
+
 
 def toplevel():
     done = git.git("rev-parse", "--show-toplevel", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -68,9 +71,12 @@ def current_branch():
 
 
 def text_at(rev, path, quiet=False):
-    shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL if quiet else None)
-    return shown.stdout.decode("utf-8", "replace")
+    texts = {} if shown_texts is None else shown_texts
+    if (rev, path) not in texts:
+        shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL if quiet else None)
+        texts[rev, path] = shown.stdout.decode("utf-8", "replace")
+    return texts[rev, path]
 
 
 def cases_at(rev, path):
