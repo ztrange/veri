@@ -10,6 +10,7 @@ import git
 from candidates import CLASSES, candidate
 from candidates import line as candidate_line
 from case_reader import is_test_path
+from refactor_touched import named_files
 from report import report_read
 
 USAGE = ("refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds>] < leaf-report.txt\n"
@@ -228,6 +229,28 @@ def list_owed(file):
     return code
 
 
+def idea(candidate, tracked):
+    named = named_files(candidate, tracked)
+    own = {*named, *map(os.path.basename, named)}
+    files = {path for path in named if not is_test_path(path)}
+    return candidate.partition(":")[0], files, set(re.findall("`([^`]*)`", candidate)) - own
+
+
+def repeats_unapplied(candidate, lines):
+    SETTLING_REASONS = ("transform-rejected", "no-predicate", "uncovered")
+    earlier = [text for reason, _, text in not_done_records(lines) if reason in SETTLING_REASONS]
+    if not earlier:
+        return False
+    tracked = git.out("ls-files", "-z").split("\0")
+    smell, files, names = idea(candidate, tracked)
+
+    def same(text):
+        other_smell, other_files, other_names = idea(text, tracked)
+        shared = names & other_names or not (names and other_names)
+        return bool(files and shared) and (smell, files) == (other_smell, other_files)
+    return any(map(same, earlier))
+
+
 def step_line(candidate):
     head, dash, _ = candidate.partition(DASH_SEP)
     head = head.removeprefix(OUT_OF_SCOPE_PREFIX).removeprefix(TEST_ONLY_PREFIX)
@@ -256,7 +279,8 @@ def main(argv):
         return not_done(file, *args[:2])
     if verb == "taken":
         row = f"{TAKEN_MARK}{args[0]}"
-        if row in owed_lines(file):
+        lines = owed_lines(file)
+        if row in lines or repeats_unapplied(args[0], lines):
             return 1
         return 2 if write(file, f"{row}\n") else 0
     if verb == "clear":

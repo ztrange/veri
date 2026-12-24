@@ -16,7 +16,8 @@
 #          refactor-owed.sh step '<candidate>'
 # Exit:    0 done; 1 the append's, applied's or not-done's write failed; 2 a missing argument, an unknown verb,
 #          or an append report line naming an unknown candidate class;
-#          taken: 0 recorded; 1 already taken; 2 the row cannot be written;
+#          taken: 0 recorded; 1 already taken, or the same smell, non-test files and backticked names (or none on one
+#                 side) as a candidate not-done for transform-rejected, no-predicate or uncovered; 2 the row cannot be written;
 #          step: 0 printed; 2 no candidate;
 #          3 render or list found <file> absent or empty, or list found no structural transform
 . "$(dirname "$0")/lib/shim-python.sh"

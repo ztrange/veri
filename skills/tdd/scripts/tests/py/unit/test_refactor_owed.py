@@ -984,3 +984,28 @@ def test_taken_records_a_candidate_whose_earlier_taken_one_is_another_idea_or_no
     code = refactor_owed.main(["taken", str(owed), later])
 
     assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
+
+
+UNNAMED_A = "Large Module: Extract Class — split the reading half out of `src/a.py`"
+
+
+@pytest.mark.parametrize("earlier, reason, later", [
+    pytest.param(SPLIT_A, "transform-rejected",
+                 "Large Module: Extract Class — `parse` and `read` make `src/a.py` too long; give them a module",
+                 id="reworded sentence"),
+    pytest.param(SPLIT_A, "no-predicate", MOVE_A, id="different technique"),
+    pytest.param(SPLIT_A, "uncovered", UNNAMED_A, id="later names no identifier"),
+    pytest.param(UNNAMED_A, "transform-rejected", MOVE_A, id="earlier names no identifier"),
+    pytest.param(SPLIT_A, "no-predicate", f"{MOVE_A}, updating `tests/test_a.py`", id="also names a test file"),
+])
+def test_taken_exits_1_on_the_same_idea_as_an_earlier_candidate_that_was_not_applied_6193(
+        fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, reason, later):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0tests/test_a.py\0", "")})
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\nnot-done | {reason} | {earlier}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (1, before)
