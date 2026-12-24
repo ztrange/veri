@@ -1,13 +1,14 @@
 ### 📊 Metrics — issue 6235
 
-Wall time for the issue: 9979 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 10454 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 1 s, excluded from it.
 Steps done: 16 of 16 planned.
-Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6320.
+Outcome: the run bailed — ci-timeout, a system failure.
 Lane: ready-for-agent
 Bail: 1798137884 row-untraced
+Bail: 1798142639 ci-timeout
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $12.49 over 212 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $14.47 over 218 turns, in 8 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21975 tokens, largest 54335 tokens
 Conductor context: first turn 21975 tokens, largest 248415 tokens
@@ -16,7 +17,7 @@ Conductor context: first turn 21976 tokens, largest 74760 tokens
 Conductor context: first turn 21976 tokens, largest 147602 tokens
 Conductor context: first turn 21976 tokens, largest 98172 tokens
 Conductor context: first turn 21976 tokens, largest 106956 tokens
-Conductor context: first turn 21976 tokens, largest 106870 tokens
+Conductor context: first turn 21976 tokens, largest 136066 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -142,6 +143,12 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 117 | $0.18 | 77325 |
 | 118 | $0.56 | 92073 |
 | 119 | $0.58 | 106870 |
+| 120 | $0.47 | 117278 |
+| 121 | $0.36 | 123481 |
+| 122 | $0.22 | 124762 |
+| 123 | $0.21 | 125627 |
+| 124 | $0.45 | 134364 |
+| 125 | $0.25 | 136066 |
 
 #### Conductor comments, by family
 
@@ -166,7 +173,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 100 | 10.16 |
+| between | 106 | 12.15 |
 | untimed | 93 | 0.00 |
 | preflight | 2 | -0.32 |
 | plan | 5 | 2.16 |
@@ -196,13 +203,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 2 | 1 | 1 | 0 | 151 | 23 | 10 | 18 | 3626 | 144224 | 36885 | 0.14 |
 | test-quality | 1 | 0 | 0 | 0 | 27 | 25 | 7 | 8 | 3686 | 149535 | 79825 | 0.25 |
 | branch | 1 | 1 | 0 | 0 | 207 | 69 | 23 | 26 | 11147 | 582128 | 75290 | 0.36 |
+| ci-timeout | 1 | 0 | 0 | 0 | 245 | 43 | 9 | 16 | 4557 | 169945 | 36865 | 0.31 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | refactor | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| transform | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| transform | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 
 #### By model
 
@@ -211,6 +219,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | verifier | claude-sonnet-5-6 | 33 | 27 | 2 | 0 | 2505 | 719 | 286 | 422 | 112824 | 6031165 | 1127853 | 4.55 |
 | developer | claude-sonnet-5-6 | 34 | 0 | 0 | 0 | 2266 | 729 | 299 | 462 | 117013 | 6293910 | 1130809 | 4.63 |
 | developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 201 | 48 | 14 | 26 | 6989 | 287452 | 55626 | 0.33 |
+| adjudicator | claude-opus-5-6 | 1 | 0 | 0 | 0 | 245 | 43 | 9 | 16 | 4557 | 169945 | 36865 | 0.31 |
 
 #### Rework and waste, by phase
 
@@ -232,6 +241,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 151 | 0.14 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| ci-timeout | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -251,6 +261,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | Magic Literal: Replace Magic Literal — `skills/tdd/scripts/veri/diff_step.py` writes `"--name-only"` in 4 git calls (`committed_since`, `changed_assertions`, `text_to_judge`, `owed_regrade`); name the `git diff --name-only <base>..HEAD` call once; behaviour stays unchanged and no test assertion changes ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 62 | 21 | 36 | 9608 | 466164 | 134215 | 0.48 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_refactor_candidates.py::test_a_rerun_finds_and_replaces_the_open_issue_through_the_rest_search_issue_4663: it asserts the exit code, URL and search query but never that a body was written, so a REST-path rerun that prints the issue 13 URL and leaves its old body would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 35 | 16 | 30 | 5581 | 313134 | 46118 | 0.20 | unknown | n/a | n/a | n/a |  |  | full |
 | delete the redundant cases skills/tdd/scripts/tests/py/unit/test_diff_step_owed_refactor_process.py::test_6234_an_owed_refactor_step_hands_the_diff_verifier_the_candidate_as_refactor_owed_step_prints_it, covered by kept skills/tdd/scripts/tests/py/unit/test_diff_step_owed_refactor_process.py::test_6234_an_owed_refactor_step_names_its_own_candidate_when_a_shorter_owed_row_comes_first: same setup and the same two assertions, with one extra shorter owed row that makes it the stricter case; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 40 | 19 | 34 | 5581 | 434538 | 56412 | 0.24 | unknown | n/a | n/a | n/a |  |  | full |
+
+Adjudications: retry 0, bail 1, route 0, unparsed 0
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -298,18 +310,20 @@ Stopped: nothing-structural
 | preflight | 8 | 7 | 0 | 1 | 0 | 0 | 702 |
 | baseline | 7 | 7 | 0 | 0 | 0 | 0 | 446 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 121 |
-| push | 33 | 33 | 0 | 0 | 0 | 0 | 44 |
+| push | 34 | 34 | 0 | 0 | 0 | 0 | 45 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 7 | 7 | 0 | 0 | 0 | 0 | 869 |
 | rebase | 14 | 3 | 0 | 4 | 7 | 0 | 22 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 449 |
 | branch-checks | 3 | 3 | 0 | 0 | 0 | 0 | 192 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 0 | 1 | 0 | 0 | 186 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 843 | 1206 | 376682 | 23485124 | 3699257 | 24.45 (estimate) |
+| total | 852 | 1222 | 381239 | 23655069 | 3736122 | 26.74 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -324,5 +338,6 @@ Green rejects by route: none
 | developer | claude-sonnet-5-6 | 35 | 359001 | 218229 | 70 |
 | developer | claude-opus-5-6 | 1 | 15972 | 0 | 2 |
 | author | claude-sonnet-5-6 | 4 | 162277 | 26440 | 8 |
+| adjudicator | claude-opus-5-6 | 1 | 11078 | 0 | 2 |
 
 Gradings: 7, PASS 3, REJECT 4, cost $1.19, efforts default
