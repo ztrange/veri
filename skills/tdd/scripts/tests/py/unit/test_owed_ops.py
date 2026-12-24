@@ -3,33 +3,6 @@ import importlib
 import json
 
 
-def test_no_verb_or_a_verb_other_than_drain_prints_the_usage_line_exits_2_and_calls_neither_gh_nor_git(
-        run_cli, fake_processes):
-    fake = fake_processes.answers({})
-    module = importlib.import_module("veri.owed_ops")
-
-    results = [run_cli(module, argv) for argv in ([], ["replay"])]
-
-    assert ([(code, out, "usage: owed-ops.sh drain" in err) for code, out, err in results], fake.calls) == (
-        [(2, "", True), (2, "", True)], [])
-
-
-def test_no_verb_or_an_unknown_verb_prints_the_usage_line_naming_drain_and_prune_on_stderr_exits_2_and_calls_neither_gh_nor_git(
-        run_cli, fake_processes):
-    fake = fake_processes.answers({})
-    module = importlib.import_module("veri.owed_ops")
-
-    results = [run_cli(module, argv) for argv in ([], ["replay"])]
-
-    def usage_only(result):
-        code, out, err = result
-        lines = err.splitlines()
-        return (code, out, len(lines), lines[0].startswith("usage: owed-ops.sh") and "drain" in lines[0]
-                and "prune" in lines[0])
-
-    assert ([usage_only(r) for r in results], fake.calls) == ([(2, "", 1, True)] * 2, [])
-
-
 def test_no_verb_or_an_unknown_verb_prints_the_usage_line_naming_record_too_exits_2_and_calls_neither_gh_nor_git_5553(
         run_cli, fake_processes):
     fake = fake_processes.answers({})
