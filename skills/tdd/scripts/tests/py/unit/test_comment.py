@@ -2564,3 +2564,20 @@ def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_orde
     assert posted[:2] == ["earlier\n\n<!-- veri-queued a1 -->", "earlier\n\n<!-- veri-queued b2 -->"]
     assert len(posted) == 3 and posted[2].startswith("### ✅ Step done")
     assert _queued(tmp_path) is None
+
+
+def test_6248_a_posted_comment_whose_gh_answer_carries_empty_bytes_stderr_exits_0_and_journals_its_url(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    url = "https://github.com/o/r/issues/7#issuecomment-99"
+    monkeypatch.setattr(subprocess, "run",
+                        lambda args, **kwargs: subprocess.CompletedProcess(args, 0, url + "\n", b""))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+
+    code, _, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["url"]) for e in events] == [("comment", url)]
