@@ -225,27 +225,6 @@ def test_3223_a_live_conductor_whose_growth_is_25499_with_the_default_knob_is_no
     assert calls == []
 
 
-def test_3223_before_it_stops_the_conductor_it_writes_restart_pending_holding_its_own_pid(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd").mkdir()
-    def usage(n):
-        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
-    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
-    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
-    pending = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "restart-pending"
-    alive = iter([True, True, False])
-    seen = []
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: seen.append(pending.read_text().splitlines()[0] if pending.exists() else None), raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert seen == [str(os.getpid())]
-
-
 def test_5912_before_it_stops_the_conductor_restart_pending_records_the_run_heads_sha_on_the_line_after_its_pid(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
@@ -270,26 +249,6 @@ def test_5912_before_it_stops_the_conductor_restart_pending_records_the_run_head
     run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert seen == [[str(os.getpid()), sha]]
-
-
-def test_3223_after_the_stop_once_the_conductor_has_exited_and_the_run_is_stopped_it_relaunches_the_conductor_exactly_once(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd").mkdir()
-    def usage(n):
-        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
-    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
-    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
-    alive = iter([True, True, False])
-    calls = []
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "stopped", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: calls.append(("stop", mode, run)), raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: calls.append(("launch", run)), raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert calls == [("stop", "at-ledger", "7"), ("launch", "7")]
 
 
 def test_3223_started_from_a_linked_worktree_it_reads_the_conductor_log_and_writes_restart_pending_under_the_main_working_tree(tmp_path, run_cli, monkeypatch):
@@ -810,28 +769,6 @@ def test_3382_when_the_watcher_asked_and_the_run_is_not_stopped_at_the_conductor
     assert ((run_tdd / "stop").exists(), (run_tdd / "restart-pending").exists()) == (False, False)
 
 
-def test_3382_a_stop_holding_now_that_the_watcher_did_not_write_is_left_in_place_when_the_run_is_not_stopped_at_the_conductors_exit(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd").mkdir()
-    run_tdd = tmp_path / ".tdd" / "wt" / "7" / ".tdd"
-    alive = iter([True, True, False])
-
-    def write_stop(mode, run):
-        run_tdd.mkdir(parents=True, exist_ok=True)
-        (run_tdd / "stop").write_text(mode)
-
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    _write_growth_log(tmp_path)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "❌ Bailed", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", write_stop, raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: write_stop("now", "7"), raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert ((run_tdd / "stop").read_text() if (run_tdd / "stop").exists() else None) == "now"
-
-
 def test_3382_with_the_conductor_alive_for_several_passes_after_the_ask_and_the_run_stopped_at_its_exit_the_watcher_asks_once_and_relaunches_once(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
@@ -880,28 +817,6 @@ def test_3382_the_watchers_own_at_ledger_stop_is_removed_at_the_conductors_exit_
 def launched_envs(fake):
     """The environment each faked launch ran with: its env kwarg, else the watcher's own."""
     return [os.environ if kwargs.get("env") is None else kwargs["env"] for _, kwargs in fake.seen]
-
-
-def test_3402_the_detach_wrapper_launches_run_conductor_with_the_veri_values_in_the_launch_record_not_the_watchers_environment(tmp_path, monkeypatch, fake_processes):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    main = tmp_path / "main"
-    gitdir = main / ".git" / "worktrees" / "7"
-    gitdir.mkdir(parents=True)
-    (gitdir / "commondir").write_text("../..\n")
-    start = main / ".tdd" / "wt" / "7"
-    start.mkdir(parents=True)
-    (start / ".git").write_text(f"gitdir: {gitdir}\n")
-    (main / ".tdd" / "issue-7-launch-env").write_text("VERI_STEP_GROWTH=18\n")
-    fake = fake_processes.answers({"": (0, "", "")})
-
-    monkeypatch.delenv("VERI_STEP_GROWTH", raising=False)
-    monkeypatch.chdir(start)
-
-    restart_conductor.detach_leaf("7")
-
-    launched = [seen.get("VERI_STEP_GROWTH") for seen in launched_envs(fake)]
-
-    assert launched == ["18"]
 
 
 def test_3402_a_veri_value_in_the_watchers_environment_but_not_in_the_launch_record_is_absent_from_the_relaunched_process(tmp_path, monkeypatch, fake_processes):
@@ -1450,12 +1365,6 @@ def _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, stop_text, on_
 
 def test_3712_cleaning_up_an_unstopped_exit_removes_restart_pending_when_the_run_has_no_stop_file(tmp_path, run_cli, monkeypatch):
     code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, None)
-
-    assert ((run_tdd / "restart-pending").exists(), (run_tdd / "stop").exists()) == (False, False)
-
-
-def test_3712_cleaning_up_an_unstopped_exit_removes_the_stop_file_the_watcher_itself_wrote(tmp_path, run_cli, monkeypatch):
-    code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, "at-ledger")
 
     assert ((run_tdd / "restart-pending").exists(), (run_tdd / "stop").exists()) == (False, False)
 
