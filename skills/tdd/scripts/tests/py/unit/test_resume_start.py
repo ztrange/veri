@@ -160,8 +160,8 @@ def test_4389_a_ledger_whose_record_exists_is_neither_read_at_its_plan_commit_no
     (resume.wt / ".tdd" / "issue-12-added.md").write_text("- [ ] two ⟦criterion 2⟧\n")
     code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n"))
 
-    assert ("ledger-growth.sh" in fake.names(), [c for c in fake.calls if c[0] == "git" and c[1][0] != "branch"]) == (
-        False, [])
+    assert (code, "ledger-growth.sh" in fake.names(),
+            [c for c in fake.calls if c[0] == "git" and c[1][0] != "branch"]) == (0, False, [])
 
 
 def test_4389_a_saved_branch_red_list_inserts_the_repair_step_after_the_resuming_comment(resume):
