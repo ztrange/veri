@@ -80,11 +80,15 @@ def held_duplicates(commit, base):
     return held
 
 
+def recorded_base():
+    issue = run_dir.branch_issue(output("symbolic-ref", "--quiet", "--short", "HEAD"))
+    return run_pins.branch_base(issue, run_dir.main_tree_from_files()) if issue else ""
+
+
 def branch_base(onto):
     """The run's recorded branch base, else (no run, no record) HEAD's merge base with <onto>."""
-    issue = run_dir.branch_issue(output("symbolic-ref", "--quiet", "--short", "HEAD"))
     try:
-        recorded = run_pins.branch_base(issue, run_dir.main_tree_from_files()) if issue else ""
+        recorded = recorded_base()
     except OSError:
         recorded = ""
     if recorded and git("merge-base", "--is-ancestor", recorded, "HEAD", text=True,
@@ -158,9 +162,8 @@ def resolved(args):
     if git("merge-base", "--is-ancestor", onto, "HEAD", text=True).returncode != 0:
         return refuse(f"HEAD does not contain {onto}; nothing to re-record")
     # The replaced base, printed so a reset to the pre-rebase sha can put it back.
-    issue = run_dir.branch_issue(output("symbolic-ref", "--quiet", "--short", "HEAD"))
     try:
-        replaced = run_pins.branch_base(issue, run_dir.main_tree_from_files()) if issue else ""
+        replaced = recorded_base()
     except FileNotFoundError:
         replaced = ""
     if record_branch_base(onto, 0, doing=f"--resolved {onto}"):
