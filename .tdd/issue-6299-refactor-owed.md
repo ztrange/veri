@@ -3,4 +3,4 @@
 - test-only | Long Parameter List: Introduce Parameter Object — `FedHistory.__init__` takes 6 parameters (in `skills/tdd/scripts/tests/py/fed_history.py`)
 - test-only | Long Function: Extract Function — move the fake git `answer` out of `test_rerecord_earlier_follows_a_moved_case_reading_at_head_only_files_that_contain_its_name_6299` (31 lines) into a helper beside `_fake_git`
 - test-only | Large Module: Move Function — `test_tests_frozen_git_reads.py` is 455 lines; move the rerecord-earlier and rerecord-rebased cases to their own file
-not-done | transform-rejected | Large Module: Extract Class — the module is 569 lines; split one family of rerecord commands into its own module — in `skills/tdd/scripts/veri/tests_frozen_rerecord.py`
+applied | d197b52fa1 | Large Module: Extract Class — the module is 569 lines; split one family of rerecord commands into its own module — in `skills/tdd/scripts/veri/tests_frozen_rerecord.py`	refactor: Extract Class: the judgement of the re-records after a refactor or a rebase moves to tests_frozen_rewritten (#6299)
