@@ -46,3 +46,16 @@ def test_6123_changed_run_keeps_exit_1_for_a_failing_suite_that_prints_the_no_ru
                          cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
     assert ran.returncode == 1, ran.stdout
+
+
+@pytest.mark.process("the changed command run by a real sh over a stub one-test-file command")
+def test_6123_changed_run_exits_1_for_a_failing_suite_beside_a_path_no_runner_owns(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./one.sh "$1"\n')
+    write_stub(tmp_path / "one.sh",
+               'case $1 in src/*) echo "FAIL $1"; exit 1;; *) echo "no runner owns $1" >&2; exit 2;; esac\n')
+    changed = importlib.import_module("veri.run_line").run_lines(str(tmp_path))[0].decode()
+
+    ran = subprocess.run(["sh", "-c", changed.replace("<those paths>", "docs/audits/look.spec.ts src/a.test.ts")],
+                         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    assert ran.returncode == 1, ran.stdout
