@@ -649,3 +649,29 @@ def test_another_open_refactor_owed_issue_with_no_body_holds_no_row_and_the_rows
     code, _, _ = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (0, [row])
+
+
+@pytest.mark.parametrize("kind,filed_as", [
+    ("not-done | no-progress | ", "- no-progress | "),
+    ("- out-of-bounds | ", "- out-of-bounds | "),
+], ids=["not-done", "out-of-bounds"])
+def test_6235_a_leftover_row_of_an_idea_recorded_applied_in_other_words_is_not_filed_and_another_is(
+        kind, filed_as, tmp_path, monkeypatch, github, fake_processes, run_cli):
+    bodies = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "src/a.py\0src/b.py\0src/c.py\0src/e.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    other = "Duplicated Code: `src/c.py` and `src/e.py` — `read_fields` is written twice"
+    owed = tmp_path / "owed.md"
+    owed.write_text(
+        "applied | abc1234 | Duplicated Code: `src/a.py` and `src/b.py` — `parse_header` is written twice"
+        "\trefactor: extract parse_header\n"
+        + kind + "Duplicated Code: `a.py` and `b.py` — both hold `parse_header`\n"
+        + kind + other + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (
+        0, [filed_as + other]), err
