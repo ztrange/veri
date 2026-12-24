@@ -230,9 +230,13 @@ def verify(step_run, settled):
     leaf = values["leaf"]
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if has_kind(step, "⟦redundant-case⟧") and not (only_case_file(step_run) and prove_removal(step_run)):
-        drop_leaf_commits(wt, values)
-        return None
+    judged = step
+    if has_kind(step, "⟦redundant-case⟧"):
+        proven = prove_removal(step_run) if only_case_file(step_run) else []
+        if not proven:
+            drop_leaf_commits(wt, values)
+            return None
+        judged = naming_only(step, proven)
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
@@ -246,7 +250,7 @@ def verify(step_run, settled):
         with open(os.path.join(wt, ".tdd", "verdict-diff.exit"), "w") as f:
             f.write("skipped\n")
         return None
-    launch_verdict("verify", n, wt, settled, step, values)
+    launch_verdict("verify", n, wt, settled, step, values, judged)
     fused.save_wait(wt, n, NAME, "verdict-diff", values)
     return "verdict-diff"
 
@@ -257,8 +261,21 @@ def drop_leaf_commits(wt, values):
 
 def removal_pairs(step):
     """The (deleted case, kept case) pairs <step> names, in its order."""
+    return [found.groups() for found in named_pairs(step)]
+
+
+def named_pairs(step):
     case = r"([^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?)"
-    return re.findall(case + ", covered by (?:kept )?" + case, step)
+    return list(re.finditer(case + ", covered by (?:kept )?" + case, step))
+
+
+def naming_only(step, cases):
+    """<step> without the clause, from its pair to the next one, of each deleted case not in <cases>."""
+    found = named_pairs(step)
+    tail = re.search(r"(?:; delete only [^;⟦]*?)?(?: ?⟦[^⟧]*⟧)*$", step).start()
+    ends = [pair.start() for pair in found[1:]] + [tail]
+    clauses = [step[pair.start():end].rstrip("; ") for pair, end in zip(found, ends, strict=True) if pair[1] in cases]
+    return step[:found[0].start()] + "; ".join(clauses) + step[tail:]
 
 
 def only_case_file(step_run):
@@ -270,7 +287,8 @@ def only_case_file(step_run):
 
 def prove_removal(step_run):
     """mutation-parity.sh on the leaf's `covered` REMOVED: row of each case <step> names, a table of that row alone,
-    every case file put as the step base holds it for the calls. False when no row is readable and exits 0. Else True:
+    every case file put as the step base holds it for the calls. Empty when no row is readable and exits 0. Else the
+    cases that stay deleted:
     a file with every case proven then as the leaf's commit holds it, in any other each unproven case put back as the
     step base holds it, in a test: commit of its own. A proven instance of such a file that singled_out refuses counts
     as unproven."""
@@ -297,7 +315,7 @@ def prove_removal(step_run):
                   and not singled_out(wt, case)]
     inseparable = [case for case in proven if case in uncuttable]
     if len(inseparable) == len(proven):
-        return False
+        return []
     if suites - partial:
         fused.checked(DEVELOP, "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
@@ -312,7 +330,7 @@ def prove_removal(step_run):
         if fused.call("git", "diff", "--quiet", "HEAD", "--", suite, cwd=wt)[0]:
             fused.checked(DEVELOP, "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
                           cwd=wt)
-    return True
+    return [case for case in proven if case not in inseparable]
 
 
 def cut_cases_from(wt, suite, cases):
@@ -447,11 +465,12 @@ def possible_bug(wt, leaf):
     return fused.report(DEVELOP, wt, REPORT % leaf, "POSSIBLE-BUG")["POSSIBLE-BUG"]
 
 
-def launch_verdict(where, n, wt, settled, step, values):
+def launch_verdict(where, n, wt, settled, step, values, judged=None):
     """verdict-diff's launch, stopping at <where>: the one set of run-verdict.sh arguments diff-step.sh and revise.sh's
-    re-verify share, against the step base taken before the develop-diff leaf ran (REVISE.md *The diff phase*)."""
+    re-verify share, against the step base taken before the develop-diff leaf ran (REVISE.md *The diff phase*).
+    <judged>, when given, is the verifier's --step text in place of <step>."""
     fast = settled["fast_cmd"]
-    fused.launch(where, wt, "verdict-diff", "run-verdict.sh", "--step", step, "--fast-cmd", fast,
+    fused.launch(where, wt, "verdict-diff", "run-verdict.sh", "--step", judged or step, "--fast-cmd", fast,
                  "--branch-base", fused_step.branch_base(where, wt, n), "diff", SPEC % n, values["step_base"],
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/verify-diff.reason",
                  err=".tdd/verify-diff.err")

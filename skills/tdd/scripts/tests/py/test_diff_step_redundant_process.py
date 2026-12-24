@@ -434,6 +434,52 @@ def test_6105_a_removal_step_keeps_the_proven_deletion_and_restores_the_unproven
     assert repo_builder.git(wt, "log", "-1", "--format=%s", head).startswith("test:")
 
 
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6105_the_verifier_step_text_of_a_partly_proven_removal_names_the_proven_case_and_not_the_restored_one(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    proven, proven_kept = SUITE + "::test_adds_once_more", "tests/test_sum.py::test_adds_twice"
+    step = ("delete the redundant cases %s, covered by kept %s: both add two numbers; %s, covered by kept %s: "
+            "both add twice; delete only those cases, no production code "
+            "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧" % (DELETED, KEPT, proven, proven_kept))
+    report = REPORT + "REMOVED: %s | %s | %s | .tdd/redundant-2.patch\n" % (SUITE, proven, proven_kept)
+    wt, _ = removal_repo(tmp_path, **{
+        SUITE: STAYS + REDUNDANT + "\n\ndef test_adds_once_more():\n    assert add(3, 3) == 6\n"})
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    repo_builder.commit_all(wt, "plan: one removal step for two cases")
+    verified, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+                return (1 if DELETED in table.read() else 0), "", ""
+        if script == "detach-leaf.sh":
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                repo_builder.commit_all(wt, "test: delete the redundant cases (#12)", **{SUITE: STAYS})
+            if args[1] == "verdict-diff":
+                verified.append(args[args.index("--step") + 1])
+        if script == "step-tick.sh":
+            left["ledger"] = ledger.read_text()
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert len(verified) == 1
+    assert "%s, covered by kept %s: both add twice" % (proven, proven_kept) in verified[0]
+    assert DELETED not in verified[0] and "both add two numbers" not in verified[0]
+    assert left["ledger"] == "# Plan for #12\n\n- [ ] %s\n" % step
+
+
 ONCE_MORE = "    def test_adds_once_more(self):\n        assert add(3, 3) == 6\n"
 NEGATIVES = "    def test_adds_negatives(self):\n        assert add(-1, -1) == -2\n"
 
