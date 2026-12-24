@@ -4,3 +4,4 @@
 - Long Parameter List: Introduce Parameter Object — `attempt_once` in `skills/tdd/scripts/veri/supervise.py` takes 8 parameters
 - Large Module: Extract Class — `skills/tdd/scripts/veri/supervise.py` is over 400 lines
 - test-only | Duplicated Code: Extract Function — the four `_6244` cases in `skills/tdd/scripts/tests/py/unit/test_supervise.py` repeat the same fake-clock setup (`launch`, `killpg`, `pause` and the run of `monkeypatch.setattr` calls); move it into one helper that returns `limits` and `lived`, leaving each case's assertion lines and literal expected values unchanged
+taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/supervise.py` is well over 30 lines; move the choice of the retry's environment and watch (from `attempt_env, attempt_watch = leaf_env, watch` through the doubled `VERI_TIMEOUT`) into its own function
