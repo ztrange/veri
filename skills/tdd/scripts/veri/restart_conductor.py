@@ -16,6 +16,7 @@ import pid_file
 import restart_marker
 import run_activity
 import run_dir
+import run_mirror
 import run_pins
 import stop_run as stop_run_module
 import tunables
@@ -242,6 +243,7 @@ def main(argv):
             if refusals > API_ERROR_RETRIES:
                 event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "bail",
                               ["cause=killed-external", "classification=system"])
+                run_mirror.state_labels(b"bail", run)
                 return 2
             if not refusals:
                 break
