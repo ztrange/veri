@@ -295,6 +295,7 @@ def test_report_eta_line_says_no_rate_yet_only_when_the_holding_lanes_have_fewer
 
     issues = [issue(5, "PRD 014: reports"),
               issue(7, "PRD 014: open child", label="ready-for-agent:mu", lane="mu"),
+              issue(9, "PRD 014: second open child", label="ready-for-agent:mu", lane="mu"),
               issue(20, "PRD 014: first closed", "CLOSED", closed=stamp(1), lane="mu"),
               issue(21, "PRD 014: second closed", "CLOSED", closed=stamp(2), lane="mu"),
               issue(22, "PRD 014: third closed", "CLOSED", closed=stamp(3), lane="mu"),
@@ -375,7 +376,7 @@ def test_report_eta_upper_bound_uses_the_slowest_lane_at_its_slowest_wall_quarti
                 "wallSeconds": wall, "lane": lane}
 
     issues = [issue(5, "PRD 014: reports")]
-    issues += [issue(10 + i, "PRD 014: open %d" % i, lane="abc"[i]) for i in range(3)]
+    issues += [issue(10 + i, "PRD 014: open %d" % i, lane="abca"[i]) for i in range(4)]
     number = 20
     for lane, walls in (("a", [10000, 20000, 30000, 40000, 100000]),
                         ("b", [50000, 50000, 50000]),
@@ -474,6 +475,7 @@ def test_report_eta_range_survives_an_open_child_blocked_by_a_closed_or_uncached
 
     issues = [issue(5, "PRD 014: reports"),
               issue(10, "PRD 014: open child", lane="a", blocked_by=[30, 99]),
+              issue(11, "PRD 014: second open child", lane="a"),
               issue(30, "closed blocker", "CLOSED", wall=8640)]
     issues += [issue(20 + i, "lane a closed %d" % i, "CLOSED", lane="a", wall=8640) for i in range(4)]
     (tmp_path / ".tdd" / "report-cache.json").write_text(json.dumps(
