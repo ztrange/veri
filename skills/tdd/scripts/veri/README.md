@@ -845,7 +845,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests_frozen_check`: its `check`, `diff`, `snapshot` and `restore` commands.
 - `tests_frozen_check_earlier`: its `check-earlier` command and the judgement of a frozen case.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
-- `tests_frozen_refactored`: the judgement of each record `tests-frozen.sh rerecord-refactored` rewrites.
+- `tests_frozen_refactored`: the judgement of each record `tests-frozen.sh rerecord-refactored` and `rerecord-rebased` rewrite.
 - `holds-step.sh`: an already-holding step's gate: refuse a worktree that differs from the step's start, then run each named covering case.
 - `production-frozen.sh`: whether production code changed in a range.
 - `restore-production.sh`: restore production files changed against the frozen record.
@@ -908,10 +908,11 @@ The `check-earlier` subcommand and the judgement of a frozen case that `check` s
 - `verify_green_skipped(number)`: True when the run of issue `number` skips verify-green.
 
 ## tests_frozen_refactored
-The judgement of `tests-frozen.sh rerecord-refactored`; `tests_frozen_rerecord` reads and writes the records, and this module never imports it.
+The judgement of `tests-frozen.sh rerecord-refactored` and `rerecord-rebased`; `tests_frozen_rerecord` reads and writes the records, and this module never imports it.
 - `RefactoredRun(lines, green, issue, exempt, recorded_helpers, rerecorded, kept)`: what one run judges by; `issue` answers the run's issue number. `refactored_rewrite(run)`: the `rewrite` that `rewrite_records` calls for each record.
 - `exempt_cases(lines)`: the (file, case) pairs the ledger's replaces-case steps name. `read_verdicts()`: whether the refactor and green verdicts passed. `shown_cases(phases)`: the frozen cases those phases' verifiers were shown.
 - `log_rerecords(green, rerecorded, kept_cases)`: logs one `tests-frozen-rerecorded` event per case.
+- `RebasedRun(pre, upstream, earlier, owners, helpers, refused, missing, stale)`: what one rebased run judges by and collects. `rebased_run(pre, upstream, earlier)` builds it. `rebased_rewrite(run)`: the `rewrite` that `rewrite_records` calls for each record. `recorded_helpers(earlier)`: the records' helpers digests.
 
 ## tests_frozen_rerecord
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
