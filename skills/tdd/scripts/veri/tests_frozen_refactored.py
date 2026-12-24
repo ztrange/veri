@@ -143,12 +143,20 @@ def _head_place(name, case, digest, k):
     return at, _nth("HEAD", at, case, k)
 
 
+RecordLine = collections.namedtuple("RecordLine", "owner text frozen")
+
+
+def by_line(rewrite):
+    return lambda owner, text, *frozen: rewrite(RecordLine(owner, text, frozen))
+
+
 def refactored_rewrite(run):
     lines, green, issue, exempt, recorded_helpers, rerecorded, kept = run
     seen = {}
     repaired = _is_suite_repair_green(lines, green, issue)
 
-    def rewrite(_, record, name, case, digest):
+    def rewrite(line):
+        record, (name, case, digest) = line.text, line.frozen
         if (name, case) in exempt:
             return record
         k = seen[(name, case)] = seen.get((name, case), -1) + 1
@@ -166,7 +174,7 @@ def refactored_rewrite(run):
         if repaired and digest != body_digest(head):
             rerecorded.append((case, at))
         return _head_record(at, case, head)
-    return rewrite
+    return by_line(rewrite)
 
 
 def read_verdicts():
@@ -262,6 +270,6 @@ def rebased_run(pre, upstream, earlier):
 
 
 def rebased_rewrite(run):
-    def rewrite(owner, record, name, case, digest):
-        return _rebased_line(run, owner, record, (name, case, digest))
-    return rewrite
+    def rewrite(line):
+        return _rebased_line(run, line.owner, line.text, line.frozen)
+    return by_line(rewrite)

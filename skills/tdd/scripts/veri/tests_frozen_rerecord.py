@@ -181,10 +181,10 @@ def rerecord_earlier(ledger, step):
     lines, base = entered
     run = EarlierRun(base, {}, {}, [])
 
-    def rewrite(_, record, name, case, digest):
-        return _earlier_line(run, record, (name, case, digest))
+    def rewrite(line):
+        return _earlier_line(run, line.text, line.frozen)
     try:
-        if not rewrite_records(earlier_records(lines, step), rewrite):
+        if not rewrite_records(earlier_records(lines, step), refactored.by_line(rewrite)):
             return 2
     except OSError as error:
         write(sys.stderr, "tests-frozen.sh: %s" % error)
@@ -349,10 +349,10 @@ def rerecord_approved(ledger, approval, cases):
         return 2
     seen = {}
 
-    def rewrite(_, record, name, case, __):
-        return _approved_line(texts, seen, (name, case)) if (name, case) in chosen else record
+    def rewrite(line):
+        return _approved_line(texts, seen, line.frozen[:2]) if line.frozen[:2] in chosen else line.text
     snapshot = _snapshot(lines)
-    if rewrite_records(earlier_records(lines, ""), rewrite):
+    if rewrite_records(earlier_records(lines, ""), refactored.by_line(rewrite)):
         for name, case in sorted(heads):
             event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecord-approved",
                           ["case=" + case, "file=" + name, "approval=" + approval])
