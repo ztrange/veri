@@ -19,6 +19,7 @@ from next_pending_refactor import refactor_pending
 NAME = "step-close"
 USAGE = "usage: step-close.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
+SUBSTEP = "6"
 REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
@@ -45,19 +46,19 @@ def run(n):
     if not record_verdict(here):
         return 1
     for uncovered in read_half(wt, n).get("uncovered_spec", []):
-        raise fused.Stop("6", "uncovered_spec=" + uncovered, 1)
+        raise fused.Stop(SUBSTEP, "uncovered_spec=" + uncovered, 1)
     # The step's green commit is the last that changed its refactor-pending line's count: a later plan commit that
     # only inserted a step after it leaves that count alone (#4510). The checkbox's "] " anchors the text, so a
     # step whose text ends in this one's is not matched.
     line = "] " + step + PENDING_MARK
-    green_sha = fused.checked("6", "git", "log", "-1", "--format=%H", "-S", line, "--", LEDGER % n, cwd=wt).strip()
+    green_sha = fused.checked(SUBSTEP, "git", "log", "-1", "--format=%H", "-S", line, "--", LEDGER % n, cwd=wt).strip()
     if not green_sha:
-        raise fused.Stop("6", "no green commit for %s in %s" % (step, LEDGER % n), 2)
+        raise fused.Stop(SUBSTEP, "no green commit for %s in %s" % (step, LEDGER % n), 2)
     fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
     checks(wt, n, green_sha)
     # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
     # rather than redoing the branch from its start, which would end the stage and post step-done twice.
-    with unforeseen_stops("6"):
+    with unforeseen_stops(SUBSTEP):
         commit(wt, n, step)
         mirror(wt, n, step)
         stop_check(wt)
@@ -100,7 +101,7 @@ def mirror(wt, n, step):
     GitHub is asked once per step, up front at the first finished criterion (`.tdd/github-outage` in the main working
     tree, else github-status.sh's read), and an incident begun after that is caught by a body read or tick that got no
     answer while github-status reports one, which queues that criterion and every later one."""
-    fused.checked("6", fused.script("comment.sh"), n, "step-done", cwd=wt)
+    fused.checked(SUBSTEP, fused.script("comment.sh"), n, "step-done", cwd=wt)
     top = github_queue.root(wt)
     down = None
     for k in re.findall(r"⟦criterion (\d+)⟧", step):
@@ -118,15 +119,15 @@ def mirror(wt, n, step):
                     raise
                 down = True
                 github_queue.queue_tick(top, n, k)
-    done = fused.checked("6", fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=ledger_text(wt, n)).strip()
-    fused.mark("6", wt, n, done, "step-done")
+    done = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=ledger_text(wt, n))
+    fused.mark(SUBSTEP, wt, n, done.strip(), "step-done")
 
 
 def tick(wt, n, k):
     """Criterion k's first line in the issue body, ticked with tick-issue-criterion.sh, whose 3 goes on like its 0."""
-    body = plan_publish.gh("6", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", wt=wt)
-    line = fused.checked("6", fused.script("ledger-steps.sh"), "criterion", k, cwd=wt, stdin=body).strip()
-    fused.checked("6", fused.script("tick-issue-criterion.sh"), n, line, ok=(0, 3), cwd=wt)
+    body = plan_publish.gh(SUBSTEP, "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", wt=wt)
+    line = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "criterion", k, cwd=wt, stdin=body).strip()
+    fused.checked(SUBSTEP, fused.script("tick-issue-criterion.sh"), n, line, ok=(0, 3), cwd=wt)
 
 
 def next_stop(wt, n):
@@ -134,7 +135,7 @@ def next_stop(wt, n):
     given the count of open steps a cycle closes, exits 0 or 3; any other answer stops it."""
     if asked(fused.script("next-unchecked.sh"), cwd=wt, stdin=ledger_text(wt, n)) == 3:
         return "draft-pr"
-    rows = fused.checked("6", fused.script("ledger-steps.sh"), cwd=wt, stdin=ledger_text(wt, n)).splitlines()
+    rows = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), cwd=wt, stdin=ledger_text(wt, n)).splitlines()
     open_steps = sum(1 for row in rows if row.split("\t")[1:3] == ["open", "step"])
     asked(fused.script("run-affordable.sh"), str(open_steps), cwd=wt)
     return "cycle"
@@ -144,31 +145,31 @@ def asked(name, *args, **kw):
     """A question whose exit 0 or 3 is the answer: that code; any other stops it at 6."""
     code, _, _ = fused.call(name, *args, **kw)
     if code not in (0, 3):
-        raise fused.Stop("6", fused.shown(name, *args, **kw) + " exit %d" % code, code)
+        raise fused.Stop(SUBSTEP, fused.shown(name, *args, **kw) + " exit %d" % code, code)
     return code
 
 
 def checks(wt, n, green_sha):
     """6's checks before the clear (CO2, CO3): graded units, the refactored re-record."""
-    fused.checked("6", fused.script("graded-changed.sh"), green_sha, cwd=wt)
-    fused.checked("6", fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha, cwd=wt)
+    fused.checked(SUBSTEP, fused.script("graded-changed.sh"), green_sha, cwd=wt)
+    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha, cwd=wt)
 
 
 def commit(wt, n, step):
     """The tree check (CO4, D10), then the clear, the `chore: refactor verified` commit and its push (CO5), the
     stage's end."""
     allowed = {LEDGER % n, ".tdd/issue-%s-added.md" % n, ".tdd/issue-%s-refactor-owed.md" % n}
-    if set(fused.changed_paths("6", wt)) - allowed:
-        raise fused.Stop("6", "tree-check", 1)
-    fused.checked("6", fused.script("clear-refactor-pending.sh"), LEDGER % n, step, cwd=wt)
-    fused.checked("6", "git", "add", "-A", cwd=wt)
+    if set(fused.changed_paths(SUBSTEP, wt)) - allowed:
+        raise fused.Stop(SUBSTEP, "tree-check", 1)
+    fused.checked(SUBSTEP, fused.script("clear-refactor-pending.sh"), LEDGER % n, step, cwd=wt)
+    fused.checked(SUBSTEP, "git", "add", "-A", cwd=wt)
     subject = "chore: refactor verified for %s (#%s)" % (fused_step.summary(step), n)
-    fused.checked("6", "git", "commit", "-m", subject, cwd=wt)
-    fused.checked("6", fused.script("push-branch.sh"), cwd=wt)
+    fused.checked(SUBSTEP, "git", "commit", "-m", subject, cwd=wt)
+    fused.checked(SUBSTEP, fused.script("push-branch.sh"), cwd=wt)
     stage_end(wt, n)
 
 
-def stop_check(wt, at="6"):
+def stop_check(wt, at=SUBSTEP):
     """The stop ask (CO6), after the mirror: any answer but 3 stops the call, leaving the step mirrored and marked
     step-done."""
     code, said, _ =fused.call(fused.script("stop-requested.sh"), cwd=wt)
@@ -182,8 +183,8 @@ def stage_end(wt, n):
         with open(os.path.join(wt, ".tdd", "stage-rl.t")) as f:
             started = int(f.read().strip())
     except (OSError, ValueError) as error:
-        raise fused.Stop("6", "no .tdd/stage-rl.t", 2) from error
-    fused.checked("6", fused.script("event.sh"), "stage-end", "stage=refactor-loop", "status=0",
+        raise fused.Stop(SUBSTEP, "no .tdd/stage-rl.t", 2) from error
+    fused.checked(SUBSTEP, fused.script("event.sh"), "stage-end", "stage=refactor-loop", "status=0",
                   "secs=%d" % (int(time.time()) - started), cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
 
 
