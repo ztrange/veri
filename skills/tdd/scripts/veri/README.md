@@ -676,6 +676,7 @@ The one reader of SMELLS.md's smell table.
 - `NODE_SEPARATOR`: what parts a test node id, `<file>::<case>`.
 
 ## refactor_owed
+- `NOT_DONE_MARK`: what a `not-done` row of the owed file starts with.
 - `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
 - `applied_records(lines)`: a dict of each `applied` row's candidate to its sha and subject, in file order.
 - `not_done_records(lines)`: a `(reason, separator, candidate)` triple per `not-done` row, in file order.
