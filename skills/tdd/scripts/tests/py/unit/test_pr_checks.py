@@ -733,3 +733,16 @@ def test_6234_a_refactor_run_with_a_transform_rejected_row_makes_no_owed_refacto
     assert code == 0, out + err
     assert "stopped at owed-refactor" not in out
     assert ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)) in without_tier_call(fake.calls)
+
+
+@pytest.mark.parametrize("box", [" ", "x"], ids=["open", "ticked"])
+def test_6234_a_ledger_holding_an_owed_refactor_step_makes_no_owed_refactor_stop_and_the_lint_run_starts(checks, box):
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text(
+        "not-done | transform-rejected | Long Function: `src/a.py` — too long to read\n")
+    step = "- [%s] shorten the long function in src/a.py ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧\n" % box
+
+    code, out, err, fake = checks(ledger=LEDGER + step)
+
+    assert code == 0, out + err
+    assert "stopped at owed-refactor" not in out
+    assert ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)) in without_tier_call(fake.calls)
