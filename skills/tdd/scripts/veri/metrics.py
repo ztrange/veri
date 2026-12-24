@@ -208,16 +208,11 @@ def counted(total):
     return total or None
 
 
-def wall_and_awake_spans(start, end, clocked):
-    """(wall seconds, awake seconds) between two event marks, each None when it cannot be read."""
-    return (span(reading(start, "ts", clocked), reading(end, "ts", clocked)),
-            span(reading(start, "awake", clocked), reading(end, "awake", clocked)))
-
-
 def awake_span_or_wall(start, end, clocked):
     """Seconds between two event marks on the awake clock, or on the wall clock when that is shorter
     or the awake clock is unreadable; None when neither can be read."""
-    wall, awake = wall_and_awake_spans(start, end, clocked)
+    wall = span(reading(start, "ts", clocked), reading(end, "ts", clocked))
+    awake = span(reading(start, "awake", clocked), reading(end, "awake", clocked))
     return wall if awake is None or wall < awake else awake
 
 
