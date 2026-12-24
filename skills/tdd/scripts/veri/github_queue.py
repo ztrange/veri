@@ -295,6 +295,23 @@ def merged(path):
         return None
 
 
+def _merged_commits(runs):
+    """({issue: commits} of the runs that may get a Landed comment, whether a pull request read got no answer)."""
+    landed, failed = {}, False
+    for issue, url, path, commits in runs:
+        answer = merged(path) if path else True
+        if answer is None:
+            failed = True
+            print("github-queue.sh: no answer reading #%s's pull request %s; no Landed comment for it"
+                  % (issue, url), file=sys.stderr)
+        elif not answer:
+            print("github-queue.sh: #%s's pull request %s is not merged; no Landed comment for it" % (issue, url),
+                  file=sys.stderr)
+        else:
+            landed.setdefault(issue, []).extend(commits)
+    return landed, failed
+
+
 def close_landed(top, tip):
     """Queue and replay one `### ✅ Landed` comment per issue whose offline join landed between stack tip <tip> and
     origin's default branch, listing its commits there; exit 2 when origin, the range or a pull request gets no
@@ -316,18 +333,7 @@ def close_landed(top, tip):
     if not runs:
         print("github-queue.sh: no Veri-Joined commit in %s..origin/%s" % (tip, default), file=sys.stderr)
         return 3
-    landed, failed = {}, False
-    for issue, url, path, commits in runs:
-        answer = merged(path) if path else True
-        if answer is None:
-            failed = True
-            print("github-queue.sh: no answer reading #%s's pull request %s; no Landed comment for it"
-                  % (issue, url), file=sys.stderr)
-        elif not answer:
-            print("github-queue.sh: #%s's pull request %s is not merged; no Landed comment for it" % (issue, url),
-                  file=sys.stderr)
-        else:
-            landed.setdefault(issue, []).extend(commits)
+    landed, failed = _merged_commits(runs)
     for issue, commits in landed.items():
         shas = " ".join(sha for sha, _, _ in commits)
         k = hashlib.sha256(("%s %s" % (issue, shas)).encode()).hexdigest()[:16]
