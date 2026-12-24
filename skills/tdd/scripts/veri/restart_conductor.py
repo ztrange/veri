@@ -130,10 +130,13 @@ def sleep(seconds):
 
 def _new_conductor_appears(run):
     """The old conductor is dead, so any live one is the new launch; its pid file may lag the launch."""
-    for _ in range(LAUNCH_WAIT):
+    waited = 0
+    while waited < LAUNCH_WAIT:
         if conductor_alive(run):
             return True
         sleep(1)
+        if pid_file.recorded_started(_run_dir(run)) is None:
+            waited += 1
     return conductor_alive(run)
 
 
