@@ -11,7 +11,8 @@ Interface:
                           the argv prefix `["sh", "-c", <script>, "sh"]` running the command <root>'s CLAUDE.md
                           declares as `veri: quiet test files: <quiet>` over the paths appended to it (a run exiting 2
                           is repeated without the paths its output names in a `no runner owns <path>` line, until none
-                          is newly named; the last run gives the exit code and the last line names those skipped), or
+                          is newly named; the last run gives the exit code and the last line names those skipped; when
+                          every path is skipped so, it exits 2 and the last line says there is no result), or
                           None when it declares none (never the inferred default) or <root> is veri's own tree. With
                           <claude_md> (bytes, a branch base's CLAUDE.md) that text is read in place of the file.
   base_claude_md(root=".", branch_base="")
@@ -79,9 +80,10 @@ def quiet_prefix(root=".", claude_md=None):
     except detect_test_command.Answer as found:
         loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
                 'for f; do if printf "%%s\\n" "$o" | grep -qxF "%s $f"; then skipped="$skipped $f"; '
-                'else set -- "$@" "$f"; fi; done; shift $n; [ $# -lt $n ] || break; done; '
-                '[ -z "$skipped" ] || echo "skipped, %s:$skipped"; exit $r') % (os.fsdecode(found.command),
-                                                                            NO_RUNNER, NO_RUNNER)
+                'else set -- "$@" "$f"; fi; done; shift $n; [ $# -gt 0 ] && [ $# -lt $n ] || break; done; '
+                '[ -z "$skipped" ] || { echo "skipped, %s:$skipped"; '
+                '[ $# -gt 0 ] || echo "no result: no path had a runner"; }; exit $r') % (os.fsdecode(found.command),
+                                                                                  NO_RUNNER, NO_RUNNER)
         return ["sh", "-c", loop, "sh"]
     return None
 
