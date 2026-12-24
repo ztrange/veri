@@ -23,11 +23,16 @@ back to REST, with the two routes interleaved inside every function. From here o
 - **Nothing veri does needs GraphQL.** Every GraphQL call has a REST route already. That
   includes marking a draft PR ready (`POST …/pulls/<n>/ccr/ready_for_review` in
   `lib/github.sh`'s `gh_pr_ready`), which is the usual GraphQL-only case.
-- **GraphQL saves about one call per list, and veri rarely lists much.**
+- **GraphQL saves no call on a short list, and veri rarely lists much.**
   - The readers a run or a queue refill touches list *open* items only:
     `solvable-issues.sh:86-87` and `parallel-conductors.sh:70`. On 2026-10-04 that was 71 open
-    issues (PRs included) and 5 open PRs, one REST page each. REST therefore costs 2 calls (the
-    page, plus the empty page that ends the list) against GraphQL's 1.
+    issues (PRs included) and 5 open PRs, one REST page each. A list that fits on a page of 100
+    costs REST 1 call, as it costs GraphQL.
+  - A REST list is read 100 to a page and ends at a page shorter than asked for, or at the
+    answer's `total_count`. It costs one more call only when the last page is exactly full and
+    the answer carries no `total_count`.
+  - `gh api --paginate` is not used: behind the cloud's proxy it can stop after the first page
+    without saying so.
   - The only readers of full history are run by hand: `veri/invisible_work.py`, and
     `veri/workqueue.py`, which calls `gh_json` with no gh args and so was already REST-only.
 
@@ -72,7 +77,7 @@ back to REST, with the two routes interleaved inside every function. From here o
 
   | Default | Mac and cloud | Cost |
   |---|---|---|
-  | **REST** (chosen) | run the same code path | one extra call per listing on the Mac |
+  | **REST** (chosen) | run the same code path | on the Mac, no extra call for a list that fits on a page of 100 |
   | GraphQL first | run different routes | one refused call per read in the cloud |
 
   With a GraphQL-first default, the Mac would test a route the cloud never takes, and every
