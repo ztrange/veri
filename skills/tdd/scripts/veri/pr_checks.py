@@ -18,7 +18,6 @@ from ledger import has_kind
 NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
 LINT = "lint"
-REMOVAL_CASES = 5
 SEPARATOR = " | "
 LEDGER = run_dir.ledger("", "%s")
 DETACH = fused.script("detach-command.sh")
@@ -241,16 +240,17 @@ def owes_fix(record, ledger):
 
 
 def owed_removal(wt, base, record):
-    """The first REMOVAL_CASES cases, in recorded order and joined by " | ", of the recorded redundant findings that
+    """The first five cases, in recorded order and joined by " | ", of the recorded redundant findings that
     name their kept case, lie in a pytest file and name a case the branch base defines and no freeze record holds,
     passing over one that would put a kept case among them; empty when none does."""
+    removal_cases = 5
     named, kept = [], []
     for fields in (line.split(SEPARATOR, 3) for line in record.splitlines()):
         if (len(fields) == 4 and fields[0] == "redundant" and not among(fields[2], named)
                 and fields[1] not in named and not among(fields[1], kept) and removable(wt, base, fields[1])):
             named.append(fields[1])
             kept.append(fields[2])
-    return SEPARATOR.join(named[:REMOVAL_CASES])
+    return SEPARATOR.join(named[:removal_cases])
 
 
 def among(case, cases):
