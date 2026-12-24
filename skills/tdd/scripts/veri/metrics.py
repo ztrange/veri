@@ -37,6 +37,7 @@ import run_end
 import run_pins
 import run_ref
 import tunables
+from event_fields import launch_sums
 from event_log import read_events
 from journal_files import write_whole
 from ledger import decode_ledger, ledger_steps
@@ -308,7 +309,7 @@ class Fold:
     bails: list                 # every bail event in log order, as {cause, classification, phase, step}; a key the
                                 # event lacks is None
     bails_and_switches: list    # (label, ts, cause or mode) of every bail and vish-takeover event in log order
-    issue_wall: object          # seconds from the opening mark to the ending, or None
+    issue_wall: object          # seconds summed over the launches, or None while the run has no ending
     asleep: object              # seconds of that span the machine was not running, or None
     steps_done: object          # steps recovered plus ticked full-suite lines, or the ledger's done steps when
                                 # more, or None when zero
@@ -419,12 +420,12 @@ def ending_fields(marks, run, cut):
     return {"ended": ended, "cause": cause, "ending": ending or None}
 
 
-def timing_fields(tally, ending, clocked):
+def timing_fields(marks, tally, ending, clocked):
     wall_span, awake_span = wall_and_awake_spans(tally.opening, ending, clocked)
     return {"step_walls": {step: awake_span_or_wall(tally.spent.get(step, {}).get("step-start"),
                                                     tally.spent.get(step, {}).get("step-done"), clocked)
                            for step in tally.steps},
-            "issue_wall": awake_span_or_wall(tally.opening, ending, clocked),
+            "issue_wall": None if ending is None else launch_sums(marks)[0],
             "asleep": None if awake_span is None or wall_span is None else max(0, wall_span - awake_span)}
 
 
@@ -520,7 +521,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
                 total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
                 conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)
                 if conductor["sessions"] else None,
-                **ends, **conductor, **timing_fields(tally, ends["ending"], clocked),
+                **ends, **conductor, **timing_fields(marks, tally, ends["ending"], clocked),
                 **progress_fields(tally, ledger), **refactor_fields(tally, ends["ending"]),
                 **green_reject_fields(tally), **tally_fields(tally), **journal_fields(marks, models))
 

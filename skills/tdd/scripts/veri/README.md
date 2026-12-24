@@ -387,6 +387,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `escape(value)`: an event field's bytes escaped for the JSON line.
 - `structural_pass_refusal(args)`: why a `structural-pass` event's arguments are refused.
 - `done_fields(path, ts, awake)`: the run totals a `done` or `metrics-cut` line carries, from the journal at `path`.
+- `launch_sums(marks)`: the wall and awake seconds summed over a journal's launches.
 - `journal_marks(path)`: the events of the journal at `path`.
 - `read_bytes(path)`: a file's bytes.
 
