@@ -32,7 +32,8 @@ USAGE = "usage: preflight.sh <n> <slug>"
 
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
-    rebase onto the default branch and, when that moved the branch, mark it and re-record the frozen tests (RP4)."""
+    rebase onto the default branch and, when that moved the branch, mark it, re-record the frozen tests (RP4) and run
+    worktree-setup.sh again."""
     stray = checked(3, script("resume-clean.sh"), cwd=wt)
     CARRIED["stray"] = [line[3:] for line in stray.splitlines() if line.strip()]
     if os.path.exists(run_dir.run_file(wt, "restart-pending")):
@@ -51,6 +52,7 @@ def handed_back(n, wt, ledger):
     checked(3, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
     checked(3, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
+    checked(3, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
 
 def recorded_base(n, wt, main):
