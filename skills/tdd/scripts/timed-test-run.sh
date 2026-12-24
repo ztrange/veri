@@ -4,7 +4,8 @@
 # usage: timed-test-run.sh <tier> <suites> <cmd> [args …]
 # Output:  the command's whole output, stdout and stderr merged, goes to .tdd/test-runs/<started>-<tier>-<pid>.log under
 #          the worktree's top level; stdout gets one of three reports. The CLAUDE.md-declared `veri: quiet test files:`
-#          command (run as sh -c '<quiet> "$@"' sh <paths>): its output unchanged, and on its exit 2 the line
+#          command (run as sh -c <script> sh <paths>, the argv run_line.quiet_prefix builds): its
+#          output unchanged, and on its exit 2 the line
 #          "timed-test-run.sh: the quiet test command broke the run (exit 2): no test answer". Outside veri's own tree,
 #          any other changed-tier run: one line with the tier, exit status and seconds, at most the output's last 20
 #          lines, and "full output: <path>". Else a bounded report: one line with the tier, exit status, seconds and
