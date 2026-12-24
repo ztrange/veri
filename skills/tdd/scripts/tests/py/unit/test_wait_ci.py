@@ -23,6 +23,11 @@ def ci_wait_bound():
     return importlib.import_module("veri.ci_wait_bound")
 
 
+@pytest.fixture
+def ci_checks():
+    return importlib.import_module("veri.ci_checks")
+
+
 def kept(tdd, deep=False):
     """The entries of <tdd> (every file under it when <deep>) but `events.jsonl`, which holds the ci-wait stage's lines
     (#4230), not a mark wait-ci.sh keeps."""
@@ -3670,7 +3675,7 @@ def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_whe
 
 
 def test_sha_state_answers_cancelled_with_their_names_on_a_completed_head_whose_only_non_passing_checks_are_cancelled_issue_6121(
-        monkeypatch, wait_ci, fake_processes, tmp_path):
+        monkeypatch, ci_checks, fake_processes, tmp_path):
     monkeypatch.chdir(tmp_path)
     runs = [{"name": name, "status": "completed", "conclusion": conclusion}
             for name, conclusion in (("unit", "success"), ("e2e", "cancelled"), ("lint", "skipped"),
@@ -3679,11 +3684,11 @@ def test_sha_state_answers_cancelled_with_their_names_on_a_completed_head_whose_
               STATUS: json.dumps({"statuses": []})}
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
-    assert wait_ci.sha_state("o/r", SHA) == ("cancelled", "e2e,build", False)
+    assert ci_checks.sha_state("o/r", SHA) == ("cancelled", "e2e,build", False)
 
 
 def test_sha_state_answers_red_naming_every_non_passing_check_when_a_cancelled_check_sits_beside_a_failed_one_issue_6121(
-        monkeypatch, wait_ci, fake_processes, tmp_path):
+        monkeypatch, ci_checks, fake_processes, tmp_path):
     monkeypatch.chdir(tmp_path)
     runs = [{"name": name, "status": "completed", "conclusion": conclusion}
             for name, conclusion in (("unit", "success"), ("e2e", "cancelled"), ("build", "failure"))]
@@ -3691,11 +3696,11 @@ def test_sha_state_answers_red_naming_every_non_passing_check_when_a_cancelled_c
               STATUS: json.dumps({"statuses": []})}
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
-    assert wait_ci.sha_state("o/r", SHA) == ("red", "e2e,build", False)
+    assert ci_checks.sha_state("o/r", SHA) == ("red", "e2e,build", False)
 
 
 def test_sha_state_answers_pending_while_a_check_has_not_completed_beside_a_cancelled_one_issue_6121(
-        monkeypatch, wait_ci, fake_processes, tmp_path):
+        monkeypatch, ci_checks, fake_processes, tmp_path):
     monkeypatch.chdir(tmp_path)
     runs = [{"name": "unit", "status": "in_progress", "conclusion": None},
             {"name": "e2e", "status": "completed", "conclusion": "cancelled"}]
@@ -3703,18 +3708,18 @@ def test_sha_state_answers_pending_while_a_check_has_not_completed_beside_a_canc
               STATUS: json.dumps({"statuses": []})}
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
-    assert wait_ci.sha_state("o/r", SHA) == ("pending", "", False)
+    assert ci_checks.sha_state("o/r", SHA) == ("pending", "", False)
 
 
 def test_sha_state_answers_pending_while_a_legacy_status_is_pending_beside_a_cancelled_check_issue_6121(
-        monkeypatch, wait_ci, fake_processes, tmp_path):
+        monkeypatch, ci_checks, fake_processes, tmp_path):
     monkeypatch.chdir(tmp_path)
     runs = [{"name": "e2e", "status": "completed", "conclusion": "cancelled"}]
     bodies = {PAGE_1: json.dumps({"check_runs": runs}), PAGE_2: json.dumps({"check_runs": []}),
               STATUS: json.dumps({"statuses": [{"context": "legacy", "state": "pending"}]})}
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
-    assert wait_ci.sha_state("o/r", SHA) == ("pending", "", False)
+    assert ci_checks.sha_state("o/r", SHA) == ("pending", "", False)
 
 
 def test_main_reruns_the_one_actions_run_of_a_cancelled_only_head_and_exits_0_on_its_green_checks_issue_6121(
