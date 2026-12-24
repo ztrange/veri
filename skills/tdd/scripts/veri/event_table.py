@@ -51,6 +51,7 @@ EVENTS = {
     "comment": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise|verify-revised|plan"
                "|verify-plan|pin|retire"
                "|resuming|done|bailed|stopped) url:url",
+    "comment-held": "kind:(red|verify-red|green|verify-green|refactor|verify-refactor)",
     "comment-queued": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise"
                       "|verify-revised|plan|verify-plan|pin|retire|resuming|done|bailed|stopped) key:text",
     "conductor-restart": "growth:whole knob:whole",
