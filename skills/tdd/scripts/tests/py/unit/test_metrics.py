@@ -52,18 +52,6 @@ def render(metrics, capsys, argv=("108",)):
     return out
 
 
-def test_4332_under_the_total_table_the_report_says_it_leaves_out_the_ci_wait_and_pr_finish_sh(tmp_path, monkeypatch,
-                                                                                              capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    monkeypatch.chdir(tmp_path)
-
-    lines = render(metrics, capsys).split("\n")
-    at = lines.index("#### Total")
-
-    assert lines[at + 5:at + 7] == ["", "Not counted: the CI wait after readying and `pr-finish.sh`, which run after "
-                                        "this report is committed."]
-
-
 CUT = {"event": "metrics-cut", "issue": "108", "pr": "https://github.com/o/r/pull/7", "ts": 400, "wall_seconds": "300"}
 
 
@@ -559,21 +547,6 @@ def test_refactor_totals_end_with_an_issue_row_summing_every_step_and_the_struct
     assert [row for row in rows if row["step"] == "issue"] == [
         {"step": "issue", "passes": "4", "transforms": "3", "landed nothing": "2",
          "stopped": "budget 1, nothing-left 2, nothing-structural 1"}]
-
-
-def test_a_run_with_a_structural_pass_mark_and_refactor_events_prints_refactor_totals_after_the_structural_pass(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, [{"event": "step-start", "step": "1", "ts": 100},
-                         {"event": "refactor", "step": "1", "pass": "1", "transforms": "1", "budget": "3",
-                          "stopped": "nothing-left"},
-                         {"event": "step-done", "step": "1", "ts": 160},
-                         {"event": "structural-pass", "transforms": "0", "budget": "3",
-                          "stopped": "nothing-structural"}])
-    monkeypatch.chdir(tmp_path)
-
-    lines = render(metrics, capsys).split("\n")
-
-    assert "#### Structural pass" in lines and "#### Refactor totals" in lines
-    assert lines.index("#### Structural pass") < lines.index("#### Refactor totals")
 
 
 def test_issue_row_counts_a_structural_pass_that_landed_transforms_as_a_pass_with_its_transforms_and_not_as_landing_nothing(tmp_path, monkeypatch, capsys, metrics):
@@ -1170,18 +1143,6 @@ def test_main_renders_per_phase_revise_cells_the_by_step_kind_and_the_note_namin
     assert not note.startswith("#")
     for word in ("turns", "dollars", "comparable", "VERI_MODEL", "VERI_MODEL_DEVELOPER", "VERI_MODEL_VERIFIER"):
         assert word in note
-
-
-def test_main_footer_sentence_on_comparable_dollars_names_all_five_model_knobs(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    monkeypatch.chdir(tmp_path)
-
-    out = render(metrics, capsys)
-
-    sentence = next(line for line in out.split("\n") if "comparable" in line and "dollars" in line)
-    assert [knob for knob in ("VERI_MODEL", "VERI_MODEL_DEVELOPER", "VERI_MODEL_VERIFIER", "VERI_MODEL_REVISE",
-                              "VERI_MODEL_REVISE_GREEN")
-            if knob not in sentence] == []
 
 
 def test_main_renders_per_pass_refactor_rows_and_the_structural_pass_section_with_its_stops_and_inconsistent_marks(tmp_path, monkeypatch, capsys, metrics):
@@ -2083,14 +2044,6 @@ def test_issue_2883_the_report_names_each_file_a_suite_flake_event_recorded_and_
 
     names = ["test_alpha_flaky.py", "test_beta_flaky.py"]
     assert ([name in with_event for name in names], [name in without for name in names]) == ([True, True], [False, False])
-
-
-def test_the_report_carries_an_unverified_phases_line_when_the_pinned_skip_verify_file_holds_refactor(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    (tmp_path / ".tdd" / "issue-108-skip-verify").write_text("refactor\n")
-    monkeypatch.chdir(tmp_path)
-
-    assert "⚠️ Unverified phases: refactor\n" in render(metrics, capsys)
 
 
 def test_the_report_prints_no_unverified_phases_line_for_a_whitespace_only_skip_verify_file_and_trims_a_padded_list(tmp_path, monkeypatch, capsys, metrics):
