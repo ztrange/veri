@@ -1319,6 +1319,7 @@ def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on
     clock, waits = [], []
 
     def during_wait(line, **_):
+        line = line.replace("per_page=100&", "").replace("&per_page=100", "")
         if line == "gh api repos/owner/repo/pulls/90":
             return 0, json.dumps({"number": 90, "state": "open", "draft": False, "head": {"sha": rebased}}), ""
         if line == "date +%s":

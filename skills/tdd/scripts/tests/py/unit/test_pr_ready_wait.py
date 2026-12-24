@@ -384,6 +384,7 @@ def test_5411_with_ver_ci_ceiling_1800_a_ci_that_takes_1080_s_settles_ci_green_a
     clock, pulled = [], []
 
     def answer(line, **_):
+        line = line.replace("per_page=100&", "").replace("&per_page=100", "")
         if line == "gh api repos/o/r/pulls/42":
             pulled.append(line)
             return 0, json.dumps({"number": 42, "state": "open", "draft": False, "head": {"sha": HEAD}}), ""

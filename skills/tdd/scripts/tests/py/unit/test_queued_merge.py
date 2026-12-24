@@ -2594,6 +2594,7 @@ def test_5411_queued_merge_with_ver_ci_ceiling_1800_on_a_ci_that_takes_1080_s_an
     clock, waiting, merges = [], [], []
 
     def during_wait(line):
+        line = line.replace("per_page=100&", "").replace("&per_page=100", "")
         if line == "gh api repos/o/r/pulls/7":
             return 0, json.dumps({"number": 7, "state": "open", "draft": False, "head": {"sha": full_head}}), ""
         if line == "date +%s":
