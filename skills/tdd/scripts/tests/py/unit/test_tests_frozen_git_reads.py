@@ -54,6 +54,14 @@ def _ticked_package(root, case_text, helper_text):
     (root / ".tdd/verdict-refactor.exit").write_text("0")
 
 
+def _recorded_test_one(root):
+    """(STEP's record, holding TestOne as BODY has it, and that body)."""
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    record = root / frozen_record.record_path(STEP)
+    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    return record, body
+
+
 def test_rerecord_refactored_skips_a_go_case_whose_sibling_helper_lost_an_assertion_line_since_green_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
     _ticked_package(tmp_path, BODY, DROPPED)
@@ -80,9 +88,7 @@ def test_rerecord_refactored_given_a_green_sha_naming_no_commit_skips_the_case_a
     (tmp_path / CASE_FILE).write_text(BODY)
     (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
     (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
-    (body,) = case_identity.bodies_of(BODY, "TestOne")
-    record = tmp_path / frozen_record.record_path(STEP)
-    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    record, body = _recorded_test_one(tmp_path)
     recorded = record.read_bytes()
     git = _git(tmp_path, {HEAD: {CASE_FILE: BODY}})
     unknown = "c" * 40
@@ -105,9 +111,7 @@ def test_rerecord_refactored_given_a_green_sha_naming_no_commit_skips_the_case_a
 def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_second_time_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
     _ticked_package(tmp_path, BODY, DROPPED)
-    (body,) = case_identity.bodies_of(BODY, "TestOne")
-    record = tmp_path / frozen_record.record_path(STEP)
-    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    record, body = _recorded_test_one(tmp_path)
     commits = {GREEN: {CASE_FILE: BODY, HELPER_FILE: HELPER}, HEAD: {CASE_FILE: BODY, HELPER_FILE: DROPPED}}
     fake_processes.answers({"git": _git(tmp_path, commits)})
 
@@ -331,9 +335,7 @@ def test_rerecord_refactored_over_two_suite_repair_steps_shows_the_ledger_at_eac
 def test_rerecord_refactored_lists_a_directory_at_a_commit_once_when_a_short_green_sha_names_head_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
     _ticked_package(tmp_path, BODY, HELPER)
-    (body,) = case_identity.bodies_of(BODY, "TestOne")
-    record = tmp_path / frozen_record.record_path(STEP)
-    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    record, body = _recorded_test_one(tmp_path)
     spellings = {"HEAD": HEAD, SHORT: HEAD}
     git = _git_reading_each_commit_once(tmp_path, {HEAD: {CASE_FILE: BODY, HELPER_FILE: HELPER}}, spellings, [])
     fake_processes.answers({"git": _listing_each_directory_once(git, spellings, set())})
