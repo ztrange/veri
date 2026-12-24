@@ -902,7 +902,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   except that a JavaScript or TypeScript test file (`.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`) holding the stem only
   in relative import paths (a quoted `./…` or `../…` after `from`, `import` or `require`), none resolving to the changed
   file from the test file's directory, is not selected, a path resolving with no extension, with the file's own, or with
-  `.js` in place of the file's own, whatever that is (`./api.js` for `api.ts`, and for `api.jsx` or `api.json` too) (#6168); a `.tdd/` path selects nothing. It never widens: a changed file no test names adds nothing, named on one stderr line
+  the extension TypeScript writes in its place: `.mjs` for a `.mts` file, `.cjs` for a `.cts` file and `.js` for every other (`./api.js` for `api.ts`, and for `api.jsx` or `api.json` too) (#6168); a `.tdd/` path selects nothing. It never widens: a changed file no test names adds nothing, named on one stderr line
   `affected-suites: no test names <paths>; no test file covers them, so the full suite at the PR runs them` (veri's own
   tree: `no rule places <paths>; …`, the same tail). **Exit 0** always prints at least one suite; **exit 3** means
   nothing to run (an empty range, run state alone, no test file at all, or no changed file any rule or test places);
