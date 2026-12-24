@@ -319,12 +319,15 @@ def test_issue_6179_restore_production_hands_a_reverted_file_to_the_leaf_user_in
         tmp_path, monkeypatch, run_cli):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
+    (repo / "src").mkdir()
     git(repo, "init", "-q")
     (repo / "app.py").write_text("VALUE = 1\n")
+    (repo / "src" / "lib.py").write_text("LIMIT = 1\n")
     (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
     (repo / "app.py").write_text("VALUE = 2\n")
+    (repo / "src" / "lib.py").write_text("LIMIT = 2\n")
     handed = {}
 
     def record_owner(path, uid, gid, **kwargs):
@@ -339,7 +342,8 @@ def test_issue_6179_restore_production_hands_a_reverted_file_to_the_leaf_user_in
                            env={"CLAUDE_CODE_REMOTE": "true"}, cwd=repo)
 
     assert code == 0, err
-    assert handed.get(os.path.realpath(repo / "app.py")) == (1000, 1000, "VALUE = 1\n")
+    assert [handed.get(os.path.realpath(repo / name)) for name in ("app.py", "src/lib.py")] == [
+        (1000, 1000, "VALUE = 1\n"), (1000, 1000, "LIMIT = 1\n")]
 
 
 @pytest.mark.process("restore_production run in-process against a real git repository in tmp_path")
