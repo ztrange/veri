@@ -150,3 +150,4 @@ applied | 58d6b56bcbd04411c86443d388022cc16d8a6a3a | Long Function: Extract Func
 taken | Large Module: Extract Class — `diff_step.py` is 459 lines; move the case-cutting functions (`cut_cases_from`, `singled_out`, `value_lists`, `parametrize_marks`, `cut_value`, `instance_id`, `named_nodes`) into a module of their own
 not-done | transform-rejected | Large Module: Extract Class — `diff_step.py` is 459 lines; move the case-cutting functions (`cut_cases_from`, `singled_out`, `value_lists`, `parametrize_marks`, `cut_value`, `instance_id`, `named_nodes`) into a module of their own
 taken | Data Clumps: Introduce Parameter Object — `text`, `suite` and `case` travel together through `parametrize_marks` and `cut_value`
+applied | 360d2d87c3d6799608431eb8405ac595fe43057e | Data Clumps: Introduce Parameter Object — `text`, `suite` and `case` travel together through `parametrize_marks` and `cut_value`	chore: record the structural pass's taken candidate (#6105)
