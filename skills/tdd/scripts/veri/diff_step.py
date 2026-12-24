@@ -83,6 +83,8 @@ def run(n):
             route_possible_bug(n, wt, found)
         else:
             flip(StepRun(n, wt, step, values))
+    if has_kind(step, "⟦owed-refactor⟧"):
+        record_applied(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
 
@@ -277,11 +279,23 @@ def judged_removal(step_run):
 
 def naming_refactoring(step_run):
     """The owed-refactor step's text, its candidate as `refactor-owed.sh step` prints it."""
-    wt = step_run.wt
-    rows = refactor_owed.not_done_records(refactor_owed.owed_lines(os.path.join(wt, OWED % step_run.n)))
-    candidate = max((text for _, _, text in rows if text in step_run.step), key=len)
-    named = fused.checked("verify", fused.script("refactor-owed.sh"), "step", candidate, cwd=wt)
+    candidate = owed_candidate(step_run)
+    named = fused.checked("verify", fused.script("refactor-owed.sh"), "step", candidate, cwd=step_run.wt)
     return step_run.step.replace(candidate, named.rstrip("\n"))
+
+
+def owed_candidate(step_run):
+    """The longest not-done candidate of the owed file that the step's text holds."""
+    rows = refactor_owed.not_done_records(refactor_owed.owed_lines(os.path.join(step_run.wt, OWED % step_run.n)))
+    return max((text for _, _, text in rows if text in step_run.step), key=len)
+
+
+def record_applied(step_run):
+    """The step's candidate recorded applied with HEAD, the leaf's last commit; step-tick.sh commits the owed file."""
+    wt = step_run.wt
+    sha, _, subject = fused.checked("tick", "git", "log", "-1", "--format=%h %s", cwd=wt).rstrip("\n").partition(" ")
+    fused.checked("tick", fused.script("refactor-owed.sh"), "applied", OWED % step_run.n, owed_candidate(step_run),
+                  sha, subject, cwd=wt)
 
 
 def drop_leaf_commits(wt, values):
