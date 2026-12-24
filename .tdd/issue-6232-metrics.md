@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6232
 
-Wall time for the issue: 2857 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 5771 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 18 of 18 planned.
+Steps done: 20 of 20 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6268.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $25.54 over 416 turns, in 22 sessions, on opus (estimate).
+Conductor own spending: $31.69 over 429 turns, in 22 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21947 tokens, largest 152370 tokens
 Conductor context: first turn 21947 tokens, largest 62581 tokens
@@ -29,7 +29,7 @@ Conductor context: first turn 21947 tokens, largest 141317 tokens
 Conductor context: first turn 21947 tokens, largest 62414 tokens
 Conductor context: first turn 21947 tokens, largest 124215 tokens
 Conductor context: first turn 21947 tokens, largest 62476 tokens
-Conductor context: first turn 21947 tokens, largest 190758 tokens
+Conductor context: first turn 21947 tokens, largest 249469 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -314,6 +314,19 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 276 | $0.29 | 183164 |
 | 277 | $0.40 | 187501 |
 | 278 | $0.38 | 190758 |
+| 279 | $0.70 | 204423 |
+| 280 | $0.35 | 205779 |
+| 281 | $0.47 | 211097 |
+| 282 | $0.44 | 215371 |
+| 283 | $0.37 | 216855 |
+| 284 | $0.74 | 230840 |
+| 285 | $0.44 | 234039 |
+| 286 | $0.45 | 237467 |
+| 287 | $0.46 | 241016 |
+| 288 | $0.45 | 243936 |
+| 289 | $0.41 | 245557 |
+| 290 | $0.41 | 246930 |
+| 291 | $0.45 | 249469 |
 
 #### Conductor comments, by family
 
@@ -338,13 +351,14 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 225 | 17.98 |
+| between | 237 | 23.72 |
 | plan | 7 | 1.51 |
 | untimed | 138 | 0.00 |
 | preflight | 2 | 0.04 |
 | refactor-loop | 42 | 5.32 |
 | verify-transform | 1 | 0.41 |
 | structural | 1 | 0.28 |
+| verify-green | 1 | 0.41 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -354,29 +368,30 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 67 | 65 | 12 | 14 | 9824 | 376637 | 88613 | 0.36 |
 | diff | 16 | 8 | 0 | 0 | 1449 | 287 | 119 | 208 | 45611 | 2230473 | 347783 | 1.55 |
-| red | 19 | 9 | 0 | 0 | 1023 | 295 | 123 | 210 | 47369 | 2303129 | 444559 | 1.82 |
-| green | 18 | 9 | 0 | 0 | 1570 | 383 | 159 | 254 | 59017 | 2932411 | 416040 | 1.92 |
-| refactor | 18 | 5 | 2 | 0 | 1060 | 358 | 111 | 182 | 53975 | 2151050 | 555986 | 2.40 |
+| red | 23 | 11 | 0 | 0 | 1391 | 407 | 161 | 272 | 64284 | 3140643 | 587244 | 2.43 |
+| green | 22 | 11 | 0 | 0 | 2257 | 467 | 192 | 306 | 71808 | 3541720 | 525951 | 2.39 |
+| refactor | 20 | 5 | 2 | 0 | 1094 | 386 | 118 | 196 | 58045 | 2281338 | 600929 | 2.57 |
 | pin | 1 | 1 | 0 | 0 | 13 | 7 | 3 | 6 | 1071 | 44159 | 15185 | 0.05 |
-| cover | 7 | 0 | 0 | 0 | 280 | 88 | 42 | 80 | 13832 | 744076 | 137802 | 0.56 |
-| structural | 7 | 0 | 0 | 0 | 433 | 155 | 54 | 100 | 25119 | 1402756 | 178426 | 0.84 |
-| predicate | 6 | 0 | 0 | 0 | 65 | 39 | 21 | 42 | 5465 | 290198 | 73175 | 0.27 |
-| transform | 2 | 2 | 0 | 0 | 232 | 25 | 14 | 24 | 3823 | 190115 | 27209 | 0.13 |
+| cover | 8 | 0 | 0 | 0 | 332 | 98 | 47 | 90 | 15310 | 820692 | 152450 | 0.62 |
+| structural | 8 | 0 | 0 | 0 | 475 | 166 | 59 | 110 | 26678 | 1495960 | 196830 | 0.91 |
+| predicate | 7 | 0 | 0 | 0 | 75 | 46 | 24 | 48 | 6319 | 328632 | 84471 | 0.31 |
+| transform | 3 | 3 | 0 | 0 | 322 | 34 | 19 | 34 | 5131 | 265882 | 40312 | 0.18 |
 | test-quality | 1 | 0 | 0 | 0 | 84 | 81 | 18 | 12 | 13241 | 421856 | 157321 | 0.57 |
-| branch | 1 | 1 | 0 | 0 | 140 | 48 | 9 | 14 | 7290 | 215651 | 48045 | 0.21 |
+| branch | 3 | 2 | 1 | 0 | 458 | 151 | 32 | 44 | 22837 | 744216 | 166484 | 0.72 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | refactor | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| branch | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 38 | 36 | 2 | 0 | 3098 | 749 | 267 | 440 | 115615 | 4838771 | 921754 | 3.95 |
-| developer | claude-sonnet-5-6 | 55 | 0 | 0 | 0 | 3100 | 996 | 389 | 662 | 158117 | 7992340 | 1433816 | 5.97 |
+| verifier | claude-sonnet-5-6 | 45 | 42 | 3 | 0 | 4151 | 947 | 329 | 528 | 145779 | 5965178 | 1167582 | 4.97 |
+| developer | claude-sonnet-5-6 | 64 | 0 | 0 | 0 | 3648 | 1162 | 446 | 768 | 182475 | 9255630 | 1661417 | 6.91 |
 | developer | claude-opus-5-6 | 4 | 0 | 0 | 0 | 218 | 86 | 29 | 44 | 11905 | 471400 | 134574 | 0.76 |
 
 #### Rework and waste, by phase
@@ -418,6 +433,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_metrics.py::test_main_reads_walls_off_the_awake_clock_and_falls_back_to_the_wall_clock_saying_so: The `ahead` journal asserts only a wall time of at most 217, so a report giving 0 or one segment when the awake span exceeds the wall span passes; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 22 | 11 | 20 | 3319 | 160535 | 28263 | 0.12 | 361 | n/a | n/a | n/a |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_metrics.py::test_a_sessions_assistant_turn_timestamped_after_the_issues_done_event_is_left_out_of_its_reported_turns_cache_tokens_and_dollars: The assertion stops at `$`, so dollars that still include the turn after `done` pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 31 | 18 | 32 | 4595 | 281442 | 33316 | 0.16 | 383 | n/a | n/a | n/a |  |  | full |
 | delete the redundant cases skills/tdd/scripts/tests/py/unit/test_status_report_eta_range.py::test_2750_report_queue_etas_are_ranges_from_the_fastest_to_the_slowest_quartile_of_finished_runs, covered by kept skills/tdd/scripts/tests/py/unit/test_status_report_eta_range.py::test_2750_report_queue_eta_range_scales_each_quartile_by_the_number_of_queued_issues: | asserts the exact quartile range from the same journals, where this one only looks for `1h` and `4h`; skills/tdd/scripts/tests/py/unit/test_metrics.py::test_main_footer_sentence_on_comparable_dollars_names_all_five_model_knobs, covered by kept skills/tdd/scripts/tests/py/unit/test_metrics_page.py::test_the_rich_journal_renders_the_whole_page_byte_for_byte: | pins that sentence verbatim with all five knobs; skills/tdd/scripts/tests/py/unit/test_metrics.py::test_4332_under_the_total_table_the_report_says_it_leaves_out_the_ci_wait_and_pr_finish_sh, covered by kept skills/tdd/scripts/tests/py/unit/test_metrics_page.py::test_the_rich_journal_renders_the_whole_page_byte_for_byte: | pins the same blank line and sentence under the Total table; skills/tdd/scripts/tests/py/unit/test_metrics.py::test_a_run_with_a_structural_pass_mark_and_refactor_events_prints_refactor_totals_after_the_structural_pass, covered by kept skills/tdd/scripts/tests/py/unit/test_metrics_page.py::test_the_rich_journal_renders_the_whole_page_byte_for_byte: | pins both sections in that order; skills/tdd/scripts/tests/py/unit/test_metrics.py::test_the_report_carries_an_unverified_phases_line_when_the_pinned_skip_verify_file_holds_refactor, covered by kept skills/tdd/scripts/tests/py/unit/test_metrics.py::test_the_report_prints_no_unverified_phases_line_for_a_whitespace_only_skip_verify_file_and_trims_a_padded_list: | asserts the same `refactor` line, from a padded file; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 17 | 28 | 7283 | 352545 | 58922 | 0.26 | 371 | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/test_stale_bytecode_process.py — FAILED skills/tdd/scripts/tests/py/test_stale_bytecode_process.py::test_run_conductor_run_as_the_entry_point_writes_no_bytecode_for_the_modules_it_imports_after_switching_writes_off - assert (0, False, True, False) == (0, False, False, False) ⟦ci-repair⟧ ⟦criterion 1⟧ | 9 | 3 | 0 | 0 | 0 | 0 | 136 | 55 | 100 | 19940 | 1057501 | 208592 | 0.83 | 881 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: lines after a launch's ending do not change that launch's time, so `metrics.sh` states the same figure as the `done` mark (criterion 3) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 125 | 41 | 64 | 19035 | 803631 | 146398 | 0.64 | 898 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -434,6 +451,8 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | The report's `Seconds the machine was not running inside that span: <n> s` line counts only time inside launches: with a first launch of 600 s on the wall clock and 500 s on the awake clock, a stop of an hour, and a second launch of 100 s on both, it says 100. Pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧ | 1 | 1/5 | structural-owed | PASS | 1 | 356 | 0.66 |
 | The report's wall-time sentence reads `Wall time for the issue: <n> s, summed over the run's launches, without the time between them.`, keeping the opening `Wall time for the issue: <n> s` that the dashboard and `report_cache.py` read. Pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 182 | 0.30 |
 | `eta_range` in `skills/tdd/scripts/veri/status_snapshot.py` takes each finished run's time as the sum of its launches up to its last `done`, by the same rule as the `done` mark, so runs relaunched on a machine whose awake clock reads lower give a range of their summed times, never a negative time. Pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_status_report_eta_range.py` ⟦criterion 4⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 103 | 0.17 |
+| fix the CI failure: skills/tdd/scripts/tests/py/test_stale_bytecode_process.py — FAILED skills/tdd/scripts/tests/py/test_stale_bytecode_process.py::test_run_conductor_run_as_the_entry_point_writes_no_bytecode_for_the_modules_it_imports_after_switching_writes_off - assert (0, False, True, False) == (0, False, False, False) ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.07 |
+| fix what verify-branch rejected: UNPINNED: lines after a launch's ending do not change that launch's time, so `metrics.sh` states the same figure as the `done` mark (criterion 3) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.09 |
 
 #### Structural pass
 
@@ -452,15 +471,17 @@ Stopped: nothing-structural
 | The report's `Seconds the machine was not running inside that span: <n> s` line counts only time inside launches: with a first launch of 600 s on the wall clock and 500 s on the awake clock, a stop of an hour, and a second launch of 100 s on both, it says 100. Pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧ | 1 | 1 | 0 | structural-owed 1 |
 | The report's wall-time sentence reads `Wall time for the issue: <n> s, summed over the run's launches, without the time between them.`, keeping the opening `Wall time for the issue: <n> s` that the dashboard and `report_cache.py` read. Pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-left 1 |
 | `eta_range` in `skills/tdd/scripts/veri/status_snapshot.py` takes each finished run's time as the sum of its launches up to its last `done`, by the same rule as the `done` mark, so runs relaunched on a machine whose awake clock reads lower give a range of their summed times, never a negative time. Pinned by a small in-process case in `skills/tdd/scripts/tests/py/unit/test_status_report_eta_range.py` ⟦criterion 4⟧ | 1 | 1 | 0 | nothing-structural 1 |
-| issue | 10 | ? | ? | nothing-left 6, nothing-structural 2, structural-owed 2 |
+| fix the CI failure: skills/tdd/scripts/tests/py/test_stale_bytecode_process.py — FAILED skills/tdd/scripts/tests/py/test_stale_bytecode_process.py::test_run_conductor_run_as_the_entry_point_writes_no_bytecode_for_the_modules_it_imports_after_switching_writes_off - assert (0, False, True, False) == (0, False, False, False) ⟦ci-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: lines after a launch's ending do not change that launch's time, so `metrics.sh` states the same figure as the `done` mark (criterion 3) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 12 | ? | ? | nothing-left 8, nothing-structural 2, structural-owed 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 52 | 55 | 49 | 50 | 50 | 48 | 47 | 0 | 49 | 56 | 0 | 56 | 60 | 0 | 48 | 48 | 0 | 42 | 46 | 0 | 47 | 52 | 55 | 52 | 55 | 0 | 47 | 45 | 48 | 57 | 57 | 0 | 62 | 47 | 53 | 50 | 59 | 0 | 57 | 48 | 46 | 53 | 0 | 54 | 41 | 48 | 110 | 53 | 51 | 45 | 50 | 54 | 51 | 51 | 45 | 47 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 11 | 12 | 12 | 12 | 11 | 11 | 23 | 23 | 23 | 0 | 10 | 9 | 24 | 27 | 0 | 11 | 9 | 28 | 29 | 116 | 12 | 11 | 22 | 23 | 0 | 9 | 9 | 23 | 23 | 0 | 11 | 12 | 24 | 10 | 24 | 29 | 28 | 26 | 25 | 11 | 11 | 12 | 12 | 3 | 26 | 11 | 27 | 12 | 14 | 29 | 26 | 26 | 12 | 10 | 10 | 29 | 10 | 28 | 8 | 13 | 12 | 14 | 0 | 12 | 9 | 11 | 9 | 4 | 10 | 11 | 16 | 17 | 0 | 22 | 11 | 17 | 33 | 78 | 75 | 21 | 10 | 10 | 12 | 14 | 31 | 10 | 31 | 11 | 10 | 33 | 10 | 29 |
-| target | 3 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 52 | 55 | 49 | 50 | 50 | 48 | 47 | 0 | 49 | 56 | 0 | 56 | 60 | 0 | 48 | 48 | 0 | 42 | 46 | 0 | 47 | 52 | 55 | 52 | 55 | 0 | 47 | 45 | 48 | 57 | 57 | 0 | 62 | 47 | 53 | 50 | 59 | 0 | 57 | 48 | 46 | 53 | 0 | 54 | 41 | 48 | 110 | 53 | 51 | 45 | 50 | 54 | 51 | 51 | 45 | 47 | 61 | 56 | 55 | 61 | 53 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 11 | 12 | 12 | 12 | 11 | 11 | 23 | 23 | 23 | 0 | 10 | 9 | 24 | 27 | 0 | 11 | 9 | 28 | 29 | 116 | 12 | 11 | 22 | 23 | 0 | 9 | 9 | 23 | 23 | 0 | 11 | 12 | 24 | 10 | 24 | 29 | 28 | 26 | 25 | 11 | 11 | 12 | 12 | 3 | 26 | 11 | 27 | 12 | 14 | 29 | 26 | 26 | 12 | 10 | 10 | 29 | 10 | 28 | 8 | 13 | 12 | 14 | 0 | 12 | 9 | 11 | 9 | 4 | 10 | 11 | 16 | 17 | 0 | 22 | 11 | 17 | 33 | 78 | 75 | 21 | 10 | 10 | 12 | 14 | 31 | 10 | 31 | 11 | 10 | 33 | 10 | 29 | 25 | 23 | 45 | 39 | 37 | 26 | 20 | 12 | 35 | 28 | 25 | 211 |
+| target | 3 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 3 | 25 | 0 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
@@ -469,17 +490,19 @@ Stopped: nothing-structural
 | preflight | 21 | 21 | 0 | 0 | 0 | 0 | 1606 |
 | baseline | 22 | 22 | 0 | 0 | 0 | 0 | 1161 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 221 |
-| push | 56 | 56 | 0 | 0 | 0 | 0 | 52 |
+| push | 62 | 62 | 0 | 0 | 0 | 0 | 60 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 23 | 8 | 0 | 0 | 15 | 0 | 47 |
-| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 2755 |
-| structural | 1 | 1 | 0 | 0 | 0 | 0 | 612 |
+| rebase | 25 | 9 | 0 | 0 | 16 | 0 | 56 |
+| refactor-loop | 11 | 11 | 0 | 0 | 0 | 0 | 2918 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 827 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 370 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1071 | 1642 | 437903 | 27083713 | 3728103 | 36.21 (estimate) |
+| total | 1190 | 1836 | 492425 | 29473410 | 4201532 | 44.33 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -489,6 +512,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 38 | 410428 | 244681 | 76 |
-| developer | claude-sonnet-5-6 | 57 | 570361 | 376941 | 114 |
+| verifier | claude-sonnet-5-6 | 45 | 479168 | 290972 | 90 |
+| developer | claude-sonnet-5-6 | 66 | 670411 | 429845 | 132 |
 | developer | claude-opus-5-6 | 2 | 32718 | 0 | 4 |
