@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6179
 
-Wall time for the issue: 161 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 1245 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 7 of 7 planned.
-Outcome: the run bailed — branch-rejected, a process failure.
+Steps done: 9 of 9 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6218.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.68 over 214 turns, in 13 sessions, on opus (estimate).
+Conductor own spending: $17.92 over 252 turns, in 14 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21945 tokens, largest 110377 tokens
 Conductor context: first turn 21945 tokens, largest 61807 tokens
@@ -20,7 +20,8 @@ Conductor context: first turn 21945 tokens, largest 62703 tokens
 Conductor context: first turn 21945 tokens, largest 78222 tokens
 Conductor context: first turn 21945 tokens, largest 66755 tokens
 Conductor context: first turn 21945 tokens, largest 118474 tokens
-Conductor context: first turn 21945 tokens, largest 39853 tokens
+Conductor context: first turn 21945 tokens, largest 75834 tokens
+Conductor context: first turn 21945 tokens, largest 164131 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -163,11 +164,43 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 134 | $0.01 | 115116 |
 | 135 | $0.05 | 117549 |
 | 136 | $0.00 | 118474 |
-| 137 | $0.03 | 21945 |
-| 138 | $0.14 | 25462 |
-| 139 | $0.14 | 28762 |
-| 140 | $0.32 | 37968 |
-| 141 | $0.11 | 39853 |
+| 137 | $-0.15 | 21945 |
+| 138 | $-0.05 | 25462 |
+| 139 | $-0.05 | 28762 |
+| 140 | $0.13 | 37968 |
+| 141 | $-0.07 | 39853 |
+| 142 | $0.27 | 52931 |
+| 143 | $0.51 | 73503 |
+| 144 | $-0.01 | 75834 |
+| 145 | $0.52 | 21945 |
+| 146 | $0.14 | 25584 |
+| 147 | $0.14 | 29133 |
+| 148 | $0.39 | 40521 |
+| 149 | $0.24 | 46499 |
+| 150 | $0.12 | 48037 |
+| 151 | $0.37 | 58044 |
+| 152 | $0.34 | 66489 |
+| 153 | $0.14 | 67689 |
+| 154 | $0.20 | 70849 |
+| 155 | $0.13 | 71499 |
+| 156 | $0.14 | 72558 |
+| 157 | $0.20 | 75630 |
+| 158 | $0.22 | 79084 |
+| 159 | $0.20 | 81688 |
+| 160 | $0.20 | 84296 |
+| 161 | $0.21 | 87009 |
+| 162 | $0.47 | 98224 |
+| 163 | $0.45 | 108251 |
+| 164 | $0.21 | 109738 |
+| 165 | $0.41 | 117777 |
+| 166 | $0.37 | 124349 |
+| 167 | $0.24 | 125991 |
+| 168 | $0.24 | 127694 |
+| 169 | $0.22 | 128742 |
+| 170 | $0.28 | 131579 |
+| 171 | $0.26 | 133584 |
+| 172 | $0.66 | 148766 |
+| 173 | $0.68 | 164131 |
 
 #### Conductor comments, by family
 
@@ -192,12 +225,12 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 126 | 8.19 |
+| between | 148 | 13.47 |
 | plan | 3 | 0.64 |
-| untimed | 73 | 0.00 |
-| preflight | 2 | -0.04 |
+| untimed | 79 | 0.00 |
+| preflight | 3 | 0.11 |
 | push | 1 | 0.05 |
-| refactor-loop | 9 | 0.83 |
+| refactor-loop | 18 | 3.66 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -205,30 +238,30 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 5 | 4 | 1 | 0 | 138 | 103 | 34 | 50 | 16313 | 893466 | 253437 | 0.89 |
-| red | 5 | 2 | 0 | 0 | 261 | 95 | 36 | 66 | 14664 | 801564 | 131557 | 0.56 |
-| green | 4 | 2 | 0 | 0 | 283 | 103 | 28 | 52 | 14635 | 568796 | 99370 | 0.45 |
-| refactor | 2 | 0 | 0 | 0 | 40 | 35 | 10 | 14 | 5262 | 154607 | 70845 | 0.25 |
-| pin | 1 | 1 | 0 | 0 | 19 | 10 | 4 | 8 | 1571 | 76449 | 23650 | 0.08 |
+| plan | 6 | 5 | 1 | 0 | 162 | 121 | 40 | 58 | 19038 | 1008934 | 298704 | 1.04 |
+| red | 8 | 3 | 0 | 0 | 438 | 168 | 64 | 116 | 26389 | 1400325 | 224249 | 0.96 |
+| green | 6 | 3 | 0 | 0 | 463 | 138 | 43 | 80 | 19802 | 839023 | 135710 | 0.62 |
+| refactor | 4 | 1 | 0 | 0 | 137 | 70 | 19 | 30 | 10436 | 304547 | 116087 | 0.43 |
+| pin | 2 | 2 | 0 | 0 | 38 | 21 | 8 | 16 | 3198 | 133912 | 37768 | 0.14 |
 | diff | 9 | 4 | 0 | 0 | 754 | 118 | 55 | 100 | 18378 | 1024683 | 180454 | 0.74 |
 | test-quality | 1 | 0 | 0 | 0 | 17 | 15 | 5 | 8 | 2223 | 76126 | 22981 | 0.09 |
-| branch | 2 | 0 | 2 | 0 | 452 | 72 | 15 | 24 | 10648 | 296567 | 63073 | 0.29 |
-| cover | 1 | 0 | 0 | 0 | 74 | 15 | 7 | 14 | 2162 | 143708 | 21623 | 0.09 |
-| structural | 1 | 0 | 0 | 0 | 61 | 46 | 16 | 20 | 7741 | 286763 | 43052 | 0.21 |
+| branch | 4 | 1 | 3 | 0 | 709 | 138 | 28 | 46 | 20572 | 534641 | 123441 | 0.57 |
+| cover | 2 | 0 | 0 | 0 | 96 | 25 | 12 | 24 | 3717 | 213203 | 32979 | 0.14 |
+| structural | 2 | 0 | 0 | 0 | 104 | 55 | 22 | 32 | 9158 | 378239 | 55291 | 0.27 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| branch | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 17 | 13 | 3 | 0 | 1255 | 308 | 102 | 164 | 47136 | 2042043 | 517992 | 1.97 |
-| developer | claude-sonnet-5-6 | 14 | 0 | 0 | 0 | 844 | 304 | 108 | 192 | 46461 | 2280686 | 392050 | 1.67 |
+| verifier | claude-sonnet-5-6 | 24 | 19 | 4 | 0 | 1744 | 458 | 147 | 240 | 69716 | 2805698 | 698882 | 2.73 |
+| developer | claude-sonnet-5-6 | 20 | 0 | 0 | 0 | 1174 | 411 | 149 | 270 | 63195 | 3107935 | 528782 | 2.27 |
 
 #### Rework and waste, by phase
 
@@ -256,6 +289,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the weak-assertion case skills/tdd/scripts/tests/py/test_restore_production_process.py::test_issue_2579_restore_production_from_a_subdirectory_restores_the_whole_worktree_or_refuses: any exit 2 passes without checking the files, so a bug that reverts only the `src/` subtree and then exits 2 would leave a half-restored worktree unnoticed; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 14 | 24 | 4344 | 242262 | 40007 | 0.17 | unknown | n/a | n/a | n/a |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/test_restore_production_process.py::test_issue_2579_restore_production_does_not_claim_a_partial_restore_when_checkout_fails: outside a repository `git ls-files` fails before `checkout` runs, so a bug that reports "partial restore" when `checkout` fails would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 26 | 11 | 22 | 3983 | 218753 | 41403 | 0.17 | unknown | n/a | n/a | n/a |  |  | full |
 | fix what verify-branch rejected: UNPINNED: in a cloud-root run, a reverted tracked symlink (dangling or pointing outside the worktree) is handed over as the link itself, without following it, and the other reverted files are still handed to uid 1000 ⟦branch-repair⟧ | 7 | 2 | 0 | 0 | 0 | 0 | 161 | 58 | 94 | 24315 | 1086409 | 192970 | 0.83 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: in a cloud-root run, a production file that was deleted or renamed away, and that `restore-production.sh` recreates from `HEAD`, is handed to uid 1000 and gid 1000 ⟦branch-repair⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 13 | 24 | 5719 | 241869 | 43616 | 0.19 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: in a cloud-root run where a tracked file was replaced by a directory holding a staged file, `restore-production.sh` exits 0 and every reverted file is still handed to uid 1000 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 137 | 54 | 100 | 20946 | 995493 | 168371 | 0.73 | 701 | unknown | 1/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -265,6 +300,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | In a cloud-root run (uid 0, `CLAUDE_CODE_REMOTE=true`), once `restore-production.sh` has reverted a changed tracked production file to `HEAD` and exited 0, that file has been handed to uid 1000 and gid 1000, so the leaf user can write it; one medium case (a real git repository in `tmp_path`, the CLI driven in-process with `run_cli`) in `skills/tdd/scripts/tests/py/test_restore_production_process.py`, faking only the effective uid and `os.chown` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 20 | 0.12 |
 | fix what verify-branch rejected: UNPINNED: in a cloud-root run, a reverted tracked symlink (dangling or pointing outside the worktree) is handed over as the link itself, without following it, and the other reverted files are still handed to uid 1000 ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 20 | 0.12 |
+| fix what verify-branch rejected: UNPINNED: in a cloud-root run where a tracked file was replaced by a directory holding a staged file, `restore-production.sh` exits 0 and every reverted file is still handed to uid 1000 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 97 | 0.18 |
 
 #### Structural pass
 
@@ -276,33 +312,34 @@ Stopped: nothing-structural
 | --- | ---: | ---: | ---: | --- |
 | In a cloud-root run (uid 0, `CLAUDE_CODE_REMOTE=true`), once `restore-production.sh` has reverted a changed tracked production file to `HEAD` and exited 0, that file has been handed to uid 1000 and gid 1000, so the leaf user can write it; one medium case (a real git repository in `tmp_path`, the CLI driven in-process with `run_cli`) in `skills/tdd/scripts/tests/py/test_restore_production_process.py`, faking only the effective uid and `os.chown` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: in a cloud-root run, a reverted tracked symlink (dangling or pointing outside the worktree) is handed over as the link itself, without following it, and the other reverted files are still handed to uid 1000 ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
+| fix what verify-branch rejected: UNPINNED: in a cloud-root run where a tracked file was replaced by a directory holding a staged file, `restore-production.sh` exits 0 and every reverted file is still handed to uid 1000 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 1 | 0 | nothing-left 1 |
+| issue | 4 | ? | ? | nothing-left 3, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 9 | 12 | 12 | 0 | 9 | 24 | 30 | 14 | 33 | 10 | 33 | 11 | 31 | 9 | 8 | 10 | 10 | 32 | 7 | 11 |
-| fast | 45 | 49 | 0 | 41 | 43 | 43 | 50 | 49 | 51 | 47 | 54 | 49 | 44 | 45 | 0 |  |  |  |  |  |  |
-| target | 3 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 9 | 12 | 12 | 0 | 9 | 24 | 30 | 14 | 33 | 10 | 33 | 11 | 31 | 9 | 8 | 10 | 10 | 32 | 7 | 11 | 11 | 12 | 10 | 14 | 12 | 14 | 0 | 8 | 28 | 12 |
+| fast | 45 | 49 | 0 | 41 | 43 | 43 | 50 | 49 | 51 | 47 | 54 | 49 | 44 | 45 | 0 | 49 | 47 | 51 | 0 | 44 |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 3 | 2 | 3 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 13 | 13 | 0 | 0 | 0 | 0 | 1107 |
-| baseline | 13 | 13 | 0 | 0 | 0 | 0 | 821 |
+| preflight | 14 | 14 | 0 | 0 | 0 | 0 | 1183 |
+| baseline | 14 | 14 | 0 | 0 | 0 | 0 | 879 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 25 |
-| push | 27 | 27 | 0 | 0 | 0 | 0 | 26 |
+| push | 31 | 31 | 0 | 0 | 0 | 0 | 30 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 15 | 7 | 0 | 0 | 8 | 0 | 33 |
-| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 293 |
+| rebase | 17 | 8 | 0 | 0 | 9 | 0 | 38 |
+| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 553 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 414 | 618 | 162471 | 11143559 | 1579075 | 13.32 (estimate) |
+| total | 514 | 788 | 206242 | 13036816 | 1950586 | 22.91 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -312,5 +349,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 16 | 245110 | 92582 | 32 |
-| developer | claude-sonnet-5-6 | 14 | 126250 | 92582 | 28 |
+| verifier | claude-sonnet-5-6 | 23 | 331305 | 132260 | 46 |
+| developer | claude-sonnet-5-6 | 20 | 181646 | 132260 | 40 |
