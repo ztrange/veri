@@ -282,3 +282,15 @@ def test_a_javascript_test_naming_the_stem_only_in_a_require_relative_path_that_
     foreign_git(fake_processes, ["server/src/api.js"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.js\n", "")
+
+
+def test_a_typescript_test_naming_the_stem_only_in_a_side_effect_or_dynamic_import_that_misses_the_file_is_not_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api.ts": "export const x = 1\n",
+            "server/src/api.test.ts": "import './api'\n",
+            "web/src/side.test.ts": "import './api/setup'\n",
+            "web/src/lazy.test.ts": "const { client } = await import('./api/client')\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
