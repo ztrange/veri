@@ -348,6 +348,12 @@ def post_stopped(issue, note_file=None):
     return post_and_record(Comment(issue, "stopped", with_note(body, note_file)))
 
 
+def post_step_done(issue, note_file=None):
+    done = [r for r in read_steps(issue) if r.state == "done"]
+    body = f"### ✅ Step done\n\n{done[-1].text}\n"
+    return post_and_record(Comment(issue, "step-done", with_note(body, note_file)), strip_url=True)
+
+
 def main(argv):
     if len(argv) == 5 and argv[1:4] == ["bailed", "--pr", "--note-file"]:
         return post_bailed(argv[0], argv[4], pr=True)
@@ -368,21 +374,15 @@ def main(argv):
     if len(argv) == 3 and argv[1] == "verify-revised":
         return post_revised(argv[0], argv[2])
     noted = {"green": post_green, "red": post_red, "refactor": post_refactor, "resuming": post_resuming,
-             "stopped": post_stopped}
+             "stopped": post_stopped, "step-done": post_step_done}
     if len(argv) in (2, 4) and argv[1] in noted and (len(argv) == 2 or argv[2] == "--note-file"):
         return noted[argv[1]](argv[0], *argv[3:])
     if len(argv) == 2 and argv[1] in ("verify-red", "verify-green", "verify-refactor"):
         return post_verify(argv[0], argv[1])
     if len(argv) == 2 and argv[1] == "done":
         return post_done(argv[0])
-    if len(argv) < 2 or argv[1] != "step-done" or (len(argv) > 2 and (argv[2] != "--note-file" or len(argv) != 4)):
-        print(USAGE, file=sys.stderr)
-        return 2
-    issue = argv[0]
-    done = [r for r in read_steps(issue) if r.state == "done"]
-    body = f"### ✅ Step done\n\n{done[-1].text}\n"
-    body = with_note(body, argv[3] if len(argv) > 3 else None)
-    return post_and_record(Comment(issue, "step-done", body), strip_url=True)
+    print(USAGE, file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":
