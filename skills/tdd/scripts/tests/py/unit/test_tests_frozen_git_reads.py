@@ -196,6 +196,19 @@ def _git_reading_each_commit_once(root, commits, spellings, log):
     return answer
 
 
+def _listing_each_directory_once(git, spellings, listed):
+    """`git`, failing a second ls-tree of a directory at one commit under any spelling in `spellings`."""
+    def answer(line, **kwargs):
+        if line.startswith("git ls-tree "):
+            args = line.split()
+            directory = (spellings.get(args[3], args[3]), args[-1])
+            if directory in listed:
+                return 128, "", "fatal: %s:%s was already listed\n" % directory
+            listed.add(directory)
+        return git(line, **kwargs)
+    return answer
+
+
 @pytest.mark.parametrize("green, head_body, gone", [
     pytest.param(HEAD, BODY, False, id="HEAD-and-the-full-green-sha"),
     pytest.param(SHORT, BODY, False, id="HEAD-and-a-short-green-sha"),
@@ -326,17 +339,7 @@ def test_rerecord_refactored_lists_a_directory_at_a_commit_once_when_a_short_gre
     record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
     spellings = {"HEAD": HEAD, SHORT: HEAD}
     git = _git_reading_each_commit_once(tmp_path, {HEAD: {CASE_FILE: BODY, HELPER_FILE: HELPER}}, spellings, [])
-    listed = set()
-
-    def once(line, **kwargs):
-        if line.startswith("git ls-tree "):
-            args = line.split()
-            directory = (spellings.get(args[3], args[3]), args[-1])
-            if directory in listed:
-                return 128, "", "fatal: %s:%s was already listed\n" % directory
-            listed.add(directory)
-        return git(line, **kwargs)
-    fake_processes.answers({"git": once})
+    fake_processes.answers({"git": _listing_each_directory_once(git, spellings, set())})
 
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, SHORT], env={"VERI_ISSUE": "9"},
                            cwd=tmp_path)
@@ -363,24 +366,15 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_d
     git = _git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
                           HEAD: {CASE_FILE: head, HELPER_FILE: HELPER}})
 
-    def answer(line, listed, **kwargs):
-        if listed is not None and line.startswith("git ls-tree "):
-            args = line.split()
-            directory = ({"HEAD": HEAD}.get(args[3], args[3]), args[-1])
-            if directory in listed:
-                return 128, "", "fatal: %s:%s was already listed\n" % directory
-            listed.add(directory)
-        return git(line, **kwargs)
-
-    def closed(listed):
+    def closed(answer):
         record.write_text(recorded)
-        fake_processes.answers({"git": lambda line, **kwargs: answer(line, listed, **kwargs)})
+        fake_processes.answers({"git": answer})
         code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
                                cwd=tmp_path)
         return (code, record.read_text()), err
 
-    repeats_answered, _ = closed(None)
-    repeats_failed, err = closed(set())
+    repeats_answered, _ = closed(git)
+    repeats_failed, err = closed(_listing_each_directory_once(git, {"HEAD": HEAD}, set()))
 
     expected = ""
     for case in cases:
