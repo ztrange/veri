@@ -77,6 +77,7 @@ class NoAnswer(Exception):
         return refusal_kind(self.detail or str(self.answer))
 
 
+RATE_LIMIT = "rate-limit"
 _RATE_LIMIT_MARKERS = ("rate limit",)
 _RATE_LIMIT_HEADERS = ("retry-after", "x-ratelimit-remaining: 0")
 _TRANSIENT_MARKERS = (
@@ -97,7 +98,7 @@ def refusal_kind(text):
     else "refused". A rate limit outranks a transient marker in the same text."""
     lowered = text.lower()
     if any(m in text for m in _RATE_LIMIT_MARKERS) or any(m in lowered for m in _RATE_LIMIT_HEADERS):
-        return "rate-limit"
+        return RATE_LIMIT
     if any(m in text for m in _TRANSIENT_MARKERS):
         return "transient"
     return "refused"
@@ -1054,7 +1055,7 @@ def _retry_refused(call, stream):
     while True:
         done = call()
         text = getattr(done, stream) or ""
-        marked = refusal_kind(text) == "rate-limit"
+        marked = refusal_kind(text) == RATE_LIMIT
         if done.returncode == 0 or not marked:
             return done
         if refusals >= refusal_retries():
@@ -1136,7 +1137,7 @@ def gh_pr_ready(number, head_sha=""):
         ccr_err = ccr.stdout.rstrip("\n")
         if _api_graphql_ready(number):
             return
-    for err in sorted((gql_err, ccr_err), key=lambda err: refusal_kind(err) == "rate-limit"):
+    for err in sorted((gql_err, ccr_err), key=lambda err: refusal_kind(err) == RATE_LIMIT):
         if err:
             print(err, file=sys.stderr)
     raise NoAnswer("")

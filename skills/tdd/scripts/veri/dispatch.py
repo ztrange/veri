@@ -198,7 +198,7 @@ def _queue_unreadable(failure, state, world, live):
     """The exit code a failed queue read ends the watch with, None to keep watching: a first rate limit pauses queue
     reads until its reset, a failure with a message is 2, and a silent one with no run live or pending is
     queue-empty."""
-    if failure.kind == "rate-limit" and not isinstance(failure, RateLimitPersists):
+    if failure.kind == github.RATE_LIMIT and not isinstance(failure, RateLimitPersists):
         reset = world.rate_limit_reset()
         if reset is None:
             pause = int(overlap_poll())
