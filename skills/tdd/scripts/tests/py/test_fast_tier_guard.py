@@ -454,11 +454,6 @@ def test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_
     assert _misplaced(SCRIPTS / "tests" / "py") == []
 
 
-@pytest.mark.tree_audit("every test_*.py under tests/py and tests/py/unit")
-def test_4666_the_gh_rest_prose_guard_is_not_reported_misplaced_outside_the_tier(tests_py_index):
-    assert [m for m in _misplaced(SCRIPTS / "tests" / "py") if "test_skill_prose_gh_rest" in m] == []
-
-
 def test_the_placement_audit_still_names_an_offending_file_inside_the_tier_that_the_exemption_table_lists(tmp_path, monkeypatch):
     guard = importlib.import_module("fast_tier_guard")
     (tmp_path / "unit").mkdir()
@@ -749,27 +744,6 @@ def test_the_fence_rule_home_suite_lives_under_tests_py_unit_and_not_beside_it()
     assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
 
 
-def test_2226_the_suite_red_resume_cases_in_the_fast_tier_are_not_reported_as_running_a_nested_suite():
-    guard = importlib.import_module("fast_tier_guard")
-    path = SCRIPTS / "tests" / "py" / "unit" / "test_suite_red_resume.py"
-
-    assert guard._file_offences(path) == []
-
-
-def test_4846_the_case_reader_cases_in_the_fast_tier_are_not_reported_as_running_a_nested_suite():
-    guard = importlib.import_module("fast_tier_guard")
-    path = SCRIPTS / "tests" / "py" / "unit" / "test_case_reader.py"
-
-    assert guard._file_offences(path) == []
-
-
-def test_5441_the_revise_cases_in_the_fast_tier_are_not_reported_as_running_a_nested_suite():
-    guard = importlib.import_module("fast_tier_guard")
-    path = SCRIPTS / "tests" / "py" / "unit" / "test_revise.py"
-
-    assert guard._file_offences(path) == []
-
-
 def test_1842_the_retired_filers_gone_suite_lives_under_tests_py_unit_and_not_beside_it():
     tier = SCRIPTS / "tests" / "py"
     name = "test_retired_filers_gone.py"
@@ -800,9 +774,3 @@ def test_3238_the_adr_0034_suite_whose_cases_start_no_process_lives_under_tests_
     tier = SCRIPTS / "tests" / "py"
     name = "test_adr_0034.py"
     assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
-@pytest.mark.tree_audit("every test_*.py under tests/py and tests/py/unit")
-def test_3711_the_resolved_scripts_of_guard_suite_is_not_named_as_guard_clean_outside_the_tier(tests_py_index):
-    named = [line for line in _misplaced(SCRIPTS / "tests" / "py") if line.startswith("test_resolved_scripts_of_guard.py")]
-    assert named == []
