@@ -625,3 +625,29 @@ def test_6126_a_branch_checks_run_writes_its_stage_start_and_end_as_the_conducto
     assert sorted(fields) == ["secs", "stage", "status"]
     assert (fields["status"], fields["secs"].isdigit()) == ("1", True), fields
     assert [(env["VERI_ISSUE"], env["VERI_ACTOR"]) for _, _, env in (started, ended)] == [("12", "conductor")] * 2
+
+
+def test_6126_a_branch_checks_wait_spanning_two_calls_writes_stage_end_secs_covering_the_whole_run(checks, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("time.time", lambda: now[0])
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+
+    class Timed(Fake):
+        def __init__(self, waited, takes):
+            super().__init__(checks.wt, {("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                         ("branch-suite.sh", None): (0, "ci\n"),
+                                         ("detach-command.sh", ("wait", "branch-checks")): (waited, "")})
+            self.takes = takes
+
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-command.sh" and args[:2] == ("wait", "branch-checks"):
+                now[0] += self.takes
+            return super().__call__(name, *args, **kw)
+
+    first = checks(fake=Timed(3, 600))[3]
+    now[0] += 5
+    code, out, err, second = checks(fake=Timed(0, 60))
+
+    assert code == 0, out + err
+    assert [arg for name, args, *_ in first.calls + second.calls if name == "event.sh" and args[0] == "stage-end"
+            for arg in args if arg.startswith("secs=")] == ["secs=665"]
