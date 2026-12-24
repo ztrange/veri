@@ -966,14 +966,6 @@ def test_every_verifier_skill_md_launches_through_verify_sh_sees_the_runs_test_c
     assert scans.verifier == []
 
 
-@pytest.mark.process("SKILL.md pin launch line through verify.sh")
-@pytest.mark.timeout(120)
-def test_2945_the_skill_md_verify_pin_launch_line_run_in_a_scratch_tree_launches_its_verifier_leaf(probe):
-    scan_launches(probe, r"\$S/run-verdict\.sh .* pin \.tdd/issue-<n>-spec\.md", "the pin verifier", check_verifier_launch)
-
-    assert probe.problems == []
-
-
 @pytest.mark.process("SKILL.md launch line through supervise.sh")
 @pytest.mark.timeout(900)
 def test_every_leaf_skill_md_launches_leaves_events_carrying_the_runs_issue_and_step(probe, scans):
