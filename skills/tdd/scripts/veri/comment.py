@@ -52,8 +52,8 @@ def post_and_record(issue, kind, body, strip_url=False, target=None):
         return queue(top, target or issue, kind, body)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
-    except github.NoAnswer:
-        if top is None or not github_queue.down(top):
+    except github.NoAnswer as refused:
+        if top is None or not (refused.kind == "rate-limit" or github_queue.down(top)):
             raise
         return queue(top, target or issue, kind, body)
     if strip_url:
@@ -62,7 +62,7 @@ def post_and_record(issue, kind, body, strip_url=False, target=None):
 
 
 def queue(top, issue, kind, body):
-    """Queue the comment GitHub gave no answer to while down, print `queued <key>` and journal it."""
+    """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
     key = github_queue.queue_comment(top, issue, kind, body)
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
