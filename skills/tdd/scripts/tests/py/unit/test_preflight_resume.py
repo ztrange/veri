@@ -137,8 +137,8 @@ def test_4023_a_handed_back_worktree_cleans_rebases_marks_and_rerecords_before_r
 
     assert code == 0
     further = _further_setup(fake)
-    if further:
-        del fake.calls[further - 1]
+    assert further is not None
+    del fake.calls[further - 1]
     calls = _handed_back_calls(fake)
     assert [c[0] for c in calls] == ["resume-clean.sh", "rebase-onto-default.sh", "git", "event.sh", "tests-frozen.sh"]
     assert calls[:1] + calls[2:] == [
