@@ -106,16 +106,20 @@ def replace_or_create(title, body, emptied):
     return url
 
 
+def follow_up(issue):
+    found = open_titled(TITLE + issue)
+    lines = (found[0]["body"] or "").split("\n") if found else []
+    if not any(line.startswith("- ") and not line.startswith("- %s | " % STEP_FAILED) for line in lines):
+        return NOTHING_TO_DO
+    if "refactor" in github.gh_issue_view(issue, "labels").split("\n"):
+        return NOTHING_TO_DO
+    sys.stdout.write(found[0]["url"])
+    return 0
+
+
 def main(argv):
     if argv[:1] == ["--follow-up"] and len(argv) == 2 and entry.whole_number(argv[1], 0) is not None:
-        found = open_titled(TITLE + argv[1])
-        lines = (found[0]["body"] or "").split("\n") if found else []
-        if not any(line.startswith("- ") and not line.startswith("- %s | " % STEP_FAILED) for line in lines):
-            return NOTHING_TO_DO
-        if "refactor" in github.gh_issue_view(argv[1], "labels").split("\n"):
-            return NOTHING_TO_DO
-        sys.stdout.write(found[0]["url"])
-        return 0
+        return follow_up(argv[1])
     if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:
         sys.stderr.write(USAGE)
         return 2
