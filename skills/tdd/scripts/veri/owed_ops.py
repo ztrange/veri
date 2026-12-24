@@ -73,7 +73,7 @@ def _owed_line(body):
     branch = re.match(OWED + r"(delete refs/heads/veri-runs/(\d+))$", line)
     tag = OWED_TAG.match(line)
     if tag:
-        return TAG, (tag.group(1), tag.group(2), FOOTER.sub("", body.partition("\n")[2]))
+        return TAG, (tag.group(1), tag.group(2), FOOTER.sub("", body).partition("\n")[2])
     if branch:
         return "branch", (branch.group(1), branch.group(2))
     if move:
@@ -130,6 +130,8 @@ def _drain(number, mover):
     results += [_replay(number, operation, mover, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
+        if not message.strip():
+            message = "%s (#%s)" % (github.gh_issue_view(number, "title").strip(), number)
         if _replay_tag(name, sha, message):
             github.gh_comment_post(number, github.published("%stag %s %s" % (DONE, name, sha)))
         else:
