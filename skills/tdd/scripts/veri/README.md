@@ -784,10 +784,10 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `declared(root=".")`: `VERI_CI_ON_PR` as `"0"` or `"1"`; when it is unset or empty, the `veri: ci on pr:` line of `root`'s `CLAUDE.md` as `"0"` or `"1"`, else `""`; ValueError naming the variable or the line on any other value. `queued_merge` passes its worktree; the other callers read the directory they run in.
 - `trigger_lines(text)`: generator of the lines of a workflow's `on:` block (an `on:`, `"on":` or `'on':` key), blank lines and full-line `#` comments skipped, so neither ends the block; every yielded line, the `on:` line included, is cut at its first `#`.
 - `pull_request_trigger(text)`: True when a workflow's text holds a `pull_request` trigger, False when it was read in full and holds none (a JSON mapping, or a block YAML whose `on:` block was found), None when it was not read (no `on` key found: a flow-mapping root, empty contents); `wait_ci` and `runs_on_pull_requests` fail closed on None.
-- `triggers_on_pull_request()`: True when a workflow under the current directory's `.github/workflows` has a `pull_request` trigger or was not read; False when none does or the directory is absent; `wait_ci.ci_bound` reads it.
-- `workflow_files(root)`: the `.yml`/`.yaml` files of `root`'s `.github/workflows`, `[]` when absent; `wait_ci.pull_request_workflow_name` and `preflight_baseline.push_workflow_name` list them.
+- `triggers_on_pull_request()`: True when a workflow under the current directory's `.github/workflows` has a `pull_request` trigger or was not read; False when none does or the directory is absent; `ci_settings.ci_bound` reads it.
+- `workflow_files(root)`: the `.yml`/`.yaml` files of `root`'s `.github/workflows`, `[]` when absent; `ci_settings.pull_request_workflow_name` and `preflight_baseline.push_workflow_name` list them.
 - `workflow_reference(text, file)`: what `gh run list --workflow` is given for a workflow: its `name:` without surrounding quotes, else `file`, which is how GitHub names a nameless workflow.
-- `WORKFLOWS`: the directory (`.github/workflows`) the local reader lists; `wait_ci.ci_bound` reads it for the name of the `pull_request` workflow.
+- `WORKFLOWS`: the directory (`.github/workflows`) the local reader lists; `ci_settings.ci_bound` reads it for the name of the `pull_request` workflow.
 - `WORKFLOW_SUFFIXES`: the file-name endings (`.yml`, `.yaml`) of the entries of `.github/workflows/` GitHub reads as workflows; the local and the remote readers skip other names.
 - `WORKFLOW_LOOKUP_REFUSAL`: the text (`cannot find the pull_request workflow`) `wait_ci` opens its workflow-lookup refusal with; `queued_merge` keeps the merge lock on a `wait-ci.sh` exit 2 whose stderr holds it.
 
@@ -1022,6 +1022,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 
 - `ci-flake.sh`: rerun alone the test targets a red CI run's failed log names, and re-run its failed jobs once when all pass.
 - `ci_decision`: what a polled CI state means for `wait-ci.sh`, as a pure `decide()` (values in, a decision out).
+- `ci_settings`: the settings `wait-ci.sh` reads before it polls: its tunables and the bounds of its wait.
 - `ci_marks`: the `.tdd/ci-*` marks `wait-ci.sh` keeps for a head, with their file names and contents.
 - `coupling.sh`: the pairs of same-extension code files, one changed in a range, that import or invoke each other, for the pull request body.
 - `issue-worktree.sh`: create or reuse the worktree of an issue's run.
