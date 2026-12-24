@@ -126,6 +126,14 @@ def test_4389_a_clean_resume_asks_for_a_pending_refactor_then_the_step_marks_and
     assert code == 0
 
 
+def test_6255_a_resume_that_discarded_nothing_marks_the_resume_event_and_posts_no_comment(resume):
+    code, out, err, fake = resume()
+
+    marked = [c[1][:1] for c in fake.calls if c[0] == "event.sh"]
+    posted = [c[1] for c in fake.calls if c[0] == "comment.sh"]
+    assert (code, marked, posted) == (0, [("resume",)], [])
+
+
 def test_4389_a_ledger_grown_beyond_its_plan_commit_with_no_record_is_recorded_and_committed_after_no_pending_refactor(
         resume):
     code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n"))
