@@ -41,15 +41,9 @@ def run(n):
     if step is None:
         sys.stderr.write("step-close.sh: no refactor-pending step\n")
         return 2
-    settled_after = settled_verdict(wt, n)
-    verdict_log, uncovered = fused_step.verdict(wt)
     here = fused_step.StageRun(NAME, wt, n, step)
-    if fused_step.record(here, step, (("verdict_log", verdict_log),)) is None:
+    if not record_verdict(here):
         return 1
-    if settled_after != verdict_log:
-        # The log is the flags' committed source: a record settled after another verdict (or none) gains them, so a
-        # revised PASS's uncovered behaviour is never skipped (#4029); a log the record was settled after adds nothing.
-        fused_step.gain(here, "refactor-half", "uncovered_spec", uncovered)
     for uncovered in read_half(wt, n).get("uncovered_spec", []):
         raise fused.Stop("6", "uncovered_spec=" + uncovered, 1)
     # The step's green commit is the last that changed its refactor-pending line's count: a later plan commit that
@@ -68,6 +62,19 @@ def run(n):
         mirror(wt, n, step)
         stop_check(wt)
         return fused.settle(wt, n, NAME, ["next=" + next_stop(wt, n)])
+
+
+def record_verdict(here):
+    """The verdict logged in the refactor-half record, with the flags a new log adds; False when no record is made."""
+    settled_after = settled_verdict(here.wt, here.n)
+    verdict_log, uncovered = fused_step.verdict(here.wt)
+    if fused_step.record(here, here.step, (("verdict_log", verdict_log),)) is None:
+        return False
+    if settled_after != verdict_log:
+        # The log is the flags' committed source: a record settled after another verdict (or none) gains them, so a
+        # revised PASS's uncovered behaviour is never skipped (#4029); a log the record was settled after adds nothing.
+        fused_step.gain(here, "refactor-half", "uncovered_spec", uncovered)
+    return True
 
 
 @contextlib.contextmanager
