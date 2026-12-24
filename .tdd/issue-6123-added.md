@@ -1,0 +1,1 @@
+- [ ] when the repo also declares `veri: quiet test files:`, the quiet command replaces the per-path loop, so a `no runner owns` refusal still decides the `changed` run's exit code | "A file no runner owns does not decide the `changed` run" ⟦added⟧ ⟦criterion 1⟧
