@@ -2,6 +2,7 @@
 # refactor-candidates.sh — file the one issue listing what a run's structural pass left: a shim over veri/refactor_candidates.py.
 #
 # usage:   refactor-candidates.sh <issue> <owed-file>
+# A row of an idea the owed file records applied is left out, by the rule `refactor-owed.sh taken` uses.
 # A row whose catalogue smell and file another open refactor-owed issue holds is left out, named on stderr with that issue.
 # Exit:    0 the issue's url printed; 2 a bad argument; 3 no row to file, or every row left out (no issue filed; this run's open one gets a body listing no row)
 . "$(dirname "$0")/lib/shim-python.sh"

@@ -11,17 +11,24 @@ import github
 import refactor_touched
 import run_records
 import tidy_first
+from refactor_owed import applied_records, repeats
 
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
 
 
 def rows(owed):
-    for line in owed.split("\n"):
+    lines = owed.split("\n")
+    applied = list(applied_records(lines))
+    for line in lines:
         if line.startswith("- out-of-bounds | "):
-            yield line
+            row, candidate = line, line.removeprefix("- out-of-bounds | ")
         elif line.startswith("not-done | "):
             _, reason, candidate = line.split(" | ", 2)
-            yield "- %s | %s" % (reason, candidate)
+            row = "- %s | %s" % (reason, candidate)
+        else:
+            continue
+        if not repeats(candidate, applied):
+            yield row
 
 
 def module_of(row):
