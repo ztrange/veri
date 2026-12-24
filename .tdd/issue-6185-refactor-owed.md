@@ -4,3 +4,4 @@
 - Long Parameter List: Introduce Parameter Object — `add_ledger_step.add` takes 8 parameters (7 before this cycle); have callers pass a request object in place of the separate arguments
 taken | Flag Argument: Remove Flag Argument — `add_ledger_step.add`'s boolean `commit` only picks whether `follow_up` calls `commit_amendment`; give the no-commit path used by `fused_step.append_repair` and the committing path their own entry points over a shared insertion
 not-done | transform-rejected | Flag Argument: Remove Flag Argument — `add_ledger_step.add`'s boolean `commit` only picks whether `follow_up` calls `commit_amendment`; give the no-commit path used by `fused_step.append_repair` and the committing path their own entry points over a shared insertion
+taken | Large Module: Extract Class — `skills/tdd/scripts/veri/add_ledger_step.py` is 402 lines (400 before this cycle); move a cohesive group, such as the refusal checks, into its own module
