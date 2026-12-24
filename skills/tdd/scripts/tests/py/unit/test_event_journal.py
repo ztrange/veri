@@ -1390,3 +1390,24 @@ def test_6232_a_resume_after_an_ending_with_no_later_conductor_start_starts_the_
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("wall_seconds"), done.get("awake_seconds")) == (0, "700", "700")
+
+
+def test_6232_a_launch_holding_a_line_with_no_awake_reading_counts_wall_while_each_other_launch_counts_the_smaller_span(
+        tmp_path, monkeypatch):
+    import importlib
+    import json
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "events.jsonl").write_text(
+        '{"ts": 1000, "awake": 1000, "event": "conductor-start"}\n'
+        '{"ts": 1200, "event": "step"}\n'
+        '{"ts": 1600, "awake": 1100, "event": "step"}\n'
+        '{"ts": 5000, "awake": 50, "event": "conductor-start"}\n')
+    monkeypatch.setattr(event, "awake_reading", lambda: b"90")
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=5100)
+
+    done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
+    assert (code, done.get("wall_seconds"), "awake_seconds" in done) == (0, "640", False)

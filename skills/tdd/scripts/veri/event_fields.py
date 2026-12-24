@@ -80,7 +80,9 @@ def journal_marks(path):
     return marks
 
 
-def launch_times(opening, closing, clocked):
+def launch_times(launch, closing):
+    opening = launch[0]
+    clocked = all("awake" in m for m in launch if "ts" in m)
     wall = closing["ts"] - opening["ts"] if "ts" in opening.keys() & closing.keys() else None
     awakes = opening.get("awake"), closing.get("awake")
     span = awakes[1] - awakes[0] if clocked and None not in awakes else None
@@ -94,7 +96,6 @@ def launch_times(opening, closing, clocked):
 def done_fields(path, ts, awake):
     marks = journal_marks(path)
     ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
-    clocked = all("awake" in m for m in marks if "ts" in m) and ending["awake"] is not None
     launches = [[]]
     last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
     for index, mark in enumerate(marks):
@@ -105,7 +106,7 @@ def done_fields(path, ts, awake):
         launches[-1].append(mark)
     launches[-1].append(ending)
     closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS), launch[-1]) for launch in launches)
-    walls, spans = zip(*(launch_times(launch[0], closing, clocked)
+    walls, spans = zip(*(launch_times(launch, closing)
                          for launch, closing in zip(launches, closings, strict=True)), strict=True)
     wall = None if None in walls else sum(walls)
     span = None if None in spans else sum(spans)
