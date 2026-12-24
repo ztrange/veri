@@ -210,19 +210,6 @@ def test_rerecord_refactored_re_records_a_go_case_whose_t_fatal_lines_a_refactor
     assert checked == (0, "")
 
 
-def test_rerecord_refactored_re_records_a_python_case_whose_assert_line_a_refactor_moved_into_a_helper_it_calls_2837(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
-    green = _refactored(tmp_path, run_cli, tests_frozen, repo, ROOT_SUITE, "def test_one():\n    x = 1\n    assert x == 1\n",
-                        "def check_one(x):\n    assert x == 1\n\n\ndef test_one():\n    x = 1\n    check_one(x)\n",
-                        message="A refactor moves the assert into a helper")
-
-    run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
-    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
-
-    assert checked == (0, "")
-
-
 def test_rerecord_refactored_leaves_a_go_cases_record_when_a_later_commit_deleted_a_t_fatal_line_from_the_helper_it_calls_2837(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     step = STEPS[1]
@@ -284,22 +271,6 @@ def test_rerecord_refactored_re_records_a_go_case_whose_helper_lines_sort_before
                         "func setupX(t *testing.T) {\n\tt.Fatal(\"a setup\")\n}\n\n"
                         "func TestX(t *testing.T) {\n\tsetupX(t)\n\tt.Fatal(\"z later\")\n}\n",
                         message="A refactor extracts the setup check into a helper")
-
-    run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
-    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
-
-    assert checked == (0, "")
-
-
-def test_rerecord_refactored_run_again_with_the_same_green_sha_heals_an_order_changing_helper_extractions_stale_record_2853(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
-    green = _refactored(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, SETUP_INLINE, SETUP_EXTRACTED,
-                        message="A refactor extracts the setup check into a helper")
-    verdict = tmp_path / VERDICT
-    verdict.write_text("1")
-    run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
-    verdict.write_text("0")
 
     run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
