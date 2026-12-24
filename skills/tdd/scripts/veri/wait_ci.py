@@ -499,6 +499,12 @@ def wait_setup(pr, want, slice_arg, total):
     if knobs is None:
         return None
     no_run_wait, head_wait, ceiling = knobs
+    ci_poll = tunables.read("VERI_CI_POLL")
+    try:
+        tunables.kill_poll(ci_poll or "0")
+    except ValueError:
+        warn("VERI_CI_POLL '%s' is not a non-negative number" % ci_poll)
+        return None
     repo = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
