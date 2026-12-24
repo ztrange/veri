@@ -497,3 +497,12 @@ def test_6278_a_node_test_file_reported_failed_in_a_run_that_never_names_the_cas
     result = run_printed_case(tmp_path, "a.test.mjs", "adds two numbers", "echo '%s'\nexit 1\n" % line)
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6278_a_node_test_run_failing_only_another_case_and_another_file_exits_2_with_the_never_showed_message(tmp_path):
+    result = run_printed_case(tmp_path, "a.test.mjs", "adds two numbers",
+                              "echo 'not ok 1 - subtracts two numbers'\necho 'not ok 2 - b.test.mjs'\nexit 1\n")
+
+    assert (result.returncode, result.stderr) == (
+        2, "fails-at-base: the run never showed the result of the case adds two numbers, no answer\n")
