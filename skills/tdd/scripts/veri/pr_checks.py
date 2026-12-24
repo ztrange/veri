@@ -193,7 +193,8 @@ def branch_checks(branch):
         answered(where, DETACH, "start", where, "sh", "-c", command, cwd=branch.wt)
         if answered(where, DETACH, "wait", where, ok=(0, 1), cwd=branch.wt):
             lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
-            raise fused.Stop(where, next(line for line in lines if line.startswith("FAIL")), 1)
+            code = said(branch.wt, ".tdd/branch-checks.exit").strip()
+            raise fused.Stop(where, next((line for line in lines if line.startswith("FAIL")), "exit " + code), 1)
 
 
 def found(wt, where, out, *args):
