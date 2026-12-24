@@ -2843,3 +2843,38 @@ def test_6257_a_red_green_or_refactor_text_is_held_and_journaled_instead_of_post
         earlier, {"kind": kind, "body": f"{rendered}\nsee <path>/run-conductor.sh\n"}]
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"]) for e in events] == [("comment-held", kind)]
+
+
+@pytest.mark.parametrize("argv, verdict, rendered", [
+    (["verify-red"], "0", "### 🔎 verify-red — PASS\n\nfine\n"),
+    (["verify-red"], "skipped", "### 🔎 verify-red — SKIPPED (switched off)\n\n"),
+    (["verify-green"], "0", "### 🔎 verify-green — PASS\n\nfine\n"),
+    (["verify-green"], "skipped", "### 🔎 verify-green — SKIPPED (switched off)\n\n"),
+    (["verify-refactor"], "0", "### 🔎 verify-refactor — PASS\n\nfine\n"),
+    (["verify-refactor"], "skipped", "### 🔎 verify-refactor — SKIPPED (switched off)\n\n"),
+    (["verify-refactor", "--skipped"], "0", "### 🔎 verify-refactor — SKIPPED (nothing landed)"),
+], ids=["red-pass", "red-skipped", "green-pass", "green-skipped", "refactor-pass", "refactor-skipped",
+        "refactor-nothing-landed"])
+def test_6257_a_pass_or_skipped_verify_text_is_held_and_journaled_instead_of_posted(
+        monkeypatch, run_cli, tmp_path, argv, verdict, rendered):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/7#issuecomment-1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    phase = argv[0].removeprefix("verify-")
+    (tmp_path / ".tdd" / f"verdict-{phase}.exit").write_text(verdict + "\n")
+    (tmp_path / ".tdd" / f"verify-{phase}.reason").write_text("fine\n")
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    earlier = {"kind": "red", "body": "held before\n"}
+    held_file.write_text(json.dumps(earlier) + "\n")
+
+    code, out, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
+
+    assert code == 0, err
+    assert posted == []
+    assert [json.loads(line) for line in held_file.read_text().splitlines()] == [
+        earlier, {"kind": argv[0], "body": rendered}]
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"]) for e in events] == [("comment-held", argv[0])]
