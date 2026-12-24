@@ -1,13 +1,14 @@
 ### 📊 Metrics — issue 6289
 
-Wall time for the issue: 2136 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 9 of 10 planned.
-Outcome: the run bailed — needs-user, a process failure.
+Wall time for the issue: 18067 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 3 s, excluded from it.
+Steps done: 12 of 13 planned.
+Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Bail: 1798127299 needs-user
+Bail: 1798131037 no-verdict
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $18.27 over 365 turns, in 16 sessions, on opus (estimate).
+Conductor own spending: $22.44 over 394 turns, in 17 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21976 tokens, largest 123285 tokens
 Conductor context: first turn 21976 tokens, largest 78962 tokens
@@ -24,7 +25,8 @@ Conductor context: first turn 21976 tokens, largest 72253 tokens
 Conductor context: first turn 21976 tokens, largest 102856 tokens
 Conductor context: first turn 21976 tokens, largest 133519 tokens
 Conductor context: first turn 21976 tokens, largest 174235 tokens
-Conductor context: first turn 21976 tokens, largest 97396 tokens
+Conductor context: first turn 21976 tokens, largest 100997 tokens
+Conductor context: first turn 21974 tokens, largest 133289 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -261,13 +263,33 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 228 | $0.11 | 170831 |
 | 229 | $0.10 | 173404 |
 | 230 | $0.05 | 174235 |
-| 231 | $0.03 | 21976 |
-| 232 | $0.08 | 23410 |
-| 233 | $0.11 | 26051 |
-| 234 | $1.02 | 58892 |
-| 235 | $0.62 | 76501 |
-| 236 | $0.61 | 92998 |
-| 237 | $0.27 | 97396 |
+| 231 | $-0.23 | 21976 |
+| 232 | $-0.20 | 23410 |
+| 233 | $-0.15 | 26051 |
+| 234 | $0.76 | 58892 |
+| 235 | $0.35 | 76501 |
+| 236 | $0.34 | 92998 |
+| 237 | $0.00 | 97396 |
+| 238 | $-0.01 | 100997 |
+| 239 | $0.52 | 21974 |
+| 240 | $0.14 | 25644 |
+| 241 | $0.14 | 28879 |
+| 242 | $0.58 | 46711 |
+| 243 | $0.16 | 49616 |
+| 244 | $0.12 | 51045 |
+| 245 | $0.42 | 62433 |
+| 246 | $0.97 | 91626 |
+| 247 | $0.19 | 93365 |
+| 248 | $0.17 | 94367 |
+| 249 | $0.20 | 96196 |
+| 250 | $0.42 | 105263 |
+| 251 | $0.19 | 106394 |
+| 252 | $0.24 | 108922 |
+| 253 | $0.23 | 111197 |
+| 254 | $0.25 | 113969 |
+| 255 | $0.24 | 116216 |
+| 256 | $0.61 | 130704 |
+| 257 | $0.27 | 133289 |
 
 #### Conductor comments, by family
 
@@ -292,18 +314,19 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 191 | 13.03 |
+| between | 209 | 16.64 |
 | plan | 4 | 1.14 |
-| untimed | 128 | 0.00 |
+| untimed | 137 | 0.00 |
 | refactor-loop | 26 | 3.07 |
 | develop-structural | 1 | 0.01 |
 | revise-refactor | 1 | 0.04 |
 | develop-red | 1 | -0.00 |
 | verify-red | 1 | -0.01 |
 | develop-green | 1 | 0.08 |
-| preflight | 2 | 0.23 |
+| preflight | 3 | 0.37 |
 | verify-green | 1 | -0.00 |
 | structural | 8 | 0.67 |
+| verify-plan | 1 | 0.42 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -311,7 +334,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 2 | 1 | 1 | 0 | 167 | 136 | 30 | 32 | 21235 | 872424 | 174175 | 0.74 |
+| plan | 3 | 2 | 1 | 0 | 787 | 162 | 40 | 42 | 25297 | 982605 | 294787 | 1.09 |
 | red | 20 | 6 | 1 | 0 | 2502 | 731 | 224 | 324 | 114536 | 5462326 | 785361 | 4.22 |
 | pin | 3 | 3 | 0 | 0 | 106 | 39 | 18 | 24 | 6250 | 207621 | 71404 | 0.26 |
 | green | 12 | 6 | 0 | 0 | 2282 | 331 | 119 | 194 | 51212 | 2957842 | 434903 | 1.90 |
@@ -321,6 +344,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | exhausted | 1 | 0 | 0 | 0 | 64 | 11 | 5 | 6 | 1291 | 39309 | 25508 | 0.16 |
 | predicate | 3 | 0 | 0 | 0 | 30 | 21 | 10 | 20 | 2745 | 130518 | 38131 | 0.14 |
 | transform | 2 | 2 | 0 | 0 | 193 | 17 | 12 | 20 | 2728 | 139466 | 21452 | 0.09 |
+| test-quality | 1 | 0 | 0 | 0 | 26 | 23 | 4 | 6 | 3575 | 37058 | 27743 | 0.11 |
+| diff | 6 | 3 | 0 | 0 | 720 | 94 | 43 | 78 | 14860 | 755260 | 112375 | 0.51 |
 
 #### REJECT outcomes
 
@@ -334,8 +359,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 26 | 21 | 5 | 0 | 3046 | 700 | 224 | 314 | 110541 | 4240134 | 926522 | 3.85 |
-| developer | claude-sonnet-5-6 | 37 | 0 | 0 | 0 | 4560 | 1018 | 340 | 534 | 165231 | 8456933 | 1230754 | 5.76 |
+| verifier | claude-sonnet-5-6 | 30 | 25 | 5 | 0 | 4053 | 760 | 251 | 356 | 119598 | 4616519 | 1097665 | 4.40 |
+| developer | claude-sonnet-5-6 | 41 | 0 | 0 | 0 | 4919 | 1101 | 370 | 586 | 178671 | 8983047 | 1320341 | 6.18 |
 | developer | claude-opus-5-6 | 9 | 0 | 0 | 0 | 1447 | 383 | 84 | 122 | 54107 | 2107812 | 429934 | 2.90 |
 
 #### Rework and waste, by phase
@@ -343,7 +368,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 2342 | 3.95 |
+| red | 0 | 0.00 | 2015 | 3.80 |
 | pin | 0 | 0.00 | 59 | 0.10 |
 | green | 0 | 0.00 | 2282 | 1.90 |
 | refactor | 0 | 0.00 | 2314 | 3.17 |
@@ -352,7 +377,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | exhausted | 0 | 0.00 | 64 | 0.16 |
 | predicate | 0 | 0.00 | 30 | 0.14 |
 | transform | 0 | 0.00 | 193 | 0.09 |
-| preflight | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 720 | 0.51 |
 
 #### By step
 
@@ -366,7 +392,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | within one `tests_frozen.py` command `case_history.cases_at` and `case_history.text_at` share one read of a path at a commit: `rerecord-rebased`, which asks both for the same file, gives the same record and exit code with a git that fails any repeated read of a path at a commit (one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py`, git faked through `fake_processes`, never a process count; the committed `cases_at` and `text_at` cases of `unit/test_case_history.py` stay green unedited) ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 122 | 41 | 64 | 19424 | 818008 | 148564 | 0.65 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | within one `tests_frozen.py` command the ledger's text at a commit, which `ledger.items_at` reads for `case_history.step_commits`, is read from git at most once: `rerecord-refactored` over a ledger with two ticked `⟦suite-repair⟧` steps gives the same record and exit code with a git that fails any repeated read of the ledger at a commit (one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py`, git faked through `fake_processes`, never a process count; the committed `items_at` and `step_commits` cases stay green unedited) ⟦criterion 2⟧ | 7 | 3 | 0 | 0 | 0 | 0 | 185 | 62 | 94 | 27955 | 1280790 | 225594 | 1.19 | unknown | 1/2 | 1/5 | nothing-structural |  |  | full |
 | within one `tests_frozen.py rerecord-refactored` command the files of a directory at a commit are listed by git at most once, however many Go cases are recorded: with a git that answers each `git ls-tree` of a directory at a commit once and fails any repeat, two recorded cases calling a helper in a sibling `_test.go` file are still re-recorded, exit 0 (one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py`, git faked through `fake_processes`, never a process count) | 23 | 7 | 0 | 0 | 0 | 0 | 458 | 183 | 284 | 71627 | 3688646 | 622943 | 2.83 | unknown | 1/2 | 5/5 | budget |  |  | full |
-| fix the full-suite failure: `make test PY_SELECT='-m tree_audit'` — FAILED skills/tdd/scripts/tests/py/unit/test_local_git_helpers.py::test_no_test_file_outside_the_list_defines_a_module_level_git_helper - AssertionError: ['unit/test_tests_frozen_git_reads.py'] def... ⟦suite-repair⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 26 | 8 | 14 | 4152 | 203929 | 34917 | 0.15 | unknown | unknown | unknown | unknown |  |  | full |
+| fix the full-suite failure: `make test PY_SELECT='-m tree_audit'` — FAILED skills/tdd/scripts/tests/py/unit/test_local_git_helpers.py::test_no_test_file_outside_the_list_defines_a_module_level_git_helper - AssertionError: ['unit/test_tests_frozen_git_reads.py'] def... ⟦suite-repair⟧ | 2 | 0 | 0 | 0 | 0 | 0 | 49 | 12 | 20 | 7727 | 240987 | 62660 | 0.26 | 4058 | unknown | unknown | unknown |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py::test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_second_time_6289: checks neither the second run's exit code nor its record, so a second command that exits early without judging the case still gives `second == []`; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 33 | 17 | 30 | 5231 | 293402 | 36076 | 0.17 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py::test_rerecord_refactored_reads_a_path_at_a_commit_once_however_the_revision_is_spelled_6289: the expected record is computed with `frozen_record.case_lines` and `case_identity.helper_digest`, which the command under test uses to write it; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 12 | 24 | 5517 | 242816 | 42894 | 0.19 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py::test_rerecord_rebased_rerecords_a_go_case_from_a_git_that_shows_each_path_at_a_commit_once_6289: the expected helpers line is computed with `frozen_record.helpers_line` and `case_identity.helper_digest` from the code under test; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 14 | 24 | 4112 | 219042 | 33405 | 0.15 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -382,9 +411,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 #### Structural pass
 
-| pass | refactor | stopped |
-| --- | ---: | --- |
-| issue | 2/10 | candidates-done |
+Stopped: nothing-structural
 
 #### Refactor totals
 
@@ -395,35 +422,35 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | within one `tests_frozen.py` command `case_history.cases_at` and `case_history.text_at` share one read of a path at a commit: `rerecord-rebased`, which asks both for the same file, gives the same record and exit code with a git that fails any repeated read of a path at a commit (one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py`, git faked through `fake_processes`, never a process count; the committed `cases_at` and `text_at` cases of `unit/test_case_history.py` stay green unedited) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | within one `tests_frozen.py` command the ledger's text at a commit, which `ledger.items_at` reads for `case_history.step_commits`, is read from git at most once: `rerecord-refactored` over a ledger with two ticked `⟦suite-repair⟧` steps gives the same record and exit code with a git that fails any repeated read of the ledger at a commit (one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py`, git faked through `fake_processes`, never a process count; the committed `items_at` and `step_commits` cases stay green unedited) ⟦criterion 2⟧ | 1 | 1 | 0 | nothing-structural 1 |
 | within one `tests_frozen.py rerecord-refactored` command the files of a directory at a commit are listed by git at most once, however many Go cases are recorded: with a git that answers each `git ls-tree` of a directory at a commit once and fails any repeat, two recorded cases calling a helper in a sibling `_test.go` file are still re-recorded, exit 0 (one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_git_reads.py`, git faked through `fake_processes`, never a process count) | 1 | 5 | 0 | budget 1 |
-| issue | 6 | 10 | 2 | budget 1, candidates-done 1, nothing-left 2, nothing-structural 2 |
+| issue | 6 | ? | ? | budget 1, nothing-left 2, nothing-structural 3 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 60 | 11 | 11 | 16 | 30 | 18 | 81 | 22 | 26 | 0 | 25 | 66 | 19 | 47 | 25 | 451 | 22 | 71 | 68 | 20 | 23 | 14 | 18 | 14 | 21 | 37 | 16 | 69 | 21 | 11 | 19 | 12 | 67 | 21 | 32 | 15 | 21 | 28 | 25 | 21 | 20 | 10 | 9 | 15 | 78 | 0 | 15 | 18 | 13 | 84 | 14 | 87 | 51 | 16 | 23 | 17 | 16 | 17 | 20 | 80 | 18 | 18 | 17 | 16 | 30 | 24 | 83 | 19 | 43 | 7 | 13 | 71 | 19 | 22 | 14 |
-| target | 32 | 5 | 3 | 5 | 4 | 4 | 4 | 4 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| fast | 62 | 83 | 77 | 0 | 341 | 561 | 68 | 66 | 60 | 56 | 63 | 86 | 66 | 69 | 62 | 62 | 0 | 71 | 127 | 127 | 0 | 62 | 71 | 0 | 73 | 56 | 123 | 66 | 0 | 70 | 82 | 80 | 64 | 63 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 60 | 11 | 11 | 16 | 30 | 18 | 81 | 22 | 26 | 0 | 25 | 66 | 19 | 47 | 25 | 451 | 22 | 71 | 68 | 20 | 23 | 14 | 18 | 14 | 21 | 37 | 16 | 69 | 21 | 11 | 19 | 12 | 67 | 21 | 32 | 15 | 21 | 28 | 25 | 21 | 20 | 10 | 9 | 15 | 78 | 0 | 15 | 18 | 13 | 84 | 14 | 87 | 51 | 16 | 23 | 17 | 16 | 17 | 20 | 80 | 18 | 18 | 17 | 16 | 30 | 24 | 83 | 19 | 43 | 7 | 13 | 71 | 19 | 22 | 14 | 20 | 29 | 16 | 23 | 16 | 28 |
+| target | 32 | 5 | 3 | 5 | 4 | 4 | 4 | 4 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| fast | 62 | 83 | 77 | 0 | 341 | 561 | 68 | 66 | 60 | 56 | 63 | 86 | 66 | 69 | 62 | 62 | 0 | 71 | 127 | 127 | 0 | 62 | 71 | 0 | 73 | 56 | 123 | 66 | 0 | 70 | 82 | 80 | 64 | 63 | 82 | 56 | 62 | 65 | 63 | 61 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 16 | 15 | 1 | 0 | 0 | 0 | 1657 |
-| baseline | 15 | 15 | 0 | 0 | 0 | 0 | 1241 |
+| preflight | 17 | 16 | 1 | 0 | 0 | 0 | 2078 |
+| baseline | 16 | 16 | 0 | 0 | 0 | 0 | 1638 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 75 |
-| push | 33 | 33 | 0 | 0 | 0 | 0 | 45 |
+| push | 40 | 39 | 1 | 0 | 0 | 0 | 61 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 19 | 6 | 0 | 3 | 10 | 0 | 50 |
+| rebase | 25 | 8 | 0 | 7 | 10 | 0 | 70 |
 | refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 4550 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 729 |
-| branch-checks | 1 | 0 | 1 | 0 | 0 | 0 | 147 |
+| branch-checks | 4 | 3 | 1 | 0 | 0 | 0 | 465 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1006 | 1434 | 480167 | 30208068 | 3765632 | 30.77 (estimate) |
+| total | 1080 | 1544 | 509948 | 31529751 | 4105383 | 35.91 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -433,6 +460,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 26 | 308702 | 171938 | 52 |
-| developer | claude-sonnet-5-6 | 39 | 364798 | 257907 | 78 |
+| verifier | claude-sonnet-5-6 | 30 | 354121 | 198390 | 60 |
+| developer | claude-sonnet-5-6 | 43 | 395518 | 284359 | 86 |
 | developer | claude-opus-5-6 | 7 | 92466 | 18435 | 14 |
