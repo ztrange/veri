@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import event
+import run_line
 
 USAGE = "usage: rerun-alone.sh <alone-cmd> <red-output-file>"
 
@@ -55,7 +56,7 @@ def rerun(alone_cmd, red_file):
         sys.stderr.buffer.write(alone.stderr)
         if alone.returncode:
             still_red.append(alone.stdout + alone.stderr)
-    if any(b"no runner owns" in output for output in still_red):
+    if any(run_line.NO_RUNNER.encode() in output for output in still_red):
         return 2
     if still_red:
         return 1

@@ -796,6 +796,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 
 ## run_line
 - `OWN`: the `(changed, one)` lines `run_lines` gives in veri's own tree; `UNDECLARED`: the line it gives when the repo declares no test command. `green_half` reads both to build verify-green's `changed` pre-run.
+- `NO_RUNNER`: the words that open the line `no runner owns <path>`, which `rerun_alone` looks for in a red target's output.
 - `own_tree(root=".")`: whether `root` is veri's own tree (`skills/tdd/scripts/tests/py` is a directory there).
 - `own_tree_at(commit, root=".")`: whether `commit` is veri's own tree (it holds `skills/tdd/scripts/tests/py` as a directory); what `affected-suites.sh` decides by, at its range's base, and `run_lines` at its `branch_base` (#4263).
 - `base_claude_md(root=".", branch_base="")`: `CLAUDE.md`'s bytes at `branch_base` (`b""` when that commit holds none), or `None` when nothing is read there; where `build-verify-prompt.sh` reads a lint-repair step's `veri: lint:` line (#4263).
