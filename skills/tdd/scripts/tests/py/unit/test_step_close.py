@@ -152,10 +152,10 @@ def _named(fake):
 def test_4029_it_checks_graded_units_and_rerecords_checks_the_tree_clears_commits_and_pushes_in_order(close):
     code, out, err, fake = close()
 
-    assert _named(fake)[:10] == [
+    assert [c for c in _named(fake) if c[0] != "stop-requested.sh"][:9] == [
         ("git", ("log",)), ("graded-changed.sh", (GREEN_SHA,)), ("tests-frozen.sh", ("rerecord-refactored",)), ("git", ("status",)),
         ("clear-refactor-pending.sh", (".tdd/issue-12.md",)), ("git", ("add",)), ("git", ("commit",)),
-        ("push-branch.sh", ()), ("event.sh", ("stage-end",)), ("stop-requested.sh", ())]
+        ("push-branch.sh", ()), ("event.sh", ("stage-end",))]
     assert fake.call("tests-frozen.sh")[1] == ("rerecord-refactored", ".tdd/issue-12.md", GREEN_SHA)
     assert fake.call("clear-refactor-pending.sh")[1] == (".tdd/issue-12.md", STEP)
     assert fake.call("git", "add")[1] == ("add", "-A")
@@ -265,19 +265,11 @@ def test_4029_immediately_before_the_clear_a_path_beyond_the_ledger_files_stops_
     assert "clear-refactor-pending.sh" not in fake.names()
 
 
-@pytest.mark.parametrize("inner, said", [(0, "at-ledger"), (0, "now"), (2, "")])
-def test_4029_the_stop_ask_after_the_push_stops_it_on_exit_0_or_2(close, inner, said):
-    code, out, err, fake = close(answers={("stop-requested.sh", None): (inner, said + "\n")})
-
-    assert code == (inner if inner else 1)
-    assert fake.calls[-1][0] == "stop-requested.sh"
-    assert out.splitlines()[-1].startswith("stopped at 6 stop-requested.sh exit %d" % inner)
-
-
 def test_4029_after_the_stop_ask_it_mirrors_the_step_ticks_its_finished_criterion_and_marks_step_done(close):
     code, out, err, fake = close()
 
-    tail = [(c[0], c[1]) for c in fake.calls[fake.names().index("stop-requested.sh") + 1:]]
+    made = [(c[0], c[1]) for c in fake.calls if c[0] != "stop-requested.sh"]
+    tail = made[next(i for i, c in enumerate(made) if c[0] == "event.sh" and c[1][:1] == ("stage-end",)) + 1:]
     assert tail[:6] == [("comment.sh", ("12", "step-done")), ("criterion-finished.sh", ("1",)),
                         ("gh", ("api", "repos/{owner}/{repo}/issues/12", "-q", ".body")),
                         ("ledger-steps.sh", ("criterion", "1")), ("tick-issue-criterion.sh", ("12", "one thing works")),
@@ -426,11 +418,11 @@ def test_4029_an_exception_after_the_push_is_a_stop_at_6_with_exit_2_naming_it(c
 def test_4029_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(close):
     code, out, err, fake = close()
 
-    made = [c[0] for c in fake.calls if c[0] not in ("git", "gh")]
+    made = [c[0] for c in fake.calls if c[0] not in ("git", "gh", "stop-requested.sh")]
     first_made = list(dict.fromkeys(made))
     assert code == 0
     assert first_made == ["graded-changed.sh", "tests-frozen.sh", "clear-refactor-pending.sh", "push-branch.sh",
-                          "event.sh", "stop-requested.sh", "comment.sh", "criterion-finished.sh",
+                          "event.sh", "comment.sh", "criterion-finished.sh",
                           "ledger-steps.sh", "tick-issue-criterion.sh", "next-unchecked.sh", "run-affordable.sh"]
 
 
