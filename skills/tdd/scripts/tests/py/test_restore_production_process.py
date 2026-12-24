@@ -192,8 +192,8 @@ def test_issue_2579_restore_production_from_a_subdirectory_restores_the_whole_wo
     ran = subprocess.run(["sh", str(SCRIPTS / "restore-production.sh"), "test_new.py"], cwd=repo / "src",
                          capture_output=True, text=True)
 
-    assert ran.returncode == 2 or (repo / "other" / "prod.py").read_text() == "VALUE = 1\n", (
-        "exit 0 but only the subtree was restored")
+    left = (ran.returncode, (repo / "src" / "prod.py").read_text(), (repo / "other" / "prod.py").read_text())
+    assert left in [(0, "VALUE = 1\n", "VALUE = 1\n"), (2, "VALUE = 2\n", "VALUE = 2\n")], ran.stderr
 
 
 @pytest.mark.process("restore-production.sh run against a real git repository in tmp_path")
