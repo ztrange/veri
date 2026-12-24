@@ -7,7 +7,7 @@ Interface:
   text_at(rev, path, quiet=False)
                                 the file's text at `rev`, "" when git cannot show it. quiet=True
                                 swallows git's stderr; otherwise it reaches the caller's.
-  shown_texts                   None, or a dict text_at, cases_at, paths_at, commit_of and step_commits keep
+  kept_answers                  None, or a dict text_at, cases_at, paths_at, commit_of and step_commits keep
                                 answers in; the caller sets and clears it.
   cases_at(rev, path)           {case name: body} of the file at `rev`; {} when the file is absent from a
                                 readable `rev`; OSError ("git show <rev>:<path> failed: ...") when git
@@ -44,7 +44,7 @@ import ledger
 import run_dir
 from case_reader import cut_cases, is_js_test_file, is_test_path
 
-shown_texts = None
+kept_answers = None
 
 
 def toplevel():
@@ -72,7 +72,7 @@ def current_branch():
 
 
 def text_at(rev, path, quiet=False):
-    texts = {} if shown_texts is None else shown_texts
+    texts = {} if kept_answers is None else kept_answers
     text = _kept(texts, rev, path)
     if text is None:
         shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
@@ -98,7 +98,7 @@ def _commit_or_spelling(rev):
 
 
 def cases_at(rev, path):
-    kept = _kept(shown_texts or {}, rev, path)
+    kept = _kept(kept_answers or {}, rev, path)
     if kept is not None:
         return dict(cut_cases(kept))
     shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -110,8 +110,8 @@ def cases_at(rev, path):
             return {}
         raise OSError("git show %s:%s failed: %s" % (rev, path, " ".join(os.fsdecode(shown.stderr).split())))
     text = shown.stdout.decode("utf-8", "replace")
-    if shown_texts is not None:
-        shown_texts[rev, path] = text
+    if kept_answers is not None:
+        kept_answers[rev, path] = text
     return dict(cut_cases(text))
 
 
@@ -173,7 +173,7 @@ def _out(*argv):
 
 
 def _once(key, read):
-    kept = {} if shown_texts is None else shown_texts
+    kept = {} if kept_answers is None else kept_answers
     if key not in kept:
         kept[key] = read()
     return kept[key]
