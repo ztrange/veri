@@ -224,7 +224,7 @@ def test_6132_with_veri_oauth_token_unset_auth_status_sees_the_token_in_the_file
 
     fake_processes.answers({"stub-claude --version": (0, "", ""), "stub-claude auth status": auth_status}, exact=True)
     code = leaf_launchable.main([])
-    token = leaf_launchable.run_leaf.cloud_oauth_token(os.environ)
+    token = importlib.import_module("veri.run_leaf").cloud_oauth_token(os.environ)
     assert (token, code) == ("fake-file-token", 0), capsys.readouterr().err
 
 
