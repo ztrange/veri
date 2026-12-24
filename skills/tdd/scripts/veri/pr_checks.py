@@ -224,8 +224,9 @@ def quality(branch):
             raise fused.Stop(where, "%s owes a removal step for %s" % (record, removal), 1)
         return
     files = (fused.script("test-quality.sh"), "files", branch.base)
-    if found(branch.wt, where, ".tdd/test-quality-files", *files):
-        raise fused.Stop(where, fused.shown(*files, out=".tdd/test-quality-files") + " exit 0", 1)
+    out = ".tdd/test-quality-files"
+    if found(branch.wt, where, out, *files):
+        raise fused.Stop(where, fused.shown(*files, out=out) + " exit 0", 1)
     write(branch.wt, record, "")
 
 
