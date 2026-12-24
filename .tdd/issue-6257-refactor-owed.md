@@ -36,3 +36,4 @@
 - Magic Literal: Replace Magic Literal — `"verify-refactor"` is written out 3 times in `skills/tdd/scripts/veri/comment.py` (`post_verify_skipped` and twice in `main`)
 - test-only | Duplicated Code: Extract Function — the two `test_6257_…_is_held_and_journaled_instead_of_posted` cases in `skills/tdd/scripts/tests/py/unit/test_comment.py` repeat the fake `gh_issue_comment` setup, the `.git`/`.tdd` setup, the seeding of the held file and the reading of the held file and events
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/comment.py` is 403 lines; move the held-comment functions (`held_file`, `held_bodies`, and the holding side as later steps add it) into a module of their own
+not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/comment.py` is 403 lines; move the held-comment functions (`held_file`, `held_bodies`, and the holding side as later steps add it) into a module of their own
