@@ -655,8 +655,9 @@ def test_5912_a_relaunch_at_the_marked_sha_with_a_verify_green_pass_on_it_skips_
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
 
     started = [c for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)]
-    assert (code, "baseline: skip (relaunch at %s)\n" % POST in out, started, "gh" in fake.names()) == (
-        0, True, [], True)
+    checks = [(c[0], c[1]) for c in fake.calls if c[0] == "ready-check.sh" or c[:2] == ("gh", ("api", "user"))]
+    assert (code, "baseline: skip (relaunch at %s)\n" % POST in out, started, checks) == (
+        0, True, [], [("gh", ("api", "user")), ("ready-check.sh", ("--no-suites",))])
 
 
 def test_5912_a_relaunch_whose_head_moved_off_the_marked_sha_runs_the_baseline_despite_a_verify_green_pass_on_it(
