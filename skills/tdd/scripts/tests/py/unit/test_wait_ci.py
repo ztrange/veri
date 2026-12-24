@@ -4302,3 +4302,25 @@ def test_main_starts_its_retry_backoff_at_ver_poll_not_ver_ci_poll_issue_6302(
                                       {"VERI_CI_POLL": "7", "VERI_POLL": "3"}, fails={1, 2})
 
     assert (code, sleeps, reads) == (0, [3.0, 6.0], 3)
+
+
+def test_main_sleeps_60_s_between_two_reads_of_pending_checks_when_ver_ci_poll_and_ver_poll_are_unset_issue_6302(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    for name in ("VERI_CI_POLL", "VERI_POLL"):
+        monkeypatch.delenv(name, raising=False)
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": [{"status": "in_progress", "conclusion": None}]}),
+              PAGE_2: json.dumps({"check_runs": []}), STATUS: json.dumps({"statuses": []})}
+    now, sleeps = [0], []
+
+    def answer(line, **_):
+        if line.startswith("sleep "):
+            sleeps.append(line)
+            now[0] += int(line.split()[1])
+        return 0, f"{now[0]}\n" if line == "date +%s" else bodies.get(line, ""), ""
+
+    fake_processes(answer)
+
+    code = run_cli(wait_ci, [PR, "120", "600", SHA], cwd=tmp_path)[0]
+
+    assert (code, sleeps) == (3, ["sleep 60", "sleep 60"])

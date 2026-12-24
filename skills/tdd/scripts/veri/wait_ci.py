@@ -509,7 +509,8 @@ def wait_setup(pr, want, slice_arg, total):
     poll = tunables.read("VERI_POLL", unless_empty="10")
     options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
                       queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True),
-                      poll=poll, ci_poll=tunables.read("VERI_CI_POLL", unless_empty=poll),
+                      poll=poll, ci_poll=tunables.read("VERI_CI_POLL",
+                                            unless_empty=tunables.read("VERI_POLL", unless_empty="60")),
                       span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)
     window = ResetWindow(total, {}, epoch() + options.span)
     return repo, options, window, backoff
