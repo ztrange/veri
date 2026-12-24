@@ -79,16 +79,14 @@ def text_at(rev, path, quiet=False):
         shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL if quiet else None)
         text = shown.stdout.decode(*_DECODING)
-        if shown.returncode == 0 or _names_a_commit(rev):
+        if shown.returncode == 0 or _is_absent(rev, path):
             texts[rev, path] = text
     return text
 
 
-def _names_a_commit(rev):
-    try:
-        return bool(commit_of(rev))
-    except OSError:
-        return False
+def _is_absent(rev, path):
+    listed = git.git("ls-tree", "--name-only", rev, "--", path, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    return listed.returncode == 0 and not listed.stdout.strip()
 
 
 def _kept(texts, rev, path):
@@ -114,9 +112,7 @@ def cases_at(rev, path):
     shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if shown.returncode != 0:
         # A file absent from a readable revision has no cases there; any other failure is no answer.
-        listed = git.git("ls-tree", "--name-only", rev, "--", path, stdout=subprocess.PIPE,
-                         stderr=subprocess.DEVNULL)
-        if listed.returncode == 0 and not listed.stdout.strip():
+        if _is_absent(rev, path):
             shown.stdout = b""
         else:
             raise OSError("git show %s:%s failed: %s" % (rev, path, " ".join(os.fsdecode(shown.stderr).split())))
