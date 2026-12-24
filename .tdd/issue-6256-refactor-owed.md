@@ -5,3 +5,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_leaf.py` is longer than 400 lines; move the `run_cli` wait cases into their own test file
 taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/wait_leaf.py` has a body just over 30 non-blank lines since this cycle; extract the non-number `max-seconds` branch into its own function
 applied | 4d4346ae7db23424be8855bde7bb5d4edd7bcf10 | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/wait_leaf.py` has a body just over 30 non-blank lines since this cycle; extract the non-number `max-seconds` branch into its own function	refactor: Extract Function, the non-number max-seconds branch of wait_leaf.main into unreadable_max (#6256)
+taken | Leaky Scope: Move Statements into Function — `UNLAUNCHED_GRACE` in `skills/tdd/scripts/veri/wait_leaf.py` is a module-level name that only `main` uses
