@@ -318,17 +318,23 @@ def prove_removal(step_run):
         fused.checked(DEVELOP, "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
     gone = [deleted for deleted, _ in pairs if deleted not in uncuttable]
+    restore_cases(wt, values["step_base"], unproven, gone)
+    return [case for case in proven if case not in inseparable]
+
+
+def restore_cases(wt, base, unproven, gone):
+    """Each <unproven> case put back as <base> holds its file, less the cases of <gone> still out, in a test: commit of
+    its own where that changes the file. Takes each restored case off <gone>."""
     for case in unproven:
         if case in gone:
             gone.remove(case)
         suite = case.partition(NODE_SEPARATOR)[0]
-        fused.checked(DEVELOP, "git", "checkout", values["step_base"], "--", suite, cwd=wt)
+        fused.checked(DEVELOP, "git", "checkout", base, "--", suite, cwd=wt)
         cut_cases_from(wt, suite, gone)
         fused.checked(DEVELOP, "git", "add", "--", suite, cwd=wt)
         if fused.call("git", "diff", "--quiet", "HEAD", "--", suite, cwd=wt)[0]:
             fused.checked(DEVELOP, "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
                           cwd=wt)
-    return [case for case in proven if case not in inseparable]
 
 
 def proven_alone(wt, n, pairs, rows):
