@@ -950,3 +950,37 @@ def test_step_leaves_out_a_backtick_quoted_span_holding_a_slash_and_whitespace_a
 
     assert (code, capsys.readouterr().out) == (
         0, "Long Method: Extract Function — in skills/tdd/scripts/veri/walk.py\n")
+
+
+SPLIT_A = "Large Module: Extract Class — `src/a.py` is over 400 lines; move `parse` and `read` out"
+MOVE_A = "Large Module: Move Function — move `read` and `parse` out of `src/a.py`"
+
+
+@pytest.mark.parametrize("earlier, outcome, later", [
+    pytest.param(SPLIT_A, "not-done | transform-rejected | ", MOVE_A.replace("Large Module", "Long Function"),
+                 id="another smell"),
+    pytest.param(SPLIT_A.replace("Large Module: ", ""), "not-done | transform-rejected | ",
+                 MOVE_A.replace("Large Module: ", ""), id="no smell"),
+    pytest.param(SPLIT_A, "not-done | transform-rejected | ", MOVE_A.replace("src/a.py", "src/b.py"),
+                 id="another non-test file"),
+    pytest.param(SPLIT_A.replace("src/a.py", "tests/test_a.py"), "not-done | transform-rejected | ",
+                 MOVE_A.replace("src/a.py", "tests/test_a.py"), id="no non-test file"),
+    pytest.param(SPLIT_A, "not-done | transform-rejected | ",
+                 "Large Module: Move Function — move `write` and `dump` out of `src/a.py`",
+                 id="only the file's name shared"),
+    pytest.param(SPLIT_A, "applied | 1a2b3c4 | ", MOVE_A, id="applied"),
+    pytest.param(SPLIT_A, "not-done | budget-spent | ", MOVE_A, id="budget-spent"),
+    pytest.param(SPLIT_A, None, MOVE_A, id="no outcome"),
+])
+def test_taken_records_a_candidate_whose_earlier_taken_one_is_another_idea_or_not_settled_6193(
+        fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, outcome, later):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0src/b.py\0tests/test_a.py\0", "")})
+    owed = tmp_path / "owed.md"
+    recorded = f"{outcome}{earlier}\n" if outcome else ""
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\n{recorded}"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
