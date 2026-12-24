@@ -503,7 +503,7 @@ def validated_tunables():
         return None
     ci_poll = tunables.read("VERI_CI_POLL")
     try:
-        tunables.kill_poll(ci_poll or "0")
+        tunables.non_negative_number(ci_poll or "0")
     except ValueError:
         warn("VERI_CI_POLL '%s' is not a non-negative number" % ci_poll)
         return None
