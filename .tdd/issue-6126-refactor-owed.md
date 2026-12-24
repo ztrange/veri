@@ -10,3 +10,5 @@
 ### `detect-test-command.sh`'s usage line, in the module and in the shim's header, lists the `"branch checks"` tier ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `test_detect_test_command.py`, the lint (#4122) and branch-checks (#6126) exit-3 cases repeat the same "no issue" / "with an issue" assertion block. It could move into one helper, keeping the expected values literal.
 - test-only | Large Module: Extract Class — `test_detect_test_command.py` is 645 lines, over the 400-line limit, and could be split by tier.
+### `event.sh` accepts `branch-checks` as a `stage` of `stage-start` and `stage-end` under `VERI_EVENT_STRICT`, with both `JOURNAL.md` rows naming it as the roster cases require ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_event_strict.py (503 lines), for example by moving the stage and bail-cause acceptance cases into their own test module
