@@ -35,6 +35,15 @@ def rewrite_records(earlier, rewrite):
     return frozen_record.rewrite_records(earlier, rewrite, open)
 
 
+def _read_text(path):
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def _read_lines(path):
+    return _read_text(path).splitlines()
+
+
 def earlier_records(lines, step, strict=False):
     for line in lines:
         match = ledger.ITEM_RE.match(line)
@@ -44,15 +53,12 @@ def earlier_records(lines, step, strict=False):
         if not os.path.exists(path):
             path = record_path(match.group(2).removesuffix(ledger.PENDING_MARK))
         try:
-            with open(path, encoding="utf-8") as handle:
-                records = handle.read().splitlines()
+            yield match.group(2), path, _read_lines(path)
         except FileNotFoundError:
             continue
         except OSError:
             if strict:
                 raise
-            continue
-        yield match.group(2), path, records
 
 
 def issue():
@@ -111,8 +117,7 @@ def _enter_step_base(ledger, step):
     if root is None:
         raise _NoAnswer("not inside a git repository\n%s" % USAGE)
     try:
-        with open(ledger, encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
+        lines = _read_lines(ledger)
     except OSError as error:
         raise _NoAnswer("%s\n%s" % (error, USAGE)) from error
     ledger = os.path.abspath(ledger)
@@ -206,8 +211,7 @@ def rerecord_earlier(ledger, step):
         if not rewrite_records(earlier_records(lines, step), _by_line(rewrite)):
             return 2
     except OSError as error:
-        write(sys.stderr, "tests-frozen.sh: %s" % error)
-        return 2
+        raise _NoAnswer(error) from error
     for case, at in run.moved:
         event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
                       ["case=" + case, "file=" + at, "commit=" + case_history.commit_of("HEAD")])
@@ -248,8 +252,7 @@ def _rerecord_committed(step):
     path = record_path(step)
     if not os.path.exists(path):
         return 0
-    with open(path, encoding="utf-8") as handle:
-        records = handle.read().splitlines()
+    records = _read_lines(path)
     held, out, changed = {}, [], False
     for record in records:
         parsed = body_record(record)
@@ -294,11 +297,7 @@ def _is_suite_repair_green(lines, green):
 
 def _snapshot(lines):
     """Each earlier record's path and text, to write back when a rewrite must not stand."""
-    snapshot = {}
-    for _, path, __ in earlier_records(lines, ""):
-        with open(path, encoding="utf-8") as handle:
-            snapshot[path] = handle.read()
-    return snapshot
+    return {path: _read_text(path) for _, path, __ in earlier_records(lines, "")}
 
 
 def _refactor_skip_reason(green, where, bodies, recorded_helpers):
@@ -378,20 +377,24 @@ def _skip(name, case, record, reason):
     return record
 
 
-def _nth_at(rev, name, case, k):
-    return _nth(case_history.text_at(rev, name, quiet=True), case, k)
+_Twin = collections.namedtuple("_Twin", "name case k")
 
 
-def _shown_record(run, record, ident, bodies):
+def _nth_at(rev, twin):
+    return _nth(case_history.text_at(rev, twin.name, quiet=True), twin.case, twin.k)
+
+
+def _shown_record(run, record, twin, place):
     """The record of a case its verifiers were shown changed, else None."""
-    name, at, case, k = ident
-    digest, head = bodies
+    name, case, _ = twin
+    digest = body_record(record)[2]
+    at, head = place
     green, kept = run.green, run.kept
     if kept is None or head is None or digest == body_digest(head) or (
             (name, case, body_digest(head)) not in kept[0]
             and (name, case, body_digest(head + "\n")) not in kept[0]):
         return None
-    frozen = _nth_at(green + "^", name, case, k)
+    frozen = _nth_at(green + "^", twin)
     if frozen is None or body_digest(frozen) != digest:
         return None
     if _asserted(green, name, frozen) - _asserted("HEAD", at, head):
@@ -400,13 +403,13 @@ def _shown_record(run, record, ident, bodies):
     return _head_record(name, case, head)
 
 
-def _head_place(name, case, digest, k):
-    """(file, body) of the case's `k`th twin at HEAD, followed to the file it moved to."""
-    head = _nth_at("HEAD", name, case, k)
+def _head_place(twin, digest):
+    """(file, body) of `twin` at HEAD, followed to the file it moved to."""
+    head = _nth_at("HEAD", twin)
     if head is not None:
-        return name, head
-    at = os.path.normpath(case_identity.moved_path(name, case, [digest]))
-    return at, _nth_at("HEAD", at, case, k)
+        return twin.name, head
+    at = os.path.normpath(case_identity.moved_path(twin.name, twin.case, [digest]))
+    return at, _nth_at("HEAD", twin._replace(name=at))
 
 
 def _refactored_rewrite(run):
@@ -419,10 +422,11 @@ def _refactored_rewrite(run):
         if (name, case) in exempt:
             return record
         k = seen[(name, case)] = seen.get((name, case), -1) + 1
-        verified = _nth_at(green, name, case, k)
-        at, head = _head_place(name, case, digest, k)
-        before = _nth_at(green + "^", name, case, k) if repaired else None
-        shown = None if repaired else _shown_record(run, record, (name, at, case, k), (digest, head))
+        twin = _Twin(name, case, k)
+        verified = _nth_at(green, twin)
+        at, head = _head_place(twin, digest)
+        before = _nth_at(green + "^", twin) if repaired else None
+        shown = None if repaired else _shown_record(run, record, twin, (at, head))
         if shown is not None:
             return shown
         if kept is not None and not kept[2]:
@@ -474,8 +478,7 @@ def _recorded_helpers(earlier):
 
 
 def _ledger_lines_from_toplevel(ledger):
-    with open(ledger, encoding="utf-8") as handle:
-        lines = handle.read().splitlines()
+    lines = _read_lines(ledger)
     os.chdir(case_history.toplevel())
     return lines
 
@@ -642,8 +645,7 @@ def _rebased_rewrite(run):
 @_exits_2_without_answer
 def rerecord_rebased(ledger, pre):
     try:
-        with open(ledger, encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
+        lines = _read_lines(ledger)
     except FileNotFoundError:
         return 3
     os.chdir(case_history.toplevel())
