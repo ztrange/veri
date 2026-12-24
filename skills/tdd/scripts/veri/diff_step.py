@@ -42,6 +42,13 @@ class StepRun:
     values: dict
 
 
+@dataclass(frozen=True)
+class SuiteCase:
+    text: str
+    suite: str
+    case: str
+
+
 def main(argv):
     return fused.entry(argv, NAME + ".sh", run)
 
@@ -351,7 +358,7 @@ def cut_cases_from(wt, suite, cases):
     rest = "".join(line for index, line in enumerate(lines) if index not in cut)
     for case in cases:
         if case.startswith(suite + NODE_SEPARATOR) and case.endswith("]"):
-            rest = cut_value(rest, suite, case)
+            rest = cut_value(SuiteCase(rest, suite, case))
     with open(path, "w") as f:
         f.write(rest)
 
@@ -398,7 +405,7 @@ def singled_out(wt, case):
     written out in it, and exactly one entry there gives the case its id."""
     suite = case.partition(NODE_SEPARATOR)[0]
     with open(os.path.join(wt, suite)) as f:
-        marks = parametrize_marks(f.read(), suite, case)
+        marks = parametrize_marks(SuiteCase(f.read(), suite, case))
     if len(marks) != 1 or len(marks[0].args) < 2:
         return False
     values, ids = value_lists(marks[0])
@@ -413,27 +420,28 @@ def value_lists(mark):
     return mark.args[1], next((keyword.value for keyword in mark.keywords if keyword.arg == "ids"), None)
 
 
-def parametrize_marks(text, suite, case):
-    """The parametrize decorators of the test in <text>, <suite>'s source, that the parametrized <case> is of."""
-    node = ast.parse(text)
-    for part in case[len(suite + NODE_SEPARATOR):].partition("[")[0].split(NODE_SEPARATOR):
+def parametrize_marks(source):
+    """The parametrize decorators of the test in <source>.text, <source>.suite's source, that the parametrized
+    <source>.case is of."""
+    node = ast.parse(source.text)
+    for part in source.case[len(source.suite + NODE_SEPARATOR):].partition("[")[0].split(NODE_SEPARATOR):
         node = next(child for child in node.body if getattr(child, "name", None) == part)
     return [d for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize(")]
 
 
-def cut_value(text, suite, case):
-    """<text>, <suite>'s source, without the entry that gives the parametrized <case> its id in its test's value
-    list, and that entry's `ids=` one."""
-    instance = case[len(suite + NODE_SEPARATOR):].partition("[")[2]
-    values, ids = value_lists(parametrize_marks(text, suite, case)[0])
+def cut_value(source):
+    """<source>.text, <source>.suite's source, without the entry that gives the parametrized <source>.case its id in
+    its test's value list, and that entry's `ids=` one."""
+    instance = source.case[len(source.suite + NODE_SEPARATOR):].partition("[")[2]
+    values, ids = value_lists(parametrize_marks(source)[0])
     named = values if ids is None else ids
     kept = [index for index, entry in enumerate(named.elts) if instance_id(entry) != instance[:-1]]
-    data = text.encode()
+    data = source.text.encode()
     starts = [0]
     for line in data.splitlines(keepends=True):
         starts.append(starts[-1] + len(line))
     for listed in filter(None, (ids, values)):
-        rest = ", ".join(ast.get_source_segment(text, listed.elts[index]) for index in kept)
+        rest = ", ".join(ast.get_source_segment(source.text, listed.elts[index]) for index in kept)
         head = data[:starts[listed.lineno - 1] + listed.col_offset]
         tail = data[starts[listed.end_lineno - 1] + listed.end_col_offset:]
         data = head + ("[%s]" % rest).encode() + tail
