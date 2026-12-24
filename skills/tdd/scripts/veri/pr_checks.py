@@ -111,13 +111,6 @@ def said(wt, name, absent=None):
         return absent
 
 
-def wait_over(branch, at, code):
-    """A wait that exited <code>: 3 raises Waiting on <at>; any other exit removes the wait record."""
-    if code == 3:
-        raise fused.Waiting(at)
-    os.remove(fused.wait_record(branch.wt, branch.n, NAME))
-
-
 def lint(branch):
     """The lint run: the repo's declared lint command started detached, waited on within VERI_LINT_TIMEOUT, its
     `lint` event and its `### Lint` section. No `veri: lint:` line runs nothing; a command that cannot be read, or
@@ -129,7 +122,7 @@ def lint(branch):
     waited = (DETACH, "wait", LINT, "--total", bound)
     files = {"out": "/dev/null", "err": ".tdd/lint.wait.err"}
     waited_code = fused.call(*waited, cwd=branch.wt, **files)[0]
-    wait_over(branch, LINT, waited_code)
+    fused.wait_over(waited_code, LINT, fused.wait_record(branch.wt, branch.n, NAME))
     if waited_code not in (0, 1):
         unrecorded(branch, command, bound)
         return
@@ -213,7 +206,7 @@ def branch_checks(branch):
         began = resumed[1]["began"]
     waited = (DETACH, "wait", where, "--total", tunables.get("VERI_BRANCH_CHECKS_TIMEOUT"))
     code = fused.call(*waited, cwd=branch.wt)[0]
-    wait_over(branch, where, code)
+    fused.wait_over(code, where, fused.wait_record(branch.wt, branch.n, NAME))
     if code not in (0, 1):
         raise fused.Stop(where, fused.shown(*waited) + " exit %d" % code, 2)
     mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.time() - began))

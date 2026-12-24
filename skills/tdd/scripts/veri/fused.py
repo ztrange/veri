@@ -164,6 +164,13 @@ def wait_record(wt, n, owner):
     return os.path.join(wt, ".tdd", "issue-%s-%s-wait" % (n, owner))
 
 
+def wait_over(code, at, record):
+    """A wait that exited <code>: 3 raises Waiting on <at>; any other exit removes the wait record."""
+    if code == 3:
+        raise Waiting(at)
+    os.remove(record)
+
+
 def save_wait(wt, n, owner, at, values, step=None):
     """Record that <at>'s leaf was launched, with the conductor it runs under (FC7) and the values settled so far,
     so a second call only waits again (FC6)."""

@@ -2,7 +2,6 @@
 full run and, under `local`, that run and its recorded time (DRAFT-PR.md's opening paragraphs), made in one call
 (PRD 027.7)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import os
 import sys
 import time
 
@@ -49,9 +48,7 @@ def run(n):
         values = start(wt, n)
         fused.save_wait(wt, n, NAME, RUN % n, values)
     code = fused.call(DETACH, "wait", RUN % n, cwd=wt)[0]
-    if code == 3:
-        raise fused.Waiting(RUN % n)
-    os.remove(fused.wait_record(wt, n, NAME))
+    fused.wait_over(code, RUN % n, fused.wait_record(wt, n, NAME))
     secs = int(time.time()) - values["began"]
     mark(wt, n, "stage-end", "stage=full-suite", "status=%d" % code, "secs=%d" % secs)
     if code != 0:
