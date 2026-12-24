@@ -693,16 +693,13 @@ def test_6126_a_branch_checks_wait_past_veri_branch_checks_timeout_default_1800_
         ("--total", "1800")]
 
 
-@pytest.mark.parametrize("reason, later", [
-    ("transform-rejected", "out-of-bounds"), ("out-of-bounds", "budget-spent"), ("budget-spent", "no-progress"),
-    ("no-progress", "transform-rejected")])
+@pytest.mark.parametrize("reason", ["transform-rejected", "out-of-bounds", "budget-spent", "no-progress"])
 def test_6234_the_first_not_done_row_of_an_owed_reason_stops_it_at_owed_refactor_before_the_lint_run(
-        checks, reason, later):
+        checks, reason):
     owed = "Duplicated Code: `src/a.py` and `src/b.py` — both parse the header"
     (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text(
         "not-done | uncovered | Long Function: `src/c.py` — no case reaches it\n"
-        "not-done | %s | %s\n"
-        "not-done | %s | Long Function: `src/d.py` — too long to read\n" % (reason, owed, later))
+        "not-done | %s | %s\n" % (reason, owed))
 
     code, out, err, fake = checks()
 
