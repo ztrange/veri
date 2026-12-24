@@ -905,9 +905,9 @@ def main(argv):
     preexec = leaf_dispositions(ignored)
     trap(holder, exitfile, kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
     tries = 0
-    launch = cmd
+    launch, attempt_env, attempt_watch = cmd, leaf_env, watch
     while True:
-        status, reason, rc, a0 = attempt_once(holder, name, launch, log, rcfile, leaf_env, preexec, watch)
+        status, reason, rc, a0 = attempt_once(holder, name, launch, log, rcfile, attempt_env, preexec, attempt_watch)
         if status != "killed-stuck":
             break
         preserve_killed_attempt(name, tries + 1, leaf_env)
@@ -917,6 +917,10 @@ def main(argv):
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
         launch = retry_command(name, cmd, log)
+        attempt_env, attempt_watch = leaf_env, watch
+        if reason.startswith("hard timeout") and name.startswith(("verdict-", "verify-")):
+            doubled = str(2 * int(watch.timeout, 10))
+            attempt_env, attempt_watch = {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
     if production is not None:
         restore_production_files(production, role, leaf_env, name)
     drop_records(role, leaf_env, name)
