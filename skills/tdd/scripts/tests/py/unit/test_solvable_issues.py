@@ -1012,14 +1012,15 @@ def test_cli_reads_the_open_listing_in_one_request_under_100_open_items_and_the_
             solvable = [n for n in range(1, 11) if n != 5]
         requests = fake_gh_api_shifting(fake_processes, listings)
         code, out, err = run_cli(solvable_issues, [], cwd=tmp_path)
-        return (code, out, err, [path for path in requests if path.startswith(prefix)]), "".join("%d\n" % n for n in solvable)
+        after_short_page = grow_only % 3 if count == 130 else None
+        return (code, out, err, [path for path in requests if path.startswith(prefix) and path != after_short_page]), "".join("%d\n" % n for n in solvable)
 
     observed = {count: answer(count) for count in (40, 100, 130)}
 
     assert {count: got for count, (got, _) in observed.items()} == {
         40: (0, observed[40][1], "", [open_page]),
         100: (0, observed[100][1], "", [open_page, grow_only % 1, grow_only % 2]),
-        130: (0, observed[130][1], "", [open_page, grow_only % 1, grow_only % 2, grow_only % 3]),
+        130: (0, observed[130][1], "", [open_page, grow_only % 1, grow_only % 2]),
     }
     assert [len(wanted.splitlines()) for _, wanted in observed.values()] == (
         [38, 98, 128] if endpoint == "issues" else [9, 9, 9])

@@ -442,7 +442,7 @@ def test_parked_issues_exits_2_naming_the_comments_call_when_gh_answers_the_list
 def test_parked_issues_reads_the_parked_comment_served_on_the_second_page_of_an_issues_comments(
         tmp_path, parked_issues, run_cli, fake_processes):
     gh_stub(fake_processes,
-            ("*/issues/7/comments*page=1", comments("chatter on page one")),
+            ("*/issues/7/comments*page=1", comments(*["chatter on page one"] * 100)),
             ("*/issues/7/comments*page=2", comments(PARKED + "Cause: bail found on page two\nUnblock: a human reads page two")),
             ("*page=[3-9]*", ok([])),
             ("*/issues*page=1", ok([ISSUE_7])))
@@ -458,7 +458,7 @@ def test_parked_issues_prints_the_parked_issue_served_on_the_second_page_of_the_
             ("*/issues/7/comments*page=1", comments(PARKED + "Cause: bail on the first page\nUnblock: a human reads page one")),
             ("*/issues/8/comments*page=1", comments(PARKED + "Cause: held PR on the second page\nUnblock: the human merges")),
             ("*/comments*", ok([])),
-            ("*/issues*page=1", ok([ISSUE_7])),
+            ("*/issues*page=1", ok([ISSUE_7] + [{"number": 1000 + n, "pull_request": {}} for n in range(99)])),
             ("*/issues*page=2", ok([ISSUE_8])))
 
     code, out, err = run_cli(parked_issues, [], cwd=tmp_path)
