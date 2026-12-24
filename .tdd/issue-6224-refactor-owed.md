@@ -22,3 +22,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 taken | Long Function: Extract Function — move the `Outcome:` sentence chain in `print_outcome` (`skills/tdd/scripts/veri/metrics_print.py`, 38 counted lines) into its own function
 applied | c2eb4d0151302c780efc627ba481128dd936d664 | Long Function: Extract Function — move the `Outcome:` sentence chain in `print_outcome` (`skills/tdd/scripts/veri/metrics_print.py`, 38 counted lines) into its own function	refactor: Extract Function — move the Outcome sentence chain out of print_outcome (#6224)
 taken | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `veri/metrics.py` into `journal_fields`, the only function that uses it
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `veri/metrics.py` into `journal_fields`, the only function that uses it
