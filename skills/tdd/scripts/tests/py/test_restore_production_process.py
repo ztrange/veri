@@ -340,3 +340,28 @@ def test_issue_6179_restore_production_hands_a_reverted_file_to_the_leaf_user_in
 
     assert code == 0, err
     assert handed.get(os.path.realpath(repo / "app.py")) == (1000, 1000, "VALUE = 1\n")
+
+
+@pytest.mark.process("restore_production run in-process against a real git repository in tmp_path")
+@pytest.mark.parametrize("euid, remote", [(1000, "true"), (0, None)], ids=["not-root", "root-not-cloud"])
+def test_issue_6179_restore_production_changes_no_ownership_outside_a_cloud_root_run(
+        tmp_path, monkeypatch, run_cli, euid, remote):
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    git(repo, "init", "-q")
+    (repo / "app.py").write_text("VALUE = 1\n")
+    (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    (repo / "app.py").write_text("VALUE = 2\n")
+    chowned = []
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda path, *args, **kwargs: chowned.append(path))
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+
+    code, _, err = run_cli(importlib.import_module("veri.restore_production"), ["tests/test_app.py"],
+                           env={"CLAUDE_CODE_REMOTE": remote} if remote else {}, cwd=repo)
+
+    assert code == 0, err
+    assert (repo / "app.py").read_text() == "VALUE = 1\n"
+    assert chowned == []
