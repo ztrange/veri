@@ -830,11 +830,9 @@ def test_main_after_a_kill_mid_rebase_the_next_resume_reapplies_the_set_aside_ap
 
     subprocess.run([discard], cwd=clone,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    code, _, err = run_cli(rebase_onto_default, [], cwd=clone)
+    code, _, _ = run_cli(rebase_onto_default, [], cwd=clone)
 
-    named = [pathlib.Path(token) if os.path.isabs(token) else clone / token for token in err.split()]
-    named = [path for path in named if path.is_file() and path != ledger and append in path.read_text()]
-    assert (code, append in ledger.read_text() or len(named) == 1) == (code, True) and code in (0, 2)
+    assert (code, ledger.read_text()) == (0, "- [x] step one\n- [ ] step two ⟦added⟧\n")
 
 
 def _failing_apply_env_1611(tmp_path):
