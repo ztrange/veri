@@ -318,13 +318,6 @@ def _ends_list(path, page):
     return len(page) < int(re.search(r"[?&]per_page=(\d+)", _sized(path)).group(1))
 
 
-def _decoded(body):
-    try:
-        return json.loads(body)
-    except ValueError:
-        return None
-
-
 def _page_paths(path):
     path = _sized(path)
     page = 1
@@ -476,7 +469,10 @@ class RestAdapter:
             if not body or re.search(empty, body):
                 return answer
             answer += body
-            page = _decoded(body)
+            try:
+                page = json.loads(body)
+            except ValueError:
+                page = None
             if isinstance(page, list) and _ends_list(path, page):
                 return answer
             if isinstance(page, dict) and _TOTAL_COUNT in page:
