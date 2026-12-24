@@ -30,9 +30,12 @@
 # up to REREADY_BOUND (2, veri/wait_ci.py) times per head, counted in .tdd/ci-reready-<sha>; each
 # re-ready records a fresh deadline and restarts the no-run grace. A draft PR is never re-readied.
 #
-# A failed read is retried, doubling the sleep from VERI_POLL, at most 60 s each.
+# A failed read is retried, doubling the sleep from VERI_POLL (default 10), at most 60 s each.
 #
-# Tunables (env): VERI_POLL poll interval secs (default 10); VERI_CI_RETRY_BACKOFF 1 (default)
+# Tunables (env): VERI_CI_POLL seconds between two reads of the checks (default 60; unset or empty, a set
+# VERI_POLL is used; a value that is not a non-negative number is exit 2 before any read; a sleep between
+# two reads is cut at the slice end); VERI_POLL (default 10) where the retries after an unreadable read
+# start; VERI_CI_RETRY_BACKOFF 1 (default)
 # doubles the retry sleep, 0 keeps it VERI_POLL; VERI_CI_QUEUE_WAIT secs checks may
 # stay queued before exit 2 (default 3600); VERI_CI_NO_RUN_WAIT secs, counted across calls from the
 # first no-run sighting (.tdd/ci-none-<sha>), a head may have no check run and no status before exit 2 (default 600, a non-negative whole number; anything else exit 2).
