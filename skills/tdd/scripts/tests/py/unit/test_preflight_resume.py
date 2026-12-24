@@ -223,6 +223,19 @@ def test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops(drive,
     assert (code, fake.names()[-1] == "tests-frozen.sh") == ((1, True) if stops else (0, False))
 
 
+def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):
+    class SetupFailsOnceRebased(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            rebased = "rebase-onto-default.sh" in self.names()
+            code, out, err = super().__call__(name, *args, cwd=cwd, env=env)
+            return (1 if rebased and os.path.basename(name) == "worktree-setup.sh" else code), out, err
+
+    code, out, fake = drive(ledger=True, handed_back=True, fake=SetupFailsOnceRebased(drive.wt))
+
+    assert (code, out.splitlines()[-1], "detach-command.sh" in fake.names()) == (
+        1, "stopped at 3 worktree-setup.sh 12", False)
+
+
 LEASE = "--rebased-from=" + PRE
 
 
