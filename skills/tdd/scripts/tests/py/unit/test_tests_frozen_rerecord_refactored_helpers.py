@@ -169,12 +169,12 @@ def test_rerecord_refactored_skips_two_go_cases_whose_refactor_moved_the_checks_
     changed = SHORT_CHECKS.replace('if x != 1 {\n\t\tt.Fatal("b")', 'if x != 2 {\n\t\tt.Fatal("b")')
     extracted = SHORT_CALLERS + 'func checkShort(t *testing.T, x int) {\n%s}\n' % changed
     green = _refactored(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, SHORT_INLINE, extracted)
-    recorded = (tmp_path / PLAN_LEDGER).read_text()
+    recorded = _record_of(tmp_path).read_text()
 
-    _, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
 
-    assert (_skip_lines(err, "suite_test.go TestOne"), _skip_lines(err, "suite_test.go TestTwo"),
-            (tmp_path / PLAN_LEDGER).read_text() == recorded) == (1, 1, True), err
+    assert (code, _skip_lines(err, "suite_test.go TestOne"), _skip_lines(err, "suite_test.go TestTwo"),
+            _record_of(tmp_path).read_text() == recorded) == (1, 1, 1, True), err
 
 
 def test_rerecord_refactored_leaves_the_record_and_check_earlier_exits_1_for_a_go_case_whose_refactor_moved_checks_into_a_helper_after_it_and_dropped_one_2863(
