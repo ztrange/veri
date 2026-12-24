@@ -162,7 +162,7 @@ def _read_queue(failing_since, interval, deadline):
     try:
         solvable = solvable_issues()
     except QueueUnreadable as failure:
-        if failure.kind == "rate-limit":
+        if failure.kind == github.RATE_LIMIT:
             resume_at = _rate_limit_resume(interval, deadline)
             return (None if resume_at is None else []), resume_at, None
         if failing_since is None:

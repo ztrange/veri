@@ -46,7 +46,7 @@ def _read_after_rate_limit(read, path):
             return read(path)
         except github.NoAnswer as failure:
             detail = failure.detail or str(failure.answer)
-            if failure.kind != "rate-limit":
+            if failure.kind != github.RATE_LIMIT:
                 raise
             if waits >= github.refusal_retries():
                 raise RateLimitPersists(
@@ -145,7 +145,7 @@ def answered(what, read, *args, **kwargs):
                 time.sleep(int(tunables.get("VERI_DISPATCH_RETRY_SLEEP")))
                 continue
             unreadable = f"dispatch.sh: reading {what} failed: {detail}\n"
-            if github.refusal_kind(detail) == "rate-limit":
+            if github.refusal_kind(detail) == github.RATE_LIMIT:
                 limited[what] = limited.get(what, 0) + 1
                 if limited[what] > github.refusal_retries():
                     raise RateLimitPersists(unreadable) from failure

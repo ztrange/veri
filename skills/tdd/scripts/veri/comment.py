@@ -52,13 +52,13 @@ def post_and_record(comment, strip_url=False, target=None):
     top = github_queue.root()
     refusals = []
     if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:
-        if github_queue.blocked(top) or not ("rate-limit" in refusals or github_queue.down(top)):
+        if github_queue.blocked(top) or not (github.RATE_LIMIT in refusals or github_queue.down(top)):
             return 2
         return queue(top, target or issue, kind, body)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
     except github.NoAnswer as refused:
-        if top is None or not (refused.kind == "rate-limit" or github_queue.down(top)):
+        if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
         return queue(top, target or issue, kind, body)
     if strip_url:
