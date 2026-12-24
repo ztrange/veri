@@ -14,7 +14,7 @@ import tests_frozen_refactored as refactored
 import tunables
 from case_reader import cut_cases
 from entry import write
-from frozen_record import body_digest, body_line, body_record, helper_records, record_path
+from frozen_record import body_digest, body_line, body_record, record_path
 from ledger import KIND_RE, trailing_markers
 
 USAGE = ("usage: tests-frozen.sh record <record-file>|--step <step-text> [--red-case <red-test-id>] <test-file>... | "
@@ -88,82 +88,108 @@ def _moved_to(name, case, recorded):
     return path, body
 
 
-def rerecord_earlier(ledger, step):
-    if not is_diff_checked(step):
-        return 3
+def _enter_step_base(ledger, step):
+    """Enter the repository root; (ledger lines, the step's base revision), else None after saying why."""
     root = case_history.toplevel()
     if root is None:
         write(sys.stderr, "tests-frozen.sh: not inside a git repository\n%s" % USAGE)
-        return 2
+        return None
     try:
         with open(ledger, encoding="utf-8") as handle:
             lines = handle.read().splitlines()
     except OSError as error:
         write(sys.stderr, "tests-frozen.sh: %s\n%s" % (error, USAGE))
-        return 2
+        return None
     ledger = os.path.abspath(ledger)
     os.chdir(root)
     base = case_history.first_revision_with(step, ledger)
     if not base:
         write(sys.stderr, "tests-frozen.sh: no commit touches the ledger %s, so the step base is unknown" % ledger)
+        return None
+    return lines, base
+
+
+def _nth(text, case, k):
+    found = case_identity.bodies_of(text, case)
+    return found[k] if k < len(found) else None
+
+
+def _recorded_base(base, name, case, digest):
+    for rev in case_history.revisions(name, since=base):
+        if body_digest(case_history.cases_at(rev, name).get(case, "")) == digest:
+            return rev
+    return base
+
+
+def _moved_line(found, case):
+    text = case_history.text_at("HEAD", found[0], quiet=True)
+    line = body_line(found[0], case, found[1])
+    if case_identity.helpers_in(text, found[1]):
+        line += "\n" + frozen_record.helpers_line(found[0], case, case_identity.helper_digest(text, found[1]))
+    return line
+
+
+def _renamed_case(base, frozen, head_text, before):
+    name, old, digest = frozen
+    case = case_identity.renamed_to(name, old, digest, head_text, set())
+    if case is None:
+        old_text = case_history.text_at(_recorded_base(base, name, old, digest), name, quiet=True)
+        case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))
+    return case
+
+
+EarlierRun = collections.namedtuple("EarlierRun", "base after seen moved")
+
+
+def _earlier_line(run, record, frozen):
+    """`record`, or the lines that replace it now that HEAD holds the `frozen` (name, case, digest) otherwise."""
+    name, case, digest = frozen
+    if name not in run.after:
+        run.after[name] = case_history.cases_at("HEAD", name)
+    before = case_history.cases_at(_recorded_base(run.base, name, case, digest), name)
+    now = run.after[name].get(case)
+    head_text = case_history.text_at("HEAD", name, quiet=True)
+    if now is None:
+        case = _renamed_case(run.base, frozen, head_text, before)
+        now = run.after[name].get(case)
+        if now is None:
+            found = _moved_to(name, frozen[1], before.get(frozen[1], ""))
+            if found:
+                run.moved.append((frozen[1], found[0]))
+                return _moved_line(found, frozen[1])
+    k = run.seen[(name, case)] = run.seen.get((name, case), -1) + 1
+    before_now = before.get(case)
+    if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
+        now = _nth(head_text, case, k)
+        before_text = case_history.text_at(_recorded_base(run.base, name, case, digest), name, quiet=True)
+        before_now = _nth(before_text, case, k)
+    if now is None or now == before_now:
+        return record
+    body = "\n".join(case_identity.bodies_of(head_text, case))
+    if not case_identity.helpers_in(head_text, body):
+        return body_line(name, case, now)
+    return body_line(name, case, now) + "\n" + frozen_record.helpers_line(
+        name, case, case_identity.helper_digest(head_text, body))
+
+
+def rerecord_earlier(ledger, step):
+    if not is_diff_checked(step):
+        return 3
+    entered = _enter_step_base(ledger, step)
+    if entered is None:
         return 2
-    after = {}
-    seen = {}
-    moved = []
-
-    def nth(text, case, k):
-        found = case_identity.bodies_of(text, case)
-        return found[k] if k < len(found) else None
-
-    def recorded_base(name, case, digest):
-        revs = case_history.revisions(name, since=base)
-        for rev in revs:
-            if body_digest(case_history.cases_at(rev, name).get(case, "")) == digest:
-                return rev
-        return base
+    lines, base = entered
+    run = EarlierRun(base, {}, {}, [])
 
     def rewrite(_, record, name, case, digest):
-        if name not in after:
-            after[name] = case_history.cases_at("HEAD", name)
-        before = case_history.cases_at(recorded_base(name, case, digest), name)
-        now = after[name].get(case)
-        head_text = case_history.text_at("HEAD", name, quiet=True)
-        if now is None:
-            old = case
-            case = case_identity.renamed_to(name, old, digest, head_text, set())
-            if case is None:
-                old_text = case_history.text_at(recorded_base(name, old, digest), name, quiet=True)
-                case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))
-            now = after[name].get(case)
-            if now is None:
-                found = _moved_to(name, old, before.get(old, ""))
-                if found:
-                    moved.append((old, found[0]))
-                    moved_text = case_history.text_at("HEAD", found[0], quiet=True)
-                    line = body_line(found[0], old, found[1])
-                    if case_identity.helpers_in(moved_text, found[1]):
-                        line += "\n" + frozen_record.helpers_line(
-                            found[0], old, case_identity.helper_digest(moved_text, found[1]))
-                    return line
-        k = seen[(name, case)] = seen.get((name, case), -1) + 1
-        before_now = before.get(case)
-        if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
-            now = nth(head_text, case, k)
-            before_now = nth(case_history.text_at(recorded_base(name, case, digest), name, quiet=True), case, k)
-        if now is not None and now != before_now:
-            body = "\n".join(case_identity.bodies_of(head_text, case))
-            if not case_identity.helpers_in(head_text, body):
-                return body_line(name, case, now)
-            return body_line(name, case, now) + "\n" + frozen_record.helpers_line(
-                name, case, case_identity.helper_digest(head_text, body))
-        return record
+        return _earlier_line(run, record, (name, case, digest))
     try:
         if not rewrite_records(earlier_records(lines, step), rewrite):
             return 2
     except OSError as error:
         write(sys.stderr, "tests-frozen.sh: %s" % error)
         return 2
-    for case, at in moved:
+    for case, at in run.moved:
         event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
                       ["case=" + case, "file=" + at, "commit=" + case_history.commit_of("HEAD")])
     return 0
@@ -178,6 +204,27 @@ def rerecord_committed(step, root):
         os.chdir(here)
 
 
+def _head_and_fresh(name, records):
+    """The cases the step's commit left in `name`, and those among them that are new and no record names."""
+    at_head = case_history.cases_at("HEAD", name)
+    before = case_history.cases_at("HEAD~1", name) if case_history.has_rev("HEAD~1") else {}
+    if os.path.exists(name):
+        with open(name, encoding="utf-8", errors="replace") as handle:
+            tree = dict(cut_cases(handle.read()))
+        if tree != at_head:
+            at_head, before = tree, case_history.cases_at("HEAD", name)
+    recorded = {r[1] for r in map(body_record, records) if r and r[0] == name}
+    return at_head, [c for c in at_head if c not in recorded and c not in before]
+
+
+def _paired_case(case, digest, at_head, fresh):
+    """The new case that `case` became; None when several could be and none has its body."""
+    new = next((c for c in fresh if body_digest(at_head[c].replace(c, case)) == digest), None)
+    if new is None and len(fresh) > 1:
+        return None
+    return new or fresh[0]
+
+
 def _rerecord_committed(step):
     path = record_path(step)
     if not os.path.exists(path):
@@ -190,28 +237,20 @@ def _rerecord_committed(step):
         if parsed:
             name, case = parsed[0], parsed[1]
             if name not in held:
-                at_head = case_history.cases_at("HEAD", name)
-                before = case_history.cases_at("HEAD~1", name) if case_history.has_rev("HEAD~1") else {}
-                if os.path.exists(name):
-                    with open(name, encoding="utf-8", errors="replace") as handle:
-                        tree = dict(cut_cases(handle.read()))
-                    if tree != at_head:
-                        at_head, before = tree, case_history.cases_at("HEAD", name)
-                recorded = {r[1] for r in map(body_record, records) if r and r[0] == name}
-                held[name] = (at_head, [c for c in at_head if c not in recorded and c not in before])
+                held[name] = _head_and_fresh(name, records)
             at_head, fresh = held[name]
             if case not in at_head and fresh:
-                new = next((c for c in fresh if body_digest(at_head[c].replace(c, case)) == parsed[2]), None)
-                if new is None and len(fresh) > 1:
+                new = _paired_case(case, parsed[2], at_head, fresh)
+                if new is None:
                     write(sys.stderr, "tests-frozen.sh: %s: cannot pair %s with one of %d new cases"
                           % (path, case, len(fresh)))
                     return 2
-                new = new or fresh[0]
                 fresh.remove(new)
                 record = body_line(name, new, at_head[new])
                 changed = True
         out.append(record + "\n")
     return 0 if not changed or write_record(path, out) else 2
+
 
 def _snapshot(lines):
     """Each earlier record's path and text, to write back when a rewrite must not stand."""
@@ -240,10 +279,7 @@ def rerecord_refactored(ledger, green, check_earlier):
     if not any(passed.values()):
         return 3
 
-    recorded_helpers = {}
-    for _, __, records in earlier_records(lines, ""):
-        recorded_helpers.update(helper_records(records))
-
+    recorded_helpers = refactored.recorded_helpers(earlier_records(lines, ""))
     exempt = refactored.exempt_cases(lines)
     rerecorded = []
     shown = refactored.shown_cases([p for p in ("green", "refactor") if passed[p] and p != "skipped"])
@@ -265,13 +301,8 @@ def rerecord_refactored(ledger, green, check_earlier):
     return code
 
 
-def rerecord_approved(ledger, approval, cases):
-    """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
-    `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. Each re-recorded case
-    logs one `tests-frozen-rerecord-approved` event carrying the approval as given."""
-    lines = _ledger_lines_from_toplevel(ledger)
-    recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
-                for body in filter(None, map(body_record, records))}
+def _chosen_cases(recorded, cases):
+    """The (file, case) keys of `recorded` the selectors `cases` name; None after saying which name none or many."""
     # A selector is `<file>::<case>`, or a bare case name that must match exactly one recorded case.
     chosen, unknown, ambiguous = set(), [], []
     for selector in cases:
@@ -284,28 +315,42 @@ def rerecord_approved(ledger, approval, cases):
         chosen |= found
     if unknown:
         write(sys.stderr, "tests-frozen.sh: no earlier record holds %s" % ", ".join(unknown))
-        return 2
+        return None
     if ambiguous:
         write(sys.stderr, "tests-frozen.sh: ambiguous case name, name it <file>::<case>: %s" % "; ".join(ambiguous))
+        return None
+    return chosen
+
+
+def _approved_line(texts, seen, key):
+    name, case = key
+    k = seen[key] = seen.get(key, -1) + 1
+    twins = case_identity.bodies_of(texts[name], case)
+    head = twins[min(k, len(twins) - 1)]
+    return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
+        name, case, case_identity.helper_digest(texts[name], head))
+
+
+def rerecord_approved(ledger, approval, cases):
+    """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
+    `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. Each re-recorded case
+    logs one `tests-frozen-rerecord-approved` event carrying the approval as given."""
+    lines = _ledger_lines_from_toplevel(ledger)
+    recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
+                for body in filter(None, map(body_record, records))}
+    chosen = _chosen_cases(recorded, cases)
+    if chosen is None:
         return 2
     texts = {name: case_history.text_at("HEAD", name, quiet=True) for name, case in chosen}
-    heads = {(name, case): "\n".join(case_identity.bodies_of(texts[name], case))
-             for name, case in chosen}
+    heads = {(name, case): "\n".join(case_identity.bodies_of(texts[name], case)) for name, case in chosen}
     gone = ["%s (%s)" % (case, name) for name, case in sorted(heads) if not heads[(name, case)]]
     if gone:
         write(sys.stderr, "tests-frozen.sh: HEAD does not hold %s" % ", ".join(gone))
         return 2
-
     seen = {}
 
     def rewrite(_, record, name, case, __):
-        if (name, case) not in chosen:
-            return record
-        k = seen[(name, case)] = seen.get((name, case), -1) + 1
-        twins = case_identity.bodies_of(texts[name], case)
-        head = twins[min(k, len(twins) - 1)]
-        return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
-            name, case, case_identity.helper_digest(texts[name], head))
+        return _approved_line(texts, seen, (name, case)) if (name, case) in chosen else record
     snapshot = _snapshot(lines)
     if rewrite_records(earlier_records(lines, ""), rewrite):
         for name, case in sorted(heads):
@@ -318,10 +363,19 @@ def rerecord_approved(ledger, approval, cases):
     return 2
 
 
-def _helpers_at(rev, name, body):
-    """The helpers digest of `body` in `name` read at `rev`: the case's file and its Go siblings as `rev` holds them."""
-    helpers = case_identity.called_helpers(rev, name, body)
-    return body_digest("\n".join(sorted(case_identity.assertion_lines(helpers))))
+def _rebased_records(lines, pre):
+    """Every earlier record, once `pre` names a commit; None after saying why there is no answer."""
+    # An unknown rev reads as empty, so a helpers check against it would keep every record and exit 3 silently.
+    try:
+        case_history.commit_of(pre)
+    except OSError:
+        write(sys.stderr, "tests-frozen.sh: pre-rebase sha %s names no commit" % pre)
+        return None
+    try:
+        return list(earlier_records(lines, "", strict=True))
+    except OSError as error:
+        write(sys.stderr, "tests-frozen.sh: a record could not be read: %s" % error)
+        return None
 
 
 def rerecord_rebased(ledger, pre):
@@ -332,67 +386,15 @@ def rerecord_rebased(ledger, pre):
         return 3
     os.chdir(case_history.toplevel())
     upstream = "origin/" + case_history.default_branch()
-    # An unknown rev reads as empty, so a helpers check against it would keep every record and exit 3 silently.
-    try:
-        case_history.commit_of(pre)
-    except OSError:
-        write(sys.stderr, "tests-frozen.sh: pre-rebase sha %s names no commit" % pre)
+    earlier = _rebased_records(lines, pre)
+    if earlier is None:
         return 2
-    refused, missing, stale = [], [], False
-    try:
-        earlier = list(earlier_records(lines, "", strict=True))
-    except OSError as error:
-        write(sys.stderr, "tests-frozen.sh: a record could not be read: %s" % error)
+    run = refactored.rebased_run(pre, upstream, earlier)
+    if not rewrite_records(earlier, refactored.rebased_rewrite(run)):
         return 2
-
-    latest_owner = {}
-    for who, _, records in earlier:
-        for body in filter(None, map(body_record, records)):
-            latest_owner[(body[0], body[1])] = who
-
-    recorded_helpers = {}
-    for _, __, records in earlier:
-        recorded_helpers.update(helper_records(records))
-
-    def rewrite(owner, record, name, case, digest):
-        nonlocal stale
-        if latest_owner.get((name, case), owner) != owner:
-            return record
-        head = case_history.cases_at("HEAD", name).get(case)
-        if head is None and not case_history.cases_at(pre, name).get(case):
-            return None
-        if head is None:
-            paths = [path for who, path, _ in earlier if who == owner]
-            missing.append("tests-frozen.sh: record %s names case %s, which %s does not hold at HEAD"
-                           % (paths[0], case, name))
-            return record
-        if body_digest(head) == digest:
-            recorded = recorded_helpers.get((name, case))
-            if recorded is None:
-                return record
-            head_text = case_history.text_at("HEAD", name, quiet=True)
-            fresh = case_identity.helper_digest_beside(name, head_text, head)
-            # Helper drift is the default branch's only when the helpers (the case's file and, for Go, every sibling
-            # _test.go file) still matched the record at the pre-rebase sha and already read at origin as they do at
-            # HEAD: the branch's own commits changed none of them. An origin read that fails reads empty; the
-            # pre-rebase match keeps that from re-recording a helper the branch added.
-            if (recorded == fresh or _helpers_at(pre, name, head) != recorded
-                    or _helpers_at(upstream, name, head) != _helpers_at("HEAD", name, head)):
-                return record
-            stale = True
-            return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(
-                name, case, fresh)
-        if (body_digest(case_history.cases_at(pre, name).get(case, "")) != digest
-                or head != case_history.cases_at(upstream, name).get(case)):
-            refused.append("%s (%s)" % (case, owner))
-            return record
-        stale = True
-        return body_line(name, case, head)
-    if not rewrite_records(earlier, rewrite):
+    if run.missing:
+        write(sys.stderr, "\n".join(run.missing))
         return 2
-    if missing:
-        write(sys.stderr, "\n".join(missing))
-        return 2
-    for line in refused:
+    for line in run.refused:
         write(sys.stdout, line)
-    return 1 if refused else 0 if stale else 3
+    return 1 if run.refused else 0 if run.stale else 3

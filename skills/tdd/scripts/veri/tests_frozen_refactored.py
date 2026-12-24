@@ -1,4 +1,5 @@
-"""`rerecord-refactored`'s judgement of each frozen record; `tests_frozen_rerecord` reads and writes the records."""
+"""`rerecord-refactored`'s and `rerecord-rebased`'s judgement of each frozen record;
+`tests_frozen_rerecord` reads and writes the records."""
 import collections
 import itertools
 import os
@@ -13,7 +14,7 @@ import ledger
 import replaces_case
 from case_reader import old_cut_cases_all
 from entry import write
-from frozen_record import body_digest, body_line
+from frozen_record import body_digest, body_line, body_record, helper_records
 from ledger import ITEM_RE, carries_mark, trailing_markers
 
 
@@ -105,54 +106,63 @@ def _head_record(name, case, head):
 RefactoredRun = collections.namedtuple("RefactoredRun", "lines green issue exempt recorded_helpers rerecorded kept")
 
 
+def _skip(name, case, record, reason):
+    write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
+    return record
+
+
+def _nth(rev, name, case, k):
+    found = case_identity.bodies_of(case_history.text_at(rev, name, quiet=True), case)
+    return found[k] if k < len(found) else None
+
+
+def _shown_record(run, record, ident, bodies):
+    """The record of a case its verifiers were shown changed, else None."""
+    name, at, case, k = ident
+    digest, head = bodies
+    green, kept = run.green, run.kept
+    if kept is None or head is None or digest == body_digest(head) or (
+            (name, case, body_digest(head)) not in kept[0]
+            and (name, case, body_digest(head + "\n")) not in kept[0]):
+        return None
+    frozen = _nth(green + "^", name, case, k)
+    if frozen is None or body_digest(frozen) != digest:
+        return None
+    if _asserted(green, name, frozen) - _asserted("HEAD", at, head):
+        return _skip(name, case, record, "an assertion changed")
+    kept[1].append((case, name))
+    return _head_record(name, case, head)
+
+
+def _head_place(name, case, digest, k):
+    """(file, body) of the case's `k`th twin at HEAD, followed to the file it moved to."""
+    head = _nth("HEAD", name, case, k)
+    if head is not None:
+        return name, head
+    at = os.path.normpath(case_identity.moved_path(name, case, [digest]))
+    return at, _nth("HEAD", at, case, k)
+
+
 def refactored_rewrite(run):
     lines, green, issue, exempt, recorded_helpers, rerecorded, kept = run
-
-    def skip(name, case, record, reason):
-        write(sys.stderr, "skipped: %s %s (%s)" % (name, case, reason))
-        return record
-
     seen = {}
     repaired = _is_suite_repair_green(lines, green, issue)
-
-    def nth(rev, name, case, k):
-        found = case_identity.bodies_of(case_history.text_at(rev, name, quiet=True), case)
-        return found[k] if k < len(found) else None
-
-    def rewrite_shown(record, ident, bodies, k):
-        name, at, case = ident
-        digest, head = bodies
-        if kept is None or repaired or head is None or digest == body_digest(head) or (
-                (name, case, body_digest(head)) not in kept[0]
-                and (name, case, body_digest(head + "\n")) not in kept[0]):
-            return None
-        frozen = nth(green + "^", name, case, k)
-        if frozen is None or body_digest(frozen) != digest:
-            return None
-        if _asserted(green, name, frozen) - _asserted("HEAD", at, head):
-            return skip(name, case, record, "an assertion changed")
-        kept[1].append((case, name))
-        return _head_record(name, case, head)
 
     def rewrite(_, record, name, case, digest):
         if (name, case) in exempt:
             return record
         k = seen[(name, case)] = seen.get((name, case), -1) + 1
-        verified = nth(green, name, case, k)
-        head = nth("HEAD", name, case, k)
-        at = name
-        if head is None:
-            at = os.path.normpath(case_identity.moved_path(name, case, [digest]))
-            head = nth("HEAD", at, case, k)
-        before = nth(green + "^", name, case, k) if repaired else None
-        shown = rewrite_shown(record, (name, at, case), (digest, head), k)
+        verified = _nth(green, name, case, k)
+        at, head = _head_place(name, case, digest, k)
+        before = _nth(green + "^", name, case, k) if repaired else None
+        shown = None if repaired else _shown_record(run, record, (name, at, case, k), (digest, head))
         if shown is not None:
             return shown
         if kept is not None and not kept[2]:
             return record
         reason = _refactor_skip_reason(green, (name, at, case), (digest, verified, head, before), recorded_helpers)
         if reason:
-            return skip(name, case, record, reason)
+            return _skip(name, case, record, reason)
         if repaired and digest != body_digest(head):
             rerecorded.append((case, at))
         return _head_record(at, case, head)
@@ -187,3 +197,71 @@ def log_rerecords(green, rerecorded, kept_cases):
     for case, at in kept_cases:
         event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
                       ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
+
+
+def recorded_helpers(earlier):
+    recorded = {}
+    for _, __, records in earlier:
+        recorded.update(helper_records(records))
+    return recorded
+
+
+def _helpers_at(rev, name, body):
+    """The helpers digest of `body` in `name` read at `rev`: the case's file and its Go siblings as `rev` holds them."""
+    helpers = case_identity.called_helpers(rev, name, body)
+    return body_digest("\n".join(sorted(case_identity.assertion_lines(helpers))))
+
+
+RebasedRun = collections.namedtuple("RebasedRun", "pre upstream earlier owners helpers refused missing stale")
+
+
+def _rebased_helpers_line(run, record, key, head):
+    name, case = key
+    recorded = run.helpers.get(key)
+    if recorded is None:
+        return record
+    head_text = case_history.text_at("HEAD", name, quiet=True)
+    fresh = case_identity.helper_digest_beside(name, head_text, head)
+    # Helper drift is the default branch's only when the helpers (the case's file and, for Go, every sibling
+    # _test.go file) still matched the record at the pre-rebase sha and already read at origin as they do at
+    # HEAD: the branch's own commits changed none of them. An origin read that fails reads empty; the
+    # pre-rebase match keeps that from re-recording a helper the branch added.
+    if (recorded == fresh or _helpers_at(run.pre, name, head) != recorded
+            or _helpers_at(run.upstream, name, head) != _helpers_at("HEAD", name, head)):
+        return record
+    run.stale.append(key)
+    return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(name, case, fresh)
+
+
+def _rebased_line(run, owner, record, frozen):
+    name, case, digest = frozen
+    if run.owners.get((name, case), owner) != owner:
+        return record
+    head = case_history.cases_at("HEAD", name).get(case)
+    if head is None and not case_history.cases_at(run.pre, name).get(case):
+        return None
+    if head is None:
+        paths = [path for who, path, _ in run.earlier if who == owner]
+        run.missing.append("tests-frozen.sh: record %s names case %s, which %s does not hold at HEAD"
+                           % (paths[0], case, name))
+        return record
+    if body_digest(head) == digest:
+        return _rebased_helpers_line(run, record, (name, case), head)
+    if (body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
+            or head != case_history.cases_at(run.upstream, name).get(case)):
+        run.refused.append("%s (%s)" % (case, owner))
+        return record
+    run.stale.append((name, case))
+    return body_line(name, case, head)
+
+
+def rebased_run(pre, upstream, earlier):
+    owners = {(body[0], body[1]): who
+              for who, _, records in earlier for body in filter(None, map(body_record, records))}
+    return RebasedRun(pre, upstream, earlier, owners, recorded_helpers(earlier), [], [], [])
+
+
+def rebased_rewrite(run):
+    def rewrite(owner, record, name, case, digest):
+        return _rebased_line(run, owner, record, (name, case, digest))
+    return rewrite
