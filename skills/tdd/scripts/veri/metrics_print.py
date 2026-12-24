@@ -134,22 +134,9 @@ def tier_section(heading, key_column, tier_runs):
     for tier, runs in tier_runs.items():
         row([tier] + runs + [""] * (width - len(runs)))
 
-def print_outcome(f):
-    """The sentences that open the report: wall time, steps done, the outcome, the lane, flakes."""
+def print_outcome_sentence(f):
+    """The Outcome sentence: how the run ended."""
     ending = f.ending
-    print("### 📊 Metrics — issue %s" % f.issue)
-    print()
-    print("Wall time for the issue: %s s, from the last `resume`, or the first event of the log when "
-          "there is none, to the mark that ended the run."
-          % known(f.issue_wall))
-    if f.asleep is not None:
-        print("Seconds the machine was not running inside that span: %s s, excluded from it."
-              % f.asleep)
-    if not f.clocked:
-        print("Every figure in this report is wall-clock: the log carries no awake-clock reading, "
-              "so time the machine spent asleep is counted in them.")
-    print("Steps done: %s of %s planned."
-          % (known(f.steps_done), known(f.planned)))
     said = outcome(f)
     if said == "running":
         print("Outcome: none yet — the run is still going.")
@@ -168,6 +155,23 @@ def print_outcome(f):
     else:
         print("Outcome: the run bailed — %s, a %s failure."
               % (ending.get("cause") or UNKNOWN, ending.get("classification") or UNKNOWN))
+
+def print_outcome(f):
+    """The sentences that open the report: wall time, steps done, the outcome, the lane, flakes."""
+    print("### 📊 Metrics — issue %s" % f.issue)
+    print()
+    print("Wall time for the issue: %s s, from the last `resume`, or the first event of the log when "
+          "there is none, to the mark that ended the run."
+          % known(f.issue_wall))
+    if f.asleep is not None:
+        print("Seconds the machine was not running inside that span: %s s, excluded from it."
+              % f.asleep)
+    if not f.clocked:
+        print("Every figure in this report is wall-clock: the log carries no awake-clock reading, "
+              "so time the machine spent asleep is counted in them.")
+    print("Steps done: %s of %s planned."
+          % (known(f.steps_done), known(f.planned)))
+    print_outcome_sentence(f)
     print("Lane: %s" % f.lane)
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
