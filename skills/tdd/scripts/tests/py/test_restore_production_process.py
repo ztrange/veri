@@ -449,3 +449,39 @@ def test_issue_6179_restore_production_hands_a_recreated_deleted_or_renamed_away
     assert code == 0, err
     assert [handed.get(os.path.realpath(repo / name)) for name in ("app.py", "src/lib.py")] == [
         (1000, 1000, "VALUE = 1\n"), (1000, 1000, "LIMIT = 1\n")]
+
+
+@pytest.mark.process("restore_production run in-process against a real git repository in tmp_path")
+def test_issue_6179_restore_production_hands_over_every_reverted_file_when_a_file_became_a_directory(
+        tmp_path, monkeypatch, run_cli):
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / "src").mkdir()
+    git(repo, "init", "-q")
+    (repo / "app.py").write_text("VALUE = 1\n")
+    (repo / "src" / "lib.py").write_text("LIMIT = 1\n")
+    (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    (repo / "app.py").unlink()
+    (repo / "app.py").mkdir()
+    (repo / "app.py" / "inner.py").write_text("INNER = 1\n")
+    git(repo, "add", "-A")
+    (repo / "src" / "lib.py").write_text("LIMIT = 2\n")
+    handed = {}
+
+    def record_owner(path, uid, gid, **kwargs):
+        os.stat(path, **kwargs)
+        if os.path.isfile(path):
+            with open(path) as owned:
+                handed[os.path.realpath(path)] = (uid, gid, owned.read())
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+
+    code, _, err = run_cli(importlib.import_module("veri.restore_production"), ["tests/test_app.py"],
+                           env={"CLAUDE_CODE_REMOTE": "true"}, cwd=repo)
+
+    assert code == 0, err
+    assert [handed.get(os.path.realpath(repo / name)) for name in ("app.py", "src/lib.py")] == [
+        (1000, 1000, "VALUE = 1\n"), (1000, 1000, "LIMIT = 1\n")]
