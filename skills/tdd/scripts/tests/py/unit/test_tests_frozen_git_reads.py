@@ -95,3 +95,29 @@ def test_rerecord_refactored_given_a_green_sha_naming_no_commit_skips_the_case_a
     reason = "body digest matches neither green nor HEAD"
     assert (code, skipped, record.read_bytes()) == (
         0, ["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], recorded), err
+
+
+def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_second_time_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / CASE_FILE).write_text(BODY)
+    (tmp_path / HELPER_FILE).write_text(DROPPED)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
+    commits = {GREEN: {CASE_FILE: BODY, HELPER_FILE: HELPER}, HEAD: {CASE_FILE: BODY, HELPER_FILE: DROPPED}}
+    fake_processes.answers({"git": _git(tmp_path, commits)})
+
+    def skipped():
+        err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"}, cwd=tmp_path)[2]
+        return [line for line in err.splitlines() if line.startswith("skipped: ")]
+
+    first = skipped()
+    commits[GREEN][HELPER_FILE] = DROPPED
+    second = skipped()
+
+    reason = "assertion lines of case plus helpers differ from green's"
+    assert (first, second) == (["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], [])
