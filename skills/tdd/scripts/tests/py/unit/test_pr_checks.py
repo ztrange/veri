@@ -530,3 +530,14 @@ def test_6105_a_redundant_finding_whose_case_overlaps_one_already_named_is_left_
     assert code == 1, out + err
     assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
                                     "tests/test_a.py::%s | tests/test_a.py::test_one" % first)
+
+
+def test_6126_a_branch_checks_line_that_cannot_be_read_stops_it_with_exit_2_at_branch_checks_starting_no_command(
+        checks):
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (2, "")})
+
+    assert code == 2, out + err
+    assert out.splitlines()[-1].startswith("stopped at branch-checks ")
+    assert out.splitlines()[-1].endswith(" exit 2")
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)] == ["lint"]
+    assert fake.names()[-1] == "detect-test-command.sh"
