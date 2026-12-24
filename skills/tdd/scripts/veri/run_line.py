@@ -27,7 +27,7 @@ Interface:
                           elsewhere the repo's `veri: one test file:` command run once per path through `sh -c`, `"$1"`
                           being that path, or, when the repo declares none, its fast command once for both, so a
                           leaf never times a broader tier; only a repo declaring neither gets its all-tier command.
-                          In the per-path run, a failing path whose output holds the line `no runner owns <path>`
+                          In the per-path run, a path exiting 2 whose output holds the line `no runner owns <path>`
                           does not decide the exit code and is named as skipped on the last line.
                           A declared quiet command (quiet_prefix) replaces the changed one, run once over every path.
                           With <branch_base> (a hex commit name), the `veri: one test file:`, `veri: fast tests:`,
@@ -118,7 +118,7 @@ def run_lines(root=".", branch_base=""):
     else:
         command = os.fsdecode(one)
         loop = ('for f; do set -- "$f"; o=$(exec 2>&1; %s); r=$?; printf "%%s\\n" "$o"; '
-                '[ $r = 0 ] || if printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; '
+                '[ $r = 0 ] || if [ $r = 2 ] && printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; '
                 'then skipped="$skipped $f"; else s=$r; fi; '
                 'done; [ -z "$skipped" ] || echo "skipped, no runner owns:$skipped"; exit ${s:-0}') % command
         changed = os.fsencode("sh -c %s sh %s" % (shlex.quote(loop), THOSE_PATHS))
