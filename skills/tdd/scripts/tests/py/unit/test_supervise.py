@@ -2,6 +2,7 @@
 import importlib
 import os
 import pathlib
+import signal
 import subprocess
 
 import pytest
@@ -397,6 +398,40 @@ def test_a_lock_wait_marker_rewritten_after_the_read_is_judged_by_the_pid_that_w
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     assert marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, "4343\nMon Nov 16 10:00:00 2026\n",
                           started="Mon Nov 16 10:00:00 2026", rewrite=True) == (0, "supervise[develop-red]: success")
+
+
+def test_a_developer_leaf_killed_at_the_hard_timeout_is_retried_under_the_original_limit_in_clock_and_environment_6244(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
+              VERI_STUCK_RETRIES="1")
+    clock, limits, lived = {"t": 1000}, [], []
+
+    def launch(line, env=None, **_):
+        limits.append((env["VERI_TIMEOUT"], clock["t"]))
+        return process_fakes.HANGS
+
+    def killpg(_pid, sig):
+        if sig == signal.SIGTERM:
+            lived.append(clock["t"] - limits[-1][1])
+
+    def pause(_poll):
+        clock["t"] += 30
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(os, "killpg", killpg)
+
+    code, _, _ = run_cli(supervise, ["develop-red", "true"], cwd=tmp_path)
+
+    assert (code, [limit for limit, _ in limits], lived) == (2, ["600", "600"], [600, 600])
 
 
 def tool_use(call_id, command, name="Bash"):
