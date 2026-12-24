@@ -1283,3 +1283,32 @@ def test_rerecord_refactored_skips_a_jest_case_whose_refactor_moved_its_expect_l
     _, err, checked = _ts_rerecorded(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, inline, extracted)
 
     assert (_skip_lines(err, TS_SUITE + " x"), checked[0]) == (1, 1)
+
+
+CHECK_ONE = "def check_one(x):\n    assert x == 1\n\n\n"
+ONE_ASSERTING = "def test_one():\n    x = 1\n    assert x == 1\n"
+ONE_BARE = "def test_one():\n    x = 1\n"
+ONE_CALLING = "def test_one():\n    x = 1\n    check_one(x)\n"
+
+
+@pytest.mark.parametrize("recorded, refactored", [
+    pytest.param(ONE_ASSERTING, ONE_BARE, id="dropped"),
+    pytest.param(ONE_ASSERTING, CHECK_ONE.replace("== 1", ">= 1") + ONE_CALLING, id="changed_into_the_called_helper"),
+    pytest.param(ONE_ASSERTING, CHECK_ONE + ONE_BARE, id="moved_into_an_uncalled_helper"),
+    pytest.param(CHECK_ONE + ONE_CALLING + "    assert x == 1\n", CHECK_ONE + ONE_CALLING,
+                 id="dropped_beside_an_identical_assertion_in_an_already_called_helper"),
+])
+def test_rerecord_refactored_skips_a_shown_case_whose_refactor_lost_an_assertion_it_held_6181(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, recorded, refactored):
+    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
+    green = _refactored(tmp_path, run_cli, tests_frozen, repo, ROOT_SUITE, recorded, refactored)
+    shown = case_identity.bodies_of(refactored, "test_one")[0]
+    (tmp_path / ".tdd/verify-refactor-frozen-shown").write_text(
+        "%s\ttest_one\t%s\n" % (ROOT_SUITE, case_identity.body_digest(shown)))
+    record = _record_of(tmp_path)
+    before = record.read_bytes()
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
+
+    skipped = "skipped: %s test_one (an assertion changed)" % ROOT_SUITE
+    assert (code, err.splitlines().count(skipped), record.read_bytes() == before) == (1, 1, True), err
