@@ -25,7 +25,9 @@ single line `none` when no suite is red there. It then asks `$S/suite-red-resume
 exit 1 refuses as it always has, and exit 0 — every branch-red suite is green on the
 default branch, whatever the previous bail's cause — saves the branch-red list to `.tdd/resume-suite-red` and goes on. The **resume check** then finds an existing
 `.tdd/issue-<n>.md`. When it does, the run is a **resume**: it skips PLAN.md step 2, since the plan is already written,
-posts the `### ▶️ Resuming` comment naming the next unchecked step by running `$S/comment.sh <n> resuming` (sub-step 4),
+posts the `### ▶️ Resuming` comment by running `$S/comment.sh <n> resuming` only when preflight's reset discarded uncommitted
+work, naming the next unchecked step and the discarded paths (sub-step 4; a resume whose `$stray` is empty posts no comment
+and only marks the `resume` event),
 and, once the sub-steps below have run, goes on to the cycle loop, re-planning only as sub-step 1 allows. Before its
 first leaf it runs `$S/park-decision.sh <n>`: on exit 0 apply the owner's answers it prints, a decision that changes
 the plan as a `plan: rewrite #<n>` commit; on exit 3 go on; exit 2 is a preflight-class stop. Then:
@@ -36,9 +38,11 @@ verify-plan: take **STEP**, `<pr-url>` and the verdict from its last lines `step
 the sub-step its `stopped at` line names. It asks sub-step 2's pending refactor before sub-step 1's record: only when
 `next-pending-refactor.sh` exits 3 does it make that record, committed alone as
 `chore: record the steps the ledger grew before its record (#<n>)`; a pending refactor stops it at 2 with no record
-made, so no commit lands between that step's green commit and its refactor. A stop at 4 after its
-`comment.sh <n> resuming` line exited 0 has already marked the resume and posted the Resuming comment: do not repeat
-them. When preflight carried a rebase conflict (`pre_rebase_sha=` in `.tdd/issue-<n>-preflight`), it first settles it,
+made, so no commit lands between that step's green commit and its refactor. It posts the `### ▶️ Resuming` comment only
+when preflight's reset discarded uncommitted work, naming the next unchecked step and the discarded paths; on a resume
+whose `$stray` is empty it posts no comment and only marks the `resume` event. A stop at 4 after its `event.sh resume`
+line exited 0 has already marked the resume, and one after its `comment.sh <n> resuming` line exited 0 has also posted
+the Resuming comment: do not repeat what is done. When preflight carried a rebase conflict (`pre_rebase_sha=` in `.tdd/issue-<n>-preflight`), it first settles it,
 before reading any sub-step: a `develop-rebase` leaf, then `rebase-onto-default.sh --resolved <onto>` and a blind
 `verify-rebase`, a REJECT relaunched as `revise-rebase` while `REVISE_BUDGET` lasts; a PASS publishes the rebased tip
 and marks `resume-rebase`. Any other end resets to `<pre-rebase-sha>` and runs `$S/bail.sh <n> rebase-unresolved
@@ -127,9 +131,11 @@ the run has bailed, so end it.
    Every other insertion during the resume omits --planned and stays `⟦added⟧`. A conductor never sets or raises
    `REVISE_BUDGET`, `VERI_REFACTOR_BUDGET`, `VERI_STUCK_RETRIES` or `VERI_NO_VERDICT_RETRIES`
    mid-run, in its environment or in a scratch helper, and a budget it cannot fit inside is a bail.
-4. Post a `### ▶️ Resuming` comment by running `$S/comment.sh <n> resuming --note-file <path>`, naming that step and, when `$stray` is non-empty, the
-   paths it lists, said as what they are: the stray work sub-step 2's reset discarded, seen
-   by no verifier and now gone. Mark the pick-up in the log —
+4. Only when `$stray` is non-empty — preflight's reset discarded uncommitted work — post a `### ▶️ Resuming` comment by
+   running `$S/comment.sh <n> resuming --note-file <path>`, naming the next unchecked step and the
+   paths `$stray` lists, said as what they are: the stray work sub-step 2's reset discarded, seen
+   by no verifier and now gone. A resume whose `$stray` is empty posts no comment and only marks the `resume` event.
+   Either way, mark the pick-up in the log —
    `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$(cat .tdd/issue-<n>.md | $S/ledger-steps.sh current-or-last-done)" $S/event.sh resume` — then, when
    `.tdd/resume-suite-red` exists, run `$S/suite-red-resume.sh insert .tdd/issue-<n>.md .tdd/resume-suite-red`, commit the
    ledger with `.tdd/issue-<n>-added.md`, and hand the inserted `⟦suite-repair⟧` step to the cycle loop first. When `insert` exits 1 — the insertion was declined — bail with cause `suite-red`, naming the branch-red suites; when it exits 2 — no answer, or a reorder of pending `⟦skill-edit⟧` steps that a non-skill-edit step separates — bail with cause `no-verdict`, carrying that stderr line, and insert no step. `insert` inserts no step when the union of the units of the consecutive pending `⟦skill-edit⟧` steps from the first unchecked step explains the whole red; the first such `⟦skill-edit⟧` step is then handed to the cycle loop first, and a red those units do not jointly explain still gets the `⟦suite-repair⟧` step;
