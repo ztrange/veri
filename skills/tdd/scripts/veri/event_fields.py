@@ -6,6 +6,7 @@ import tunables
 
 STOPPED = (b"candidates-done", b"budget-spent", b"nothing-structural")
 REASONS = b", ".join(STOPPED)
+LAUNCH_ENDINGS = ("done", "bail", "stop", "preflight-refused")
 
 
 def structural_pass_refusal(args):
@@ -100,7 +101,9 @@ def done_fields(path, ts, awake):
             launches.append([])
         launches[-1].append(mark)
     launches[-1].append(ending)
-    walls, spans = zip(*(launch_times(launch[0], launch[-1], clocked) for launch in launches), strict=True)
+    closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS), launch[-1]) for launch in launches)
+    walls, spans = zip(*(launch_times(launch[0], closing, clocked)
+                         for launch, closing in zip(launches, closings, strict=True)), strict=True)
     wall = None if None in walls else sum(walls)
     span = None if None in spans else sum(spans)
     fields = []
