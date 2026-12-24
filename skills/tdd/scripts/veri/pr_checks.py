@@ -21,6 +21,7 @@ LINT = "lint"
 SEPARATOR = " | "
 LEDGER = run_dir.ledger("", "%s")
 DETACH = fused.script("detach-command.sh")
+DETECT = fused.script("detect-test-command.sh")
 
 # The $S/ scripts this call makes, in the order each is first made (git aside; stop-requested.sh only when the lint
 # recorded no exit code); unit/test_pr_checks.py fails when one is a script DRAFT-PR.md's sub-step 1 does not name.
@@ -156,7 +157,7 @@ def started_lint(branch):
     if resumed is not None:
         return resumed[1][LINT]
     write_lint_section(branch, "")
-    found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", LINT, cwd=branch.wt)
+    found, command, _ = fused.call(DETECT, "--tier", LINT, cwd=branch.wt)
     command = command.strip()
     if found == 3:
         return None
@@ -185,8 +186,7 @@ def unrecorded(branch, command, bound):
 
 def branch_checks(branch):
     """The repo's declared branch-checks command, asked for; one that cannot be read stops it with exit 2."""
-    answered("branch-checks", fused.script("detect-test-command.sh"), "--tier", "branch checks", ok=(0, 3),
-             cwd=branch.wt)
+    answered("branch-checks", DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt)
 
 
 def found(wt, where, out, *args):
