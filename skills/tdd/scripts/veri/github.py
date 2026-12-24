@@ -419,12 +419,16 @@ def gh_comment_edit(comment_id, body):
     _quiet_write("-X", "PATCH", "%s/comments/%s" % (_ISSUES, comment_id), "-f", "body=%s" % body)
 
 
+def _stdout_or_no_answer(run):
+    if run.returncode != 0:
+        raise NoAnswer("", run.stderr)
+    return run.stdout
+
+
 class GraphQLAdapter:
     def _run(self, *args):
         run = _retry_refused(lambda: run_gh(*args, stderr=subprocess.PIPE), "stderr")
-        if run.returncode != 0:
-            raise NoAnswer("", run.stderr)
-        return run.stdout
+        return _stdout_or_no_answer(run)
 
     def list(self, *args):
         return self._run(*args)
@@ -480,9 +484,7 @@ class RestAdapter:
         run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url",
                      stderr=subprocess.PIPE)
         sys.stderr.write(run.stderr)
-        if run.returncode != 0:
-            raise NoAnswer("", run.stderr)
-        return run.stdout
+        return _stdout_or_no_answer(run)
 
     def issue_create(self, title, body, *labels):
         run = run_gh("api", _ISSUES, "-f", "title=%s" % title,
