@@ -913,8 +913,7 @@ def test_main_after_the_resume_discard_keeps_exactly_one_tick_of_two_working_tic
     subprocess.run([discard], cwd=clone, check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    lines = ledger.read_text().splitlines()
-    assert (len(lines), lines.count("- [x] twin step"), lines.count("- [ ] twin step"), "- [ ] other step" in lines) == (3, 1, 1, True)
+    assert ledger.read_text().splitlines() == ["- [x] twin step", "- [ ] other step", "- [ ] twin step"]
 
 
 @pytest.mark.process("git: a real resumed worktree whose resume discard fails to re-apply appends A, then re-applies appends B, then whose rebase-onto-default.sh fails to re-apply B, run through the discard as SKILL.md writes it")
