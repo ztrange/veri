@@ -347,25 +347,31 @@ def print_gradings(f):
               % (gradings["count"], gradings["PASS"], gradings["REJECT"], gradings[DOLLARS],
                  ", ".join(sorted(gradings["efforts"])) or UNKNOWN))
 
-def layout(f):
-    """Print the report for a `Fold`; reads nothing else."""
-    print_outcome(f)
-    print_conductor(f)
-    print_run_notes(f)
-    print_phase_tables(f)
+def print_comparability(_f):
+    """The sentence on which figures compare across runs."""
     print()
     print("The figure comparable across runs is turns, the same measurement on any model; dollars "
           "are not comparable, the same measurement only at the same VERI_MODEL, "
           "VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.")
-    print_refactor_tables(f)
+
+def print_test_seconds(f):
+    """The test-command seconds, by tier."""
     tier_section("#### Test-command seconds, by tier", "tier", f.tier_runs)
-    print_stages(f)
+
+def print_total(f):
+    """The run's total row, and what it does not count."""
     section(Section("#### Total", "run", COST_COLUMNS, {"total": f.total}, estimate=f.conductor_estimated))
     print()
     print("Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.")
-    print_green_rejects(f)
-    print_launch_costs(f)
-    print_gradings(f)
+
+REPORT_PARTS = (print_outcome, print_conductor, print_run_notes, print_phase_tables, print_comparability,
+                print_refactor_tables, print_test_seconds, print_stages, print_total,
+                print_green_rejects, print_launch_costs, print_gradings)
+
+def layout(f):
+    """Print the report for a `Fold`; reads nothing else."""
+    for print_part in REPORT_PARTS:
+        print_part(f)
 
 def outcome(f):
     """How the run ended, in the word the report's Outcome sentence says it: running, usage-limit, killed, unknown,
