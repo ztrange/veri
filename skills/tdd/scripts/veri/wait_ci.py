@@ -8,6 +8,7 @@ import sys
 import time
 from dataclasses import dataclass, replace
 
+import ci_checks
 import ci_flake
 import ci_marks
 import ci_wait_bound
@@ -199,7 +200,7 @@ def attempt_read(read, what, unanswered):
 
 def read_observation(repo, pr, want, on_limit):
     """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
-    found = attempt_read(lambda: pr_head(repo, pr, lambda err, is_draft: on_limit(err, want, is_draft)),
+    found = attempt_read(lambda: ci_checks.pr_head(repo, pr, lambda err, is_draft: on_limit(err, want, is_draft)),
                          want or pr, (None, "", False))
     if isinstance(found, int):
         return found
@@ -207,7 +208,8 @@ def read_observation(repo, pr, want, on_limit):
     checks, cancelled = (None, "", False), []
     if head:
         checks = attempt_read(
-            lambda: sha_state(repo, head, lambda err: on_limit(err, want or head, draft), cancelled), head, checks)
+            lambda: ci_checks.sha_state(repo, head, lambda err: on_limit(err, want or head, draft), cancelled),
+            head, checks)
         if isinstance(checks, int):
             return checks
     state, failed, queued = checks
