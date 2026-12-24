@@ -286,18 +286,7 @@ def insert_checked(request, options, lines):
     return 0
 
 
-def add(request, *args, **kwargs):
-    """`add(request, options=Options())`, or the separate parameters of `add_separately` when `request` is a path."""
-    call = add_request if isinstance(request, Request) else add_separately
-    return call(request, *args, **kwargs)
-
-
-def add_separately(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True):
-    request = Request(path, where, anchor, tuple(texts))
-    return add_request(request, Options(criterion, planned, regrade, commit))
-
-
-def add_request(request, options=Options()):
+def add(request, options=Options()):
     """Insert each of `request.texts` as a ledger step `request.where` ("after", "before" or "instead-of") the one
     step of the ledger at `request.path` whose line holds `request.anchor`: what `add-ledger-step.sh` does once its
     arguments are parsed.
