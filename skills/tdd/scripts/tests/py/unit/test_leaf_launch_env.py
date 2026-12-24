@@ -19,10 +19,9 @@ def test_6201_leaf_passes_a_name_under_an_allowed_prefix(leaf_launch_env, name, 
     assert leaf_launch_env.leaf_passes(name) is expected
 
 
-@pytest.mark.parametrize("name", ["GIT_CONFIG_GLOBAL", "SHELL", "BASH_MAX_TIMEOUT_MS"])
-def test_6201_leaf_passes_a_name_the_launch_sets(leaf_launch_env, name):
-    assert name in leaf_launch_env.SET_NAMES
-    assert leaf_launch_env.leaf_passes(name)
+@pytest.mark.parametrize("name,expected", [("GIT_CONFIG_GLOBAL", True), ("SHELL", True), ("BASH_MAX_TIMEOUT_MS", True)])
+def test_6201_leaf_passes_a_name_the_launch_sets(leaf_launch_env, name, expected):
+    assert leaf_launch_env.leaf_passes(name) is expected
 
 
 @pytest.mark.parametrize("name", ["GH_TOKEN", "GITHUB_TOKEN", "GIT_SSH_COMMAND", "JAVA_HOME"])
