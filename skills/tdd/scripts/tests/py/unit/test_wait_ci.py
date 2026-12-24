@@ -154,7 +154,10 @@ def test_main_folds_one_poll_of_completed_runs_to_green_red_or_headless(monkeypa
     for n, (pull, conclusions, states, _) in enumerate(cases):
         (tmp_path / str(n) / ".tdd").mkdir(parents=True)
         monkeypatch.chdir(tmp_path / str(n))
-        observed.append(one_poll(fake_processes, capsys, wait_ci, pull, conclusions, states))
+        recorded = []
+        code, out, err, _ = one_poll(lambda answer: recorded.append(fake_processes(answer)) or recorded[-1],  # noqa: B023
+                                     capsys, wait_ci, pull, conclusions, states)
+        observed.append((code, out, err, *recorded))
 
     assert observed == [expected for *_, expected in cases]
 
