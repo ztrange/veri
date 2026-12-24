@@ -3078,12 +3078,32 @@ def test_main_reads_an_empty_ci_retry_backoff_and_an_empty_no_run_wait_as_their_
         tmp_path, wait_ci, fake_processes, run_cli):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    fake_processes(lambda line, **_: (0, "", ""))
+    bodies = sha_bodies([[]], [], "pending")
+    bodies[PULL] = json.dumps(dict(json.loads(OPEN_PULL), mergeable=True))
+    clock, later, slept, unread, readied = {"now": 0}, [599, 600, 601], [], [UNREACHABLE, UNREACHABLE], []
 
-    code, _, err = run_cli(wait_ci, [PR, "60", "60", FULL_SHA],
-                           env={"VERI_POLL": "0", "VERI_CI_RETRY_BACKOFF": "", "VERI_CI_NO_RUN_WAIT": ""}, cwd=work)
+    def answer(line, **kwargs):
+        if line == "date +%s":
+            return 0, f"{clock['now']}\n", ""
+        if line.startswith("sleep "):
+            slept.append(line.removeprefix("sleep "))
+            if slept[-1] not in ("5", "10"):
+                clock["now"] = later.pop(0)
+            return 0, "", ""
+        if line == "gh api repos/{owner}/{repo}/pulls/1 -q .node_id":
+            readied.append(clock["now"])
+            return 0, "", ""
+        if line == f"{COMMITS}/status" and unread:
+            return unread.pop()
+        body = bodies.get(line, (1, "", f"unexpected: {line}\n"))
+        return (0, body, "") if isinstance(body, str) else body
 
-    assert ("is not 0 or 1" in err, "non-negative whole number" in err) == (False, False)
+    fake_processes(answer)
+    code, _, _ = run_cli(wait_ci, [PR, "601", "2000", FULL_SHA],
+                         env={"VERI_POLL": "5", "VERI_CI_POLL": "300", "VERI_CI_CEILING": "2000", "VERI_CI_ON_PR": "1",
+                              "VERI_CI_RETRY_BACKOFF": "", "VERI_CI_NO_RUN_WAIT": ""}, cwd=work)
+
+    assert (code, slept, sorted(set(readied))) == (3, ["5", "10", "300", "2", "1"], [600])
 
 
 def test_main_with_every_pr_read_timing_out_exits_2_naming_the_pr_once_its_deadline_has_passed_never_3_3983(
