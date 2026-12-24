@@ -821,7 +821,7 @@ def test_3382_a_stop_holding_now_that_the_watcher_did_not_write_is_left_in_place
         (run_tdd / "stop").write_text(mode)
 
     monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "_growth", lambda run, offset=0: 60500, raising=False)
+    _write_growth_log(tmp_path)
     monkeypatch.setattr(restart_conductor, "run_state", lambda run: "❌ Bailed", raising=False)
     monkeypatch.setattr(restart_conductor, "stop_run", write_stop, raising=False)
     monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
