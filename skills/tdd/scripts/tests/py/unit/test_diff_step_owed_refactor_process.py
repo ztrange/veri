@@ -415,3 +415,86 @@ def test_6235_a_passed_owed_refactor_step_whose_test_file_follows_a_rename_keeps
     accepted, out, err = run_cli(tests_frozen, ["check-earlier", ".tdd/issue-12.md", "--step", owed_step],
                                  cwd=str(wt))
     assert accepted == 0, out + err
+
+
+ASSERTING_SUITE = """from src.calc import add_up
+
+
+def checked(got):
+    assert got is not None
+    return got
+
+
+def test_total_of_two():
+    got = checked(add_up([1, 2]))
+    assert got == 3
+    assert got == sum(
+        [1, 2])
+
+
+def test_total_runs():
+    add_up([])
+"""
+
+
+@pytest.mark.process("diff-step's and step-tick's git calls in a repository built by repo_builder, refactor-owed.sh "
+                     "and tick-ledger.sh")
+@pytest.mark.parametrize("old, new", [
+    ("assert got == 3\n", "assert got == 4\n"),
+    ("assert got == 3\n", "assert got == 3\n    assert got > 0\n"),
+    ("    assert got == 3\n", ""),
+    ("        [1, 2])\n", "        [2, 1])\n"),
+    ("assert got is not None\n", "assert got\n"),
+    ("    add_up([])\n", "    add_up([])\n\n\ndef test_total_of_one():\n    add_up([1])\n"),
+    ("\n\ndef test_total_runs():\n    add_up([])\n", ""),
+], ids=["assertion_changed", "assertion_added", "assertion_removed", "continuation_line_changed",
+        "helper_assertion_changed", "case_added", "case_removed"])
+def test_6235_an_owed_refactor_step_whose_commit_changes_an_assertion_or_a_case_is_undone_unverified(
+        tmp_path, monkeypatch, run_cli, old, new):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    (wt / "src").mkdir()
+    (wt / "tests").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % (STEP % CANDIDATE))
+    (wt / ".tdd" / "issue-12-refactor-owed.md").write_text("not-done | transform-rejected | %s\n" % CANDIDATE)
+    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": "A = 1\n", "src__total.py": "B = 2\n",
+                                                  "tests__test_calc.py": ASSERTING_SUITE,
+                                                  ".gitignore": "".join(line + "\n" for line in rule)})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    launched = []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "refactor-owed.sh", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            repo_builder.commit_all(wt, "refactor: sum once (#12)", **{
+                "src__calc.py": "A = 2\n", "tests__test_calc.py": ASSERTING_SUITE.replace(old, new, 1)})
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff"]
+    assert (wt / "src" / "calc.py").read_text() == "A = 1\n"
+    assert (wt / "tests" / "test_calc.py").read_text() == ASSERTING_SUITE
+    assert repo_builder.git(wt, "rev-parse", "HEAD~1").strip() == base
+    owed = repo_builder.git(wt, "show", "HEAD:.tdd/issue-12-refactor-owed.md").strip()
+    assert owed == "not-done | step-failed | %s" % CANDIDATE
+    assert "- [x] apply the refactoring" in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
