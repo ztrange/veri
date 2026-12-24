@@ -11,7 +11,7 @@ import github
 import refactor_touched
 import run_records
 import tidy_first
-from refactor_owed import applied_records, repeats
+from refactor_owed import applied_records, not_done_records, repeats
 
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
 
@@ -19,7 +19,9 @@ USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
 def rows(owed):
     lines = owed.split("\n")
     applied = list(applied_records(lines))
+    failed = [text for reason, _, text in not_done_records(lines) if reason == "step-failed"]
     for line in lines:
+        reason = None
         if line.startswith("- out-of-bounds | "):
             row, candidate = line, line.removeprefix("- out-of-bounds | ")
         elif line.startswith("not-done | "):
@@ -27,7 +29,7 @@ def rows(owed):
             row = "- %s | %s" % (reason, candidate)
         else:
             continue
-        if not repeats(candidate, applied):
+        if not repeats(candidate, applied if reason == "step-failed" else applied + failed):
             yield row
 
 

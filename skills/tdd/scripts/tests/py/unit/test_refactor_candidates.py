@@ -675,3 +675,26 @@ def test_6235_a_leftover_row_of_an_idea_recorded_applied_in_other_words_is_not_f
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (
         0, [filed_as + other]), err
+
+
+def test_6235_a_leftover_row_of_an_idea_recorded_step_failed_is_not_filed_and_the_step_failed_row_is(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    bodies = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "src/a.py\0src/b.py\0src/c.py\0src/e.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    failed = "Duplicated Code: `src/a.py` and `src/b.py` — `parse_header` is written twice"
+    other = "Duplicated Code: `src/c.py` and `src/e.py` — `read_fields` is written twice"
+    owed = tmp_path / "owed.md"
+    owed.write_text(
+        "not-done | no-progress | Duplicated Code: `src/a.py` and `src/b.py` — both hold `parse_header`\n"
+        "not-done | step-failed | " + failed + "\n"
+        "- out-of-bounds | Duplicated Code: `src/b.py` and `src/a.py` — merge the two `parse_header`\n"
+        "- out-of-bounds | " + other + "\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (
+        0, ["- step-failed | " + failed, "- out-of-bounds | " + other]), err
