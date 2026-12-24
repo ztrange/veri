@@ -132,8 +132,8 @@ def read_marks(ran, case):
     return name, passed, failed, refusal
 
 
-def refuse_unshown(name):
-    return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer" % name)
+def refuse_unshown(name, advice=""):
+    return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer%s" % (name, advice))
 
 
 def answer(code, name, passed, failed):
@@ -163,7 +163,8 @@ def read_file_result(ran, case):
     if refusal:
         return refusal
     if ran.returncode == 0 and not passed:
-        return refuse_unshown(name)
+        return refuse_unshown(name, "; `veri: one test file:` must print one line per case"
+                                    " (for Vitest, --reporter=verbose)")
     return answer(ran.returncode, name, passed, failed)
 
 
