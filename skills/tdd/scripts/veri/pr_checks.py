@@ -48,6 +48,7 @@ def run(n):
     branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
     lint(branch)
+    branch_checks(branch)
     quality(branch)
     coupling(branch, owed)
     url = answered("refactor-candidates", fused.script("refactor-candidates.sh"), n, owed, ok=(0, 3), cwd=wt)
@@ -180,6 +181,12 @@ def unrecorded(branch, command, bound):
     else:
         why = "could not be run: no exit code was recorded"
     write_lint_section(branch, "### Lint\n\n`%s` %s.\n" % (command, why))
+
+
+def branch_checks(branch):
+    """The repo's declared branch-checks command, asked for; one that cannot be read stops it with exit 2."""
+    answered("branch-checks", fused.script("detect-test-command.sh"), "--tier", "branch checks", ok=(0, 3),
+             cwd=branch.wt)
 
 
 def found(wt, where, out, *args):
