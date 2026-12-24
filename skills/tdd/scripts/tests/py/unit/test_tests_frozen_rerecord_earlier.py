@@ -525,3 +525,30 @@ def test_rerecord_earlier_follows_a_case_moved_with_its_assertions_unchanged_to_
 
     assert (rerecorded, [moved in line for line in bodies], helpers, logged, code, out) == (
         0, [True], ["helpers: %s\ttest_pinned_2199\t%s" % (moved, digest)], [("test_pinned_2199", moved, head)], 0, "")
+
+
+def test_rerecord_earlier_follows_a_moved_js_case_whose_source_escapes_a_quote_in_its_title_so_check_earlier_exits_0_6299(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    source, moved = "tests/greet.test.js", "tests/moved.test.js"
+    text = 'it("says \\"hi\\"", () => {\n  expect(1 + 1).toBe(2);\n});\n'
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / source).write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, source], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / source).unlink()
+    (tmp_path / moved).write_text(text)
+    repo.add("tests")
+    repo.commit("move the case, unchanged")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+    bodies = [line.split("\t")[:2] for line in record.read_text().splitlines() if line.startswith("body: ")]
+
+    assert (rerecorded, bodies, code, out) == (0, [["body: %s" % moved, 'says "hi"']], 0, "")
