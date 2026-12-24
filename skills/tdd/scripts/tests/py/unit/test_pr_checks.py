@@ -558,3 +558,15 @@ def test_6126_the_declared_branch_checks_command_runs_detached_between_the_lint_
         ("detach-command.sh", ("start", "branch-checks", "sh", "-c", "make audits")),
         ("detach-command.sh", ("wait", "branch-checks")),
         ("test-quality.sh", ("files", BASE))]
+
+
+def test_6126_a_red_branch_checks_command_stops_it_with_exit_1_naming_the_first_fail_line_of_its_output(checks):
+    first = "FAILED tests/test_audit.py::test_one - AssertionError"
+    said = "collected 2 items\n  1 FAIL mid-line\n%s\nFAILED tests/test_audit.py::test_two\n2 failed\n" % first
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "ci\n"),
+                                           ("detach-command.sh", ("wait", "branch-checks")): (1, "2\n")},
+                                  files={("detach-command.sh", ("wait", "branch-checks")): {
+                                      ".tdd/branch-checks.out": said, ".tdd/branch-checks.exit": "2\n"}})
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at branch-checks " + first), out + err

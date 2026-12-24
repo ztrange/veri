@@ -185,13 +185,15 @@ def unrecorded(branch, command, bound):
 
 
 def branch_checks(branch):
-    """The repo's declared branch-checks command, started detached and waited on; none declared runs nothing, and a
-    command that cannot be read stops it with exit 2."""
+    """The repo's declared branch-checks command, started detached and waited on; none declared runs nothing, a red one
+    stops it with exit 1, and a command that cannot be read stops it with exit 2."""
     where = "branch-checks"
     command = answered(where, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
     if command:
         answered(where, DETACH, "start", where, "sh", "-c", command, cwd=branch.wt)
-        answered(where, DETACH, "wait", where, cwd=branch.wt)
+        if answered(where, DETACH, "wait", where, ok=(0, 1), cwd=branch.wt):
+            lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
+            raise fused.Stop(where, next(line for line in lines if line.startswith("FAIL")), 1)
 
 
 def found(wt, where, out, *args):
