@@ -1,5 +1,6 @@
 """In-process cases for veri/conductor_launch.py, the conductor's launch through its exit."""
 import ast
+import hashlib
 import importlib
 import os
 import pathlib
@@ -192,7 +193,8 @@ def test_prepare_environment_moves_the_oauth_token_into_a_private_file_and_remov
     launching.prepare_environment(env, "4242")
 
     token = pathlib.Path(env[launching.redaction.OAUTH_TOKEN_FILE])
-    assert str(token) == launching.token_file_path("4242")
+    repository = hashlib.sha256(os.fsencode(main_tree)).hexdigest()[:16]
+    assert token == main_tree / "home" / "tokens" / repository / "oauth-token-4242"
     assert (token.read_text(), stat.S_IMODE(token.stat().st_mode)) == ("secret", 0o600)
     assert not {"VERI_OAUTH_TOKEN", "VERI_EVENT_STRICT", "VERI_NEW_SKILL", "FORCE_PROMPT_CACHING_5M"} & set(env)
     launching.remove_token_file("4242")
