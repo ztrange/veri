@@ -15,6 +15,7 @@ from event_fields import launch_sums
 from journal_files import journals
 
 ISO_UTC = "%Y-%m-%dT%H:%M:%SZ"
+REPORT_CACHE = "report-cache.sh"
 
 
 def read_snapshot():
@@ -99,12 +100,12 @@ def unjournaled_notes():
 
 
 def refresh_running():
-    pids = pid_file.pids_matching("report-cache.sh refresh")
+    pids = pid_file.pids_matching("%s refresh" % REPORT_CACHE)
     if not pids:
         return False
-    own = os.path.join(paths.resolved_scripts_of(__file__), "report-cache.sh")
+    own = os.path.join(paths.resolved_scripts_of(__file__), REPORT_CACHE)
     listing = pid_file.commands_of(pids)
-    for m in re.finditer(r"(\S*/report-cache\.sh) refresh", listing):
+    for m in re.finditer(r"(\S*/%s) refresh" % re.escape(REPORT_CACHE), listing):
         if m.group(1) == own:
             return True
     return False
@@ -116,7 +117,7 @@ def refresh_if_stale():
     except OSError:
         return
     if age > int(tunables.get("VERI_SNAPSHOT_MAX_AGE")) and not refresh_running():
-        script = os.path.join(paths.resolved_scripts_of(__file__), "report-cache.sh")
+        script = os.path.join(paths.resolved_scripts_of(__file__), REPORT_CACHE)
         subprocess.Popen([script, "refresh"], start_new_session=True, stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
