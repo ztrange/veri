@@ -477,9 +477,11 @@ class RestAdapter:
             raise NoAnswer("")
 
     def issue_comment(self, number, body):
-        run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url")
+        run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url",
+                     stderr=subprocess.PIPE)
+        sys.stderr.write(run.stderr)
         if run.returncode != 0:
-            raise NoAnswer("")
+            raise NoAnswer("", run.stderr)
         return run.stdout
 
     def issue_create(self, title, body, *labels):
