@@ -928,3 +928,14 @@ def test_step_prints_a_slashless_span_as_a_path_only_when_it_is_the_file_name_of
     code = refactor_owed.main(["step", text])
 
     assert (code, capsys.readouterr().out) == (0, "Long Method: Extract Function — in run_leaf.py\n")
+
+
+def test_step_leaves_out_a_backtick_quoted_span_holding_a_slash_and_whitespace_and_keeps_the_path_6159(
+        capsys, refactor_owed):
+    text = ("Long Method: Extract Function — I would not `rm a/b because slow` while "
+            "`skills/tdd/scripts/veri/walk.py` does three things")
+
+    code = refactor_owed.main(["step", text])
+
+    assert (code, capsys.readouterr().out) == (
+        0, "Long Method: Extract Function — in skills/tdd/scripts/veri/walk.py\n")
