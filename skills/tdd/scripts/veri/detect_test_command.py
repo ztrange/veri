@@ -7,6 +7,7 @@ import sys
 
 SPACE = b" \t\n\v\f\r"
 CLAUDE_MD = "CLAUDE.md"
+PACKAGE_JSON = "package.json"
 QUIET_TIER = "quiet test files"
 
 
@@ -89,8 +90,8 @@ def pytest_configured(root):
 
 
 def infer(root):
-    if has(root, "package.json") and re.search(rb'"scripts":\{[^}]*"test":',
-                                               bytes(b for b in read(at(root, "package.json")) if b not in SPACE)):
+    if has(root, PACKAGE_JSON) and re.search(rb'"scripts":\{[^}]*"test":',
+                                              bytes(b for b in read(at(root, PACKAGE_JSON)) if b not in SPACE)):
         if has(root, "pnpm-lock.yaml"):
             raise Answer(b"pnpm test")
         if has(root, "yarn.lock"):
@@ -127,7 +128,7 @@ def decide(tier, issue, root, claude_md=None):
     if tier == QUIET_TIER:
         if pytest_configured(root):
             raise Answer(b"pytest -q --no-header -rf")
-        if declares(at(root, "package.json"), rb'"scripts"\s*:\s*\{[^}]*"test"\s*:\s*"[^"]*\bjest\b'):
+        if declares(at(root, PACKAGE_JSON), rb'"scripts"\s*:\s*\{[^}]*"test"\s*:\s*"[^"]*\bjest\b'):
             raise Answer(b"npx jest --silent")
         return
     infer(root)
@@ -152,7 +153,7 @@ def option(args, flag):
 USAGE = ('usage: detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"]'
          ' [--issue <body-file>] [--at <commit>] [repo-root]')
 # Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
-READ_AT = (CLAUDE_MD, "package.json", "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini", "pyproject.toml",
+READ_AT = (CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini", "pyproject.toml",
            "setup.cfg", "go.mod", "Cargo.toml")
 
 
