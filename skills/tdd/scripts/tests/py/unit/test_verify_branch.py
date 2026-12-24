@@ -228,7 +228,7 @@ def test_4472_on_a_reject_with_the_ledger_already_holding_veri_branch_repairs_st
 
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n" * 2, "")
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
@@ -258,7 +258,7 @@ def test_4472_the_branch_rejected_bail_hands_bail_the_verifiers_reason_file_as_i
 
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n" * 2, "")
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args for name, args in calls if name == "bail.sh"]
@@ -645,7 +645,7 @@ def test_5343_with_veri_branch_repairs_repair_commits_since_the_branch_base_a_re
 
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n" * 2, "")
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
@@ -678,7 +678,7 @@ def test_5343_the_repair_rounds_are_counted_from_the_commit_subjects_of_a_git_lo
         if (name, args[:1]) != ("git", ("log",)):
             return 0, "", ""
         if "--format=%s" in args and BASE + "..HEAD" in args and cwd is not None and str(cwd) == str(wt):
-            return 0, "plan: verify-branch repair step\n", ""
+            return 0, "plan: verify-branch repair step\n" * 2, ""
         return 0, full, ""
 
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
