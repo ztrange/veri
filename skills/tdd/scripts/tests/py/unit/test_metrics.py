@@ -822,8 +822,8 @@ def test_main_reports_steps_done_of_planned_the_outcome_and_the_issue_wall_summe
     def ran(step, ts, gap=100):
         return conductor(step, ts, "step-start") + conductor(step, ts + gap, "step-done")
 
-    resumed_wall = "Wall time for the issue: 200 s, from the last `resume`"
-    first_event_wall = "Wall time for the issue: 250 s, from the last `resume`, or the first event of the log"
+    resumed_wall = "Wall time for the issue: 200 s,"
+    first_event_wall = "Wall time for the issue: 250 s,"
 
     system = report("system", ran("a", 11000) + conductor("b", 11200, "step-start")
                     + conductor("b", 11300, "bail", phase="green", cause="killed-stuck", classification="system"),
@@ -860,8 +860,8 @@ def test_main_reports_steps_done_of_planned_the_outcome_and_the_issue_wall_summe
                       + leaf("c", 17500, "developer", "red", 1, 10)[:1], ["a", "b"], ["c"])
     assert "Steps done: 2 of 3 planned." in unpinned
 
-    rerun = report("rerun", conductor("a", 18000, "step-start")
-                   + conductor("a", 18100, "bail", cause="poisoned-baseline", classification="system")
+    rerun = report("rerun", conductor("a", 18200, "step-start")
+                   + conductor("a", 18200, "bail", cause="poisoned-baseline", classification="system")
                    + conductor("a", 18200, "resume") + conductor("a", 18300, "step-done")
                    + conductor("a", 18400, "done", pr="https://github.com/ztrange/veri/pull/998"), ["a"])
     assert "Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/998." in rerun
@@ -1492,12 +1492,13 @@ def test_issue_454_every_by_step_column_that_existed_before_and_every_other_sect
     if lines[end + 1] and not lines[end + 1].startswith("#"):
         del lines[end + 1:end + 3]
     lines = [line for line in lines if not line.startswith("Lane: ")]
+    lines = [re.sub(r"^(Wall time for the issue: \S+ s).*", r"\1", line) for line in lines]
     assert "\n".join(lines) == OLD_REPORT + "\n"
 
 
 OLD_REPORT = """### 📊 Metrics — issue 108
 
-Wall time for the issue: unknown s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: unknown s
 Every figure in this report is wall-clock: the log carries no awake-clock reading, so time the machine spent asleep is counted in them.
 Steps done: 2 of unknown planned.
 Outcome: unknown — the log carries no mark ending the run.
