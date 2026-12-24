@@ -14,6 +14,7 @@ import tidy_first
 from refactor_owed import applied_records, not_done_records, repeats
 
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
+OUT_OF_BOUNDS_MARK = "- out-of-bounds | "
 
 
 def rows(owed):
@@ -22,8 +23,8 @@ def rows(owed):
     failed = [text for reason, _, text in not_done_records(lines) if reason == "step-failed"]
     for line in lines:
         reason = None
-        if line.startswith("- out-of-bounds | "):
-            row, candidate = line, line.removeprefix("- out-of-bounds | ")
+        if line.startswith(OUT_OF_BOUNDS_MARK):
+            row, candidate = line, line.removeprefix(OUT_OF_BOUNDS_MARK)
         elif line.startswith("not-done | "):
             _, reason, candidate = line.split(" | ", 2)
             row = "- %s | %s" % (reason, candidate)
@@ -108,7 +109,7 @@ def main(argv):
             owed = handle.read()
     except FileNotFoundError:
         return 3
-    if not any(line.startswith(("- out-of-bounds | ", "not-done | ")) for line in owed.split("\n")):
+    if not any(line.startswith((OUT_OF_BOUNDS_MARK, "not-done | ")) for line in owed.split("\n")):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
     title = "Refactor candidates left by #" + issue
