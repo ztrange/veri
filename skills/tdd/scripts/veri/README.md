@@ -503,6 +503,9 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `resume-clean.sh`: discard a resumed run's uncommitted changes.
 - `unreplaced-cases.sh`: bash cases a replaces-case step names with no pytest replacement.
 
+## add_ledger_refusals
+The refusal checks `add_ledger_step` runs before it writes: `argument_refusal(request)`, `planned_refusal(path, lines, criterion)` and `skill_edit_refusal(path, texts)`, each returning the message to refuse with, or `None`.
+
 ## add_ledger_step
 - `add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918); `commit=False` leaves the amendment to the caller's commit. Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.
 
