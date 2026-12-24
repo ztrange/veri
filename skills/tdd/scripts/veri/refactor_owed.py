@@ -18,7 +18,8 @@ USAGE = ("refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds
          "                      refactor-owed.sh taken <file> '<candidate>'\n"
          "                      refactor-owed.sh clear <file> <reason>\n"
          "                      refactor-owed.sh render <file>\n"
-         "                      refactor-owed.sh list <file>")
+         "                      refactor-owed.sh list <file>\n"
+         "                      refactor-owed.sh step '<candidate>'")
 
 
 STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE = CLASSES
