@@ -31,7 +31,6 @@ DEVELOP = "develop"
 DEVELOP_DIFF = "develop-diff"
 DEVELOP_DIFF_KILLED = DEVELOP_DIFF + "-killed"
 VERDICT_DIFF = "verdict-diff"
-SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
@@ -113,7 +112,7 @@ def resume(n, wt, settled, step):
 
 def committed_since(n, wt, base):
     """The paths a commit since <base> changed, the ledger aside."""
-    changed = fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % base, cwd=wt).splitlines()
+    changed = assertion_change.diff_names(wt, base).splitlines()
     return [path for path in changed if path != LEDGER % n]
 
 
@@ -262,7 +261,7 @@ def text_to_judge(step_run):
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, values["leaf"]):
-        committed = fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
+        committed = assertion_change.diff_names(wt, values["step_base"])
         if committed.strip():
             raise fused.Stop(DEVELOP, "POSSIBLE-BUG: reported over commits since the step base: %s"
                              % " ".join(committed.split()), 2)
@@ -354,8 +353,7 @@ def owed_regrade(step_run):
     units = [line.strip() for line in listing.splitlines() if line.strip()]
     if code != 1 or not units:
         return False
-    changed = set(fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % values["step_base"],
-                                cwd=wt).split())
+    changed = set(assertion_change.diff_names(wt, values["step_base"]).split())
     if any(unit.partition("#")[0] not in changed for unit in units) or not fast_tier_clean(n, wt):
         return False
     path = run_dir.ledger(wt, n)

@@ -9,11 +9,15 @@ DEVELOP = "develop"
 SINCE_RANGE = "%s..HEAD"
 
 
+def diff_names(wt, base, *flags):
+    """What `git diff --name-only <flags> <base>..HEAD` prints in <wt>."""
+    return fused.checked(DEVELOP, "git", "diff", "--name-only", *flags, SINCE_RANGE % base, cwd=wt)
+
+
 def changed_assertions(wt, base):
     """True when the test files the commits since <base> touch, taken together, differ in a case's name with its
     assertion statements, or in the assertion statements of the whole files."""
-    touched = fused.checked(DEVELOP, "git", "diff", "--name-only", "--no-renames", SINCE_RANGE % base,
-                            cwd=wt).splitlines()
+    touched = diff_names(wt, base, "--no-renames").splitlines()
     suites = [path for path in touched if is_test_path(path)]
     return asserted(wt, base, suites) != asserted(wt, "HEAD", suites)
 
