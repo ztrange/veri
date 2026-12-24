@@ -31,6 +31,9 @@ def cloud_root():
 def hand_to_leaf_user(path):
     if not cloud_root():
         return
+    if os.path.islink(path):
+        os.chown(path, CLOUD_UID, CLOUD_UID, follow_symlinks=False)
+        return
     os.chown(path, CLOUD_UID, CLOUD_UID)
     for directory, names, files in os.walk(path):
         for name in names + files:

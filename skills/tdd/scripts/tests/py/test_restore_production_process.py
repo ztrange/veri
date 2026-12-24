@@ -376,3 +376,44 @@ def test_issue_6179_restore_production_changes_no_ownership_outside_a_cloud_root
     assert code == 0, err
     assert (repo / "app.py").read_text() == "VALUE = 1\n"
     assert chowned == []
+
+
+@pytest.mark.process("restore_production run in-process against a real git repository in tmp_path")
+def test_issue_6179_restore_production_hands_over_a_reverted_symlink_itself_without_following_it(
+        tmp_path, monkeypatch, run_cli):
+    repo = tmp_path / "repo"
+    outside = tmp_path / "outside"
+    (repo / "tests").mkdir(parents=True)
+    (outside / "dir").mkdir(parents=True)
+    (outside / "file.txt").write_text("outside\n")
+    (outside / "dir" / "inner.txt").write_text("outside\n")
+    git(repo, "init", "-q")
+    links = {"aa_dangling": "../outside/missing", "ab_to_file": "../outside/file.txt", "ac_to_dir": "../outside/dir"}
+    for name, target in links.items():
+        (repo / name).symlink_to(target)
+    (repo / "app.py").write_text("VALUE = 1\n")
+    (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    for name in links:
+        (repo / name).unlink()
+        (repo / name).symlink_to("app.py")
+    (repo / "app.py").write_text("VALUE = 2\n")
+    handed = {}
+
+    def record_owner(path, uid, gid, *, follow_symlinks=True):
+        os.stat(path, follow_symlinks=follow_symlinks)
+        reached = os.path.realpath(path) if follow_symlinks else os.path.join(
+            os.path.realpath(os.path.dirname(os.path.abspath(path))), os.path.basename(path))
+        handed[reached] = (uid, gid)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+    monkeypatch.setattr(os, "lchown", lambda path, uid, gid: record_owner(path, uid, gid, follow_symlinks=False))
+
+    code, _, err = run_cli(importlib.import_module("veri.restore_production"), ["tests/test_app.py"],
+                           env={"CLAUDE_CODE_REMOTE": "true"}, cwd=repo)
+
+    assert code == 0, err
+    assert {name: os.readlink(repo / name) for name in links} == links
+    assert handed == {os.path.join(os.path.realpath(repo), name): (1000, 1000) for name in [*links, "app.py"]}
