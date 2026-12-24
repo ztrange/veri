@@ -66,3 +66,12 @@ def test_4933_transient_retries_is_a_whole_number_tunable_defaulting_to_3_with_i
     assert (tunables.default(name), tunables.parses(name, "0"), tunables.parses(name, "3"),
             tunables.parses(name, "-1"), tunables.parses(name, "x"), tunables.parses(name, "1.5")) == (
         "3", True, True, False, False, False)
+
+
+def test_6302_ci_poll_is_a_tunable_defaulting_to_60_that_states_no_refusal_with_its_readme_row():
+    tunables = importlib.import_module("veri.tunables")
+    name = "VERI_CI_POLL"
+    entry = tunables.TUNABLES.get(name)
+
+    assert (entry and (entry.default, entry.refusal), rows(README.read_text()).get(name)) == (
+        ("60", None), ("`60`", "its readers' own words"))
