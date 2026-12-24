@@ -6,6 +6,7 @@ it, the clock (None until a `Need("now")` asks for it) and what earlier polls of
 then the outcome (`Exit`, `Sleep`, a `Need` to answer first, or a `Crash`) and the `Loop` for the next poll.
 Reading GitHub, the marks and the clock, and sleeping, are wait_ci's and ci_marks's."""
 import re
+from collections import namedtuple
 from dataclasses import dataclass, replace
 
 RETRY_CAP = 60
@@ -105,15 +106,11 @@ class Decision:
     loop: Loop
 
 
-@dataclass(frozen=True)
-class Reading:
+class Reading(namedtuple("Reading", "obs marks now opts")):
     """What one poll's waits judge: the read of the head, the marks kept for it, the clock and the call's options.
     A wait maps a Reading and the Loop to the marks to write, the outcome that ends the poll, else None, and the
     Loop to go on with."""
-    obs: Observation
-    marks: object
-    now: int
-    opts: Options
+    __slots__ = ()
 
 
 def decimal(text):
