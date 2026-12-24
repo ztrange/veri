@@ -312,6 +312,18 @@ def _sized(path):
     return "%s%sper_page=100" % (path, "&" if "?" in path else "?")
 
 
+def _ends_list(path, page):
+    return len(page) < int(re.search(r"[?&]per_page=(\d+)", _sized(path)).group(1))
+
+
+def _ends_array(path, body):
+    try:
+        page = json.loads(body)
+    except ValueError:
+        return False
+    return isinstance(page, list) and _ends_list(path, page)
+
+
 def _page_paths(path):
     path = _sized(path)
     page = 1
@@ -326,14 +338,15 @@ def _pages(path):
 
 
 def _comments(number):
+    path = "%s/comments" % _issue(number)
     bodies = ""
-    for run in _pages("%s/comments" % _issue(number)):
+    for run in _pages(path):
         if run.returncode != 0:
             raise NoAnswer("", run.stderr)
         comments = json.loads(run.stdout)
-        if not comments:
-            return bodies
         bodies += "".join(c["body"] + "\n" for c in comments)
+        if _ends_list(path, comments):
+            return bodies
 
 
 def rest_items(path):
@@ -345,9 +358,9 @@ def rest_items(path):
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
         found = json.loads(run.stdout or "[]")
-        if not found:
-            return items
         items += found
+        if _ends_list(path, found):
+            return items
 
 
 def issue_comments(number):
@@ -462,6 +475,8 @@ class RestAdapter:
             if not body or re.search(empty, body):
                 return answer
             answer += body
+            if _ends_array(path, body):
+                return answer
 
     def issue_view(self, number, field):
         if field == "comments":
@@ -627,12 +642,11 @@ def _search_issues(args):
     # gh api substitutes only a literal {owner}/{repo}: encoded, it reaches GitHub as is and the search is HTTP 422.
     # GitHub search has no state:all and answers it with no rows: all states is no state qualifier.
     q = "is:issue %s%s" % ("" if state == "all" else "state:%s " % state, " ".join(words))
-    for run in _pages("search/issues?q=repo:{owner}/{repo}+%s%s" % (urllib.parse.quote_plus(q.strip()), order)):
+    path = "search/issues?q=repo:{owner}/{repo}+%s%s" % (urllib.parse.quote_plus(q.strip()), order)
+    for run in _pages(path):
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
         items = json.loads(run.stdout)["items"]
-        if not items:
-            break
         for i in items:
             row = {"state": (i.get("state") or "").upper(),
                    "labels": [{"name": label["name"]} for label in i.get("labels") or []],
@@ -645,6 +659,8 @@ def _search_issues(args):
         if limit is not None and len(issues) >= limit:
             issues = issues[:limit]
             break
+        if _ends_list(path, items):
+            break
     return json.dumps(issues)
 
 
@@ -656,14 +672,15 @@ def gh_issue_list(*args):
         query = "state=%s" % (args[args.index("--state") + 1] if "--state" in args else "all")
         if "--label" in args:
             query += "&labels=%s" % args[args.index("--label") + 1]
-        for run in _pages("%s?%s&per_page=100" % (_ISSUES, query)):
+        path = "%s?%s&per_page=100" % (_ISSUES, query)
+        for run in _pages(path):
             if run.returncode != 0:
                 raise NoAnswer("", run.stderr or "")
             page = json.loads(run.stdout)
-            if not page:
-                break
             issues += [{"number": i["number"], "state": i["state"].upper()}
                        for i in page if "pull_request" not in i]
+            if _ends_list(path, page):
+                break
         return json.dumps(issues)
     run = _retry_refused(lambda: run_gh("issue", "list", *args, stderr=subprocess.PIPE), "stderr")
     if run.returncode != 0:
