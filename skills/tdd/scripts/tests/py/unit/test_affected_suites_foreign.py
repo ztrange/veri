@@ -294,3 +294,13 @@ def test_a_typescript_test_naming_the_stem_only_in_a_side_effect_or_dynamic_impo
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
+
+
+def test_a_typescript_test_naming_the_hyphenated_stem_in_a_string_is_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api-client.ts": "export const x = 1\n",
+            "web/src/v.test.ts": "const route = 'api-client'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api-client.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/v.test.ts\n", "")
