@@ -11,6 +11,7 @@ import paths
 import pid_file
 import run_dir
 import tunables
+from event_fields import launch_sums
 from journal_files import journals
 
 ISO_UTC = "%Y-%m-%dT%H:%M:%SZ"
@@ -45,9 +46,9 @@ def snapshot_line():
 def eta_range(count):
     walls = []
     for _path, events in journals():
-        done = [e for e in events if e.get("event") == "done"]
+        done = [i for i, e in enumerate(events) if e.get("event") == "done"]
         if done:
-            walls.append(int(done[-1]["awake"]) - int(events[0]["awake"]))
+            walls.append(launch_sums(events[:done[-1] + 1])[0])
     if len(walls) < 3:
         return "no rate yet"
     import statistics

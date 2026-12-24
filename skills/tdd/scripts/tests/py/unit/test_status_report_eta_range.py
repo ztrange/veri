@@ -99,3 +99,23 @@ def test_2750_report_queue_eta_skips_journals_without_a_done_event_and_an_empty_
         return code, [line for line in lines[lines.index("Queue") + 1:lines.index("Waiting")] if "ETA" in line]
 
     assert (queue_section([issue]), queue_section([])) == ((0, ["ETA no rate yet"]), (0, []))
+
+
+def test_6232_eta_range_sums_each_finished_runs_launches_when_a_relaunch_reads_a_lower_awake_clock(tmp_path, monkeypatch):
+    status = importlib.import_module("veri.status")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:acme/widgets.git\n')
+    home = tmp_path / "home"
+    monkeypatch.setenv("VERI_HOME", str(home))
+    runs = home / "runs" / "acme-widgets"
+    runs.mkdir(parents=True)
+    events = [{"ts": 1793613600, "awake": 88000, "event": "conductor-start", "pid": 99999999, "started": "x"},
+              {"ts": 1793617200, "awake": 91600, "event": "step-done"},
+              {"ts": 1793624400, "awake": 10, "event": "conductor-start", "pid": 99999999, "started": "y"},
+              {"ts": 1793626200, "awake": 1810, "event": "done", "pr": "11"},
+              {"ts": 1793629800, "awake": 5410, "event": "merged"}]
+    for n in (11, 12, 13):
+        (runs / ("%d.jsonl" % n)).write_text("".join(json.dumps(e) + "\n" for e in events))
+
+    assert status.eta_range(3) == "4h 30m–4h 30m"
