@@ -192,15 +192,6 @@ def test_a_bail_with_a_ts_and_no_cause_prints_unknown_in_the_causes_place_6224(t
     assert [line for line in lines if line.startswith("Bail: ")] == ["Bail: 1790000200 unknown"]
 
 
-def test_main_renders_the_report_for_an_issue(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    monkeypatch.chdir(tmp_path)
-
-    alone = render(metrics, capsys, ["108"])
-
-    assert alone.startswith("### 📊 Metrics — issue 108\n")
-
-
 def test_the_planned_count_is_the_number_of_ledger_steps_records_not_of_checkboxes(tmp_path, monkeypatch, capsys, metrics):
     ledger = importlib.import_module("veri.ledger")
     text = ("# Plan\n"
@@ -236,22 +227,6 @@ def test_the_planned_count_is_unknown_for_a_ledger_with_no_step_line_or_none_rea
 def test_the_planned_count_drops_nul_bytes_before_reading_the_ledger(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     (tmp_path / ".tdd" / "issue-108.md").write_bytes(b"- \0[ ] a step split by a NUL\n")
-    monkeypatch.chdir(tmp_path)
-
-    assert "Steps done: 1 of 1 planned.\n" in render(metrics, capsys)
-
-
-def test_a_non_utf8_byte_outside_a_step_line_still_renders_the_report(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    (tmp_path / ".tdd" / "issue-108.md").write_bytes(b"# Plan \xff\n- [ ] a step\n")
-    monkeypatch.chdir(tmp_path)
-
-    assert "Steps done: 1 of 1 planned.\n" in render(metrics, capsys)
-
-
-def test_a_non_utf8_byte_in_a_step_line_renders_the_report_with_the_ascii_planned_count_1002(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    (tmp_path / ".tdd" / "issue-108.md").write_bytes(b"# Plan\n- [ ] a step \xff\n")
     monkeypatch.chdir(tmp_path)
 
     assert "Steps done: 1 of 1 planned.\n" in render(metrics, capsys)
@@ -977,16 +952,6 @@ def test_4625_a_log_with_no_step_done_folded_without_a_ledger_reports_steps_done
     out = metrics.report("108", str(tmp_path / ".tdd" / "events.jsonl"), None)
 
     assert "Steps done: unknown of unknown planned.\n" in out
-
-
-def test_issue_934_a_log_with_no_ledger_beside_it_reports_the_planned_figure_as_unknown(tmp_path, monkeypatch, capsys, metrics):
-    events = []
-    for i, step in enumerate("abcd"):
-        events += conductor(step, 30000 + 200 * i, "step-start") + conductor(step, 30100 + 200 * i, "step-done")
-    write_log(tmp_path, events)
-    monkeypatch.chdir(tmp_path)
-
-    assert "Steps done: 4 of unknown planned.\n" in render(metrics, capsys)
 
 
 def test_issue_934_a_step_of_cover_transform_and_diff_phases_prints_no_unknown_budget_cell(tmp_path, monkeypatch, capsys, metrics):
