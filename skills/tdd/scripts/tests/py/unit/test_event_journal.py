@@ -340,7 +340,7 @@ def test_done_records_pr_and_wall_seconds_capped_by_the_awake_span_counted_from_
     (clone / ".git").mkdir(parents=True)
     (clone / ".tdd").mkdir()
     (clone / ".tdd" / "events.jsonl").write_text(
-        '{"ts": 1000, "awake": 100, "event": "conductor-start"}\n'
+        '{"ts": 2000, "awake": 500, "event": "conductor-start"}\n'
         '{"ts": 2000, "awake": 500, "event": "resume"}\n')
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
 
@@ -359,7 +359,7 @@ def test_4332_a_metrics_cut_records_the_pr_wall_awake_and_lane_as_done_does(tmp_
     (clone / ".git").mkdir(parents=True)
     (clone / ".tdd").mkdir()
     (clone / ".tdd" / "events.jsonl").write_text(
-        '{"ts": 1000, "awake": 100, "event": "conductor-start"}\n'
+        '{"ts": 2000, "awake": 500, "event": "conductor-start"}\n'
         '{"ts": 2000, "awake": 500, "event": "resume"}\n')
     monkeypatch.setattr(event, "awake_reading", lambda: b"540")
     monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
