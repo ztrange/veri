@@ -99,8 +99,7 @@ that push; else the ending call's code (a bail's too).
      Narrate the declined insertion and carry on to the clear below — the step verified PASS. That grown ledger rides the same commit as the clear.
      The push copies the step's finished state to the remote on the same terms as Green's above: exit **1** launches
      the reconcile leaf (`Read` and run `<base directory>/RECONCILE.md`). Exit **2** is a **bail** (`Read` `<base directory>/BAIL.md`).
-     **Then run `$S/stop-requested.sh`**, immediately after that push, and handle its exit as Green's stop check after its own push does (exit 0 and exit 2 as it sets them out); on
-     exit 3 carry on. Then **mirror to the issue**:
+     Right after that push, before any stop is asked for, **mirror to the issue**:
      post the `### ✅ Step done` comment by running `$S/comment.sh <n> step-done`, then ask whether the step's criterion is finished
      (`$S/criterion-finished.sh <k> < .tdd/issue-<n>.md 2> .tdd/criterion-finished.err`, k from the step's `⟦criterion k⟧`):
      on exit **0** tick it in the **issue body** (`$S/tick-issue-criterion.sh <n>
@@ -109,6 +108,8 @@ that push; else the ending call's code (a bail's too).
      `adjudicate-criterion-unreadable` through `supervise.sh` (`Read` `<base directory>/ADJUDICATE.md`); then, on any answer (`retry` too),
      **bail** with cause `criterion-unreadable` (a system failure), calling `criterion-finished.sh` no more (see `<base directory>/BAIL.md`). Mark the same moment in the log —
      `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" $S/event.sh step-done`.
+     **Once the step is mirrored and marked `step-done`, run `$S/stop-requested.sh`**, and handle its exit as Green's stop check after its own push does (exit 0 and exit 2 as it sets them out); on
+     exit 3 carry on.
      **Then ask whether the run can still afford to finish**, first knowable at this step boundary. When `next-unchecked.sh` exits 3 there is no next
      step and nothing to ask; otherwise pass it the count of steps it has still to hand
      over — the ledger's unchecked boxes under the same grammar, leaving out the
