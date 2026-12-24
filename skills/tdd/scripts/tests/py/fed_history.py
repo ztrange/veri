@@ -35,7 +35,7 @@ from case_reader import cut_cases, is_js_test_file, is_test_path
 ANSWERED = ("toplevel", "has_rev", "current_branch", "text_at", "cases_at", "revisions",
             "first_revision_with", "changed_test_files", "commit_of", "step_commits", "subject", "default_branch",
             "paths_at", "changed_files",
-            "paths_holding")
+            "paths_holding", "paths_holding_escaped")
 REV = re.compile(r"^(?P<name>[^~^]+)(?:~(?P<back>\d+)|(?P<parent>\^))?$")
 
 
@@ -130,9 +130,12 @@ class FedHistory:
         directory = "" if directory == "." else directory
         return [] if found is None else sorted(path for path in found[1] if os.path.dirname(path) == directory)
 
-    def paths_holding(self, rev, needle, escaped=False):
+    def paths_holding(self, rev, needle):
+        return sorted(path for path, text in self.tree(rev).items() if needle in text)
+
+    def paths_holding_escaped(self, rev, needle):
         return sorted(path for path, text in self.tree(rev).items()
-                      if needle in text or (escaped and needle in re.sub(r"\\(.)", r"\1", text)))
+                      if needle in text or needle in re.sub(r"\\(.)", r"\1", text))
 
     def cases_at(self, rev, path):
         text = self.tree(rev).get(self.path(path))

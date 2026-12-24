@@ -16,11 +16,12 @@ Interface:
                                 only those in since..HEAD. [] when git cannot log.
   paths_at(rev, directory)      the repo-relative paths of the files directly in `directory` at `rev` (git
                                 ls-tree, not recursive; "" is the root); [] when git cannot list.
-  paths_holding(rev, needle, escaped=False)
-                                the repo-relative paths of the files at `rev` containing the literal `needle`
-                                (git grep -F, from the current directory down); with `escaped`, also those
-                                spelling it with a backslash before any of its characters (git grep -E). []
-                                when none does or git cannot search.
+  paths_holding(rev, needle)    the repo-relative paths of the files at `rev` containing the literal `needle`
+                                (git grep -F, from the current directory down); [] when none does or git
+                                cannot search.
+  paths_holding_escaped(rev, needle)
+                                paths_holding's answer plus the files spelling `needle` with a backslash before
+                                any of its characters (git grep -E).
   subject(rev)                  `rev`'s commit subject plus its newline; "" when git cannot log.
   changed_test_files()          test files that differ from HEAD (changed, then untracked), repo-relative, in
                                 git's order; OSError ("git <diff|ls-files> failed: ...") when a listing fails,
@@ -36,9 +37,8 @@ Interface:
                                 the oldest commit whose change to `path` adds or removes an occurrence of
                                 `needle` (git log -S); "" when none does or git cannot log.
 
-Error modes: toplevel, has_rev, current_branch, revisions, paths_at, paths_holding, subject and
-first_revision_with turn a git failure
-into None / False / "" and
+Error modes: toplevel, has_rev, current_branch, revisions, paths_at, paths_holding,
+paths_holding_escaped, subject and first_revision_with turn a git failure into None / False / [] / "" and
 raise only OSError when git cannot start. Every query runs in the current directory and
 runs git through git.git, the runner veri shares, untouched: the caller owns the working directory.
 """
@@ -148,8 +148,15 @@ def _escaped_spellings(needle):
     return "".join(r"\\?" + ("\\" + char if char in r"\.[{()*+?^$|" else char) for char in needle)
 
 
-def paths_holding(rev, needle, escaped=False):
-    kind, pattern = ("-E", _escaped_spellings(needle)) if escaped else ("-F", needle)
+def paths_holding(rev, needle):
+    return _grep_paths(rev, "-F", needle)
+
+
+def paths_holding_escaped(rev, needle):
+    return _grep_paths(rev, "-E", _escaped_spellings(needle))
+
+
+def _grep_paths(rev, kind, pattern):
     listed = git.git("grep", "-l", "-z", kind, "-e", pattern, rev, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     return [name.removeprefix(rev + ":") for name in os.fsdecode(listed.stdout).split("\0") if name]
 
