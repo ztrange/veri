@@ -1995,3 +1995,58 @@ def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_t
     assert {checkout / "file.txt", checkout / "REQUIREMENTS.md", ledger} <= set(rewritten)
     assert [str(path.relative_to(checkout)) for path in rewritten
             if handed.get(os.path.realpath(path)) != written(path)] == []
+
+
+@pytest.mark.process("git: a real run worktree already holding origin/main, its set-aside appends re-applied, the owner handed over read at each chown")
+def test_main_hands_each_tdd_file_whose_set_aside_appends_it_reapplied_to_uid_and_gid_1000_when_up_to_date_with_3_in_a_cloud_root_run_worktree_6140(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    origin, clone = tmp_path / "origin.git", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "main")
+    (clone / ".tdd").mkdir()
+    for name in ("issue-1.md", "issue-1-notes.md"):
+        (clone / ".tdd" / name).write_text("- [x] step one\n")
+    git(clone, "add", "-A")
+    git(clone, "commit", "-q", "-m", "plan: scope #1 (#1)")
+    git(clone, "push", "-q", "origin", "main")
+    checkout = clone / ".tdd" / "wt" / "1"
+    git(clone, "worktree", "add", "-q", "-b", "tdd/1-a-run", str(checkout))
+    appended = [checkout / ".tdd" / "issue-1.md", checkout / ".tdd" / "issue-1-notes.md"]
+    for path in appended:
+        path.write_text(path.read_text() + "- [ ] step two\n")
+    saved = pathlib.Path(git(checkout, "rev-parse", "--git-path", "set-aside-tdd-appends.diff"))
+    saved.write_text(git(checkout, "diff") + "\n")
+    git(checkout, "checkout", "--", ".tdd")
+
+    def written(path):
+        found = os.lstat(path)
+        return found.st_ino, found.st_mtime_ns, pathlib.Path(path).read_bytes()
+
+    long_ago = 10**18
+    for path in appended:
+        os.utime(path, ns=(long_ago, long_ago))
+    handed = {}
+
+    def chown(path, uid, gid, **kwargs):
+        if (uid, gid) == (1000, 1000) and os.path.isfile(path):
+            handed[os.path.realpath(path)] = written(path)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    code, _, err = run_cli(rebase_onto_default, [], cwd=checkout)
+
+    assert code == 3, err
+    assert [path.read_text() for path in appended] == ["- [x] step one\n- [ ] step two\n"] * 2
+    assert [path.name for path in appended if path.lstat().st_mtime_ns == long_ago] == []
+    assert [path.name for path in appended if handed.get(os.path.realpath(path)) != written(path)] == []
