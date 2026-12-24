@@ -241,11 +241,9 @@ def verify(step_run, settled):
                   ok=(0, 3))
     judged = step
     if has_kind(step, "⟦redundant-case⟧"):
-        proven = prove_removal(step_run) if only_case_file(step_run) else []
-        if not proven:
-            drop_leaf_commits(wt, values)
+        judged = judged_removal(step_run)
+        if judged is None:
             return None
-        judged = naming_only(step, proven)
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
@@ -262,6 +260,15 @@ def verify(step_run, settled):
     launch_verdict("verify", n, wt, settled, step, values, judged)
     fused.save_wait(wt, n, NAME, "verdict-diff", values)
     return "verdict-diff"
+
+
+def judged_removal(step_run):
+    """The removal step's text naming only its proven cases; None, the leaf's commits dropped, with none proven."""
+    proven = prove_removal(step_run) if only_case_file(step_run) else []
+    if not proven:
+        drop_leaf_commits(step_run.wt, step_run.values)
+        return None
+    return naming_only(step_run.step, proven)
 
 
 def drop_leaf_commits(wt, values):
