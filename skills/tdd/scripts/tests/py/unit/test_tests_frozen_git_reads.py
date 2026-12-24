@@ -44,14 +44,19 @@ def _git(root, commits):
     return answer
 
 
+def _ticked_package(root, case_text, helper_text):
+    """pkg's two files on disk, STEP ticked in the ledger and the refactor verdict passed."""
+    (root / ".tdd").mkdir()
+    (root / "pkg").mkdir()
+    (root / CASE_FILE).write_text(case_text)
+    (root / HELPER_FILE).write_text(helper_text)
+    (root / LEDGER).write_text("- [x] %s\n" % STEP)
+    (root / ".tdd/verdict-refactor.exit").write_text("0")
+
+
 def test_rerecord_refactored_skips_a_go_case_whose_sibling_helper_lost_an_assertion_line_since_green_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / "pkg").mkdir()
-    (tmp_path / CASE_FILE).write_text(BODY)
-    (tmp_path / HELPER_FILE).write_text(DROPPED)
-    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
-    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    _ticked_package(tmp_path, BODY, DROPPED)
     (body,) = case_identity.bodies_of(BODY, "TestOne")
     record = tmp_path / frozen_record.record_path(STEP)
     record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + frozen_record.helpers_line(
@@ -99,12 +104,7 @@ def test_rerecord_refactored_given_a_green_sha_naming_no_commit_skips_the_case_a
 
 def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_second_time_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / "pkg").mkdir()
-    (tmp_path / CASE_FILE).write_text(BODY)
-    (tmp_path / HELPER_FILE).write_text(DROPPED)
-    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
-    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    _ticked_package(tmp_path, BODY, DROPPED)
     (body,) = case_identity.bodies_of(BODY, "TestOne")
     record = tmp_path / frozen_record.record_path(STEP)
     record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
@@ -143,13 +143,8 @@ def _rerecorded(cases, head):
 
 def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_path_at_a_revision_once_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / "pkg").mkdir()
     cases, green, head = _two_go_cases()
-    (tmp_path / CASE_FILE).write_text(head)
-    (tmp_path / HELPER_FILE).write_text(HELPER)
-    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
-    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    _ticked_package(tmp_path, head, HELPER)
     record = tmp_path / frozen_record.record_path(STEP)
     record.write_text("".join(line for case in cases for line in frozen_record.case_lines(
         CASE_FILE, case, case_identity.bodies_of(green, case)[0])))
@@ -228,12 +223,7 @@ def _listing_each_directory_once(git, spellings, listed):
 ])
 def test_rerecord_refactored_reads_a_path_at_a_commit_once_however_the_revision_is_spelled_6289(
         green, head_body, gone, tmp_path, run_cli, tests_frozen, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / "pkg").mkdir()
-    (tmp_path / CASE_FILE).write_text(head_body)
-    (tmp_path / HELPER_FILE).write_text(HELPER)
-    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
-    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    _ticked_package(tmp_path, head_body, HELPER)
     (body,) = case_identity.bodies_of(BODY, "TestOne")
     (new,) = case_identity.bodies_of(head_body, "TestOne")
     (missing,) = case_identity.bodies_of(GONE, "TestGone")
@@ -340,12 +330,7 @@ def test_rerecord_refactored_over_two_suite_repair_steps_shows_the_ledger_at_eac
 
 def test_rerecord_refactored_lists_a_directory_at_a_commit_once_when_a_short_green_sha_names_head_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / "pkg").mkdir()
-    (tmp_path / CASE_FILE).write_text(BODY)
-    (tmp_path / HELPER_FILE).write_text(HELPER)
-    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
-    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    _ticked_package(tmp_path, BODY, HELPER)
     (body,) = case_identity.bodies_of(BODY, "TestOne")
     record = tmp_path / frozen_record.record_path(STEP)
     record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)))
@@ -363,13 +348,8 @@ def test_rerecord_refactored_lists_a_directory_at_a_commit_once_when_a_short_gre
 
 def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_directory_at_a_commit_once_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / "pkg").mkdir()
     cases, green, head = _two_go_cases()
-    (tmp_path / CASE_FILE).write_text(head)
-    (tmp_path / HELPER_FILE).write_text(HELPER)
-    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
-    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    _ticked_package(tmp_path, head, HELPER)
     record = tmp_path / frozen_record.record_path(STEP)
     recorded = "".join(line for case in cases for line in frozen_record.case_lines(
         CASE_FILE, case, case_identity.bodies_of(green, case)[0]))
