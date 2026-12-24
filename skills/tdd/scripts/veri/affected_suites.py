@@ -330,6 +330,21 @@ def first_per_directory(paths):
     return sorted(firsts.values())
 
 
+RELATIVE_IMPORT = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])(\.\.?(?:/[^'"\n]*)?)\1""")
+
+
+def reaches(test, source):
+    if not re.search(case_reader.JS_EXT, test):
+        return True
+    text = read(test)
+    outside = RELATIVE_IMPORT.sub(b"", text).replace(b"-", b"_")
+    if stem_walk.naming_in([stem_walk.stem(source)], [(test, outside)]):
+        return True
+    here, target = os.path.dirname(test), os.path.splitext(source)[0]
+    return any(os.path.normpath(os.path.join(here, os.fsdecode(path))) == target
+               for _, path in RELATIVE_IMPORT.findall(text))
+
+
 def foreign(files):
     """The selection outside veri's own tree (no `PY_TESTS` directory at the base commit, whatever
     the working tree holds): exit code, suites printed."""
@@ -341,7 +356,7 @@ def foreign(files):
         tests = [p for p in listed if is_test_file(p)] or listed
         unnamed = []
         for f in sources:
-            naming = stem_walk.naming(stem_walk.stem(f), tests)
+            naming = [p for p in stem_walk.naming(stem_walk.stem(f), tests) if reaches(p, f)]
             placed += naming
             if not naming:
                 unnamed.append(f)
