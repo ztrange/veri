@@ -387,3 +387,31 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_d
     expected = _rerecorded(cases, head)
     assert repeats_answered == (0, expected)
     assert repeats_failed == repeats_answered, err
+
+
+def test_rerecord_rebased_reads_a_case_file_absent_at_head_from_git_once_for_two_recorded_cases_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    cases, before, _ = _two_go_cases()
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(line for case in cases for line in frozen_record.case_lines(
+        CASE_FILE, case, case_identity.bodies_of(before, case)[0])))
+    git = _fake_git(tmp_path, {GREEN: {CASE_FILE: before}, HEAD: {}})
+    reads_at_head = []
+
+    def answer(line, **kwargs):
+        if line.startswith("git symbolic-ref "):
+            return 0, "origin/main\n", ""
+        if line.split()[-1] in ("HEAD:" + CASE_FILE, HEAD + ":" + CASE_FILE):
+            reads_at_head.append(line)
+            return 128, "", "fatal: path '%s' does not exist in 'HEAD'\n" % CASE_FILE
+        return git(line, **kwargs)
+    fake_processes.answers({"git": answer})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-rebased", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    missing = [line.split(" names case ")[1] for line in err.splitlines() if " names case " in line]
+    assert (code, missing, len(reads_at_head)) == (
+        2, ["%s, which %s does not hold at HEAD" % (case, CASE_FILE) for case in cases], 1), err
