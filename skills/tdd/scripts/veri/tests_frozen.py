@@ -92,12 +92,11 @@ def _differing():
         raise _NoAnswer(error) from error
 
 
-_FIXTURE_FILE = re.compile(r"repairs the fixture '[^']*' in (\S+?),")
-
-
 def _fixture_file(step):
     """The file whose fixture the fixture-repair step `step` repairs, else None."""
-    fixture = _FIXTURE_FILE.search(step) if carries_mark(trailing_markers(step), "fixture-repair") else None
+    if not carries_mark(trailing_markers(step), "fixture-repair"):
+        return None
+    fixture = re.search(r"repairs the fixture '[^']*' in (\S+?),", step)
     return fixture.group(1) if fixture else None
 
 
