@@ -266,6 +266,21 @@ def checked_ledger(request):
     return lines, None
 
 
+def insert_checked(request, lines):
+    out, inserted_lines = insert_steps(request, lines)
+    bare = untagged_diff_checked(lines, request.anchor, inserted_lines)
+    if bare:
+        return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
+    awake = event.awake_reading()
+    if isinstance(awake, int):
+        return 2
+    grown = "".join(line + "\n" for line in out)
+    write_ledger(request.path, grown)
+    record_insertions(request.path, inserted_lines, awake)
+    follow_up(request, lines, grown)
+    return 0
+
+
 def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True):
     """Insert each of `texts` as a ledger step `where` ("after", "before" or "instead-of") the one step of the
     ledger at `path` whose line holds `anchor`: what `add-ledger-step.sh` does once its arguments are parsed.
@@ -294,18 +309,7 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     code = one_per_run_exit(request, lines)
     if code is not None:
         return code
-    out, inserted_lines = insert_steps(request, lines)
-    bare = untagged_diff_checked(lines, anchor, inserted_lines)
-    if bare:
-        return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
-    awake = event.awake_reading()
-    if isinstance(awake, int):
-        return 2
-    grown = "".join(line + "\n" for line in out)
-    write_ledger(path, grown)
-    record_insertions(path, inserted_lines, awake)
-    follow_up(request, lines, grown)
-    return 0
+    return insert_checked(request, lines)
 
 
 if __name__ == "__main__":
