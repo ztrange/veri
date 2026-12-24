@@ -16,6 +16,7 @@ from refactor_owed import NOT_DONE_MARK, applied_records, not_done_records, repe
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file> | --follow-up <issue>\n"
 OUT_OF_BOUNDS_MARK = "- out-of-bounds | "
 TITLE = "Refactor candidates left by #"
+NOTHING_TO_DO = 3
 
 
 def rows(owed):
@@ -109,9 +110,9 @@ def main(argv):
         found = open_titled(TITLE + argv[1])
         lines = (found[0]["body"] or "").split("\n") if found else []
         if not any(line.startswith("- ") and not line.startswith("- step-failed | ") for line in lines):
-            return 3
+            return NOTHING_TO_DO
         if "refactor" in github.gh_issue_view(argv[1], "labels").split("\n"):
-            return 3
+            return NOTHING_TO_DO
         sys.stdout.write(found[0]["url"])
         return 0
     if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:
@@ -122,9 +123,9 @@ def main(argv):
         with open(owed_file) as handle:
             owed = handle.read()
     except FileNotFoundError:
-        return 3
+        return NOTHING_TO_DO
     if not any(line.startswith((OUT_OF_BOUNDS_MARK, NOT_DONE_MARK)) for line in owed.split("\n")):
-        return 3
+        return NOTHING_TO_DO
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
     title = TITLE + issue
     kept, holders = unheld(list(rows(owed)), title)
@@ -134,7 +135,7 @@ def main(argv):
         emptied = "The run applied every candidate.\n"
     url = replace_or_create(title, body, emptied)
     if not kept:
-        return 3
+        return NOTHING_TO_DO
     sys.stdout.write(url)
     return 0
 
