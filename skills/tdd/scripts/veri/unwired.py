@@ -12,6 +12,7 @@ import stem_walk
 USAGE = "usage: unwired.sh [--accepted <record>] <branch-base>"
 NOT_CODE = frozenset((".md", ".txt", ".rst", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".lock", ".csv"))
 NOT_CODE_NAMES = frozenset(("GRADED",))
+GO_SUFFIX = ".go"
 GO_PACKAGE = re.compile(rb"^package\s+(\w+)", re.M)
 GO_DECLARED = re.compile(rb"^(?:func\s+(?:\([^)]*\)\s*)?|(?:type|var|const)\s+)(\w+)", re.M)
 GO_GROUP = re.compile(rb"^(?:type|var|const)\s*\((.*?)^\)", re.M | re.S)
@@ -65,7 +66,7 @@ def at_base(base, directory):
 
 def go_text(path):
     """The source of <path> when it is a `.go` file, else None."""
-    if not path.endswith(".go"):
+    if not path.endswith(GO_SUFFIX):
         return None
     return dict(stem_walk.texts([path])).get(path, b"")
 
@@ -83,7 +84,7 @@ def package_called(path, sources, base):
     directory = os.path.dirname(path)
     existing = at_base(base, directory)
     siblings = [(s, t) for s, t in stem_walk.texts([s for s in sources
-                                                    if s.endswith(".go") and os.path.dirname(s) == directory])
+                                                    if s.endswith(GO_SUFFIX) and os.path.dirname(s) == directory])
                 if package_of(t) == package]
     reached = [(s, t) for s, t in siblings if s in existing or imported_called(s, sources)]
     waiting = [w for w in siblings if w not in reached]
@@ -128,7 +129,7 @@ def imported_called(path, sources):
         return False
     quoted = re.compile(rb'(?:(?<!\w)(?!import\b)(\w+)\s+)?"' + re.escape(target.replace("-", "_").encode()) + rb'"')
     names = b"|".join(re.escape(n.encode()) for n in exported)
-    for _, body in stem_walk.texts([s for s in sources if s.endswith(".go") and s != path]):
+    for _, body in stem_walk.texts([s for s in sources if s.endswith(GO_SUFFIX) and s != path]):
         for imported in quoted.finditer(body):
             alias = imported.group(1) or package
             if re.search(rb"(?<!\w)" + re.escape(alias) + rb"\.(?:" + names + rb")(?!\w)", body):
