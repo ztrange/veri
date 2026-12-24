@@ -69,7 +69,7 @@ def tick(monkeypatch, run_cli, tmp_path):
     return go
 
 
-def test_4435_it_ticks_commits_under_the_diff_checked_subject_pushes_asks_the_stop_mirrors_and_ends_on_next(tick):
+def test_4435_it_ticks_commits_under_the_diff_checked_subject_pushes_mirrors_and_ends_on_next(tick):
     """DST6: the close of a non-cycle step, in order, its last line the next stop."""
     code, out, err, fake = tick()
 
