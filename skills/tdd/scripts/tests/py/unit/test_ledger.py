@@ -511,3 +511,39 @@ def test_6249_a_ledger_reader_refuses_a_socket_or_terminal_stdin_without_reading
 
     out, err = capfd.readouterr()
     assert (code, out, "< .tdd/issue-<n>.md" in err, unread) == (2, "", True, ledger)
+
+
+def file_stdin(data, tmp_path):
+    path = tmp_path / "ledger.md"
+    path.write_bytes(data)
+    return os.open(path, os.O_RDONLY)
+
+
+def pipe_stdin(data, tmp_path):
+    near, far = os.pipe()
+    os.write(far, data)
+    os.close(far)
+    return near
+
+
+@pytest.mark.parametrize("open_stdin", [file_stdin, pipe_stdin])
+@pytest.mark.parametrize("module, argv, printed", [
+    ("criterion_finished", ["1"], ""),
+    ("next_unchecked", [], "c ⟦criterion 3⟧\n"),
+    ("next_pending_refactor", [], "b ⟦criterion 2⟧\n"),
+    ("ledger_steps", [], "1\tdone\tstep\t0\t0\t1\ta ⟦criterion 1⟧\n"
+                         "2\tdone\tstep\t1\t0\t2\tb ⟦criterion 2⟧\n"
+                         "3\topen\tstep\t0\t0\t3\tc ⟦criterion 3⟧\n"),
+])
+def test_6249_a_ledger_reader_answers_a_file_or_pipe_stdin_with_nothing_on_stderr(
+    monkeypatch, capfd, tmp_path, module, argv, printed, open_stdin
+):
+    ledger = ("- [x] a ⟦criterion 1⟧\n"
+              "- [x] b ⟦criterion 2⟧ ⟂ refactor pending\n"
+              "- [ ] c ⟦criterion 3⟧\n").encode()
+    main = importlib.import_module("veri." + module).main
+    with io.TextIOWrapper(open(open_stdin(ledger, tmp_path), "rb")) as stdin:
+        monkeypatch.setattr(sys, "stdin", stdin)
+        code = main(argv)
+
+    assert (code, *capfd.readouterr()) == (0, printed, "")
