@@ -1,4 +1,6 @@
 """The report's printing: a Fold laid out as markdown, and the tables' figures and words."""
+from typing import NamedTuple
+
 from metrics_runs import REJECT_OUTCOMES, STAGE_KEYS, rejects_json
 from metrics_sessions import COST_KEY, DOLLARS
 
@@ -103,8 +105,17 @@ def table_head(heading, key_column, columns, aligns):
     row([key_column] + columns)
     row(["---"] + aligns)
 
-def section(heading, key_column, columns, table, text=None, estimate=False):
+class Section(NamedTuple):
     """A table of `columns` per key; `text` is ((extra headings), cells_for(key)); `estimate` marks the dollars."""
+    heading: str
+    key_column: str
+    columns: list
+    table: dict
+    text: tuple = None
+    estimate: bool = False
+
+def section(spec):
+    heading, key_column, columns, table, text, estimate = spec
     headings, cells_for = text or ((), None)
     headings = list(headings)
     table_head(heading, key_column, columns + headings,
@@ -248,7 +259,7 @@ def layout(f):
         print("Verifiers switched off: %s" % ", ".join("%s %d" % pair for pair in switched_off))
     for operator_session in f.operator_sessions:
         print("%s session: %d turns, %d cache tokens read, $%.2f" % operator_session)
-    section("#### By phase", "phase", PHASE_COLUMNS, f.phases)
+    section(Section("#### By phase", "phase", PHASE_COLUMNS, f.phases))
     print_reject_outcomes(f)
     if f.by_model_shown:
         table_head("#### By model", "role", ["model"] + PHASE_COLUMNS, ["---"] + ["---:"] * len(PHASE_COLUMNS))
@@ -258,9 +269,9 @@ def layout(f):
         table_head("#### Revise-green, by model", "model", ["leaves", "PASS", "REJECT"], ["---:"] * 3)
         for model, counts in sorted(f.revise_green.items()):
             row([model] + ["%d" % counts[column] for column in ("leaves", "PASS", "REJECT")])
-    section("#### Rework and waste, by phase", "phase", LOST_COLUMNS, f.lost)
-    section("#### By step", "step", STEP_COUNTS + [API] + COST_COLUMNS, f.steps,
-            ([WALL] + BUDGETS + MARK_COLUMNS + [KIND], lambda step: step_cells(f, step)))
+    section(Section("#### Rework and waste, by phase", "phase", LOST_COLUMNS, f.lost))
+    section(Section("#### By step", "step", STEP_COUNTS + [API] + COST_COLUMNS, f.steps,
+                    ([WALL] + BUDGETS + MARK_COLUMNS + [KIND], lambda step: step_cells(f, step))))
     if f.adjudications:
         print()
         print("Adjudications: " + ", ".join("%s %d" % (outcome, f.adjudications.get(outcome, 0))
@@ -296,7 +307,7 @@ def layout(f):
                  "?" if nothing is None else str(nothing), ", ".join("%s %d" % item for item in reasons)])
     tier_section("#### Test-command seconds, by tier", "tier", f.tier_runs)
     print_stages(f)
-    section("#### Total", "run", COST_COLUMNS, {"total": f.total}, estimate=f.conductor_estimated)
+    section(Section("#### Total", "run", COST_COLUMNS, {"total": f.total}, estimate=f.conductor_estimated))
     print()
     print("Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.")
     if f.green_rejects:
