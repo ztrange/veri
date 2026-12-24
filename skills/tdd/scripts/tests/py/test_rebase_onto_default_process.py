@@ -1853,3 +1853,73 @@ def test_main_changes_no_owner_or_mode_beyond_what_git_rewrites_outside_a_cloud_
     written = after.keys() - set(kept)
     assert [path for path in written if after[path][1][2] & 0o020 and not path.is_symlink()] == []
     assert chowned == []
+
+
+@pytest.mark.process("git: a real run worktree rebased, aborted on a conflict, or left without its appends, the owner handed over read at each chown")
+@pytest.mark.parametrize("ending, want_code", [
+    pytest.param("rebased", 0, id="rebased"),
+    pytest.param("conflict", 1, id="aborted-on-a-conflict"),
+    pytest.param("appends-lost", 2, id="appends-not-reapplied"),
+])
+def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_to_uid_and_gid_1000_however_it_ends_6140(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli, ending, want_code):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def commit(repo, files, message):
+        for name, body in files.items():
+            (repo / name).parent.mkdir(exist_ok=True)
+            (repo / name).write_text(body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", message)
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    commit(seed, {"file.txt": "base\n", ".tdd/issue-1.md": "- [ ] step one\n- [ ] step two\n"}, "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    checkout = clone / ".tdd" / "wt" / "1"
+    git(clone, "worktree", "add", "-q", "-b", "tdd/1-a-run", str(checkout))
+    commit(checkout, {"file.txt": "the run's edit\n"} if ending == "conflict" else {"work.txt": "the run's work\n"},
+           "feat: a step's green commit (#1)")
+    upstream = {"file.txt": "another run's edit\n"}
+    if ending == "appends-lost":
+        upstream[".tdd/issue-1.md"] = "- [ ] step one\n- [ ] step two, reworded\n"
+    commit(seed, upstream, "feat: another run merged (#2)")
+    git(seed, "push", "-q", str(origin), "main")
+    ledger = checkout / ".tdd" / "issue-1.md"
+    ledger.write_text(ledger.read_text() + "- [ ] step three\n")
+
+    def tracked():
+        return [checkout / name for name in git(checkout, "ls-files").splitlines()]
+
+    def written(path):
+        found = os.lstat(path)
+        return found.st_ino, found.st_mtime_ns, pathlib.Path(path).read_bytes()
+
+    long_ago = 10**18
+    for path in tracked():
+        os.utime(path, ns=(long_ago, long_ago))
+    handed = {}
+
+    def chown(path, uid, gid, **kwargs):
+        if (uid, gid) == (1000, 1000) and os.path.isfile(path):
+            handed[os.path.realpath(path)] = written(path)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", chown)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    code, _, err = run_cli(rebase_onto_default, [], cwd=checkout)
+
+    assert code == want_code, err
+    rewritten = [path for path in tracked() if path.lstat().st_mtime_ns != long_ago]
+    assert {checkout / "file.txt", ledger} <= set(rewritten)
+    assert [str(path.relative_to(checkout)) for path in rewritten
+            if handed.get(os.path.realpath(path)) != written(path)] == []
