@@ -1272,3 +1272,21 @@ def test_what_the_pre_runs_created_or_rewrote_is_uid_and_gid_1000_when_verify_gr
     assert (code, len(made)) == (0, 3 if affected else 6), out
     expected = {str(p.relative_to(green.wt)): (1000, 1000) for p in [*made, rewritten]}
     assert {name: at_launch.get(str(green.wt / name)) for name in expected} == expected
+
+
+@pytest.mark.parametrize("euid, remote", [(1000, "true"), (0, None)], ids=["not-root-remote", "root-not-remote"])
+def test_outside_a_cloud_root_run_green_half_changes_no_ownership_issue_6158(green, monkeypatch, euid, remote):
+    _lines(monkeypatch, run_line_own())
+    chowned = []
+    monkeypatch.setattr(os, "geteuid", lambda: euid)
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid, **kwargs: chowned.append((path, uid, gid)))
+    if remote is None:
+        monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    else:
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (0, "tests/a.py\n")}))
+
+    assert code == 0, out
+    assert [args[0] for args, _, _ in _pre_runs(fake)] == ["fast", "changed"]
+    assert chowned == []
