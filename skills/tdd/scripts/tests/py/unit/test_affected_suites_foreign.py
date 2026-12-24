@@ -203,3 +203,13 @@ def test_a_typescript_test_in_another_package_naming_the_stem_in_a_non_resolving
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/v.test.ts\n", "")
+
+
+def test_a_go_test_whose_quoted_relative_import_of_the_stem_resolves_to_no_changed_file_is_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api.ts": "export const x = 1\n",
+            "web/pkg/v_test.go": 'package pkg\n\nimport "../api"\n'}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/pkg/v_test.go\n", "")
