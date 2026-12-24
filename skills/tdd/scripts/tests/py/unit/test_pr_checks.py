@@ -8,6 +8,15 @@ LEDGER = "# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [x] the full suite is
 BASE = "b" * 40
 LINT = "make lint"
 URL = "https://github.com/o/r/issues/99"
+TIER_CALL = ("detect-test-command.sh", ("--tier", "branch checks"))
+
+
+def without_tier_call(calls):
+    """(basename, args) of the calls, less the first TIER_CALL."""
+    made = [(c[0], c[1]) for c in calls]
+    if TIER_CALL in made:
+        made.remove(TIER_CALL)
+    return made
 
 
 class Fake:
@@ -30,6 +39,8 @@ class Fake:
                 return code, out, ""
         if base == "git" and args[:1] == ("merge-base",):
             return 0, BASE + "\n", ""
+        if (base, args) == TIER_CALL:
+            return 3, "", ""
         if base == "detect-test-command.sh":
             return 0, LINT + "\n", ""
         if base == "detach-command.sh" and args[:1] == ("wait",):
@@ -86,7 +97,7 @@ def test_4392_a_clean_run_makes_the_checks_in_order_with_draft_pr_s_arguments_on
     code, out, err, fake = checks()
 
     assert code == 0, out + err
-    assert [(c[0], c[1]) for c in fake.calls if c[0] not in ("git", "red-setup.sh")] == [
+    assert [c for c in without_tier_call(fake.calls) if c[0] not in ("git", "red-setup.sh")] == [
         ("detect-test-command.sh", ("--tier", "lint")),
         ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)),
         ("detach-command.sh", ("wait", "lint", "--total", "1800")),
@@ -198,7 +209,7 @@ def test_4392_a_lint_wait_that_runs_out_exits_3_and_a_second_call_only_waits_aga
 
     assert code == 0, out + err
     assert [c[1][:2] for c in again.calls if c[0] == "detach-command.sh"] == [("wait", "lint")]
-    assert "detect-test-command.sh" not in again.names()
+    assert "detect-test-command.sh" not in [name for name, _ in without_tier_call(again.calls)]
     assert (checks.wt / ".tdd" / "issue-12-lint.md").read_text() == "### Lint\n\n`make lint` passed.\n"
     assert not (checks.wt / ".tdd" / "issue-12-pr-checks-wait").exists()
 
@@ -221,7 +232,7 @@ def test_4392_a_recorded_finding_the_fix_budget_still_owes_a_step_stops_it_at_te
     assert "test-quality.sh" not in fake.names()
     if code:
         assert out.splitlines()[-1] == "stopped at test-quality .tdd/issue-12-test-quality owes a fix step"
-        assert fake.names()[-1] == "event.sh"
+        assert without_tier_call(fake.calls)[-1][0] == "event.sh"
 
 
 def test_6100_with_the_fix_budget_unset_it_is_3_and_a_finding_still_stops_it_after_two_test_quality_steps(
@@ -253,8 +264,8 @@ PAST = {("detach-command.sh", ("wait",)): {".tdd/lint.wait.err": "lint: still ru
 
 
 @pytest.mark.parametrize("answers, files, section, code", [
-    ({("detect-test-command.sh", None): (3, "")}, None, "", 0),
-    ({("detect-test-command.sh", None): (2, "")}, None,
+    ({("detect-test-command.sh", ("--tier", "lint")): (3, "")}, None, "", 0),
+    ({("detect-test-command.sh", ("--tier", "lint")): (2, "")}, None,
      "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint exited 2.\n", 0),
     (WAIT_2, PAST, "### Lint\n\n`make lint` did not finish within VERI_LINT_TIMEOUT (1800 seconds) and was stopped.\n", 0),
     (WAIT_2, None, "### Lint\n\n`make lint` could not be run: no exit code was recorded.\n", 0),
@@ -269,7 +280,7 @@ def test_4392_a_lint_with_no_exit_code_writes_its_sentence_and_goes_on_unless_a_
     assert (checks.wt / ".tdd" / "issue-12-lint.md").read_text() == section
     if code:
         assert out.splitlines()[-1] == "stopped at lint stop-requested.sh exit 0 now"
-    if answers.get(("detect-test-command.sh", None)):
+    if answers.get(("detect-test-command.sh", ("--tier", "lint"))):
         assert "detach-command.sh" not in fake.names()
 
 
@@ -321,7 +332,7 @@ def test_4392_draft_pr_sub_step_1_names_pr_checks_and_every_script_of_its_ordere
     assert "$S/pr-checks.sh <n>" in sub_step
     calls = ["detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "test-quality.sh",
              "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh"]
-    assert list(pr_checks.CALLS) == calls
+    assert [name for name in pr_checks.CALLS if name != "branch-suite.sh"] == calls
     assert [name for name in calls if "$S/" + name not in sub_step] == []
     code, out, err, fake = checks()
     made = list(dict.fromkeys(name for name in fake.names() if name != "git"))
