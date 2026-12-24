@@ -303,8 +303,8 @@ def test_4389_a_stop_writes_no_bail_event_and_classifies_no_bail(resume, answers
     code, out, err, fake = resume(verify_plan="owed", answers=answers)
 
     assert code != 0
-    assert ("classify-bail.sh" in fake.names(), [c for c in fake.calls if c[0] == "event.sh" and "bail" in c[1]]) == (
-        False, [])
+    assert [c[:2] for c in fake.calls
+            if c[0] in ("bail.sh", "classify-bail.sh") or c[0] == "event.sh" and "bail" in c[1]] == []
 
 
 def test_4389_every_inner_call_in_the_ordered_list_is_a_script_resume_md_or_skill_md_step_2c_names():
