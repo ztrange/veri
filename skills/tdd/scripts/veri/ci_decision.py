@@ -142,6 +142,28 @@ def _queued_wait(key, marks, now, opts):
     return effects, None
 
 
+def _mismatch_wait(head, marks, now, opts):
+    """The marks to write, and the outcome that ends the wait on a head still not the expected one, else None."""
+    first, effects = _first_sighting(marks.head, "head", opts.want, now)
+    if now - first >= opts.head_wait:
+        return effects, Exit(NO_ANSWER, "", _warn("%s still reports head %s, not the expected %s, "
+                                                  "%d s after it was first seen differing"
+                                                  % (opts.pr, head, opts.want, now - first)))
+    return effects, None
+
+
+def _no_run_wait(head, marks, now, loop, opts):
+    """The marks to write, the outcome that ends the wait on a head with no CI run, else None, and the Loop that
+    holds the first sighting."""
+    effects = ()
+    if loop.none_head != head:
+        first, effects = _first_sighting(marks.none, "none", head, now)
+        loop = replace(loop, none_head=head, first_none=first)
+    if now - loop.first_none >= opts.no_run_wait:
+        return effects, Exit(NO_ANSWER, "", _warn("no CI run for %s" % head)), loop
+    return effects, None, loop
+
+
 def _open_deadline(obs, marks, now, opts):
     """The marks to write, then the Exit that refuses a deadline or else None with the Loop fields that hold it."""
     key = opts.want or obs.head
@@ -218,19 +240,15 @@ def decide(obs, marks, now, loop, opts):
     if now is None:
         return Decision(Need("now"), (), loop)
     if mismatched:
-        first, sighted = _first_sighting(marks.head, "head", opts.want, now)
-        effects.extend(sighted)
-        if now - first >= opts.head_wait:
-            return done(Exit(NO_ANSWER, "", _warn("%s still reports head %s, not the expected %s, "
-                                                  "%d s after it was first seen differing"
-                                                  % (opts.pr, head, opts.want, now - first))))
+        head_effects, outcome = _mismatch_wait(head, marks, now, opts)
+        effects.extend(head_effects)
+        if outcome:
+            return done(outcome)
     if none and obs.mergeable:
-        if loop.none_head != head:
-            first, sighted = _first_sighting(marks.none, "none", head, now)
-            effects.extend(sighted)
-            loop = replace(loop, none_head=head, first_none=first)
-        if now - loop.first_none >= opts.no_run_wait:
-            return done(Exit(NO_ANSWER, "", _warn("no CI run for %s" % head)))
+        none_effects, outcome, loop = _no_run_wait(head, marks, now, loop, opts)
+        effects.extend(none_effects)
+        if outcome:
+            return done(outcome)
     if loop.slice_end is None:
         loop = replace(loop, slice_end=now + opts.span)
     if obs.queued and not mismatched:
