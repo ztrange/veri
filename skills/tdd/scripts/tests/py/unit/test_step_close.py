@@ -223,6 +223,9 @@ def test_4029_the_stage_ends_with_status_0_after_the_push_and_before_the_stop_as
     stage = fake.call("event.sh", "stage-end")
     assert stage[1] == ("stage-end", "stage=refactor-loop", "status=0", "secs=60")
     assert stage[3]["VERI_ISSUE"] == "12"
+    ordered = [c[0] for c in fake.calls
+               if c[0] in ("push-branch.sh", "stop-requested.sh") or c[1][:1] == ("stage-end",)]
+    assert ordered == ["push-branch.sh", "event.sh", "stop-requested.sh"]
 
 
 def test_4029_an_unreadable_stage_start_time_stops_it_with_exit_2_after_the_push(close):
