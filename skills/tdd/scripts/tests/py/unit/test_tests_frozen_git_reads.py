@@ -229,3 +229,34 @@ def test_rerecord_refactored_reads_a_path_at_a_commit_once_however_the_revision_
     expected = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", new)) + frozen_record.helpers_line(
         CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, new)) + "\n" + kept
     assert (code, record.read_text()) == (0, expected), err
+
+
+def test_rerecord_rebased_rerecords_a_go_case_from_a_git_that_shows_each_path_at_a_commit_once_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    before, rebased = BODY + "\n" + HELPER, BODY + "\n" + DROPPED
+    (tmp_path / CASE_FILE).write_text(rebased)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (body,) = case_identity.bodies_of(before, "TestOne")
+    record = tmp_path / frozen_record.record_path(STEP)
+    case_line = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", body))
+    record.write_text(case_line + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(before, body)) + "\n")
+    upstream = "d" * 40
+    git = _git_reading_each_commit_once(
+        tmp_path, {GREEN: {CASE_FILE: before}, HEAD: {CASE_FILE: rebased}, upstream: {CASE_FILE: rebased}},
+        {"HEAD": HEAD, "origin/main": upstream}, [])
+
+    def with_origin(line, **kwargs):
+        if line.startswith("git symbolic-ref "):
+            return 0, "origin/main\n", ""
+        return git(line, **kwargs)
+    fake_processes.answers({"git": with_origin})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-rebased", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    expected = case_line + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(rebased, body)) + "\n"
+    assert (code, record.read_text()) == (0, expected), err

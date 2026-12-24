@@ -7,7 +7,8 @@ Interface:
   text_at(rev, path, quiet=False)
                                 the file's text at `rev`, "" when git cannot show it. quiet=True
                                 swallows git's stderr; otherwise it reaches the caller's.
-  shown_texts                   None, or a dict text_at and commit_of keep answers in; the caller sets and clears it.
+  shown_texts                   None, or a dict text_at, cases_at and commit_of keep answers in; the caller sets
+                                and clears it.
   cases_at(rev, path)           {case name: body} of the file at `rev`; {} when the file is absent from a
                                 readable `rev`; OSError ("git show <rev>:<path> failed: ...") when git
                                 cannot read `rev` at all. Twin names keep the last body.
@@ -108,7 +109,10 @@ def cases_at(rev, path):
         if listed.returncode == 0 and not listed.stdout.strip():
             return {}
         raise OSError("git show %s:%s failed: %s" % (rev, path, " ".join(os.fsdecode(shown.stderr).split())))
-    return dict(cut_cases(shown.stdout.decode("utf-8", "replace")))
+    text = shown.stdout.decode("utf-8", "replace")
+    if shown_texts is not None:
+        shown_texts[rev, path] = text
+    return dict(cut_cases(text))
 
 
 def revisions(path, since=None):
