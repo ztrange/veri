@@ -260,3 +260,54 @@ def test_rerecord_rebased_rerecords_a_go_case_from_a_git_that_shows_each_path_at
     expected = case_line + frozen_record.helpers_line(
         CASE_FILE, "TestOne", case_identity.helper_digest(rebased, body)) + "\n"
     assert (code, record.read_text()) == (0, expected), err
+
+
+def test_rerecord_refactored_over_two_suite_repair_steps_shows_the_ledger_at_each_commit_once_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    one, two = "step A adds the case ⟦suite-repair⟧", "step B repairs the case ⟦suite-repair⟧"
+    planned, ticked_one, ticked_two = "1" * 40, "2" * 40, "3" * 40
+    ledgers = {planned: "- [ ] %s\n- [ ] %s\n" % (one, two), ticked_one: "- [x] %s\n- [ ] %s\n" % (one, two),
+               ticked_two: "- [x] %s\n- [x] %s\n" % (one, two)}
+    (tmp_path / CASE_FILE).write_text(BODY)
+    (tmp_path / HELPER_FILE).write_text(HELPER)
+    (tmp_path / LEDGER).write_text(ledgers[ticked_two])
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    (old,) = case_identity.bodies_of(PARALLEL, "TestOne")
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    record = tmp_path / frozen_record.record_path(one)
+    repaired = {CASE_FILE: BODY, HELPER_FILE: HELPER}
+    git = _git(tmp_path, {GREEN: repaired, HEAD: repaired,
+                          GREEN + "^": {CASE_FILE: PARALLEL, HELPER_FILE: HELPER}})
+    own = {"%s..%s" % (planned, ticked_one): "4" * 40, "%s..%s" % (ticked_one, ticked_two): GREEN}
+
+    def answer(line, shown, **kwargs):
+        args = line.split()[1:]
+        if args[0] == "log" and args[-1].endswith(LEDGER):
+            return 0, "".join(rev + "\n" for rev in ledgers), ""
+        if args[0] == "rev-list":
+            return 0, own[args[-1]] + "\n", ""
+        if args[0] == "show" and args[-1].endswith(LEDGER):
+            rev = args[-1].split(":", 1)[0]
+            if shown is not None and rev in shown:
+                return 128, "", "fatal: the ledger at %s was already shown\n" % rev
+            if shown is not None:
+                shown.add(rev)
+            return 0, ledgers[rev], ""
+        return git(line, **kwargs)
+
+    def closed(shown):
+        record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", old)))
+        fake_processes.answers({"git": lambda line, **kwargs: answer(line, shown, **kwargs)})
+        code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
+                               cwd=tmp_path)
+        return (code, record.read_text()), err
+
+    repeats_answered, _ = closed(None)
+    repeats_failed, err = closed(set())
+
+    expected = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, body)) + "\n"
+    assert repeats_answered == (0, expected)
+    assert repeats_failed == repeats_answered, err
