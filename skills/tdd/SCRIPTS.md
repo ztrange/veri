@@ -898,8 +898,11 @@ Row details of `CLAUDE.md`'s *Commands* table.
   in veri's own tree only, even one no other rule places (still named on stderr); a foreign tree's mapping never adds it. Likewise, where they exist, a changed `veri/*.py` or `veri/README.md` places `unit/test_index_names_match_use.py`, and a changed `tests/py/test_*.py` or `unit/test_*.py` places `unit/test_local_stub_scripts.py` (#4986). Elsewhere it reads
   no declaration: a changed test file (by `case_reader.is_test_path`) that exists selects itself; any other changed
   file selects every test file git does not ignore whose text holds the file's stem (its basename without its last
-  extension) as a whole word, `-` and `_` counted alike, the walk skipping `.git`, `.tdd`, `.venv` and `node_modules`;
-  a `.tdd/` path selects nothing. It never widens: a changed file no test names adds nothing, named on one stderr line
+  extension) as a whole word, `-` and `_` counted alike, the walk skipping `.git`, `.tdd`, `.venv` and `node_modules`,
+  except that a JavaScript or TypeScript test file (`.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`) holding the stem only
+  in relative import paths (a quoted `./…` or `../…` after `from`, `import` or `require`), none resolving to the changed
+  file from the test file's directory, is not selected, a path resolving with no extension, with the file's own, or with
+  `.js` for a `.ts` or `.tsx` file (#6168); a `.tdd/` path selects nothing. It never widens: a changed file no test names adds nothing, named on one stderr line
   `affected-suites: no test names <paths>; no test file covers them, so the full suite at the PR runs them` (veri's own
   tree: `no rule places <paths>; …`, the same tail). **Exit 0** always prints at least one suite; **exit 3** means
   nothing to run (an empty range, run state alone, no test file at all, or no changed file any rule or test places);
