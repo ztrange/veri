@@ -32,23 +32,28 @@ before the re-verify with the same exit 2 outcome, its adjudication included, `r
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
 Exit 0 means a deviation was found and recorded as a `diff-leaf-deviation` event; exit 3 means the one-commit
 flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below). Exit 2 **bails** the run. Never
-reset, squash or repair the leaf's commits, save the re-plan's drop below and an unproven or rejected removal step's.
+reset, squash or repair the leaf's commits, save the re-plan's drop below and, on a removal step, its drop or its restores.
 
 The `develop-diff` leaf's commit, and each `revise-diff-<k>` leaf's, are the step's work: leave
-each as made, and run no `git reset --soft`, squash or re-commit on it. Only two things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), and a removal step whose deletion is not proven or is rejected. After a PASS the
+each as made, and run no `git reset --soft`, squash or re-commit on it. Only two things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), and a removal step with no proven deletion or a rejected one. A removal step with some deletions proven keeps the leaf's commits and restores the unproven cases on top of them. After a PASS the
 ledger tick is committed as its own commit on top of the leaf's commit, so a step that
 changed something leaves the leaf's commit and then the tick commit, in that order.
 
-**The removal step.** A step marked `⟦redundant-case⟧` deletes one redundant test case. It runs
-`develop-diff` and the checks after its wait, `diff-leaf-deviation.sh` included, as any
-`⟦diff-checked⟧` step does. `diff-step.sh` then proves the deletion: with no commit since the step
-base changing any file but the deleted case's, and the leaf's
-`REMOVED: <suite> | <deleted case> | <kept case> | <patch>` line naming the step's two cases, it
-puts `<suite>` as the step base holds it and runs `$S/mutation-parity.sh` on that row, so the proof
-is made on the tree before the deletion. Only a proven row (exit 0) goes on to the blind `diff`
-verifier, with `<suite>` as the leaf committed it, and owes no tick by a human. When either
-condition fails, on any other exit of `mutation-parity.sh`, or on the verifier's REJECT, the tree is
-reset to the step base and the step is ticked with nothing deleted: no revise and no bail.
+**The removal step.** A step marked `⟦redundant-case⟧` deletes the redundant test cases it names,
+one or several. It runs `develop-diff` and the checks after its wait, `diff-leaf-deviation.sh`
+included, as any `⟦diff-checked⟧` step does. The leaf makes all the deletions in one commit and
+reports one `REMOVED: <suite> | <deleted case> | <kept case> | <patch>` line per deleted case.
+`diff-step.sh` then proves the deletions, provided no commit since the step base changes any file
+but the deleted cases': it puts those files as the step base holds them and runs
+`$S/mutation-parity.sh` on each row alone, so each proof is made on the tree before the deletions.
+A case is proven when its row, naming it and its kept case, exits 0; any other exit, or no such row,
+leaves it unproven. With at least one proven, the proven cases stay deleted, each unproven case is
+restored in a `test:` commit of its own, and the step goes on to the blind `diff` verifier, its
+proven deletions owing no tick by a human. In a file with an unproven case, parametrized instances
+whose value cannot be singled out in the source count as unproven and come back with the first case
+restored there. With none proven, with a commit that changed another file, or on the verifier's
+REJECT, the tree is reset to the step base and the step is ticked with nothing deleted: no revise
+and no bail.
 
 **A possible bug.** A `⟦test-quality⟧` step whose strengthened case goes red stays test-only: its
 leaf reverts the case, commits nothing for it, changes no production code and reports
