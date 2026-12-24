@@ -421,8 +421,8 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    `no-verdict` (`Read` `<base directory>/BAIL.md`).
    **Test-quality fixes.** Then, each time the run enters this step and the record holds findings
    (`record` exited 0 on this entry, or an earlier entry's record is non-empty), the run fixes the
-   `weak-assertion` and `implementation-coupled` ones itself, each in a step of its own, and removes at most one
-   redundant case (**The removal step** below); any other `redundant` finding gets no step. A
+   `weak-assertion` and `implementation-coupled` ones itself, each in a step of its own, and removes up to five
+   redundant cases in one step (**The removal step** below); any other `redundant` finding gets no step. A
    `fixed-wait` finding gets none either: removing a fixed wait can need a signal the production
    code does not expose, which a step editing only the test cannot add. Take
    the record's `weak-assertion` and `implementation-coupled` lines in recorded order, in which `record`
@@ -451,15 +451,19 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    on. Exit **2** bails with cause `step-add-refused` (`Read` `<base directory>/BAIL.md`). Each
    appended step runs as any `⟦diff-checked⟧` step, its flip proving the fix
    (`<base directory>/DIFF-CHECKED.md`).
-   **The removal step.** It is appended for the finding `pr-checks.sh` names in its last line,
-   `stopped at test-quality .tdd/issue-<n>-test-quality owes a removal step for <file>::<case>`; when this entry has
-   just recorded the findings, run `$S/pr-checks.sh <n>` again for that line. It names the first `redundant` finding
-   that names its kept case, lies in a pytest file and names a case the run neither added nor froze. Any other
-   `redundant` finding gets none, and no removal step is appended when the ledger already holds one. It does not count
-   against `VERI_TEST_QUALITY_FIXES`. Append it as the fix steps are appended (the same anchor, `step-added` event,
-   commit, return to step 3 and exit routes), its text taking the kept case and the why from that finding's line in the
-   record and ending with the marks `⟦redundant-case⟧ ⟦diff-checked⟧`, in that order:
-   `delete the redundant case <file>::<case>, covered by kept <file>::<kept case>: <why>; delete only that case, no production code ⟦redundant-case⟧ ⟦diff-checked⟧`
+   **The removal step.** One step removes all the cases, up to five, that `pr-checks.sh` names, joined by ` | `, in its
+   last line,
+   `stopped at test-quality .tdd/issue-<n>-test-quality owes a removal step for <file>::<case> | <file>::<case>`; when this
+   entry has just recorded the findings, run `$S/pr-checks.sh <n>` again for that line. It takes, in recorded order, the
+   `redundant` findings that name their kept case, lie in a pytest file and name a case the run neither added nor froze.
+   It leaves out a finding whose case is another's kept case or whose kept case is a case the same step deletes, a
+   repeated case, and any past the fifth. A `redundant` finding left out gets no step, and no removal step is appended
+   when the ledger already holds one. It does not count against `VERI_TEST_QUALITY_FIXES`. Append it as the fix steps
+   are appended (the same anchor, `step-added` event, commit, return to step 3 and exit routes), its text taking each
+   case's kept case and why from that finding's line in the record and ending with the marks
+   `⟦redundant-case⟧ ⟦diff-checked⟧`, in that order:
+   `delete the redundant cases <file>::<case>, covered by kept <file>::<kept case>: <why>; <file>::<case>, covered by kept <file>::<kept case>: <why>; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧`
+   with one `<file>::<case>, covered by kept …` entry for each case the line names.
    **A possible bug.** A `⟦test-quality⟧` step's leaf that finds its strengthened case red against the
    current code reverts it and reports a `POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>` line;
    no `verify-diff` and no flip judge that step. While `${VERI_QUALITY_REPAIRS:-1}` is not yet spent (the
@@ -609,7 +613,7 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    $S/refactor-owed.sh render .tdd/issue-<n>-refactor-owed.md
    gh api -X PATCH repos/{owner}/{repo}/pulls/<pr-number> -f title="<type>: <criterion summary> (#<n>)"
    cat > .tdd/issue-<n>-pr-body.md <<'EOF'
-   <Closes #<n> — summary: the plan's steps, each a blind-verified R→G→R cycle, ledger committed; followed by the contents of .tdd/issue-<n>-metrics.md (or, when $metrics is not 0, the line 'metrics could not be rendered: metrics.sh exited $metrics' in its place), followed by that render's output, followed by the ledger's ## Owed steps bullets, followed by the conductor's mutation-parity.sh report as the pairs table, followed by its ⟦human-owed⟧ lines and each row that report owes under ## Owed by a human; when .tdd/ci-flakes.txt is non-empty, the line 'CI flakes, green on a re-run: <its targets, comma-joined>'; and, when .tdd/issue-<n>-skip-verify is non-empty, the line '⚠️ Unverified phases: <list>'; and, when $S/pr-ready-wait.sh printed no_checks=1, the line '⚠️ CI ran no checks on the readied head: the ⟦full-suite⟧ ticks were owed to CI and nothing proved them.'; and, when .tdd/issue-<n>-lint.md is non-empty, its contents, the ### Lint section; and, when .tdd/issue-<n>-coupling.md is non-empty, its contents, the ### Coupling section; and the ### Test quality section: one bullet per line of .tdd/issue-<n>-test-quality giving its kind, its <file>::<case> and its why, marked 'fixed' with the subject of the test: commit its ⟦test-quality⟧ step made (a case its ⟦redundant-case⟧ step deleted: 'fixed' with that step's test: commit subject and the kept case that covers it), or 'not fixed' with why: 'unproven' (its ⟦redundant-case⟧ step is ticked with no deletion), 'redundant' (no removal step was owed), 'fixed-wait', 'budget' (past VERI_TEST_QUALITY_FIXES) or 'no anchor' (test-quality.sh anchor exited 3), a possible-bug line (a POSSIBLE-BUG: past VERI_QUALITY_REPAIRS) being an unfixed finding, marked 'not fixed', or, when the file is empty, the line 'No weak-assertion, redundant, implementation-coupled or fixed-wait case was found.'>
+   <Closes #<n> — summary: the plan's steps, each a blind-verified R→G→R cycle, ledger committed; followed by the contents of .tdd/issue-<n>-metrics.md (or, when $metrics is not 0, the line 'metrics could not be rendered: metrics.sh exited $metrics' in its place), followed by that render's output, followed by the ledger's ## Owed steps bullets, followed by the conductor's mutation-parity.sh report as the pairs table, followed by its ⟦human-owed⟧ lines and each row that report owes under ## Owed by a human; when .tdd/ci-flakes.txt is non-empty, the line 'CI flakes, green on a re-run: <its targets, comma-joined>'; and, when .tdd/issue-<n>-skip-verify is non-empty, the line '⚠️ Unverified phases: <list>'; and, when $S/pr-ready-wait.sh printed no_checks=1, the line '⚠️ CI ran no checks on the readied head: the ⟦full-suite⟧ ticks were owed to CI and nothing proved them.'; and, when .tdd/issue-<n>-lint.md is non-empty, its contents, the ### Lint section; and, when .tdd/issue-<n>-coupling.md is non-empty, its contents, the ### Coupling section; and the ### Test quality section: one bullet per line of .tdd/issue-<n>-test-quality giving its kind, its <file>::<case> and its why, marked 'fixed' with the subject of the test: commit its ⟦test-quality⟧ step made (a case its ⟦redundant-case⟧ step deleted: 'fixed' with that step's test: commit subject and the kept case that covers it), or 'not fixed' with why: 'unproven' (its ⟦redundant-case⟧ step restored the case, or is ticked with no deletion), 'redundant' (no removal step was owed), 'fixed-wait', 'budget' (past VERI_TEST_QUALITY_FIXES) or 'no anchor' (test-quality.sh anchor exited 3), a possible-bug line (a POSSIBLE-BUG: past VERI_QUALITY_REPAIRS) being an unfixed finding, marked 'not fixed', or, when the file is empty, the line 'No weak-assertion, redundant, implementation-coupled or fixed-wait case was found.'>
    EOF
    $S/pr-body.sh <pr-number> .tdd/issue-<n>-pr-body.md
    ```

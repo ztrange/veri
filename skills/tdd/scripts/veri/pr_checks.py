@@ -5,6 +5,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import glob
 import os
 import sys
+from dataclasses import dataclass
 
 import frozen_record
 import fused
@@ -16,6 +17,8 @@ from ledger import has_kind
 
 NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
+LINT = "lint"
+SEPARATOR = " | "
 LEDGER = run_dir.ledger("", "%s")
 DETACH = fused.script("detach-command.sh")
 
@@ -23,6 +26,13 @@ DETACH = fused.script("detach-command.sh")
 # recorded no exit code); unit/test_pr_checks.py fails when one is a script DRAFT-PR.md's sub-step 1 does not name.
 CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "test-quality.sh",
          "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
+
+
+@dataclass(frozen=True)
+class Branch:
+    wt: str
+    n: str
+    base: str
 
 
 def main(argv):
@@ -35,21 +45,23 @@ def run(n):
         return 2
     _, wt = given
     base = branch_base(wt)
+    branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
-    lint(wt, n)
-    quality(wt, n, base)
-    coupling(wt, n, base, owed)
+    lint(branch)
+    quality(branch)
+    coupling(branch, owed)
     url = answered("refactor-candidates", fused.script("refactor-candidates.sh"), n, owed, ok=(0, 3), cwd=wt)
-    unwired(wt, n, base)
+    unwired(branch)
     return fused.settle(wt, n, NAME, ["candidates=" + url.strip()])
 
 
-def unwired(wt, n, base):
+def unwired(branch):
     """unwired.sh over the range: a finding stops it with exit 1, the pending record and the bail being the
     conductor's; any exit but 0, 1 or 3 is exit 2."""
     try:
-        fused.checked("unwired", fused.script("unwired.sh"), "--accepted", ".tdd/issue-%s-unwired-accepted" % n, base,
-                      ok=(0, 3), cwd=wt, out=".tdd/unwired.out")
+        accepted = ".tdd/issue-%s-unwired-accepted" % branch.n
+        fused.checked("unwired", fused.script("unwired.sh"), "--accepted", accepted, branch.base,
+                      ok=(0, 3), cwd=branch.wt, out=".tdd/unwired.out")
     except fused.Stop as stop:
         raise fused.Stop(stop.where, stop.what, 1 if stop.code == 1 else 2) from None
 
@@ -96,100 +108,126 @@ def said(wt, name, absent=None):
         return absent
 
 
-def lint(wt, n):
+def lint(branch):
     """The lint run: the repo's declared lint command started detached, waited on within VERI_LINT_TIMEOUT, its
     `lint` event and its `### Lint` section. No `veri: lint:` line runs nothing; a command that cannot be read, or
     that records no exit code, writes its sentence and goes on, unless a stop is `now`."""
-    section = ".tdd/issue-%s-lint.md" % n
-    resumed = fused.load_wait(wt, n, NAME)
-    if resumed is not None:
-        command = resumed[1]["lint"]
-    else:
-        write(wt, section, "")
-        found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", "lint", cwd=wt)
-        command = command.strip()
-        if found == 3:
-            return
-        if found != 0:
-            write(wt, section, "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint "
-                  "exited %d.\n" % found)
-            return
-        answered("lint", DETACH, "start", "lint", "sh", "-c", command, cwd=wt)
-        fused.save_wait(wt, n, NAME, "lint", {"lint": command})
+    command = started_lint(branch)
+    if command is None:
+        return
     bound = tunables.get("VERI_LINT_TIMEOUT", unless_empty=True)
-    waited = (DETACH, "wait", "lint", "--total", bound)
+    waited = (DETACH, "wait", LINT, "--total", bound)
     files = {"out": "/dev/null", "err": ".tdd/lint.wait.err"}
-    waited_code = fused.call(*waited, cwd=wt, **files)[0]
+    waited_code = fused.call(*waited, cwd=branch.wt, **files)[0]
     if waited_code == 3:
-        raise fused.Waiting("lint")
-    os.remove(fused.wait_record(wt, n, NAME))
+        raise fused.Waiting(LINT)
+    os.remove(fused.wait_record(branch.wt, branch.n, NAME))
     if waited_code not in (0, 1):
-        unrecorded(wt, section, command, bound)
+        unrecorded(branch, command, bound)
         return
-    code = said(wt, ".tdd/lint.exit").strip()
-    answered("lint", fused.script("event.sh"), "lint", "exit=" + code, cwd=wt,
-             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
+    if lint_written(branch, command) != "0":
+        raise fused.Stop(LINT, fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
+
+
+def write_lint_section(branch, text):
+    write(branch.wt, ".tdd/issue-%s-lint.md" % branch.n, text)
+
+
+def lint_written(branch, command):
+    """The recorded exit code, after its `lint` event and its `### Lint` section are written."""
+    code = said(branch.wt, ".tdd/lint.exit").strip()
+    answered(LINT, fused.script("event.sh"), LINT, "exit=" + code, cwd=branch.wt,
+             env=tunables.with_values(VERI_ISSUE=branch.n, VERI_ACTOR="conductor"))
     if code == "0":
-        write(wt, section, "### Lint\n\n`%s` passed.\n" % command)
-        return
-    tail = "".join(line[:300] + "\n" for line in said(wt, ".tdd/lint.out").splitlines()[-20:])
-    write(wt, section, "### Lint\n\n`%s` exited %s. The last 20 lines of its output:\n\n~~~text\n%s~~~\n"
-          % (command, code, tail))
-    raise fused.Stop("lint", fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
+        write_lint_section(branch, "### Lint\n\n`%s` passed.\n" % command)
+        return code
+    tail = "".join(line[:300] + "\n" for line in said(branch.wt, ".tdd/lint.out").splitlines()[-20:])
+    write_lint_section(branch,
+                       "### Lint\n\n`%s` exited %s. The last 20 lines of its output:\n\n~~~text\n%s~~~\n"
+                       % (command, code, tail))
+    return code
 
 
-def unrecorded(wt, section, command, bound):
+def started_lint(branch):
+    """The lint command to wait on: the wait record's, else the declared one, started detached; None when none is
+    declared or it cannot be read, the latter written to its section."""
+    resumed = fused.load_wait(branch.wt, branch.n, NAME)
+    if resumed is not None:
+        return resumed[1][LINT]
+    write_lint_section(branch, "")
+    found, command, _ = fused.call(fused.script("detect-test-command.sh"), "--tier", LINT, cwd=branch.wt)
+    command = command.strip()
+    if found == 3:
+        return None
+    if found != 0:
+        write_lint_section(branch,
+                           "### Lint\n\nThe lint command could not be read: detect-test-command.sh --tier lint "
+                           "exited %d.\n" % found)
+        return None
+    answered(LINT, DETACH, "start", LINT, "sh", "-c", command, cwd=branch.wt)
+    fused.save_wait(branch.wt, branch.n, NAME, LINT, {LINT: command})
+    return command
+
+
+def unrecorded(branch, command, bound):
     """A lint wait with no exit code recorded: a stop of `now` stops it at lint; else the section says the command was
     stopped past VERI_LINT_TIMEOUT or could not be run, and no event is written."""
-    mode = answered("lint", fused.script("stop-requested.sh"), ok=(0, 3), cwd=wt)
+    mode = answered(LINT, fused.script("stop-requested.sh"), ok=(0, 3), cwd=branch.wt)
     if mode.strip() == "now":
-        raise fused.Stop("lint", "stop-requested.sh exit 0 now", 1)
-    if "still running past --total" in said(wt, ".tdd/lint.wait.err", ""):
+        raise fused.Stop(LINT, "stop-requested.sh exit 0 now", 1)
+    if "still running past --total" in said(branch.wt, ".tdd/lint.wait.err", ""):
         why = "did not finish within VERI_LINT_TIMEOUT (%s seconds) and was stopped" % bound
     else:
         why = "could not be run: no exit code was recorded"
-    write(wt, section, "### Lint\n\n`%s` %s.\n" % (command, why))
+    write_lint_section(branch, "### Lint\n\n`%s` %s.\n" % (command, why))
 
 
-def coupling(wt, n, base, owed):
+def found(wt, where, out, *args):
+    """Whether the call exits 0 rather than 3; any other exit stops it at <where> with exit 2."""
+    code = fused.call(*args, cwd=wt, out=out)[0]
+    if code not in (0, 3):
+        raise fused.Stop(where, fused.shown(*args, out=out) + " exit %d" % code, 2)
+    return code == 0
+
+
+def coupling(branch, owed):
     """coupling.sh over the range: a pair writes the `### Coupling` section and stops it with exit 1, the row and its
     commit being the conductor's; none clears an earlier entry's row, and a row it drops stops it with exit 1 for the
     conductor's commit."""
-    section = ".tdd/issue-%s-coupling.md" % n
-    write(wt, section, "")
-    pairs = (fused.script("coupling.sh"), base)
-    code = fused.call(*pairs, cwd=wt, out=".tdd/coupling.out")[0]
-    if code not in (0, 3):
-        raise fused.Stop("coupling", fused.shown(*pairs, out=".tdd/coupling.out") + " exit %d" % code, 2)
-    if code == 0:
-        write(wt, section, "### Coupling\n\n" + said(wt, ".tdd/coupling.out"))
-        raise fused.Stop("coupling", fused.shown(*pairs, out=".tdd/coupling.out") + " exit 0", 1)
-    before = said(wt, owed, "")
-    cleared = (fused.script("refactor-owed.sh"), "clear", owed, "coupling")
-    answered("coupling", *cleared, cwd=wt)
-    if said(wt, owed, "") != before:
-        raise fused.Stop("coupling", fused.label(*cleared) + " dropped a stale row", 1)
+    where = "coupling"
+    section = ".tdd/issue-%s-coupling.md" % branch.n
+    write(branch.wt, section, "")
+    pairs = (fused.script("coupling.sh"), branch.base)
+    out = ".tdd/coupling.out"
+    if found(branch.wt, where, out, *pairs):
+        write(branch.wt, section, "### Coupling\n\n" + said(branch.wt, out))
+        raise fused.Stop(where, fused.shown(*pairs, out=out) + " exit 0", 1)
+    before = said(branch.wt, owed, "")
+    cleared = (fused.script("refactor-owed.sh"), "clear", owed, where)
+    answered(where, *cleared, cwd=branch.wt)
+    if said(branch.wt, owed, "") != before:
+        raise fused.Stop(where, fused.label(*cleared) + " dropped a stale row", 1)
 
 
-def quality(wt, n, base):
+def quality(branch):
     """The test-quality check: the test files the range touched; none writes the record empty, and any stops it
     with exit 1 before the develop-test-quality launch, which is the conductor's."""
-    record = ".tdd/issue-%s-test-quality" % n
-    if os.path.exists(path(wt, record)):
-        findings = said(wt, record)
-        if owes_fix(findings, said(wt, LEDGER % n)):
-            raise fused.Stop("test-quality", record + " owes a fix step", 1)
-        removal = owed_removal(wt, base, findings)
-        if removal and not any(has_kind(line, "⟦redundant-case⟧") for line in said(wt, LEDGER % n).splitlines()):
-            raise fused.Stop("test-quality", "%s owes a removal step for %s" % (record, removal), 1)
+    where = "test-quality"
+    record = ".tdd/issue-%s-test-quality" % branch.n
+    if os.path.exists(path(branch.wt, record)):
+        findings = said(branch.wt, record)
+        if owes_fix(findings, said(branch.wt, LEDGER % branch.n)):
+            raise fused.Stop(where, record + " owes a fix step", 1)
+        removal = owed_removal(branch.wt, branch.base, findings)
+        steps = said(branch.wt, LEDGER % branch.n).splitlines()
+        if removal and not any(has_kind(line, "⟦redundant-case⟧") for line in steps):
+            raise fused.Stop(where, "%s owes a removal step for %s" % (record, removal), 1)
         return
-    files = (fused.script("test-quality.sh"), "files", base)
-    code = fused.call(*files, cwd=wt, out=".tdd/test-quality-files")[0]
-    if code not in (0, 3):
-        raise fused.Stop("test-quality", fused.shown(*files, out=".tdd/test-quality-files") + " exit %d" % code, 2)
-    if code == 0:
-        raise fused.Stop("test-quality", fused.shown(*files, out=".tdd/test-quality-files") + " exit 0", 1)
-    write(wt, record, "")
+    files = (fused.script("test-quality.sh"), "files", branch.base)
+    out = ".tdd/test-quality-files"
+    if found(branch.wt, where, out, *files):
+        raise fused.Stop(where, fused.shown(*files, out=out) + " exit 0", 1)
+    write(branch.wt, record, "")
 
 
 def owes_fix(record, ledger):
@@ -197,18 +235,30 @@ def owes_fix(record, ledger):
     finding whose <file>::<case> no such step of the ledger names, while VERI_TEST_QUALITY_FIXES exceeds the steps the
     ledger already holds."""
     steps = [line for line in ledger.splitlines() if has_kind(line, "⟦test-quality⟧")]
-    unfixed = [fields[1] for fields in (line.split(" | ", 2) for line in record.splitlines())
+    unfixed = [fields[1] for fields in (line.split(SEPARATOR, 2) for line in record.splitlines())
                if len(fields) == 3 and fields[0] in ("weak-assertion", "implementation-coupled")
                and not any(fields[1] in step for step in steps)]
     return bool(unfixed) and int(tunables.get("VERI_TEST_QUALITY_FIXES", unless_empty=True)) > len(steps)
 
 
 def owed_removal(wt, base, record):
-    """The case of the first recorded redundant finding that names its kept case, lies in a pytest file and names a
-    case the branch base defines and no freeze record holds; None when none does."""
-    rows = (line.split(" | ", 3) for line in record.splitlines())
-    return next((fields[1] for fields in rows if len(fields) == 4 and fields[0] == "redundant"
-                 and removable(wt, base, fields[1])), None)
+    """The first five cases, in recorded order and joined by " | ", of the recorded redundant findings that
+    name their kept case, lie in a pytest file and name a case the branch base defines and no freeze record holds,
+    passing over one that would put a kept case among them; empty when none does."""
+    removal_cases = 5
+    named, kept = [], []
+    for fields in (line.split(SEPARATOR, 3) for line in record.splitlines()):
+        if (len(fields) == 4 and fields[0] == "redundant" and not among(fields[2], named + [fields[1]])
+                and not among(fields[1], named + kept) and removable(wt, base, fields[1])):
+            named.append(fields[1])
+            kept.append(fields[2])
+    return SEPARATOR.join(named[:removal_cases])
+
+
+def among(case, cases):
+    """Whether the case is one of the cases, a parametrized test named whole being each of its instances."""
+    return any(case == other or case == strip_param_suffix(other) or strip_param_suffix(case) == other
+               for other in cases)
 
 
 def removable(wt, base, named):
