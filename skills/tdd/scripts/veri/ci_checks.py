@@ -1,0 +1,105 @@
+"""What a head's checks say: wait-ci.sh's reading of them."""
+import calendar
+import re
+import subprocess
+import sys
+import time
+
+import ci_flake
+import ci_marks
+import event_log
+from ci_decision import CANCELLED
+from github import NoAnswer, gh_api, gh_rest_list, pull
+from json_documents import documents
+
+PASSING = ("success", "neutral", "skipped")
+RUN = ""
+
+
+def pr_head(repo, pr, on_limit=None):
+    try:
+        found = pull(pr, repo)
+    except NoAnswer as refused:
+        sys.stderr.write(refused.detail)
+        if on_limit:
+            on_limit(refused.detail, False)
+        return None, "", False
+    if found.head_sha is None:
+        raise KeyError("head.sha")
+    return found.mergeable, found.head_sha, found.draft is True
+
+
+def since_rerun(sha, check_runs):
+    """(<check_runs> less every one of the re-run's own CI run that completed before the last `ci-rerun` event of <sha>,
+    whether it dropped one and left none of that run: the re-run has no check listed yet, so only a red or
+    cancelled-only state elsewhere may answer). A check run is the re-run's when its `details_url` holds
+    `/actions/runs/<run>/`, <run> the event's; any other run's checks, of another workflow or app, are kept, so their
+    red is still read. A completed run of the re-run whose completion time cannot be read counts as before.
+    With no such event, or when gh refused that re-run: (<check_runs>, False)."""
+    reruns = [e for e in event_log.events(RUN, ci_flake.RERUN_EVENT) if e.get("head") == sha]
+    if not reruns or ci_marks.exists(RUN, "refused", sha):
+        return check_runs, False
+    at, marker = int(reruns[-1]["ts"]), "/actions/runs/%s/" % reruns[-1].get("run")
+
+    def stale(run):
+        if run.get("status") != "completed" or marker not in (run.get("details_url") or ""):
+            return False
+        try:
+            return calendar.timegm(time.strptime(run.get("completed_at") or "", "%Y-%m-%dT%H:%M:%SZ")) < at
+        except ValueError:
+            return True
+
+    kept = [r for r in check_runs if not stale(r)]
+    dropped = len(kept) < len(check_runs)
+    return kept, dropped and not any(marker in (r.get("details_url") or "") for r in kept)
+
+
+def sha_state(repo, sha, on_limit=None, cancelled=None):
+    """(state, the comma-joined names of the non-passing check runs of a `red` or `cancelled` state, else empty, and
+    whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer when a
+    read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a state
+    neither `red` nor `cancelled` is `pending`, with False. The state is `cancelled` when every check run completed,
+    no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then
+    added to the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else
+    `none`, `skipped`, `pending` or `green`."""
+    try:
+        runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
+    except NoAnswer as error:
+        if on_limit:
+            on_limit(error.detail or "")
+        raise
+    status = gh_api("repos/%s/commits/%s/status" % (repo, sha), stderr=subprocess.PIPE)
+    if status.returncode != 0:
+        sys.stderr.write(status.stderr or "")
+        refused = re.search(r"HTTP (4\d\d)", status.stderr or "")
+        if on_limit:
+            on_limit(status.stderr or "")
+        raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
+    return classify_checks(sha, documents(runs + status.stdout), cancelled)
+
+
+def classify_checks(sha, docs, cancelled):
+    """sha_state's answer from <docs>, the check-run pages of <sha> followed by its commit status."""
+    states = [s["state"] for s in docs[-1].get("statuses") or []]
+    check_runs, emptied = since_rerun(sha, [r for p in docs[:-1] for r in p.get("check_runs") or []])
+    outcomes = [r.get("conclusion") if r.get("status") == "completed" else None for r in check_runs]
+    failed = [r.get("name", "") for r in check_runs
+              if r.get("conclusion") and r["conclusion"].lower() not in PASSING]
+    unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
+    if unpassed == {CANCELLED} and "pending" not in states:
+        if cancelled is not None:
+            cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
+        return CANCELLED, ",".join(failed), False
+    if unpassed - {None, CANCELLED}:
+        return "red", ",".join(failed), False
+    if emptied:
+        return "pending", "", False
+    if not check_runs and not states:
+        return "none", "", False
+    only_skipped = all(o == "skipped" for o in outcomes)
+    if only_skipped and not states:
+        return "skipped", "", False
+    if None in outcomes or only_skipped or "pending" in states:
+        statuses_of = [r.get("status") for r in check_runs]
+        return "pending", "", "queued" in statuses_of and "in_progress" not in statuses_of
+    return "green", "", False

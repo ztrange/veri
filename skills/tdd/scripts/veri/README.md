@@ -1028,6 +1028,7 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 Worktrees, pushing a branch, readying and merging the pull request, waiting for CI. Builds on GitHub and issues, Ledger and plan, Leaf launch and supervision (`ready-check.sh`'s `bypassPermissions` probe, `permission_probe`), Run state and journal, Target suites and tiers and Foundations.
 
 - `ci-flake.sh`: rerun alone the test targets a red CI run's failed log names, and re-run its failed jobs once when all pass.
+- `ci_checks`: what a head's checks say, as `wait-ci.sh` reads them.
 - `ci_decision`: what a polled CI state means for `wait-ci.sh`, as a pure `decide()` (values in, a decision out).
 - `ci_marks`: the `.tdd/ci-*` marks `wait-ci.sh` keeps for a head, with their file names and contents.
 - `ci_wait_bound`: how long `wait-ci.sh` waits.
