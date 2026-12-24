@@ -72,10 +72,10 @@ def go_text(path):
 
 def package_called(path, sources, base):
     """Whether <path> is a `.go` file that a `.go` file among <sources> already in <base>, in its directory, declaring
-    its `package`, reaches: by referencing a symbol <path> declares, as a whole word, directly or through further such
-    files not in <base>. Go files of one package compile together and never name each other, so a stem walk cannot see
-    them wired (#5015); files new in the range that no file in <base> reaches wire none of each other, or a new
-    unimported package would pass."""
+    its `package`, or one another package imports and calls, reaches: by referencing a symbol <path> declares, as a
+    whole word, directly or through further such files not in <base>. Go files of one package compile together and
+    never name each other, so a stem walk cannot see them wired (#5015); files new in the range that neither such file
+    reaches wire none of each other, or a new unimported package would pass."""
     text = go_text(path)
     package = None if text is None else package_of(text)
     if package is None:
@@ -85,8 +85,8 @@ def package_called(path, sources, base):
     siblings = [(s, t) for s, t in stem_walk.texts([s for s in sources
                                                     if s.endswith(".go") and os.path.dirname(s) == directory])
                 if package_of(t) == package]
-    reached = [(s, t) for s, t in siblings if s in existing]
-    waiting = [(s, t) for s, t in siblings if s not in existing]
+    reached = [(s, t) for s, t in siblings if s in existing or imported_called(s, sources)]
+    waiting = [w for w in siblings if w not in reached]
     while True:
         found = [(s, t) for s, t in waiting if stem_walk.naming_in(declared(t), reached)]
         if path in (s for s, _ in found):
