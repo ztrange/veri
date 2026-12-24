@@ -2567,11 +2567,15 @@ def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_orde
 
 
 def test_6248_a_posted_comment_whose_gh_answer_carries_empty_bytes_stderr_exits_0_and_journals_its_url(
-        monkeypatch, run_cli, tmp_path):
+        monkeypatch, run_cli, fake_processes, tmp_path):
     comment = importlib.import_module("veri.comment")
     url = "https://github.com/o/r/issues/7#issuecomment-99"
-    monkeypatch.setattr(subprocess, "run",
-                        lambda args, **kwargs: subprocess.CompletedProcess(args, 0, url + "\n", b""))
+
+    class BytesInTextMode(bytes):
+        def decode(self, *_):
+            return self
+
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7/comments": (0, url + "\n", BytesInTextMode())})
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
