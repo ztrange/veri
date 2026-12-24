@@ -175,3 +175,4 @@ not-done | budget-spent | Long Parameter List: Introduce Parameter Object — `l
 not-done | budget-spent | Long Function: Extract Function — `prove_removal` in `skills/tdd/scripts/veri/diff_step.py` is over 30 lines; extract the per-row `mutation-parity.sh` proof loop and the loop that restores unproven cases
 not-done | budget-spent | Large Module: Extract Class — `skills/tdd/scripts/veri/diff_step.py` is over 400 lines; move the case-cutting and parametrize-reading functions into their own module
 not-done | budget-spent | Long Parameter List: Introduce Parameter Object — `launch_verdict` in `skills/tdd/scripts/veri/diff_step.py` takes 7 parameters; pass a `StepRun` with `where` and `settled`, updating its caller in `revise.sh`'s module too
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"["` that opens a parametrized instance id once in `skills/tdd/scripts/veri/diff_step.py`
