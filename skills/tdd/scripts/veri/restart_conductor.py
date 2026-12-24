@@ -233,6 +233,12 @@ def _exit_code_unless_retrying(run, offset, refusals):
     return None if refusals else 0
 
 
+def _decide_api_error_retry(run, unstopped, restarts, offset, refusals):
+    refusals = _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals)
+    code = _exit_code_unless_retrying(run, offset, refusals) if unstopped else None
+    return refusals, code
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -265,13 +271,11 @@ def main(argv):
         unstopped = not asked or foreign or run_state(run) != "stopped"
         if asked and unstopped:
             _clean_up_unstopped_exit(run, mark)
-        refusals = _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals)
-        if unstopped:
-            code = _exit_code_unless_retrying(run, offset, refusals)
-            if code == NO_ANSWER:
-                return NO_ANSWER
-            if code == 0:
-                break
+        refusals, code = _decide_api_error_retry(run, unstopped, restarts, offset, refusals)
+        if code == NO_ANSWER:
+            return NO_ANSWER
+        if code == 0:
+            break
         offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
         if not appeared:
