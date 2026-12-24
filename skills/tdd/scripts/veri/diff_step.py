@@ -75,8 +75,7 @@ def run(n):
         fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
         at = verify(StepRun(n, wt, step, values), settled)
-    if at == "verdict-diff":
-        await_verdict(StepRun(n, wt, step, values))
+    undone = at == "verdict-diff" and await_verdict(StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = possible_bug(wt, values["leaf"])
         if found:
@@ -84,21 +83,23 @@ def run(n):
         else:
             flip(StepRun(n, wt, step, values))
     if has_kind(step, "⟦owed-refactor⟧"):
-        record_applied(StepRun(n, wt, step, values))
+        (record_failed if undone else record_applied)(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
 
 
 def await_verdict(step_run):
-    """The verdict-diff wait: a removal step's REJECT (exit 1) drops the leaf's commits and goes on; any other
-    non-zero exit is a stop."""
+    """The verdict-diff wait: a removal or owed-refactor step's REJECT (exit 1) drops the leaf's commits,
+    returns True and goes on; any other non-zero exit is a stop."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    removal = has_kind(step, "⟦redundant-case⟧")
-    code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if removal else step)
-    if removal and code == 1:
+    undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, "⟦owed-refactor⟧")
+    code = fused.wait(wt, n, NAME, "verdict-diff", rejected_step=None if undoable else step)
+    rejected = undoable and code == 1
+    if rejected:
         drop_leaf_commits(wt, values)
     elif code != 0:
         raise fused.Stop("verify", "wait-leaf.sh verdict-diff exit %d" % code, code)
+    return rejected
 
 
 def resume(n, wt, settled, step):
@@ -296,6 +297,11 @@ def record_applied(step_run):
     sha, _, subject = fused.checked("tick", "git", "log", "-1", "--format=%h %s", cwd=wt).rstrip("\n").partition(" ")
     fused.checked("tick", fused.script("refactor-owed.sh"), "applied", OWED % step_run.n, owed_candidate(step_run),
                   sha, subject, cwd=wt)
+
+
+def record_failed(step_run):
+    fused.checked("tick", fused.script("refactor-owed.sh"), "not-done", OWED % step_run.n, owed_candidate(step_run),
+                  "step-failed", cwd=step_run.wt)
 
 
 def drop_leaf_commits(wt, values):
