@@ -4294,3 +4294,11 @@ def test_main_sleeps_ver_poll_between_two_reads_of_pending_checks_when_ver_ci_po
     code = run_cli(wait_ci, [PR, "60", "120", SHA], env={"VERI_CI_POLL": "", "VERI_POLL": "3"}, cwd=tmp_path)[0]
 
     assert (code, [c for c in calls if c.startswith("sleep ")]) == (3, ["sleep 3", "sleep 3"])
+
+
+def test_main_starts_its_retry_backoff_at_ver_poll_not_ver_ci_poll_issue_6302(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    code, sleeps, reads = backoff_run(wait_ci, fake_processes, run_cli, tmp_path / "work",
+                                      {"VERI_CI_POLL": "7", "VERI_POLL": "3"}, fails={1, 2})
+
+    assert (code, sleeps, reads) == (0, [3.0, 6.0], 3)
