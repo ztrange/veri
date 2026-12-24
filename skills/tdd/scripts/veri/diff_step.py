@@ -24,6 +24,7 @@ REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
 PARAMS_OPEN = "["
+PARAMS_CLOSE = "]"
 DEVELOP = "develop"
 SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
@@ -310,8 +311,8 @@ def prove_removal(step_run):
     proven = proven_alone(wt, n, pairs, rows)
     unproven = [deleted for deleted, _ in pairs if deleted not in proven]
     partial = {case.partition(NODE_SEPARATOR)[0] for case in unproven}
-    uncuttable = [case for case, _ in pairs if case.partition(NODE_SEPARATOR)[0] in partial and case.endswith("]")
-                  and not singled_out(wt, case)]
+    uncuttable = [case for case, _ in pairs if case.partition(NODE_SEPARATOR)[0] in partial
+                  and case.endswith(PARAMS_CLOSE) and not singled_out(wt, case)]
     inseparable = [case for case in proven if case in uncuttable]
     if len(inseparable) == len(proven):
         return []
@@ -371,7 +372,7 @@ def cut_cases_from(wt, suite, cases):
         cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), node.end_lineno))
     rest = "".join(line for index, line in enumerate(lines) if index not in cut)
     for case in cases:
-        if case.startswith(suite + NODE_SEPARATOR) and case.endswith("]"):
+        if case.startswith(suite + NODE_SEPARATOR) and case.endswith(PARAMS_CLOSE):
             rest = cut_value(SuiteCase(rest, suite, case))
     with open(path, "w") as f:
         f.write(rest)
@@ -424,7 +425,7 @@ def singled_out(wt, case):
         return False
     values, ids = value_lists(marks[0])
     named = values if ids is None else ids
-    instance = case[len(suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[2][:-1]
+    instance = case[len(suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[2].removesuffix(PARAMS_CLOSE)
     return (all(hasattr(listed, "elts") for listed in filter(None, (values, ids)))
             and sum(instance_id(entry) == instance for entry in named.elts) == 1)
 
@@ -446,10 +447,10 @@ def parametrize_marks(source):
 def cut_value(source):
     """<source>.text, <source>.suite's source, without the entry that gives the parametrized <source>.case its id in
     its test's value list, and that entry's `ids=` one."""
-    instance = source.case[len(source.suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[2]
+    instance = source.case[len(source.suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[2].removesuffix(PARAMS_CLOSE)
     values, ids = value_lists(parametrize_marks(source)[0])
     named = values if ids is None else ids
-    kept = [index for index, entry in enumerate(named.elts) if instance_id(entry) != instance[:-1]]
+    kept = [index for index, entry in enumerate(named.elts) if instance_id(entry) != instance]
     data = source.text.encode()
     starts = [0]
     for line in data.splitlines(keepends=True):
