@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6185
 
-Wall time for the issue: 165 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 8 of 8 planned.
+Wall time for the issue: 225 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
+Steps done: 9 of 9 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6207.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $11.21 over 221 turns, in 11 sessions, on opus (estimate).
+Conductor own spending: $16.82 over 269 turns, in 12 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21944 tokens, largest 134237 tokens
 Conductor context: first turn 21944 tokens, largest 57820 tokens
@@ -18,7 +18,8 @@ Conductor context: first turn 21944 tokens, largest 154309 tokens
 Conductor context: first turn 21944 tokens, largest 58772 tokens
 Conductor context: first turn 21944 tokens, largest 79479 tokens
 Conductor context: first turn 21944 tokens, largest 132798 tokens
-Conductor context: first turn 21944 tokens, largest 74329 tokens
+Conductor context: first turn 21944 tokens, largest 181432 tokens
+Conductor context: first turn 21944 tokens, largest 138558 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -155,13 +156,47 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 128 | $0.02 | 127200 |
 | 129 | $0.01 | 130351 |
 | 130 | $-0.01 | 132798 |
-| 131 | $0.03 | 21944 |
-| 132 | $0.13 | 25298 |
-| 133 | $0.38 | 36720 |
-| 134 | $0.33 | 45912 |
-| 135 | $0.22 | 50819 |
-| 136 | $0.44 | 63041 |
-| 137 | $0.43 | 74329 |
+| 131 | $-0.25 | 21944 |
+| 132 | $-0.14 | 25298 |
+| 133 | $0.10 | 36720 |
+| 134 | $0.05 | 45912 |
+| 135 | $-0.07 | 50819 |
+| 136 | $0.17 | 63041 |
+| 137 | $0.15 | 74329 |
+| 138 | $0.26 | 88611 |
+| 139 | $0.13 | 97969 |
+| 140 | $0.29 | 111887 |
+| 141 | $0.29 | 125367 |
+| 142 | $-0.04 | 127132 |
+| 143 | $-0.07 | 127844 |
+| 144 | $0.08 | 133619 |
+| 145 | $0.00 | 136261 |
+| 146 | $0.56 | 157393 |
+| 147 | $0.26 | 167332 |
+| 148 | $0.01 | 168782 |
+| 149 | $0.15 | 174585 |
+| 150 | $0.01 | 175568 |
+| 151 | $0.12 | 180219 |
+| 152 | $0.03 | 181432 |
+| 153 | $0.03 | 21944 |
+| 154 | $0.16 | 26084 |
+| 155 | $0.09 | 27756 |
+| 156 | $0.58 | 45775 |
+| 157 | $0.24 | 51608 |
+| 158 | $0.17 | 54700 |
+| 159 | $0.15 | 56936 |
+| 160 | $0.51 | 71090 |
+| 161 | $0.18 | 73666 |
+| 162 | $0.14 | 74504 |
+| 163 | $0.21 | 77700 |
+| 164 | $0.27 | 82853 |
+| 165 | $0.37 | 91024 |
+| 166 | $0.19 | 92761 |
+| 167 | $0.37 | 100429 |
+| 168 | $0.21 | 102375 |
+| 169 | $0.57 | 116096 |
+| 170 | $0.67 | 132669 |
+| 171 | $0.38 | 138558 |
 
 #### Conductor comments, by family
 
@@ -186,10 +221,13 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 123 | 9.73 |
+| between | 148 | 12.82 |
 | plan | 4 | 1.34 |
-| untimed | 84 | 0.00 |
+| untimed | 98 | 0.00 |
 | structural | 10 | 0.14 |
+| develop-refactor | 1 | 0.19 |
+| refactor-loop | 7 | 1.96 |
+| develop-structural | 1 | 0.37 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -197,18 +235,18 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 5 | 5 | 0 | 0 | 165 | 131 | 33 | 50 | 20287 | 883622 | 265021 | 0.95 |
-| red | 10 | 1 | 2 | 0 | 604 | 246 | 94 | 138 | 36356 | 1974605 | 342760 | 1.71 |
-| green | 2 | 1 | 0 | 0 | 216 | 48 | 17 | 30 | 7371 | 384708 | 55500 | 0.25 |
-| refactor | 1 | 0 | 0 | 0 | 17 | 15 | 4 | 6 | 2267 | 61973 | 33261 | 0.11 |
+| plan | 6 | 6 | 0 | 0 | 192 | 140 | 37 | 56 | 21785 | 949421 | 293279 | 1.05 |
+| red | 12 | 2 | 2 | 0 | 724 | 282 | 105 | 158 | 42073 | 2217752 | 414547 | 1.97 |
+| green | 5 | 2 | 0 | 0 | 725 | 179 | 51 | 82 | 25814 | 1608178 | 252225 | 1.48 |
+| refactor | 3 | 1 | 0 | 0 | 129 | 51 | 17 | 24 | 8107 | 287229 | 108520 | 0.38 |
 | pin | 3 | 3 | 0 | 0 | 64 | 36 | 15 | 24 | 5628 | 220835 | 76932 | 0.27 |
 | predicate | 3 | 0 | 0 | 0 | 45 | 37 | 17 | 28 | 5133 | 231559 | 66196 | 0.24 |
-| cover | 3 | 0 | 0 | 0 | 112 | 50 | 23 | 42 | 7539 | 422350 | 63841 | 0.28 |
-| structural | 3 | 0 | 0 | 0 | 301 | 73 | 26 | 46 | 11167 | 589472 | 92282 | 0.40 |
+| cover | 4 | 0 | 0 | 0 | 206 | 73 | 32 | 58 | 11077 | 579644 | 85850 | 0.38 |
+| structural | 4 | 0 | 0 | 0 | 335 | 89 | 36 | 62 | 13635 | 745471 | 110400 | 0.49 |
 | transform | 1 | 1 | 0 | 0 | 86 | 18 | 7 | 10 | 2979 | 85124 | 16966 | 0.08 |
 | test-quality | 1 | 0 | 0 | 0 | 52 | 49 | 7 | 6 | 7993 | 41401 | 86944 | 0.30 |
 | diff | 8 | 4 | 0 | 0 | 677 | 111 | 58 | 108 | 16724 | 969056 | 132875 | 0.60 |
-| branch | 1 | 1 | 0 | 0 | 102 | 16 | 6 | 10 | 2522 | 116058 | 29145 | 0.11 |
+| branch | 2 | 2 | 0 | 0 | 251 | 37 | 13 | 22 | 5849 | 273994 | 63136 | 0.24 |
 
 #### REJECT outcomes
 
@@ -220,9 +258,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 18 | 16 | 2 | 0 | 1090 | 313 | 116 | 186 | 48444 | 2131865 | 541558 | 2.05 |
-| developer | claude-opus-5-6 | 3 | 0 | 0 | 0 | 153 | 85 | 28 | 38 | 10349 | 507261 | 115810 | 0.73 |
-| developer | claude-sonnet-5-6 | 20 | 0 | 0 | 0 | 1198 | 432 | 163 | 274 | 67173 | 3341637 | 604355 | 2.52 |
+| verifier | claude-sonnet-5-6 | 23 | 21 | 2 | 0 | 1556 | 392 | 145 | 238 | 60844 | 2749006 | 694482 | 2.62 |
+| developer | claude-opus-5-6 | 5 | 0 | 0 | 0 | 544 | 199 | 55 | 76 | 26223 | 1553125 | 270999 | 1.81 |
+| developer | claude-sonnet-5-6 | 24 | 0 | 0 | 0 | 1386 | 511 | 195 | 324 | 79730 | 3907533 | 742389 | 3.04 |
+
+#### Revise-green, by model
+
+| model | leaves | PASS | REJECT |
+| --- | ---: | ---: | ---: |
+| claude-opus-5-6 | 1 | 1 | 0 |
 
 #### Rework and waste, by phase
 
@@ -254,6 +298,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py::test_main_writes_the_step_added_record_with_an_integer_ts_and_an_awake_reading_2265: a `step-added` record written with `"awake": null` or an empty string passes, since only the key's presence is checked; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 25 | 13 | 24 | 3832 | 223789 | 37287 | 0.15 | unknown | n/a | n/a | n/a |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py::test_4953_main_inserts_the_same_steps_with_exit_0_when_the_retired_growth_knobs_are_set_malformed_or_to_zero: an add that exits 0 but inserts nothing, or only the first text, under every environment passes, since the runs are only compared with each other; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 25 | 14 | 26 | 3810 | 215576 | 28534 | 0.13 | unknown | n/a | n/a | n/a |  |  | full |
 | delete the redundant case skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py::test_main_exits_2_naming_the_log_and_the_unreadable_line_when_a_suite_repair_would_follow_a_malformed_events_line_leaving_the_ledger_1619, covered by kept skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py::test_main_names_the_log_and_the_unreadable_line_as_its_whole_error_message: same ledger, log and call, and it asserts the whole error message; delete only that case, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 14 | 24 | 4028 | 194912 | 32314 | 0.14 | 361 | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_every_shim_module_answers_help.py::test_every_shim_fronted_module_declares_a_usage_that_opens_with_its_shims_name — AssertionError: add-ledger-step.sh: add_ledger_step.py declares no USAGE; skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_section_of_the_index_names_a_shared_module — AssertionError: veri/README.md has sections for modules that do not exist or are not shared: [add_ledger_refusals]; skills/tdd/scripts/tests/py/test_fast_tier_guard.py::test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, ::test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and ::test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it — unit/test_diff_step.py:629 and unit/test_fused_process.py:39: starts a process through subprocess ⟦ci-repair⟧ ⟦criterion 3⟧ | 9 | 3 | 0 | 0 | 0 | 0 | 242 | 77 | 122 | 36006 | 2005166 | 383898 | 1.95 | 1275 | 1/2 | 1/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -262,6 +307,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | step | pass | refactor | stopped | verdict | revise | wall s | $ |
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | When `add_ledger_step.add` has already committed the added step (a live conductor that is not an ancestor is recorded), `fused_step.append_repair` makes no second commit and returns 0: the repository gains exactly one commit, under the subject `append_repair` was given, so that a verify-branch repair round still counts toward `VERI_BRANCH_REPAIRS` (`verify_branch.repairs_spent` counts commits by their exact subject), and the ledger holds the step once; the issue's reproduction, pinned by a medium case with a real git repository that calls `append_repair`, in `skills/tdd/scripts/tests/py/unit/test_fused_process.py` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.11 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_every_shim_module_answers_help.py::test_every_shim_fronted_module_declares_a_usage_that_opens_with_its_shims_name — AssertionError: add-ledger-step.sh: add_ledger_step.py declares no USAGE; skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_section_of_the_index_names_a_shared_module — AssertionError: veri/README.md has sections for modules that do not exist or are not shared: [add_ledger_refusals]; skills/tdd/scripts/tests/py/test_fast_tier_guard.py::test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, ::test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and ::test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it — unit/test_diff_step.py:629 and unit/test_fused_process.py:39: starts a process through subprocess ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 112 | 0.27 |
 
 #### Structural pass
 
@@ -272,34 +318,37 @@ Stopped: nothing-structural
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | When `add_ledger_step.add` has already committed the added step (a live conductor that is not an ancestor is recorded), `fused_step.append_repair` makes no second commit and returns 0: the repository gains exactly one commit, under the subject `append_repair` was given, so that a verify-branch repair round still counts toward `VERI_BRANCH_REPAIRS` (`verify_branch.repairs_spent` counts commits by their exact subject), and the ledger holds the step once; the issue's reproduction, pinned by a medium case with a real git repository that calls `append_repair`, in `skills/tdd/scripts/tests/py/unit/test_fused_process.py` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
+| fix the CI failure: skills/tdd/scripts/tests/py/unit/test_every_shim_module_answers_help.py::test_every_shim_fronted_module_declares_a_usage_that_opens_with_its_shims_name — AssertionError: add-ledger-step.sh: add_ledger_step.py declares no USAGE; skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_section_of_the_index_names_a_shared_module — AssertionError: veri/README.md has sections for modules that do not exist or are not shared: [add_ledger_refusals]; skills/tdd/scripts/tests/py/test_fast_tier_guard.py::test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line, ::test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table and ::test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it — unit/test_diff_step.py:629 and unit/test_fused_process.py:39: starts a process through subprocess ⟦ci-repair⟧ ⟦criterion 3⟧ | 1 | 1 | 0 | nothing-left 1 |
+| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 14 | 14 | 15 | 14 | 16 | 10 | 10 | 28 | 33 | 32 | 0 | 10 | 11 | 11 | 18 | 16 | 66 | 71 | 69 | 15 | 14 | 10 | 30 | 10 | 30 | 3 | 10 | 28 | 11 | 30 |
-| fast | 42 | 46 | 46 | 0 | 50 | 41 | 41 | 44 | 46 | 40 | 40 | 43 | 42 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 4 | 3 | 3 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 14 | 14 | 15 | 14 | 16 | 10 | 10 | 28 | 33 | 32 | 0 | 10 | 11 | 11 | 18 | 16 | 66 | 71 | 69 | 15 | 14 | 10 | 30 | 10 | 30 | 3 | 10 | 28 | 11 | 30 | 14 | 16 | 27 | 75 | 20 | 26 | 16 | 15 | 25 |
+| fast | 42 | 46 | 46 | 0 | 50 | 41 | 41 | 44 | 46 | 40 | 40 | 43 | 42 | 53 | 50 | 44 | 45 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 4 | 3 | 3 | 3 | 4 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | preflight | 11 | 11 | 0 | 0 | 0 | 0 | 939 |
-| baseline | 11 | 11 | 0 | 0 | 0 | 0 | 691 |
+| baseline | 12 | 12 | 0 | 0 | 0 | 0 | 756 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 54 |
-| push | 21 | 21 | 0 | 0 | 0 | 0 | 27 |
+| push | 25 | 25 | 0 | 0 | 0 | 0 | 33 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 13 | 4 | 0 | 0 | 9 | 0 | 33 |
-| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 41 |
+| rebase | 14 | 4 | 0 | 0 | 10 | 0 | 35 |
+| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 362 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 633 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 347 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 521 | 758 | 209694 | 14377719 | 1995792 | 16.51 (estimate) |
+| total | 645 | 942 | 267945 | 18919152 | 2601427 | 24.29 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -309,6 +358,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 18 | 229708 | 112421 | 36 |
-| developer | claude-sonnet-5-6 | 21 | 189243 | 138873 | 42 |
-| developer | claude-opus-5-6 | 2 | 26278 | 6145 | 4 |
+| verifier | claude-sonnet-5-6 | 23 | 301352 | 138873 | 46 |
+| developer | claude-sonnet-5-6 | 26 | 246401 | 165325 | 52 |
+| developer | claude-opus-5-6 | 3 | 43640 | 6145 | 6 |
