@@ -23,6 +23,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+PARAMS_OPEN = "["
 DEVELOP = "develop"
 SINCE_RANGE = "%s..HEAD"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
@@ -423,7 +424,7 @@ def singled_out(wt, case):
         return False
     values, ids = value_lists(marks[0])
     named = values if ids is None else ids
-    instance = case[len(suite + NODE_SEPARATOR):].partition("[")[2][:-1]
+    instance = case[len(suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[2][:-1]
     return (all(hasattr(listed, "elts") for listed in filter(None, (values, ids)))
             and sum(instance_id(entry) == instance for entry in named.elts) == 1)
 
@@ -437,7 +438,7 @@ def parametrize_marks(source):
     """The parametrize decorators of the test in <source>.text, <source>.suite's source, that the parametrized
     <source>.case is of."""
     node = ast.parse(source.text)
-    for part in source.case[len(source.suite + NODE_SEPARATOR):].partition("[")[0].split(NODE_SEPARATOR):
+    for part in source.case[len(source.suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[0].split(NODE_SEPARATOR):
         node = next(child for child in node.body if getattr(child, "name", None) == part)
     return [d for d in node.decorator_list if ast.unparse(d).startswith("pytest.mark.parametrize(")]
 
@@ -445,7 +446,7 @@ def parametrize_marks(source):
 def cut_value(source):
     """<source>.text, <source>.suite's source, without the entry that gives the parametrized <source>.case its id in
     its test's value list, and that entry's `ids=` one."""
-    instance = source.case[len(source.suite + NODE_SEPARATOR):].partition("[")[2]
+    instance = source.case[len(source.suite + NODE_SEPARATOR):].partition(PARAMS_OPEN)[2]
     values, ids = value_lists(parametrize_marks(source)[0])
     named = values if ids is None else ids
     kept = [index for index, entry in enumerate(named.elts) if instance_id(entry) != instance[:-1]]
