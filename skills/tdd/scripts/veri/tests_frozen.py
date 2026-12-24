@@ -502,16 +502,15 @@ def _enter_step(record_file, files):
     return record_file, files, deleted
 
 
-def _record_lines(record_file, files, deleted, step):
-    """The lines of the record file."""
-    lines = ["%s  %s\n" % (_digest(name), name) for name in files]
-    lines += ["deleted  %s\n" % name for name in deleted]
-    if step is None:
-        return lines
-    if files:
-        lines.append(frozen_record.format_line())
-    for name in files:
-        lines += _file_case_lines(_RecordedFile(record_file, name, step))
+def _digest_lines(files, deleted):
+    return ["%s  %s\n" % (_digest(name), name) for name in files] + ["deleted  %s\n" % name for name in deleted]
+
+
+def _step_case_lines(recorded_files):
+    """The format line and the case lines of `recorded_files`; none without a file."""
+    lines = [frozen_record.format_line()] if recorded_files else []
+    for recorded in recorded_files:
+        lines += _file_case_lines(recorded)
     return lines
 
 
@@ -542,7 +541,9 @@ def record(record_file, files, step=None):
         write(sys.stderr, "tests-frozen.sh: record needs at least one test file")
         return 2
     try:
-        lines = _record_lines(record_file, files, deleted, step)
+        lines = _digest_lines(files, deleted)
+        if by_step:
+            lines += _step_case_lines([_RecordedFile(record_file, name, step) for name in files])
         with open(record_file, "w") as handle:
             handle.writelines(lines)
         if by_step:
