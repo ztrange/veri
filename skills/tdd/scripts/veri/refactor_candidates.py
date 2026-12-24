@@ -110,6 +110,8 @@ def main(argv):
         lines = (found[0]["body"] or "").split("\n") if found else []
         if not any(line.startswith("- ") and not line.startswith("- step-failed | ") for line in lines):
             return 3
+        if "refactor" in github.gh_issue_view(argv[1], "labels").split("\n"):
+            return 3
         sys.stdout.write(found[0]["url"])
         return 0
     if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:

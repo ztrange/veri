@@ -791,3 +791,19 @@ def test_6236_follow_up_with_no_row_but_step_failed_ones_exits_3_and_prints_noth
     code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
 
     assert (code, out) == (3, ""), err
+
+
+def test_6236_follow_up_of_a_run_whose_issue_is_labelled_refactor_exits_3_and_prints_nothing(
+        monkeypatch, github, run_cli):
+    import json
+    listed = [{"number": 13, "title": "Refactor candidates left by #42",
+               "url": "https://github.example/acme/widgets/issues/13",
+               "body": "## lib\n- budget-spent | rename helper in lib/util.py\n"}]
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: {("42", "labels"): "enhancement\nrefactor\n"}[str(number), field])
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
+
+    assert (code, out) == (3, ""), err
