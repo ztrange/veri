@@ -52,6 +52,7 @@ SLICE_CAP = 540
 CEILING = 600
 REREADY_BOUND = 2
 SKIPPED_GRACE = 60
+DEADLINE = "deadline"
 RUN = ""
 
 
@@ -249,13 +250,13 @@ def wait_for_reset(stderr, key, draft, window):
     reset = github.rate_limit_reset(subprocess.run)
     if reset is None:
         return
-    limit = ci_marks.seconds(RUN, "deadline", key) if key else None
+    limit = ci_marks.seconds(RUN, DEADLINE, key) if key else None
     if limit is None:
         if "limit" not in window.bound:
             window.bound["limit"] = epoch() + int(window.total)
         limit = window.bound["limit"]
-        if key and not draft and not ci_marks.exists(RUN, "deadline", key):
-            ci_marks.record(RUN, "deadline", key, limit)
+        if key and not draft and not ci_marks.exists(RUN, DEADLINE, key):
+            ci_marks.record(RUN, DEADLINE, key, limit)
     if reset >= limit:
         warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
         raise NoAnswer("permanent")
@@ -295,7 +296,7 @@ def reready(head, count, now, options):
     """Re-ready <options>' pr (draft, then ready), counting it on <head>'s reready mark, now <count> + 1, and give the
     run it starts a fresh wait: a deadline its total after <now>, and no first skipped-only sighting."""
     ci_marks.record(RUN, "reready", head, count + 1)
-    ci_marks.record(RUN, "deadline", options.want or head, now + options.total)
+    ci_marks.record(RUN, DEADLINE, options.want or head, now + options.total)
     ci_marks.remove(RUN, "skipped", head)
     github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
 
@@ -305,7 +306,7 @@ def epoch():
 
 
 def before_deadline(key):
-    limit = ci_marks.seconds(RUN, "deadline", key)
+    limit = ci_marks.seconds(RUN, DEADLINE, key)
     return limit is not None and epoch() < limit
 
 
@@ -371,7 +372,7 @@ def rerun_if_cancelled(observation, want):
         return None
     if not rerun_cancelled(observation.head, observation.cancelled, budget):
         return False
-    for kind in ("deadline", "queued"):
+    for kind in (DEADLINE, "queued"):
         ci_marks.remove(RUN, kind, want or observation.head)
     return True
 
@@ -432,8 +433,8 @@ def retry_unread(observation, unread, options, backoff):
     wait when the reads and the deadline are spent, else None."""
     head = observation.head
     key = options.want or head
-    if key and not observation.draft and not ci_marks.exists(RUN, "deadline", key):
-        ci_marks.record(RUN, "deadline", key, epoch() + options.total)
+    if key and not observation.draft and not ci_marks.exists(RUN, DEADLINE, key):
+        ci_marks.record(RUN, DEADLINE, key, epoch() + options.total)
     if unread >= UNREAD_LIMIT and not before_deadline(key):
         return unreadable(head or options.pr)
     subprocess.run(["sleep", retry_sleep(options.poll, unread, backoff)])
