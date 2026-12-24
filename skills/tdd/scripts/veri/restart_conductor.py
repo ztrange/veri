@@ -211,6 +211,15 @@ def _relaunch(run, knob, asked_growth):
     return offset, appeared
 
 
+def _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals):
+    refused = restarts and _ended_on_api_error_with_no_turn(run, offset)
+    refusals = refusals + 1 if refused else 0
+    if unstopped and 0 < refusals <= API_ERROR_RETRIES:
+        restart_marker.claim(_run_dir(run), os.getpid())
+        sleep(API_ERROR_RETRY_WAIT)
+    return refusals
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -243,8 +252,7 @@ def main(argv):
         unstopped = not asked or foreign or run_state(run) != "stopped"
         if asked and unstopped:
             _clean_up_unstopped_exit(run, mark)
-        refused = restarts and _ended_on_api_error_with_no_turn(run, offset)
-        refusals = refusals + 1 if refused else 0
+        refusals = _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals)
         if unstopped:
             if refusals > API_ERROR_RETRIES:
                 event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "bail",
@@ -256,8 +264,6 @@ def main(argv):
                 return 2
             if not refusals:
                 break
-            restart_marker.claim(_run_dir(run), os.getpid())
-            sleep(API_ERROR_RETRY_WAIT)
         offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
         if not appeared:
