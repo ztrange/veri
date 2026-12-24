@@ -1,7 +1,8 @@
 """The ledger reader and ticker, ledger_steps and ledger_tick, run in-process;
 the one module that spells the ledger's grammar.
 
-Interface: reading (read_ledger, print_first_step, ledger_items, ledger_steps, items_at), writing (replace_ledger,
+Interface: reading (read_ledger, answer_from_stdin, print_first_step, ledger_items, ledger_steps, items_at), writing
+(replace_ledger,
 rewrite_ledger, ledger_tick, ledger_mark_phase, ledger_clear_pending, tick_line), a step's parts and predicates (body,
 listed_phases, next_phase, unphased, trailing_markers, unit_of, carries_mark, is_added, is_human_owed, is_skill_edit,
 is_retired, handed_out), builders (new_step, open_step_line, mark, retire_mark), checks (multi_tag_refusal,
@@ -102,16 +103,21 @@ def read_ledger_stdin():
     return decode_ledger(sys.stdin.buffer.read())
 
 
+def answer_from_stdin(answer):
+    """answer(text) over read_ledger_stdin's text; 2 when stdin is refused."""
+    text = read_ledger_stdin()
+    return 2 if text is None else answer(text)
+
+
 def print_first_step(selects):
     """Print the text of stdin's first step selects accepts; 0, 3 when none does, 2 when stdin is refused."""
-    text = read_ledger_stdin()
-    if text is None:
-        return 2
-    for record in ledger_steps(text):
-        if selects(record):
-            sys.stdout.buffer.write((record.text + "\n").encode(errors="surrogateescape"))
-            return 0
-    return 3
+    def first(text):
+        for record in ledger_steps(text):
+            if selects(record):
+                sys.stdout.buffer.write((record.text + "\n").encode(errors="surrogateescape"))
+                return 0
+        return 3
+    return answer_from_stdin(first)
 
 
 def handed_out(record):
