@@ -11,3 +11,4 @@
 - test-only | Long Parameter List: Introduce Parameter Object — `run_go` in `skills/tdd/scripts/tests/py/unit/test_unwired.py` takes more than 4 parameters; bundle the pytest fixtures it passes through
 taken | Magic Literal: Replace Magic Literal — name the `".go"` suffix that `go_text`, `package_called` and `imported_called` each write out in `skills/tdd/scripts/veri/unwired.py`
 applied | 1baaf6c1286a41747cd30459810ae6ab4a716cc1 | Magic Literal: Replace Magic Literal — name the `".go"` suffix that `go_text`, `package_called` and `imported_called` each write out in `skills/tdd/scripts/veri/unwired.py`	refactor: Replace Magic Literal: name the .go suffix GO_SUFFIX in unwired.py (#6240)
+taken | Magic Literal: Replace Magic Literal — name the `".go"` suffix, written out in `go_text`, `package_called` and `imported_called` in `skills/tdd/scripts/veri/unwired.py`, as one module constant
