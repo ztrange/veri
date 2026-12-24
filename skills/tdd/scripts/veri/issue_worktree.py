@@ -57,12 +57,11 @@ def checkout_holder(registry, branch):
 
 
 def ref_exists(ref):
-    return subprocess.run(["git", "show-ref", "--verify", "--quiet", ref]).returncode == 0
+    return git("show-ref", "--verify", "--quiet", ref).returncode == 0
 
 
 def origin_url():
-    got = subprocess.run(["git", "remote", "get-url", "origin"],
-                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    got = git("remote", "get-url", "origin", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     return got.stdout if got.returncode == 0 else None
 
 
@@ -131,7 +130,7 @@ def joined_claim(issue, url, stack):
 
 
 def worktree_add(*args):
-    return subprocess.run(["git", "worktree", "add", "-q", *args], stdout=sys.stderr).returncode
+    return git("worktree", "add", "-q", *args, stdout=sys.stderr).returncode
 
 
 def recorded_snapshot(path):
