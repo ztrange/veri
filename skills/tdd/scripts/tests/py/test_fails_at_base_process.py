@@ -486,3 +486,14 @@ def test_6278_a_node_test_tap_line_with_an_escaped_title_is_read_as_the_cases_ow
     result = run_printed_case(tmp_path, "a.test.mjs", title, "printf '%%s\\n' '%s'\nexit 1\n" % line)
 
     assert result.returncode == answers, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("line", [
+    "not ok 1 - a.test.mjs",
+    "✖ a.test.mjs (40.499271ms)",
+], ids=["tap", "spec"])
+def test_6278_a_node_test_file_reported_failed_in_a_run_that_never_names_the_case_exits_0(tmp_path, line):
+    result = run_printed_case(tmp_path, "a.test.mjs", "adds two numbers", "echo '%s'\nexit 1\n" % line)
+
+    assert result.returncode == 0, result.stderr
