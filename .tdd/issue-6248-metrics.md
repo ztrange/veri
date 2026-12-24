@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6248
 
-Wall time for the issue: 171 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 151 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 7 of 7 planned.
+Steps done: 9 of 9 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6258.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $10.99 over 211 turns, in 9 sessions, on opus (estimate).
+Conductor own spending: $14.62 over 312 turns, in 12 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21948 tokens, largest 116101 tokens
 Conductor context: first turn 21948 tokens, largest 123464 tokens
@@ -16,7 +16,10 @@ Conductor context: first turn 21948 tokens, largest 75659 tokens
 Conductor context: first turn 21948 tokens, largest 73640 tokens
 Conductor context: first turn 21948 tokens, largest 133820 tokens
 Conductor context: first turn 21948 tokens, largest 107335 tokens
-Conductor context: first turn 21948 tokens, largest 100964 tokens
+Conductor context: first turn 21948 tokens, largest 170138 tokens
+Conductor context: first turn 21948 tokens, largest 147169 tokens
+Conductor context: first turn 21948 tokens, largest 62385 tokens
+Conductor context: first turn 21948 tokens, largest 89489 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -140,14 +143,59 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 115 | $0.14 | 104444 |
 | 116 | $-0.01 | 106111 |
 | 117 | $-0.02 | 107335 |
-| 118 | $0.03 | 21948 |
-| 119 | $0.17 | 26409 |
-| 120 | $0.20 | 31785 |
-| 121 | $0.43 | 44453 |
-| 122 | $0.32 | 52904 |
-| 123 | $0.51 | 67096 |
-| 124 | $0.55 | 82095 |
-| 125 | $0.69 | 100964 |
+| 118 | $-0.25 | 21948 |
+| 119 | $-0.12 | 26409 |
+| 120 | $-0.08 | 31785 |
+| 121 | $0.14 | 44453 |
+| 122 | $0.04 | 52904 |
+| 123 | $0.22 | 67096 |
+| 124 | $0.26 | 82095 |
+| 125 | $0.41 | 100964 |
+| 126 | $0.29 | 115261 |
+| 127 | $0.09 | 121712 |
+| 128 | $0.08 | 127813 |
+| 129 | $0.19 | 137231 |
+| 130 | $0.01 | 140218 |
+| 131 | $0.56 | 161501 |
+| 132 | $0.02 | 163496 |
+| 133 | $0.01 | 165032 |
+| 134 | $-0.01 | 166104 |
+| 135 | $0.05 | 168868 |
+| 136 | $0.01 | 170138 |
+| 137 | $-0.21 | 21948 |
+| 138 | $-0.07 | 26432 |
+| 139 | $-0.14 | 28438 |
+| 140 | $0.41 | 48352 |
+| 141 | $0.31 | 64315 |
+| 142 | $0.01 | 69582 |
+| 143 | $0.21 | 80839 |
+| 144 | $0.05 | 86616 |
+| 145 | $0.16 | 95508 |
+| 146 | $0.19 | 105001 |
+| 147 | $0.03 | 108536 |
+| 148 | $0.08 | 113824 |
+| 149 | $0.11 | 119720 |
+| 150 | $0.09 | 124746 |
+| 151 | $0.05 | 128078 |
+| 152 | $0.20 | 136469 |
+| 153 | $0.06 | 139520 |
+| 154 | $0.16 | 145693 |
+| 155 | $0.02 | 147169 |
+| 156 | $-0.12 | 21948 |
+| 157 | $-0.05 | 24286 |
+| 158 | $0.03 | 29013 |
+| 159 | $0.38 | 45151 |
+| 160 | $0.16 | 53348 |
+| 161 | $0.03 | 56736 |
+| 162 | $0.07 | 61012 |
+| 163 | $-0.02 | 62385 |
+| 164 | $0.03 | 21948 |
+| 165 | $0.17 | 26416 |
+| 166 | $0.17 | 30862 |
+| 167 | $0.35 | 41101 |
+| 168 | $0.24 | 47057 |
+| 169 | $0.82 | 71947 |
+| 170 | $0.63 | 89489 |
 
 #### Conductor comments, by family
 
@@ -172,10 +220,10 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 95 | 7.98 |
+| between | 129 | 10.39 |
 | plan | 7 | 1.10 |
-| untimed | 86 | 0.00 |
-| refactor-loop | 14 | 1.41 |
+| untimed | 142 | 0.00 |
+| refactor-loop | 25 | 2.64 |
 | preflight | 4 | 0.01 |
 | rebase | 2 | 0.32 |
 | structural | 3 | 0.18 |
@@ -186,45 +234,45 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 3 | 3 | 0 | 0 | 75 | 58 | 23 | 26 | 9390 | 479475 | 164477 | 0.55 |
-| red | 6 | 2 | 0 | 0 | 277 | 125 | 56 | 84 | 20396 | 1282536 | 223029 | 0.89 |
-| green | 4 | 2 | 0 | 0 | 310 | 83 | 33 | 60 | 13096 | 863786 | 143774 | 0.58 |
-| refactor | 5 | 1 | 1 | 0 | 329 | 117 | 36 | 54 | 17769 | 669498 | 158372 | 0.78 |
-| cover | 4 | 0 | 0 | 0 | 155 | 47 | 21 | 42 | 7199 | 381159 | 74208 | 0.30 |
-| structural | 4 | 0 | 0 | 0 | 248 | 103 | 33 | 56 | 17225 | 891404 | 150006 | 0.64 |
+| plan | 4 | 4 | 0 | 0 | 110 | 80 | 30 | 36 | 12743 | 723083 | 244351 | 0.81 |
+| red | 8 | 3 | 0 | 0 | 459 | 202 | 82 | 122 | 31639 | 1918212 | 319926 | 1.31 |
+| green | 6 | 3 | 0 | 0 | 507 | 119 | 52 | 88 | 18230 | 1198024 | 202607 | 0.81 |
+| refactor | 9 | 2 | 2 | 0 | 618 | 199 | 62 | 96 | 29956 | 1169849 | 285288 | 1.43 |
+| cover | 5 | 0 | 0 | 0 | 179 | 57 | 26 | 52 | 8832 | 479363 | 96481 | 0.38 |
+| structural | 5 | 0 | 0 | 0 | 360 | 149 | 46 | 78 | 24644 | 1393668 | 209244 | 0.91 |
 | pin | 2 | 2 | 0 | 0 | 31 | 19 | 8 | 16 | 2928 | 135125 | 39165 | 0.14 |
-| diff | 6 | 3 | 0 | 0 | 599 | 123 | 51 | 88 | 19634 | 1026297 | 153884 | 0.68 |
+| diff | 8 | 4 | 0 | 0 | 827 | 175 | 71 | 126 | 26845 | 1575069 | 220978 | 0.98 |
 | predicate | 2 | 0 | 0 | 0 | 17 | 13 | 6 | 12 | 2016 | 81005 | 27393 | 0.10 |
 | transform | 1 | 1 | 0 | 0 | 61 | 10 | 7 | 10 | 1592 | 82343 | 15153 | 0.06 |
 | test-quality | 1 | 0 | 0 | 0 | 47 | 44 | 10 | 10 | 7019 | 158643 | 86580 | 0.30 |
-| branch | 1 | 1 | 0 | 0 | 110 | 28 | 10 | 12 | 4394 | 174611 | 56611 | 0.20 |
+| branch | 2 | 2 | 0 | 0 | 224 | 53 | 21 | 24 | 8475 | 324692 | 96105 | 0.36 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| refactor | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| refactor | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 16 | 15 | 1 | 0 | 1000 | 285 | 112 | 164 | 45102 | 2016626 | 533772 | 1.99 |
-| developer | claude-sonnet-5-6 | 21 | 0 | 0 | 0 | 1120 | 427 | 167 | 280 | 69076 | 3862258 | 690019 | 2.80 |
-| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 139 | 58 | 15 | 26 | 8480 | 346998 | 68861 | 0.43 |
+| verifier | claude-sonnet-5-6 | 23 | 21 | 2 | 0 | 1679 | 435 | 175 | 250 | 68105 | 3137525 | 796541 | 2.99 |
+| developer | claude-sonnet-5-6 | 26 | 0 | 0 | 0 | 1508 | 577 | 219 | 372 | 91505 | 5483607 | 904109 | 3.72 |
+| developer | claude-opus-5-6 | 4 | 0 | 0 | 0 | 253 | 108 | 27 | 48 | 15309 | 617944 | 142621 | 0.87 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 277 | 0.89 |
-| green | 0 | 0.00 | 310 | 0.58 |
-| refactor | 0 | 0.00 | 329 | 0.78 |
-| cover | 0 | 0.00 | 57 | 0.15 |
-| structural | 0 | 0.00 | 183 | 0.43 |
+| red | 0 | 0.00 | 459 | 1.31 |
+| green | 0 | 0.00 | 507 | 0.81 |
+| refactor | 0 | 0.00 | 618 | 1.43 |
+| cover | 0 | 0.00 | 81 | 0.23 |
+| structural | 0 | 0.00 | 295 | 0.71 |
 | pin | 0 | 0.00 | 31 | 0.14 |
-| diff | 0 | 0.00 | 401 | 0.46 |
+| diff | 0 | 0.00 | 629 | 0.76 |
 | predicate | 0 | 0.00 | 0 | 0.00 |
 | transform | 0 | 0.00 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
@@ -241,6 +289,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | The `comment.sh` entry in `skills/tdd/SCRIPTS.md` and the `comment-queued` row in `skills/tdd/JOURNAL.md` name the rate limit, primary or secondary, as a reason a comment is queued, the entry saying so both for a refused post and for a refused replay, and its exit 2 text no longer claiming that only an outage queues; the row's Keys cell unchanged ⟦diff-checked⟧ ⟦criterion 4⟧ | 10 | 2 | 0 | 0 | 0 | 0 | 159 | 68 | 112 | 25213 | 1182476 | 266494 | 1.04 | unknown | unknown | unknown | unknown |  |  | full |
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_comment.py::test_stopped_carries_the_branch_the_worktree_path_and_the_resume_command: only asserts that some line starts with `worktree=`, so a Stopped comment with an empty or wrong worktree path would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 29 | 15 | 28 | 4445 | 257901 | 36931 | 0.16 | unknown | n/a | n/a | n/a |  |  | full |
 | delete the redundant cases skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_green_reject_posts_the_reject_heading_then_the_reason, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_comment_sh_posts_every_heading_of_the_green_refactor_and_revised_kinds_with_exit_0: asserts exit 0 and the exact verify-green REJECT body, heading and reason; skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_refactor_reject_posts_the_reject_heading_then_the_reason, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_comment_sh_posts_every_heading_of_the_green_refactor_and_revised_kinds_with_exit_0: asserts exit 0 and the exact verify-refactor REJECT body, heading and reason; skills/tdd/scripts/tests/py/unit/test_comment.py::test_3650_bailed_pr_from_a_main_working_tree_posts_on_the_pr_of_the_branch_in_git_head, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_bailed_pr_posts_the_bailed_comment_on_the_pr_found_by_the_current_branch_and_appends_a_comment_event: reads `.git/HEAD` in a main working tree and asserts the same lookup path and PR number 12; skills/tdd/scripts/tests/py/unit/test_comment.py::test_done_5236_posts_the_pr_ready_vish_handback_that_stands_after_an_earlier_bail, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_done_5236_posts_the_done_heading_with_the_pr_url_when_the_journal_holds_only_a_pr_ready_vish_handback: uses the same bail-then-hand-back journal and asserts the same exit code and heading; skills/tdd/scripts/tests/py/unit/test_comment.py::test_done_5404_still_exits_2_posting_nothing_when_the_run_before_the_pr_ready_vish_handback_was_stopped_or_refused, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_done_5236_exits_2_posting_nothing_when_the_pr_ready_vish_handback_follows_an_end_that_is_not_a_bail: covers the stopped and refused journals with the same exit 2 and no post, and also checks the error text; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 56 | 18 | 32 | 9109 | 462054 | 64555 | 0.30 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the CI failure: skills/tdd/scripts/tests/py/test_run_conductor_process.py (11 failed cases) — FAILED skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_needs_user_bail_labels_the_issue_bailed - AssertionError: run-conductor.sh: TypeError: write() argument must be str, not bytes (at github.py:487) ⟦ci-repair⟧ ⟦criterion 4⟧ | 10 | 3 | 1 | 0 | 0 | 0 | 251 | 89 | 140 | 37616 | 2070733 | 364157 | 1.66 | unknown | 1/2 | 2/5 | nothing-left |  |  | full |
+| The case `skills/tdd/scripts/tests/py/unit/test_comment.py::test_6248_a_posted_comment_whose_gh_answer_carries_empty_bytes_stderr_exits_0_and_journals_its_url` answers `gh` through the `fake_processes` fixture instead of replacing `subprocess.run` itself, so `skills/tdd/scripts/tests/py/unit/test_local_process_fakes.py::test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess` passes: the case keeps its name, its bytes stderr and its three checks; edit only that case, no production code ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 52 | 20 | 38 | 7211 | 548772 | 67094 | 0.29 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -250,6 +300,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | When GitHub refuses a comment with a rate limit and nothing is queued yet, `comment.sh` queues it in `.tdd/github-queue`, prints `queued <key>`, writes a `comment-queued` event and exits 0, with no outage file and no incident reported; one new case in `unit/test_comment.py`, parametrized over a primary (`API rate limit exceeded`) and a secondary (`You have exceeded a secondary rate limit`) refusal, whose refusal is the faked `gh` process's own stderr and exit 1, not a hand-made exception, so it reproduces the bug; gh's stderr still reaches comment.sh's stderr ⟦criterion 1⟧ | 1 | 3/5 | nothing-structural | PASS | 1 | 306 | 0.65 |
 | With a comment already queued and the rate limit still refusing its replay, with no outage file and no incident, `comment.sh` queues the new comment after it, prints `queued <key>` and exits 0; one new case in `unit/test_comment.py`; a replay refused for another reason while GitHub is up still exits 2 queueing nothing, as the committed case `test_4803_a_post_behind_a_replay_that_gets_no_answer_while_github_is_up_exits_2_posting_and_queueing_nothing` pins ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.13 |
+| fix the CI failure: skills/tdd/scripts/tests/py/test_run_conductor_process.py (11 failed cases) — FAILED skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_needs_user_bail_labels_the_issue_bailed - AssertionError: run-conductor.sh: TypeError: write() argument must be str, not bytes (at github.py:487) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 2/5 | nothing-left | PASS | 1 | 289 | 0.65 |
 
 #### Structural pass
 
@@ -261,34 +312,37 @@ Stopped: nothing-structural
 | --- | ---: | ---: | ---: | --- |
 | When GitHub refuses a comment with a rate limit and nothing is queued yet, `comment.sh` queues it in `.tdd/github-queue`, prints `queued <key>`, writes a `comment-queued` event and exits 0, with no outage file and no incident reported; one new case in `unit/test_comment.py`, parametrized over a primary (`API rate limit exceeded`) and a secondary (`You have exceeded a secondary rate limit`) refusal, whose refusal is the faked `gh` process's own stderr and exit 1, not a hand-made exception, so it reproduces the bug; gh's stderr still reaches comment.sh's stderr ⟦criterion 1⟧ | 1 | 3 | 0 | nothing-structural 1 |
 | With a comment already queued and the rate limit still refusing its replay, with no outage file and no incident, `comment.sh` queues the new comment after it, prints `queued <key>` and exits 0; one new case in `unit/test_comment.py`; a replay refused for another reason while GitHub is up still exits 2 queueing nothing, as the committed case `test_4803_a_post_behind_a_replay_that_gets_no_answer_while_github_is_up_exits_2_posting_and_queueing_nothing` pins ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 3 | ? | ? | nothing-left 1, nothing-structural 2 |
+| fix the CI failure: skills/tdd/scripts/tests/py/test_run_conductor_process.py (11 failed cases) — FAILED skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_needs_user_bail_labels_the_issue_bailed - AssertionError: run-conductor.sh: TypeError: write() argument must be str, not bytes (at github.py:487) ⟦ci-repair⟧ ⟦criterion 4⟧ | 1 | 2 | 0 | nothing-left 1 |
+| issue | 4 | ? | ? | nothing-left 2, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 11 | 10 | 18 | 17 | 0 | 18 | 9 | 18 | 16 | 23 | 16 | 17 | 10 | 17 | 7 | 9 | 6 | 14 | 14 | 16 | 18 | 8 | 23 | 35 | 12 | 11 | 8 | 14 | 14 | 14 | 8 | 40 | 9 | 39 |
-| fast | 46 | 49 | 0 | 46 | 45 | 43 | 36 | 31 | 38 | 0 | 57 | 38 | 0 | 34 | 36 | 38 | 39 | 38 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 0 | 3 | 3 | 3 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 10 | 18 | 17 | 0 | 18 | 9 | 18 | 16 | 23 | 16 | 17 | 10 | 17 | 7 | 9 | 6 | 14 | 14 | 16 | 18 | 8 | 23 | 35 | 12 | 11 | 8 | 14 | 14 | 14 | 8 | 40 | 9 | 39 | 9 | 9 | 9 | 8 | 13 | 49 | 10 | 15 | 46 | 11 | 11 | 18 | 11 | 49 |
+| fast | 46 | 49 | 0 | 46 | 45 | 43 | 36 | 31 | 38 | 0 | 57 | 38 | 0 | 34 | 36 | 38 | 39 | 38 | 39 | 39 | 48 | 45 | 45 | 43 | 46 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 0 | 3 | 3 | 3 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 589 |
-| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 428 |
+| preflight | 12 | 12 | 0 | 0 | 0 | 0 | 878 |
+| baseline | 12 | 12 | 0 | 0 | 0 | 0 | 650 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 55 |
-| push | 17 | 17 | 0 | 0 | 0 | 0 | 12 |
+| push | 26 | 26 | 0 | 0 | 0 | 0 | 21 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 11 | 1 | 0 | 0 | 10 | 0 | 8 |
-| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 764 |
+| rebase | 16 | 3 | 0 | 1 | 12 | 0 | 18 |
+| refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 1462 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 279 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 0 | 1 | 0 | 0 | 0 | 473 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 497 | 704 | 199529 | 13801601 | 1921511 | 16.21 (estimate) |
+| total | 726 | 996 | 293188 | 20710548 | 2785978 | 22.21 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -298,6 +352,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 16 | 224627 | 99195 | 32 |
-| developer | claude-sonnet-5-6 | 22 | 207016 | 145486 | 44 |
-| developer | claude-opus-5-6 | 1 | 16210 | 0 | 2 |
+| verifier | claude-sonnet-5-6 | 23 | 324544 | 145486 | 46 |
+| developer | claude-sonnet-5-6 | 28 | 275488 | 178551 | 56 |
+| developer | claude-opus-5-6 | 2 | 32236 | 0 | 4 |
