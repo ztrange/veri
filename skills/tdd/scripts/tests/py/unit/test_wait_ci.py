@@ -18,6 +18,11 @@ def wait_ci():
     return importlib.import_module("veri.wait_ci")
 
 
+@pytest.fixture
+def ci_wait_bound():
+    return importlib.import_module("veri.ci_wait_bound")
+
+
 def kept(tdd, deep=False):
     """The entries of <tdd> (every file under it when <deep>) but `events.jsonl`, which holds the ci-wait stage's lines
     (#4230), not a mark wait-ci.sh keeps."""
@@ -3520,20 +3525,20 @@ def test_4992_a_head_still_skipped_only_exactly_the_skipped_grace_after_its_firs
 
 
 def test_ci_bound_in_a_tree_with_no_pull_request_workflow_lists_no_runs_and_bounds_the_wait_at_the_cap_issue_5289(
-        monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
+        monkeypatch, capsys, tmp_path, ci_wait_bound, fake_processes):
     (tmp_path / ".github" / "workflows").mkdir(parents=True)
     (tmp_path / ".github" / "workflows" / "release.yml").write_text("name: Release\non: [push]\njobs: {}\n")
     monkeypatch.chdir(tmp_path)
     calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
 
-    bound = wait_ci.ci_bound("o/r")
+    bound = ci_wait_bound.ci_bound("o/r")
 
     assert ([c for c in calls if c.startswith("gh run list")], bound, "bounding the wait at 540 s" in capsys.readouterr().err) \
         == ([], "540", True)
 
 
 def test_ci_bound_lists_the_runs_of_the_workflow_triggered_on_pull_request_not_one_named_ci_issue_5289(
-        monkeypatch, tmp_path, wait_ci, fake_processes):
+        monkeypatch, tmp_path, ci_wait_bound, fake_processes):
     workflows = tmp_path / ".github" / "workflows"
     workflows.mkdir(parents=True)
     (workflows / "checks.yml").write_text("name: Checks\non: [pull_request]\njobs: {}\n")
@@ -3541,7 +3546,7 @@ def test_ci_bound_lists_the_runs_of_the_workflow_triggered_on_pull_request_not_o
     monkeypatch.chdir(tmp_path)
     calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
 
-    wait_ci.ci_bound("o/r")
+    ci_wait_bound.ci_bound("o/r")
 
     listed = [c.split(" ")[c.split(" ").index("--workflow") + 1] for c in calls if c.startswith("gh run list")]
     assert set(listed) == {"Checks"}
@@ -3576,19 +3581,19 @@ def listed_workflows(calls):
     ("", "checks.yml"),
 ])
 def test_ci_bound_names_the_pull_request_workflow_without_quotes_or_by_its_file_when_it_has_no_name_issue_5289(
-        monkeypatch, tmp_path, wait_ci, fake_processes, declared, listed):
+        monkeypatch, tmp_path, ci_wait_bound, fake_processes, declared, listed):
     workflows = tmp_path / ".github" / "workflows"
     workflows.mkdir(parents=True)
     (workflows / "checks.yml").write_text("%s\non: [pull_request]\njobs: {}\n" % declared)
     monkeypatch.chdir(tmp_path)
     calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
 
-    wait_ci.ci_bound("o/r")
+    ci_wait_bound.ci_bound("o/r")
 
     assert set(listed_workflows(calls)) == {listed}
 
 
-def test_ci_bound_ignores_a_file_that_is_not_a_workflow_issue_5289(monkeypatch, tmp_path, wait_ci, fake_processes):
+def test_ci_bound_ignores_a_file_that_is_not_a_workflow_issue_5289(monkeypatch, tmp_path, ci_wait_bound, fake_processes):
     workflows = tmp_path / ".github" / "workflows"
     workflows.mkdir(parents=True)
     (workflows / "a-notes.txt").write_text("name: Notes\non: [pull_request]\n")
@@ -3596,7 +3601,7 @@ def test_ci_bound_ignores_a_file_that_is_not_a_workflow_issue_5289(monkeypatch, 
     monkeypatch.chdir(tmp_path)
     calls = fake_processes.answers({}, default=lambda line, **kwargs: (0, "[]", "" if kwargs.get("stderr") else None)).calls
 
-    wait_ci.ci_bound("o/r")
+    ci_wait_bound.ci_bound("o/r")
 
     assert set(listed_workflows(calls)) == {"Checks"}
 
@@ -3653,7 +3658,7 @@ def test_main_with_the_total_omitted_exits_2_when_a_workflow_on_pull_request_has
 
 
 def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_when_another_mentions_it_only_in_an_on_block_comment_issue_5351(
-        tmp_path, monkeypatch, wait_ci):
+        tmp_path, monkeypatch, ci_wait_bound):
     workflows = tmp_path / ".github" / "workflows"
     workflows.mkdir(parents=True)
     (workflows / "a.yml").write_text("name: A\non:\n  pull_request:\njobs: {}\n")
@@ -3661,7 +3666,7 @@ def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_whe
         "name: B\non:\n  # A pull_request run presents a subject\n  workflow_run:\n    workflows: [A]\njobs: {}\n")
     monkeypatch.chdir(tmp_path)
 
-    assert wait_ci.pull_request_workflow_name() == "A"
+    assert ci_wait_bound.pull_request_workflow_name() == "A"
 
 
 def test_sha_state_answers_cancelled_with_their_names_on_a_completed_head_whose_only_non_passing_checks_are_cancelled_issue_6121(

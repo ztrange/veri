@@ -1304,6 +1304,8 @@ def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on
     import contextlib
     import io
     wait_ci, github = importlib.import_module("veri.wait_ci"), importlib.import_module("veri.github")
+    ci_wait_bound = importlib.import_module("veri.ci_wait_bound")
+    holders = {"gh_api": wait_ci, "run_gh": ci_wait_bound}
     originals = {name: getattr(github, name) for name in ("gh_api", "run_gh")}
     monkeypatch.setenv("VERI_CI_CEILING", "1800")
     monkeypatch.setenv("VERI_POLL", "0")
@@ -1352,7 +1354,7 @@ def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on
         with monkeypatch.context() as real:
             for attr, value in originals.items():
                 real.setattr(github, attr, value)
-                real.setattr(wait_ci, attr, value)
+                real.setattr(holders[attr], attr, value)
             real.chdir(tmp_path)
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 code = wait_ci.main(list(args))
