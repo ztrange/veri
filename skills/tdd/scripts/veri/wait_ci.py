@@ -15,7 +15,7 @@ import ci_wait_bound
 import event
 import github
 import tunables
-from ci_checks import RUN, classify_checks, pr_head, sha_state, since_rerun
+from ci_checks import RUN
 from ci_decision import (
     CANCELLED,
     UNREAD_LIMIT,
