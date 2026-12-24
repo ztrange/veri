@@ -676,6 +676,24 @@ def test_prune_with_only_open_issues_refs_makes_no_push_prints_nothing_and_exits
     assert (code, out, pushes) == (3, "", [])
 
 
+def test_prune_keeps_the_run_branch_of_an_open_issue_making_no_push_printing_nothing_and_exiting_3_6230(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module = importlib.import_module("veri.owed_ops")
+    listing = "%040d\trefs/heads/veri-runs/13\n" % 1
+    monkeypatch.setattr(module.github, "gh_issue_view", lambda number, field: "OPEN")
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin": (0, listing, ""),
+        "git push origin --delete": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["prune"])
+
+    pushes = [call for call in fake.calls if call.startswith("git push")]
+    assert (code, out, pushes) == (3, "", [])
+
+
 def test_prune_reads_the_state_of_an_issue_named_by_several_refs_exactly_once(
         run_cli, monkeypatch, fake_processes, tmp_path):
     monkeypatch.chdir(tmp_path)
