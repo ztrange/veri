@@ -121,8 +121,11 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
    records the relaunch as an event (`$S/event.sh`), and launches no verifier on that green. Each such relaunch spends one `REVISE_BUDGET` attempt, the verdict
    axis, since a surviving named case is a mechanical rejection of the green; when the budget
    is spent the run bails with `cause=revise-exhausted` (`Read` `<base directory>/BAIL.md`).
-3. **Narrate + branch.** Post `### 🟢 Green` by running `$S/comment.sh <n> green` and
-   `### 🔎 verify-green — PASS|REJECT` by running `$S/comment.sh <n> verify-green` (the reason).
+3. **Narrate + branch.** Post `### 🟢 Green` (the implementation and the green suite output) by
+   running `$S/comment.sh <n> green` and `### 🔎 verify-green — PASS|REJECT` (the reason) by running
+   `$S/comment.sh <n> verify-green`.
+   `comment.sh` holds back the Green text and a PASS or skipped verify-green text; they reach the issue
+   as sections of the next comment the run posts. A REJECT is posted at once, with the held texts.
    - **PASS — check off the ledger step and commit atomically.** Tick STEP, then commit the
      code **and** the ticked ledger in **one** commit so git and ledger never diverge.
      `--refactor-pending` appends ` ⟂ refactor pending` to that same line: the refactor loop and
