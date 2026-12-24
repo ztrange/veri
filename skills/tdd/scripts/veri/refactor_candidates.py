@@ -108,13 +108,15 @@ def main(argv):
             owed = handle.read()
     except FileNotFoundError:
         return 3
-    if not any(rows(owed)):
+    if not any(line.startswith(("- out-of-bounds | ", "not-done | ")) for line in owed.split("\n")):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
     title = "Refactor candidates left by #" + issue
     kept, holders = unheld(list(rows(owed)), title)
     body = run_records.redact_local(grouped(kept), os.getcwd()) + "\n"
     emptied = "Every candidate of this run is already listed in %s.\n" % ", ".join("#%s" % number for number in holders)
+    if not holders:
+        emptied = "The run applied every candidate.\n"
     url = replace_or_create(title, body, emptied)
     if not kept:
         return 3

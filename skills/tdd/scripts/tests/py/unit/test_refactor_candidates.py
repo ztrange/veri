@@ -698,3 +698,31 @@ def test_6235_a_leftover_row_of_an_idea_recorded_step_failed_is_not_filed_and_th
 
     assert (code, [line for body in bodies for line in body.split("\n") if line.startswith("- ")]) == (
         0, ["- step-failed | " + failed, "- out-of-bounds | " + other]), err
+
+
+def test_6235_when_every_row_is_an_applied_idea_the_runs_own_issue_body_becomes_one_line_saying_so(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    listed = [{"number": 5, "title": "Refactor candidates left by #42", "url": "https://x/issues/5",
+               "body": "## src\n- no-progress | Duplicated Code: `a.py` and `b.py` — both hold `parse_header`\n"}]
+    edited = []
+    fake_processes.answers({"git": lambda line, **kwargs: (0, "src/a.py\0src/b.py\0", "")})
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+
+    def edit(number, body_file):
+        with open(body_file) as handle:
+            edited.append((str(number), [line for line in handle.read().split("\n") if line.strip()]))
+
+    monkeypatch.setattr(github, "gh_issue_edit", edit)
+    owed = tmp_path / "owed.md"
+    owed.write_text(
+        "applied | abc1234 | Duplicated Code: `src/a.py` and `src/b.py` — `parse_header` is written twice"
+        "\trefactor: extract parse_header\n"
+        "not-done | no-progress | Duplicated Code: `a.py` and `b.py` — both hold `parse_header`\n")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, _, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, [(number, len(lines)) for number, lines in edited]) == (3, [("5", 1)]), err
+    line = edited[0][1][0]
+    assert "applied" in line and "listed in" not in line and not line.startswith("- ")
