@@ -421,3 +421,12 @@ def test_6161_a_passed_line_coloured_with_a_multi_parameter_code_exits_1(tmp_pat
                               "echo ' \x1b[1;32m✓\x1b[0m src/a.test.ts > adds two numbers 2ms'\nexit 0\n")
 
     assert result.returncode == 1, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6161_a_passing_run_that_never_names_the_case_exits_2_saying_what_the_one_test_file_command_must_print(tmp_path):
+    result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers",
+                              "echo ' ✓ src/a.test.ts (3 tests) 13ms'\nexit 0\n")
+
+    said = [part in result.stderr for part in ("veri: one test file:", "one line per case", "--reporter=verbose")]
+    assert (result.returncode, said) == (2, [True, True, True]), result.stderr
