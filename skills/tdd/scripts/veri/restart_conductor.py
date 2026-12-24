@@ -21,7 +21,8 @@ import run_pins
 import stop_run as stop_run_module
 import tunables
 
-USAGE = "usage: restart-conductor.sh <n>"
+SCRIPT = "restart-conductor.sh"
+USAGE = f"usage: {SCRIPT} <n>"
 LAUNCH_WAIT = 60
 API_ERROR_RETRIES = 2
 API_ERROR_RETRY_WAIT = 60
@@ -187,7 +188,7 @@ def _watch(run, knob, offset):
         try:
             g = _growth(run, offset)
         except OSError as e:
-            print(f"restart-conductor.sh: cannot read conductor-{run}.log: {e}", file=sys.stderr)
+            print(f"{SCRIPT}: cannot read conductor-{run}.log: {e}", file=sys.stderr)
             return None
         if not asked and not foreign:
             asked, foreign, mark, asked_growth = _stop_on_growth(run, knob, g)
@@ -211,13 +212,13 @@ def main(argv):
         return 2
     knob = tunables.get("VERI_RESET_GROWTH_CONDUCTOR")
     if not _positive_int(knob):
-        print(f"restart-conductor.sh: VERI_RESET_GROWTH_CONDUCTOR must be a whole number >= 1, got {knob!r}",
+        print(f"{SCRIPT}: VERI_RESET_GROWTH_CONDUCTOR must be a whole number >= 1, got {knob!r}",
               file=sys.stderr)
         return 2
     run = argv[0]
 
     def on_signal(signum, frame):
-        print(f"restart-conductor.sh: run {run} restarter exiting on {signal.Signals(signum).name}")
+        print(f"{SCRIPT}: run {run} restarter exiting on {signal.Signals(signum).name}")
         sys.exit(2)
 
     for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
@@ -233,7 +234,7 @@ def main(argv):
             return 2
         asked, foreign, reasons, mark, asked_growth = watched
         for reason in reasons:
-            print(f"restart-conductor.sh: conductor read not-live: {reason}")
+            print(f"{SCRIPT}: conductor read not-live: {reason}")
         unstopped = not asked or foreign or run_state(run) != "stopped"
         if asked and unstopped:
             _clean_up_unstopped_exit(run, mark)
@@ -252,7 +253,7 @@ def main(argv):
         offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
         if not appeared:
-            print(f"restart-conductor.sh: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
+            print(f"{SCRIPT}: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
                   " of its relaunch",
                   file=sys.stderr)
             return 2
