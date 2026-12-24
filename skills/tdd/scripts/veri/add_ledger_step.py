@@ -53,6 +53,7 @@ class Request:
     texts: tuple
     criterion: str | None
     planned: bool
+    commit: bool
 
 
 def warn(message):
@@ -299,7 +300,8 @@ def untagged_diff_checked(lines, anchor, inserted_lines):
 
 def follow_up(request, lines, grown):
     path = request.path
-    commit_amendment(path)
+    if request.commit:
+        commit_amendment(path)
     issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(path))
     if issue:
         tdd = os.path.dirname(os.path.abspath(path))
@@ -354,21 +356,21 @@ def checked_ledger(request):
     return lines, None
 
 
-def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False):
+def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True):
     """Insert each of `texts` as a ledger step `where` ("after", "before" or "instead-of") the one step of the
     ledger at `path` whose line holds `anchor`: what `add-ledger-step.sh` does once its arguments are parsed.
 
     `criterion` is the criterion number as a string (None: each step inherits the anchor's); `planned` (needs a
     criterion) inserts steps the spec already lists, unmarked; `regrade` skips the skill-edit unit checks, the
-    unit owing a grade, not a criterion.
+    unit owing a grade, not a criterion; `commit=False` leaves the amendment to the caller's commit.
     Returns 0 inserted; 1 clean negative (an unreadable replaces-case step; a second suite-repair or lint-repair
     step this run);
     2 refused (stderr says why) or no answer.
-    Writes the ledger, its added-steps record and events.jsonl (step-added, plan); commits the amendment when a
-    conductor is live. Prints refusals and notes to stderr, as the script does; an empty path, position or anchor
-    is refused with the usage line (exit 2), as on the command line.
+    Writes the ledger, its added-steps record and events.jsonl (step-added, plan); commits the amendment when
+    `commit` and a conductor is live. Prints refusals and notes to stderr, as the script does; an empty path,
+    position or anchor is refused with the usage line (exit 2), as on the command line.
     """
-    request = Request(path, where, anchor, tuple(texts), criterion, planned)
+    request = Request(path, where, anchor, tuple(texts), criterion, planned, commit)
     lines, refusal = checked_ledger(request)
     if refusal:
         return entry.refuse(refusal)

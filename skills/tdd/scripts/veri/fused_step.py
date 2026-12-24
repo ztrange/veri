@@ -253,7 +253,7 @@ def append_repair(here, texts, subject):
     add-ledger-step.sh's exit code, nothing committed unless 0."""
     path = run_dir.ledger(here.wt, here.n)
     steps = [line for line in read_ledger(path).split("\n") if STEP_RE.fullmatch(line)]
-    code = add_ledger_step.add(path, "after", steps[-1], texts)
+    code = add_ledger_step.add(path, "after", steps[-1], texts, commit=False)
     if code != 0:
         return code
     paths = [path, added_file(path)]
