@@ -330,20 +330,18 @@ def first_per_directory(paths):
     return sorted(firsts.values())
 
 
-RELATIVE_IMPORT = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])(\.\.?(?:/[^'"\n]*)?)\1""")
-
-
 def reaches(test, source):
     if not re.search(case_reader.JS_EXT, test):
         return True
     text = read(test)
-    outside = RELATIVE_IMPORT.sub(b"", text).replace(b"-", b"_")
+    relative_import = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])(\.\.?(?:/[^'"\n]*)?)\1""")
+    outside = relative_import.sub(b"", text).replace(b"-", b"_")
     if stem_walk.naming_in([stem_walk.stem(source)], [(test, outside)]):
         return True
     here, (target, extension) = os.path.dirname(test), os.path.splitext(source)
     written = target + {".mts": ".mjs", ".cts": ".cjs"}.get(extension, ".js")
     return any(os.path.normpath(os.path.join(here, os.fsdecode(path))) in (target, written, source)
-               for _, path in RELATIVE_IMPORT.findall(text))
+               for _, path in relative_import.findall(text))
 
 
 def foreign(files):
