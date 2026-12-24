@@ -667,3 +667,20 @@ def test_6287_a_pending_stop_is_asked_for_only_after_the_step_is_mirrored_and_ma
                         ("ledger-steps.sh", ("last-done",)), ("event.sh", ("step-done",)), ("stop-requested.sh", ())]
     if outage:
         assert _queued(tmp_path) == [("tick", "12", 1)]
+
+
+def test_6287_run_again_after_a_stop_it_took_once_mirrored_it_writes_no_second_step_done(close):
+    ledger = close.wt / ".tdd" / "issue-12.md"
+
+    class Clearing(Fake):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "clear-refactor-pending.sh":
+                ledger.write_text(ledger.read_text().replace(" ⟂ refactor pending", ""))
+            return super().__call__(name, *args, **kw)
+
+    fake = Clearing({("stop-requested.sh", None): (0, "at-ledger\n")})
+    first = close(fake=fake)
+    close(fake=fake)
+
+    assert first[0] == 1
+    assert [c[3]["VERI_STEP"] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("step-done",)] == [STEP]
