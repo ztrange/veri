@@ -721,3 +721,15 @@ def test_6234_not_done_rows_of_other_reasons_only_make_no_owed_refactor_stop_and
     assert code == 0, out + err
     assert "stopped at owed-refactor" not in out
     assert ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)) in without_tier_call(fake.calls)
+
+
+def test_6234_a_refactor_run_with_a_transform_rejected_row_makes_no_owed_refactor_stop_and_the_lint_run_starts(checks):
+    (checks.wt / ".tdd" / "issue-12-spec.md").write_text("# Spec\n\n## Refactor\n\nRun kind: refactor.\n")
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text(
+        "not-done | transform-rejected | Long Function: `src/a.py` — too long to read\n")
+
+    code, out, err, fake = checks()
+
+    assert code == 0, out + err
+    assert "stopped at owed-refactor" not in out
+    assert ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)) in without_tier_call(fake.calls)

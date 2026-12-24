@@ -16,6 +16,7 @@ import tunables
 from case_reader import class_defines, is_test_file, strip_param_suffix
 from ledger import has_kind
 from refactor_owed import not_done_records
+from run_step import refactor_kind
 
 NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
@@ -50,7 +51,8 @@ def run(n):
     base = branch_base(wt)
     branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
-    owed_refactor(branch, owed)
+    if not refactor_kind(wt, n):
+        owed_refactor(branch, owed)
     lint(branch)
     branch_checks(branch)
     quality(branch)
