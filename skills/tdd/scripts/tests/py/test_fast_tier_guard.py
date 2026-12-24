@@ -319,34 +319,6 @@ def _sweep(directory):
     return tuple(guard.offences(directory, {}))
 
 
-def _under(directory, table):
-    """`_sweep(directory)` judged against `table` as `guard.offences(directory, table)` would, without sweeping again."""
-    guard = importlib.import_module("fast_tier_guard")
-    root, _ = guard._discover(directory, table)
-    return [line for line in _sweep(directory) if not guard._exempt(line, root, table)]
-
-
-def _real_table_audit(tmp_path):
-    """The planted offences under `tmp_path`, by file and line, and the committed fast tier's offences under the real table.
-
-    The scratch tree is judged against no table: the real one is keyed to files under tests/py/, and its stale check
-    would refuse every entry over a tree that holds only the planted offender.
-    """
-    guard = importlib.import_module("fast_tier_guard")
-    offender = tmp_path / "test_offender.py"
-    offender.write_text(
-        "import time\n"
-        "\n"
-        "def test_waits():\n"
-        "    time.sleep(1)\n"
-    )
-
-    planted = guard.offences(tmp_path, {})
-    committed = _under(SCRIPTS / "tests" / "py" / "unit", guard.EXEMPTIONS)
-
-    return [line.split(": ")[0] for line in planted], committed
-
-
 @pytest.mark.tree_audit("every test_*.py under skills/tdd/scripts/tests/py/unit")
 def test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line(tmp_path):
     guard = importlib.import_module("fast_tier_guard")
@@ -365,7 +337,14 @@ def test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_
     assert (SCRIPTS / "tests" / "py" / "unit" / "test_add_ledger_step.py").is_file()
     monkeypatch.setattr(guard, "EXEMPTIONS", {"unit/test_add_ledger_step.py:1": "planted: a real-keyed entry no case may report stale"})
 
-    assert (_real_table_audit(tmp_path), _misplaced(SCRIPTS / "tests" / "py")) == (([f"{tmp_path / 'test_offender.py'}:4"], []), [])
+    offender = tmp_path / "test_offender.py"
+    offender.write_text("import time\n\ndef test_waits():\n    time.sleep(1)\n")
+
+    planted = guard.offences(tmp_path, {})
+    committed = guard.offences(SCRIPTS / "tests" / "py" / "unit", guard.EXEMPTIONS)
+    misplaced = _misplaced(SCRIPTS / "tests" / "py")
+
+    assert ([line.split(": ")[0] for line in planted], committed, misplaced) == ([f"{tmp_path / 'test_offender.py'}:4"], [], [])
 
 
 def test_the_shared_sweep_runs_guard_offences_once_per_real_directory_however_often_the_cases_request_it(monkeypatch, request):
