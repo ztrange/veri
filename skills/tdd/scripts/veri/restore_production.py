@@ -59,7 +59,8 @@ def main(argv):
         keep += [f":(exclude,literal){path}" for path in spared_tests()]
     except OSError as error:
         return refuse(f"{error}; nothing was touched")
-    reverted = git.git("diff-index", "-z", "--name-only", "HEAD", "--", ".", *keep, capture_output=True, text=True)
+    listing = ["diff-index", "-z", "--name-only", "--diff-filter=a", "HEAD", "--", ".", *keep]
+    reverted = git.git(*listing, capture_output=True, text=True)
     for args in (["checkout", "HEAD", "--", ".", *keep], ["clean", "-fq", "--", ".", *keep]):
         done = git.git(*args, capture_output=True, text=True)
         if done.returncode:
