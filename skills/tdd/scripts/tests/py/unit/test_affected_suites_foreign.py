@@ -258,3 +258,16 @@ def test_a_typescript_test_in_another_package_importing_a_changed_ts_file_by_the
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/use.test.ts\n", "")
+
+
+def test_a_typescript_test_with_several_relative_imports_only_one_resolving_to_the_changed_file_is_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api.ts": "export const x = 1\n",
+            "web/src/api/client.ts": "export const client = 1\n",
+            "web/src/use.test.ts": ("import { client } from './api/client'\n"
+                                    "import { x } from '../../server/src/api'\n"
+                                    "import { helper } from './helper'\n")}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/use.test.ts\n", "")
