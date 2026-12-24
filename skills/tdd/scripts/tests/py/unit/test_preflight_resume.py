@@ -487,12 +487,12 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
               if i != further and c[1] != clean and c[1][:1] not in (("worktree",), ("remote",), ("rev-parse",), ("api",))
               and c[0] not in valued]
     heads = [lines.index("OUT<%d>" % i) for i in marked]
-    assert code == 0
+    assert (code, further is not None) == (0, True)
     assert heads == sorted(heads)
     for k, i in enumerate(marked):
         between = lines[(heads[k - 1] + 1 if k else 0):heads[k]]
         shown = [line for line in between if line.endswith(" exit 0")][-1]
-        assert EXPECTED_EXIT_LINES[ledger][i - bool(further and i > further)] == re.sub(r"\S*veri-preflight-body-\w+", "<body>", shown)
+        assert EXPECTED_EXIT_LINES[ledger][i - (i > further)] == re.sub(r"\S*veri-preflight-body-\w+", "<body>", shown)
     assert all("ERR<%d>" % i in drive.err for i in marked)
 
 
