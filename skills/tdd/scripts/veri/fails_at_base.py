@@ -16,7 +16,6 @@ import worktree_setup
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
 DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "detect-test-command.sh")
 NUL = "\0"
-GO_BUILD_FAILED = re.compile(rb"^FAIL\t\S+ \[build failed\]$", re.MULTILINE)
 
 
 def run_git(*args, cwd=None):
@@ -166,7 +165,8 @@ def read_file_result(ran, case):
     if ran.returncode == 0 and not passed:
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
         return refuse_unshown(name, "" if failed else advice)
-    return answer(ran.returncode, name, passed, failed or GO_BUILD_FAILED.search(ran.stdout))
+    go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
+    return answer(ran.returncode, name, passed, failed or go_build_failed)
 
 
 def main(argv):
