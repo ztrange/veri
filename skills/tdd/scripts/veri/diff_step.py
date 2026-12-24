@@ -293,21 +293,25 @@ def prove_removal(step_run):
             proven.append(deleted)
     unproven = [deleted for deleted, _ in pairs if deleted not in proven]
     partial = {case.partition(NODE_SEPARATOR)[0] for case in unproven}
-    inseparable = [case for case in proven if case.partition(NODE_SEPARATOR)[0] in partial and case.endswith("]")
-                   and not singled_out(wt, case)]
+    uncuttable = [case for case, _ in pairs if case.partition(NODE_SEPARATOR)[0] in partial and case.endswith("]")
+                  and not singled_out(wt, case)]
+    inseparable = [case for case in proven if case in uncuttable]
     if len(inseparable) == len(proven):
         return False
     if suites - partial:
         fused.checked(DEVELOP, "git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *(suites - partial),
                       cwd=wt)
-    gone = [deleted for deleted, _ in pairs if deleted not in inseparable]
+    gone = [deleted for deleted, _ in pairs if deleted not in uncuttable]
     for case in unproven:
-        gone.remove(case)
+        if case in gone:
+            gone.remove(case)
         suite = case.partition(NODE_SEPARATOR)[0]
         fused.checked(DEVELOP, "git", "checkout", values["step_base"], "--", suite, cwd=wt)
         cut_cases_from(wt, suite, gone)
-        fused.checked(DEVELOP, "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
-                      cwd=wt)
+        fused.checked(DEVELOP, "git", "add", "--", suite, cwd=wt)
+        if fused.call("git", "diff", "--quiet", "HEAD", "--", suite, cwd=wt)[0]:
+            fused.checked(DEVELOP, "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
+                          cwd=wt)
     return True
 
 
