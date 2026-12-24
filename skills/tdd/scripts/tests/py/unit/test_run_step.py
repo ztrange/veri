@@ -150,7 +150,7 @@ DIFF = "DIFF-CHECKED.md#A `⟦diff-checked⟧` step — develop-diff, then verif
 
 
 @pytest.mark.parametrize("text, next_", [
-    ("repairs the fixture 'f' in tests/test_a.py ⟦fixture-repair⟧ ⟦criterion 1⟧", RED),
+    ("repairs the fixture 'f' in tests/test_a.py ⟦fixture-repair⟧ ⟦criterion 1⟧", "RED.md"),
     ("the interface moves ⟦phases: expand, migrate⟧ ⟦criterion 1⟧",
      "SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier"),
 ])
