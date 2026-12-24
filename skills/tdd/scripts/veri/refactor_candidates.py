@@ -11,7 +11,7 @@ import github
 import refactor_touched
 import run_records
 import tidy_first
-from refactor_owed import applied_records, not_done_records, repeats
+from refactor_owed import NOT_DONE_MARK, applied_records, not_done_records, repeats
 
 USAGE = "usage: refactor-candidates.sh <issue> <owed-file>\n"
 OUT_OF_BOUNDS_MARK = "- out-of-bounds | "
@@ -25,7 +25,7 @@ def rows(owed):
         reason = None
         if line.startswith(OUT_OF_BOUNDS_MARK):
             row, candidate = line, line.removeprefix(OUT_OF_BOUNDS_MARK)
-        elif line.startswith("not-done | "):
+        elif line.startswith(NOT_DONE_MARK):
             _, reason, candidate = line.split(" | ", 2)
             row = "- %s | %s" % (reason, candidate)
         else:
@@ -109,7 +109,7 @@ def main(argv):
             owed = handle.read()
     except FileNotFoundError:
         return 3
-    if not any(line.startswith((OUT_OF_BOUNDS_MARK, "not-done | ")) for line in owed.split("\n")):
+    if not any(line.startswith((OUT_OF_BOUNDS_MARK, NOT_DONE_MARK)) for line in owed.split("\n")):
         return 3
     # The rows are leaves' own words: no local path, host or account name reaches the issue (as pr-body.sh, #4122).
     title = "Refactor candidates left by #" + issue
