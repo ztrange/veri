@@ -41,3 +41,4 @@
 ### the branch checks wait is bounded by `VERI_BRANCH_CHECKS_TIMEOUT` (default 1800, a declared tunable with its row in `veri/README.md`), handed to `detach-command.sh wait` as `--total`, and a wait that outlives it, no exit code recorded, stops `pr-checks.sh` with exit 2 at `branch-checks` ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_pr_checks.py`, the red `branch-checks` cases (around lines 563-613) repeat the same `answers=`/`files=` setup, differing only in output text and exit code, and could share one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_pr_checks.py` is 693 lines; the `branch-checks` cases could move to their own test module
+taken | Magic Literal: Replace Magic Literal — name `"quiet test files"` in `detect_test_command.py`, where it is written in `COLON_MARKED`, `NEVER_FROM_ISSUE` and `decide()`
