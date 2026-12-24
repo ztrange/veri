@@ -29,18 +29,23 @@ _NUMBERS = itertools.count()
 TEMPLATES = {}  # (TEMPLATE_ROOT, branch) -> the directory whose `.git` new_repo copies
 
 
+def _init(path, branch):
+    git(path, "init", "-q", "-b", branch)
+    git(path, "config", "maintenance.auto", "false")
+
+
 def new_repo(path, branch="main"):
-    """The repository `git init -q -b <branch>` makes, at <path>, made with its missing parents when it does not exist;
-    returns <path>."""
+    """The repository `git init -q -b <branch>` makes, with `maintenance.auto` false, at <path>, made with its missing
+    parents when it does not exist; returns <path>."""
     path.mkdir(parents=True, exist_ok=True)
     if TEMPLATE_ROOT is None or (path / ".git").exists():
-        git(path, "init", "-q", "-b", branch)
+        _init(path, branch)
         return path
     template = TEMPLATES.get((TEMPLATE_ROOT, branch))
     if template is None or not (template / ".git").is_dir():  # a new session's --basetemp may have wiped it
         template = TEMPLATE_ROOT / f"template-{next(_NUMBERS)}"
         template.mkdir(parents=True)
-        git(template, "init", "-q", "-b", branch)
+        _init(template, branch)
         TEMPLATES[(TEMPLATE_ROOT, branch)] = template
     shutil.copytree(template / ".git", path / ".git")
     return path
