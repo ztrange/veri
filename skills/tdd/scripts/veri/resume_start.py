@@ -127,6 +127,14 @@ def carried_rebase(n, wt, settled, preflight, text):
         fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
                       onto, pre, conflicting, cwd=wt, out=prompt)
         _develop(n, wt, settled, state, "develop-rebase", prompt)
+    cause = _rebase_leaves(n, wt, settled, state)
+    if cause is None:
+        return _rebased(n, wt, state, pre)
+    return _unresolved(n, wt, preflight, state, cause)
+
+
+def _rebase_leaves(n, wt, settled, state):
+    """The rebase leaves waited on and relaunched until verify-rebase PASSes (None) or the bail cause is known."""
     while True:
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
@@ -134,16 +142,16 @@ def carried_rebase(n, wt, settled, preflight, text):
             verdict = fused.report("4", wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
             resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
             if not resolved:
-                return _unresolved(n, wt, preflight, state, "rebase-unresolved")
+                return "rebase-unresolved"
             replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
             if replaced[0] != 0:
-                return _unresolved(n, wt, preflight, state, "no-verdict")
+                return "no-verdict"
             state["replaced"] = replaced[1].strip()
         elif leaf == "revise-rebase":
             if code != 0:
-                return _unresolved(n, wt, preflight, state, "rebase-unresolved")
+                return "rebase-unresolved"
         elif code == 0:
-            return _rebased(n, wt, state, pre)
+            return None
         elif code == 1 and state["rejected"] < int(tunables.get("REVISE_BUDGET")):
             state["rejected"] += 1
             prompt = ".tdd/revise-rebase.prompt"
@@ -153,13 +161,8 @@ def carried_rebase(n, wt, settled, preflight, text):
             _develop(n, wt, settled, state, "revise-rebase", prompt)
             continue
         else:
-            return _unresolved(n, wt, preflight, state, "rebase-unresolved" if code == 1 else "no-verdict")
-        state["leaf"] = "verdict-rebase"
-        fused.launch("4", wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
-                     *(["--step", state["done"]] if state.get("done") else []), "rebase", SPEC % n, state["onto"], pre,
-                     env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=REBASE_REASON,
-                     err=".tdd/verify-rebase.err")
-        fused.save_wait(wt, n, REBASE_OWNER, "4", state)
+            return "rebase-unresolved" if code == 1 else "no-verdict"
+        _verify(n, wt, settled, state)
 
 
 def _develop(n, wt, settled, state, leaf, prompt):
@@ -168,6 +171,17 @@ def _develop(n, wt, settled, state, leaf, prompt):
     fused.launch("4", wt, leaf, "run-leaf.sh", prompt, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/%s.out" % leaf,
                  err=".tdd/%s.err" % leaf)
+    fused.save_wait(wt, n, REBASE_OWNER, "4", state)
+
+
+def _verify(n, wt, settled, state):
+    """Launches verify-rebase on the rebased tip and records the wait."""
+    state["leaf"] = "verdict-rebase"
+    pre = settled["pre_rebase_sha"]
+    fused.launch("4", wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
+                 *(["--step", state["done"]] if state.get("done") else []), "rebase", SPEC % n, state["onto"], pre,
+                 env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=REBASE_REASON,
+                 err=".tdd/verify-rebase.err")
     fused.save_wait(wt, n, REBASE_OWNER, "4", state)
 
 
