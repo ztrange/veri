@@ -149,6 +149,16 @@ def _clean_up_unstopped_exit(run, mark):
         pass
 
 
+def _stop_on_growth(run, knob, g):
+    if g is None or g < 0.85 * int(knob):
+        return False, False, None, None
+    if _stop_mark(run) is not None:
+        return False, True, None, None
+    restart_marker.claim(_run_dir(run), os.getpid(), _head_sha(run))
+    stop_run("at-ledger", run)
+    return True, False, _stop_mark(run), g
+
+
 def _watch(run, knob, offset):
     asked, foreign, misses, reasons = False, False, 0, []
     mark = asked_growth = None
@@ -170,14 +180,8 @@ def _watch(run, knob, offset):
         except OSError as e:
             print(f"restart-conductor.sh: cannot read conductor-{run}.log: {e}", file=sys.stderr)
             return None
-        if not asked and not foreign and g is not None and g >= 0.85 * int(knob):
-            foreign = _stop_mark(run) is not None
-            if not foreign:
-                restart_marker.claim(_run_dir(run), os.getpid(), _head_sha(run))
-                stop_run("at-ledger", run)
-                asked = True
-                asked_growth = g
-                mark = _stop_mark(run)
+        if not asked and not foreign:
+            asked, foreign, mark, asked_growth = _stop_on_growth(run, knob, g)
         sleep(5)
     return asked, foreign, reasons, mark, asked_growth
 
