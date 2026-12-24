@@ -473,3 +473,16 @@ def test_6278_a_node_test_failed_line_is_read_as_the_cases_own_failed_result_and
                               "echo '%s'\necho '%s'\nexit 1\n" % (failed, other))
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("title, line, answers", [
+    ("rejects issue #5", r"ok 1 - rejects issue \#5", 1),
+    ("rejects issue #5", r"not ok 1 - rejects issue \#5", 0),
+    (r"splits on \ only", r"ok 1 - splits on \\ only", 1),
+    (r"splits on \ only", r"not ok 1 - splits on \\ only", 0),
+], ids=["hash-passed", "hash-failed", "backslash-passed", "backslash-failed"])
+def test_6278_a_node_test_tap_line_with_an_escaped_title_is_read_as_the_cases_own_result(tmp_path, title, line, answers):
+    result = run_printed_case(tmp_path, "a.test.mjs", title, "printf '%%s\\n' '%s'\nexit 1\n" % line)
+
+    assert result.returncode == answers, result.stderr

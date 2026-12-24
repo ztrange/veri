@@ -124,7 +124,8 @@ def read_marks(ran, case):
     plain = re.sub(rb"\x1b\[[\d;]+m", b"", ran.stdout)
     results = {re.sub(suffix, b"", line.strip()) for line in plain.splitlines()}
     passed_mark = "✓ "
-    tap_passed = re.compile(rb"ok \d+ - " + re.escape(name.encode()))
+    tap_name = name.replace("\\", "\\\\").replace("#", "\\#")
+    tap_passed = re.compile(rb"ok \d+ - " + re.escape(tap_name.encode()))
     passed = (shows_mark(results, name, (passed_mark, "✔ ", "--- PASS: "), ((passed_mark, " > "), (passed_mark, " › ")))
               or any(map(tap_passed.fullmatch, results)))
     tap_failed = re.compile(rb"not " + tap_passed.pattern)
