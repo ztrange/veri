@@ -324,3 +324,11 @@ def test_issue_6240_two_added_go_files_calling_only_each_other_beside_a_base_fil
             "cmd/app/beta.go": "package main\n\nfunc Pong() { Ping() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["cmd/app/alpha.go", "cmd/app/beta.go"]) == (1, "cmd/app/alpha.go\ncmd/app/beta.go\n", "")
+
+
+def test_issue_6240_an_added_go_file_whose_only_caller_is_wired_by_its_stem_alone_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"newpkg/alpha.go": "package newpkg\n\nfunc alpha() { Pong() }\n",
+            "newpkg/beta.go": "package newpkg\n\nfunc Pong() { alpha() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["newpkg/alpha.go", "newpkg/beta.go"]) == (1, "newpkg/beta.go\n", "")
