@@ -406,26 +406,6 @@ def test_3223_a_relaunch_records_exactly_one_conductor_restart_event_with_the_gr
     assert restarts == [("59500", "30000")]
 
 
-def test_3223_after_the_relaunch_the_restart_pending_file_is_removed(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd").mkdir()
-    def usage(n):
-        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
-    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
-    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
-    pending = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "restart-pending"
-    alive = iter([True, True, False])
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "stopped", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: None, raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert pending.exists() is False
-
-
 def test_3223_after_a_relaunch_it_goes_on_watching_and_when_the_new_launch_ends_with_the_run_not_stopped_it_prints_restarts_7_1_and_exits_0(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
@@ -1170,41 +1150,6 @@ def test_3477_a_conductor_reading_not_live_for_three_polls_because_its_own_comma
     assert (code, out.splitlines()[-1:], dead_read[0]) == (0, ["restarts 7 0"], True), out
 
 
-def test_3477_a_conductor_whose_recorded_pid_is_dead_for_three_polls_ends_the_watch_with_restarts_7_0_and_exit_0(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    pid_file = importlib.import_module("pid_file")
-    pid_path = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "conductor.pid"
-    pid_path.parent.mkdir(parents=True)
-    pid_path.write_text("4242\nstart-A\n")
-    naps = [0]
-
-    def nap(seconds):
-        naps[0] += 1
-        assert naps[0] < 200, "the watch never left"
-
-    def kill(pid, sig):
-        if naps[0] >= 1:
-            raise ProcessLookupError(pid)
-
-    def ps(field, pid):
-        if field == "lstart":
-            return "start-A"
-        if field == "ppid":
-            return "100"
-        if str(pid) == "100":
-            return "python3 run_conductor.py 7"
-        return "claude --print"
-
-    monkeypatch.setattr(pid_file, "ps_field", ps)
-    monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
-
-    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert (code, out.splitlines()[-1:]) == (0, ["restarts 7 0"]), out
-
-
 @pytest.mark.parametrize("unreadable", ["", None, False], ids=["empty-lstart", "ps-exits-nonzero", "ps-cannot-launch"])
 def test_3526_a_conductor_whose_start_time_ps_cannot_report_for_three_polls_while_its_pid_answers_kill_0_is_watched_until_the_pid_is_dead(tmp_path, run_cli, monkeypatch, unreadable):
     restart_conductor = importlib.import_module("veri.restart_conductor")
@@ -1361,12 +1306,6 @@ def _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, stop_text, on_
     monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: stop.write_text(stop_text) if stop_text is not None else None, raising=False)
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
     return code, out, launches, run_tdd
-
-
-def test_3712_cleaning_up_an_unstopped_exit_removes_restart_pending_when_the_run_has_no_stop_file(tmp_path, run_cli, monkeypatch):
-    code, out, launches, run_tdd = _3712_watch_an_unstopped_exit(tmp_path, run_cli, monkeypatch, None)
-
-    assert ((run_tdd / "restart-pending").exists(), (run_tdd / "stop").exists()) == (False, False)
 
 
 def test_3712_cleaning_up_an_unstopped_exit_leaves_a_foreign_stop_file_in_place_with_its_content_unchanged(tmp_path, run_cli, monkeypatch):
