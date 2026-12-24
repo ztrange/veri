@@ -10,6 +10,7 @@ import time
 import entry
 import event
 import git
+import github
 import growth
 import paths
 import pid_file
@@ -121,8 +122,12 @@ def _growth(run, offset=0):
     return growth.growth(records)
 
 
+def _results(run, offset):
+    return [r for r in _log_records(run, offset) if r.get("type") == "result"]
+
+
 def _ended_on_api_error_with_no_turn(run, offset):
-    results = [r for r in _log_records(run, offset) if r.get("type") == "result"]
+    results = _results(run, offset)
     return bool(results) and (results[-1].get("terminal_reason") == "api_error"
                               and results[-1]["usage"]["output_tokens"] == 0)
 
@@ -245,6 +250,9 @@ def main(argv):
                 event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "bail",
                               ["cause=killed-external", "classification=system"])
                 run_mirror.state_labels(b"bail", run)
+                error = _results(run, offset)[-1]["result"]
+                github.gh_issue_comment(run, github.published(
+                    "### ⛔ Bailed — conductor relaunch (system failure)\n\n%s\n" % error))
                 return 2
             if not refusals:
                 break

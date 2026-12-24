@@ -2118,3 +2118,57 @@ def test_6162_the_bail_after_the_last_extra_launch_labels_the_issue_bailed_with_
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert labels == [("add", "7", "bailed"), ("remove", "7", "pr-ready")], (out, err)
+
+
+def test_6162_after_the_bail_one_bailed_comment_quotes_the_error_of_the_last_launch(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    github = importlib.import_module("github")
+    (tmp_path / ".tdd").mkdir()
+    log = tmp_path / ".tdd" / "conductor-7.log"
+    events = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "events.jsonl"
+    init = {"type": "system", "subtype": "init"}
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    def refused(error):
+        return {"type": "result", "subtype": "success", "is_error": True, "num_turns": 1, "terminal_reason": "api_error",
+                "usage": {"input_tokens": 0, "output_tokens": 0}, "result": error}
+    errors = ["Authentication error · first launch refused", "Authentication error · second launch refused",
+              "Authentication error · third launch refused"]
+    def append(records):
+        with open(log, "a") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in records))
+    append([init, usage(1000), usage(60500)])
+    live_reads = [2, 2, 2, 2]
+    launches = []
+    comments = []
+
+    def conductor_alive(run):
+        current = len(launches)
+        if current < len(live_reads) and live_reads[current]:
+            live_reads[current] -= 1
+            return True
+        return False
+
+    def detach_leaf(run):
+        append([init, refused(errors[len(launches)])])
+        launches.append(run)
+
+    def gh_issue_comment(issue, body):
+        comments.append((issue, body, events.exists() and '"bail"' in events.read_text()))
+        return "https://example.test/comment"
+
+    monkeypatch.setattr(github, "gh_label_exists", lambda label: True)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda issue, label: None)
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda issue, label: None)
+    monkeypatch.setattr(github, "gh_issue_comment", gh_issue_comment)
+    monkeypatch.setattr(restart_conductor, "conductor_alive", conductor_alive, raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done" if launches else "stopped", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: None, raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", detach_leaf, raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    seen = [(issue, body.startswith("### ⛔ Bailed"), [e for e in errors if e in body], after_bail)
+            for issue, body, after_bail in comments]
+    assert seen == [("7", True, [errors[-1]], True)], (out, err)
