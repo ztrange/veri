@@ -1,6 +1,7 @@
 """step-close.sh's computation, run in-process: a step's close-out after a passing or skipped verify-refactor
 (SKILL.md *Refactor loop*, sub-step 6's PASS branch), made in one call after a clean refactor-half.sh (PRD 027.8)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import os
 import re
 import sys
@@ -60,17 +61,24 @@ def run(n):
         raise fused.Stop("6", "no green commit for %s in %s" % (step, LEDGER % n), 2)
     fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
     checks(wt, n, green_sha)
-    try:
+    # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
+    # rather than redoing the branch from its start, which would end the stage and post step-done twice.
+    with unforeseen_stops("6"):
         commit(wt, n, step)
         mirror(wt, n, step)
         stop_check(wt)
         return fused.settle(wt, n, NAME, ["next=" + next_stop(wt, n)])
+
+
+@contextlib.contextmanager
+def unforeseen_stops(at):
+    """Within it, an error that is neither a Stop nor a Waiting becomes a Stop at <at> with exit 2."""
+    try:
+        yield
     except (fused.Stop, fused.Waiting):
         raise
     except Exception as error:
-        # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
-        # rather than redoing the branch from its start, which would end the stage and post step-done twice.
-        raise fused.Stop("6", "%s %s" % (type(error).__name__, error), 2) from error
+        raise fused.Stop(at, "%s %s" % (type(error).__name__, error), 2) from error
 
 
 def ledger_text(wt, n):

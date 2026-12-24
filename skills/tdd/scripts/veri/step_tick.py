@@ -9,7 +9,7 @@ import fused_step
 import ledger
 import run_dir
 from ledger import handed_out
-from step_close import mirror, next_stop, stop_check
+from step_close import mirror, next_stop, stop_check, unforeseen_stops
 
 NAME = "step-tick"
 USAGE = "usage: step-tick.sh <n>"
@@ -50,17 +50,13 @@ def run(n):
     fused.checked("tick", fused.script("tick-ledger.sh"), LEDGER % n, step, cwd=wt)
     fused.checked("tick", "git", "add", "-A", cwd=wt)
     fused.checked("tick", "git", "commit", "-m", SUBJECTS[kind] % (fused_step.summary(step), n), cwd=wt)
-    try:
+    # Past the commit the push may have landed: an unforeseen error is no answer, never a redo of the tick.
+    with unforeseen_stops("tick"):
         fused.checked("tick", fused.script("push-branch.sh"), cwd=wt)
         mirror(wt, n, step)
         stop_check(wt, "tick")
         sys.stdout.write("next=%s\n" % next_stop(wt, n))
         return 0
-    except (fused.Stop, fused.Waiting):
-        raise
-    except Exception as error:
-        # Past the commit the push may have landed: an unforeseen error is no answer, never a redo of the tick.
-        raise fused.Stop("tick", "%s %s" % (type(error).__name__, error), 2) from error
 
 
 if __name__ == "__main__":
