@@ -278,7 +278,7 @@ def main(argv):
             break
         offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
-        if not appeared:
+        if not appeared and not _ended_on_api_error_with_no_turn(run, offset):
             print(f"{SCRIPT}: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
                   " of its relaunch",
                   file=sys.stderr)
