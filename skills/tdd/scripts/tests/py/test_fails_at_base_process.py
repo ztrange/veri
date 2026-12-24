@@ -440,3 +440,12 @@ def test_6161_a_refusal_other_than_a_passing_run_never_naming_the_case_does_not_
     result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "echo '%s'\nexit %d\n" % (line, ends))
 
     assert (result.returncode, "--reporter=verbose" in result.stderr) == (2, False), result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6286_a_go_package_that_does_not_build_at_the_base_never_names_the_case_and_exits_0(tmp_path):
+    result = run_printed_case(tmp_path, "pkg/calc_test.go", "TestAdds",
+                              "printf '# m/p\\n./calc_test.go:9:2: undefined: Add\\n'\n"
+                              "printf 'FAIL\\tm/p [build failed]\\nFAIL\\n'\nexit 1\n")
+
+    assert result.returncode == 0, result.stderr
