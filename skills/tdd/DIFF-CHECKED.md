@@ -31,7 +31,7 @@ exits 0 the same check, `$S/suite-reported.sh revise-diff-<k> 2> .tdd/suite-repo
 before the re-verify with the same exit 2 outcome, its adjudication included, `revise-diff-<k>` in place of `develop-diff` as the prompt's command. After the `develop-diff` leaf's wait exits 0, and after each
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
 Exit 0 means a deviation was found and recorded as a `diff-leaf-deviation` event; exit 3 means the one-commit
-flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below), save on an owed-refactor step whose leaf committed nothing, which is undone with no verifier (**The owed-refactor step** below). Exit 2 **bails** the run. Never
+flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below), save on an owed-refactor step whose leaf committed nothing, or whose commits changed, added or removed an assertion or a case, which is undone with no verifier (**The owed-refactor step** below). Exit 2 **bails** the run. Never
 reset, squash or repair the leaf's commits, save the re-plan's drop below, a failed owed-refactor step's drop and, on a removal step, its drop or its restores.
 
 The `develop-diff` leaf's commit, and each `revise-diff-<k>` leaf's, are the step's work: leave
@@ -59,8 +59,12 @@ and no bail.
 pass left. It runs `develop-diff` and the blind `diff` verifier as any `⟦diff-checked⟧` step does,
 except that the verifier's `--step` text gives the candidate as
 `$S/refactor-owed.sh step '<candidate>'` prints it: the refactoring's name and files, and none of
-the candidate's remarks. A PASS records the candidate applied (`refactor-owed.sh applied`, with the
-leaf's last commit) before the step is ticked. On a REJECT, or a leaf that commits nothing, the
+the candidate's remarks. Such a step may change a test file only to follow a name its refactoring
+moved or changed, as the step's own text tells its leaf and its verifier. `diff-step.sh` re-records
+the frozen cases it changed when their assertion lines are unchanged. A changed, added or removed
+assertion or case fails the step, before its verifier is launched. A PASS records the candidate applied (`refactor-owed.sh applied`, with the
+leaf's last commit) before the step is ticked. On a REJECT, a leaf that commits nothing, or commits
+that change, add or remove an assertion or a case, the
 step has failed: reset the tree to the step base, record the candidate `step-failed`
 (`refactor-owed.sh not-done`) and tick the step, with no revise and no bail.
 
