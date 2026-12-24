@@ -13,6 +13,7 @@ import event_log
 import github
 import github_queue
 import metrics as metrics_module
+import park_issue
 import paths
 import restart_marker
 import run_activity
@@ -52,9 +53,25 @@ def held_file():
     return run_dir.run_file(".", "held-comments.jsonl")
 
 
-def held_bodies(path):
-    held = read_or_empty(path)
-    return "".join(f"\n{json.loads(line)['body']}" for line in held.splitlines())
+def held_sections(path):
+    held = [json.loads(line) for line in read_or_empty(path).splitlines()]
+    return [(section["kind"], section["body"]) for section in held]
+
+
+def joined(sections):
+    return "\n".join(body for _, body in sections)
+
+
+def comments_of(sections):
+    """<sections> as comments GitHub takes, in posting order; the first section leads the last one."""
+    own, *held = sections
+    comments = [[]]
+    for section in reversed([*held, own]):
+        if comments[0] and not park_issue.fits(github.published(joined([section, *comments[0]]))):
+            comments.insert(0, [])
+        comments[0].insert(0, section)
+    comments[-1].insert(0, comments[-1].pop())
+    return comments
 
 
 def drop_held(path):
@@ -65,8 +82,14 @@ def drop_held(path):
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
     held = None if target else held_file()
-    if held:
-        body += held_bodies(held)
+    *earlier, last = comments_of([(kind, body), *(held_sections(held) if held else [])])
+    refused = filter(None, (deliver(Comment(issue, part[0][0], joined(part)), strip_url, target) for part in earlier))
+    return next(refused, 0) or deliver(Comment(issue, kind, joined(last)), strip_url, target, held)
+
+
+def deliver(comment, strip_url, target, held=None):
+    """Post one comment or queue it, and journal it; <held> is emptied once either has taken it."""
+    issue, kind, body = comment
     top = github_queue.root()
     refusals = []
     if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:

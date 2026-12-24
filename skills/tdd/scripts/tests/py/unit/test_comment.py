@@ -2733,3 +2733,29 @@ def test_6257_bailed_pr_posts_its_own_text_alone_and_leaves_the_held_file_for_th
     assert code == 0, err
     assert posted == [("12", "### ⛔ Bailed — verify-green (process failure)\n\nthe bail question zulu\n")]
     assert (held_file.read_text() if held_file.exists() else "") == held
+
+
+def test_6257_a_comment_too_long_for_github_is_cut_between_sections_and_its_own_text_is_posted_last(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/7#issuecomment-1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    filler = "z" * 32_680
+    (tmp_path / "note.txt").write_text(f"own {filler}\n")
+    headings = {"green": "### 🟢 Green", "red": "### 🔴 Red", "refactor": "### 🛠️ Refactor"}
+    held = {kind: f"{heading}\n\n{kind} {filler}\n" for kind, heading in headings.items()}
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held_file.write_text("".join(json.dumps({"kind": kind, "body": body}) + "\n" for kind, body in held.items()))
+
+    code, out, err = run_cli(comment, ["7", "step-done", "--note-file", "note.txt"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert [body.strip("\n").split("\n")[0] for body in posted] == [*headings.values(), "### ✅ Step done"]
+    own = f"### ✅ Step done\n\nsecond step bravo\n\nown {filler}\n"
+    assert [body.strip("\n") for body in posted] == [section.strip("\n") for section in (*held.values(), own)]
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"]) for e in events] == [("comment", kind) for kind in (*headings, "step-done")]
