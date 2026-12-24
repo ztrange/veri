@@ -132,6 +132,7 @@ def run_environment(issue, run_tmp, exports):
     env = tunables.with_values(**dict(exports, VERI_STATE_LABEL_ISSUE=issue), TMPDIR=run_tmp)
     if pinned_scripts.cloud_root():
         pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
+        env["VERI_BASELINE_TMPDIR"] = tempfile.mkdtemp()
     return env
 
 

@@ -465,3 +465,58 @@ def test_a_leaf_is_still_given_the_runs_tmpdir_owned_by_uid_1000_after_a_cloud_r
     conductor_launch.launch(str(tmp_path), "12", None)
 
     assert (passed, seen) == (["preflight-fast-12", "preflight-full-12"], [(0, True, True, True, (1000, 1000))])
+
+
+def test_a_cloud_root_baseline_runs_with_a_tmpdir_owned_by_the_user_that_runs_it_issue_6128(
+        monkeypatch, run_cli, tmp_path, fake_processes):
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    preflight = importlib.import_module("veri.preflight")
+    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
+    owners, detached, scratch = {}, [], []
+
+    def record_owner(path, uid, gid, **kwargs):
+        owners[os.path.realpath(path)] = uid
+
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+    monkeypatch.setattr(preflight.pinned_scripts, "leaf_user_blocked_at", lambda path, bits: None)
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    wait_codes = {"preflight-fast-12": [3, 0], "preflight-full-12": [3, 0]}
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh":
+            given = os.path.realpath((os.environ if env is None else env).get("TMPDIR", ""))
+            run_tmp = os.path.realpath(scratch[0])
+            detached.append((args[0], args[1], given, os.path.isdir(given) and os.stat(given).st_uid == os.getuid(),
+                             os.path.commonpath([given, run_tmp]) == run_tmp))
+            return (wait_codes[args[1]].pop(0) if args[0] == "wait" else 0), "", ""
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+
+    def conduct(text, issue, env, claim=None, title=""):
+        scratch.append(env["TMPDIR"])
+        for _ in range(3):
+            run_cli(preflight, ["12", "my-slug"], env=env, cwd=tmp_path)
+        return 0
+
+    monkeypatch.setattr(conductor_launch, "conduct", conduct)
+
+    conductor_launch.launch(str(tmp_path), "12", None)
+
+    seen = [(mode, job, owned, inside, owners.get(given) == 1000) for mode, job, given, owned, inside in detached]
+    assert seen == [(mode, "preflight-%s-12" % tier, True, False, False) for mode, tier in (
+        ("start", "fast"), ("wait", "fast"), ("wait", "fast"),
+        ("start", "full"), ("wait", "full"), ("wait", "full"))]
