@@ -98,10 +98,10 @@ EVENTS = {
     "skill-edit-no-author": "unit:text",
     "skill-repin": "commit:sha",
     "snapshot-changed": "path:text",
-    "stage-end": "stage:(preflight|baseline|push|draft-pr|full-suite|ready|ci-wait|plan|refactor-loop|structural"
-                 "|rebase|merge|release) status:whole secs:whole",
-    "stage-start": "stage:(preflight|baseline|push|draft-pr|full-suite|ready|ci-wait|plan|refactor-loop|structural"
-                   "|rebase|merge|release)",
+    "stage-end": "stage:(preflight|baseline|push|draft-pr|full-suite|branch-checks|ready|ci-wait|plan|refactor-loop"
+                 "|structural|rebase|merge|release) status:whole secs:whole",
+    "stage-start": "stage:(preflight|baseline|push|draft-pr|full-suite|branch-checks|ready|ci-wait|plan|refactor-loop"
+                   "|structural|rebase|merge|release)",
     "step-added": "anchor?:text added?:whole",
     "step-done": "",
     "step-escalated": "anchor:text at?:(over-budget)",

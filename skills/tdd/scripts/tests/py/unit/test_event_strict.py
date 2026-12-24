@@ -165,6 +165,15 @@ def test_4232_strict_writes_a_stage_start_and_end_of_each_stage_the_plan_rebase_
     assert (started, ended) == (0, 0)
 
 
+def test_6126_strict_event_sh_writes_a_stage_start_and_end_of_the_branch_checks_stage(clone, tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    lines = [("stage-start", ["stage=branch-checks"]), ("stage-end", ["stage=branch-checks", "status=1", "secs=3"])]
+
+    answers = [write("sh", clone, monkeypatch, run_cli, name, fields) for name, fields in lines]
+
+    assert [code for code, _ in answers] == [0, 0], [err for _, err in answers]
+
+
 @pytest.mark.parametrize("how", ["mark", "sh"])
 def test_strict_accepts_a_bail_with_cause_branch_rejected(how, clone, tmp_path, monkeypatch, run_cli, capfd):
     monkeypatch.setenv("VERI_EVENT_STRICT", "1")
