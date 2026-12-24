@@ -857,6 +857,7 @@ def test_3382_the_watchers_own_at_ledger_stop_is_removed_at_the_conductors_exit_
         tree = tmp_path / name
         run_dir = tree / ".tdd" / "wt" / "7"
         (run_dir / ".tdd").mkdir(parents=True)
+        _write_growth_log(tree)
         alive = iter([True, True, False])
 
         def operator_stop(seconds, run_dir=run_dir, operator_writes=operator_writes):
@@ -864,7 +865,6 @@ def test_3382_the_watchers_own_at_ledger_stop_is_removed_at_the_conductors_exit_
                 stop_run_module.stop_run(str(run_dir), "at-ledger")
 
         monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run, alive=alive: next(alive, False), raising=False)
-        monkeypatch.setattr(restart_conductor, "_growth", lambda run, offset=0: 60500, raising=False)
         monkeypatch.setattr(restart_conductor, "run_state", lambda run: "❌ Bailed", raising=False)
         monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
         monkeypatch.setattr(restart_conductor, "sleep", operator_stop, raising=False)
