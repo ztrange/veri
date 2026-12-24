@@ -314,7 +314,7 @@ def test_report_eta_line_says_no_rate_yet_only_when_the_holding_lanes_have_fewer
     eta_014 = [line for line in lines[first:second] if line.lower().startswith("eta")]
     eta_015 = [line for line in lines[second:] if line.lower().startswith("eta")]
     assert code == 0
-    assert len(eta_014) == 1 and "no rate yet" not in eta_014[0], out
+    assert eta_014 == ["ETA: 0.08 to 0.08 days"], out
     assert len(eta_015) == 1 and "no rate yet" in eta_015[0], out
 
 
