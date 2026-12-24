@@ -12,3 +12,7 @@
 - test-only | Large Module: Extract Class — `test_detect_test_command.py` is 645 lines, over the 400-line limit, and could be split by tier.
 ### `event.sh` accepts `branch-checks` as a `stage` of `stage-start` and `stage-end` under `VERI_EVENT_STRICT`, with both `JOURNAL.md` rows naming it as the roster cases require ⟦criterion 2⟧
 - test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_event_strict.py (503 lines), for example by moving the stage and bail-cause acceptance cases into their own test module
+### `pr-checks.sh` stops with exit 2 at `branch-checks`, starting no command, when `detect-test-command.sh --tier "branch checks"`, asked after the lint run, obtains no answer (exit 2); its exit 3 going on to the test-quality check is pinned by the existing clean-run case ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — `test_pr_checks.py` is longer than 400 lines; the redundant-finding removal-step cases could move to their own test file
+- test-only | Duplicated Code: Extract Function — the `test_6104_*` and `test_6105_*` cases in `test_pr_checks.py` repeat the setup that creates `tests/test_a.py` and writes the `issue-12-test-quality` record
+- test-only | Magic Literal: Replace Magic Literal — `"detect-test-command.sh"` is written out in 3 or more places in `test_pr_checks.py`
