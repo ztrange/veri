@@ -888,8 +888,10 @@ def scan_resume_last_done(probe):
     check_mark_step(probe, lineno, line, seen, title, err, "resume", "typing")
 
 
-def scan_transform_verifier_last_done(probe):
+def scan_transform_verifier_step(probe):
     title = EXPANDING_STEP
+    candidate = "Long Method in the walk — `scripts/veri/walk.py` does two things"
+    want = "Long Method in the walk — in scripts/veri/walk.py"
     lineno = line = None
     for n, text in enumerate(SKILL.with_name("STRUCTURAL.md").read_text().split("\n"), 1):
         if re.search(r"\$S/detach-leaf\.sh .*\$S/supervise\.sh verdict-transform \$S/run-verdict\.sh", text):
@@ -898,15 +900,17 @@ def scan_transform_verifier_last_done(probe):
     if lineno is None:
         no_launch(probe, "verdict-transform through supervise.sh into run-verdict.sh in the structural pass")
         return
-    line = line.replace("<base-sha>", "89abcde")
+    line = line.replace("<base-sha>", "89abcde").replace("<candidate>", candidate)
     launch = take_line(probe, lineno, line, title)
     if launch is None:
         return
     stage, seen, tree = stage_recorder(probe, "transform-verifier-last-done")
     plant_every_step_ticked_ledger(tree, title)
-    err, _, argv = run_staged(stage, seen, tree, launch, "<no verifier was launched>")
-    if argv != title:
-        probe.problem(lineno, line, f"launched verdict-transform beside a ledger with every step ticked, whose verifier was handed --step <{argv}>, want the last done step <{title}> (the launching shell said: {flat(err)})")
+    err, got, argv = run_staged(stage, seen, tree, launch, "<no verifier was launched>")
+    if got != title:
+        probe.problem(lineno, line, f"launched verdict-transform beside a ledger with every step ticked, whose verifier saw VERI_STEP=<{got}>, want the last done step <{title}> (the launching shell said: {flat(err)})")
+    if argv != want:
+        probe.problem(lineno, line, f"launched verdict-transform for the candidate <{candidate}>, whose verifier was handed --step <{argv}>, want the candidate's line <{want}> (the launching shell said: {flat(err)})")
 
 
 def scan_phase_verifiers_last_done(probe):
@@ -1178,8 +1182,8 @@ def test_907_resume_in_skill_md_run_with_every_ledger_step_ticked_gives_the_resu
 @pytest.mark.process("SKILL.md launch line through detach-leaf.sh")
 @pytest.mark.tree_audit("the scripts directory the stage links every script of")
 @pytest.mark.timeout(300)
-def test_753_the_structural_pass_in_skill_md_spells_the_transform_verifiers_launch_line_and_run_with_every_ledger_step_ticked_it_hands_its_verifier_the_last_done_steps_text_as_step_byte_identical(probe):
-    scan_transform_verifier_last_done(probe)
+def test_753_the_structural_pass_in_skill_md_spells_the_transform_verifiers_launch_line_and_run_with_every_ledger_step_ticked_it_hands_its_verifier_the_candidates_line_as_step_and_the_last_done_steps_text_as_veri_step(probe):
+    scan_transform_verifier_step(probe)
 
     assert probe.problems == []
 
