@@ -286,15 +286,17 @@ def test_main_after_the_resume_discard_rebases_a_ledger_with_an_uncommitted_appe
     ledger = clone / ".tdd" / "issue-1.md"
     ledger.write_text(ledger.read_text() + "- [ ] step two ⟦added⟧\n")
 
+    expected = "- [x] step one\n- [ ] step two ⟦added⟧\n"
+
     commit(seed, "other.txt", "another run's work\n", "feat: another run merged (#2)")
     git(seed, "push", "-q", str(origin), "main")
     assert resume(clone) == 0
-    assert "- [ ] step two ⟦added⟧\n" in ledger.read_text()
+    assert ledger.read_text() == expected
 
     commit(seed, "third.txt", "a third run's work\n", "feat: a third run merged (#3)")
     git(seed, "push", "-q", str(origin), "main")
     assert resume(clone) == 0
-    assert "- [ ] step two ⟦added⟧\n" in ledger.read_text()
+    assert ledger.read_text() == expected
 
 
 @pytest.mark.process("git and tick-ledger.sh: a real resumed worktree whose ledger tick was written before a green commit that the kill prevented, discarded by the resume's own commands, then rebased")
