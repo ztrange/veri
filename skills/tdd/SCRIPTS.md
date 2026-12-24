@@ -88,7 +88,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   once `max-seconds` pass with no completion file. The default is 540 s, comfortably inside
   Claude Code's 10-minute cap on a single foreground Bash call. On a **3, call it again**:
   the leaf is still running. A 3 with no leaf running means no result was ever recorded —
-  never success. A **2** also means the supervisor died without recording a status: no
+  never success. It also **exits 3** after 10 seconds when neither `.tdd/<name>.pid` nor
+  `.tdd/<name>.exit` has existed in this folder since the wait began, with one stderr line
+  naming the leaf and the folder. A **2** also means the supervisor died without recording a status: no
   completion file, and the pid in `.tdd/<name>.pid` no longer runs a supervisor for that
   name. It takes the killed-stuck branch like any other 2.
 - `$S/run-leaf.sh <prompt-file|-> [claude args...]` — the inner leaf invocation. Runs
