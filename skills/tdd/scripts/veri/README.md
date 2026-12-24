@@ -1067,6 +1067,13 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `worktree-setup.sh`: set up a worktree.
 - `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
 
+## ci_decision
+- `decide(obs, marks, now, loop, opts)`: the `Decision` on one poll's `Observation`; its outcome is an `Exit`, a `Sleep`, a `Need` or a `Crash`, and its effects are `Record` or `Remove` of a mark.
+- `Loop`: what one wait carries between polls. `Options`: the wait's arguments and tunables.
+- `CANCELLED`: the state of a head whose only non-passing outcome is `cancelled`; `ci_checks` answers it.
+- `UNREAD_LIMIT`: the unanswered reads in a row after which a spent deadline ends the wait.
+- `decimal(text)`: the number a whole-number argument spells, `None` for any other. `retry_sleep(poll, unread, backoff)`: the sleep before the next read.
+
 ## ci_marks
 - `load(run, key, head)`: the `Marks` a poll of `head` reads. `seconds(run, kind, key)`: a mark's number, None when absent or not one; `exists(run, kind, key)`.
 - `record(run, kind, key, value)`, `remove(run, kind, key)`: write or drop one mark. `fresh_window(run, key)`: drop the deadline, queued, none and head marks of `key`, so the next wait records a fresh deadline.
