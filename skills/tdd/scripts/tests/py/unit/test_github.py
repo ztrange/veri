@@ -298,6 +298,41 @@ def test_every_list_read_asks_for_100_a_page_6310(fake_processes, monkeypatch, t
     assert [path for path in asked if not re.search(r"[?&]per_page=100(&|$)", path)] == []
 
 
+@pytest.mark.parametrize("length, calls", [(3, 1), (150, 2)], ids=["one_page", "mid_second_page"])
+@pytest.mark.parametrize("read", [
+    pytest.param(lambda github: [item["number"] for page in re.findall(
+        r"\[[^\[\]]*\]", github.gh_rest_list("repos/{owner}/{repo}/pulls")) for item in json.loads(page)],
+        id="gh_rest_list"),
+    pytest.param(lambda github: [item["number"] for item in github.issue_comments(7)], id="issue_comments"),
+    pytest.param(lambda github: [int(body) for body in github.gh_issue_view(7, "comments").split()],
+                 id="issue_view_comments"),
+    pytest.param(lambda github: [item["number"] for item in json.loads(
+        github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
+    pytest.param(lambda github: [item["number"] for item in json.loads(github.gh_issue_list("--state", "open"))],
+                 id="issue_list"),
+])
+def test_a_list_ends_at_a_page_shorter_than_asked_for_6310(fake_processes, monkeypatch, github, read, length, calls):
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    items = [{"number": n, "title": "t", "html_url": "u", "body": str(n), "state": "open"}
+             for n in range(1, length + 1)]
+    asked = []
+
+    def pages(line, **kwargs):
+        path = line.split()[-1]
+        asked.append(path)
+        sized = re.search(r"[?&]per_page=(\d+)", path)
+        size = int(sized.group(1)) if sized else 30
+        page = int(re.search(r"[?&]page=(\d+)", path).group(1))
+        found = items[(page - 1) * size:page * size]
+        return (0, json.dumps({"total_count": length, "items": found} if path.startswith("search/") else found), "")
+
+    fake_processes.answers({}, default=pages)
+
+    assert read(github) == list(range(1, length + 1))
+    assert len(asked) == calls
+
+
 def test_gh_list_answers_the_gh_call_stdout_and_makes_no_gh_api_call_when_it_succeeds(fake_processes, monkeypatch, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     path = "repos/{owner}/{repo}/pulls?state=open"
