@@ -14,7 +14,7 @@ import fused_step
 import run_dir
 import tunables
 from case_reader import class_defines, is_test_file, strip_param_suffix
-from ledger import has_kind
+from ledger import OWED_REFACTOR_MARK, has_kind
 from refactor_owed import not_done_records
 from run_step import refactor_kind
 
@@ -52,7 +52,7 @@ def run(n):
     branch = Branch(wt, n, base)
     owed = run_dir.refactor_owed("", n)
     steps = said(wt, LEDGER % n).splitlines()
-    if not refactor_kind(wt, n) and not any(has_kind(line, "⟦owed-refactor⟧") for line in steps):
+    if not refactor_kind(wt, n) and not any(has_kind(line, OWED_REFACTOR_MARK) for line in steps):
         owed_refactor(branch, owed)
     lint(branch)
     branch_checks(branch)

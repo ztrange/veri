@@ -15,7 +15,7 @@ import run_dir
 import run_line
 import run_start
 import tunables
-from ledger import STEP_RE, added_file, handed_out, has_kind, read_ledger
+from ledger import OWED_REFACTOR_MARK, STEP_RE, added_file, handed_out, has_kind, read_ledger
 from quality_findings import NODE_SEPARATOR
 
 NAME = "diff-step"
@@ -24,7 +24,6 @@ SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
-OWED_REFACTOR = "⟦owed-refactor⟧"
 OWED = run_dir.refactor_owed("", "%s")
 OWED_SCRIPT = "refactor-owed.sh"
 DEVELOP = "develop"
@@ -78,7 +77,7 @@ def run(n):
             route_possible_bug(n, wt, found)
         else:
             flip(StepRun(n, wt, step, values))
-    if has_kind(step, OWED_REFACTOR):
+    if has_kind(step, OWED_REFACTOR_MARK):
         (record_failed if undone else record_applied)(StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
@@ -88,7 +87,7 @@ def await_verdict(step_run):
     """The verdict-diff wait: a removal or owed-refactor step's REJECT (exit 1) drops the leaf's commits,
     returns True and goes on; any other non-zero exit is a stop."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, OWED_REFACTOR)
+    undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, OWED_REFACTOR_MARK)
     code = fused.wait(wt, n, NAME, VERDICT_DIFF, rejected_step=None if undoable else step)
     rejected = undoable and code == 1
     if rejected:
@@ -240,7 +239,7 @@ def verify(step_run, settled):
     leaf = values["leaf"]
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if has_kind(step, OWED_REFACTOR) and not committed_since(n, wt, values["step_base"]):
+    if has_kind(step, OWED_REFACTOR_MARK) and not committed_since(n, wt, values["step_base"]):
         undo_uncommitted(wt, values)
         return "undone"
     judged = judged_text(step_run)
@@ -269,7 +268,7 @@ def judged_text(step_run):
     judged = step_run.step
     if has_kind(step_run.step, "⟦redundant-case⟧"):
         judged = judged_removal(step_run)
-    if judged is not None and has_kind(step_run.step, OWED_REFACTOR):
+    if judged is not None and has_kind(step_run.step, OWED_REFACTOR_MARK):
         judged = naming_refactoring(step_run)
     return judged
 
