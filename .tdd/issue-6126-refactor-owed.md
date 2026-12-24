@@ -47,3 +47,4 @@ taken | Magic Literal: Replace Magic Literal — name `"package.json"` in `detec
 applied | 242a59c61fd53131131ce47a3ade63a16e63a0cd | Magic Literal: Replace Magic Literal — name `"package.json"` in `detect_test_command.py`, where it is written in `infer()`, `decide()` and `READ_AT`	chore: record the structural pass's taken candidate (#6126)
 taken | Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide()`, `resolved()` and `at_commit()` in `detect_test_command.py`
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide()`, `resolved()` and `at_commit()` in `detect_test_command.py`
+taken | Mysterious Name: Rename Variable — in `branch_checks`, `code` first holds the wait's exit code and is then reused for the text of `.tdd/branch-checks.exit`; give the text its own name, such as `recorded`
