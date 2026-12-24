@@ -22,6 +22,9 @@
 # it still can't recover it is reported as `killed-stuck`, which the conductor turns into a
 # clean bail — unless its log already holds the leaf's closing result record, in which case the
 # kill landed on a finished process and the leaf's own outcome is reported instead.
+# A `verdict-*` or `verify-*` launch killed at the hard timeout is retried with twice the original
+# limit, exported to the retry as VERI_TIMEOUT and never more than twice. A first attempt, a
+# developer leaf and a retry after a silence or idle kill keep the original limit.
 # A kill and a rendered verdict can coexist because the watchdog's only sensor for
 # "the leaf is done" is its `sh -c` wrapper's rc file, and the leaf's stream finishes before the
 # wrapper writes `.tdd/<name>.rc` — so between the last line of output and that file
