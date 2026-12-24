@@ -15,6 +15,7 @@ import tempfile
 
 import entry
 import leaf_launch_env
+import leaf_launch_files
 import leaf_timeout
 import paths
 import pinned_scripts
@@ -182,54 +183,6 @@ def launch_spec(environ, command, host):
     return argv, env
 
 
-SIGNING_OPTIONS = {("gpg", "format"), ("gpg.ssh", "program"), ("user", "signingkey"), ("commit", "gpgsign")}
-
-
-def without_signing(text):
-    """`text`, a git config, with signing off for any user: its signing options dropped, `commit.gpgsign=false` last."""
-    kept = []
-    section = ""
-    for line in text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("["):
-            head = stripped[1:stripped.find("]")].split(None, 1)
-            section = head[0].lower() + ("." + head[1].strip('"').lower() if len(head) > 1 else "")
-        elif (section, stripped.split("=")[0].strip().lower()) in SIGNING_OPTIONS:
-            continue
-        kept.append(line)
-    return "\n".join(kept) + "\n[commit]\n\tgpgsign = false\n"
-
-
-def write_private_git_config(gitconfig, git_path, tree):
-    """Writes the leaf's git config at `git_path` from `gitconfig`, when that is a file; for a cloud root's leaf,
-    with signing off, `tree` (unless None) trusted and the file readable by any user."""
-    if os.path.isfile(gitconfig):
-        shutil.copyfile(gitconfig, git_path)
-    if pinned_scripts.cloud_root():
-        with open(git_path) as handle:
-            text = handle.read()
-        with open(git_path, "w") as handle:
-            handle.write(without_signing(text))
-            if tree:
-                handle.write(f"[safe]\n\tdirectory = {tree}\n")
-        os.chmod(git_path, 0o644)
-
-
-def with_readable_ca_bundle(environ, tmpdir, temporaries):
-    """`environ`, for a cloud root's leaf naming a copy of its CA bundle readable by any user, made in `tmpdir` and
-    added to `temporaries`; None, after complaining, when the bundle cannot be copied."""
-    bundle = environ.get("NODE_EXTRA_CA_CERTS")
-    if not bundle or not pinned_scripts.cloud_root():
-        return environ
-    ca_fd, ca_path = tempfile.mkstemp(dir=tmpdir)
-    os.close(ca_fd)
-    temporaries.append(ca_path)
-    if done_or_complained(bundle, shutil.copyfile, bundle, ca_path) is None:
-        return None
-    os.chmod(ca_path, 0o644)
-    return {**environ, "NODE_EXTRA_CA_CERTS": ca_path}
-
-
 def read_bytes(path):
     with open(path, "rb") as f:
         return f.read()
@@ -249,20 +202,6 @@ def effective_timeout():
         with contextlib.suppress(OSError):
             seconds = leaf_timeout.settled("", issue)
     return seconds or tunables.default("VERI_TIMEOUT")
-
-
-def complain(name, error):
-    print(f"run-leaf.sh: {name}: {error.strerror}", file=sys.stderr)
-    return 2
-
-
-def done_or_complained(name, action, *args):
-    """What `action(*args)` returns; None, after complaining of `name`, when it raises an OSError."""
-    try:
-        return action(*args)
-    except OSError as error:
-        complain(name, error)
-        return None
 
 
 def relay_redacted(source, stream_fd):
@@ -287,7 +226,7 @@ def launch_and_relay(command, env, prompt, stream_fd):
                                 stdout=subprocess.PIPE, env=env,
                                 restore_signals=False)
     except OSError as error:
-        return complain(command[0], error)
+        return leaf_launch_files.complain(command[0], error)
     with leaf:
         feed = getattr(leaf, "stdin", None)
         if feed is not None:
@@ -304,7 +243,7 @@ def launch_and_relay(command, env, prompt, stream_fd):
 
 def prompt_from(path):
     """The prompt `path` holds; None, after complaining, when it cannot be read or is empty."""
-    prompt = done_or_complained(path, read_prompt, path)
+    prompt = leaf_launch_files.done_or_complained(path, read_prompt, path)
     if prompt == "":
         print(f"run-leaf.sh: {path}: the prompt is empty", file=sys.stderr)
         return None
@@ -318,10 +257,10 @@ def prepared_environment(git_path, tree, tmpdir, temporaries):
     environ = tunables.environment()
 
     def prepare():
-        write_private_git_config(gitconfig, git_path, tree)
-        return with_readable_ca_bundle(environ, tmpdir, temporaries)
+        leaf_launch_files.write_private_git_config(gitconfig, git_path, tree)
+        return leaf_launch_files.with_readable_ca_bundle(environ, tmpdir, temporaries)
 
-    return done_or_complained(git_path, prepare)
+    return leaf_launch_files.done_or_complained(git_path, prepare)
 
 
 def decided_launch(environ, extra, git_path, tree):
@@ -365,7 +304,7 @@ def relayed_stream(launch, prompt, stream_fd, stream_path):
     None, after complaining, when it cannot be read."""
     status = launch_and_relay(*launch, prompt, stream_fd)
     os.write(1, b"\n")
-    stream = done_or_complained(stream_path, read_bytes, stream_path)
+    stream = leaf_launch_files.done_or_complained(stream_path, read_bytes, stream_path)
     return None if stream is None else (status, stream)
 
 
