@@ -641,3 +641,29 @@ def test_4803_a_close_asks_whether_github_is_down_once_however_many_criteria_fin
     assert code == 0, out
     assert len(asked) == 1
     assert fake.names().count("tick-issue-criterion.sh") == 2
+
+
+@pytest.mark.parametrize("stop, outage, exit_code, line", [
+    ((0, "at-ledger\n"), False, 1, "stopped at 6 stop-requested.sh exit 0 at-ledger"),
+    ((0, "now\n"), False, 1, "stopped at 6 stop-requested.sh exit 0 now"),
+    ((2, ""), False, 2, "stopped at 6 stop-requested.sh exit 2"),
+    ((0, "at-ledger\n"), True, 1, "stopped at 6 stop-requested.sh exit 0 at-ledger"),
+], ids=["at-ledger", "now", "unreadable", "at-ledger-github-down"])
+def test_6287_a_pending_stop_is_asked_for_only_after_the_step_is_mirrored_and_marked_step_done(
+        close, tmp_path, stop, outage, exit_code, line):
+    if outage:
+        (tmp_path / ".tdd" / "github-outage").write_text("")
+
+    code, out, err, fake = close(answers={("stop-requested.sh", None): stop})
+
+    assert (code, out.splitlines()[-1]) == (exit_code, line)
+    made = [(c[0], c[1]) for c in fake.calls]
+    tail = made[made.index(("push-branch.sh", ())) + 1:]
+    assert tail[0][1][:1] == ("stage-end",)
+    tick_calls = [] if outage else [("gh", ("api", "repos/{owner}/{repo}/issues/12", "-q", ".body")),
+                                    ("ledger-steps.sh", ("criterion", "1")),
+                                    ("tick-issue-criterion.sh", ("12", "one thing works"))]
+    assert tail[1:] == [("comment.sh", ("12", "step-done")), ("criterion-finished.sh", ("1",)), *tick_calls,
+                        ("ledger-steps.sh", ("last-done",)), ("event.sh", ("step-done",)), ("stop-requested.sh", ())]
+    if outage:
+        assert _queued(tmp_path) == [("tick", "12", 1)]
