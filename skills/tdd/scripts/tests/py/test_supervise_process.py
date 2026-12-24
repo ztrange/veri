@@ -5796,8 +5796,8 @@ def test_5248_a_verdict_supervision_is_still_killed_at_its_hard_timeout_when_its
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
            "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-rebase", str(SCRIPTS / "supervise.sh"),
-                          "verify-rebase", str(stub)],
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-rebase", "env", "VERI_TIMEOUT=30",
+                          str(SCRIPTS / "supervise.sh"), "verify-rebase", str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40, env=env)
 
     assert (ran.returncode, "supervise[verdict-rebase]: killed-stuck — hard timeout" in ran.stderr) == (2, True), ran.stderr
