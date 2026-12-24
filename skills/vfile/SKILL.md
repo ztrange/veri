@@ -45,6 +45,23 @@ what the line left out** among them, in one short message carrying every gap, nu
 line answers all three, ask nothing and say so. A gap left unanswered is written `unknown`,
 not chased.
 
+## The title
+
+Every issue you file, whatever its kind, has a title a person who has not read the body
+understands:
+
+- It says **what goes wrong** (a bug), **what the reader gets** (a feature) or **what becomes
+  simpler** (a refactor), in plain words, as one idea. The cause goes in the body.
+- It is about 60 characters and **never over 70**, a `PRD <nnn>.<k>: ` prefix included.
+- It names **no file, script, function, exit code, label or ledger mark**. The body names the
+  cause and the file instead, since the duplicate search reads them there. "Run", "step", "bail"
+  and a tool's name (Playwright) are fine.
+- It can be told apart from every other open issue's title.
+
+For example, "Small edits run many unrelated tests", not "affected-suites.sh selects other
+packages' tests that only share the changed file's name". A title a script matches keeps its form:
+the `PRD <nnn>: ` and `PRD <nnn>.<k>: ` prefixes, with the rule applied to the words after them.
+
 ## The issue body
 
 Headings, in this order, and nothing else at that level: for a bug, `## What happened`,

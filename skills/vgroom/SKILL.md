@@ -90,10 +90,11 @@ this from the body alone and runs nothing.
 1. **Triage** each issue (below).
 2. **`needs-rewrite`**: a subagent rewrites the body into the issue body `../vfile/SKILL.md`
    defines under `## The issue body`, keeping the issue's intent, every `#N` under
-   `## Blocked by` and every requirement row as written, then triages it once more. A second
+   `## Blocked by` and every requirement row as written, and gives it a new title when its own
+   breaks `../vfile/SKILL.md`'s `## The title`, then triages it once more. A second
    `needs-rewrite` becomes `needs-human`.
-3. **`needs-split`**: file each deliverable as its own issue in that same body, label each as in
-   step 4, and close the original with a pointer to them.
+3. **`needs-split`**: file each deliverable as its own issue in that same body, titled as
+   `../vfile/SKILL.md`'s `## The title` says, label each as in step 4, and close the original with a pointer to them.
 4. **`ready`**: run the checks under `## Before labelling ready`; once they pass, add the opt-in
    label and, in the same step, remove the `candidate` label; add the kind label for a bug and the
    label `## Labelling bugs` proposes. Under `--unattended`, do this labelling only for a bug with
@@ -338,6 +339,7 @@ Then, in the project repo:
    issue per deliverable, whatever the extra runs cost (P16).
    - **Body.** Write it in the issue body `../vfile/SKILL.md` states (`## The issue body`): a
      refactor's criteria are structural predicates, each with a runnable check where one exists.
+   - **Title.** Write it as `../vfile/SKILL.md`'s `## The title` says.
    - **Sites.** The sites listed under `## Problem` are found by **searching the default branch
      for the smell the source items describe**, across the whole module or tree the issue's goal
      names, never copied from the source items' locations alone: two items naming one file may
