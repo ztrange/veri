@@ -138,3 +138,4 @@ not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scri
 taken | Long Function: Extract Function — `prove_removal` in `diff_step.py` is over 30 lines; extract the loop that restores the unproven cases
 applied | b5fc9c85ccbe6dd793bd59c729005fecc38f1061 | Long Function: Extract Function — `prove_removal` in `diff_step.py` is over 30 lines; extract the loop that restores the unproven cases	chore: record the structural pass's taken candidate (#6105)
 taken | Long Function: Extract Function — `prove_removal` in `skills/tdd/scripts/veri/diff_step.py` is over 30 lines; extract the loop that restores and commits each unproven case
+applied | 879eaf8244c0d9c8b2605a86e955b3f6e24ce422 | Long Function: Extract Function — `prove_removal` in `skills/tdd/scripts/veri/diff_step.py` is over 30 lines; extract the loop that restores and commits each unproven case	chore: record the structural pass's taken candidate (#6105)
