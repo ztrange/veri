@@ -5,3 +5,4 @@
 - Magic Literal: Replace Magic Literal — `"rate-limit"` is written out in `comment.py` (twice), `github.py`, `dispatch.py`, `dispatch_reads.py`, `watch_runs.py` and `wait_ci.py`; name it once in `github.py` and use that name
 - test-only | Duplicated Code: Extract Function — in `unit/test_comment.py`, the three `test_6248_*` cases repeat the `refused` fake for `gh` and the `.git`, `.tdd` and `issue-7.md` setup; move both into one helper taking `said`
 - test-only | Large Module: Extract Class — `unit/test_comment.py` is 2624 lines; split the queueing cases into their own test file
+taken | Data Clumps: Introduce Parameter Object — `queue` in `comment.py` takes `issue, kind, body` separately, as `queue_comment` does; pass it the `Comment` that `post_and_record` already receives, with the PR target replacing the issue
