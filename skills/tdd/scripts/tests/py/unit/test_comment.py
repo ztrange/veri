@@ -2654,3 +2654,27 @@ def test_6257_held_bodies_github_accepted_leave_the_held_file_and_the_next_comme
     assert "held first yankee" in posted[0]
     assert left == ""
     assert "held first yankee" not in posted[1]
+
+
+def test_6257_a_comment_neither_accepted_nor_queued_exits_2_leaving_the_held_file_as_it_was(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+
+    def no_answer(number, body):
+        raise github.NoAnswer("")
+
+    monkeypatch.setattr(github, "gh_issue_comment", no_answer)
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held = json.dumps({"kind": "green", "body": "### 🟢 Green\n\nheld first yankee\n"}) + "\n"
+    held_file.write_text(held)
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert _queued(tmp_path) is None
+    assert held_file.read_text() == held
