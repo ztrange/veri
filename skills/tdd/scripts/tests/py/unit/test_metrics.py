@@ -2680,3 +2680,21 @@ def test_6232_the_report_wall_time_sentence_says_it_sums_the_launches_without_th
     stated = [line for line in render(metrics, capsys).split("\n") if line.startswith("Wall time for the issue: ")]
 
     assert stated == ["Wall time for the issue: 100 s, summed over the run's launches, without the time between them."]
+
+
+def test_6232_a_line_with_no_awake_reading_after_done_leaves_the_report_stating_the_done_marks_wall_seconds(
+        tmp_path, monkeypatch, capsys, metrics):
+    event = importlib.import_module("veri.event")
+    (tmp_path / ".git").mkdir()
+    write_log(tmp_path, [{"ts": 1000, "awake": 1000, "event": "conductor-start"}])
+    monkeypatch.setattr(event, "awake_reading", lambda: b"3000")
+    event.append_at(event.RunPlace(str(tmp_path), {"issue": "108"}), "done", ["pr=https://x/pull/1"], ts=5000)
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    done = json.loads(journal.read_text().splitlines()[-1])
+    with journal.open("a") as lines:
+        lines.write(json.dumps({"ts": 5010, "issue": "108", "event": "comment"}) + "\n")
+    monkeypatch.chdir(tmp_path)
+
+    stated = re.findall(r"^Wall time for the issue: (\d+) s", render(metrics, capsys), re.MULTILINE)
+
+    assert (done["wall_seconds"], stated) == ("2000", ["2000"])
