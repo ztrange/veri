@@ -731,3 +731,27 @@ def test_6235_when_every_row_is_an_applied_idea_the_runs_own_issue_body_becomes_
     assert (code, [(number, len(lines)) for number, lines in edited]) == (3, [("5", 1)]), err
     line = edited[0][1][0]
     assert "applied" in line and "listed in" not in line and not line.startswith("- ")
+
+
+def test_6236_follow_up_prints_the_url_of_the_runs_open_candidates_issue_with_a_row_left_and_writes_nothing(
+        monkeypatch, github, run_cli):
+    import json
+    url = "https://github.example/acme/widgets/issues/13"
+    listed = [{"number": 12, "title": "Refactor candidates left by #42 and more",
+               "url": "https://github.example/acme/widgets/issues/12",
+               "body": "## lib\n- budget-spent | rename helper in lib/util.py\n"},
+              {"number": 13, "title": "Refactor candidates left by #42", "url": url,
+               "body": "## src\n- step-failed | split parse() in src/parse.py\n"
+                       "\n## lib\n- budget-spent | rename helper in lib/util.py\n"}]
+    writes = []
+    for name in ("gh_issue_create", "gh_issue_edit", "gh_issue_add_label", "gh_issue_remove_label",
+                 "gh_issue_comment", "gh_label_ensure"):
+        monkeypatch.setattr(github, name, lambda *args, **kwargs: writes.append(args) or "", raising=False)
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github, "gh_issue_view",
+                        lambda number, field: {("42", "labels"): "enhancement\nrefactor-owed\n"}[str(number), field])
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
+
+    assert (code, out.strip(), writes) == (0, url, []), err
