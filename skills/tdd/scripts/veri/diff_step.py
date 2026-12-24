@@ -26,6 +26,7 @@ LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
 OWED_REFACTOR = "⟦owed-refactor⟧"
 OWED = run_dir.refactor_owed("", "%s")
+OWED_SCRIPT = "refactor-owed.sh"
 PARAMS_OPEN = "["
 PARAMS_CLOSE = "]"
 DEVELOP = "develop"
@@ -35,7 +36,7 @@ REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
-         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", "refactor-owed.sh",
+         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", OWED_SCRIPT,
          "prose-owed.sh", "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
 
 
@@ -282,7 +283,7 @@ def judged_removal(step_run):
 def naming_refactoring(step_run):
     """The owed-refactor step's text, its candidate as `refactor-owed.sh step` prints it."""
     candidate = owed_candidate(step_run)
-    named = fused.checked("verify", fused.script("refactor-owed.sh"), "step", candidate, cwd=step_run.wt)
+    named = fused.checked("verify", fused.script(OWED_SCRIPT), "step", candidate, cwd=step_run.wt)
     return step_run.step.replace(candidate, named.rstrip("\n"))
 
 
@@ -296,12 +297,12 @@ def record_applied(step_run):
     """The step's candidate recorded applied with HEAD, the leaf's last commit; step-tick.sh commits the owed file."""
     wt = step_run.wt
     sha, _, subject = fused.checked("tick", "git", "log", "-1", "--format=%h %s", cwd=wt).rstrip("\n").partition(" ")
-    fused.checked("tick", fused.script("refactor-owed.sh"), "applied", OWED % step_run.n, owed_candidate(step_run),
+    fused.checked("tick", fused.script(OWED_SCRIPT), "applied", OWED % step_run.n, owed_candidate(step_run),
                   sha, subject, cwd=wt)
 
 
 def record_failed(step_run):
-    fused.checked("tick", fused.script("refactor-owed.sh"), "not-done", OWED % step_run.n, owed_candidate(step_run),
+    fused.checked("tick", fused.script(OWED_SCRIPT), "not-done", OWED % step_run.n, owed_candidate(step_run),
                   "step-failed", cwd=step_run.wt)
 
 
