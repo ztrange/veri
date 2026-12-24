@@ -449,3 +449,13 @@ def test_6286_a_go_package_that_does_not_build_at_the_base_never_names_the_case_
                               "printf 'FAIL\\tm/p [build failed]\\nFAIL\\n'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6286_a_go_setup_failure_that_never_names_the_case_still_exits_2_with_the_never_showed_message(tmp_path):
+    result = run_printed_case(tmp_path, "pkg/calc_test.go", "TestAdds",
+                              "printf '# m/p\\npattern ./...: cannot load\\n'\n"
+                              "printf 'FAIL\\tm/p [setup failed]\\nFAIL\\n'\nexit 1\n")
+
+    assert (result.returncode, result.stderr) == (
+        2, "fails-at-base: the run never showed the result of the case TestAdds, no answer\n")
