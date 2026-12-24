@@ -7,7 +7,7 @@ Interface:
   text_at(rev, path, quiet=False)
                                 the file's text at `rev`, "" when git cannot show it. quiet=True
                                 swallows git's stderr; otherwise it reaches the caller's.
-  shown_texts                   None, or a dict in which text_at keeps each answer; the caller sets and clears it.
+  shown_texts                   None, or a dict text_at and commit_of keep answers in; the caller sets and clears it.
   cases_at(rev, path)           {case name: body} of the file at `rev`; {} when the file is absent from a
                                 readable `rev`; OSError ("git show <rev>:<path> failed: ...") when git
                                 cannot read `rev` at all. Twin names keep the last body.
@@ -72,14 +72,34 @@ def current_branch():
 
 def text_at(rev, path, quiet=False):
     texts = {} if shown_texts is None else shown_texts
-    if (rev, path) not in texts:
+    text = _kept(texts, rev, path)
+    if text is None:
         shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL if quiet else None)
-        texts[rev, path] = shown.stdout.decode("utf-8", "replace")
-    return texts[rev, path]
+        text = texts[rev, path] = shown.stdout.decode("utf-8", "replace")
+    return text
+
+
+def _kept(texts, rev, path):
+    """The text `texts` holds for `path` at the commit `rev` names, under any spelling; else None."""
+    if (rev, path) in texts:
+        return texts[rev, path]
+    others = [key[0] for key in texts if key[1] == path]
+    same = (other for other in others if _commit_or_spelling(other) == _commit_or_spelling(rev))
+    return next((texts[other, path] for other in same), None)
+
+
+def _commit_or_spelling(rev):
+    try:
+        return commit_of(rev)
+    except OSError:
+        return rev
 
 
 def cases_at(rev, path):
+    kept = _kept(shown_texts or {}, rev, path)
+    if kept is not None:
+        return dict(cut_cases(kept))
     shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if shown.returncode != 0:
         # A file absent from a readable revision has no cases there; any other failure is no answer.
@@ -145,7 +165,10 @@ def _out(*argv):
 
 
 def commit_of(rev):
-    return _out("rev-parse", "--verify", "--quiet", rev + "^{commit}").strip()
+    commits = {} if shown_texts is None else shown_texts
+    if (rev, None) not in commits:
+        commits[rev, None] = _out("rev-parse", "--verify", "--quiet", rev + "^{commit}").strip()
+    return commits[rev, None]
 
 
 def _phases_done(text):
