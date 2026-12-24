@@ -591,6 +591,12 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 ## leaf
 - `launch(name, prompt, *args, env=None)`: runs the leaf through `supervise.sh`; the CompletedProcess with stdout captured.
 
+## leaf_launch_env
+- `LEAF_ENV_NAMES`, `LEAF_ENV_PREFIXES`, `SET_NAMES`, `WITHHELD_NAMES`: the names and prefixes `leaf_passes` lets in, and the names it never does; `run_leaf` still binds them.
+- `leaf_passes(name, added=())`: whether the allow-list, the names `added` or `launch_spec`'s own names let `name` into a leaf's environment; never a name in `WITHHELD_NAMES`.
+- `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value, else the content of the file `VERI_OAUTH_TOKEN_FILE` names, when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `conductor_launch` gives it the conductor, `leaf_launchable` its `claude auth status`. The token travels in that owner-only file: `conductor_launch` writes it and deletes it when it exits, `run_leaf` (through `leaf_environment`) and `leaf_launchable` read it here (`redaction` reads it too), and a leaf gets neither `VERI_OAUTH_TOKEN` nor `VERI_OAUTH_TOKEN_FILE`.
+- `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `run_leaf.launch_spec` builds on it, `preflight` gives it the baseline's tiers and `permission_probe` hands it to its probe.
+
 ## leaf_log
 - `result_records(lines)`: every `{"type":"result", …}` record among a leaf log's lines, in order.
 - `result_text(line)`: the result string of the result record on one line (str or bytes), else `None`. `last_result_text(lines)`: the final one, else `None`.
@@ -612,8 +618,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## run_leaf
 - `CLOUD_UID`: `pinned_scripts.CLOUD_UID`, imported; `launch_spec` hands it to `setpriv` and `conductor_launch` hands the scratch directory to it.
-- `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value, else the content of the file `VERI_OAUTH_TOKEN_FILE` names, when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `conductor_launch` gives it the conductor, `leaf_launchable` its `claude auth status`. The token travels in that owner-only file: `conductor_launch` writes it and deletes it when it exits, `run_leaf` and `leaf_launchable` read it here (`redaction` reads it too), and a leaf gets neither `VERI_OAUTH_TOKEN` nor `VERI_OAUTH_TOKEN_FILE`.
-- `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `launch_spec` builds on it and `permission_probe` hands it to its probe. `launch_spec` takes after `environ` a `LeafCommand(binary, model="", extra=(), toplevel=None, own_dir=None)` holding what the argv is made of and a `LeafHost(git_path, shell, seconds, coerce_marker="", euid=None)` holding what the environment and user are made of. `run_leaf.main` passes the two objects.
+- `launch_spec` takes after `environ` a `LeafCommand(binary, model="", extra=(), toplevel=None, own_dir=None)` holding what the argv is made of and a `LeafHost(git_path, shell, seconds, coerce_marker="", euid=None)` holding what the environment and user are made of. `run_leaf.main` passes the two objects.
 
 ## supervise
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `owner_ended` wait; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).

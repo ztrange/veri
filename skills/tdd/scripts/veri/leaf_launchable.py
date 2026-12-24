@@ -9,7 +9,7 @@ import tempfile
 
 import entry
 import launch_floor
-import run_leaf
+import leaf_launch_env
 import tunables
 
 USAGE = "usage: leaf-launchable.sh"
@@ -41,10 +41,10 @@ def main(argv):
 
 def signed_in(leaf_bin):
     """0 when `<leaf_bin> auth status`, run with this environment plus the `CLAUDE_CODE_OAUTH_TOKEN` a leaf would be
-    given (`run_leaf.cloud_oauth_token`), exits 0 and its JSON reports `loggedIn` true within AUTH_STATUS_TIMEOUT
+    given (`leaf_launch_env.cloud_oauth_token`), exits 0 and its JSON reports `loggedIn` true within AUTH_STATUS_TIMEOUT
     seconds, else 2 saying so on stderr."""
     env = dict(os.environ)
-    token = run_leaf.cloud_oauth_token(os.environ)
+    token = leaf_launch_env.cloud_oauth_token(os.environ)
     if token is not None:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     try:

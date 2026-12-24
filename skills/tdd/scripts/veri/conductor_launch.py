@@ -18,6 +18,7 @@ import event
 import github
 import harvest_usage
 import journal_files
+import leaf_launch_env
 import leaf_timeout
 import leg_tmpdir
 import pid_file as pids
@@ -178,7 +179,7 @@ def prepare_environment(env, issue):
     env.pop("FORCE_PROMPT_CACHING_5M", None)
     env.pop("VERI_EVENT_STRICT", None)
     env["SHELL"] = env["CLAUDE_CODE_SHELL"] = shutil.which("bash")
-    token = run_leaf.cloud_oauth_token(env)
+    token = leaf_launch_env.cloud_oauth_token(env)
     if token is not None:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     if env.get("VERI_OAUTH_TOKEN"):
