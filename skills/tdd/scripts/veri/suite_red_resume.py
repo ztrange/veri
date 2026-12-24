@@ -172,7 +172,7 @@ def insert(ledger, branch_file):
     step = f"{REPAIR_PREFIX}: " + "; ".join(reds) + " ⟦suite-repair⟧"
     if pinned:
         step = skill_edit_step(max(pinned, key=len), reds)
-    return add_ledger_step.add(ledger, where, anchor, [step])
+    return add_ledger_step.add(add_ledger_step.Request(ledger, where, anchor, (step,)))
 
 
 def flake(at, red_file, alone_file):

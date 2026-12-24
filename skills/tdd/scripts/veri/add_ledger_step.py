@@ -245,7 +245,7 @@ def main(argv):
     if planned and not criterion:
         return entry.refuse(f"{PREFIX}--planned requires --criterion")
     path, where, anchor, *texts = argv
-    return add(path, where, anchor, texts, criterion=criterion, planned=planned)
+    return add(Request(path, where, anchor, tuple(texts)), Options(criterion=criterion, planned=planned))
 
 
 def checked_ledger(request, options):
