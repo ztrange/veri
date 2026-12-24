@@ -134,6 +134,23 @@ def test_a_journal_with_no_bail_or_vish_takeover_prints_no_bail_or_switch_line_a
     assert lines[lines.index("Lane: ready-for-agent") + 1].startswith("Cost is every leaf of the run")
 
 
+def test_each_bail_prints_its_ts_and_cause_right_after_lane_in_journal_order_6224(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP + [
+        {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
+        {"event": "resume", "ts": 1790000300},
+        {"event": "bail", "cause": "revise-exhausted", "classification": "process", "ts": 1790000400},
+        {"event": "done", "pr": "https://github.com/o/r/pull/7", "ts": 1790000500}])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+    bails = json.loads(render(metrics, capsys, ("108", "--json")))["run"]["bails"]
+
+    at = lines.index("Lane: ready-for-agent") + 1
+    assert lines[at:at + 2] == ["Bail: 1790000200 stuck", "Bail: 1790000400 revise-exhausted"]
+    assert [sorted(bail) for bail in bails] == [["cause", "classification", "phase", "step"]] * 2
+
+
 def test_main_renders_the_report_for_an_issue(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     monkeypatch.chdir(tmp_path)
