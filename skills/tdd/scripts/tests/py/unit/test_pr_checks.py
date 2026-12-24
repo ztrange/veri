@@ -651,3 +651,24 @@ def test_6126_a_branch_checks_wait_spanning_two_calls_writes_stage_end_secs_cove
     assert code == 0, out + err
     assert [arg for name, args, *_ in first.calls + second.calls if name == "event.sh" and args[0] == "stage-end"
             for arg in args if arg.startswith("secs=")] == ["secs=665"]
+
+
+def test_6126_a_branch_checks_wait_that_runs_out_exits_3_and_a_second_call_only_waits_on_it_again(checks):
+    declared = {("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                ("branch-suite.sh", None): (0, "ci\n")}
+    (checks.wt / ".tdd" / "conductor.pid").write_text("4242\nboot 1\n")
+
+    code, out, err, first = checks(answers={**declared, ("detach-command.sh", ("wait", "branch-checks")): (3, "")})
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on branch-checks"), out + err
+    assert (checks.wt / ".tdd" / "issue-12-pr-checks-wait").exists()
+
+    code, out, err, second = checks(answers=declared)
+
+    assert code == 0, out + err
+    assert [c[1][:2] for c in second.calls if c[0] == "detach-command.sh"] == [("wait", "branch-checks")]
+    assert [c[1][:2] for c in first.calls + second.calls
+            if c[0] == "detach-command.sh" and c[1][0] == "start"] == [("start", "lint"), ("start", "branch-checks")]
+    assert [c[1] for c in first.calls + second.calls
+            if c[0] == "event.sh" and c[1][0] == "stage-start"] == [("stage-start", "stage=branch-checks")]
+    assert not (checks.wt / ".tdd" / "issue-12-pr-checks-wait").exists()
