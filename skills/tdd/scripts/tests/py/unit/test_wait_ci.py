@@ -4376,3 +4376,27 @@ def test_main_cuts_the_sleep_of_a_wait_with_no_ci_deadline_to_the_time_left_of_i
     code = run_cli(wait_ci, [PR, "100", "600", SHA], env={"VERI_CI_POLL": "60"}, cwd=tmp_path)[0]
 
     assert (code, events) == (3, ["read", 60, "read", 40, "read"])
+
+
+@pytest.mark.parametrize("value", ["-5", "5x", "soon"])
+def test_main_exits_2_naming_a_ver_ci_poll_that_is_not_a_non_negative_number_before_any_gh_call_issue_6302(
+        value, tmp_path, wait_ci, fake_processes, run_cli):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    bodies = {PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+              PAGE_1: json.dumps({"check_runs": [{"status": "in_progress", "conclusion": None}]}),
+              PAGE_2: json.dumps({"check_runs": []}), STATUS: json.dumps({"statuses": []})}
+    clock = iter(range(0, 10 ** 9, 100))
+
+    def answer(line, **_):
+        if line == "date +%s":
+            return 0, f"{next(clock)}\n", ""
+        return 0, "[]" if line.startswith("gh run list ") else bodies.get(line, ""), ""
+
+    calls = fake_processes(answer)
+
+    code, _, err = run_cli(wait_ci, [PR, "60", "", SHA], env={"VERI_CI_POLL": value}, cwd=tmp_path)
+
+    assert (code, [c for c in calls if c.startswith("gh ")]) == (2, []), err
+    assert len(err.splitlines()) == 1 and "VERI_CI_POLL" in err and value in err, err
