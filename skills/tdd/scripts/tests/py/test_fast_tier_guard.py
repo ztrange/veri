@@ -133,6 +133,25 @@ def test_a_planted_test_file_opening_a_socket_is_reported_as_a_socket_offence_by
     assert "socket" in found[0].split(": ", 1)[1]
 
 
+def test_6249_an_in_process_socket_pair_or_terminal_pair_is_not_an_offence_while_a_socket_or_pty_spawn_beside_it_is(tmp_path):
+    guard = importlib.import_module("fast_tier_guard")
+    planted = tmp_path / "test_pairs.py"
+    planted.write_text(
+        "import pty\n"
+        "import socket\n"
+        "\n"
+        "def test_it():\n"
+        "    socket.socketpair()\n"
+        "    pty.openpty()\n"
+        "    socket.socket()\n"
+        "    pty.spawn(['true'])\n"
+    )
+
+    found = guard.offences(tmp_path)
+
+    assert sorted(line.split(": ")[0] for line in found) == [f"{planted}:7", f"{planted}:8"]
+
+
 def test_a_planted_test_file_opening_a_socket_or_sleeping_through_an_imported_name_or_an_aliased_module_is_reported_by_file_and_line(tmp_path):
     guard = importlib.import_module("fast_tier_guard")
     forms = {

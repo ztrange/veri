@@ -9,6 +9,8 @@ _PATH_WITH_SPACES = re.compile(r"[^\s\\]*/[^\\]*\Z|[^\s\\]+\Z")
 
 _COMMAND = re.compile(r"(python3 -m pytest|bash) ")
 
+_IN_PROCESS_PAIRS = (("socket", "socketpair"), ("pty", "openpty"))
+
 EXEMPTIONS = {}
 
 
@@ -83,6 +85,8 @@ def _classify(node, module_aliases, name_imports, modules, functions, defined=fr
     imported = name_imports.get(name)
     module = module_aliases.get(receiver, receiver)
     started = _process_start(module, attr) or (_process_start(*imported) if imported else None)
+    if (module, attr) in _IN_PROCESS_PAIRS or imported in _IN_PROCESS_PAIRS:
+        return None
     if (module, attr) == ("time", "sleep") or imported == ("time", "sleep"):
         return "sleeps through time.sleep"
     if module == "socket" or imported == ("socket", "socket"):
