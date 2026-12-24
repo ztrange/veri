@@ -4347,3 +4347,32 @@ def test_main_sleeps_only_the_time_left_of_its_slice_then_reads_once_more_and_ex
     code = run_cli(wait_ci, [PR, "100", "600", SHA], env={"VERI_CI_POLL": "60"}, cwd=tmp_path)[0]
 
     assert (code, events) == (3, ["read", 60, "read", 40, "read"])
+
+
+@pytest.mark.parametrize("status, reported", [("queued", SHA), ("in_progress", "def456" * 6 + "def4")],
+                         ids=["queued checks", "a pull request that reports another head"])
+def test_main_cuts_the_sleep_of_a_wait_with_no_ci_deadline_to_the_time_left_of_its_slice_issue_6302(
+        status, reported, tmp_path, wait_ci, fake_processes, run_cli):
+    now, events = [0], []
+
+    def answer(line, **_):
+        if line == PULL:
+            events.append("read")
+            return 0, json.dumps({"mergeable": True, "head": {"sha": reported}}), ""
+        if line.startswith("sleep "):
+            seconds = float(line.split()[1])
+            events.append(seconds)
+            now[0] += int(seconds)
+            return 0, "", ""
+        if line == "date +%s":
+            return 0, f"{now[0]}\n", ""
+        if line.endswith("/status"):
+            return 0, json.dumps({"statuses": []}), ""
+        runs = [{"status": status, "conclusion": None}] if line.endswith("check-runs?page=1") else []
+        return 0, json.dumps({"check_runs": runs}), ""
+
+    fake_processes(answer)
+
+    code = run_cli(wait_ci, [PR, "100", "600", SHA], env={"VERI_CI_POLL": "60"}, cwd=tmp_path)[0]
+
+    assert (code, events) == (3, ["read", 60, "read", 40, "read"])
