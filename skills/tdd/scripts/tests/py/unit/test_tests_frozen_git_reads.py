@@ -1,0 +1,68 @@
+"""In-process tests_frozen cases on what it reads from git: subprocess is faked through fake_processes, so
+case_history's own readers run."""
+import importlib
+
+import pytest
+
+case_identity = importlib.import_module("veri.case_identity")
+frozen_record = importlib.import_module("veri.frozen_record")
+
+
+@pytest.fixture
+def tests_frozen():
+    return importlib.import_module("veri.tests_frozen")
+
+
+GREEN, HEAD = "a" * 40, "b" * 40
+STEP = "step A adds the case"
+LEDGER = ".tdd/issue-9.md"
+CASE_FILE, HELPER_FILE = "pkg/case_test.go", "pkg/helper_test.go"
+BODY = "func TestOne(t *testing.T) {\n\tcheck(t, 1)\n}\n"
+HELPER = ('func check(t *testing.T, x int) {\n\tif x != 1 {\n\t\tt.Fatal("a")\n\t}\n'
+          '\tif x > 1 {\n\t\tt.Fatal("b")\n\t}\n}\n')
+DROPPED = HELPER.replace('\t\tt.Fatal("b")\n', "")
+
+
+def _git(root, commits):
+    """A fake git over `commits` ({sha: {path: text}}), answering a commit by its sha or by HEAD."""
+    def answer(line, **_):
+        args = line.split()[1:]
+        if args == ["rev-parse", "--show-toplevel"]:
+            return 0, "%s\n" % root, ""
+        if args[0] == "rev-parse":
+            rev = args[-1].removesuffix("^{commit}")
+            return 0, "%s\n" % {"HEAD": HEAD}.get(rev, rev), ""
+        if args[0] == "show":
+            rev, path = args[-1].split(":", 1)
+            return 0, commits[{"HEAD": HEAD}.get(rev, rev)][path], ""
+        if args[0] == "ls-tree":
+            rev = {"HEAD": HEAD}.get(args[2], args[2])
+            return 0, "".join(path + "\n" for path in commits[rev] if path.startswith(args[-1])), ""
+        if args[0] == "log":
+            return 0, "", ""
+        raise AssertionError("unexpected process: %s" % line)
+    return answer
+
+
+def test_rerecord_refactored_skips_a_go_case_whose_sibling_helper_lost_an_assertion_line_since_green_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / CASE_FILE).write_text(BODY)
+    (tmp_path / HELPER_FILE).write_text(DROPPED)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, body)) + "\n")
+    recorded = record.read_bytes()
+    fake_processes.answers({"git": _git(tmp_path, {
+        GREEN: {CASE_FILE: BODY, HELPER_FILE: HELPER},
+        HEAD: {CASE_FILE: BODY, HELPER_FILE: DROPPED}})})
+
+    err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"}, cwd=tmp_path)[2]
+
+    skipped = [line for line in err.splitlines() if line.startswith("skipped: ")]
+    reason = "assertion lines of case plus helpers differ from green's"
+    assert (skipped, record.read_bytes()) == (["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], recorded), err
