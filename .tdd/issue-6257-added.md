@@ -1,0 +1,1 @@
+- [ ] Large Module: Move Function — `skills/tdd/scripts/veri/comment.py` is 403 lines; move the held-comment functions (`held_file`, `held_bodies`, and the holding side as later steps add it) into a module of their own; behaviour stays unchanged and no test assertion changes ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 5⟧
