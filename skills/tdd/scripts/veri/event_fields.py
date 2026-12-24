@@ -82,7 +82,7 @@ def journal_marks(path):
 
 def launch_times(launch, closing):
     opening = launch[0]
-    clocked = all(AWAKE in m for m in launch if TS in m)
+    clocked = all(AWAKE in m for m in launch[:launch.index(closing)] if TS in m)
     clock = closing[TS] - opening[TS] if TS in opening.keys() & closing.keys() else None
     awakes = opening.get(AWAKE), closing.get(AWAKE)
     span = awakes[1] - awakes[0] if clocked and None not in awakes else None
