@@ -92,8 +92,8 @@ neither. It has exactly one of six outcomes:
 | `run` | object: the run as a whole | no |
 | `run.issue` | string, the issue number | no |
 | `run.outcome` | string: `running`, `landed`, `stopped`, `bailed`, `usage-limit`, `killed` or `unknown` | yes, when how the run ended cannot be told |
-| `run.wall_seconds` | whole number, the issue's wall time as the `done` mark states it | yes, until the run writes `done` |
-| `run.awake_seconds` | whole number, the part of that time the machine was awake | yes, until the run writes `done` |
+| `run.wall_seconds` | whole number, the issue's wall time as the `done` mark states it: seconds summed over the run's launches, the time between them left out. A launch starts at a `conductor-start` line or the journal's first line, and ends at the first `done`, `bail`, `stop` or `preflight-refused` line after it, or, with none, at the last line before the next `conductor-start`; in a journal with no `conductor-start` after such an ending, a `resume` line starts the next launch. Each launch counts the smaller of its wall-clock and awake-clock spans, or its wall-clock span when its awake clock can't be read. | yes, until the run writes `done` |
+| `run.awake_seconds` | whole number, the awake-clock spans summed over the run's launches, the time between them left out. A launch starts at a `conductor-start` line or the journal's first line, and ends at the first `done`, `bail`, `stop` or `preflight-refused` line after it, or, with none, at the last line before the next `conductor-start`; in a journal with no `conductor-start` after such an ending, a `resume` line starts the next launch. It is absent when one launch's awake-clock span can't be read | yes, until the run writes `done`, and when one launch's awake-clock span can't be read |
 | `run.bails` | list of objects, one per `bail` event, in journal order | no |
 | `run.bails[].cause` | string, the bail's cause | yes, when the event lacks it |
 | `run.bails[].classification` | string, `process` or `system` | yes, when the event lacks it |
