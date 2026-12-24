@@ -127,7 +127,9 @@ def read_marks(ran, case):
     tap_passed = re.compile(rb"ok \d+ - " + re.escape(name.encode()))
     passed = (shows_mark(results, name, (passed_mark, "✔ ", "--- PASS: "), ((passed_mark, " > "), (passed_mark, " › ")))
               or any(map(tap_passed.fullmatch, results)))
-    failed = shows_mark(results, name, ("✕ ", "× ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
+    tap_failed = re.compile(rb"not " + tap_passed.pattern)
+    failed = (shows_mark(results, name, ("✕ ", "× ", "✖ ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
+              or any(map(tap_failed.fullmatch, results)))
     refusal = None
     if passed and failed:
         refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
