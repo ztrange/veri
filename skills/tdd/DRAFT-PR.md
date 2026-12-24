@@ -309,14 +309,15 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    run to `unwired.sh` below in one call. On exit 0 take `candidates=` (the candidates issue's url, empty for none) from
    its last line and go on to sub-step 2; on exit 1 or 2 go on by the check its last line, `stopped at <check> <what>`,
    names, from that check's prose below.
-   **The owed-refactor step.** When `pr-checks.sh` stops at `owed-refactor`, its last line naming a candidate
-   (`stopped at owed-refactor <owed-file> owes a step for <candidate>`), append one step for that candidate, as the
-   test-quality fix steps below are appended (the same anchor, `step-added` event, `plan:` commit, return to step 3 and
-   exit routes). Its text gives the candidate verbatim, says that behaviour stays unchanged and no test assertion
-   changes, and ends `⟦owed-refactor⟧ ⟦diff-checked⟧`, in that order. This happens once per run: none is added when the
-   ledger already holds an `⟦owed-refactor⟧` step, and a refactor-kind run (the issue labelled `refactor`) adds none.
-   Where an exit route appends no step and does not bail, go on from the lint run by the prose below, without calling
-   `pr-checks.sh` again for this stop.
+   **The owed-refactor step.** When `pr-checks.sh` stops at `owed-refactor`, its last line names up to three
+   candidates, one per distinct refactoring and none the run has already applied, joined by ` || `
+   (`stopped at owed-refactor <owed-file> owes a step for <candidate> || <candidate> || <candidate>`). Append one step
+   for each of them in one call, as the test-quality fix steps below are appended (the same anchor, `step-added` event,
+   `plan:` commit, return to step 3 and exit routes). Each step's text gives its own candidate verbatim, says that
+   behaviour stays unchanged and no test assertion changes, and ends `⟦owed-refactor⟧ ⟦diff-checked⟧`, in that order.
+   This happens once per run: none is added when the ledger already holds an `⟦owed-refactor⟧` step, and a
+   refactor-kind run (the issue labelled `refactor`) adds none. Where an exit route appends no step and does not bail,
+   go on from the lint run by the prose below, without calling `pr-checks.sh` again for this stop.
    After the structural pass (or this skip) and before `refactor-candidates.sh`, each time the run
    enters this step, run the repo's declared lint command once, at the worktree root (the
    conductor's working directory), through `detach-command.sh`. The command is the one
