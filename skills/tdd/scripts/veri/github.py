@@ -633,6 +633,17 @@ def gh_list(path, *args):
     return _select("list").list(path, *args)
 
 
+def _search_row(issue, wanted):
+    row = {"state": (issue.get("state") or "").upper(),
+           "labels": [{"name": label["name"]} for label in issue.get("labels") or []],
+           "closedAt": issue.get("closed_at"), "updatedAt": issue.get("updated_at"),
+           "createdAt": issue.get("created_at"), "body": issue.get("body")}
+    if "comments" in wanted:
+        row["comments"] = [{"body": c["body"]} for c in rest_items("%s/comments" % _issue(issue["number"]))]
+    return {"number": issue["number"], "title": issue["title"], "url": issue["html_url"],
+            **{k: row[k] for k in wanted if k in row}}
+
+
 def _search_issues(args):
     issues = []
     state = args[args.index("--state") + 1]
@@ -654,15 +665,7 @@ def _search_issues(args):
             raise NoAnswer("", run.stderr or "")
         found = json.loads(run.stdout)
         items = found["items"]
-        for i in items:
-            row = {"state": (i.get("state") or "").upper(),
-                   "labels": [{"name": label["name"]} for label in i.get("labels") or []],
-                   "closedAt": i.get("closed_at"), "updatedAt": i.get("updated_at"),
-                   "createdAt": i.get("created_at"), "body": i.get("body")}
-            if "comments" in wanted:
-                row["comments"] = [{"body": c["body"]} for c in rest_items("%s/comments" % _issue(i["number"]))]
-            issues.append({"number": i["number"], "title": i["title"], "url": i["html_url"],
-                           **{k: row[k] for k in wanted if k in row}})
+        issues += [_search_row(i, wanted) for i in items]
         if limit is not None and len(issues) >= limit:
             issues = issues[:limit]
             break
