@@ -19,3 +19,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 ### A `bail` event with a `ts` and no `cause` prints `Bail: <ts> unknown`; pinned by a case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧
 - Long Function: Extract Function — `print_outcome` in `skills/tdd/scripts/veri/metrics_print.py` has 38 non-blank lines (limit 30); move the `if`/`elif` chain that prints the `Outcome:` sentence into its own function
 - test-only | Duplicated Code: Extract Function — the five cases for this issue in `skills/tdd/scripts/tests/py/unit/test_metrics.py` repeat the same `chdir`, `delenv` and `render(...).split("\n")` lines; move them into one helper that returns the report's lines
+taken | Long Function: Extract Function — move the `Outcome:` sentence chain in `print_outcome` (`skills/tdd/scripts/veri/metrics_print.py`, 38 counted lines) into its own function
