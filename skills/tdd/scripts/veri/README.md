@@ -991,6 +991,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `ci_marks`: the `.tdd/ci-*` marks `wait-ci.sh` keeps for a head, with their file names and contents.
 - `coupling.sh`: the pairs of same-extension code files, one changed in a range, that import or invoke each other, for the pull request body.
 - `issue-worktree.sh`: create or reuse the worktree of an issue's run.
+- `stack_cuts`: `issue-worktree.sh`'s cut from the stack branch, origin's or during an outage the local one, and the record of the run's base.
 - `worktree_git`: the git reads `issue-worktree.sh`'s claims and stack cuts both use (refs, origin's URL, the default branch, `git worktree add`, a branch's issue number).
 - `lint-repair.sh`: compose the redacted repair step a red lint gets.
 - `merge-lock.sh`: take, release and gate on the merge lock.
@@ -1081,6 +1082,12 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `VERSION`: the pattern of a `vN.M` tag name, its groups N and M; `queued_merge` refuses a `--tag` value it does not match.
 - `next_tag(tags)`: the `vN.M` after the first of `tags` that is one, `None` when none is. `version_key(tag)`: the sort key of a tag by N, then M.
 - `undrained_tags(repo)`: the names of the tags recorded owed on `repo`'s `veri-owed` issues and not yet answered done.
+
+## worktree_git
+- `PREFIX`: the `issue-worktree: ` that leads a refusal. `HEADS`, `ORIGIN_REFS`: the ref prefixes of local branches and of origin's tracked ones.
+- `ref_exists(ref)`: whether `ref` exists. `origin_url()`: origin's URL, `None` when there is no origin.
+- `origin_default_branch()`, `local_default_branch()`: the default branch of a clone with an origin and with none; each raises `UnknownDefaultBranch` when it cannot be told.
+- `worktree_add(*args)`: `git worktree add -q`, its output on stderr; its exit code. `issue_of(branch)`: the issue number of a `tdd/<n>-<slug>` branch.
 
 # Prose grading and requirements
 
