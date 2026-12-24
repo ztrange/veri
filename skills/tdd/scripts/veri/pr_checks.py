@@ -161,7 +161,7 @@ def started_lint(branch):
     declared or it cannot be read, the latter written to its section."""
     resumed = fused.load_wait(branch.wt, branch.n, NAME)
     if resumed is not None:
-        return resumed[1][LINT]
+        return resumed[1].get(LINT)
     write_lint_section(branch, "")
     found, command, _ = fused.call(DETECT, "--tier", LINT, cwd=branch.wt)
     command = command.strip()
@@ -195,19 +195,28 @@ def branch_checks(branch):
     printing `ci`, runs nothing, a red one stops it with exit 1, and a command that cannot be read stops it with
     exit 2."""
     where = "branch-checks"
-    command = answered(where, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
-    if command and answered(where, fused.script("branch-suite.sh"), cwd=branch.wt).strip() == "ci":
+    resumed = fused.load_wait(branch.wt, branch.n, NAME)
+    if resumed is None:
+        command = answered(where, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
+        if not command or answered(where, fused.script("branch-suite.sh"), cwd=branch.wt).strip() != "ci":
+            return
         mark(branch, where, "stage-start", "stage=" + where)
-        began = time.monotonic()
+        began = time.time()
         answered(where, DETACH, "start", where, "sh", "-c", command, cwd=branch.wt)
-        code, _, _ = fused.call(DETACH, "wait", where, cwd=branch.wt)
-        if code not in (0, 1):
-            raise fused.Stop(where, fused.shown(DETACH, "wait", where) + " exit %d" % code, 2)
-        mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.monotonic() - began))
-        if code:
-            lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
-            code = said(branch.wt, ".tdd/branch-checks.exit").strip()
-            raise fused.Stop(where, next((line for line in lines if line.startswith("FAIL")), "exit " + code), 1)
+        fused.save_wait(branch.wt, branch.n, NAME, where, {"began": began})
+    else:
+        began = resumed[1]["began"]
+    code = fused.call(DETACH, "wait", where, cwd=branch.wt)[0]
+    if code == 3:
+        raise fused.Waiting(where)
+    os.remove(fused.wait_record(branch.wt, branch.n, NAME))
+    if code not in (0, 1):
+        raise fused.Stop(where, fused.shown(DETACH, "wait", where) + " exit %d" % code, 2)
+    mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.time() - began))
+    if code:
+        lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
+        code = said(branch.wt, ".tdd/branch-checks.exit").strip()
+        raise fused.Stop(where, next((line for line in lines if line.startswith("FAIL")), "exit " + code), 1)
 
 
 def found(wt, where, out, *args):
