@@ -18,7 +18,6 @@ from ledger import has_kind
 NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
 LINT = "lint"
-BRANCH_CHECKS = "branch-checks"
 SEPARATOR = " | "
 LEDGER = run_dir.ledger("", "%s")
 DETACH = fused.script("detach-command.sh")
@@ -188,10 +187,11 @@ def unrecorded(branch, command, bound):
 def branch_checks(branch):
     """The repo's declared branch-checks command, started detached and waited on; none declared runs nothing, and a
     command that cannot be read stops it with exit 2."""
-    command = answered(BRANCH_CHECKS, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
+    where = "branch-checks"
+    command = answered(where, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
     if command:
-        answered(BRANCH_CHECKS, DETACH, "start", BRANCH_CHECKS, "sh", "-c", command, cwd=branch.wt)
-        answered(BRANCH_CHECKS, DETACH, "wait", BRANCH_CHECKS, cwd=branch.wt)
+        answered(where, DETACH, "start", where, "sh", "-c", command, cwd=branch.wt)
+        answered(where, DETACH, "wait", where, cwd=branch.wt)
 
 
 def found(wt, where, out, *args):
