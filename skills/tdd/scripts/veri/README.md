@@ -993,7 +993,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `issue-worktree.sh`: create or reuse the worktree of an issue's run.
 - `issue_claims`: `issue-worktree.sh`'s asking of origin and GitHub who holds an issue, and its refusals of a claimed one.
 - `stack_cuts`: `issue-worktree.sh`'s cut from the stack branch, origin's or during an outage the local one, and the record of the run's base.
-- `worktree_git`: the git reads `issue-worktree.sh`'s claims and stack cuts both use (refs, origin's URL, the default branch, `git worktree add`, a branch's issue number).
+- `worktree_git`: the git reads and `git worktree add` of `issue_worktree` and `stack_cuts` (refs, origin's URL, the default branch), and what `issue_claims` shares with them: the refusal prefix, `refs/heads/` and a branch's issue number.
 - `lint-repair.sh`: compose the redacted repair step a red lint gets.
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
