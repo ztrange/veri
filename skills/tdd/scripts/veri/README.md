@@ -1172,6 +1172,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics.sh`: a run's metrics report.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts`, which `run_conductor` and `conductor_pin` import.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics.fold` reads off.
+- `metrics_refactor`: `metrics.sh`'s refactor totals per step and for the issue, which `metrics.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
 - `no-product-caller.sh`: scan for callers of a product name.
@@ -1288,6 +1289,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `COUNTS`, `STEP_COUNTS`, `TIMES`, `WALL`, `API`, `COSTS`, `COST_COLUMNS`, `PHASE_COLUMNS`, `LAUNCH_COLUMNS`, `LOST_COLUMNS`, `FIRST_TURN`, `MARK_COLUMNS`: the report's columns, as `(heading, key)` pairs or keys; `metrics` and `metrics_tally` tally under them.
 - `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics` and `metrics_tally` read them.
 - `BUDGETS`, `UNBUDGETED_PHASES`, `CROSSED`, `SPLIT`, `CELL_MARKS`, `STAGE_HEADINGS`: the budget table's rows, its phases without a budget, its cell marks and the stage table's headings; `metrics` re-exports them.
+
+## metrics_refactor
+- `refactor_totals(passes, structural, structural_marked)`: one row per step that had a refactor pass, then one for the issue; `metrics.fold` reports them.
 
 ## metrics_runs
 - `RUN_ENDINGS`, `CUT`, `cut_as_done(marks)`: the journal's run endings, the `metrics-cut` event and the journal with a standing cut read as `done`; `metrics` re-exports them.
