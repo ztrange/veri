@@ -160,6 +160,10 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `renamed_to(name, old_source, new_source, taken)`: the case of `new_source` with the same text as `name` but another name, else `None`.
 - `renamed_and_changed_to(name, old_source, new_source, taken)`: the case with the same def line but another name and a changed body.
 
+## refactor_owed
+- `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
+- `not_done_records(lines)`: a `(reason, separator, candidate)` triple per `not-done` row, in file order.
+
 ## refactor_touched
 - `named_files(candidate, tracked=None)`: the files among `tracked` (by default the tracked ones) the text names, by path or by a bare name only one of them has; `refactor-candidates.sh` compares rows by them.
 - `resolves_to_commit(rev)`: whether git resolves the revision to a commit.

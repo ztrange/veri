@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import add_ledger_step
 import fused
 import fused_step
+import refactor_owed
 import run_dir
 import run_line
 import run_start
@@ -23,6 +24,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
 KIND = "⟦diff-checked⟧"
+OWED = ".tdd/issue-%s-refactor-owed.md"
 PARAMS_OPEN = "["
 PARAMS_CLOSE = "]"
 DEVELOP = "develop"
@@ -32,8 +34,8 @@ REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
-         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", "prose-owed.sh",
-         "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
+         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", "refactor-owed.sh",
+         "prose-owed.sh", "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
 
 
 @dataclass(frozen=True)
@@ -244,6 +246,8 @@ def verify(step_run, settled):
         judged = judged_removal(step_run)
         if judged is None:
             return None
+    if has_kind(step, "⟦owed-refactor⟧"):
+        judged = naming_refactoring(step_run)
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
@@ -269,6 +273,15 @@ def judged_removal(step_run):
         drop_leaf_commits(step_run.wt, step_run.values)
         return None
     return naming_only(step_run.step, proven)
+
+
+def naming_refactoring(step_run):
+    """The owed-refactor step's text, its candidate as `refactor-owed.sh step` prints it."""
+    wt = step_run.wt
+    rows = refactor_owed.not_done_records(refactor_owed.owed_lines(os.path.join(wt, OWED % step_run.n)))
+    candidate = next(text for _, _, text in rows if text in step_run.step)
+    named = fused.checked("verify", fused.script("refactor-owed.sh"), "step", candidate, cwd=wt)
+    return step_run.step.replace(candidate, named.rstrip("\n"))
 
 
 def drop_leaf_commits(wt, values):
