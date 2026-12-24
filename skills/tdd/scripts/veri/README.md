@@ -1233,6 +1233,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
+- `assertion_change`: `diff_step`'s check that an ⟦owed-refactor⟧ step changed no assertion and no case.
 - `removal_proof`: `diff_step`'s proof of a removal step, keeping the proven deletions and restoring the rest.
 - `go-red-step.sh`: a ⟦go-red⟧ step's one stage, a mutation probe on its named case, ending on `step-tick.sh`.
 - `step-tick.sh`: the close of a step no cycle closes, in one call.
