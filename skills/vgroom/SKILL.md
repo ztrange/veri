@@ -18,6 +18,8 @@ needed, and name none from memory.
 
 `/vgroom [--unattended] [<issue>...|<range>...]`
 
+`/vgroom --follow-up <issue>`
+
 With no argument the groom is the sweep over every open issue; each argument form narrows it.
 
 - No argument — **the sweep** (below): every open issue, whatever its labels — issues without
@@ -32,6 +34,8 @@ With no argument the groom is the sweep over every open issue; each argument for
   or commas (`4261 4262`, `4261,4262`), and inclusive ranges written `4260-4270` or
   `4260..4270`. A number in a range that is closed or does not exist is skipped, and all such
   numbers are reported together in one line.
+- `--follow-up <issue>` — run only the refactor-owed step, on the one candidates issue `<issue>`,
+  as `### A follow-up` says.
 
 `/vgroom` typed with no argument, and so without `--unattended`, is the human's "go" for the run, and
 their say-so to add the opt-in label to every issue the sweep ends ready, an issue carrying the
@@ -70,7 +74,7 @@ cause landed or whose draft condition lapsed is groomed on the next sweep.
 - folded into an issue it names (`#N`);
 - not planned now: a draft whose `## Not ready` condition no longer holds, not yet planned;
 - ready, waiting on the owner's opt-in: an `--unattended` sweep's ready issue that is not a bug
-  with a proven cause.
+  with a proven cause, or a follow-up filed without the opt-in label (`### A follow-up`).
 
 No other reason is allowed: an issue that fits none is groomed until it is ready or fits one.
 
@@ -302,7 +306,11 @@ In the sweep, nothing in this section opts in, rewrites, splits, closes or other
 - filing a consolidated refactor issue (the refactor-owed step, `## Refactor-owed items`) and
   closing its sources, unless it is **big-impact**: it changes a script's entry-point contract
   (arguments, exit codes, output lines or events), edits graded prose, or touches files in more
-  than one module. A big-impact one is shown to the human first and filed only on their yes.
+  than one module. A big-impact one is shown to the human first and filed only on their yes;
+- filing a follow-up's issue (`/vgroom --follow-up`) and settling its candidates issue. The
+  big-impact rule does not apply to it: by `### A follow-up`, it is always filed without asking,
+  without the opt-in label when it changes a script's entry-point contract or edits graded prose,
+  and naming files in more than one module does not hold it.
 
 **Nothing else is mechanical.** Any other outcome is shown to the human first, in full: what
 is proposed, the options in words, what each costs (P4).
@@ -318,7 +326,8 @@ is proposed, the options in words, what each costs (P4).
 ## Refactor-owed items
 
 This is the groom's refactor-owed step, run on every refactor-owed item in the groom's scope:
-the sweep's, or the issues its ids and ranges name.
+the sweep's, or the issues its ids and ranges name. A follow-up runs it on one candidates issue,
+by `### A follow-up`, which overrides steps 1–3 and the filing rules below where they differ.
 
 Refactor-owed items are the issues veri's own runs file for refactoring a step left undone or
 declined: the open issues the target repo's CLAUDE.md identifies as refactor-owed (by label or
@@ -359,3 +368,22 @@ Then, in the project repo:
 Closing is mechanical, and so is filing a consolidated issue that is not big-impact; a
 consolidation that would also rewrite a source's criteria is shown to the human first, as a
 criteria rewrite.
+
+### A follow-up
+
+`/vgroom --follow-up <issue>` runs the refactor-owed step on that one candidates issue and on
+nothing else. It leaves out the issue's `step-failed` rows and classifies each other row as above.
+
+- **One issue.** File one issue for the LIVE rows, of at most four criteria, whatever modules they
+  name and however many deliverables they hold. Its body, title, sites and check before filing
+  are as step 2 says.
+- **Labels and filing.** Label it `refactor`, `priority` and with the opt-in label, and file it
+  with no yes from the owner.
+- **Waiting on the owner.** A follow-up that would change a script's entry-point contract or edit
+  graded prose is filed without the opt-in label and reported as waiting on the owner. Naming
+  files in more than one module does not hold a follow-up.
+- **The candidates issue.** Take out of its body the rows the filed issue covers, with a pointer
+  to that issue, and the GONE and FOLDS-INTO-OTHER rows, with their reason. The LIVE rows that do
+  not fit in four criteria, and the `step-failed` ones, stay in it for a normal groom. Close it
+  when no row is left.
+- **No LIVE row** — file nothing.
