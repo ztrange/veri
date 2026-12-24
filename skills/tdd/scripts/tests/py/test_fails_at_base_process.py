@@ -9,6 +9,17 @@ from repo_builder import commit_all, git, new_repo
 CLAUDE = "veri: one test file: PYTHONPATH=. python3 \"$1\"\n"
 
 
+def run_printed_case(tmp_path, path, title, script):
+    """fails-at-base.sh on <path>::<title>, where <path> is a shell <script> the one-test-file command runs."""
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": "veri: one test file: sh \"$1\"\n"})
+    commit_all(repo, "run", **{path: script})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    return subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "%s::%s" % (path, title)], cwd=repo,
+                          stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_5382_a_case_over_a_function_added_after_the_base_fails_there_and_one_over_an_old_function_does_not(tmp_path):
     repo = new_repo(tmp_path / "repo")
@@ -270,32 +281,18 @@ def test_6120_a_non_python_case_passing_at_the_base_runs_its_file_by_path_alone_
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_non_python_case_whose_own_result_line_says_failed_exits_0_beside_other_failing_and_passing_cases(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo '✓ keeps zero (1 ms)'\necho '✕ subtracts two numbers (2 ms)'\n"
-                                            "echo '✕ adds two numbers (3 ms)'\nexit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers",
+                              "echo '✓ keeps zero (1 ms)'\necho '✕ subtracts two numbers (2 ms)'\n"
+                              "echo '✕ adds two numbers (3 ms)'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_non_python_case_whose_own_result_line_says_passed_exits_1_though_another_case_of_its_file_failed(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo '✓ adds two numbers (2 ms)'\n"
-                                            "echo '✕ subtracts two numbers (3 ms)'\nexit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers",
+                              "echo '✓ adds two numbers (2 ms)'\n"
+                              "echo '✕ subtracts two numbers (3 ms)'\nexit 1\n")
 
     assert result.returncode == 1, result.stderr
 
@@ -317,140 +314,74 @@ def test_6120_a_non_python_run_exiting_0_that_never_prints_the_cases_own_result_
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_non_python_run_exiting_1_that_holds_the_case_name_only_outside_its_own_result_line_exits_2_naming_it(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo '✕ adds two numbers quickly (3 ms)'\n"
-                                            "echo 'Ran all test suites with tests matching \"adds two numbers\".'\n"
-                                            "exit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers",
+                              "echo '✕ adds two numbers quickly (3 ms)'\n"
+                              "echo 'Ran all test suites with tests matching \"adds two numbers\".'\n"
+                              "exit 1\n")
 
     assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_non_python_run_showing_both_a_passed_and_a_failed_line_under_the_cases_title_exits_2_naming_it(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo '✓ adds two numbers (2 ms)'\necho '✕ adds two numbers (3 ms)'\n"
-                                            "exit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers",
+                              "echo '✓ adds two numbers (2 ms)'\necho '✕ adds two numbers (3 ms)'\n"
+                              "exit 1\n")
 
     assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_vitest_failed_line_with_file_and_describe_names_and_a_bare_duration_exits_0(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo ' × a.test.ts > math > adds two numbers 3ms'\nexit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers",
+                              "echo ' × a.test.ts > math > adds two numbers 3ms'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_vitest_passed_line_with_file_and_describe_names_and_a_bare_duration_exits_1(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo ' ✓ a.test.ts > math > adds two numbers 2ms'\nexit 0\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers",
+                              "echo ' ✓ a.test.ts > math > adds two numbers 2ms'\nexit 0\n")
 
     assert result.returncode == 1, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_go_passed_line_is_read_as_the_cases_own_result_and_exits_1(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"pkg/calc_test.go": "echo '--- PASS: TestAdds (0.00s)'\nexit 0\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "pkg/calc_test.go::TestAdds"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "pkg/calc_test.go", "TestAdds", "echo '--- PASS: TestAdds (0.00s)'\nexit 0\n")
 
     assert result.returncode == 1, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_vitest_failed_top_level_line_with_a_bare_duration_exits_0(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo '   × adds two numbers 3ms'\nexit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers", "echo '   × adds two numbers 3ms'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6120_a_non_python_run_exiting_0_that_shows_the_case_only_as_failed_exits_2_naming_it(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"a.test.ts": "echo '✕ adds two numbers (3 ms)'\nexit 0\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "a.test.ts::adds two numbers"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "a.test.ts", "adds two numbers", "echo '✕ adds two numbers (3 ms)'\nexit 0\n")
 
     assert (result.returncode, "adds two numbers" in result.stderr) == (2, True), result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6154_a_playwright_failed_list_line_for_the_title_after_a_describe_exits_0(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"walk.spec.ts": "echo '  ✘  1 [project] › dir/walk.spec.ts:239:1 › the walk "
-                                               "› reaches the end (10.7s)'\nexit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "walk.spec.ts::reaches the end"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "walk.spec.ts", "reaches the end",
+                              "echo '  ✘  1 [project] › dir/walk.spec.ts:239:1 › the walk "
+                              "› reaches the end (10.7s)'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6154_a_playwright_passed_list_line_for_the_title_with_no_describe_exits_1(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"walk.spec.ts": "echo '  ✓  1 [project] › dir/walk.spec.ts:239:1 "
-                                               "› reaches the end (10.7s)'\nexit 0\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "walk.spec.ts::reaches the end"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "walk.spec.ts", "reaches the end",
+                              "echo '  ✓  1 [project] › dir/walk.spec.ts:239:1 "
+                              "› reaches the end (10.7s)'\nexit 0\n")
 
     assert result.returncode == 1, result.stderr
 
@@ -458,31 +389,17 @@ def test_6154_a_playwright_passed_list_line_for_the_title_with_no_describe_exits
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 @pytest.mark.parametrize("duration", ["345ms", "1.2m"])
 def test_6154_a_playwright_list_line_timed_in_ms_or_minutes_is_read_as_the_cases_result(tmp_path, duration):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"walk.spec.ts": "echo '  ✘  1 [project] › dir/walk.spec.ts:239:1 "
-                                               "› reaches the end (%s)'\nexit 1\n" % duration})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "walk.spec.ts::reaches the end"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "walk.spec.ts", "reaches the end",
+                              "echo '  ✘  1 [project] › dir/walk.spec.ts:239:1 "
+                              "› reaches the end (%s)'\nexit 1\n" % duration)
 
     assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_6154_a_playwright_list_line_with_a_retry_suffix_before_the_duration_is_read_as_the_cases_result(tmp_path):
-    claude = "veri: one test file: sh \"$1\"\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
-    commit_all(repo, "run", **{"walk.spec.ts": "echo '  ✘  2 [project] › dir/walk.spec.ts:239:1 "
-                                               "› reaches the end (retry #1) (10.7s)'\nexit 1\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "walk.spec.ts::reaches the end"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    result = run_printed_case(tmp_path, "walk.spec.ts", "reaches the end",
+                              "echo '  ✘  2 [project] › dir/walk.spec.ts:239:1 "
+                              "› reaches the end (retry #1) (10.7s)'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
