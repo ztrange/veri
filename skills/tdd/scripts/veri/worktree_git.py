@@ -1,4 +1,4 @@
-"""The git reads and worktree add that issue_worktree's claims and stack cuts both use."""
+"""The git reads and worktree add that issue_claims and stack_cuts both use."""
 import subprocess
 import sys
 
