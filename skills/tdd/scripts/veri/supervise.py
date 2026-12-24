@@ -39,6 +39,7 @@ HERE = paths.scripts_of(__file__)
 # launch with no prompt argument, VERI_STEP set but empty, an empty --step value, and a pending
 # .tdd/stop of at-leaf or now.
 USAGE = "usage: supervise.sh <name> <cmd> [args...]"
+VERDICT_PREFIX, VERIFY_PREFIX = "verdict-", "verify-"
 
 
 class Watch(NamedTuple):
@@ -345,7 +346,7 @@ def launch_fields(name, cmd, model):
     verifier leaf the VERI_EFFORT_VERIFIER it was launched at, when that is set (absent otherwise)."""
     fields = [f"name={name}", f"cmd={' '.join(cmd)}", f"model={model}"]
     effort = tunables.get("VERI_EFFORT_VERIFIER")
-    if effort and name.startswith("verify-"):
+    if effort and name.startswith(VERIFY_PREFIX):
         fields.append(f"effort={effort}")
     return fields
 
@@ -362,7 +363,7 @@ def verify_timeout(name, env, reason):
     for its own `verify-<phase>` leaf's kill, `cause=verify-timeout`, under that leaf's role (#5149): both supervisors
     get the same VERI_TIMEOUT and this outer one starts first, so it fires first and kills the whole process group,
     `verify.sh` with it, before `verify.sh` can write the event."""
-    role = leaf_role("verify-" + name.removeprefix("verdict-"))
+    role = leaf_role(VERIFY_PREFIX + name.removeprefix(VERDICT_PREFIX))
     mark(" ".join(f"{k}={v}" for k, v in role.items()), env, "verdict", "verdict=malformed",
          f"reason={name} killed-stuck — {reason}", "cause=verify-timeout")
 
@@ -394,7 +395,7 @@ def drop_records(role, env, name):
     status: a developer leaf can write any record, so none it leaves is trusted; a verifier's run is kept for the
     next verifier. A failed delete is said on stderr and writes no event. The event is written for a `verdict-*`
     wrapper too, whose empty role makes `mark` write nothing, under the caller's own context."""
-    if name.startswith("verify-") or not (top := event.toplevel()):
+    if name.startswith(VERIFY_PREFIX) or not (top := event.toplevel()):
         return
     try:
         file = green_record.drop(top)
@@ -803,7 +804,7 @@ def launch_plan(argv):
     tolerated(name, "create", ".tdd", lambda: os.makedirs(".tdd", exist_ok=True))
     log, rcfile, exitfile = (run_dir.run_file("", f"{name}.{ext}") for ext in ("log", "rc", "exit"))
     role = model = ""
-    watched = not name.startswith("verdict-")
+    watched = not name.startswith(VERDICT_PREFIX)
     if watched:
         found = leaf_role(name)
         if found is not None:
@@ -885,7 +886,7 @@ def retry_command(name, cmd, log):
 
 def retry_limits(name, reason, leaf_env, watch):
     """The environment and watch of the retry of an attempt killed for `reason`."""
-    if not (reason.startswith("hard timeout") and name.startswith(("verdict-", "verify-"))):
+    if not (reason.startswith("hard timeout") and name.startswith((VERDICT_PREFIX, VERIFY_PREFIX))):
         return leaf_env, watch
     doubled = str(2 * int(watch.timeout, 10))
     return {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
@@ -938,7 +939,7 @@ def main(argv):
         harvest_usage.harvest(name, leaf_env)
     print(f"supervise[{name}]: {status}" + (f" — {reason}" if reason else ""), file=sys.stderr)
     sys.stderr.flush()
-    if status == "killed-stuck" and name.startswith("verdict-"):
+    if status == "killed-stuck" and name.startswith(VERDICT_PREFIX):
         verify_timeout(name, leaf_env, reason)
     mark(role, leaf_env, "exit", f"status={ec}", *([f"cause={reason}"] if reason else []), f"secs={secs}",
          f"name={name}")
