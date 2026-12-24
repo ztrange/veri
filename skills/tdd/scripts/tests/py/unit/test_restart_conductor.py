@@ -2192,3 +2192,53 @@ def test_6162_a_relaunched_conductor_ending_on_an_api_error_with_no_turn_done_be
     assert (len(launched_at), code, live_reads[3]) == (3, 0, 0), err
     gaps = [later - earlier for earlier, later in zip(launched_at, launched_at[1:], strict=False)]
     assert all(60 <= gap <= 125 for gap in gaps), gaps
+
+
+def test_6162_when_the_last_extra_launch_exits_before_it_is_ever_seen_alive_the_watcher_bails_labels_comments_the_error_and_exits_2(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    github = importlib.import_module("github")
+    (tmp_path / ".tdd").mkdir()
+    log = tmp_path / ".tdd" / "conductor-7.log"
+    events = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "events.jsonl"
+    init = {"type": "system", "subtype": "init"}
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    error = "Authentication error · Claude Code isn't signed in inside this container"
+    refused = {"type": "result", "subtype": "success", "is_error": True, "num_turns": 1, "terminal_reason": "api_error",
+               "usage": {"input_tokens": 0, "output_tokens": 0}, "result": error}
+    def append(records):
+        with open(log, "a") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in records))
+    append([init, usage(1000), usage(60500)])
+    live_reads = [2]
+    launches = []
+    labels = []
+    comments = []
+
+    def conductor_alive(run):
+        if not launches and live_reads[0]:
+            live_reads[0] -= 1
+            return True
+        return False
+
+    def detach_leaf(run):
+        launches.append(run)
+        append([init, refused])
+
+    monkeypatch.setattr(github, "gh_label_exists", lambda label: True)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda issue, label: labels.append(("add", issue, label)))
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda issue, label: labels.append(("remove", issue, label)))
+    monkeypatch.setattr(github, "gh_issue_comment", lambda issue, body: comments.append((issue, error in body)))
+    monkeypatch.setattr(restart_conductor, "conductor_alive", conductor_alive, raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done" if launches else "stopped", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: None, raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", detach_leaf, raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    lines = [json.loads(line) for line in events.read_text().splitlines()] if events.exists() else []
+    bails = [(e.get("cause"), e.get("classification")) for e in lines if e.get("event") == "bail"]
+    assert (code, len(launches), bails, labels, comments) == (
+        2, 3, [("killed-external", "system")], [("add", "7", "bailed"), ("remove", "7", "pr-ready")],
+        [("7", True)]), (out, err)
