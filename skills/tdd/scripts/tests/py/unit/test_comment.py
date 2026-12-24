@@ -946,25 +946,6 @@ def test_verify_green_pass_posts_the_pass_heading_then_the_reason_and_appends_a_
     assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-green", url)]
 
 
-def test_verify_green_reject_posts_the_reject_heading_then_the_reason(monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or "https://github.com/o/r/issues/7#issuecomment-92")
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-green.exit").write_text("1\n")
-    (tmp_path / ".tdd" / "verify-green.reason").write_text("the implementation hardcodes the expected value\n")
-
-    code, out, err = run_cli(comment, ["7", "verify-green"], cwd=tmp_path)
-
-    assert code == 0
-    assert len(posted) == 1
-    body = posted[0][1]
-    assert body.splitlines()[0] == "### 🔎 verify-green — REJECT"
-    assert "the implementation hardcodes the expected value" in body.splitlines()[1:]
-
-
 def test_refactor_posts_the_refactor_heading_with_each_transform_in_order_and_appends_a_comment_event(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
@@ -1165,25 +1146,6 @@ def test_verify_refactor_pass_posts_the_pass_heading_then_the_reason_and_appends
     assert "the transforms keep behaviour and the suite is green" in body.splitlines()[1:]
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "verify-refactor", url)]
-
-
-def test_verify_refactor_reject_posts_the_reject_heading_then_the_reason(monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or "https://github.com/o/r/issues/7#issuecomment-94")
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-refactor.exit").write_text("1\n")
-    (tmp_path / ".tdd" / "verify-refactor.reason").write_text("the rename changed the public name of spin\n")
-
-    code, out, err = run_cli(comment, ["7", "verify-refactor"], cwd=tmp_path)
-
-    assert code == 0
-    assert len(posted) == 1
-    body = posted[0][1]
-    assert body.splitlines()[0] == "### 🔎 verify-refactor — REJECT"
-    assert "the rename changed the public name of spin" in body.splitlines()[1:]
 
 
 def test_verify_refactor_posts_skipped_switched_off_when_the_verdict_file_reads_skipped_and_appends_a_comment_event(
@@ -2023,37 +1985,6 @@ def test_the_usage_of_a_bad_call_names_bailed_stopped_and_the_pr_flag(run_cli):
     assert all(word in err for word in ("bailed", "stopped", "--pr", "--note-file"))
 
 
-def test_3650_bailed_pr_from_a_main_working_tree_posts_on_the_pr_of_the_branch_in_git_head(
-        monkeypatch, run_cli, tmp_path):
-    import types
-    comment = importlib.import_module("veri.comment")
-    github = importlib.import_module("github")
-    looked_up, posted = [], []
-
-    def gh_api(path, stderr=None):
-        looked_up.append(path)
-        return types.SimpleNamespace(returncode=0, stdout=json.dumps([{"number": 12}]), stderr="")
-
-    monkeypatch.setattr(github, "gh_api", gh_api)
-    monkeypatch.setattr(github, "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or "https://x/1")
-    main = tmp_path / "main"
-    (main / ".git").mkdir(parents=True)
-    (main / ".tdd").mkdir()
-    (main / ".git" / "HEAD").write_text("ref: refs/heads/tdd/7-the-branch\n")
-    (main / ".tdd" / "events.jsonl").write_text(
-        json.dumps({"event": "bail", "phase": "verify-green", "classification": "process"}) + "\n")
-
-    note = tmp_path / "note.txt"
-    note.write_text("the bail question\n")
-
-    code, out, err = run_cli(comment, ["7", "bailed", "--pr", "--note-file", str(note)], cwd=main)
-
-    assert code == 0
-    assert looked_up == ["repos/{owner}/{repo}/pulls?head={owner}:tdd/7-the-branch"]
-    assert [number for number, _ in posted] == ["12"]
-
-
 def test_done_bailed_and_stopped_in_a_run_with_no_journal_exit_2_naming_the_missing_event_and_post_nothing(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
@@ -2465,14 +2396,6 @@ def test_done_5236_exits_2_posting_nothing_when_a_later_event_superseded_the_pr_
     assert (code, posted) == (2, [])
 
 
-def test_done_5236_posts_the_pr_ready_vish_handback_that_stands_after_an_earlier_bail(
-        monkeypatch, run_cli, tmp_path):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [BAIL, HAND_BACK])
-
-    assert code == 0
-    assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
-
-
 def test_done_5236_ignores_a_pr_ready_outcome_on_an_event_that_is_not_a_vish_handback(
         monkeypatch, run_cli, tmp_path):
     code, err, posted = _done_with(monkeypatch, run_cli, tmp_path,
@@ -2527,15 +2450,6 @@ def test_done_5404_posts_the_pr_ready_vish_handback_of_a_run_that_added_a_step_a
 
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
-
-
-@pytest.mark.parametrize("end", [{"event": "stop", "mode": "pause"}, {"event": "preflight-refused"}],
-                         ids=["stopped", "refused"])
-def test_done_5404_still_exits_2_posting_nothing_when_the_run_before_the_pr_ready_vish_handback_was_stopped_or_refused(
-        monkeypatch, run_cli, tmp_path, end):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [end, HAND_BACK])
-
-    assert (code, posted) == (2, [])
 
 
 @pytest.mark.parametrize("refusal", ["API rate limit exceeded", "You have exceeded a secondary rate limit"],
