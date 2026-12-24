@@ -86,7 +86,7 @@ def render_metrics(issue):
     return code, rendered
 
 
-def post_done(issue):
+def load_done():
     done = event_log.last(".", "done", skip_unreadable=True)
     if done is None:
         # run-finished.sh's standing rule: a hand-back counts only while nothing later ended or resumed the run
@@ -99,10 +99,17 @@ def post_done(issue):
             else:
                 print("comment.sh: the pr-ready vish-handback stands, but the run is not bailed, so it is not done",
                       file=sys.stderr)
-                return 2
+                return None, 2
     if done is None:
         print("comment.sh: no done event in .tdd/events.jsonl, so there is no pr-url to post", file=sys.stderr)
-        return 2
+        return None, 2
+    return done, 0
+
+
+def post_done(issue):
+    done, code = load_done()
+    if done is None:
+        return code
     pr = done.get("pr")
     if pr is None:
         print(f"comment.sh: the {done['event']} event has no pr key, so there is no pr-url to post", file=sys.stderr)
