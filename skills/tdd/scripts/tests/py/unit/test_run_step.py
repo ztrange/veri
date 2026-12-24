@@ -167,7 +167,7 @@ def test_4621_a_special_kind_step_under_a_refactor_spec_keeps_its_own_kind_route
 
     code, out, err, stages = step(ledger=LEDGER % text)
 
-    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=%s\n" % RED), err
+    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=RED.md\n"), err
 
 
 def test_4621_an_ordinary_open_step_under_a_refactor_spec_calls_no_stage_and_stops_on_the_refactor_kind_seam(step):
