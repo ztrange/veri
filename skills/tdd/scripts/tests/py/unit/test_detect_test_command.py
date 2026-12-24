@@ -573,6 +573,16 @@ def test_cli_help_prints_a_usage_line_listing_the_lint_tier_4122(run_cli, detect
     assert (code, bool(re.search(r"--tier [^\]]*\|lint[|\]]", out)), err) == (0, True, "")
 
 
+def test_cli_help_and_the_shim_header_usage_lines_list_the_branch_checks_tier_6126(run_cli, detect):
+    code, out, err = cli(run_cli, detect, "--help")
+    header = [line for line in (SCRIPTS / "detect-test-command.sh").read_text().splitlines()
+              if line.startswith("# usage:")]
+    listed = re.compile(r'--tier [^\]]*\|"branch checks"[|\]]')
+
+    assert (code, err, {"module": bool(listed.search(out)), "shim header": bool(listed.search("\n".join(header)))}) == (
+        0, "", {"module": True, "shim header": True})
+
+
 def test_issue_4335_tier_quiet_test_files_prints_the_command_of_the_claude_md_quiet_line(tmp_path, run_cli, detect):
     repo = tmp_path / "repo"
     repo.mkdir()

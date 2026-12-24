@@ -11,7 +11,7 @@
 # With --at <commit>, every repo file is read as <commit> holds it (CLAUDE.md and each file inference reads), never from
 # repo-root's working tree: what preflight reads the fast command at, the branch base (#4263).
 #
-# usage:   detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint] [--issue <body-file>] [--at <commit>] [repo-root]
+# usage:   detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"] [--issue <body-file>] [--at <commit>] [repo-root]
 #          (repo-root defaults to the current directory)
 # Exit:    0 a command printed on stdout; 2 --tier, --issue or --at with no value, or an --at naming no commit git resolves in repo-root; 3 cannot decide, nothing printed (for "one test file", lint or "branch checks": no CLAUDE.md line; for "quiet test files": no line and no runner recognised)
 . "$(dirname "$0")/lib/shim-python.sh"
