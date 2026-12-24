@@ -226,3 +226,13 @@ def test_a_typescript_test_importing_the_stem_only_by_relative_paths_that_miss_t
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
+
+
+def test_a_typescript_test_importing_a_changed_tsx_file_by_the_js_path_is_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"web/src/App.tsx": "export const App = 1\n",
+            "server/src/use.test.ts": "import { render } from '../../web/src/App.js'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["web/src/App.tsx"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/use.test.ts\n", "")

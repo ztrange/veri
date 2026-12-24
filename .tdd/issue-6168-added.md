@@ -1,1 +1,1 @@
-- [ ] a test importing a changed `.tsx` file by the `.js` path a TypeScript project writes for it (`./App.js` for `App.tsx`) does not resolve in `reaches`, so it is dropped unless it names the stem another way; the plan's `.js` step covers only `.ts` ⟦added⟧ ⟦criterion 2⟧
+- [x] a test importing a changed `.tsx` file by the `.js` path a TypeScript project writes for it (`./App.js` for `App.tsx`) does not resolve in `reaches`, so it is dropped unless it names the stem another way; the plan's `.js` step covers only `.ts` ⟦added⟧ ⟦criterion 2⟧
