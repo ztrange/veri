@@ -541,3 +541,20 @@ def test_6126_a_branch_checks_line_that_cannot_be_read_stops_it_with_exit_2_at_b
     assert out.splitlines()[-1].endswith(" exit 2")
     assert [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)] == ["lint"]
     assert fake.names()[-1] == "detect-test-command.sh"
+
+
+def test_6126_the_declared_branch_checks_command_runs_detached_between_the_lint_run_and_the_test_quality_check(checks):
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "ci\n")})
+
+    assert code == 0, out + err
+    looked_at = ("detect-test-command.sh", "detach-command.sh", "test-quality.sh")
+    assert [(name, args[:2] if args[0] == "wait" else args)
+            for name, args, *_ in fake.calls if name in looked_at] == [
+        ("detect-test-command.sh", ("--tier", "lint")),
+        ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)),
+        ("detach-command.sh", ("wait", "lint")),
+        TIER_CALL,
+        ("detach-command.sh", ("start", "branch-checks", "sh", "-c", "make audits")),
+        ("detach-command.sh", ("wait", "branch-checks")),
+        ("test-quality.sh", ("files", BASE))]
