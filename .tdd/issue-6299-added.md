@@ -1,0 +1,1 @@
+- [ ] apply the owed refactoring Large Module: Extract Class — the module is 569 lines; split one family of rerecord commands into its own module — in `skills/tdd/scripts/veri/tests_frozen_rerecord.py`; behaviour stays unchanged and no test assertion changes ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧
