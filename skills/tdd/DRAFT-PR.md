@@ -383,6 +383,17 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    names `already inserted a lint-repair step`), and the section gains the line `The command is
    not clean after one repair step.`; on any other exit 1 the section gains
    `No repair step could be added.`; either way the step goes on.
+   **The branch checks.** Right after the lint run (or its skip), `pr-checks.sh` runs the target repository's branch
+   checks, the command `$S/detect-test-command.sh --tier "branch checks"` prints from the `veri: branch checks:` line in
+   its `CLAUDE.md`, only when `$S/branch-suite.sh` prints `ci`. With no such line, or when it prints `local`, none run.
+   Its `stopped at branch-checks <line>` with exit 1 is handled as a red full run's result, `.tdd/branch-checks.out`
+   being the red output. First comes the rerun-alone check above; when every file it names passes alone, the branch
+   checks count as green and this sub-step goes on from the test-quality check. Otherwise append one `⟦suite-repair⟧`
+   step naming the command and that `<line>` through the full-suite red path's `add-ledger-step.sh` block (a
+   `⟦skill-edit⟧` step when every failing case pins one graded unit), with that path's marks, exits and cap, commit it as
+   that block commits, and return to step 3, *The cycle loop*. No CI run judged this red, so it spends no `⟦ci-repair⟧`
+   allowance. An exit 2 at `branch-checks` is no answer, not a red: **bail** with cause `no-verdict` (`Read`
+   `<base directory>/BAIL.md`).
    **The test-quality check.** After the lint run (or its skip) and before `refactor-candidates.sh`,
    unless `.tdd/issue-<n>-test-quality` exists (an earlier entry of this step recorded it, so a
    resume does not pay for the leaf again), list the test files the run's range touched: those
