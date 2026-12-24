@@ -16,3 +16,6 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_metrics.py` (2712 lines) by report section
 not-done | transform-rejected | Large Module: Extract Class — split `metrics.py` (683 lines) along its folding responsibilities
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `fold` and `publish` each take 5 parameters
+### A `bail` event with a `ts` and no `cause` prints `Bail: <ts> unknown`; pinned by a case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧
+- Long Function: Extract Function — `print_outcome` in `skills/tdd/scripts/veri/metrics_print.py` has 38 non-blank lines (limit 30); move the `if`/`elif` chain that prints the `Outcome:` sentence into its own function
+- test-only | Duplicated Code: Extract Function — the five cases for this issue in `skills/tdd/scripts/tests/py/unit/test_metrics.py` repeat the same `chdir`, `delenv` and `render(...).split("\n")` lines; move them into one helper that returns the report's lines
