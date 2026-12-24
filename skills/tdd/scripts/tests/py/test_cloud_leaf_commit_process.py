@@ -180,3 +180,41 @@ def test_uid_1000_commits_after_root_makes_the_first_commit_in_the_worktree_a_cl
     by_leaf = commit("leaf", user=1000, group=1000, extra_groups=[])
 
     assert by_leaf.returncode == 0, by_leaf.stderr
+
+
+@pytest.mark.process("real git, rebasing as uid 0 then appending as uid 1000 in a worktree issue-worktree.sh cut as uid 0")
+@pytest.mark.skipif(os.geteuid() != 0, reason="only uid 0 can chown to uid 1000 and switch to it")
+def test_uid_1000_appends_to_a_file_a_cloud_root_rebase_rewrote_in_the_worktree_issue_6140(scratch):
+    origin, repo = scratch / "origin", scratch / "repo"
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    env.update(HOME=str(scratch), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+
+    def commit_at_origin(content):
+        (origin / "file").write_text(content)
+        for argv in (["add", "file"], ["commit", "-q", "-m", content]):
+            subprocess.run(["git", "-C", str(origin), *argv], cwd=origin, env=env, check=True)
+
+    new_repo(origin)
+    commit_at_origin("base\n")
+    subprocess.run(["git", "clone", "-q", str(origin), str(repo)], cwd=scratch, env=env, check=True)
+    cut = subprocess.run([str(SCRIPT), "6140", "cloud"], cwd=repo, env={**env, "CLAUDE_CODE_REMOTE": "true"},
+                         capture_output=True, text=True, umask=0o022)
+    assert cut.returncode == 0, cut.stderr
+    worktree = pathlib.Path(cut.stdout.strip())
+    session_env = {**env, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
+    leaf = {"cwd": worktree, "env": session_env, "user": 1000, "group": 1000, "extra_groups": [],
+            "capture_output": True, "text": True}
+    work = subprocess.run(["sh", "-c", "echo work > work && git add work && git commit -q -m work"], **leaf)
+    assert work.returncode == 0, work.stderr
+    commit_at_origin("moved\n")
+
+    rebase = subprocess.run([str(SCRIPT.with_name("rebase-onto-default.sh"))], cwd=worktree,
+                            env={**session_env, "CLAUDE_CODE_REMOTE": "true"},
+                            capture_output=True, text=True, umask=0o022)
+    assert (rebase.returncode, (worktree / "file").read_text()) == (0, "moved\n"), rebase.stderr
+
+    append = subprocess.run(["sh", "-c", "echo leaf >> file"], **leaf)
+
+    assert (append.returncode, (worktree / "file").read_text()) == (0, "moved\nleaf\n"), append.stderr
