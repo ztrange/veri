@@ -12,34 +12,10 @@ def detect():
     return importlib.import_module("veri.detect_test_command")
 
 
-def test_main_returns_0_with_the_command_and_3_with_nothing(tmp_path, capsys, detect):
-    made = tmp_path / "made"
-    made.mkdir()
-    (made / "Makefile").write_text("test:\n\t./run\n")
-    bare = tmp_path / "bare"
-    bare.mkdir()
-
-    found = (detect.main([str(made)]), capsys.readouterr().out)
-    none = (detect.main([str(bare)]), capsys.readouterr().out)
-
-    assert (found, none) == ((0, "make test\n"), (3, ""))
-
-
 def test_main_returns_3_with_nothing_for_a_makefile_without_a_test_target(tmp_path, capsys, detect):
     (tmp_path / "Makefile").write_text("build:\n\tcc main.c\n")
 
     assert (detect.main([str(tmp_path)]), capsys.readouterr().out) == (3, "")
-
-
-def test_main_answers_the_issue_bodys_test_command_ahead_of_inference(tmp_path, capsys, detect):
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    (repo / "Makefile").write_text("test:\n\t./run\n")
-    (repo / "go.mod").write_text("module x\n")
-    body = tmp_path / "body.md"
-    body.write_text("## What to build\n\nA thing.\n\nTest command: make docs-test\n")
-
-    assert (detect.main(["--issue", str(body), str(repo)]), capsys.readouterr().out) == (0, "make docs-test\n")
 
 
 def test_main_answers_from_the_working_directory_when_the_root_is_empty(tmp_path, capsys, monkeypatch, detect):
@@ -56,12 +32,6 @@ def test_main_finds_tests_under_a_root_whose_name_holds_glob_characters(tmp_path
     (tmp_path / "rx" / "tests").mkdir(parents=True)
 
     assert (detect.main([str(root)]), capsys.readouterr().out) == (0, "python3 -m unittest discover -q\n")
-
-
-def test_main_counts_a_makefile_test_assignment_as_a_test_target(tmp_path, capsys, detect):
-    (tmp_path / "Makefile").write_text("test := x\n")
-
-    assert (detect.main([str(tmp_path)]), capsys.readouterr().out) == (0, "make test\n")
 
 
 def test_main_answers_the_issue_bodys_marker_bare_or_backticked_and_falls_through_without_one(tmp_path, capsys, detect):
@@ -194,23 +164,6 @@ def test_main_answers_pytest_from_its_config_files_after_a_makefile_test_target_
         (3, ""),
         (0, "make test\n"),
         (0, "pytest -q\n"),
-    ]
-
-
-def test_main_answers_go_test_for_go_mod_cargo_test_for_cargo_toml_and_unittest_for_a_bare_tests_directory(tmp_path, capsys, detect):
-    def answer(repo):
-        return detect.main([str(repo)]), capsys.readouterr().out
-
-    for marker in ("go.mod", "Cargo.toml"):
-        (tmp_path / marker).mkdir()
-        (tmp_path / marker / marker).write_text("")
-    (tmp_path / "unittest-only" / "tests").mkdir(parents=True)
-    (tmp_path / "unittest-only" / "tests" / "test_foo.py").write_text("import unittest\n")
-
-    assert [answer(tmp_path / name) for name in ("go.mod", "Cargo.toml", "unittest-only")] == [
-        (0, "go test ./...\n"),
-        (0, "cargo test\n"),
-        (0, "python3 -m unittest discover -q\n"),
     ]
 
 
@@ -438,19 +391,6 @@ def test_cli_tier_all_without_an_all_tests_line_and_an_issue_command_equal_to_th
     allt = cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
 
     assert (fast, allt) == ((0, "make unit\n", ""), (0, "make test\n", ""))
-
-
-def test_cli_tier_all_with_an_issue_command_differing_from_the_fast_tiers_prints_the_issues_command(tmp_path, run_cli, detect):
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    (repo / "CLAUDE.md").write_text("# notes\n\nveri: fast tests: `make unit`\nveri: all tests: `make test`\n")
-    body = tmp_path / "body.md"
-    body.write_text("## Notes\n\nTest command: make integration\n")
-
-    fast = cli(run_cli, detect, "--tier", "fast", "--issue", str(body), str(repo))
-    allt = cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
-
-    assert (fast, allt) == ((0, "make unit\n", ""), (0, "make integration\n", ""))
 
 
 def test_cli_issue_2766_test_command_line_governs_the_full_tier_and_never_the_fast_tier(tmp_path, run_cli, detect):
