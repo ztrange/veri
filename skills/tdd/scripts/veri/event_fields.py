@@ -6,6 +6,7 @@ import tunables
 
 STOPPED = (b"candidates-done", b"budget-spent", b"nothing-structural")
 REASONS = b", ".join(STOPPED)
+TS, AWAKE, EVENT = "ts", "awake", "event"
 
 
 def structural_pass_refusal(args):
@@ -81,9 +82,9 @@ def journal_marks(path):
 
 def launch_times(launch, closing):
     opening = launch[0]
-    clocked = all("awake" in m for m in launch if "ts" in m)
-    clock = closing["ts"] - opening["ts"] if "ts" in opening.keys() & closing.keys() else None
-    awakes = opening.get("awake"), closing.get("awake")
+    clocked = all(AWAKE in m for m in launch if TS in m)
+    clock = closing[TS] - opening[TS] if TS in opening.keys() & closing.keys() else None
+    awakes = opening.get(AWAKE), closing.get(AWAKE)
     span = awakes[1] - awakes[0] if clocked and None not in awakes else None
     wall = clock
     if wall is None:
@@ -98,22 +99,22 @@ def launch_sums(marks):
     be read."""
     from run_end import MARKS
     launches = [[]]
-    last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
+    last_start = max((i for i, m in enumerate(marks) if m.get(EVENT) == "conductor-start"), default=-1)
     for index, mark in enumerate(marks):
-        resumed = (index > last_start and mark.get("event") == "resume"
-                   and any(m.get("event") in MARKS for m in launches[-1]))
-        if launches[-1] and (mark.get("event") == "conductor-start" or resumed):
+        resumed = (index > last_start and mark.get(EVENT) == "resume"
+                   and any(m.get(EVENT) in MARKS for m in launches[-1]))
+        if launches[-1] and (mark.get(EVENT) == "conductor-start" or resumed):
             launches.append([])
         launches[-1].append(mark)
-    closings = (next((m for m in launch if m.get("event") in MARKS),
-                     [launch[0], *(m for m in launch if "ts" in m)][-1]) for launch in launches)
+    closings = (next((m for m in launch if m.get(EVENT) in MARKS),
+                     [launch[0], *(m for m in launch if TS in m)][-1]) for launch in launches)
     times = zip(*(launch_times(launch, closing) for launch, closing in zip(launches, closings, strict=True)),
                 strict=True)
     return tuple(None if None in each else sum(each) for each in times)
 
 
 def done_fields(path, ts, awake):
-    ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
+    ending = {TS: ts, AWAKE: int(awake) if awake.isdigit() else None}
     wall, span, _ = launch_sums([*journal_marks(path), ending])
     fields = []
     if wall is not None:
