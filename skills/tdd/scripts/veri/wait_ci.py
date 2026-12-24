@@ -481,6 +481,16 @@ def wait_total(repo, total, ceiling, span):
     return total
 
 
+def wait_options(pr, want, stated, limits):
+    """The call's Options: <limits>, with what <stated> and the tunables fix."""
+    poll = tunables.read("VERI_POLL", unless_empty="10")
+    return Options(pr=pr, want=want, explicit=bool(stated), on_pr=stated or "1",
+                   queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True),
+                   poll=poll, ci_poll=tunables.read("VERI_CI_POLL",
+                                                    unless_empty=tunables.read("VERI_POLL", unless_empty="60")),
+                   **limits)
+
+
 def wait_setup(pr, want, slice_arg, total):
     """(repo, options, reset window, backoff) of a wait; None, with a warning, when a tunable or lookup is
     refused."""
@@ -489,8 +499,6 @@ def wait_setup(pr, want, slice_arg, total):
     except ValueError as refusal:
         warn(str(refusal))
         return None
-    explicit = bool(stated)
-    on_pr = stated or "1"
     backoff = tunables.get("VERI_CI_RETRY_BACKOFF", unless_empty=True)
     if backoff not in ("0", "1"):
         warn("VERI_CI_RETRY_BACKOFF '%s' is not 0 or 1" % backoff)
@@ -512,12 +520,8 @@ def wait_setup(pr, want, slice_arg, total):
     total = wait_total(repo, total, ceiling, span)
     if total is None:
         return None
-    poll = tunables.read("VERI_POLL", unless_empty="10")
-    options = Options(pr=pr, want=want, explicit=explicit, on_pr=on_pr, no_run_wait=no_run_wait,
-                      queue_wait=tunables.get("VERI_CI_QUEUE_WAIT", unless_empty=True),
-                      poll=poll, ci_poll=tunables.read("VERI_CI_POLL",
-                                            unless_empty=tunables.read("VERI_POLL", unless_empty="60")),
-                      span=arith(span, scope), total=arith(total, scope), head_wait=head_wait)
+    options = wait_options(pr, want, stated, {"no_run_wait": no_run_wait, "head_wait": head_wait,
+                                              "span": arith(span, scope), "total": arith(total, scope)})
     window = ResetWindow(total, {}, epoch() + options.span)
     return repo, options, window, backoff
 
