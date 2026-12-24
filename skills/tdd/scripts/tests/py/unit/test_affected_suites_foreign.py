@@ -304,3 +304,16 @@ def test_a_typescript_test_naming_the_hyphenated_stem_in_a_string_is_selected_61
     foreign_git(fake_processes, ["server/src/api-client.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/v.test.ts\n", "")
+
+
+def test_a_typescript_test_importing_a_changed_mts_or_cts_file_by_the_mjs_or_cjs_path_is_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api.mts": "export const x = 1\n",
+            "server/src/config.cts": "export const y = 1\n",
+            "web/src/esm.test.ts": "import { x } from '../../server/src/api.mjs'\n",
+            "web/src/cjs.test.ts": "import { y } from '../../server/src/config.cjs'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.mts", "server/src/config.cts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0, "web/src/cjs.test.ts\nweb/src/esm.test.ts\n", "")

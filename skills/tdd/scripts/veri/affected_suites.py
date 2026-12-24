@@ -340,8 +340,9 @@ def reaches(test, source):
     outside = RELATIVE_IMPORT.sub(b"", text).replace(b"-", b"_")
     if stem_walk.naming_in([stem_walk.stem(source)], [(test, outside)]):
         return True
-    here, target = os.path.dirname(test), os.path.splitext(source)[0]
-    return any(os.path.normpath(os.path.join(here, os.fsdecode(path))) in (target, target + ".js", source)
+    here, (target, extension) = os.path.dirname(test), os.path.splitext(source)
+    written = target + {".mts": ".mjs", ".cts": ".cjs"}.get(extension, ".js")
+    return any(os.path.normpath(os.path.join(here, os.fsdecode(path))) in (target, written, source)
                for _, path in RELATIVE_IMPORT.findall(text))
 
 
