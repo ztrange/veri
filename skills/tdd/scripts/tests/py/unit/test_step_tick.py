@@ -232,3 +232,12 @@ def test_6287_run_again_after_a_stop_it_writes_no_second_step_done_for_the_step_
     marks = [(c[1], c[3]["VERI_STEP"]) for c in first.calls + second.calls
              if c[0] == "event.sh" and c[1] == ("step-done",)]
     assert marks == [(("step-done",), STEP)]
+
+
+def test_6287_a_mirror_that_fails_stops_with_its_own_code_and_leaves_the_stop_request_unasked(tick):
+    code, out, err, fake = tick(answers={("comment.sh", None): (2, ""),
+                                         ("stop-requested.sh", None): (0, "at-ledger\n")})
+
+    assert (code, out.splitlines()[-1].split()[-4:]) == (2, ["12", "step-done", "exit", "2"])
+    assert "comment.sh" in out.splitlines()[-1]
+    assert "stop-requested.sh" not in fake.names()
