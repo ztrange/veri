@@ -3,7 +3,6 @@ import json
 import os
 
 import tunables
-from run_end import MARKS
 
 STOPPED = (b"candidates-done", b"budget-spent", b"nothing-structural")
 REASONS = b", ".join(STOPPED)
@@ -97,6 +96,7 @@ def launch_times(launch, closing):
 def launch_sums(marks):
     """(wall seconds, awake seconds, wall-clock seconds) summed over the journal's launches, each None when one cannot
     be read."""
+    from run_end import MARKS
     launches = [[]]
     last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
     for index, mark in enumerate(marks):
