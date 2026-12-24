@@ -139,8 +139,10 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
 3. **Narrate + branch (the `FAILS` path).** Post a `### 🔴 Red` comment, by running `$S/comment.sh <n> red --note-file <path>`, with the test, the
    failing output, the leaf's `PREDICTED_FAILURE:` and whether the prediction **matched or
    diverged** — with its `PREDICTION_NOTE:` when it diverged. Both halves, always: a thread carrying only one of
-   them cannot be read for divergence. Follow it with a `### 🔎 verify-red — PASS|REJECT` comment, posted by running
+   them cannot be read for divergence. Follow it with the `### 🔎 verify-red — PASS|REJECT` text, by running
    `$S/comment.sh <n> verify-red`, carrying the verifier's reason.
+   `comment.sh` holds back the Red text and a PASS or skipped verify-red text; they reach the issue as sections
+   of the next comment the run posts. A REJECT is posted at once, with the held texts.
    - **PASS (exit 0):** continue to Green.
    - **REJECT (exit 1) whose reason file `.tdd/verify-red.reason` begins with a `GATE:` line:**
      the Red goes back to the Red phase, not the revise loop: launch the `red-repair` red over the step's own target test through `supervise.sh`
