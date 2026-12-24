@@ -73,45 +73,41 @@ COLON_MARKED = DECLARED_ONLY + ("quiet test files", "branch checks")
 NEVER_FROM_ISSUE = ("fast", "quiet test files") + DECLARED_ONLY
 
 
+def at(root, name):
+    return root + "/" + name
+
+
+def has(root, name):
+    return os.path.isfile(at(root, name))
+
+
 def pytest_configured(root):
-    return (os.path.isfile(root + "/pytest.ini")
-            or declares(root + "/pyproject.toml", rb"^\[tool\.pytest")
-            or declares(root + "/setup.cfg", rb"^\[tool:pytest\]"))
+    return (has(root, "pytest.ini")
+            or declares(at(root, "pyproject.toml"), rb"^\[tool\.pytest")
+            or declares(at(root, "setup.cfg"), rb"^\[tool:pytest\]"))
 
 
 def infer(root):
-    def at(name):
-        return root + "/" + name
-
-    def has(name):
-        return os.path.isfile(at(name))
-
-    if has("package.json") and re.search(rb'"scripts":\{[^}]*"test":',
-                                         bytes(b for b in read(at("package.json")) if b not in SPACE)):
-        if has("pnpm-lock.yaml"):
+    if has(root, "package.json") and re.search(rb'"scripts":\{[^}]*"test":',
+                                               bytes(b for b in read(at(root, "package.json")) if b not in SPACE)):
+        if has(root, "pnpm-lock.yaml"):
             raise Answer(b"pnpm test")
-        if has("yarn.lock"):
+        if has(root, "yarn.lock"):
             raise Answer(b"yarn test")
         raise Answer(b"npm test")
-    if declares(at("Makefile"), rb"^test[ \t\v\f\r]*:"):
+    if declares(at(root, "Makefile"), rb"^test[ \t\v\f\r]*:"):
         raise Answer(b"make test")
     if pytest_configured(root):
         raise Answer(b"pytest -q")
-    if has("go.mod"):
+    if has(root, "go.mod"):
         raise Answer(b"go test ./...")
-    if has("Cargo.toml"):
+    if has(root, "Cargo.toml"):
         raise Answer(b"cargo test")
     if any(os.path.isfile(f) for f in glob.glob(glob.escape(root) + "/tests/test_*.py")):
         raise Answer(b"python3 -m unittest discover -q")
 
 
 def decide(tier, issue, root, claude_md=None):
-    def at(name):
-        return root + "/" + name
-
-    def has(name):
-        return os.path.isfile(at(name))
-
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
@@ -119,8 +115,8 @@ def decide(tier, issue, root, claude_md=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
-    if tier and claude_md is None and has(CLAUDE_MD):
-        claude_md = read(at(CLAUDE_MD))
+    if tier and claude_md is None and has(root, CLAUDE_MD):
+        claude_md = read(at(root, CLAUDE_MD))
     if tier and claude_md is not None:
         suffix = b":" if tier in COLON_MARKED else b" tests:"
         for line in claude_md.split(b"\n"):
@@ -130,7 +126,7 @@ def decide(tier, issue, root, claude_md=None):
     if tier == "quiet test files":
         if pytest_configured(root):
             raise Answer(b"pytest -q --no-header -rf")
-        if declares(at("package.json"), rb'"scripts"\s*:\s*\{[^}]*"test"\s*:\s*"[^"]*\bjest\b'):
+        if declares(at(root, "package.json"), rb'"scripts"\s*:\s*\{[^}]*"test"\s*:\s*"[^"]*\bjest\b'):
             raise Answer(b"npx jest --silent")
         return
     infer(root)
