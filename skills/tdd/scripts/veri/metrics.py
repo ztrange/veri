@@ -490,7 +490,8 @@ def journal_fields(marks, models):
             "bails": [{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                       for mark in marks if mark.get("event") == "bail"],
             "bails_and_switches": [(label, mark.get("ts"), mark.get(key)) for mark in marks
-                                   for event, (label, key) in LANE_EVENTS.items() if mark.get("event") == event],
+                                   for event, (label, key) in LANE_EVENTS.items()
+                                   if mark.get("event") == event and "ts" in mark],
             "flaked": [name for mark in marks if mark.get("event") == "suite-flake"
                        for name in str(mark.get("files", "")).split(",")],
             "model_knobs": dict({knob: tunables.read(knob) for knob in
