@@ -7,8 +7,8 @@ Interface:
   text_at(rev, path, quiet=False)
                                 the file's text at `rev`, "" when git cannot show it. quiet=True
                                 swallows git's stderr; otherwise it reaches the caller's.
-  shown_texts                   None, or a dict text_at, cases_at and commit_of keep answers in; the caller sets
-                                and clears it.
+  shown_texts                   None, or a dict text_at, cases_at, commit_of and step_commits keep answers in; the
+                                caller sets and clears it.
   cases_at(rev, path)           {case name: body} of the file at `rev`; {} when the file is absent from a
                                 readable `rev`; OSError ("git show <rev>:<path> failed: ...") when git
                                 cannot read `rev` at all. Twin names keep the last body.
@@ -179,11 +179,19 @@ def _phases_done(text):
     return bool(ledger.listed_phases(text)) and ledger.next_phase(text) is None
 
 
+def _ledger_items_at(rev, path):
+    kept = {} if shown_texts is None else shown_texts
+    key = ("ledger", rev, path)
+    if key not in kept:
+        kept[key] = ledger.items_at(rev, path)
+    return kept[key]
+
+
 def _own_range(step, path):
     revs = _out("log", "--reverse", "--format=%H", "--", path).split()
     previous, last_tick, tick = set(), revs[:1], None
     for rev in revs:
-        matched = ledger.items_at(rev, path)
+        matched = _ledger_items_at(rev, path)
         texts = {ledger.unphased(m.group(2)): m.group(1) != " " or _phases_done(m.group(2)) for m in matched}
         ticked = {text for text, done in texts.items() if done}
         if step in ticked:
@@ -191,7 +199,7 @@ def _own_range(step, path):
                           for m in matched)
             passed = (later for later in (revs[revs.index(rev) + 1:] if pending else ())
                       if any(ledger.unphased(m.group(2)) == step and not m.group(2).endswith(ledger.PENDING_MARK)
-                             for m in ledger.items_at(later, path)))
+                             for m in _ledger_items_at(later, path)))
             return last_tick[0], next(passed, rev)
         if step in texts:
             tick = "HEAD"
