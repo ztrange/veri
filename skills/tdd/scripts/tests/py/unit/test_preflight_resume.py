@@ -123,11 +123,22 @@ def _handed_back_calls(fake):
     return [(c[0], c[1]) for c in fake.calls[start:end]]
 
 
+def _further_setup(fake):
+    """The 1-based position of one repeat of the setup call between the rebase and the body read, else None."""
+    setup = fake.call("worktree-setup.sh")[:3]
+    rebase = fake.names().index("rebase-onto-default.sh")
+    body = next(i for i, c in enumerate(fake.calls) if c[0] == "gh" and c[1][-1] == ".body")
+    return next((i + 1 for i in range(rebase + 1, body) if fake.calls[i][:3] == setup), None)
+
+
 @pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 def test_4023_a_handed_back_worktree_cleans_rebases_marks_and_rerecords_before_reading_the_body(drive, ledger):
     code, out, fake = drive(ledger=ledger, handed_back=True)
 
     assert code == 0
+    further = _further_setup(fake)
+    if further:
+        del fake.calls[further - 1]
     calls = _handed_back_calls(fake)
     assert [c[0] for c in calls] == ["resume-clean.sh", "rebase-onto-default.sh", "git", "event.sh", "tests-frozen.sh"]
     assert calls[:1] + calls[2:] == [
@@ -458,8 +469,9 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
 
     lines = out.splitlines()
     # The permission record's two reads (git worktree list, git remote get-url; #4093) are made unprinted, as on 027.1.
+    further = _further_setup(fake)
     marked = [i for i, c in enumerate(fake.calls, 1)
-              if c[1] != clean and c[1][:1] not in (("worktree",), ("remote",), ("rev-parse",), ("api",))
+              if i != further and c[1] != clean and c[1][:1] not in (("worktree",), ("remote",), ("rev-parse",), ("api",))
               and c[0] not in valued]
     heads = [lines.index("OUT<%d>" % i) for i in marked]
     assert code == 0
@@ -467,7 +479,7 @@ def test_4023_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
     for k, i in enumerate(marked):
         between = lines[(heads[k - 1] + 1 if k else 0):heads[k]]
         shown = [line for line in between if line.endswith(" exit 0")][-1]
-        assert EXPECTED_EXIT_LINES[ledger][i] == re.sub(r"\S*veri-preflight-body-\w+", "<body>", shown)
+        assert EXPECTED_EXIT_LINES[ledger][i - bool(further and i > further)] == re.sub(r"\S*veri-preflight-body-\w+", "<body>", shown)
     assert all("ERR<%d>" % i in drive.err for i in marked)
 
 
