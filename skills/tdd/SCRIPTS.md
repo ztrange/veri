@@ -909,8 +909,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   nothing to run (an empty range, run state alone, no test file at all, or no changed file any rule or test places);
   **exit 2** a malformed or unresolvable range, or a failed listing of the tree's files.
   What it prints is a leaf's `changed` run, the only run beyond the fast command: the leaves run it with the repo's
-  declared `veri: quiet test files:` command once over every path (`sh -c '<quiet> "$@"' sh <paths>`), else its
-  `veri: one test file:` command once per path, or its fast command once when the repo declares none, its all-tier
+  declared `veri: quiet test files:` command over all the paths at once (`sh -c <script> sh <paths>`, the argv `run_line.quiet_prefix`
+  builds), else its `veri: one test file:` command once per path, or its fast command once when the repo declares none, its all-tier
   command only when it declares neither (`make test TESTS="<those paths>"` in veri's own tree, whatever it declares),
   each through `timed-test-run.sh changed`. In the `changed` run through either declared command, a path it says no runner
   owns (see `detect-test-command.sh`) is reported as skipped on the last line and the exit code comes from the files
