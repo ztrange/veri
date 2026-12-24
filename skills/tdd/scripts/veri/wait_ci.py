@@ -13,6 +13,7 @@ from datetime import datetime
 
 import ci_flake
 import ci_marks
+import ci_wait_bound
 import event
 import event_log
 import github
@@ -432,12 +433,13 @@ def wait_setup(pr, want, slice_arg, total):
     repo =pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
-    span = capped(slice_arg or str(slice_cap), slice_cap, scope)
-    total = wait_total(repo, total, ceiling, span)
+    span = ci_wait_bound.capped(slice_arg or str(slice_cap), slice_cap, scope)
+    total = ci_wait_bound.wait_total(repo, total, ceiling, span)
     if total is None:
         return None
     options = wait_options(pr, want, stated, {"no_run_wait": no_run_wait, "head_wait": head_wait,
-                                              "span": arith(span, scope), "total": arith(total, scope)})
+                                              "span": ci_wait_bound.arith(span, scope),
+                                              "total": ci_wait_bound.arith(total, scope)})
     window = ResetWindow(total, {}, epoch() + options.span)
     return repo, options, window, backoff
 
