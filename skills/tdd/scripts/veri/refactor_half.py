@@ -202,7 +202,7 @@ def finish(n, wt, step, values, settled):
         fused.checked("6", fused.script("comment.sh"), n, "verify-refactor", cwd=wt)
     fused.mark("6", wt, n, step, "refactor", "transforms=%d" % values["count"], "budget=%d" % values["budget"],
                "stopped=" + values["stopped"], "pass=1", VERI_PHASE="refactor")
-    fused.checked("6", fused.script("refactor-owed.sh"), "append", ".tdd/issue-%s-refactor-owed.md" % n, step,
+    fused.checked("6", fused.script("refactor-owed.sh"), "append", run_dir.refactor_owed("", n), step,
                   values["touched"], cwd=wt, stdin=read(wt, ".tdd/develop-refactor.out") if values["ran"] else "")
     # The verdict's flags and the hash it is named by come from one read of the log (#4029); a skipped verify's log
     # is an earlier step's, so its flags are not this step's.

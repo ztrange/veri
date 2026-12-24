@@ -50,7 +50,7 @@ def run(n):
     _, wt = given
     base = branch_base(wt)
     branch = Branch(wt, n, base)
-    owed = ".tdd/issue-%s-refactor-owed.md" % n
+    owed = run_dir.refactor_owed("", n)
     steps = said(wt, LEDGER % n).splitlines()
     if not refactor_kind(wt, n) and not any(has_kind(line, "⟦owed-refactor⟧") for line in steps):
         owed_refactor(branch, owed)

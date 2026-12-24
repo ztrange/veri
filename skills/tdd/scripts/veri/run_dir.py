@@ -130,3 +130,8 @@ def issue_file(run, issue, suffix=""):
 def ledger(run, issue):
     """`<run>/.tdd/issue-<issue>.md`: the run's committed ledger. str, never raises."""
     return issue_file(run, issue, ".md")
+
+
+def refactor_owed(run, issue):
+    """`<run>/.tdd/issue-<issue>-refactor-owed.md`: the run's owed refactors. str, never raises."""
+    return issue_file(run, issue, "-refactor-owed.md")
