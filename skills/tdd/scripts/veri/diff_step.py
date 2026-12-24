@@ -77,7 +77,7 @@ def run(n):
         fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
         at = verify(StepRun(n, wt, step, values), settled)
-    undone = at == "verdict-diff" and await_verdict(StepRun(n, wt, step, values))
+    undone = at == "undone" or at == "verdict-diff" and await_verdict(StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = possible_bug(wt, values["leaf"])
         if found:
@@ -241,11 +241,15 @@ def verify(step_run, settled):
     """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both going on),
     then, unless a ⟦test-quality⟧ step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (one
     over a commit is no answer, exit 2: the claim that nothing was committed is checked, never trusted), verdict-diff,
-    or its recorded skip with `diff` switched off (ADR-0033): the leaf launched, or None."""
+    or its recorded skip with `diff` switched off (ADR-0033): the leaf launched, or None; "undone" for an
+    owed-refactor step with nothing committed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     leaf = values["leaf"]
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
+    if has_kind(step, OWED_REFACTOR) and not committed_since(n, wt, values["step_base"]):
+        undo_uncommitted(wt, values)
+        return "undone"
     judged = step
     if has_kind(step, "⟦redundant-case⟧"):
         judged = judged_removal(step_run)
@@ -308,6 +312,11 @@ def record_failed(step_run):
 
 def drop_leaf_commits(wt, values):
     fused.checked(DEVELOP, "git", "reset", "--hard", values["step_base"], cwd=wt)
+
+
+def undo_uncommitted(wt, values):
+    drop_leaf_commits(wt, values)
+    fused.checked(DEVELOP, "git", "clean", "-fdq", cwd=wt)
 
 
 def removal_pairs(step):
