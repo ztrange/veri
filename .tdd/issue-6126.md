@@ -1,6 +1,6 @@
 # Plan for #6126 — Run the repo-wide checks before pushing, not first in CI
 
-- [ ] test-only, no production change: in `tests/py/unit/test_detect_test_command.py` the #4122 usage case still requires the `lint` tier in the `--help` usage line but no longer pins that no other tier stands beside it, so it passes both on today's usage line and on one that also lists `"branch checks"` ⟦diff-checked⟧ ⟦criterion 1⟧
+- [x] test-only, no production change: in `tests/py/unit/test_detect_test_command.py` the #4122 usage case still requires the `lint` tier in the `--help` usage line but no longer pins that no other tier stands beside it, so it passes both on today's usage line and on one that also lists `"branch checks"` ⟦diff-checked⟧ ⟦criterion 1⟧
 - [ ] `detect-test-command.sh --tier "branch checks"` prints the command of the target CLAUDE.md's `veri: branch checks: <command>` line and exits 0; this step adds only that line's marker form, a repo without the line being the next step's; a fast-tier case, no process ⟦criterion 1⟧
 - [ ] `detect-test-command.sh --tier "branch checks"` in a repo without that line prints nothing and exits 3, never inferring the command (a `Makefile` test target, other `veri:` lines) or reading it from an issue body's `Test command:`; a fast-tier case, no process ⟦criterion 1⟧
 - [ ] `detect-test-command.sh`'s usage line, in the module and in the shim's header, lists the `"branch checks"` tier ⟦criterion 1⟧
