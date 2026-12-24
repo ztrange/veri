@@ -239,6 +239,15 @@ def _decide_api_error_retry(run, unstopped, restarts, offset, refusals):
     return refusals, code
 
 
+def _exit_on_signals(run):
+    def on_signal(signum, frame):
+        print(f"{SCRIPT}: run {run} restarter exiting on {signal.Signals(signum).name}")
+        sys.exit(NO_ANSWER)
+
+    for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(signum, on_signal)
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -249,13 +258,7 @@ def main(argv):
               file=sys.stderr)
         return NO_ANSWER
     run = argv[0]
-
-    def on_signal(signum, frame):
-        print(f"{SCRIPT}: run {run} restarter exiting on {signal.Signals(signum).name}")
-        sys.exit(NO_ANSWER)
-
-    for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
-        signal.signal(signum, on_signal)
+    _exit_on_signals(run)
     if not conductor_alive(run) and not _new_conductor_appears(run):
         return 3
     restarts = 0
