@@ -53,3 +53,4 @@ not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/ver
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `queue` in `skills/tdd/scripts/veri/comment.py` takes 5 parameters (`top, issue, kind, body, taken`); `issue, kind, body` could be passed as a `Comment`
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/comment.py` is over 400 lines; the held-text functions (`held_file`, `held_sections`, `joined`, `pieces`, `comments_of`, `keep_held`) could move to their own module
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `queue` in `skills/tdd/scripts/veri/comment.py` takes 5 parameters; pass `issue`, `kind` and `body` as the existing `Comment`
+taken | Magic Literal: Replace Magic Literal — `"verify-refactor"` is written out 3 times in `skills/tdd/scripts/veri/comment.py` (`post_verify_skipped` and twice in `main`)
