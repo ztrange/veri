@@ -40,3 +40,4 @@ not-done | out-of-bounds | Long Parameter List: Introduce Parameter Object — `
 - Magic Literal: Replace Magic Literal — the stop labels `"tick"` and `"verify"` are each written out 3 or more times in `skills/tdd/scripts/veri/diff_step.py`; name them as `DEVELOP` is named
 - test-only | Duplicated Code: Extract Function — the repository, ledger, owed-file and preflight setup repeated in all six cases of `skills/tdd/scripts/tests/py/test_diff_step_owed_refactor_process.py`
 - test-only | Duplicated Code: Extract Function — the `answer` script stub (real `git` and `refactor-owed.sh`, `step_tick.main`, the exit-3 script names) repeated across the cases of the same file
+taken | Large Module: Extract Class — `skills/tdd/scripts/veri/diff_step.py` is longer than 400 lines; the removal-proof functions (`prove_removal` through `named_nodes`) can move to their own module
