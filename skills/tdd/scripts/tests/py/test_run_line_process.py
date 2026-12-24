@@ -34,6 +34,7 @@ def test_6123_changed_run_keeps_exit_2_for_a_path_refused_for_another_reason(tmp
                          cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
     assert ran.returncode == 2, ran.stdout
+    assert ran.stdout.splitlines() == ["cannot load docs/audits/look.spec.ts", "PASS src/a.test.ts"], ran.stdout
 
 
 @pytest.mark.process("the changed command run by a real sh over a stub one-test-file command")
