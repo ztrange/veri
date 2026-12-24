@@ -159,3 +159,73 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_p
         expected += "".join(frozen_record.case_lines(CASE_FILE, case, body)) + frozen_record.helpers_line(
             CASE_FILE, case, case_identity.helper_digest(HELPER, body)) + "\n"
     assert (code, record.read_text()) == (0, expected), err
+
+
+PARENT = "c" * 40
+SHORT = HEAD[:7]
+PARALLEL = BODY.replace("\tcheck(t, 1)\n", "\tt.Parallel()\n\tcheck(t, 1)\n")
+GONE = "func TestGone(t *testing.T) {\n\tcheck(t, 2)\n}\n"
+
+
+def _git_reading_each_commit_once(root, commits, spellings, log):
+    """_git over `commits` with `spellings` ({spelling: sha}) resolved and `log` answering every git log; a second show
+    of a path at one commit under any spelling, or a second resolving of one spelling, fails."""
+    git, shown, resolved = _git(root, commits), set(), set()
+
+    def answer(line, **kwargs):
+        args = line.split()[1:]
+        if args[0] == "log":
+            return 0, "".join(rev + "\n" for rev in log), ""
+        if args[0] == "rev-parse" and args[-1] != "--show-toplevel":
+            spelling = args[-1].removesuffix("^{commit}")
+            if spelling in resolved:
+                return 128, "", "fatal: %s was already resolved\n" % spelling
+            resolved.add(spelling)
+            return 0, "%s\n" % spellings.get(spelling, spelling), ""
+        if args[0] == "show":
+            rev, path = args[-1].split(":", 1)
+            read = (spellings.get(rev, rev), path)
+            if read in shown:
+                return 128, "", "fatal: %s:%s was already shown\n" % read
+            shown.add(read)
+            return git("git show %s:%s" % read, **kwargs)
+        if args[0] == "ls-tree":
+            args[2] = spellings.get(args[2], args[2])
+            return git(" ".join(["git", *args]), **kwargs)
+        return git(line, **kwargs)
+    return answer
+
+
+@pytest.mark.parametrize("green, head_body, gone", [
+    pytest.param(HEAD, BODY, False, id="HEAD-and-the-full-green-sha"),
+    pytest.param(SHORT, BODY, False, id="HEAD-and-a-short-green-sha"),
+    pytest.param(GREEN, PARALLEL, True, id="green-parent-and-its-full-sha"),
+])
+def test_rerecord_refactored_reads_a_path_at_a_commit_once_however_the_revision_is_spelled_6289(
+        green, head_body, gone, tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / CASE_FILE).write_text(head_body)
+    (tmp_path / HELPER_FILE).write_text(HELPER)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    (body,) = case_identity.bodies_of(BODY, "TestOne")
+    (new,) = case_identity.bodies_of(head_body, "TestOne")
+    (missing,) = case_identity.bodies_of(GONE, "TestGone")
+    kept = "".join(frozen_record.case_lines(CASE_FILE, "TestGone", missing)) if gone else ""
+    if gone:
+        (tmp_path / ".tdd/verify-refactor-frozen-shown").write_text(
+            "%s\tTestOne\t%s\n" % (CASE_FILE, frozen_record.body_digest(new)))
+    record = tmp_path / frozen_record.record_path(STEP)
+    record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + kept)
+    at_head, earlier = {CASE_FILE: head_body, HELPER_FILE: HELPER}, {CASE_FILE: BODY, HELPER_FILE: HELPER}
+    fake_processes.answers({"git": _git_reading_each_commit_once(
+        tmp_path, {HEAD: at_head, GREEN: earlier, PARENT: earlier},
+        {"HEAD": HEAD, SHORT: HEAD, GREEN + "^": PARENT}, [PARENT] if gone else [])})
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, green], env={"VERI_ISSUE": "9"},
+                           cwd=tmp_path)
+
+    expected = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", new)) + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, new)) + "\n" + kept
+    assert (code, record.read_text()) == (0, expected), err
