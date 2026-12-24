@@ -2622,3 +2622,22 @@ def test_6248_a_comment_behind_a_replay_refused_by_a_rate_limit_is_queued_after_
     assert [e["key"] for e in entries][0] == "a1" and len(entries) == 2
     assert (entries[1]["kind"], out) == ("step-done", "queued %s\n" % entries[1]["key"])
     assert not (tmp_path / ".tdd" / "github-outage").exists()
+
+
+def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_order_then_its_own(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or "https://x/1")
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    _queue_one(tmp_path, "a1")
+    _queue_one(tmp_path, "b2")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert posted[:2] == ["earlier\n\n<!-- veri-queued a1 -->", "earlier\n\n<!-- veri-queued b2 -->"]
+    assert len(posted) == 3 and posted[2].startswith("### ✅ Step done")
+    assert _queued(tmp_path) is None
