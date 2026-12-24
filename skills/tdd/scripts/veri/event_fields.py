@@ -96,8 +96,11 @@ def done_fields(path, ts, awake):
     ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
     clocked = all("awake" in m for m in marks if "ts" in m) and ending["awake"] is not None
     launches = [[]]
-    for mark in marks:
-        if mark.get("event") == "conductor-start" and launches[-1]:
+    last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
+    for index, mark in enumerate(marks):
+        resumed = (index > last_start and mark.get("event") == "resume"
+                   and any(m.get("event") in LAUNCH_ENDINGS for m in launches[-1]))
+        if launches[-1] and (mark.get("event") == "conductor-start" or resumed):
             launches.append([])
         launches[-1].append(mark)
     launches[-1].append(ending)
