@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import collections
 import json
 import os
+import pathlib
 import sys
 import tempfile
 
@@ -47,8 +48,12 @@ def read_steps(issue):
         return ledger_steps(f.read())
 
 
+def held_file():
+    return run_dir.run_file(".", "held-comments.jsonl")
+
+
 def held_bodies():
-    held = read_or_empty(run_dir.run_file(".", "held-comments.jsonl"))
+    held = read_or_empty(held_file())
     return "".join(f"\n{json.loads(line)['body']}" for line in held.splitlines())
 
 
@@ -67,6 +72,7 @@ def post_and_record(comment, strip_url=False, target=None):
         if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
         return queue(top, target or issue, kind, body)
+    pathlib.Path(held_file()).unlink(missing_ok=True)
     if strip_url:
         url = url.rstrip("\n")
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={url}"])
