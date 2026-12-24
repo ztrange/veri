@@ -9,10 +9,11 @@ import git
 import pinned_scripts
 import tests_frozen
 
-USAGE = "usage: restore-production.sh <test-path>..."
+SCRIPT = "restore-production.sh"
+USAGE = f"usage: {SCRIPT} <test-path>..."
 
 
-refuse = functools.partial(entry.refuse, prefix="restore-production.sh: ")
+refuse = functools.partial(entry.refuse, prefix=f"{SCRIPT}: ")
 
 
 def spared_tests():
@@ -66,7 +67,7 @@ def main(argv):
         if done.returncode:
             message = done.stderr.strip()
             if args[0] == "clean":
-                message += "\nrestore-production.sh: partial restore: production reverted, untracked files not removed"
+                message += f"\n{SCRIPT}: partial restore: production reverted, untracked files not removed"
             return refuse(message)
     for path in reverted.stdout.split("\0")[:-1]:
         pinned_scripts.hand_to_leaf_user(path)
