@@ -147,7 +147,7 @@ def test_run_alive_events_interleaved_in_the_journal_change_no_figure(tmp_path, 
     alive = [{"ts": mark["ts"], "awake": mark["awake"], "issue": "108", "actor": mark["actor"], "phase": mark["phase"],
               "step": mark["step"], "event": "run-alive", "attempt": mark["attempt"], "name": "develop-red"}
              for mark in events]
-    mixed = [{**alive[0], "ts": 500, "awake": -500}]
+    mixed = [alive[0]]
     for mark, beat in zip(events, alive, strict=True):
         mixed += [mark, beat]
     mixed.append({**alive[-1], "ts": 9000, "awake": 8000})
