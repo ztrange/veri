@@ -3,3 +3,4 @@
 - Leaky Scope: Move Statements into Function — `UNLAUNCHED_GRACE` in `skills/tdd/scripts/veri/wait_leaf.py` is a module-level name that only `main` uses
 - test-only | Duplicated Code: Extract Function — the four `_6256` wait cases that define their own `answer` closure in `skills/tdd/scripts/tests/py/unit/test_wait_leaf.py` (some sharing it with the `long-dead` part of the `_1708` case) repeat the guarded clock-reading lines of `stepping_clock`; extend `stepping_clock` to take timed actions and use it
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_leaf.py` is longer than 400 lines; move the `run_cli` wait cases into their own test file
+taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/wait_leaf.py` has a body just over 30 non-blank lines since this cycle; extract the non-number `max-seconds` branch into its own function
