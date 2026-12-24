@@ -78,7 +78,7 @@ def grouped(run_rows):
 
 def open_titled(title):
     found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
-                                            "--json", "number,title,url"))
+                                            "--json", "number,title,url,body"))
     return [row for row in found if row["title"] == title]
 
 
@@ -107,7 +107,8 @@ def replace_or_create(title, body, emptied):
 def main(argv):
     if argv[:1] == ["--follow-up"]:
         found = open_titled(TITLE + argv[1])
-        if not found:
+        lines = (found[0]["body"] or "").split("\n") if found else []
+        if not any(line.startswith("- ") and not line.startswith("- step-failed | ") for line in lines):
             return 3
         sys.stdout.write(found[0]["url"])
         return 0
