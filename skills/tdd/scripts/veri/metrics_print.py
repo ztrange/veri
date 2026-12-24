@@ -52,6 +52,10 @@ PHASE_COLUMNS = COUNTS + TIMES + COST_COLUMNS
 
 UNKNOWN = "unknown"
 
+MISSING = "?"
+
+RIGHT = "---:"
+
 NOT_APPLICABLE = "n/a"
 
 UNBUDGETED_PHASES = {"cover", "transform", "diff"}
@@ -72,7 +76,7 @@ def figures(row_counts, columns):
 
 def refactor_spent(mark):
     """"transforms/budget" of a refactor mark, "?" for a part it lacks."""
-    return "%s/%s" % (mark.get("transforms", "?"), mark.get("budget", "?"))
+    return "%s/%s" % (mark.get("transforms", MISSING), mark.get("budget", MISSING))
 
 def budget_cells(mark):
     """The revise, refactor and stopped cells of a step's row, from the budget marks its events left."""
@@ -81,10 +85,10 @@ def budget_cells(mark):
     if leaf_phases and leaf_phases <= UNBUDGETED_PHASES and not phases and not mark.get("refactor"):
         return [NOT_APPLICABLE] * len(BUDGETS)
     named = len(phases) > 1
-    revise = ", ".join(("%s " % phase if named else "") + "%d/%s" % (count, budget or "?")
+    revise = ", ".join(("%s " % phase if named else "") + "%d/%s" % (count, budget or MISSING)
                        for phase, (count, budget) in phases.items()) or UNKNOWN
     if mark.get("refactor"):
-        refactor = "%s/%s" % (mark.get("transforms") or "?", mark["refactor"])
+        refactor = "%s/%s" % (mark.get("transforms") or MISSING, mark["refactor"])
     else:
         refactor = UNKNOWN
     return [revise, refactor, mark.get("stopped") or UNKNOWN]
@@ -119,7 +123,7 @@ def section(spec):
     headings, cells_for = text or ((), None)
     headings = list(headings)
     table_head(heading, key_column, columns + headings,
-               ["---:"] * len(columns) + ["---"] * len(headings))
+               [RIGHT] * len(columns) + ["---"] * len(headings))
     for key, row_counts in table.items():
         cells = [key] + figures(row_counts, columns)
         if estimate:
@@ -130,7 +134,7 @@ def section(spec):
 def tier_section(heading, key_column, tier_runs):
     width = max([len(runs) for runs in tier_runs.values()] or [0])
     table_head(heading, key_column,
-               ["run %d s" % (i + 1) for i in range(width)], ["---:"] * width)
+               ["run %d s" % (i + 1) for i in range(width)], [RIGHT] * width)
     for tier, runs in tier_runs.items():
         row([tier] + runs + [""] * (width - len(runs)))
 
@@ -211,17 +215,17 @@ def print_conductor_tables(f):
         if turn_rows.estimated:
             print("The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the "
                   "result record's remaining cost.")
-        table_head("#### Conductor per turn", "turn", ["dollars", "context"], ["---:", "---:"])
+        table_head("#### Conductor per turn", "turn", ["dollars", "context"], [RIGHT, RIGHT])
         for turn_row in turn_rows:
             row(turn_row)
     if turn_rows:
         table_head("#### Conductor comments, by family", "family", ["turns", "output tokens", "dollars"],
-                   ["---:", "---:", "---:"])
+                   [RIGHT, RIGHT, RIGHT])
         for name, (turns, tokens, dollars) in turn_rows.families.items():
             row([name, str(turns), str(tokens), "$%.2f" % dollars])
     if f.conductor_by_phase:
         table_head("#### Conductor by phase (estimated: each turn placed by its timestamp)", "phase",
-                   ["turns", DOLLARS], ["---:", "---:"])
+                   ["turns", DOLLARS], [RIGHT, RIGHT])
         for window, entry in f.conductor_by_phase.items():
             cost = entry["cost_usd"]
             row([window, "%d" % entry["turns"], UNKNOWN if cost is None else "%.2f" % cost])
@@ -240,7 +244,7 @@ def print_reject_outcomes(f):
     rejected = [(phase, counts) for phase, counts in rejected if any(counts.values())]
     if not rejected:
         return
-    table_head("#### REJECT outcomes", "phase", ["REJECT", *REJECT_OUTCOMES], ["---:"] * (1 + len(REJECT_OUTCOMES)))
+    table_head("#### REJECT outcomes", "phase", ["REJECT", *REJECT_OUTCOMES], [RIGHT] * (1 + len(REJECT_OUTCOMES)))
     for phase, counts in rejected:
         row([phase, "%d" % sum(counts.values())] + ["%d" % counts[said] for said in REJECT_OUTCOMES])
 
@@ -252,7 +256,7 @@ def print_stages(f):
     entry; nothing when no stage is marked."""
     if not f.stages:
         return
-    table_head("#### Stages", "stage", [STAGE_HEADINGS[key] for key in STAGE_KEYS], ["---:"] * len(STAGE_KEYS))
+    table_head("#### Stages", "stage", [STAGE_HEADINGS[key] for key in STAGE_KEYS], [RIGHT] * len(STAGE_KEYS))
     for name, counts in f.stages.items():
         row([name] + ["%d" % counts[key] for key in STAGE_KEYS])
 
@@ -275,11 +279,11 @@ def print_phase_tables(f):
     section(Section("#### By phase", "phase", PHASE_COLUMNS, f.phases))
     print_reject_outcomes(f)
     if f.by_model_shown:
-        table_head("#### By model", "role", ["model"] + PHASE_COLUMNS, ["---"] + ["---:"] * len(PHASE_COLUMNS))
+        table_head("#### By model", "role", ["model"] + PHASE_COLUMNS, ["---"] + [RIGHT] * len(PHASE_COLUMNS))
         for (role, model), row_counts in f.by_model.items():
             row([role, model or "not recorded"] + figures(row_counts, PHASE_COLUMNS))
     if f.revise_green:
-        table_head("#### Revise-green, by model", "model", ["leaves", "PASS", "REJECT"], ["---:"] * 3)
+        table_head("#### Revise-green, by model", "model", ["leaves", "PASS", "REJECT"], [RIGHT] * 3)
         for model, counts in sorted(f.revise_green.items()):
             row([model] + ["%d" % counts[column] for column in ("leaves", "PASS", "REJECT")])
     section(Section("#### Rework and waste, by phase", "phase", LOST_COLUMNS, f.lost))
@@ -294,35 +298,35 @@ def print_refactor_tables(f):
     """The tables of the refactor passes, the structural pass and the refactor totals."""
     if f.passes:
         table_head("#### By refactor pass", "step", ["pass", "refactor", "stopped", "verdict", "revise", WALL, DOLLARS],
-                   ["---:", "---:", "---", "---", "---:", "---:", "---:"])
+                   [RIGHT, RIGHT, "---", "---", RIGHT, RIGHT, RIGHT])
         for each in f.passes:
             mark = each["mark"]
             row([each["step"], each["pass"], refactor_spent(mark), mark["stopped"],
                  each["verdict"], str(each["revise"])] + ["%d" % each["wall"], "%.2f" % each["dollars"]])
     structural = f.structural
     if structural is not None:
-        stopped = structural.get("stopped", "?")
+        stopped = structural.get("stopped", MISSING)
         if "transforms" not in structural:
             heading_block("#### Structural pass")
             print("Stopped: %s" % stopped)
         else:
-            table_head("#### Structural pass", "pass", ["refactor", "stopped"], ["---:", "---"])
+            table_head("#### Structural pass", "pass", ["refactor", "stopped"], [RIGHT, "---"])
             row(["issue", refactor_spent(structural), stopped])
         if f.structural_inconsistency is not None:
             print()
             print("Inconsistent mark: %s" % f.structural_inconsistency)
     if f.refactor_totals:
         table_head("#### Refactor totals", "step", ["passes", "transforms", "landed nothing", "stopped"],
-                   ["---:", "---:", "---:", "---"])
+                   [RIGHT, RIGHT, RIGHT, "---"])
         for label, passed, transforms, nothing, reasons in f.refactor_totals:
-            row([label, str(passed), "?" if transforms is None else str(transforms),
-                 "?" if nothing is None else str(nothing), ", ".join("%s %d" % item for item in reasons)])
+            row([label, str(passed), MISSING if transforms is None else str(transforms),
+                 MISSING if nothing is None else str(nothing), ", ".join("%s %d" % item for item in reasons)])
 
 def print_green_rejects(f):
     """The green rejects: their table, and their counts by route and check."""
     if f.green_rejects:
         table_head("#### Green rejects", "step", ["attempt", "route", "check", "reason"],
-                   ["---:", "---", "---:", "---"])
+                   [RIGHT, "---", RIGHT, "---"])
         for step, attempt, route, check, reason in f.green_rejects:
             row([step, attempt, route, check, UNKNOWN if reason is None else reason.replace("|", "\\|")])
     print()
@@ -334,7 +338,7 @@ def print_launch_costs(f):
     """The launch cost table, by role, and the leaves it leaves out."""
     if f.launch_costs:
         table_head("#### Launch cost, by role", "role", ["model"] + LAUNCH_COLUMNS,
-                   ["---"] + ["---:"] * len(LAUNCH_COLUMNS))
+                   ["---"] + [RIGHT] * len(LAUNCH_COLUMNS))
         for (role, model), tokens in f.launch_costs.items():
             row([role, model] + figures(tokens, LAUNCH_COLUMNS))
         if f.launch_cost_missing:
