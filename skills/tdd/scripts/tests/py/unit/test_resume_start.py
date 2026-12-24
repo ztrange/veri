@@ -126,13 +126,6 @@ def test_4389_a_clean_resume_asks_for_a_pending_refactor_then_the_step_marks_and
     assert code == 0
 
 
-def test_4389_a_resume_with_no_stray_path_names_none_in_its_note(resume):
-    code, out, err, fake = resume()
-
-    comment = fake.call("comment.sh")[1]
-    assert "discarded" not in (resume.wt / comment[3]).read_text()
-
-
 def test_4389_a_ledger_grown_beyond_its_plan_commit_with_no_record_is_recorded_and_committed_after_no_pending_refactor(
         resume):
     code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n"))
@@ -165,7 +158,7 @@ def test_4389_a_ledger_whose_record_exists_is_neither_read_at_its_plan_commit_no
 
 def test_4389_a_saved_branch_red_list_inserts_the_repair_step_after_the_resuming_comment(resume):
     (resume.wt / ".tdd" / "resume-suite-red").write_text("tests/py/test_a.py\n")
-    code, out, err, fake = resume()
+    code, out, err, fake = resume(stray=("x.py",))
 
     assert _scripts(fake)[-2:] == ["comment.sh", "suite-red-resume.sh"]
     assert fake.call("suite-red-resume.sh")[1] == ("insert", ".tdd/issue-12.md", ".tdd/resume-suite-red")
@@ -286,7 +279,7 @@ def test_4389_a_ticked_criterion_no_ledger_step_serves_does_not_stop_it(resume):
 
 def test_4389_every_inner_call_prints_one_line_with_its_exit_and_never_the_leafs_report(resume):
     (resume.wt / ".tdd" / "verify-plan.reason").write_text("LEAF-REPORT\n")
-    code, out, err, fake = resume(verify_plan="owed")
+    code, out, err, fake = resume(verify_plan="owed", stray=("x.py",))
 
     printed = [(line.split(" ")[0], line.rsplit(" exit ", 1)[1]) for line in out.splitlines() if " exit " in line]
     assert printed == [
@@ -320,7 +313,8 @@ def test_4389_every_inner_call_in_the_ordered_list_is_a_script_resume_md_or_skil
 def test_4389_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(resume):
     resume_start = importlib.import_module("veri.resume_start")
     (resume.wt / ".tdd" / "resume-suite-red").write_text("tests/py/test_a.py\n")
-    code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n"), verify_plan="owed")
+    code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n"), verify_plan="owed",
+                       stray=("x.py",))
 
     made = [name for name in fake.names() if name not in ("git", "gh")]
     assert code == 0
