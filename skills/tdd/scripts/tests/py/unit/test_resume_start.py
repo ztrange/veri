@@ -313,8 +313,7 @@ def test_4389_every_inner_call_in_the_ordered_list_is_a_script_resume_md_or_skil
 def test_4389_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(resume):
     resume_start = importlib.import_module("veri.resume_start")
     (resume.wt / ".tdd" / "resume-suite-red").write_text("tests/py/test_a.py\n")
-    code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n"), verify_plan="owed",
-                       stray=("x.py",))
+    code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n"), verify_plan="owed", stray=("x.py",))
 
     made = [name for name in fake.names() if name not in ("git", "gh")]
     assert code == 0
