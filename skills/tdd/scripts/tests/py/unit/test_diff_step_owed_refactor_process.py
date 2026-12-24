@@ -354,3 +354,64 @@ def test_6234_a_rejected_owed_refactor_step_leaves_neither_the_leafs_uncommitted
     owed = repo_builder.git(wt, "show", "HEAD:.tdd/issue-12-refactor-owed.md").strip()
     assert owed == "not-done | step-failed | %s" % CANDIDATE
     assert "- [x] apply the refactoring" in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
+
+
+@pytest.mark.process("diff-step's, step-tick's and tests-frozen's git calls in a repository built by repo_builder, "
+                     "refactor-owed.sh and tick-ledger.sh")
+@pytest.mark.parametrize("suite_after", ["tests/test_calc.py", "tests/test_total.py"], ids=["in_place", "moved"])
+def test_6235_a_passed_owed_refactor_step_whose_test_file_follows_a_rename_keeps_the_earlier_frozen_case_accepted(
+        tmp_path, monkeypatch, run_cli, suite_after):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    earlier, owed_step = "add the total of a list ⟦criterion 1⟧", STEP % CANDIDATE
+    suite = "tests/test_calc.py"
+    case = "from src.calc import %s\n\n\ndef test_total_of_two():\n    got = %s([1, 2])\n    assert got == 3\n"
+    repo_builder.commit_all(wt, "base", **{"src__calc.py": "def add_up(items):\n    return sum(items)\n",
+                                           ".gitignore": "".join(line + "\n" for line in rule)})
+    (wt / ".tdd").mkdir()
+    (wt / "tests").mkdir()
+    (wt / suite).write_text(case % ("add_up", "add_up"))
+    recorded, out, err = run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=str(wt))
+    assert recorded == 0, out + err
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] %s\n- [ ] %s\n" % (earlier, owed_step))
+    (wt / ".tdd" / "issue-12-refactor-owed.md").write_text("not-done | transform-rejected | %s\n" % CANDIDATE)
+    base = repo_builder.commit_all(wt, "plan")
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    launched = []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "refactor-owed.sh", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            (wt / suite).unlink()
+            repo_builder.commit_all(wt, "refactor: name the total (#12)", **{
+                "src__calc.py": "def total(items):\n    return sum(items)\n",
+                suite_after.replace("/", "__"): case % ("total", "total")})
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert repo_builder.git(wt, "show", "HEAD:.tdd/issue-12-refactor-owed.md").startswith("applied | ")
+    assert "- [x] apply the refactoring" in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
+    accepted, out, err = run_cli(tests_frozen, ["check-earlier", ".tdd/issue-12.md", "--step", owed_step],
+                                 cwd=str(wt))
+    assert accepted == 0, out + err
