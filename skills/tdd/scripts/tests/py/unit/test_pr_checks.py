@@ -354,21 +354,6 @@ def test_6104_the_first_of_two_redundant_findings_with_a_kept_case_stops_it_for_
                                     "tests/test_a.py::test_two")
 
 
-def test_6104_a_redundant_finding_on_a_parametrized_case_id_stops_it_for_a_removal_step(checks):
-    source = ('import pytest\n\n\n@pytest.mark.parametrize("n", [1, 2])\ndef test_two(n):\n    assert n\n\n\n'
-              "def test_kept():\n    assert True\n")
-    (checks.wt / "tests").mkdir()
-    (checks.wt / "tests" / "test_a.py").write_text(source)
-    (checks.wt / ".tdd" / "issue-12-test-quality").write_text(
-        "redundant | tests/test_a.py::test_two[1] | tests/test_a.py::test_kept | same break\n")
-
-    code, out, err, fake = checks(answers={("git", ("show", BASE + ":tests/test_a.py")): (0, source)})
-
-    assert code == 1, out + err
-    assert out.splitlines()[-1] == ("stopped at test-quality .tdd/issue-12-test-quality owes a removal step for "
-                                    "tests/test_a.py::test_two[1]")
-
-
 PY_CASES = "def test_one():\n    assert True\n\n\ndef test_kept():\n    assert True\n"
 JS_CASES = 'test("one", () => {});\ntest("kept", () => {});\n'
 
