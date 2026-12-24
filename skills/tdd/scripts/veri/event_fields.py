@@ -83,18 +83,20 @@ def journal_marks(path):
 def launch_times(launch, closing):
     opening = launch[0]
     clocked = all("awake" in m for m in launch if "ts" in m)
-    wall = closing["ts"] - opening["ts"] if "ts" in opening.keys() & closing.keys() else None
+    clock = closing["ts"] - opening["ts"] if "ts" in opening.keys() & closing.keys() else None
     awakes = opening.get("awake"), closing.get("awake")
     span = awakes[1] - awakes[0] if clocked and None not in awakes else None
+    wall = clock
     if wall is None:
         wall = span
     elif span is not None and span < wall:
         wall = span
-    return wall, span
+    return wall, span, clock
 
 
 def launch_sums(marks):
-    """(wall seconds, awake seconds) summed over the journal's launches, each None when one cannot be read."""
+    """(wall seconds, awake seconds, wall-clock seconds) summed over the journal's launches, each None when one cannot
+    be read."""
     launches = [[]]
     last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
     for index, mark in enumerate(marks):
@@ -105,14 +107,14 @@ def launch_sums(marks):
         launches[-1].append(mark)
     closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS),
                      [launch[0], *(m for m in launch if "ts" in m)][-1]) for launch in launches)
-    walls, spans = zip(*(launch_times(launch, closing)
-                         for launch, closing in zip(launches, closings, strict=True)), strict=True)
-    return None if None in walls else sum(walls), None if None in spans else sum(spans)
+    times = zip(*(launch_times(launch, closing) for launch, closing in zip(launches, closings, strict=True)),
+                strict=True)
+    return tuple(None if None in each else sum(each) for each in times)
 
 
 def done_fields(path, ts, awake):
     ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
-    wall, span = launch_sums([*journal_marks(path), ending])
+    wall, span, _ = launch_sums([*journal_marks(path), ending])
     fields = []
     if wall is not None:
         fields.append(b"wall_seconds=%d" % wall)

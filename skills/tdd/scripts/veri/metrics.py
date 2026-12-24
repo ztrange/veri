@@ -421,12 +421,12 @@ def ending_fields(marks, run, cut):
 
 
 def timing_fields(marks, tally, ending, clocked):
-    wall_span, awake_span = wall_and_awake_spans(tally.opening, ending, clocked)
+    wall, awake, clock = (None, None, None) if ending is None else launch_sums(marks)
     return {"step_walls": {step: awake_span_or_wall(tally.spent.get(step, {}).get("step-start"),
                                                     tally.spent.get(step, {}).get("step-done"), clocked)
                            for step in tally.steps},
-            "issue_wall": None if ending is None else launch_sums(marks)[0],
-            "asleep": None if awake_span is None or wall_span is None else max(0, wall_span - awake_span)}
+            "issue_wall": wall,
+            "asleep": None if awake is None or clock is None else clock - wall}
 
 
 def progress_fields(tally, ledger):
