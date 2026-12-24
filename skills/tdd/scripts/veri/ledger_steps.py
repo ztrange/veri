@@ -5,11 +5,11 @@ import sys
 import entry
 import issue_body
 from ledger import (
-    answer_from_stdin,
     carries_mark,
     handed_out,
     ledger_steps,
     next_phase,
+    read_ledger_stdin,
     trailing_markers,
 )
 
@@ -93,10 +93,9 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     if verb == "has-mark" and (len(argv) < 2 or not argv[1]):
         return entry.refuse(usage=USAGE)
-    return answer_from_stdin(lambda text: respond(text, verb, argv))
-
-
-def respond(text, verb, argv):
+    text = read_ledger_stdin()
+    if text is None:
+        return 2
     if verb == "criterion":
         return criterion(text, int(argv[1]) % 2**64)
     records = ledger_steps(text)

@@ -1,8 +1,8 @@
 """The ledger reader and ticker, ledger_steps and ledger_tick, run in-process;
 with step_marks, whose names it re-exports, the one module that spells the ledger's grammar.
 
-Interface: reading (read_ledger, answer_from_stdin, print_first_step, ledger_items, ledger_steps, items_at), writing
-(replace_ledger,
+Interface: reading (read_ledger, read_ledger_stdin, answer_from_stdin, print_first_step, ledger_items, ledger_steps,
+items_at), writing (replace_ledger,
 rewrite_ledger, ledger_tick, ledger_mark_phase, ledger_clear_pending, tick_line), a step's parts and predicates (body,
 listed_phases, next_phase, unphased, trailing_markers, unit_of, carries_mark, is_added, is_human_owed, is_skill_edit,
 is_retired, handed_out), builders (new_step, open_step_line, mark, retire_mark), checks (multi_tag_refusal,
