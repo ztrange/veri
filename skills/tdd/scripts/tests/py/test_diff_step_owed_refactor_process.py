@@ -302,3 +302,55 @@ def test_6234_an_owed_refactor_step_whose_leaf_commits_nothing_is_undone_unverif
     assert owed == "not-done | step-failed | %s" % CANDIDATE
     assert "- [x] apply the refactoring" in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
     assert not {"revise", "bail"} & set(events), events
+
+
+@pytest.mark.process("diff-step's and step-tick's git calls in a repository built by repo_builder, refactor-owed.sh "
+                     "and tick-ledger.sh")
+def test_6234_a_rejected_owed_refactor_step_leaves_neither_the_leafs_uncommitted_edit_nor_its_untracked_file(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    (wt / "src").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % (STEP % CANDIDATE))
+    (wt / ".tdd" / "issue-12-refactor-owed.md").write_text("not-done | transform-rejected | %s\n" % CANDIDATE)
+    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": "A = 1\n", "src__total.py": "B = 2\n",
+                                                  ".gitignore": "".join(line + "\n" for line in (*rule, "*.log"))})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "refactor-owed.sh", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            repo_builder.commit_all(wt, "refactor: sum once (#12)", **{"src__calc.py": "A = 2\n"})
+            (wt / "src" / "total.py").write_text("B = 3\n")
+            (wt / "src" / "summer.py").write_text("C = 3\n")
+            (wt / "src" / "leaf.log").write_text("ignored\n")
+        if script == "wait-leaf.sh" and args[0] == "verdict-diff":
+            return 1, "", ""
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert (wt / "src" / "calc.py").read_text() == "A = 1\n"
+    assert (wt / "src" / "total.py").read_text() == "B = 2\n"
+    assert not (wt / "src" / "summer.py").exists()
+    assert (wt / "src" / "leaf.log").read_text() == "ignored\n"
+    owed = repo_builder.git(wt, "show", "HEAD:.tdd/issue-12-refactor-owed.md").strip()
+    assert owed == "not-done | step-failed | %s" % CANDIDATE
+    assert "- [x] apply the refactoring" in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
