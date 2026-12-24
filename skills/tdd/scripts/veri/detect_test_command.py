@@ -7,6 +7,7 @@ import sys
 
 SPACE = b" \t\n\v\f\r"
 CLAUDE_MD = "CLAUDE.md"
+QUIET_TIER = "quiet test files"
 
 
 class Answer(Exception):
@@ -68,9 +69,9 @@ def selects_subset(command, root):
 # The tiers a repo declares only in its CLAUDE.md, as `veri: <tier>: <command>`: never inferred, never from the issue.
 DECLARED_ONLY = ("one test file", "lint", "branch checks")
 # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
-COLON_MARKED = DECLARED_ONLY + ("quiet test files",)
+COLON_MARKED = DECLARED_ONLY + (QUIET_TIER,)
 # The tiers an issue's `Test command:` never answers.
-NEVER_FROM_ISSUE = ("fast", "quiet test files") + DECLARED_ONLY
+NEVER_FROM_ISSUE = ("fast", QUIET_TIER) + DECLARED_ONLY
 
 
 def at(root, name):
@@ -123,7 +124,7 @@ def decide(tier, issue, root, claude_md=None):
             answer_from(line, b"veri: " + os.fsencode(tier) + suffix)
     if declared_only:
         return
-    if tier == "quiet test files":
+    if tier == QUIET_TIER:
         if pytest_configured(root):
             raise Answer(b"pytest -q --no-header -rf")
         if declares(at(root, "package.json"), rb'"scripts"\s*:\s*\{[^}]*"test"\s*:\s*"[^"]*\bjest\b'):
