@@ -1850,7 +1850,7 @@ def test_stopped_carries_the_branch_the_worktree_path_and_the_resume_command(mon
     body = posted[0][1]
     assert "tdd/7-the-branch" in body
     lines = body.splitlines()
-    assert any(line.startswith("worktree=") for line in lines)
+    assert "worktree=<repo>" in lines
     assert str(tmp_path) not in body and str(tmp_path.resolve()) not in body
     assert any(line.endswith("/run-conductor.sh 7") for line in lines)
 
