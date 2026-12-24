@@ -9,6 +9,7 @@ veri: fast tests: `make unit`
 veri: all tests: `make test`
 veri: one test file: `make test TESTS="$1"`
 veri: quiet test files: `"${VERI_VENV:-$HOME/.veri-tools/venv}/bin/python3" skills/tdd/scripts/tests/leg/pytest_leg.py --subset -q --no-header -rfE --tb=no`
+veri: branch checks: `make test PY_SELECT='-m tree_audit'`
 
 | | |
 |---|---|
