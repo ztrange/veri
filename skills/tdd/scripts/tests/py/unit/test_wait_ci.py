@@ -8,7 +8,7 @@ import sys
 import pytest
 from veri import ci_marks
 
-from process_fakes import HANGS
+from process_fakes import HANGS, installer
 
 USAGE = "usage: wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>\n"
 
@@ -897,6 +897,31 @@ def test_main_reads_the_rest_head_large_documents_and_every_check_run_page_and_n
         "first and only page fails": (2, "", by_sha),
         "a later page fails": (2, "", by_sha),
     }
+
+
+def test_main_exits_1_on_101_check_runs_whose_last_failed_served_at_the_page_size_asked_for_issue_6310(
+        monkeypatch, capsys, tmp_path, wait_ci):
+    runs = [check_run(f"gates-{n}", SHA, "completed", "success") for n in range(100)]
+    runs.append(check_run("last", SHA, "completed", "failure"))
+
+    def answer(line, **_):
+        if line == PULL:
+            return 0, json.dumps({"mergeable": True, "head": {"sha": SHA}}), ""
+        if line == STATUS:
+            return 0, json.dumps({"statuses": []}), ""
+        if "/check-runs" in line:
+            asked = dict(re.findall(r"[?&](per_page|page)=(\d+)", line))
+            size, page = int(asked.get("per_page", 30)), int(asked.get("page", 1))
+            return 0, json.dumps({"total_count": len(runs), "check_runs": runs[(page - 1) * size:page * size]}), ""
+        return 0, "0\n", ""
+
+    monkeypatch.chdir(tmp_path)
+    installer(monkeypatch).answers({}, default=answer)
+
+    code = wait_ci.main([PR, "60", "120", SHA])
+
+    captured = capsys.readouterr()
+    assert (code, captured.out, captured.err) == (1, "last\n", "")
 
 
 def test_main_records_a_deadline_from_the_ci_workflows_recent_runs_or_its_capped_total_and_caps_its_slice(
