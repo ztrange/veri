@@ -1788,3 +1788,68 @@ def test_rebase_onto_default_sh_hands_its_arguments_to_main(tmp_path):
     assert (ran.returncode, ran.stdout) == (2, "")
     assert ran.stderr == ("rebase-onto-default: --resolved takes one <onto-sha>\n"
                           "usage: rebase-onto-default.sh [--graded-only] | --resolved <onto-sha>\n")
+
+
+@pytest.mark.process("git: a real rebase in a worktree or main working tree, the owner and mode of every entry read before and after")
+@pytest.mark.parametrize("euid, remote, linked", [
+    pytest.param(1000, "true", True, id="not-uid-0-with-remote-true"),
+    pytest.param(0, None, True, id="uid-0-without-remote"),
+    pytest.param(0, "true", False, id="cloud-root-main-working-tree"),
+])
+def test_main_changes_no_owner_or_mode_beyond_what_git_rewrites_outside_a_cloud_root_worktree_6140(
+        monkeypatch, tmp_path, rebase_onto_default, run_cli, euid, remote, linked):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+
+    def git(repo, *args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def commit(repo, name, body, message):
+        (repo / name).write_text(body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", message)
+
+    def entries(root):
+        found = {path: path.lstat() for path in [root, *root.rglob("*")]}
+        return {path: (at.st_ino, (at.st_uid, at.st_gid, at.st_mode)) for path, at in found.items()}
+
+    umask = os.umask(0o022)
+    try:
+        origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+        commit(seed, "file.txt", "base\n", "initial")
+        git(seed, "push", "-q", str(origin), "main")
+        subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+        checkout = clone / ".tdd" / "wt" / "1" if linked else clone
+        if linked:
+            git(clone, "worktree", "add", "-q", "-b", "tdd/1-a-run", str(checkout))
+        else:
+            git(clone, "checkout", "-q", "-b", "tdd/1-a-run")
+        commit(checkout, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
+        commit(seed, "file.txt", "another run's edit\n", "feat: another run merged (#2)")
+        git(seed, "push", "-q", str(origin), "main")
+        before = entries(clone)
+
+        chowned = []
+        monkeypatch.setattr(os, "geteuid", lambda: euid)
+        monkeypatch.setattr(os, "chown", lambda path, *args, **kwargs: chowned.append(path))
+        if remote:
+            monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+        else:
+            monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+
+        code, _, err = run_cli(rebase_onto_default, [], cwd=checkout)
+    finally:
+        os.umask(umask)
+
+    assert (code, err) == (0, "")
+    assert (checkout / "file.txt").read_text() == "another run's edit\n"
+    after = entries(clone)
+    kept = [path for path in before.keys() & after.keys() if before[path][0] == after[path][0]]
+    assert {path: (before[path][1], after[path][1]) for path in kept if before[path][1] != after[path][1]} == {}
+    written = after.keys() - set(kept)
+    assert [path for path in written if after[path][1][2] & 0o020 and not path.is_symlink()] == []
+    assert chowned == []
