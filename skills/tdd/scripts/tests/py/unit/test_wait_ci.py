@@ -544,8 +544,8 @@ def test_main_splits_the_pr_url_at_its_last_pull_and_keys_the_deadline_by_a_head
     commits = f"gh api repos/o/r/pull/9/commits/{head}"
     bodies = {
         "gh api repos/o/r/pull/9/pulls/7": json.dumps({"mergeable": True, "head": {"sha": head}}),
-        f"{commits}/check-runs?page=1": json.dumps({"check_runs": [{"status": "completed", "conclusion": None}]}),
-        f"{commits}/check-runs?page=2": json.dumps({"check_runs": []}),
+        f"{commits}/check-runs?page=1": json.dumps(
+            {"total_count": 1, "check_runs": [{"status": "completed", "conclusion": None}]}),
         f"{commits}/status": json.dumps({"statuses": []}),
         "date +%s": "1000\n",
     }
@@ -560,10 +560,9 @@ def test_main_splits_the_pr_url_at_its_last_pull_and_keys_the_deadline_by_a_head
     code = wait_ci.main([pr, "0", "100"])
     captured = capsys.readouterr()
 
-    empty_page = f"{commits}/check-runs?page=2"
-    assert (code, captured.out, captured.err, [c for c in calls if c != empty_page],
+    assert (code, captured.out, captured.err, calls,
             {p.name: p.read_text() for p in kept(tmp_path / ".tdd")}) == (
-        3, "", "", [c for c in bodies if c != empty_page], {f"ci-deadline-{head}": "1100\n"})
+        3, "", "", list(bodies), {f"ci-deadline-{head}": "1100\n"})
 
 
 PAGE = re.compile(r"gh api repos/o/r/commits/(.+)/check-runs\?page=(\d+)")
