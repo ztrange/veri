@@ -954,6 +954,7 @@ def test_step_leaves_out_a_backtick_quoted_span_holding_a_slash_and_whitespace_a
 
 SPLIT_A = "Large Module: Extract Class — `src/a.py` is over 400 lines; move `parse` and `read` out"
 MOVE_A = "Large Module: Move Function — move `read` and `parse` out of `src/a.py`"
+TEST_FILE = "tests/test_a.py"
 
 
 @pytest.mark.parametrize("earlier, outcome, later", [
@@ -963,8 +964,8 @@ MOVE_A = "Large Module: Move Function — move `read` and `parse` out of `src/a.
                  MOVE_A.replace("Large Module: ", ""), id="no smell"),
     pytest.param(SPLIT_A, "not-done | transform-rejected | ", MOVE_A.replace("src/a.py", "src/b.py"),
                  id="another non-test file"),
-    pytest.param(SPLIT_A.replace("src/a.py", "tests/test_a.py"), "not-done | transform-rejected | ",
-                 MOVE_A.replace("src/a.py", "tests/test_a.py"), id="no non-test file"),
+    pytest.param(SPLIT_A.replace("src/a.py", TEST_FILE), "not-done | transform-rejected | ",
+                 MOVE_A.replace("src/a.py", TEST_FILE), id="no non-test file"),
     pytest.param(SPLIT_A, "not-done | transform-rejected | ",
                  "Large Module: Move Function — move `write` and `dump` out of `src/a.py`",
                  id="only the file's name shared"),
