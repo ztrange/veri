@@ -305,17 +305,8 @@ def prove_removal(step_run):
     rows = {(row[1], row[2]): row for row in fields if len(row) == 4 and row[0] == row[1].partition(NODE_SEPARATOR)[0]}
     pairs = removal_pairs(step)
     suites = {deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in pairs}
-    table = ".tdd/issue-%s-redundant-pairs" % n
     fused.checked(DEVELOP, "git", "checkout", values["step_base"], "--", *suites, cwd=wt)
-    proven = []
-    for deleted, kept in pairs:
-        if (deleted, kept) not in rows:
-            continue
-        suite, _, _, patch = rows[deleted, kept]
-        with open(os.path.join(wt, table), "w") as f:
-            f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
-        if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] == 0:
-            proven.append(deleted)
+    proven = proven_alone(wt, n, pairs, rows)
     unproven = [deleted for deleted, _ in pairs if deleted not in proven]
     partial = {case.partition(NODE_SEPARATOR)[0] for case in unproven}
     uncuttable = [case for case, _ in pairs if case.partition(NODE_SEPARATOR)[0] in partial and case.endswith("]")
@@ -338,6 +329,22 @@ def prove_removal(step_run):
             fused.checked(DEVELOP, "git", "commit", "-m", "test: restore an unproven redundant case", "--", suite,
                           cwd=wt)
     return [case for case in proven if case not in inseparable]
+
+
+def proven_alone(wt, n, pairs, rows):
+    """The deleted cases of <pairs>, in order, whose row of <rows> mutation-parity.sh exits 0 on, as a table of that
+    row alone."""
+    table = ".tdd/issue-%s-redundant-pairs" % n
+    proven = []
+    for deleted, kept in pairs:
+        if (deleted, kept) not in rows:
+            continue
+        suite, _, _, patch = rows[deleted, kept]
+        with open(os.path.join(wt, table), "w") as f:
+            f.write("\t".join([suite, deleted, "covered", kept, patch]) + "\n")
+        if fused.call(fused.script("mutation-parity.sh"), table, cwd=wt)[0] == 0:
+            proven.append(deleted)
+    return proven
 
 
 def cut_cases_from(wt, suite, cases):
