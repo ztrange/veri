@@ -128,7 +128,11 @@ def test_two_repositories_from_new_repo_share_no_file_so_a_commit_in_one_leaves_
     other = repo_builder.new_repo(tmp_path / "other")
 
     repo_builder.commit_all(one, "feat: only here", kept="a\n")
+    with (one / ".git" / "info" / "exclude").open("a") as exclude:
+        exclude.write("only-in-one\n")
+    later = repo_builder.new_repo(tmp_path / "later")
 
+    assert [(repo / ".git" / "info" / "exclude").read_text().count("only-in-one") for repo in (other, later)] == [0, 0]
     assert run(one, "rev-parse", "--verify", "-q", "HEAD").returncode == 0
     assert run(other, "rev-parse", "--verify", "-q", "HEAD").returncode == 1
     assert run(other, "cat-file", "-e", run(one, "rev-parse", "HEAD").stdout.strip()).returncode != 0
