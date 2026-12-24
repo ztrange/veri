@@ -370,7 +370,7 @@ def test_main_answers_every_refactor_owed_contract_case_outside_the_floor_as_the
 
     owed = tmp_path / "structural-only.md"
     append(owed, "first step", f"CANDIDATES: structural | {fold}", "CANDIDATES: cosmetic | rename $tmp")
-    assert run(["render", str(owed)]) == (0, "## Refactor owed\n\n" + owed.read_text())
+    assert run(["render", str(owed)]) == (0, f"## Refactor owed\n\n### first step\n- {fold}\n")
 
     owed = tmp_path / "test-bounds.md"
     assert append(owed, "a step that touched only test files", 'RESULT: applied "x"', "FLAGS: none",
