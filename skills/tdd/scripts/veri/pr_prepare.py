@@ -165,7 +165,7 @@ def push(wt, pre):
 
 def skip(wt, n):
     """The refactor-owed list (RB7): a candidate stops it with exit 1 for STRUCTURAL.md; none marks the skip."""
-    owed = ".tdd/issue-%s-refactor-owed.md" % n
+    owed = run_dir.refactor_owed("", n)
     code = fused.call(fused.script("refactor-owed.sh"), "list", owed, cwd=wt)[0]
     if code != 3:
         raise fused.Stop("1", "refactor-owed.sh list %s exit %d" % (owed, code), code)

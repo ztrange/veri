@@ -23,7 +23,7 @@ USAGE = "usage: pr-finish.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
 WHERE = "2"
 FULL_SUITE = "⟦full-suite⟧"
-REFACTOR_OWED = ".tdd/issue-%s-refactor-owed.md"
+REFACTOR_OWED = run_dir.refactor_owed("", "%s")
 RENDER = ".tdd/issue-%s-refactor-owed-render"
 METRICS = ".tdd/issue-%s-metrics.md"
 

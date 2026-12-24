@@ -163,7 +163,7 @@ def checks(wt, n, green_sha):
 def commit(wt, n, step):
     """The tree check (CO4, D10), then the clear, the `chore: refactor verified` commit and its push (CO5), the
     stage's end."""
-    allowed = {LEDGER % n, ".tdd/issue-%s-added.md" % n, ".tdd/issue-%s-refactor-owed.md" % n}
+    allowed = {LEDGER % n, ".tdd/issue-%s-added.md" % n, run_dir.refactor_owed("", n)}
     if set(fused.changed_paths(SUBSTEP, wt)) - allowed:
         raise fused.Stop(SUBSTEP, "tree-check", 1)
     fused.checked(SUBSTEP, fused.script("clear-refactor-pending.sh"), LEDGER % n, step, cwd=wt)
