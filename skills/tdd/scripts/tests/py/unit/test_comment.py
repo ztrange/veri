@@ -2678,3 +2678,30 @@ def test_6257_a_comment_neither_accepted_nor_queued_exits_2_leaving_the_held_fil
     assert (code, out) == (2, ""), err
     assert _queued(tmp_path) is None
     assert held_file.read_text() == held
+
+
+@pytest.mark.parametrize("refused_call", ["gh_issue_comment", "issue_comments"], ids=["own-post", "replay-ahead"])
+def test_6257_a_queued_comment_takes_the_held_bodies_with_it_and_empties_the_held_file(
+        monkeypatch, run_cli, tmp_path, refused_call):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path)
+
+    def rate_limited(*_):
+        raise github.NoAnswer("", "API rate limit exceeded")
+
+    monkeypatch.setattr(github, refused_call, rate_limited)
+    if refused_call == "issue_comments":
+        _queue_one(tmp_path, "a1")
+    held = ["### 🟢 Green\n\nheld first yankee\n", "### 🔴 Red\n\nheld second alpha\n"]
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held_file.write_text(
+        "".join(json.dumps({"kind": kind, "body": body}) + "\n" for kind, body in zip(("green", "red"), held, strict=True)))
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    body = _queued(tmp_path)[-1]["body"]
+    assert body.startswith("### ✅ Step done\n\nsecond step bravo\n")
+    assert 0 <= body.find(held[0]) < body.find(held[1])
+    assert (held_file.read_text() if held_file.exists() else "") == ""

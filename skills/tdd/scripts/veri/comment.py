@@ -81,6 +81,7 @@ def post_and_record(comment, strip_url=False, target=None):
 def queue(top, issue, kind, body):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
     key = github_queue.queue_comment(top, issue, kind, body)
+    pathlib.Path(held_file()).unlink(missing_ok=True)
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
     return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={kind}", f"key={key}"])
