@@ -231,23 +231,35 @@ def develop(step_run, settled):
 
 
 def verify(step_run, settled):
-    """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both go on), then,
-    unless a ⟦test-quality⟧ step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (over a
-    commit it is no answer, exit 2: that claim is checked, never trusted), verdict-diff, or its recorded skip with
-    `diff` switched off (ADR-0033): the leaf launched, or None; "undone": an owed-refactor step, nothing committed."""
+    """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both go on), then
+    verdict-diff over text_to_judge's text: the leaf launched, or None with none to judge; "undone": an owed-refactor
+    step, nothing committed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    leaf = values["leaf"]
-    fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
-                  ok=(0, 3))
+    fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
+                  cwd=wt, ok=(0, 3))
     if has_kind(step, OWED_REFACTOR_MARK) and not committed_since(n, wt, values["step_base"]):
         undo_uncommitted(wt, values)
         return "undone"
+    judged = text_to_judge(step_run)
+    if judged is None:
+        return None
+    launch_verdict("verify", n, wt, settled, step, values, judged)
+    fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
+    return VERDICT_DIFF
+
+
+def text_to_judge(step_run):
+    """The verifier's step text; None with no verdict-diff to launch: judged_text giving none, a regrade owed, a
+    ⟦test-quality⟧ step's leaf reporting a POSSIBLE-BUG: line over no commit since the step base (over a commit it is
+    no answer, exit 2: that claim is checked, never trusted), or its recorded skip with `diff` switched off
+    (ADR-0033)."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     judged = judged_text(step_run)
     if judged is None:
         return None
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
-    if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
+    if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, values["leaf"]):
         committed = fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % values["step_base"], cwd=wt)
         if committed.strip():
             raise fused.Stop(DEVELOP, "POSSIBLE-BUG: reported over commits since the step base: %s"
@@ -258,9 +270,7 @@ def verify(step_run, settled):
         with open(os.path.join(wt, ".tdd", VERDICT_DIFF + ".exit"), "w") as f:
             f.write("skipped\n")
         return None
-    launch_verdict("verify", n, wt, settled, step, values, judged)
-    fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
-    return VERDICT_DIFF
+    return judged
 
 
 def judged_text(step_run):
