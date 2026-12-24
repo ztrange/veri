@@ -22,18 +22,6 @@ import stack_branch
 import stack_cuts
 import tunables
 from git import git
-from issue_claims import (  # noqa: F401
-    branch_claim_refusal,
-    claim_refusal,
-    claiming_pr,
-    github_origin,
-    held_refusal,
-    join_refusal,
-    joined_claim,
-    outage_held_refusal,
-    pr_claim_refusal,
-    remote_issue_branch,
-)
 from pid_file import ancestors, live_conductor
 from worktree_git import (
     HEADS,
