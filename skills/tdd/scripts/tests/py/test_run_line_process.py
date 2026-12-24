@@ -59,7 +59,9 @@ def test_6123_changed_run_exits_1_for_a_failing_suite_beside_a_path_no_runner_ow
     ran = subprocess.run(["sh", "-c", changed.replace("<those paths>", "docs/audits/look.spec.ts src/a.test.ts")],
                          cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
-    assert ran.returncode == 1 and "FAIL src/a.test.ts" in ran.stdout.splitlines(), ran.stdout
+    assert ran.returncode == 1, ran.stdout
+    assert ran.stdout.splitlines()[-2:] == ["FAIL src/a.test.ts",
+                                            "skipped, no runner owns: docs/audits/look.spec.ts"], ran.stdout
 
 
 @pytest.mark.process("the changed command run by a real sh over a stub one-test-file command")
