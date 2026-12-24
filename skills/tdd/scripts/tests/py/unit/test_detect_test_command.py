@@ -542,6 +542,15 @@ def test_cli_tier_lint_without_a_claude_md_lint_line_exits_3_printing_nothing_wh
     } == {"no issue": (3, "", ""), "with an issue": (3, "", "")}
 
 
+def test_cli_tier_branch_checks_prints_the_command_of_the_claude_md_branch_checks_line_6126(tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: all tests: `make test`\n"
+                                    "veri: branch checks: `make audits SELECT='-m tree_audit'`\n")
+
+    assert cli(run_cli, detect, "--tier", "branch checks", str(repo)) == (0, "make audits SELECT='-m tree_audit'\n", "")
+
+
 def test_cli_help_prints_a_usage_line_listing_the_lint_tier_4122(run_cli, detect):
     code, out, err = cli(run_cli, detect, "--help")
 

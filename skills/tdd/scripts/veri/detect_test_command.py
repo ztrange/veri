@@ -67,7 +67,7 @@ def selects_subset(command, root):
 # The tiers a repo declares only in its CLAUDE.md, as `veri: <tier>: <command>`: never inferred, never from the issue.
 DECLARED_ONLY = ("one test file", "lint")
 # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
-COLON_MARKED = DECLARED_ONLY + ("quiet test files",)
+COLON_MARKED = DECLARED_ONLY + ("quiet test files", "branch checks")
 # The tiers an issue's `Test command:` never answers.
 NEVER_FROM_ISSUE = ("fast", "quiet test files") + DECLARED_ONLY
 
