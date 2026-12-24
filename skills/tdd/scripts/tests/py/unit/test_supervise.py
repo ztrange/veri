@@ -548,6 +548,52 @@ def test_a_verifier_leafs_second_retry_after_a_hard_timeout_then_a_silence_kill_
     assert (code, len(limits), lived, limits[-1][0]) == (2, 3, [600, 120, 600], "600")
 
 
+@pytest.mark.parametrize("source, limit", [("environment", 600), ("pin", 600), ("default", 900)],
+                         ids=["environment", "pin", "default"])
+def test_a_verifier_needing_one_and_a_half_limits_returns_its_verdict_on_a_retry_holding_twice_the_limit_from_each_source_6244(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes, source, limit):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+    clean_env(monkeypatch, VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000", VERI_STUCK_RETRIES="1")
+    if source == "environment":
+        monkeypatch.setenv("VERI_TIMEOUT", str(limit))
+    if source == "pin":
+        monkeypatch.setenv("VERI_ISSUE", "6244")
+        (tmp_path / ".tdd" / "issue-6244-timeout").write_text(f"{limit}\n")
+    clock, attempts, needed = {"t": 1000}, [], limit * 3 // 2
+
+    def launch(line, env=None, **_):
+        attempts.append((env.get("VERI_TIMEOUT"), clock["t"]))
+        return process_fakes.HANGS
+
+    def pause(_poll):
+        clock["t"] += 30
+        held, started = attempts[-1]
+        inner_limit = int(held or limit)
+        lived, finished = clock["t"] - started, inner_limit >= needed
+        if (finished and lived >= needed) or lived > inner_limit and not finished:
+            (tmp_path / ".tdd" / "verdict-final.log").write_text("VERDICT: PASS\n" if finished else "")
+            (tmp_path / ".tdd" / "verdict-final.rc").write_text("0\n" if finished else "2\n")
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
+    monkeypatch.setattr(supervise, "answered",
+                        lambda *args: str(tmp_path) if args[-1] == "--show-toplevel" else None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+
+    code, out, _ = run_cli(supervise, ["verdict-final", "true"], cwd=tmp_path)
+
+    assert (code, out, [held for held, _ in attempts][1:]) == (0, "VERDICT: PASS\n", [str(2 * limit)])
+
+
 def tool_use(call_id, command, name="Bash"):
     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": call_id, "name": name,
                                                           "input": command}]}}
