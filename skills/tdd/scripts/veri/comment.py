@@ -29,6 +29,7 @@ USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
 
 Comment = collections.namedtuple("Comment", "issue kind body")
+VERIFY_REFACTOR = "verify-refactor"
 
 
 def read_or_empty(path):
@@ -325,7 +326,7 @@ def post_retire(issue):
 
 
 def post_verify_skipped():
-    return hold("verify-refactor", "### 🔎 verify-refactor — SKIPPED (nothing landed)")
+    return hold(VERIFY_REFACTOR, f"### 🔎 {VERIFY_REFACTOR} — SKIPPED (nothing landed)")
 
 
 def post_plan(issue):
@@ -442,7 +443,7 @@ def main(argv):
         return post_retire(argv[0])
     if argv[1:] == ["plan"]:
         return post_plan(argv[0])
-    if argv[1:] == ["verify-refactor", "--skipped"]:
+    if argv[1:] == [VERIFY_REFACTOR, "--skipped"]:
         return post_verify_skipped()
     if len(argv) == 4 and argv[1] == "revise":
         return post_revise(argv[0], argv[2], argv[3])
@@ -452,7 +453,7 @@ def main(argv):
              "stopped": post_stopped, "step-done": post_step_done}
     if len(argv) in (2, 4) and argv[1] in noted and (len(argv) == 2 or argv[2] == "--note-file"):
         return noted[argv[1]](argv[0], *argv[3:])
-    if len(argv) == 2 and argv[1] in ("verify-red", "verify-green", "verify-refactor"):
+    if len(argv) == 2 and argv[1] in ("verify-red", "verify-green", VERIFY_REFACTOR):
         return post_verify(argv[0], argv[1])
     if len(argv) == 2 and argv[1] == "done":
         return post_done(argv[0])
