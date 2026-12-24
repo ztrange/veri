@@ -223,7 +223,11 @@ exits (any exit code) and on SIGTERM, SIGINT or SIGHUP. Its path and the launche
 recorded in `.tdd/issue-<n>-tmpdir-skill-commit`; a launcher killed outright leaves the directory, and the next
 `run-conductor.sh` start for any issue removes each recorded `veri-run-*` directory whose pid no
 longer answers `kill -0` — never a live owner's, one with no record, or one outside the inherited
-`TMPDIR`; an unreadable record is left alone and named on stderr. `VERI_MIN_FREE_GB` (default
+`TMPDIR`; an unreadable record is left alone and named on stderr. In a cloud-root run (root with
+`CLAUDE_CODE_REMOTE=true`), where the scratch directory is handed to the leaf user, the baseline's
+tiers get a `TMPDIR` of their own, owned by the user that runs them and beside the run's scratch
+directory; it is removed when the run ends, or by the next launch when the launcher was killed.
+Outside such a run the baseline's `TMPDIR` is the run's. `VERI_MIN_FREE_GB` (default
 20, a whole number >= 0, `0` disables) is the free space, in GB, that the filesystems holding the
 inherited `TMPDIR` and the repository must each have before launch; below it the launch is exit 2,
 naming the path, the free GB and the variable, and so is a value that is not a whole number >= 0.
