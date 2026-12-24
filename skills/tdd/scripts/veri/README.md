@@ -834,6 +834,10 @@ Choosing and running the suites of the project veri works on: finding its test c
 The tests-frozen rule: recording and checking that a step's tests are not changed afterwards, ticking a ledger step (which re-records the earlier steps' cases), gating an already-holding step, routing a wrong test, and the git history of cases. Builds on Ledger and plan, Run state and journal and Foundations.
 
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
+- `tests_frozen_shared`: what `tests-frozen.sh`'s command modules share.
+- `tests_frozen_record`: its `record` command.
+- `tests_frozen_check`: its `check`, `diff`, `snapshot` and `restore` commands.
+- `tests_frozen_check_earlier`: its `check-earlier` command and the judgement of a frozen case.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
 - `holds-step.sh`: an already-holding step's gate: refuse a worktree that differs from the step's start, then run each named covering case.
 - `production-frozen.sh`: whether production code changed in a range.
@@ -873,10 +877,27 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 - `git_env(env, *args, stdin=None)`, `stage(env, name, content)`, `read_bytes(name)`, `commit(env, parent, message)`: the scratch-index git calls `snapshot` builds its commits with; `git_env` raises `git.GitFailed` on a non-zero exit.
 
 ## tests_frozen
-- `differing_tests()`: test files changed against HEAD; raises OSError when git cannot list.
-- `record(record_file, files, step=None)`, `check(record_file, step=None)`: the `record` and `check` subcommands with explicit arguments; each returns the exit code (0, 1 or 2) and speaks as the CLI does. `step=None` records or checks the files given; with a step it also covers the test files that differ from HEAD.
-- `record_path`: `frozen_record.record_path`, imported. `diff(record_file, step)`: the `diff --step` subcommand with an explicit record: for each file `check` would name, prints the unified diff to its current content from its kept content, from nothing for a recorded deletion or an untracked file, and from its HEAD content for an unrecorded tracked test file; returns 0, or 2 where `check` gives no answer or a kept content cannot be read. The `snapshot --step` subcommand writes, through a scratch index beside the record, a base commit of the working tree with each file `check` would name returned to the content `diff` diffs it from, then a tip commit on it holding those files at their content on disk, and prints the tip, the real index never written, exit 0, or exits 2 where `diff` does or on a failing git call.
+Dispatches `tests-frozen.sh`'s subcommands and journals a refused one; the commands live in the `tests_frozen_*` modules and are importable from here.
+- `differing_tests`: test files changed against HEAD; raises OSError when git cannot list.
+- `record`, `check`: the `record` and `check` subcommands with explicit arguments; each returns the exit code (0, 1 or 2) and speaks as the CLI does. `step=None` records or checks the files given; with a step it also covers the test files that differ from HEAD.
+- `record_path`: `frozen_record.record_path`, imported. `diff`: the `diff --step` subcommand with an explicit record: for each file `check` would name, prints the unified diff to its current content from its kept content, from nothing for a recorded deletion or an untracked file, and from its HEAD content for an unrecorded tracked test file; returns 0, or 2 where `check` gives no answer or a kept content cannot be read. The `snapshot --step` subcommand writes, through a scratch index beside the record, a base commit of the working tree with each file `check` would name returned to the content `diff` diffs it from, then a tip commit on it holding those files at their content on disk, and prints the tip, the real index never written, exit 0, or exits 2 where `diff` does or on a failing git call.
 - `rerecord_earlier`, `rerecord_committed`: imported from `tests_frozen_rerecord`, where the `rerecord-*` commands are defined; `tick_ledger` calls them here.
+
+## tests_frozen_shared
+What `tests-frozen.sh`'s command modules share: what they say, the repository they enter and the record's kept files.
+- `NoAnswer`: raised when no answer can be obtained. `refusing`: a decorator that returns `no_answer(error)` where a command raises it. `no_answer(error)`: says the reason and returns 2.
+- `write(stream, text)`: `entry.write`, keeping the text in `said`. `said`: what was written, the last of it journalled as a refusal's reason.
+- `toplevel()`, `has_head()`: the repository root or `None`, and whether HEAD exists. `enter_root(record, files)`: enters the root, the record path made absolute and the files relative. `require_repository()`: raises `NoAnswer` outside one.
+- `differing_or_no_answer()`: `differing_tests()`, raising `NoAnswer` when git cannot list. `head_cases_all(name)`: every case of the file at HEAD.
+- `differing_tests()`: test files changed against HEAD; raises OSError when git cannot list.
+- `file_digest(path)`: the file's sha256. `kept_path(record_file, name)`: where the record keeps a file's content.
+- `fixture_file(step)`, `guard_subjects(step)`, `parse_replaces(step)`: what the step's markers let it change.
+
+## tests_frozen_check_earlier
+The `check-earlier` subcommand and the judgement of a frozen case that `check` shares.
+- `check_earlier(ledger, step, exempt=(), sanctioned=())`: the subcommand; returns the exit code.
+- `FrozenCase(name, case, digests, text, helpers)`: a case as frozen. `keeps_assertions(frozen, before, after)`: True when `after` keeps the frozen body's assertions and helpers.
+- `verify_green_skipped(number)`: True when the run of issue `number` skips verify-green.
 
 ## tests_frozen_rerecord
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
