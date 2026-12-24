@@ -233,7 +233,7 @@ def step_line(candidate):
     spans = re.findall("`([^`]*)`", candidate) if dash else []
     tracked = git.out("ls-files", "-z").split("\0") if any("/" not in span for span in spans) else []
     names = {os.path.basename(path) for path in tracked}
-    paths = [span for span in spans if "/" in span or span in names]
+    paths = [span for span in spans if re.fullmatch(r"\S*/\S*", span) or span in names]
     where = f"{DASH_SEP}in {', '.join(paths)}" if paths else ""
     emit(f"{head}{where}\n")
     return 0
