@@ -26,8 +26,7 @@ EXEMPT = {
 }
 
 # The readers PRD 022.14-022.16 put behind the rule; the detector must keep finding them.
-KNOWN_READERS = ("dispatch_reads", "parallel_conductors", "solvable_issues")
-CLAIM_READERS = ("issue_claims", "issue_worktree")
+KNOWN_READERS = ("dispatch_reads", "issue_claims", "parallel_conductors", "solvable_issues")
 
 _READERS = {"open_pulls", "open_pulls_text", "pulls_in", "joined_issues", "stack_pulls", "closed_issues"}
 
@@ -59,10 +58,7 @@ def test_every_module_reading_pull_requests_decides_a_claim_through_pull_cross_r
     readers = _readers(veri_modules_index)
     bypassing = [name for name in readers if name not in EXEMPT and not _decides_by_the_rule(veri_modules_index.tree(name))]
 
-    claim_reader = next((name for name in CLAIM_READERS if name in readers), " or ".join(CLAIM_READERS))
-    known = {*KNOWN_READERS, claim_reader}
-
-    assert known <= set(readers), f"the detector no longer finds {sorted(known - set(readers))}"
+    assert set(KNOWN_READERS) <= set(readers), f"the detector no longer finds {sorted(set(KNOWN_READERS) - set(readers))}"
     assert not bypassing, (
         f"{bypassing} read pull requests without github.Pull.cross_repository: count a PR's claim only when its head is "
         f"in this repository, so a fork's PR claims nothing, or list the module in EXEMPT with why it need not")
