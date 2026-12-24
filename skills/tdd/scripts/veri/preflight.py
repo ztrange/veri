@@ -200,6 +200,8 @@ def run(argv, wt):
         wt, fast, body_file = ready
     got = {}
     leaf_env = run_leaf.leaf_environment(env)
+    if "VERI_BASELINE_TMPDIR" in env:
+        leaf_env["TMPDIR"] = env["VERI_BASELINE_TMPDIR"]
     code = event.stage("baseline",
                        lambda: stopping(baseline_suite, n, wt, saved, fast, body_file, detect, leaf_env, got),
                        event.RunPlace(wt, event.context(env)))
