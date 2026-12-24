@@ -15,6 +15,7 @@ import run_dir
 import tunables
 from case_reader import class_defines, is_test_file, strip_param_suffix
 from ledger import has_kind
+from refactor_owed import not_done_records
 
 NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
@@ -49,6 +50,7 @@ def run(n):
     base = branch_base(wt)
     branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
+    owed_refactor(branch, owed)
     lint(branch)
     branch_checks(branch)
     quality(branch)
@@ -56,6 +58,13 @@ def run(n):
     url = answered("refactor-candidates", fused.script("refactor-candidates.sh"), n, owed, ok=(0, 3), cwd=wt)
     unwired(branch)
     return fused.settle(wt, n, NAME, ["candidates=" + url.strip()])
+
+
+def owed_refactor(branch, owed):
+    owed_reasons = ("transform-rejected", "out-of-bounds", "budget-spent", "no-progress")
+    for reason, _, candidate in not_done_records(said(branch.wt, owed, "").splitlines()):
+        if reason in owed_reasons:
+            raise fused.Stop("owed-refactor", "%s owes a step for %s" % (owed, candidate), 1)
 
 
 def unwired(branch):
