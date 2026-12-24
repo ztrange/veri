@@ -1003,6 +1003,8 @@ UNNAMED_A = "Large Module: Extract Class — split the reading half out of `src/
     pytest.param(SPLIT_A, "uncovered", UNNAMED_A, id="later names no identifier"),
     pytest.param(UNNAMED_A, "transform-rejected", MOVE_A, id="earlier names no identifier"),
     pytest.param(SPLIT_A, "no-predicate", f"{MOVE_A}, updating `tests/test_a.py`", id="also names a test file"),
+    pytest.param(SPLIT_A, "transform-rejected", MOVE_A.replace("`read`", "`write`"),
+                 id="one identifier shared, each naming another"),
 ])
 def test_taken_exits_1_on_the_same_idea_as_an_earlier_candidate_that_was_not_applied_6193(
         fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, reason, later):
