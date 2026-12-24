@@ -1,5 +1,6 @@
 """In-process cases for veri/step_tick.py, the module step-tick.sh is a shim over (PRD 038.3, #4435)."""
 import importlib
+import json
 import os
 
 import pytest
@@ -181,3 +182,31 @@ def test_4709_a_step_only_quoting_diff_checked_in_its_prose_is_refused_as_not_a_
 
     assert (code, fake.calls) == (2, [])
     assert "not a ⟦diff-checked⟧ step" in err
+
+
+@pytest.mark.parametrize("stop, outage, exit_code, line", [
+    ((0, "at-ledger\n"), False, 1, "stopped at tick stop-requested.sh exit 0 at-ledger"),
+    ((0, "now\n"), False, 1, "stopped at tick stop-requested.sh exit 0 now"),
+    ((2, ""), False, 2, "stopped at tick stop-requested.sh exit 2"),
+    ((0, "at-ledger\n"), True, 1, "stopped at tick stop-requested.sh exit 0 at-ledger"),
+], ids=["at-ledger", "now", "unreadable", "at-ledger-github-down"])
+def test_6287_a_pending_stop_is_asked_for_only_after_the_step_is_mirrored_and_marked_step_done(
+        tick, monkeypatch, tmp_path, stop, outage, exit_code, line):
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    (tmp_path / ".git").mkdir()
+    if outage:
+        (tmp_path / ".tdd" / "github-outage").write_text("")
+
+    code, out, err, fake = tick(answers={("stop-requested.sh", None): stop})
+
+    assert (code, out.splitlines()[-1]) == (exit_code, line)
+    made = [(c[0], c[1]) for c in fake.calls]
+    tail = made[made.index(("push-branch.sh", ())) + 1:]
+    tick_calls = [] if outage else [("gh", ("api", "repos/{owner}/{repo}/issues/12", "-q", ".body")),
+                                    ("ledger-steps.sh", ("criterion", "1")),
+                                    ("tick-issue-criterion.sh", ("12", "the prompt says so"))]
+    assert tail == [("comment.sh", ("12", "step-done")), ("criterion-finished.sh", ("1",)), *tick_calls,
+                    ("ledger-steps.sh", ("last-done",)), ("event.sh", ("step-done",)), ("stop-requested.sh", ())]
+    if outage:
+        queued = (tmp_path / ".tdd" / "github-queue").read_text().splitlines()
+        assert [(e["type"], e["issue"], e["criterion"]) for e in map(json.loads, queued)] == [("tick", "12", 1)]
