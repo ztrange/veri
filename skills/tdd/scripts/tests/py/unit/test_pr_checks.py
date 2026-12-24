@@ -709,3 +709,15 @@ def test_6234_the_first_not_done_row_of_an_owed_reason_stops_it_at_owed_refactor
     assert (code, out.splitlines()[-1]) == (
         1, "stopped at owed-refactor .tdd/issue-12-refactor-owed.md owes a step for " + owed), out + err
     assert "detach-command.sh" not in fake.names()
+
+
+def test_6234_not_done_rows_of_other_reasons_only_make_no_owed_refactor_stop_and_the_lint_run_starts(checks):
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text("".join(
+        "not-done | %s | Long Function: `src/%s.py` — too long to read\n" % (reason, reason)
+        for reason in ("uncovered", "no-predicate", "coupling", "testability")))
+
+    code, out, err, fake = checks()
+
+    assert code == 0, out + err
+    assert "stopped at owed-refactor" not in out
+    assert ("detach-command.sh", ("start", "lint", "sh", "-c", LINT)) in without_tier_call(fake.calls)
