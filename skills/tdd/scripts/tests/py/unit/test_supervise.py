@@ -474,6 +474,45 @@ def test_a_verifier_leaf_killed_for_silence_or_idleness_is_retried_under_the_ori
     assert (code, [limit for limit, _ in limits], lived) == (2, ["600", "600"], [120, 600])
 
 
+def test_a_verifier_leafs_second_retry_after_a_hard_timeout_then_a_silence_kill_is_under_the_original_limit_in_clock_and_environment_6244(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100", VERI_TOOL_IDLE="100000",
+              VERI_STUCK_RETRIES="2")
+    clock, limits, lived = {"t": 1000}, [], []
+
+    def launch(line, env=None, **_):
+        limits.append((env["VERI_TIMEOUT"], clock["t"]))
+        return process_fakes.HANGS
+
+    def killpg(_pid, sig):
+        if sig == signal.SIGTERM:
+            lived.append(clock["t"] - limits[-1][1])
+
+    def pause(_poll):
+        clock["t"] += 30
+
+    def progress(*_):
+        return 0 if len(limits) == 2 else clock["t"]
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise, "mtime_of", progress)
+    monkeypatch.setattr(supervise, "tree_cpu_seconds", progress)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(os, "killpg", killpg)
+
+    code, _, _ = run_cli(supervise, ["verify-final", "true"], cwd=tmp_path)
+
+    assert (code, len(limits), lived, limits[-1][0]) == (2, 3, [600, 120, 600], "600")
+
+
 def tool_use(call_id, command, name="Bash"):
     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": call_id, "name": name,
                                                           "input": command}]}}
