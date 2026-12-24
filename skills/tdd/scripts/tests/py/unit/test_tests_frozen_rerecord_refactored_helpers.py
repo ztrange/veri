@@ -1187,9 +1187,10 @@ def test_rerecord_refactored_takes_a_helpers_digest_from_before_4868_that_ran_on
     green = _refactored(tmp_path, run_cli, tests_frozen, repo, ROOT_SUITE, ABOVE_CLASS, ABOVE_CLASS + "\n# tidied\n",
                         edit_record=unscoped_helpers)
 
-    err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[2]
+    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
 
-    assert _skip_lines(err, "%s test_a" % ROOT_SUITE) == 0
+    assert (code, _skip_lines(err, "%s test_a" % ROOT_SUITE), checked) == (0, 0, (0, ""))
 
 
 def test_rerecord_refactored_then_check_earlier_exits_0_printing_no_skipped_for_a_jest_case_whose_expect_lines_the_refactor_moved_into_a_top_level_assert_helper_5268(
