@@ -314,7 +314,8 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    (`stopped at owed-refactor <owed-file> owes a step for <candidate> || <candidate> || <candidate>`). Append one step
    for each of them in one call, as the test-quality fix steps below are appended (the same anchor, `step-added` event,
    `plan:` commit, return to step 3 and exit routes). Each step's text gives its own candidate verbatim, says that
-   behaviour stays unchanged and no test assertion changes, and ends `⟦owed-refactor⟧ ⟦diff-checked⟧`, in that order.
+   behaviour stays unchanged, that no test assertion changes and that a test file changes only to follow a name this
+   refactoring moved or changed, and ends `⟦owed-refactor⟧ ⟦diff-checked⟧`, in that order.
    This happens once per run: none is added when the ledger already holds an `⟦owed-refactor⟧` step, and a
    refactor-kind run (the issue labelled `refactor`) adds none. Where an exit route appends no step and does not bail,
    go on from the lint run by the prose below, without calling `pr-checks.sh` again for this stop.
