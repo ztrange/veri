@@ -226,13 +226,21 @@ def _listing_each_directory_once(git, spellings, listed):
     return answer
 
 
-@pytest.mark.parametrize("green, head_body, gone", [
-    pytest.param(HEAD, BODY, False, id="HEAD-and-the-full-green-sha"),
-    pytest.param(SHORT, BODY, False, id="HEAD-and-a-short-green-sha"),
-    pytest.param(GREEN, PARALLEL, True, id="green-parent-and-its-full-sha"),
+@pytest.mark.parametrize("green, head_body, gone, digest, still_recorded", [
+    pytest.param(HEAD, BODY, False,
+                 "416fc8a6c28f4b29a12530c18e32ba81b93825c6c80b235936ad29d7bc0aaacc", "",
+                 id="HEAD-and-the-full-green-sha"),
+    pytest.param(SHORT, BODY, False,
+                 "416fc8a6c28f4b29a12530c18e32ba81b93825c6c80b235936ad29d7bc0aaacc", "",
+                 id="HEAD-and-a-short-green-sha"),
+    pytest.param(GREEN, PARALLEL, True,
+                 "c98a230ea22ee3279b38432d75aa43e5e4d33d9e5310da3bad118b608ca7cb4b",
+                 "case: TestGone\nbody: pkg/case_test.go\tTestGone\t"
+                 "52356dd6413190d6231adae29b83546157a03840e743e47fb08f700c4cc98f13\n",
+                 id="green-parent-and-its-full-sha"),
 ])
 def test_rerecord_refactored_reads_a_path_at_a_commit_once_however_the_revision_is_spelled_6289(
-        green, head_body, gone, tmp_path, run_cli, tests_frozen, fake_processes):
+        green, head_body, gone, digest, still_recorded, tmp_path, run_cli, tests_frozen, fake_processes):
     _ticked_package(tmp_path, head_body, HELPER)
     (body,) = case_identity.bodies_of(BODY, "TestOne")
     (new,) = case_identity.bodies_of(head_body, "TestOne")
@@ -251,8 +259,9 @@ def test_rerecord_refactored_reads_a_path_at_a_commit_once_however_the_revision_
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, green], env={"VERI_ISSUE": "9"},
                            cwd=tmp_path)
 
-    expected = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", new)) + frozen_record.helpers_line(
-        CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, new)) + "\n" + kept
+    expected = ("case: TestOne\nbody: pkg/case_test.go\tTestOne\t%s\n"
+                "helpers: pkg/case_test.go\tTestOne\ted2f33b3e826ad19dd264c350ef4c56bd1f0d0222474950425555244328fd251\n"
+                "%s") % (digest, still_recorded)
     assert (code, record.read_text()) == (0, expected), err
 
 
