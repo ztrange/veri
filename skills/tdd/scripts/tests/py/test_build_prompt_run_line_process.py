@@ -243,7 +243,12 @@ def test_outside_veri_the_quiet_test_files_line_is_read_at_the_branch_base_never
     spec = tmp_path / "spec.md"
     spec.write_text("## Acceptance criteria\n\n- [ ] it works\n")
     plain = commit_all(repo, "base", **{"CLAUDE.md": BASE_MD})
-    quiet = commit_all(repo, "declare a quiet line", **{"CLAUDE.md": BASE_MD + "veri: quiet test files: pytest -q\n"})
+    quiet_md = BASE_MD + "veri: quiet test files: pytest -q\n"
+    quiet = commit_all(repo, "declare a quiet line", **{"CLAUDE.md": quiet_md})
+    declaring = tmp_path / "declaring"
+    declaring.mkdir()
+    (declaring / "CLAUDE.md").write_text(quiet_md)
+    changed = importlib.import_module("veri.run_line").run_lines(str(declaring))[0].decode()
     (repo / "CLAUDE.md").write_text(BASE_MD + "veri: quiet test files: true\n")
 
     added = run_cli(build, ["--branch-base", plain, "red", str(spec), "tests/test_x.py"], cwd=repo)
@@ -251,7 +256,7 @@ def test_outside_veri_the_quiet_test_files_line_is_read_at_the_branch_base_never
     (repo / "CLAUDE.md").unlink()
     removed = run_cli(build, ["--branch-base", quiet, "red", str(spec), "tests/test_x.py"], cwd=repo)
 
-    quiet_line = (0, [TIMED + " changed '<the test files you ran>' sh -c 'pytest -q \"$@\"' sh <those paths>"], "")
+    quiet_line = (0, [TIMED + " changed '<the test files you ran>' " + changed], "")
     assert [(code, run_lines_of(out)[0], err) for code, out, err in (added, declared, removed)] == [
         (0, base_lines[0], ""), quiet_line, quiet_line]
 

@@ -445,8 +445,8 @@ def test_issue_4335_main_hands_the_declared_quiet_commands_output_to_the_caller_
     fake_processes.answers({"sh": run})
     events.refuse_event_sh()
 
-    code = timed_test_run.main(["changed", "t.py u.py", "sh", "-c", 'pytest -q --no-header -rf "$@"', "sh",
-                                "t.py", "u.py"])
+    quiet = importlib.import_module("veri.run_line").quiet_prefix(str(tmp_path))
+    code = timed_test_run.main(["changed", "t.py u.py", *quiet, "t.py", "u.py"])
 
     out, err = capfd.readouterr()
     saved = list((tmp_path / ".tdd" / "test-runs").iterdir())
@@ -473,7 +473,8 @@ def test_issue_4335_main_follows_a_quiet_commands_exit_2_with_one_line_calling_i
     fake_processes.answers({"sh": run})
     events.refuse_event_sh()
 
-    code = timed_test_run.main(["changed", "t.py", "sh", "-c", 'pytest -q --no-header -rf "$@"', "sh", "t.py"])
+    quiet = importlib.import_module("veri.run_line").quiet_prefix(str(tmp_path))
+    code = timed_test_run.main(["changed", "t.py", *quiet, "t.py"])
 
     out, err = capfd.readouterr()
     assert (code, err) == (2, "")

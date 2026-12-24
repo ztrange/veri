@@ -250,7 +250,7 @@ def test_issue_4335_a_foreign_tree_declaring_a_quiet_command_gets_it_run_over_th
     monkeypatch.chdir(tmp_path)
     problems = []
     roster = dict(roster_of(problems, spec, reason, run_cli, build_develop_prompt, build_verify_prompt))
-    quiet_run = "' sh -c 'pytest -q --no-header -rf \"$@\"' sh <those paths>"
+    quiet_run = plain("' " + importlib.import_module("veri.run_line").run_lines(str(tmp_path))[0].decode())
     for named in NAMED:
         changed = lines_matching(r"timed-test-run\.sh changed '", plain(roster[named]))
         if not changed or not all(quiet_run in line for line in changed):

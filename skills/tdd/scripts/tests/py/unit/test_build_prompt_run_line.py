@@ -2,6 +2,7 @@
 `veri: one test file:` command outside veri's own tree, today's `make test TESTS=` text inside it (#4105)."""
 import importlib
 import re
+import shlex
 
 import pytest
 
@@ -87,5 +88,7 @@ def test_issue_4335_veris_own_tree_declaring_a_quiet_line_gets_no_quiet_prefix_a
                                         "veri: quiet test files: `pytest -q`\n")
     (own / "skills/tdd/scripts/tests/py").mkdir(parents=True)
 
-    assert (run_line.quiet_prefix(str(own)), run_line.run_lines(str(own))[0], run_line.quiet_prefix(str(foreign))) == (
-        None, b'make test TESTS="<those paths>"', ["sh", "-c", 'pytest -q "$@"', "sh"])
+    prefix = run_line.quiet_prefix(str(foreign))
+    changed = shlex.split(run_line.run_lines(str(foreign))[0].decode())
+    assert (run_line.quiet_prefix(str(own)), run_line.run_lines(str(own))[0], changed[:len(prefix)],
+            any("pytest -q" in word for word in prefix)) == (None, b'make test TESTS="<those paths>"', prefix, True)
