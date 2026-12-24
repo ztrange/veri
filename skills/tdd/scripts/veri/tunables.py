@@ -191,6 +191,7 @@ TUNABLES = {
     "VERI_CI_HEAD_WAIT": Tunable(text, "600"),
     "VERI_CI_CEILING": Tunable(text, "600"),
     "VERI_CI_QUEUE_WAIT": Tunable(text, "3600"),
+    "VERI_CI_POLL": Tunable(text, "60"),
     "VERI_PRIORITY_LABEL": Tunable(text, "priority"),
     "VERI_RECHECK_PERMISSIONS": Tunable(choice("0", "1"), "0"),
     "VERI_AUTHOR_LABEL": Tunable(text, "author-read"),
