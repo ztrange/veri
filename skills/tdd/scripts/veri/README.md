@@ -1279,13 +1279,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
 
-## metrics_fields
-- `BESIDE`, `fold_sources`, `tallied`, `conductor_by_phase`, `operator_sessions_of`, `ending_fields`, `green_reject_fields`, `journal_fields`, `progress_fields`, `refactor_fields`, `tally_fields`, `timing_fields`: the builders of the `Fold` fields `metrics.fold` assembles.
-- `session_spend(directory, command, since, until=None)`: the priced turns of the first transcript under `directory` opening with `command`, or `None`; `metrics` re-exports it.
-
 ## metrics_pricing
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
-- `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics_fields.session_spend` and `session_cost` price with.
+- `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics.session_spend` and `session_cost` price with.
 
 ## metrics_print
 - `layout(f)`, `outcome(f)`: a `Fold` laid out as the markdown report's lines, and the run's outcome line; `metrics` re-exports them.
@@ -1304,10 +1300,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
 - `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics.fold` calls it.
 - `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
-
-## metrics_tally
-- `Tally`, `reading`, `UNNAMED`: the per-run tally of the event log, a mark's reading, and the name of an unnamed leaf; `metrics` and `metrics_fields` read them.
-- `FIRST_TRY_KEYS`, `ROLES`, `STEP_COLUMNS`, `SWITCHED_OFF_EVENTS`: the tally's keys, columns and skip events; `metrics` re-exports them.
 
 ## role_state
 - `state_path(tree, role, lane=None)`: `.tdd/role-<role>[-<lane>].state` under `tree`.
