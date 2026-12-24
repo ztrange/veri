@@ -875,7 +875,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   (`veri: <tier> tests:`); then every inference (see *Detecting the test command*).
   `--tier fast` never reads the issue's line. `--tier "one test file"` has one source: the repo's
   CLAUDE.md line `veri: one test file: <command>`, the command taking the target (a test file or a pytest node id) as `"$1"`; no
-  inference, and **exit 3** when the line is absent. `--tier lint` has one source too: the repo's
+  inference, and **exit 3** when the line is absent. That command, and a `veri: quiet test files:` command likewise, says
+  no runner owns a path by exiting 2 and printing the line `no runner owns <path>`, the path as it was given. `--tier lint` has one source too: the repo's
   CLAUDE.md line `veri: lint: <command>`, whose command it prints, **exit 0**; with no such line it
   prints nothing and exits **3**, reading no other source (not the issue's line, not a `Makefile` or
   any other inference), so veri never guesses a lint command. `--tier "quiet test files"` prints the repo's CLAUDE.md
@@ -911,7 +912,11 @@ Row details of `CLAUDE.md`'s *Commands* table.
   declared `veri: quiet test files:` command once over every path (`sh -c '<quiet> "$@"' sh <paths>`), else its
   `veri: one test file:` command once per path, or its fast command once when the repo declares none, its all-tier
   command only when it declares neither (`make test TESTS="<those paths>"` in veri's own tree, whatever it declares),
-  each through `timed-test-run.sh changed`. `timed-test-run.sh` saves the run's whole output to
+  each through `timed-test-run.sh changed`. In the `changed` run through either declared command, a path it says no runner
+  owns (see `detect-test-command.sh`) is reported as skipped on the last line and the exit code comes from the files
+  that ran; when no path had a runner the run exits 2 and the last line says there is no result; any other refusal is
+  still red. A quiet run that exits 2 is run again over the paths not refused, until none is newly refused, and the last
+  run gives the exit code. `timed-test-run.sh` saves the run's whole output to
   `.tdd/test-runs/<…>.log` under the worktree's toplevel and prints one of three reports, never a runner's raw stream:
   the declared quiet command's output unchanged (its exit 2 followed by the line `timed-test-run.sh: the quiet test
   command broke the run (exit 2): no test answer`); outside veri's own tree, any other `changed` run as one line with
