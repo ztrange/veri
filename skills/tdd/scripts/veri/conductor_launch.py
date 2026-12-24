@@ -138,7 +138,7 @@ def run_environment(issue, run_tmp, exports):
     env = tunables.with_values(**dict(exports, VERI_STATE_LABEL_ISSUE=issue), TMPDIR=run_tmp)
     if pinned_scripts.cloud_root():
         pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
-        env[BASELINE_TMPDIR] = tempfile.mkdtemp()
+        env[BASELINE_TMPDIR] = tempfile.mkdtemp(prefix=os.path.basename(run_tmp) + "-")
     return env
 
 
@@ -158,7 +158,9 @@ def sweep_dead_runs(run_state):
         except ProcessLookupError:
             parent, leaf = os.path.split(os.path.realpath(directory))
             if parent == os.path.realpath(tempfile.gettempdir()) and leaf.startswith("veri-run-"):
-                shutil.rmtree(directory, ignore_errors=True)
+                for name in os.listdir(parent):
+                    if name == leaf or name.startswith(leaf + "-"):
+                        shutil.rmtree(os.path.join(parent, name), ignore_errors=True)
 
 
 Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
