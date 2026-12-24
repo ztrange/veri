@@ -51,3 +51,23 @@ def test_6185_append_repair_of_a_step_add_committed_makes_one_commit_under_its_s
     assert got == 0
     assert git(repo, "log", "--format=%s", base + "..HEAD").split("\n") == ["plan: quality-repair step"]
     assert git(repo, "show", "HEAD:.tdd/issue-12.md").count("fix it") == 1
+
+
+@pytest.mark.process("git commits of a real repository with no conductor.pid")
+def test_6185_append_repair_of_a_step_add_left_uncommitted_commits_ledger_and_added_file_as_one_commit(tmp_path):
+    fused_step = importlib.import_module("veri.fused_step")
+    repo = new_repo(tmp_path / "wt")
+    git(repo, "config", "user.name", "veri")
+    git(repo, "config", "user.email", "veri@example.test")
+    base = commit_all(repo, "base", **{".tdd__issue-12.md": "# x\n\n- [x] one ⟦criterion 1⟧\n"
+                                       "- [ ] two ⟦diff-checked⟧ ⟦test-quality⟧ ⟦criterion 1⟧\n"})
+
+    got = fused_step.append_repair(fused_step.StageRun("tick", str(repo), "12"),
+                                   ["fix it ⟦diff-checked⟧ ⟦quality-repair⟧"], "plan: quality-repair step")
+
+    assert got == 0
+    assert git(repo, "log", "--format=%s", base + "..HEAD").split("\n") == ["plan: quality-repair step"]
+    assert sorted(git(repo, "show", "--name-only", "--format=", "HEAD").split()) == [
+        ".tdd/issue-12-added.md", ".tdd/issue-12.md"]
+    assert git(repo, "show", "HEAD:.tdd/issue-12.md").count("fix it") == 1
+    assert git(repo, "status", "--porcelain", "--", ".tdd/issue-12.md", ".tdd/issue-12-added.md") == ""
