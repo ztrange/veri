@@ -156,9 +156,10 @@ class LeafHost:
 def launch_spec(environ, command, host):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
 
-    `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes (`leaf_launch_env.leaf_passes`), stripped
-    of the conductor's session variables, with the leaf's private git config, bytecode, caching, background-task,
-    shell and Bash-tool timeout settings and the guard first on PATH; the shim's locale marker, when
+    `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes
+    (`leaf_launch_env.leaf_passes`), stripped of the conductor's session variables, with the leaf's private git config,
+    bytecode, caching, background-task, shell and Bash-tool timeout settings and the guard first on PATH; the shim's
+    locale marker, when
     `host.coerce_marker` (its value, read by the caller) is "1", is removed together with PYTHONCOERCECLOCALE.
     `command.toplevel` is the leaf's working tree's top level (None: outside one), above which no `CLAUDE.md` is
     loaded; `command.own_dir`, when given, is a directory whose project memory files are not loaded either (the
