@@ -678,6 +678,7 @@ The one reader of SMELLS.md's smell table.
 ## refactor_owed
 - `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
 - `not_done_records(lines)`: a `(reason, separator, candidate)` triple per `not-done` row, in file order.
+- `repeats(candidate, earlier, cwd=None)`: whether `candidate` is the same idea as one of the `earlier` candidates, the tracked files read in `cwd`.
 
 # Verdicts and verification
 

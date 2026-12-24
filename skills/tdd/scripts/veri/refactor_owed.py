@@ -241,28 +241,35 @@ def list_owed(file):
     return code
 
 
+def smell_of(candidate):
+    return candidate.partition(":")[0]
+
+
 def idea(candidate, tracked):
     named = named_files(candidate, tracked)
     own = {*named, *map(os.path.basename, named)}
     files = {path for path in named if not is_test_path(path)}
-    return candidate.partition(":")[0], files, set(re.findall("`([^`]*)`", candidate)) - own
+    return files, set(re.findall("`([^`]*)`", candidate)) - own
+
+
+def repeats(candidate, earlier, cwd=None):
+    smell = smell_of(candidate)
+    alike = [text for text in earlier if smell_of(text) == smell]
+    if not alike or smell not in dict(tidy_first.catalogue()):
+        return False
+    tracked = git.out("ls-files", "-z", cwd=cwd).split("\0")
+    files, names = idea(candidate, tracked)
+
+    def same(text):
+        other_files, other_names = idea(text, tracked)
+        shared = names & other_names or not (names and other_names)
+        return bool(files and shared) and files == other_files
+    return any(map(same, alike))
 
 
 def repeats_unapplied(candidate, lines):
     SETTLING_REASONS = ("transform-rejected", "no-predicate", "uncovered")
-    earlier = [text for reason, _, text in not_done_records(lines) if reason in SETTLING_REASONS]
-    if not earlier:
-        return False
-    tracked = git.out("ls-files", "-z").split("\0")
-    smell, files, names = idea(candidate, tracked)
-    if smell not in dict(tidy_first.catalogue()):
-        return False
-
-    def same(text):
-        other_smell, other_files, other_names = idea(text, tracked)
-        shared = names & other_names or not (names and other_names)
-        return bool(files and shared) and (smell, files) == (other_smell, other_files)
-    return any(map(same, earlier))
+    return repeats(candidate, [text for reason, _, text in not_done_records(lines) if reason in SETTLING_REASONS])
 
 
 def step_line(candidate):
