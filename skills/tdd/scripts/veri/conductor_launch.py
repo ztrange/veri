@@ -35,6 +35,8 @@ from issue_thread import closed, run_worktree, verdict_posted
 from session_env import strip_session_env
 from skill_pin import carried_record
 
+BASELINE_TMPDIR = "VERI_BASELINE_TMPDIR"
+
 
 def restore_carried_timeout(issue):
     """Write the run's timeout pin (in its worktree, where leaf_timeout.settled reads it) from the one origin's
@@ -119,8 +121,8 @@ def launch(base, issue, commit, claim=None, **exports):
         try:
             return conduct(text, issue, env, Start(claim, title))
         finally:
-            if "VERI_BASELINE_TMPDIR" in env:
-                shutil.rmtree(env["VERI_BASELINE_TMPDIR"])
+            if BASELINE_TMPDIR in env:
+                shutil.rmtree(env[BASELINE_TMPDIR])
     finally:
         shutil.rmtree(run_tmp, ignore_errors=True)
 
@@ -136,7 +138,7 @@ def run_environment(issue, run_tmp, exports):
     env = tunables.with_values(**dict(exports, VERI_STATE_LABEL_ISSUE=issue), TMPDIR=run_tmp)
     if pinned_scripts.cloud_root():
         pinned_scripts.trust(env, [event.toplevel(), run_worktree(issue)])
-        env["VERI_BASELINE_TMPDIR"] = tempfile.mkdtemp()
+        env[BASELINE_TMPDIR] = tempfile.mkdtemp()
     return env
 
 
