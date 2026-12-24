@@ -107,7 +107,7 @@ class Decision:
 
 
 class Reading(namedtuple("Reading", "obs marks now opts")):
-    """What one poll's waits judge: the read of the head, the marks kept for it, the clock and the call's options.
+    """What one poll judges: the read of the head, the marks kept for it, the clock and the call's options.
     A wait maps a Reading and the Loop to the marks to write, the outcome that ends the poll, else None, and the
     Loop to go on with."""
     __slots__ = ()
@@ -237,8 +237,9 @@ def _deadline_poll(reading, loop):
     return effects, _deadline_wait(loop, reading.now, reading.opts), loop
 
 
-def _early_decision(obs, cleared, loop, opts):
+def _early_decision(reading, cleared, loop):
     """The Decision for a conflicting pull request or a head with no checks, else None."""
+    obs, opts = reading.obs, reading.opts
     state = obs.state
     if state in ("none", "skipped") and obs.mergeable is False:
         return Decision(
@@ -264,7 +265,8 @@ def decide(obs, marks, now, loop, opts):
     mismatched = bool(opts.want and head != opts.want)
     cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
     matched = () if mismatched else cleared
-    early = _early_decision(obs, cleared, loop, opts)
+    reading = Reading(obs, marks, now, opts)
+    early = _early_decision(reading, cleared, loop)
     if early:
         return early
     none = state == "none"
@@ -290,7 +292,6 @@ def decide(obs, marks, now, loop, opts):
     if obs.queued and not mismatched:
         waits.append(_queued_wait)
     waits.append(_slice_wait if mismatched or obs.queued else _deadline_poll)
-    reading = Reading(obs, marks, now, opts)
     for wait in waits:
         written, outcome, loop = wait(reading, loop)
         effects.extend(written)
