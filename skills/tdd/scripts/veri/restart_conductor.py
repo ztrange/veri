@@ -182,6 +182,16 @@ def _watch(run, knob, offset):
     return asked, foreign, reasons, mark, asked_growth
 
 
+def _relaunch(run, knob, asked_growth):
+    offset = _log_size(run)
+    detach_leaf(run)
+    event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "conductor-restart",
+               [f"growth={asked_growth}", f"knob={knob}"])
+    appeared = _new_conductor_appears(run)
+    restart_marker.clear(_run_dir(run))
+    return offset, appeared
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -215,13 +225,8 @@ def main(argv):
             _clean_up_unstopped_exit(run, mark)
         if unstopped:
             break
-        offset = _log_size(run)
-        detach_leaf(run)
+        offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
-        event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "conductor-restart",
-                   [f"growth={asked_growth}", f"knob={knob}"])
-        appeared = _new_conductor_appears(run)
-        restart_marker.clear(_run_dir(run))
         if not appeared:
             print(f"restart-conductor.sh: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
                   " of its relaunch",
